@@ -48,8 +48,22 @@ export const NPC_NAME = { sora: 'そら君', hana: 'はなちゃん', mii: 'ミ�
 const KIDS = ['sora', 'chunkkun'];   // デートの代わりに、お礼のプレゼント
 // いちばん好きなものは+12 / 好き+6 / ふつう+3 / にがて-3。1人に1日1回。その日はじめて話すと+1
 export const PTS = { love: 12, like: 6, normal: 3, no: -3, talk: 1 };
-export const LV = [0, 5, 20, 45, 80];   // Lv0 しりあい → Lv1 → Lv2 → Lv3 → Lv4
+// なかよし度は RPG の経験値と同じ。Lv1〜99、Lv n になるのに必要な合計 = 10×n×n(Lv99 で 98,010)。
+//   段階(しりあい→だいすき)は Lv で決まり、遊び・頼みごと・デートなどは段階で開く(UNLOCKS の lv は段階の番号 0〜4)。
+export const LV_MAX = 99;
+export const expOf = n => 10 * n * n;                       // Lv n に必要な合計
+export const lvOf = a => Math.max(1, Math.min(LV_MAX, Math.floor(Math.sqrt(Math.max(0, a) / 10))));
+export const STAGE_LV = [1, 3, 10, 20, 40];                 // 段階0〜4 になる Lv
+export const LV = STAGE_LV.map((l, i) => (i ? expOf(l) : 0));   // 段階ごとの合計(0 / 90 / 1,000 / 4,000 / 16,000)
 export const LV_NAME = ['しりあい', 'なかよし', 'ともだち', 'しんゆう', 'だいすき'];
+const AFF_MAX = expOf(LV_MAX);
+// 好感度の数字ひとまとめ(ステータス・マージのゲージ・話しかけの♥で同じものを使う)
+export function gaugeOfAff(a) {
+  const lv = lvOf(a), lo = expOf(lv), hi = lv >= LV_MAX ? null : expOf(lv + 1);
+  let st = 0; LV.forEach((t, i) => { if (a >= t) st = i; });
+  return { aff: a, lv, lo, hi, pct: hi == null ? 100 : Math.max(0, Math.min(100, Math.floor((a - lo) / (hi - lo) * 100))), toNext: hi == null ? 0 : hi - a,
+    st, stName: LV_NAME[st], nextSt: st + 1 < LV.length ? { st: st + 1, lv: STAGE_LV[st + 1], name: LV_NAME[st + 1], left: LV[st + 1] - a } : null };
+}
 
 // ---- 仲良くなると開くもの(lv で開く) ----
 //   kind: game=アミューズメントセンターのゲーム / ability=頼めること / episode=お話 / date=カフェでデート / gift=お礼
@@ -98,13 +112,22 @@ export const EPISODES = {
 };
 
 const get = (k, d) => { const v = st.get(k); return v == null ? d : v; };
+// 2026-11-29: 旧い数字(上限100・段階 0/5/20/45/80)を、段階を下げずに新しい数字へ1回だけ移す
+(() => { try {
+  if (st.get('affv') === 2) return; const A = get('aff', {}), O = [0, 5, 20, 45, 80];
+  for (const id of Object.keys(A)) { const a = A[id] || 0; let s = 0; O.forEach((t, i) => { if (a >= t) s = i; });
+    A[id] = s >= 4 ? LV[4] : Math.round(LV[s] + (a - O[s]) / (O[s + 1] - O[s]) * (LV[s + 1] - LV[s])); }
+  st.set('aff', A); st.set('affv', 2);
+} catch (e) { } })();
 export const social = {
   aff(id) { return get('aff', {})[id] || 0; },
   level(id) { const a = this.aff(id); let l = 0; LV.forEach((t, i) => { if (a >= t) l = i; }); return l; },
   next(id) { const l = this.level(id); return LV[l + 1] != null ? LV[l + 1] - this.aff(id) : 0; },
+  rank(id) { return lvOf(this.aff(id)); },   // Lv1〜99(level は段階 0〜4)
+  gauge(id) { return gaugeOfAff(this.aff(id)); },
   addAff(id, n) {
-    const A = get('aff', {}), before = this.level(id); A[id] = Math.max(0, Math.min(LV[LV.length - 1] + 20, (A[id] || 0) + n)); st.set('aff', A);
-    const after = this.level(id); return { before, after, up: after > before };
+    const A = get('aff', {}), before = this.level(id), lvB = this.rank(id); A[id] = Math.max(0, Math.min(AFF_MAX, (A[id] || 0) + n)); st.set('aff', A);
+    const after = this.level(id), lvA = this.rank(id); return { before, after, up: after > before, lvBefore: lvB, lvAfter: lvA, lvUp: lvA > lvB, gained: n };
   },
   reaction(id, item) { const p = PREFS[id]; if (!p) return 'normal'; return p.love.includes(item) ? 'love' : p.like.includes(item) ? 'like' : p.no.includes(item) ? 'no' : 'normal'; },
   // その日はじめて話した

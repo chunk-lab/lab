@@ -5,11 +5,12 @@
    戦闘中は町(3D)を止める(enc.active を main の frame が見る)。曲は戦闘が始まってから、終わったら街の曲にもどす。 */
 import { social } from './social.js';
 import { portrait } from '../ui/portraits.js';
+import { listenQs, listenRecord, listenText, loadListen } from './listen.js';
 
 export const ENC = {
-  n: 10,                 // 1回の問題数(上限)
-  enemyHp: 60, hit: 10,  // 相手の体力と、正解1つぶんのダメージ(6問正解でたおせる)
-  myHp: 50, hurt: 10,    // 自分の体力と、まちがい1つぶんのダメージ(5問まちがえると負け)
+  n: 3,                  // 1回の問題数(聞き取りのチャンク。2026-11-29 から単語をやめた)
+  enemyHp: 20, hit: 10,  // 相手の体力と、正解1つぶんのダメージ(2問正解でたおせる)
+  myHp: 20, hurt: 10,    // 自分の体力と、まちがい1つぶんのダメージ(2問まちがえると負け)
   win: 5, perfect: 3,    // 勝ったときの好感度(ノーミスなら、さらに +perfect)
   decline: -2,           // ことわったときの好感度
   cool: [120, 240],      // つぎのエンカウントまでの秒数(下限・上限)
@@ -41,6 +42,7 @@ body.eb-on .tw-root>*:not(.tw-toast):not(.tw-canvas){visibility:hidden}/* 戦闘
 .eb-ch button:disabled{opacity:.92}
 .eb-me{margin-top:8px;width:min(88%,360px);align-self:center;display:flex;align-items:center;gap:8px}
 .eb-me .eb-bar{flex:1}.eb-me span{font-size:13px;font-weight:800;min-width:56px;text-align:right}
+.eb-tl{display:flex;gap:8px;justify-content:center;margin:0 0 8px}.eb-tl button{border:2px solid #fff;border-radius:999px;background:#000a;color:#fff;font:800 14px inherit;padding:7px 14px}.eb-tl button.on{background:#ffd166;color:#1b1340}
 .eb-end{display:flex;justify-content:center;margin-top:6px}.eb-end button{padding:12px 36px}
 .eb.flash{animation:ebflash .35s}
 @keyframes ebshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
@@ -51,19 +53,21 @@ let cssOn = false;
 export function createEncounter(env) {   // env: { hud, opt, name(自分の名前), hold(r), release(r), music(on), stage(3Dの舞台) }
   let cache = [], loading = false, active = false;
   const refill = async () => {
-    if (loading || !env.opt.battleQs) return; loading = true;
-    try { const s = await env.opt.battleQs(ENC.n); if (Array.isArray(s) && s.length) cache = s; } catch (e) { }
+    if (loading) return; loading = true;
+    try { const lv = env.opt.listenLv ? env.opt.listenLv() : 1; const s = await listenQs(ENC.n, lv); if (s.length >= 3) cache = s; } catch (e) { }
+    if (cache.length < 3 && env.opt.battleQs) try { const s = await env.opt.battleQs(ENC.n); if (Array.isArray(s) && s.length) cache = s; } catch (e) { }   // チャンクが読めないときだけ、前の単語問題
     loading = false;
   };
   const heart = (r, n) => {   // 好感度を動かして、上がったらひと言
     const res = social.addAff(r.def.id, n);
-    if (res.up) env.hud.toast(`💗 ${r.def.name}と、${LV_NAME[res.after]}になった!`);
+    if (res.up) env.hud.toast(`💗 ${r.def.name}と、${LV_NAME[res.after]}になった!`); else if (res.lvUp) env.hud.toast(`💗 ${r.def.name} なかよし Lv${res.lvAfter}!`);
     return res;
   };
   const end = (r, text, label) => { env.hold(r); env.hud.dialog({ name: r.def.name, role: r.def.role, text, choices: [{ label: label || 'またね', fn: () => { } }] }); };
 
   // ---- 戦闘 ----
   async function battle(r) {
+    if (cache.length < 3) await refill();
     const qs = cache.splice(0); refill();
     if (qs.length < 3) return end(r, 'あれ、問題を忘れちゃった。また今度ね!');
     if (!cssOn) { cssOn = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
@@ -101,19 +105,28 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     };
     const finish = async (win, nOk) => {
       let line;
-      if (win) { const g = ENC.win + (nOk >= qs.length && P >= ENC.myHp ? ENC.perfect : 0); heart(r, g); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよしど +${g}`; }
+      if (win) { const g = ENC.win + (nOk >= qs.length && P >= ENC.myHp ? ENC.perfect : 0); const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
       else line = `${me}は やられてしまった…\nでも ぜんぶ きろくに のこったよ。またちょうせんしてね!`;
       act(win ? 'bow' : 'cheer');
       chEl.innerHTML = ''; await say(`${win ? '🎉 しょうり!' : '💦 まけてしまった…'}\n${line}\n<small>せいかい ${nOk} / ${qs.length}</small>`);
       if (!alive) return; const b = document.createElement('div'); b.className = 'eb-end'; b.innerHTML = '<button>もどる</button>'; chEl.replaceWith(b); b.firstChild.onclick = close;
     };
     draw();
-    await say(`${r.def.name}が あらわれた!\n<small>えいごクイズで しょうぶ!</small>`); await wait(900);
+    await say(`${r.def.name}が あらわれた!\n<small>聞き取りで しょうぶ!</small>`); await wait(900);
     let nOk = 0;
     for (let i = 0; i < qs.length && alive; i++) {
       const Q = qs[i];
       act('throw');   // 問題を出すたびに、相手が「なげる」ような動き
-      await say(`Q${i + 1}/${qs.length}\n「${Q.w.en}」の いみは?`, true);
+      const L = Q.kind === 'listen', tl = L ? document.createElement('div') : null;
+      if (L) {   // 聞き取り: 文字は出さず、相手がチャンクを話す。🔁でもう一回、📝で文字を出す(音が出せないとき)
+        let txt = listenText.get();
+        const q = () => say(`Q${i + 1}/${qs.length}  🎧 ${r.def.name}が 話しかけてきた!\n${txt ? `「${Q.w.en}」\n` : ''}<small>なんて言った?</small>`, true);
+        tl.className = 'eb-tl'; tl.innerHTML = `<button data-t="re">🔁 もう一回</button><button data-t="tx" class="${txt ? 'on' : ''}">📝 文字で見る</button>`;
+        chEl.before(tl); tl.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.t === 're') { try { env.opt.speak && env.opt.speak(Q.w.en); } catch (er) { } }
+          else { txt = !txt; listenText.set(txt); b.classList.toggle('on', txt); q(); } };
+        await q();
+      } else await say(`Q${i + 1}/${qs.length}\n「${Q.w.en}」の いみは?`, true);
       try { env.opt.speak && env.opt.speak(Q.w.en); } catch (e) { }
       const tQ = Date.now();   // 答えるまでの時間(10秒以上なやんだ言葉は、あとでもう一度出す)
       const k = await new Promise(res => {
@@ -122,12 +135,13 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       });
       if (!alive) return;
       const ok = Q.ch[k] === Q.ans; chEl.querySelectorAll('button').forEach(b => { b.disabled = true; if (Q.ch[+b.dataset.k] === Q.ans) b.classList.add('ok'); else if (+b.dataset.k === k) b.classList.add('ng'); });
-      try { env.opt.battleRecord && env.opt.battleRecord(Q, ok, (Date.now() - tQ) / 1000 > 10); } catch (e) { }
+      if (tl) tl.remove();
+      try { if (L) listenRecord(Q, ok && (Date.now() - tQ) / 1000 <= 10); else env.opt.battleRecord && env.opt.battleRecord(Q, ok, (Date.now() - tQ) / 1000 > 10); } catch (e) { }
       if (ok) {   // 例文を呪文のように唱えて、ダメージ
         nOk++; const t = Q.ex ? Q.ex.en : Q.w.en;
         const sp = speak(t, Math.min(4500, Math.max(1700, t.length * 55)));
         E -= ENC.hit; pop(`-${ENC.hit}`, true); draw(); act('hit');
-        await say(`✨ ${me}は じゅもんを となえた!\n「${t}」\n<small>${Q.ex && Q.ex.ja ? Q.ex.ja : `${Q.w.en} = ${Q.ans}`}</small>`);
+        await say(L ? `⭕「${Q.w.en}」= ${Q.ans}\n✨ ${me}は じゅもんを となえた!\n「${t}」\n<small>${Q.ex && Q.ex.ja ? Q.ex.ja : ''}</small>` : `✨ ${me}は じゅもんを となえた!\n「${t}」\n<small>${Q.ex && Q.ex.ja ? Q.ex.ja : `${Q.w.en} = ${Q.ans}`}</small>`);
         await sp;
       } else {
         P -= ENC.hurt; act('strike'); ov.classList.remove('flash'); void ov.offsetWidth; ov.classList.add('flash'); draw();
@@ -143,12 +157,12 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
 
   return {
     get active() { return active; },
-    ready: () => cache.length >= 3,
-    warm: refill,
+    ready: () => true,   // 問題は、住人が近づいてくる間に読む(起動のときは読まない)
+    warm: () => { loadListen(); refill(); },
     ask(r) {   // 近づいてきて、聞く(受ける/ことわる)。曲はまだ鳴らさない
       env.hold(r);
       env.hud.dialog({
-        name: r.def.name, role: r.def.role, text: ['ちょっと待って! 英語クイズで しょうぶしない?', 'あっ、いたいた! 英語の問題で、しょうぶよ!', 'ねえねえ、英語クイズ、やってみない?'][Math.floor(Math.random() * 3)],
+        name: r.def.name, role: r.def.role, text: ['ちょっと待って! 英語で話しかけるから、聞き取れるか しょうぶしない?', 'あっ、いたいた! 英語で ひと言いうから、聞き取ってみて!', 'ねえねえ、英語の聞き取りで しょうぶしよう!'][Math.floor(Math.random() * 3)],
         choices: [{ label: '⚔ うけて立つ!', fn: () => battle(r) }, { label: 'ことわる', fn: () => { heart(r, ENC.decline); end(r, 'そっか…。また今度ね。', 'ごめんね'); } }]
       });
     },

@@ -486,10 +486,10 @@ export function createMergeApp(env0 = {}) {
       const scoreOf = a => a.w.filter(w => !w.got && findW(w)).length * 10 + a.w.filter(w => w.got).length * 6;
       const sorted = () => S.act.map((a, i) => ({ a, i, sc: scoreOf(a) })).sort((x, y) => y.sc - x.sc || x.i - y.i).map(x => x.a);
       let sig = '', leavingN = 0;
-      function gaugeOf(id) { const a = social.aff(id), l = social.level(id), lo = LV[l], hi = LV[l + 1]; return { name: LV_NAME[l] || '', pct: hi == null ? 100 : Math.max(4, Math.round((a - lo) / (hi - lo) * 100)), l }; }
+      function gaugeOf(id) { if (social.gauge) { const g = social.gauge(id); return { name: g.stName, pct: Math.max(4, g.pct), l: g.st, lv: g.lv }; } const a = social.aff(id), l = social.level(id), lo = LV[l], hi = LV[l + 1]; return { name: LV_NAME[l] || '', pct: hi == null ? 100 : Math.max(4, Math.round((a - lo) / (hi - lo) * 100)), l }; }
       function cardHtml(a) {
         const id = a.id, pic = portrait(id), g = gaugeOf(id);
-        return `<div class="mg-npc" data-npc="${id}"><div class="mg-pc">${pic ? `<img src="${pic}" alt="">` : `<div class="mg-np">${esc((NPC_NAME[id] || id).slice(0, 2))}</div>`}<div class="mg-nm">${esc(NPC_NAME[id] || id)}</div><div class="mg-hr">💗<i><b style="width:${g.pct}%"></b></i></div></div><div class="mg-ws">${a.w.map((w, k) => { const d = defOf({ t: 'it', ln: w.ln, lv: w.lv }); return `<div class="mg-w" data-w="${k}" style="--c:${d.color}">${art(d, 'mg-we')}</div>`; }).join('')}</div></div>`;
+        return `<div class="mg-npc" data-npc="${id}"><div class="mg-pc">${pic ? `<img src="${pic}" alt="">` : `<div class="mg-np">${esc((NPC_NAME[id] || id).slice(0, 2))}</div>`}<div class="mg-nm">${esc(NPC_NAME[id] || id)}</div><div class="mg-hr">💗${g.lv ? `<em style="font-style:normal">${g.lv}</em>` : ""}<i><b style="width:${g.pct}%"></b></i></div></div><div class="mg-ws">${a.w.map((w, k) => { const d = defOf({ t: 'it', ln: w.ln, lv: w.lv }); return `<div class="mg-w" data-w="${k}" style="--c:${d.color}">${art(d, 'mg-we')}</div>`; }).join('')}</div></div>`;
       }
       function drawStrip(flip) {
         const old = {}; if (flip) elStrip.querySelectorAll('[data-npc]').forEach(c => { old[c.dataset.npc] = c.getBoundingClientRect().left; });

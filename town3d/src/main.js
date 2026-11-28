@@ -411,7 +411,7 @@ export function mount(container, opt = {}) {
     const exp = words * 10 + phr * 10 + notes.reduce((a, n) => a + (n.used || 0) * 20, 0) + metN * 2;
     let L = 0; while (L + 1 < PLV.length && exp >= PLV[L + 1]) L++;
     const lo = PLV[L], hi = PLV[L + 1], pct = hi == null ? 100 : Math.round((exp - lo) / (hi - lo) * 100);
-    const fr = residents.list.map(r => ({ r, lv: social.level(r.def.id) })).filter(x => x.lv > 0).sort((a, b) => b.lv - a.lv);
+    const fr = residents.list.map(r => ({ r, lv: social.level(r.def.id), g: social.gauge(r.def.id) })).filter(x => x.lv > 0).sort((a, b) => b.g.aff - a.g.aff);
     const recent = notes.slice(-8).reverse();
     if (!document.getElementById('tw-rpg-css')) { const st = document.createElement('style'); st.id = 'tw-rpg-css'; st.textContent = RPG_CSS; document.head.appendChild(st); }
     hud.panel(`<div class="rpg">
@@ -422,7 +422,7 @@ export function mount(container, opt = {}) {
         <div class="rpg-exp">EXP ${exp}${hi != null ? ` <small>つぎのLvまで あと${hi - exp}</small>` : ' <small>さいこうLv!</small>'}</div></div></div>
       <div class="rpg-num"><div><small>📝 覚えた単語</small><b>${words}</b></div><div><small>💬 フレーズ・文</small><b>${phr}</b></div><div><small>✨ 使えた</small><b>${usedN}</b></div></div>
       <div class="rpg-num"><div><small>👀 出会った単語</small><b>${metN}</b></div><div><small>🤝 なかよし</small><b>${fr.length}</b></div><div><small>🪙 コイン</small><b>${wallet.get()}</b></div></div>
-      <h4>🤝 なかよしの住人</h4>${fr.length ? `<div class="rpg-chips">${fr.slice(0, 12).map(x => `<span class="ok">${E(NPC_NAME[x.r.def.id] || x.r.def.name)}<small>${E(LV_NAME[x.lv])}</small></span>`).join('')}</div>` : '<p class="rpg-no">まだ いない(話しかけたり、プレゼントしたりしてみよう)</p>'}
+      <h4>🤝 なかよしの住人</h4>${fr.length ? `<div class="rpg-chips">${fr.slice(0, 12).map(x => `<span class="ok">${E(NPC_NAME[x.r.def.id] || x.r.def.name)}<small>Lv${x.g.lv} ${E(LV_NAME[x.lv])}</small></span>`).join('')}</div>` : '<p class="rpg-no">まだ いない(話しかけたり、プレゼントしたりしてみよう)</p>'}
       <h4>📝 さいきん覚えた</h4>${recent.length ? `<div class="rpg-chips">${recent.map(n => `<span>${E(n.text)}${n.used ? '<small>使えた</small>' : ''}</span>`).join('')}</div>` : '<p class="rpg-no">まだ ない(会話の英単語を押すと、ほぞんできるよ)</p>'}
       <p class="rpg-tip">EXPのもと: ほぞん+10、自分の英文で使う+20、新しい単語に出会う+2</p>
       <button class="rpg-x" data-x>とじる</button></div>`, e => { if (e.target.closest('[data-x]')) hud.closePanel(); });
@@ -885,7 +885,6 @@ export function mount(container, opt = {}) {
   const chunkOf = () => residents.list.find(x => x.def.mascot);
   const encStage = createStage(renderer, scene);
   const enc = createEncounter({ hud, opt, stage: encStage, name: () => settings.name, music: on => audio.battle(on), hold: r => { r.talking = true; talkingTo = r; }, release: r => { r.talking = false; if (talkingTo === r) talkingTo = null; } });   // エンカウント英語クイズ(住人が近づいて聞いてくる)
-  enc.warm();
   const rideRay = new THREE.Raycaster(), rideDown = new THREE.Vector3(0, -1, 0), rideV = new THREE.Vector3();
   const cloudTop = (root, x, z, fb, y0 = 0) => { try { rideRay.set(rideV.set(x, y0 + 30, z), rideDown); rideRay.far = 40; const h = rideRay.intersectObject(root, true).find(q => q.object.visible); return h ? h.point.y : fb; } catch (e) { return fb; } };   // 雲の上の面の高さ(ふくらみに合わせて動く)
   function rideDrillOn() { ride.stop = rideDrill(rideUIel.querySelector('[data-r=drill]')); if (ride.paused && ride.stop && ride.stop.pause) ride.stop.pause(true); }

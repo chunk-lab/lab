@@ -6,7 +6,7 @@
    ・部屋: 1部屋だけ。家具を置いてコインを払うと広がる。広がるほど、作れる家具がふえる */
 import { createStorage } from '../core/core.js';
 import { ITEMS, ITEM } from './furniture.js';
-import { LV } from './social.js';
+const LV = [0, 5, 20, 45, 80];   // 単体マージのなかよしは、町とは別の数字(町の Lv99 制とは混ぜない)
 
 const st = createStorage('solo:');
 export const soloStore = st;
@@ -28,6 +28,7 @@ const G = (k, d) => st.get(k) || d;
 export const soloSocial = {
   aff(id) { return G('aff', {})[id] || 0; },
   level(id) { const a = this.aff(id); let l = 0; LV.forEach((t, i) => { if (a >= t) l = i; }); return l; },
+  gauge(id) { const a = this.aff(id), l = this.level(id), lo = LV[l], hi = LV[l + 1]; return { lv: l, st: l, stName: '', pct: hi == null ? 100 : Math.round((a - lo) / (hi - lo) * 100) }; },
   addAff(id, n) { const A = G('aff', {}), before = this.level(id); A[id] = Math.max(0, Math.min(LV[LV.length - 1] + 20, (A[id] || 0) + n)); st.set('aff', A); const after = this.level(id); return { before, after, up: after > before }; },
   mergeNote() { },
   addCredit() { },

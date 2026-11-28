@@ -1,7 +1,7 @@
 // 住人とのやりとり(プレゼント・頼みごと・お話)・町の「調べる」・宝探しの運営ツール。main.js から使う
 import { VOICE } from '../game/voice.js';
 import { portrait } from './portraits.js';
-import { social, ITEMS, PREFS, NPC_NAME, EPISODES, LV_NAME, LV, PTS, memory, MEM, UNLOCKS } from '../game/social.js';
+import { social, ITEMS, PREFS, NPC_NAME, EPISODES, LV_NAME, LV, PTS, memory, MEM, UNLOCKS, STAGE_LV } from '../game/social.js';
 const UNLOCKS_OF = id => UNLOCKS[id];
 import { finds, WORDS, PHRASES, PROVERBS, PASSAGES, TREASURES, dayKey } from '../game/finds.js';
 import { weather, WX_INFO } from '../game/weather.js';
@@ -20,7 +20,7 @@ const REACT = {
 export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFound, startDate, invite, setRain, areaName, getMe, canAct, ai = null, player = () => 'あなた' }) {
   if (!document.getElementById('tw-soc-css')) { const st = document.createElement('style'); st.id = 'tw-soc-css'; st.textContent = '.tw-in{border:1px solid #d9cfe8;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#5a4a6b;box-sizing:border-box;min-width:0}'; document.head.appendChild(st); }
   const name = r => (r && r.def && r.def.name) || '';
-  const heart = id => { const l = social.level(id); return `♥ ${LV_NAME[l]}`; };
+  const heart = id => { const g = social.gauge(id); return `♥ Lv${g.lv} ${g.stName}`; };
 
   // ---- レベルが上がったとき:お話・解放 ----
   function levelUp(r, before, after, then) {
@@ -38,7 +38,7 @@ export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFo
   }
 
   // ---- 話しかけたとき(その日はじめてなら、少しだけ仲良くなる) ----
-  function onTalk(r) { if (!PREFS[r.def.id]) return; const res = social.talked(r.def.id); if (res && res.up) setTimeout(() => levelUp(r, res.before, res.after), 50); }
+  function onTalk(r) { if (!PREFS[r.def.id]) return; const res = social.talked(r.def.id); if (res && res.up) setTimeout(() => levelUp(r, res.before, res.after), 50); else if (res && res.lvUp) hud.toast(`💗 ${name(r)} なかよし Lv${res.lvAfter}!`); }
 
   // プレゼントを渡す。仲良し(デートが開く段階)で、好きなものなら「いっしょに食べよう」のイベントになる
   const canDate = r => (social.unlocksOf(r.def.id) || []).some(u => u.kind === 'date') || (r.def.menu || []).some(m => m.act === 'date');
@@ -125,8 +125,8 @@ export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFo
   }
   // ---- ステータス: 好感度・説明・覚えていること・好み・マージで わたした品 ----
   function statusPanel(r) {   // RPGのステータス画面のように: 顔・Lv・ゲージ・数字・好み・できること
-    const id = r.def.id, L = social.level(id), a = social.aff(id), nx = social.next(id), mg = social.mergeOf(id), K = social.knownPrefs(), mem = memory.of(id);
-    const lo = LV[L] || 0, hi = LV[L + 1], pct = hi == null ? 100 : Math.max(0, Math.min(100, Math.round((a - lo) / (hi - lo) * 100)));
+    const id = r.def.id, L = social.level(id), G = social.gauge(id), mg = social.mergeOf(id), K = social.knownPrefs(), mem = memory.of(id);
+    const N = v => Number(v).toLocaleString();
     const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const prefs = Object.keys(K).filter(k => k.startsWith(id + ':')).map(k => { const it = ITEMS[k.slice(id.length + 1)]; return it ? { t: it.icon + it.name, v: K[k] } : null; }).filter(Boolean);
     const PV = { love: ['大好物', 'love'], like: ['好き', 'like'], normal: ['ふつう', 'nm'], no: ['にがて', 'no'] };
@@ -137,15 +137,17 @@ export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFo
     hud.panel(`<div class="rpg">
       <div class="rpg-head">${pic ? `<img src="${pic}" alt="">` : ''}<div class="rpg-hd">
         <div class="rpg-nm">${E(name(r))}</div><div class="rpg-role">${E(r.def.role || '')}</div>
-        <div class="rpg-lv"><span>Lv</span><b>${L}</b><em>${E(LV_NAME[L])}</em></div>
-        <div class="rpg-bar"><i style="width:${pct}%"></i></div>
-        <div class="rpg-exp">♥ ${a}${hi != null ? ` <small>つぎのLvまで あと${nx}</small>` : ' <small>いちばん なかよし!</small>'}</div></div></div>
-      <div class="rpg-hearts">${LV_NAME.map((n, i) => `<span class="${i <= L ? 'on' : ''}">♥</span>`).join('')}</div>
+        <div class="rpg-lv"><span>Lv</span><b>${G.lv}</b><small class="rpg-max">/ 99</small><em>${E(G.stName)}</em></div>
+        <div class="rpg-bar"><i style="width:${G.pct}%"></i></div>
+        <div class="rpg-exp">${G.hi != null ? `EXP ${N(G.aff - G.lo)} / ${N(G.hi - G.lo)} <small>つぎのLvまで あと <b>${N(G.toNext)}</b></small>` : 'Lv99 <small>いちばん なかよし!</small>'}</div></div></div>
+      <div class="rpg-steps">${LV_NAME.map((n, i) => `<div class="${i < L ? 'done' : i === L ? 'now' : ''}"><i>♥</i><b>${E(n)}</b><small>Lv${STAGE_LV[i]}</small></div>`).join('')}</div>
+      ${G.nextSt ? `<p class="rpg-next">つぎは「<b>${E(G.nextSt.name)}</b>」(Lv${G.nextSt.lv})まで あと <b>${N(G.nextSt.left)}</b> EXP${nextU && nextU.lv === G.nextSt.st ? `<br>🔓 なると:${E(nextU.label)}` : ''}</p>` : '<p class="rpg-next">いちばん上の段階「だいすき」です</p>'}
       <div class="rpg-num"><div><small>🧩 わたした品</small><b>${mg.n || 0}</b></div><div><small>🎁 とっておき</small><b>${social.credit(id) || 0}</b></div><div><small>🍰 わかった好み</small><b>${prefs.length}</b></div></div>
       <h4>🍰 好み</h4>${prefs.length ? `<div class="rpg-chips">${prefs.map(p => `<span class="${PV[p.v] ? PV[p.v][1] : ''}">${E(p.t)}<small>${PV[p.v] ? PV[p.v][0] : ''}</small></span>`).join('')}</div>` : '<p class="rpg-no">まだ わからない(プレゼントで わかるよ)</p>'}
-      <h4>🗝 できること</h4>${un.length ? `<div class="rpg-chips">${un.map(u => `<span class="ok">${E(u.label)}</span>`).join('')}</div>` : '<p class="rpg-no">まだ ない</p>'}${nextU ? `<p class="rpg-lock">🔒 Lv${nextU.lv}で:${E(nextU.label)}</p>` : ''}
+      <h4>🗝 できること</h4>${un.length ? `<div class="rpg-chips">${un.map(u => `<span class="ok">${E(u.label)}</span>`).join('')}</div>` : '<p class="rpg-no">まだ ない</p>'}${nextU ? `<p class="rpg-lock">🔒 Lv${STAGE_LV[nextU.lv]}(${E(LV_NAME[nextU.lv])})で:${E(nextU.label)}</p>` : ''}
       ${big.length ? `<h4>🗒 覚えていること</h4><ul class="rpg-mem">${big.map(t => `<li>${E(t)}</li>`).join('')}</ul>` : ''}
       <h4>📖 プロフィール</h4><p class="rpg-txt">${E(String(r.def.persona || r.def.role).split('。')[0])}。</p>
+      <h4>💗 EXPのもと</h4><div class="rpg-src"><span>👋 その日はじめて話す<b>+${PTS.talk}</b></span><span>⚔ 聞き取りしょうぶに勝つ<b>+5</b><small>ノーミス+8</small></span><span>🧩 マージでほしい品をわたす<b>+1〜3</b></span><span>📖 物語を見る<b>+5</b><small>1話1回</small></span></div>
       <p class="rpg-tip">${mg.n ? '' : '🧩 マージゲームで、ほしい品を作ってわたすと、好感度が上がるよ。'}${social.credit(id) ? '' : ' 🎁 Lv5以上の品をわたすと、デートなど特別なことができるよ。'}</p>
       <button class="rpg-x" data-x>とじる</button></div>`, (e) => { if (e.target.closest('[data-x]')) hud.closePanel(); });
   }
@@ -308,6 +310,11 @@ export const RPG_CSS = `.tw-card:has(.rpg){background:transparent;box-shadow:non
 .rpg-lv{display:flex;align-items:baseline;gap:6px}.rpg-lv span{font-size:12px;color:#ffd166}.rpg-lv b{font-size:24px;color:#ffd166;line-height:1}.rpg-lv em{font-style:normal;font-size:13px;background:#ffd16622;border:1px solid #ffd166;color:#ffd166;border-radius:6px;padding:0 8px}
 .rpg-bar{height:10px;border-radius:6px;background:#0b0f24;border:2px solid #fff;margin:6px 0 3px;overflow:hidden}.rpg-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7eb3,#ffd166)}
 .rpg-exp{font-size:14px;color:#ff9cc8}.rpg-exp small{color:#c9d2ff;font-size:12px;margin-left:4px}
+.rpg-max{font-size:12px;color:#c9d2ff}.rpg-exp b{color:#fff;font-size:14px}
+.rpg-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0 4px}.rpg-steps div{text-align:center;background:#0b0f24;border:2px solid #3a4170;border-radius:8px;padding:4px 0;color:#6a7199}.rpg-steps i{display:block;font-style:normal;font-size:16px}.rpg-steps b{display:block;font-size:11px}.rpg-steps small{font-size:10px}
+.rpg-steps .done{border-color:#ff7eb3;color:#ff9cc8}.rpg-steps .now{border-color:#ffd166;color:#ffd166;background:#ffd16622;box-shadow:0 0 8px #ffd16677}
+.rpg-next{font-size:13px;color:#c9d2ff;margin:6px 0 0;line-height:1.6;text-align:center}.rpg-next b{color:#ffd166}
+.rpg-src{display:grid;gap:4px}.rpg-src span{display:flex;align-items:center;gap:6px;background:#0b0f24;border:2px solid #3a4580;border-radius:8px;padding:4px 8px;font-size:13px}.rpg-src b{margin-left:auto;color:#ff9cc8}.rpg-src small{font-size:11px;color:#c9d2ff}
 .rpg-hearts{display:flex;justify-content:center;gap:10px;margin:10px 0 4px;font-size:20px}.rpg-hearts span{color:#3a4170}.rpg-hearts span.on{color:#ff7eb3;text-shadow:0 0 8px #ff7eb3aa}
 .rpg-num{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.rpg-num div{background:#0b0f24;border:2px solid #3a4580;border-radius:10px;padding:6px;text-align:center}.rpg-num small{display:block;font-size:11px;color:#c9d2ff}.rpg-num b{font-size:20px;color:#fff}
 .rpg h4{margin:12px 0 6px;font-size:14px;color:#ffd166;border-bottom:2px solid #ffd16655;padding-bottom:3px}

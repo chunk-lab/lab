@@ -21,7 +21,7 @@ import boxes from './games/boxes.js';
 import billiards from './games/billiards.js';
 
 export const EN_GAMES = [chunksort, wordrace, listen, tug, shiritori, sniper, race];   // チャンクボックスは英語のゲームだけ
-import { social, GAME_UNLOCK, NPC_NAME, LV_NAME } from '../../game/social.js';
+import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
 const CARDS = { id: 'cards', title: 'カード対戦', icon: '🃏', desc: 'ハッタリ男爵・ミイ・ゴンと勝負' };   // カフェから引っ越し(中身は chunkcards)
 export const PLAY_GAMES = [billiards, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)
 const SEASON_OF = { snow3d: 'winter', golf: 'spring', frisbee: 'autumn', fishvs: 'summer' };
@@ -141,7 +141,7 @@ export const gameboxApp = {
       sc.onclick = e => {
         const c = e.target.closest('[data-g]'), rb = e.target.closest('[data-rent]');
         if (e.target.closest('[data-enp]')) { sfx.play('tap'); ctx.open && ctx.open('fishing', { back: backOf(ctx) }); return; }
-        if (c && !social.gameOpen(c.dataset.g)) { sfx.play('tap'); const u = GAME_UNLOCK[c.dataset.g]; msg('🔒 まだ遊べない', `${NPC_NAME[u.npc]}と「${LV_NAME[u.lv]}」になると遊べるようになるよ。話しかけて、好きなおみやげをプレゼントしよう(カフェで買える)。`); return; }
+        if (c && !social.gameOpen(c.dataset.g)) { sfx.play('tap'); const u = GAME_UNLOCK[c.dataset.g]; msg('🔒 まだ遊べない', `${NPC_NAME[u.npc]}と「${LV_NAME[u.lv]}」(なかよしLv${STAGE_LV[u.lv]})になると遊べるようになるよ。話しかけて、好きなおみやげをプレゼントしよう(カフェで買える)。`); return; }
         if (c && c.dataset.g === 'cards') { sfx.play('tap'); ctx.open && ctx.open('chunkcards', { cpu: 'baron', back: backOf(ctx) }); return; }
         if (c) { sfx.play('tap'); const G = ALL.find(g => g.id === c.dataset.g); if (G.launch) gate(G, trial => G.launch(ctx, trial)); else setup(G); }
         if (rb) { sfx.play('tap'); rentConsole(); }
