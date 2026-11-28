@@ -11,7 +11,8 @@ export const ENC = {
   n: 10,                 // (単語問題のときだけ)1回の問題数。聞き取りは1つの文のチャンクの数
   enemyHp: 60, hit: 10,  // 相手の体力と、正解1つぶんのダメージ(聞き取りは チャンクの数×hit。最後に文全体を唱えて、とどめ)
   myHp: 30, hurt: 10,    // 自分の体力と、まちがい1つぶんのダメージ(3回まちがえると負け)
-  win: 5, perfect: 3,    // 勝ったときの好感度(ノーミスなら、さらに +perfect)
+  win: 3, perfect: 1,    // 勝ったときの好感度(ノーミスなら、さらに +perfect)
+  say: 1, sayN: 3,       // 文を声に出して言うごとの好感度と、その回数(上限)
   decline: -2,           // ことわったときの好感度
   cool: [120, 240],      // つぎのエンカウントまでの秒数(下限・上限)
 };
@@ -105,9 +106,9 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       alive = false; clearInterval(typeT); try { env.opt.speakStop && env.opt.speakStop(); } catch (e) { }
       ov.remove(); document.body.classList.remove('tw-talking', 'eb-on'); if (d3) try { env.stage.end(); } catch (e) { } active = false; env.music(false); env.release(r);
     };
-    const finish = async (win, nOk) => {
+    const finish = async (win, nOk, bonus = 0) => {
       let line;
-      if (win) { const g = ENC.win + (nOk >= qs.length && P >= PH ? ENC.perfect : 0); const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
+      if (win) { const g = ENC.win + (nOk >= qs.length && P >= PH ? ENC.perfect : 0) + bonus; const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
       else line = `${me}は やられてしまった…\nでも ぜんぶ きろくに のこったよ。またちょうせんしてね!`;
       act(win ? 'bow' : 'cheer');
       chEl.innerHTML = ''; await say(`${win ? '🎉 しょうり!' : '💦 まけてしまった…'}\n${line}\n<small>せいかい ${nOk} / ${qs.length}</small>`);
@@ -165,7 +166,19 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       pop(`-${Math.max(0, E)}`, true); E = 0; draw(); act('hit');
       await say(`✨ ${me}は 文ぜんぶを じゅもんにして となえた!\n「${S0.en}」\n<small>${esc(S0.ja)}</small>`);
       await sp; if (!alive) return;
-      return finish(true, nOk);
+      let bonus = 0;   // 文を声に出して言う(お手本→自分で言う→「言った!」)を ENC.sayN 回まで。1回ごとに加点
+      for (let n = 1; n <= ENC.sayN && alive; n++) {
+        await say(`🎤 こえに だして いってみよう! (${n}/${ENC.sayN})\n「${S0.en}」\n<small>${esc(S0.ja)}</small>`, true);
+        const sp2 = speak(S0.en, 1200);
+        const a = await new Promise(res => {
+          chEl.innerHTML = '<button data-t="ok">🎤 言った! (+' + ENC.say + ')</button><button data-t="re">🔊 おてほん</button><button data-t="skip">今日は声を出せない</button>';
+          chEl.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.t === 're') { try { env.opt.speak && env.opt.speak(S0.en); } catch (er) { } } else res(b.dataset.t); });
+        });
+        if (a === 'skip') break;
+        bonus += ENC.say; pop(`+${ENC.say}`, false);
+      }
+      if (!alive) return;
+      return finish(true, nOk, bonus);
     }
     finish(E <= 0, nOk);
   }
