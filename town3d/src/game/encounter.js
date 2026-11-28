@@ -8,9 +8,9 @@ import { portrait } from '../ui/portraits.js';
 import { listenQs, listenRecord, listenText, loadListen } from './listen.js';
 
 export const ENC = {
-  n: 3,                  // 1回の問題数(聞き取りのチャンク。2026-11-29 から単語をやめた)
-  enemyHp: 20, hit: 10,  // 相手の体力と、正解1つぶんのダメージ(2問正解でたおせる)
-  myHp: 20, hurt: 10,    // 自分の体力と、まちがい1つぶんのダメージ(2問まちがえると負け)
+  n: 10,                 // (単語問題のときだけ)1回の問題数。聞き取りは1つの文のチャンクの数
+  enemyHp: 60, hit: 10,  // 相手の体力と、正解1つぶんのダメージ(聞き取りは チャンクの数×hit。最後に文全体を唱えて、とどめ)
+  myHp: 30, hurt: 10,    // 自分の体力と、まちがい1つぶんのダメージ(3回まちがえると負け)
   win: 5, perfect: 3,    // 勝ったときの好感度(ノーミスなら、さらに +perfect)
   decline: -2,           // ことわったときの好感度
   cool: [120, 240],      // つぎのエンカウントまでの秒数(下限・上限)
@@ -42,6 +42,7 @@ body.eb-on .tw-root>*:not(.tw-toast):not(.tw-canvas){visibility:hidden}/* 戦闘
 .eb-ch button:disabled{opacity:.92}
 .eb-me{margin-top:8px;width:min(88%,360px);align-self:center;display:flex;align-items:center;gap:8px}
 .eb-me .eb-bar{flex:1}.eb-me span{font-size:13px;font-weight:800;min-width:56px;text-align:right}
+.eb-built{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;margin:6px 0 0}.eb-built:empty{display:none}.eb-built span{background:#000a;border:2px solid #ffd166;border-radius:8px;padding:2px 7px;font-size:14px;font-weight:800;line-height:1.3;text-align:center}.eb-built span small{display:block;font-size:11px;color:#ffd9a0}.eb-built span.ng{border-color:#e5533d}.eb-built span.q{border-style:dashed;border-color:#fff8;color:#fff8}
 .eb-tl{display:flex;gap:8px;justify-content:center;margin:0 0 8px}.eb-tl button{border:2px solid #fff;border-radius:999px;background:#000a;color:#fff;font:800 14px inherit;padding:7px 14px}.eb-tl button.on{background:#ffd166;color:#1b1340}
 .eb-end{display:flex;justify-content:center;margin-top:6px}.eb-end button{padding:12px 36px}
 .eb.flash{animation:ebflash .35s}
@@ -54,7 +55,7 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
   let cache = [], loading = false, active = false;
   const refill = async () => {
     if (loading) return; loading = true;
-    try { const lv = env.opt.listenLv ? env.opt.listenLv() : 1; const s = await listenQs(ENC.n, lv); if (s.length >= 3) cache = s; } catch (e) { }
+    try { const lv = env.opt.listenLv ? env.opt.listenLv() : 1; const s = await listenQs(lv); if (s.length >= 2) cache = s; } catch (e) { }
     if (cache.length < 3 && env.opt.battleQs) try { const s = await env.opt.battleQs(ENC.n); if (Array.isArray(s) && s.length) cache = s; } catch (e) { }   // チャンクが読めないときだけ、前の単語問題
     loading = false;
   };
@@ -69,13 +70,13 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
   async function battle(r) {
     if (cache.length < 3) await refill();
     const qs = cache.splice(0); refill();
-    if (qs.length < 3) return end(r, 'あれ、問題を忘れちゃった。また今度ね!');
+    if (qs.length < 2) return end(r, 'あれ、問題を忘れちゃった。また今度ね!');
     if (!cssOn) { cssOn = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     const me = env.name() || 'あなた', pic = portrait(r.def.name);
     const ov = document.createElement('div'); ov.className = 'eb';
     ov.innerHTML = `<div class="eb-top">${pic ? `<img class="eb-pic" alt="" src="${pic}">` : `<div style="font-size:90px">🙂</div>`}<div class="eb-dmg"></div></div>
       <div class="eb-en"><b>${esc(r.def.name)}</b><div class="eb-bar"><i id="eb-eh"></i></div></div>
-      <div class="eb-msg" id="eb-msg"></div><div class="eb-ch" id="eb-ch"></div>
+      <div class="eb-built" id="eb-built"></div><div class="eb-msg" id="eb-msg"></div><div class="eb-ch" id="eb-ch"></div>
       <div class="eb-me"><b>${esc(me)}</b><div class="eb-bar"><i id="eb-mh"></i></div><span id="eb-mt"></span></div>`;
     document.body.appendChild(ov); document.body.classList.add('tw-talking', 'eb-on'); active = true;
     try { env.hud.closeDialog(); } catch (e) { }
@@ -84,9 +85,10 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     const act = k => { if (d3) try { env.stage.act(k); } catch (e) { } };
     env.music(true);   // 曲は、戦闘が始まってから
     const $ = s => ov.querySelector(s), msgEl = $('#eb-msg'); let chEl = $('#eb-ch'); const picEl = ov.querySelector('.eb-pic'), dmgEl = $('.eb-dmg');
-    let E = ENC.enemyHp, P = ENC.myHp, typeT = 0, alive = true;
+    const LS = qs[0].kind === 'listen', EH = LS ? (qs.length + 1) * ENC.hit : ENC.enemyHp, PH = ENC.myHp;   // 聞き取りは、チャンクの数+とどめの1回ぶん
+    let E = EH, P = PH, typeT = 0, alive = true;
     const bar = (id, v, max) => { const el = $(id); el.style.width = Math.max(0, v / max * 100) + '%'; el.style.background = v / max > .5 ? '#59d36e' : v / max > .25 ? '#f0c040' : '#e5533d'; };
-    const draw = () => { bar('#eb-eh', E, ENC.enemyHp); bar('#eb-mh', P, ENC.myHp); $('#eb-mt').textContent = `HP ${Math.max(0, P)}`; };
+    const draw = () => { bar('#eb-eh', E, EH); bar('#eb-mh', P, PH); $('#eb-mt').textContent = `HP ${Math.max(0, P)}`; };
     const say = (html, fast) => new Promise(res => {   // 文字送り(<small>だけ書式として使う)
       clearInterval(typeT); const chars = []; html.split(/(<small>[\s\S]*?<\/small>)/).filter(Boolean).forEach(p => { if (p.startsWith('<small>')) chars.push({ raw: p }); else [...p].forEach(c => chars.push({ c })); });
       let i = 0; const tick = () => { i++; msgEl.innerHTML = chars.slice(0, i).map(x => x.raw || esc(x.c)).join(''); if (i >= chars.length) { clearInterval(typeT); res(); } };
@@ -105,7 +107,7 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     };
     const finish = async (win, nOk) => {
       let line;
-      if (win) { const g = ENC.win + (nOk >= qs.length && P >= ENC.myHp ? ENC.perfect : 0); const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
+      if (win) { const g = ENC.win + (nOk >= qs.length && P >= PH ? ENC.perfect : 0); const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
       else line = `${me}は やられてしまった…\nでも ぜんぶ きろくに のこったよ。またちょうせんしてね!`;
       act(win ? 'bow' : 'cheer');
       chEl.innerHTML = ''; await say(`${win ? '🎉 しょうり!' : '💦 まけてしまった…'}\n${line}\n<small>せいかい ${nOk} / ${qs.length}</small>`);
@@ -114,13 +116,16 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     draw();
     await say(`${r.def.name}が あらわれた!\n<small>聞き取りで しょうぶ!</small>`); await wait(900);
     let nOk = 0;
+    const builtEl = $('#eb-built'), built = LS ? qs.map(() => null) : null;   // 聞き取り: できていく文(英語と意味)
+    const drawBuilt = () => { if (!LS) return; builtEl.innerHTML = qs.map((q, j) => built[j] ? `<span class="${built[j].ok ? '' : 'ng'}">${esc(q.w.en)}<small>${esc(q.ans)}</small></span>` : `<span class="q">？</span>`).join(''); };
+    drawBuilt();
     for (let i = 0; i < qs.length && alive; i++) {
       const Q = qs[i];
       act('throw');   // 問題を出すたびに、相手が「なげる」ような動き
       const L = Q.kind === 'listen', tl = L ? document.createElement('div') : null;
-      if (L) {   // 聞き取り: 文字は出さず、相手がチャンクを話す。🔁でもう一回、📝で文字を出す(音が出せないとき)
+      if (L) {   // 聞き取り: 文字は出さず、相手が文を チャンクごとに順に話す。🔁でもう一回、📝で文字を出す(音が出せないとき)
         let txt = listenText.get();
-        const q = () => say(`Q${i + 1}/${qs.length}  🎧 ${r.def.name}が 話しかけてきた!\n${txt ? `「${Q.w.en}」\n` : ''}<small>なんて言った?</small>`, true);
+        const q = () => say(`🎧 ${i + 1}/${qs.length}  ${i ? 'つづき…' : `${r.def.name}が 話しかけてきた!`}\n${txt ? `「${Q.w.en}」\n` : ''}<small>なんて言った?</small>`, true);
         tl.className = 'eb-tl'; tl.innerHTML = `<button data-t="re">🔁 もう一回</button><button data-t="tx" class="${txt ? 'on' : ''}">📝 文字で見る</button>`;
         chEl.before(tl); tl.onclick = e => { const b = e.target.closest('button'); if (!b) return;
           if (b.dataset.t === 're') { try { env.opt.speak && env.opt.speak(Q.w.en); } catch (er) { } }
@@ -136,12 +141,13 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       if (!alive) return;
       const ok = Q.ch[k] === Q.ans; chEl.querySelectorAll('button').forEach(b => { b.disabled = true; if (Q.ch[+b.dataset.k] === Q.ans) b.classList.add('ok'); else if (+b.dataset.k === k) b.classList.add('ng'); });
       if (tl) tl.remove();
-      try { if (L) listenRecord(Q, ok && (Date.now() - tQ) / 1000 <= 10); else env.opt.battleRecord && env.opt.battleRecord(Q, ok, (Date.now() - tQ) / 1000 > 10); } catch (e) { }
-      if (ok) {   // 例文を呪文のように唱えて、ダメージ
-        nOk++; const t = Q.ex ? Q.ex.en : Q.w.en;
-        const sp = speak(t, Math.min(4500, Math.max(1700, t.length * 55)));
+      if (!L) try { env.opt.battleRecord && env.opt.battleRecord(Q, ok, (Date.now() - tQ) / 1000 > 10); } catch (e) { }
+      if (L) { built[i] = { ok }; drawBuilt(); }
+      if (ok) {   // 単語: 例文を唱えて ダメージ / 聞き取り: 聞いたチャンクをくり返して ダメージ
+        nOk++; const t = L ? Q.w.en : (Q.ex ? Q.ex.en : Q.w.en);
+        const sp = speak(t, Math.min(4500, Math.max(L ? 1200 : 1700, t.length * 55)));
         E -= ENC.hit; pop(`-${ENC.hit}`, true); draw(); act('hit');
-        await say(L ? `⭕「${Q.w.en}」= ${Q.ans}\n✨ ${me}は じゅもんを となえた!\n「${t}」\n<small>${Q.ex && Q.ex.ja ? Q.ex.ja : ''}</small>` : `✨ ${me}は じゅもんを となえた!\n「${t}」\n<small>${Q.ex && Q.ex.ja ? Q.ex.ja : `${Q.w.en} = ${Q.ans}`}</small>`);
+        await say(L ? `⭕「${Q.w.en}」= ${Q.ans}\n✨ ${me}の こうげき!` : `✨ ${me}は じゅもんを となえた!\n「${t}」\n<small>${Q.ex && Q.ex.ja ? Q.ex.ja : `${Q.w.en} = ${Q.ans}`}</small>`);
         await sp;
       } else {
         P -= ENC.hurt; act('strike'); ov.classList.remove('flash'); void ov.offsetWidth; ov.classList.add('flash'); draw();
@@ -149,10 +155,19 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
         await wait(1300);
       }
       if (!alive) return;
-      if (E <= 0) return finish(true, nOk);
-      if (P <= 0) return finish(false, nOk);
+      if (P <= 0) { if (L) try { listenRecord(Q.sent.id, false); } catch (e) { } return finish(false, nOk); }
+      if (!L && E <= 0) return finish(true, nOk);
     }
-    if (alive) finish(E <= 0, nOk);
+    if (!alive) return;
+    if (LS) {   // 文ができたら、文全体を唱えて とどめ(残りの体力ぜんぶ)
+      const S0 = qs[0].sent; try { listenRecord(S0.id, nOk >= qs.length); } catch (e) { }
+      const sp = speak(S0.en, Math.min(6500, Math.max(2200, S0.en.length * 60)));
+      pop(`-${Math.max(0, E)}`, true); E = 0; draw(); act('hit');
+      await say(`✨ ${me}は 文ぜんぶを じゅもんにして となえた!\n「${S0.en}」\n<small>${esc(S0.ja)}</small>`);
+      await sp; if (!alive) return;
+      return finish(true, nOk);
+    }
+    finish(E <= 0, nOk);
   }
 
   return {
