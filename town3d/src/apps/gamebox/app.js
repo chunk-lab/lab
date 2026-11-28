@@ -136,11 +136,12 @@ export const gameboxApp = {
         <h3>🌳 外遊び <span class="pill ok">${seasonName}は ${out.filter(inSeason).map(g => g.title).join('・') || '旬のもの'} が無料</span></h3><div class="grid">${out.map(card).join('')}</div>
         <h3>🎮 ゲーム</h3><div class="grid">${[CARDS, ...PLAY_GAMES.filter(g => !out.includes(g))].map(card).join('')}</div>
         <p class="note" style="color:#d8d0f0;margin-top:6px">🔒 のゲームは、町の人と仲良くなると遊べるようになる(好きなおみやげをあげよう)。</p>
-        <div class="row" style="margin-top:12px"><button class="btn sub" data-enp>🎣 釣りへ</button></div>
+        <div class="row" style="margin-top:12px"><button class="btn sub" data-enp>🎣 釣りへ</button><button class="btn sub" data-golfc>⛳ ゴルフ場(18ホール)へ</button></div>
         <p class="note" style="color:#d8d0f0;margin-top:14px">センターは有料(1日パス。有料会員は無料)。旬の季節の外遊びだけ、だれでも無料。お試しは1日1回。</p>`;
       sc.onclick = e => {
         const c = e.target.closest('[data-g]'), rb = e.target.closest('[data-rent]');
         if (e.target.closest('[data-enp]')) { sfx.play('tap'); ctx.open && ctx.open('fishing', { back: backOf(ctx) }); return; }
+        if (e.target.closest('[data-golfc]')) { sfx.play('tap'); ctx.emit('launch', { what: 'golfcourse' }); ctx.close(); return; }   // 町とは別の場所。センターのパスはいらない
         if (c && !social.gameOpen(c.dataset.g)) { sfx.play('tap'); const u = GAME_UNLOCK[c.dataset.g]; msg('🔒 まだ遊べない', `${NPC_NAME[u.npc]}と「${LV_NAME[u.lv]}」(なかよしLv${STAGE_LV[u.lv]})になると遊べるようになるよ。話しかけて、好きなおみやげをプレゼントしよう(カフェで買える)。`); return; }
         if (c && c.dataset.g === 'cards') { sfx.play('tap'); ctx.open && ctx.open('chunkcards', { cpu: 'baron', back: backOf(ctx) }); return; }
         if (c) { sfx.play('tap'); const G = ALL.find(g => g.id === c.dataset.g); if (G.launch) gate(G, trial => G.launch(ctx, trial)); else setup(G); }

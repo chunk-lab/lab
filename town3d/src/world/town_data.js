@@ -37,7 +37,7 @@ export const SPOTS = [
   { id: 'board', name: '掲示板', x: -9.5, z: -9.5, face: 'se', app: 'board', label: '掲示板を見る' },
   { id: 'omikuji', name: 'おさいせん箱', x: -45, z: -21.5, app: 'omikuji', label: 'おまいりする' },
   { id: 'fortune', name: '占いの館', x: -40.9, z: -20, app: 'fortune', label: '🔮 占いの館に入る', tent: true },
-  { id: 'busstop', name: 'バス停', x: -58, z: 6.2, app: null, label: 'バスを待つ', msg: 'となり町行きのバスは、まだ走っていないみたい。' },
+  { id: 'busstop', name: 'バス停', x: -58, z: 6.2, app: null, label: '🚌 バスに乗る(ゴルフ場・ビーチ)', msg: '' },
 ];
 
 // 歩くための道すじ(NPC と仮のプレイヤーが使う)

@@ -78,7 +78,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
 .sp-gauge i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ff5a5a,#ffd36b,#8fe0b0)}
 .sp-quit{position:absolute;left:10px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#fffffff0;border-radius:999px;padding:8px 14px;font-size:12px;box-shadow:0 2px 6px #0002}
 .sp-msg{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 0 #5a4a6b,0 0 12px #0006;pointer-events:none}
-.sp-card{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#fffffff5;border-radius:18px;padding:14px 16px;pointer-events:auto;box-shadow:0 6px 20px #0003;min-width:260px;text-align:center;font-size:13px}
+.sp-card{position:absolute;left:50%;top:12%;max-height:76%;overflow:auto;transform:translateX(-50%);background:#fffffff5;border-radius:18px;padding:14px 16px;pointer-events:auto;box-shadow:0 6px 20px #0003;min-width:260px;text-align:center;font-size:13px}
 .sp-card table{margin:8px auto;border-collapse:collapse}.sp-card td{padding:3px 8px;border-bottom:1px solid #eee}
 .sp-card .go{background:linear-gradient(160deg,#ffd0dc,#ffb3c1);color:#fff;border-radius:999px;padding:10px 26px;font-size:15px;margin-top:6px}`;
   document.head.appendChild(css);
@@ -123,10 +123,10 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   let camOffset = { x: 0, z: 0 };   // カメラのずらし分(左下スティックで動かす)
   function start(kind, opt = {}) {
     if (S) return;
-    const C = course(kind);
+    const C = opt.course ? { ...opt.course, custom: true } : course(kind);   // ゴルフ場(町とは別の場所)は、決まったコースを外からもらう
     S = { kind, C, i: 0, strokes: [], n: 0, club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };
     camOffset = { x: 0, z: 0 };
-    root.classList.add('sp-on'); toast?.(kind === 'golf' ? `⛳ きょうのゴルフコース(${HOLES}ホール)` : `🥏 きょうのフリスビーコース(${HOLES}ホール)`);
+    root.classList.add('sp-on'); toast?.(C.custom ? `⛳ ${C.name}(${C.holes.length}ホール)` : kind === 'golf' ? `⛳ きょうのゴルフコース(${HOLES}ホール)` : `🥏 きょうのフリスビーコース(${HOLES}ホール)`);
     const pm = kind === 'golf' ? new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), mat(0xffffff)) : (() => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.025, 24), mat(0xff7aa2)); return d; })();
     pm.castShadow = true; scene.add(pm); S.objs.push(pm); S.mesh = pm;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
@@ -152,21 +152,21 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     if (S.gMesh) { scene.remove(S.gMesh); S.gMesh = null; } S.gdef = null;
     S.flag = flagMesh(S.kind); S.flag.position.set(H.goal[0], 0, H.goal[1]); scene.add(S.flag);
     if (S.kind === 'golf') { S.gdef = makeGreen(H, rng(S.C.key + ':g' + i)); S.gMesh = greenMesh(S.gdef); }
-    if (S.kind === 'golf') { try { outside(); } catch (e) { } }   // 囲まれた所の地図を先に作っておく(打ったあとに止まらないように)
+    if (S.kind === 'golf' && !S.C.custom) { try { outside(); } catch (e) { } }   // 囲まれた所の地図を先に作っておく(打ったあとに止まらないように)
     S.pos = new THREE.Vector3(H.tee[0], S.kind === 'golf' ? 0.06 : 1.2, H.tee[1]); S.phase = 'aim'; S.club = 0; S.traj = 0; autoClub();
-    standAt(S.pos); msg(`ホール ${i + 1}  PAR ${H.par}`); drawHud();
+    standAt(S.pos); msg(`ホール ${H.no || i + 1}  PAR ${H.par}`); drawHud();
   }
   function standAt(p) {   // ボールのうしろに立って、ゴールの方を向く
     camOffset = { x: 0, z: 0 };
-    const H = S.C.holes[S.i], a = Math.atan2(H.goal[0] - p.x, H.goal[1] - p.z);
+    const H = S.C.holes[S.i], tg = H.corner && Math.hypot(H.goal[0] - p.x, H.goal[1] - p.z) > Math.hypot(H.goal[0] - H.corner[0], H.goal[1] - H.corner[1]) + 8 ? H.corner : H.goal, a = Math.atan2(tg[0] - p.x, tg[1] - p.z);   // ドッグレッグは、曲がり角の手前では角のほうを向く
     me.x = p.x - Math.sin(a) * 0.7 + Math.cos(a) * 0.3; me.z = p.z - Math.cos(a) * 0.7 - Math.sin(a) * 0.3; me.ry = a; setYaw(a + Math.PI);
     S.camG = S.camF = false; try { resetView && resetView(); } catch (e) { }   // 打つ前は毎回、自分視点・ゴールに向かった上からの視点にもどす(めりこんで置き直されたときなどの、おかしな視点も直る)
   }
   function end(quit) {
     const total = S.strokes.reduce((a, b) => a + b, 0), par = S.C.holes.slice(0, S.strokes.length).reduce((a, h) => a + h.par, 0), kind = S.kind;
-    S.objs.forEach(o => scene.remove(o)); if (S.flag) scene.remove(S.flag); if (S.gMesh) scene.remove(S.gMesh); S.hud.remove(); root.classList.remove('sp-on');
+    const S0c = !!S.C.custom; S.objs.forEach(o => scene.remove(o)); if (S.flag) scene.remove(S.flag); if (S.gMesh) scene.remove(S.gMesh); S.hud.remove(); root.classList.remove('sp-on');
     S = null;
-    onEnd?.({ kind, quit, total, par });
+    onEnd?.({ kind, quit, total, par, custom: S0c });
   }
   function msg(t) { if (!S) return; const el = S.hud.querySelector('.sp-msg'); el.textContent = t; S.msgT = 1.8; }
   // ---- 画面 ----
@@ -221,7 +221,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   }
   function drawHud() {
     const H = S.C.holes[S.i], dist = Math.hypot(H.goal[0] - S.pos.x, H.goal[1] - S.pos.z), tot = S.strokes.reduce((a, b) => a + b, 0);
-    S.hud.querySelector('.sp-top').innerHTML = `<span><b>${S.kind === 'golf' ? '⛳' : '🥏'} ホール ${S.i + 1}/${HOLES}</b> PAR ${H.par}</span><span>${S.n + 1}${S.kind === 'golf' ? '打' : '投'}目 ・ のこり ${Math.round(dist)}m</span><span>風 <span class="sp-wind">⬆</span> ${H.wind[2]}m/s</span><span>合計 ${tot}</span>`;
+    S.hud.querySelector('.sp-top').innerHTML = `<span><b>${S.kind === 'golf' ? '⛳' : '🥏'} ホール ${H.no || S.i + 1}${S.C.custom ? '' : '/' + HOLES}</b> PAR ${H.par}</span><span>${S.n + 1}${S.kind === 'golf' ? '打' : '投'}目 ・ のこり ${Math.round(dist)}m</span><span>風 <span class="sp-wind">⬆</span> ${H.wind[2]}m/s</span><span>合計 ${tot}</span>`;
     { const hs = S.hud.querySelector('.sp-hsl'); if (hs) { const putt = !CLUBS[S.club].loft; hs.classList.toggle('off', putt); hs.querySelector('u').style.top = `${6 + (2 - (S.traj || 0)) / 4 * 88}%`; hs.querySelector('u').style.top = `calc(${(2 - (S.traj || 0)) / 3 * 84 + 8}%)`; hs.querySelector('small').textContent = putt ? '' : TRAJ[(S.traj || 0) + 1].l; } }
     S.hud.querySelector('.sp-clubs').innerHTML = S.kind === 'golf'
       ? CLUBS.map((c, i) => `<button data-c="${i}" class="${S.club === i ? 'on' : ''}">${S.rec === i ? '⭐' : ''}${c.name}<br><small>〜${c.d}m</small></button>`).join('')
@@ -230,7 +230,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   // ---- 打つ・投げる ----
   function aimDir() { const y = getYaw() + Math.PI; return [Math.sin(y), Math.cos(y)]; }   // カメラの向き=ねらう向き
   function fire() {
-    camOffset = { x: 0, z: 0 }; S.camG = S.camF = false; const p = Math.max(0.05, S.power); let [dx, dz] = aimDir(); S.n++; S.last = S.pos.clone(); S.safe = S.pos.clone(); S.stk = 0; S.anc = null; S.phase = 'fly'; S.t = 0; audio?.play?.('wave');
+    camOffset = { x: 0, z: 0 }; S.camG = S.camF = false; const p = Math.max(0.05, S.power); let [dx, dz] = aimDir(); S.n++; S.last = S.pos.clone(); S.safe = S.pos.clone(); S.dry = S.pos.clone(); S.stk = 0; S.anc = null; S.phase = 'fly'; S.t = 0; audio?.play?.('wave');
     me.ry = Math.atan2(dx, dz);
     if (S.kind === 'golf') {
       const c = CLUBS[S.club], dv = -(S.dev || 0) * (c.loft === 0 ? 0.08 : 0.06 + c.d / 70 * 0.1), cs = Math.cos(dv), sn = Math.sin(dv);   // 左右のずれ(長いクラブほど大きい)
@@ -263,8 +263,8 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     return S.reach;
   }
   function cellOf(x, z) { const i = Math.floor((x - OX0) / OG), j = Math.floor((z - OZ0) / OG); return (i < 0 || j < 0 || i >= OW || j >= OH) ? -1 : i + j * OW; }
-  function enclosed(p) { const k = cellOf(p.x, p.z); if (k < 0) return false; const R = outside(); return !R[k] && !OUTB[k]; }   // 囲まれた中(ふさがってはいない所)
-  function freeOut(x, z) { const k = cellOf(x, z); return k >= 0 && outside()[k] === 1; }
+  function enclosed(p) { if (S && S.C.custom) return false; const k = cellOf(p.x, p.z); if (k < 0) return false; const R = outside(); return !R[k] && !OUTB[k]; }   // 囲まれた中(ふさがってはいない所)
+  function freeOut(x, z) { if (S && S.C.custom) return !(S.C.hit && S.C.blocked && S.C.blocked(x, z)); const k = cellOf(x, z); return k >= 0 && outside()[k] === 1; }
   function nearFree(p, maxR, H, noCloser) {   // 近くの、外につながっている地面
     const d0 = H ? Math.hypot(H.goal[0] - p.x, H.goal[1] - p.z) : 0; let alt = null;
     for (let r = 0; r <= maxR; r += OG) for (let a = 0; a < 24; a++) {
@@ -287,6 +287,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     p.y = 0.06; S.phase = 'aim'; msg(how === 'redo' ? 'アンプレアブル:もとの場所から(+1)' : 'アンプレアブル:近くから(+1)'); autoClub(); standAt(p); drawHud();
   }
   function hitWalls(p, v, keep) {   // 建物・木などに当たったら はね返る(ゴルフは高さをこえれば のりこえられる)。当たったら true
+    if (S && S.C.custom) return S.C.hit ? S.C.hit(p, v, keep) : false;   // ゴルフ場: 木(幹ははね返る・葉は勢いが落ちる)
     let hitAny = false;
     if (S && S.kind === 'golf' && city.solids) {   // 描かれたベンチ・噴水・街灯などの形どおりに
       const sh = city.solids.hit(p);
@@ -331,16 +332,17 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     pts.push(p.clone()); return pts;
   }
   // ---- ライ(ボールのある場所)とグリーン ----
-  const LIES = { fairway: { name: 'フェアウェイ', fr: 1.6, dist: 1, spin: 1, dev: 0 }, rough: { name: 'ラフ', fr: 3.2, dist: 0.78, spin: 0.35, dev: 0.05 }, fringe: { name: 'フリンジ', fr: 2.2, dist: 0.95, spin: 0.8, dev: 0.012 }, green: { name: 'グリーン', fr: 1, dist: 1, spin: 1, dev: 0 } };
+  const LIES = { fairway: { name: 'フェアウェイ', fr: 1.6, dist: 1, spin: 1, dev: 0 }, rough: { name: 'ラフ', fr: 3.2, dist: 0.78, spin: 0.35, dev: 0.05 }, fringe: { name: 'フリンジ', fr: 2.2, dist: 0.95, spin: 0.8, dev: 0.012 }, green: { name: 'グリーン', fr: 1, dist: 1, spin: 1, dev: 0 } , bunker: { name: 'バンカー', fr: 6, dist: 0.6, spin: 0.25, dev: 0.07 }, water: { name: '池', fr: 9, dist: 0.5, spin: 0, dev: 0.1 } };
   const GG = 9.8 * 0.9, SPEEDS = [['速い', 0.8], ['ふつう', 1.0], ['おそい', 1.3]];
   function lieAt(x, z) {
     const g = S && S.gdef; if (g) { const [lx, ly] = g.toL(x, z), r = Math.hypot(lx, ly), R = g.rad(Math.atan2(ly, lx)); if (r < R) return 'green'; if (r < R + g.fw) return 'fringe'; }
+    if (S && S.C.custom) return S.C.lie(x, z);
     if (Math.hypot(x, z) < PLAZA_R + 1) return 'fairway';   // 広場・道・歩道はフェアウェイ、それ以外の芝生はラフ
     const hw = ROAD_HALF + WALK; for (const [dir, f, a, b] of STREETS) { if (dir === 'ns' ? (Math.abs(x - f) < hw && z >= a - 1 && z <= b + 1) : (Math.abs(z - f) < hw && x >= a - 1 && x <= b + 1)) return 'fairway'; }
     return 'rough';
   }
   function makeGreen(H, r) {   // その日・そのホールで決まる(同じ日はみんな同じグリーン)
-    const a = Math.atan2(H.goal[0] - H.tee[0], H.goal[1] - H.tee[1]), kind = Math.floor(r() * 5);   // 形:0まる 1だ円 2まめ 3くびれ 4ひろめ
+    const ap = H.corner || H.tee, a = Math.atan2(H.goal[0] - ap[0], H.goal[1] - ap[1]), kind = Math.floor(r() * 5);   // 形:0まる 1だ円 2まめ 3くびれ 4ひろめ
     const R0 = [7.2, 6.6, 7.4, 7.8, 9.2][kind] + r() * 1.2, a1 = kind === 2 ? 0.22 : 0.04, a2 = [0.04, 0.26, 0.08, -0.3, 0.12][kind], a3 = 0.03 + r() * 0.07, p1 = r() * 6.28, p2 = r() * 6.28, p3 = r() * 6.28;
     const g = { a, dx: Math.sin(a), dz: Math.cos(a), rx: Math.cos(a), rz: -Math.sin(a), R0, fw: 1.2 + r() * 1.2, kind };
     g.rad = th => R0 * (1 + a1 * Math.cos(th + p1) + a2 * Math.cos(2 * th + p2) + a3 * Math.cos(3 * th + p3));
@@ -393,7 +395,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   // ゴルフ:ゴールまでの距離とボールの位置(グリーン・ラフ)から、ちょうどいいクラブを自動でえらぶ(あとから自分で切りかえてもよい)
   function autoClub() {
     if (!S || S.kind !== 'golf') return;
-    const H = S.C.holes[S.i], dist = Math.hypot(H.goal[0] - S.pos.x, H.goal[1] - S.pos.z), lie = lieAt(S.pos.x, S.pos.z), f = ({ rough: 0.78, fringe: 0.95 })[lie] || 1;
+    const H = S.C.holes[S.i], dist = Math.hypot(H.goal[0] - S.pos.x, H.goal[1] - S.pos.z), lie = lieAt(S.pos.x, S.pos.z), f = ({ rough: 0.78, fringe: 0.95, bunker: 0.6 })[lie] || 1;
     let k;
     if (lie === 'green' || (lie === 'fringe' && dist <= CLUBS[3].d * f)) k = 3;           // グリーン上(とフリンジから近いとき)はパター
     else { k = 0; for (const i of [2, 1]) if (CLUBS[i].d * f >= dist) { k = i; break; } }   // 届くいちばん短いクラブ(どれも届かないときはドライバー)
@@ -415,6 +417,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
       if (Math.abs(cr) >= 0.006) t.push(cr > 0 ? `左へ流れる ${Math.round(cr * 100)}%` : `右へ流れる ${Math.round(-cr * 100)}%`);
       return `グリーン(${g.speedName}・${g.style}) ${t.join(' / ')}`;
     }
+    if (lie === 'bunker') return 'バンカー(砂で飛ばない・ぶれる。ウェッジで高く出そう)';
     return lie === 'fairway' ? 'フェアウェイ' : lie === 'fringe' ? 'フリンジ(すこし重い)' : 'ラフ(飛ばない・スピンがきかない・ぶれる)';
   }
   // ---- ゴルフのスピン:spin={x:横(右+),y:縦(上=トップ+/下=バック-)} ----
@@ -434,7 +437,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
         let f = 0.7; if (gs && !gs.used) { gs.used = true; f = 0.7 * (1 - 1.7 * gs.back + 0.7 * gs.top); if (gs.back > 0.15 && snd) msg('キュキュッ! もどる!'); }
         if (c && c.loft) f *= TRAJ[(S.traj || 0) + 1].roll;   // 高い球ほど止まる・低い球ほどころがる   // 落ちた時にスピンが効く:バック=ブレーキや逆もどり、トップ=前へころがる
         v.y = -v.y * (gs && gs.top ? 0.4 : 0.35); { const hs = Math.hypot(v.x, v.z) || 1, kx = gs ? -v.z / hs * gs.side * 0.2 * hs : 0, kz = gs ? v.x / hs * gs.side * 0.2 * hs : 0; v.x = v.x * f + kx; v.z = v.z * f + kz; }   // 横回転は、着地でも少し横へそれる
-        if (lieAt(p.x, p.z) === 'rough') { v.x *= 0.6; v.z *= 0.6; v.y *= 0.5; }   // ラフはボールが止まりやすい
+        { const lz = lieAt(p.x, p.z); if (lz === 'rough') { v.x *= 0.6; v.z *= 0.6; v.y *= 0.5; } else if (lz === 'bunker' || lz === 'water') { v.x *= 0.15; v.z *= 0.15; v.y *= 0.1; } }   // バンカーは砂にささって、ほとんど止まる   // ラフはボールが止まりやすい
         if (snd) audio?.play?.('close');
       } else {   // ころがり:場所(ライ)のまさつ + グリーンの傾斜
         v.y = 0; const lie = lieAt(p.x, p.z), gd = S && S.gdef; let fr = LIES[lie].fr, ax = 0, az = 0;
@@ -454,6 +457,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   function stepFly(dt) {
     const H = S.C.holes[S.i], p = S.pos, v = S.v, n = S.kind === 'golf' ? Math.min(40, Math.max(4, Math.ceil(v.length() * dt / 0.08))) : 4, h = dt / n;   // 速いときは細かく刻む(壁をすりぬけない)
     if (S.kind === 'golf' && !S.safe) S.safe = p.clone();
+    if (!S.dry) S.dry = p.clone();
     for (let k = 0; k < n; k++) {
       if (S.kind === 'golf') {
         S.prevP = (S.prevP || new THREE.Vector3()).copy(p); golfPhys(p, v, h, H, S.gs, CLUBS[S.club], true); const hw = hitWalls(p, v, 0.45);
@@ -473,7 +477,16 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
         const dh = Math.hypot(p.x - H.goal[0], p.z - H.goal[1]);
         if (dh < 0.8 && p.y > 0.05 && p.y < 2.0) return holed();   // バスケットに入った
       }
-      if (Math.abs(p.x) > 72 || p.z < -80 || p.z > 72) { msg('OB! もとの場所から(+1)'); S.n++; S.pos.copy(S.last); S.phase = 'aim'; autoClub(); standAt(S.pos); drawHud(); return; }
+      if (S.C.custom && S.kind === 'golf') {
+        const lw = S.C.lie(p.x, p.z);
+        if (lw !== 'water') S.dry.copy(p);
+        else if (p.y <= 0.07) {   // 池: 入った所の手前から(+1)
+          const b = S.dry.clone(), dx = S.last.x - b.x, dz = S.last.z - b.z, L = Math.hypot(dx, dz) || 1; b.x += dx / L * Math.min(2.5, L); b.z += dz / L * Math.min(2.5, L); b.y = 0.06;
+          for (let k2 = 0; k2 < 12 && S.C.lie(b.x, b.z) === 'water'; k2++) { b.x += dx / L * 1.5; b.z += dz / L * 1.5; }
+          msg('池ポチャ! 手前から(+1)'); S.n++; S.pos.copy(b); S.v.set(0, 0, 0); S.phase = 'aim'; autoClub(); standAt(S.pos); drawHud(); return;
+        }
+      }
+      if (S.C.custom ? S.C.ob(p) : (Math.abs(p.x) > 72 || p.z < -80 || p.z > 72)) { msg('OB! もとの場所から(+1)'); S.n++; S.pos.copy(S.last); S.phase = 'aim'; autoClub(); standAt(S.pos); drawHud(); return; }
     }
     if (Math.hypot(v.x, v.z) < 0.08 && (S.kind === 'golf' ? p.y <= 0.07 : p.y <= 0.04)) {   // 止まった
       if (S.kind === 'golf' && enclosed(p) && S.safe) p.copy(S.safe);
@@ -496,14 +509,14 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     try { const u = new SpeechSynthesisUtterance(X.en); u.lang = 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { }
   }
   function next() {
-    if (S.i + 1 >= HOLES) { S.phase = 'done'; showCard(); return; }
+    if (S.i + 1 >= S.C.holes.length) { S.phase = 'done'; showCard(); return; }
     hole(S.i + 1);
   }
   function showCard() {
     const tot = S.strokes.reduce((a, b) => a + b, 0), par = S.C.holes.reduce((a, h) => a + h.par, 0), coins = Math.max(10, 60 - Math.max(0, tot - par) * 5);
     wallet?.add?.(coins, S.kind);
     const c = document.createElement('div'); c.className = 'sp-card';
-    c.innerHTML = `<b style="font-size:17px">${S.kind === 'golf' ? '⛳ きょうのゴルフ' : '🥏 きょうのフリスビー'} おわり!</b><table>${S.C.holes.map((h, i) => `<tr><td>ホール${i + 1}</td><td>PAR ${h.par}</td><td><b>${S.strokes[i] ?? '-'}</b></td></tr>`).join('')}<tr><td>合計</td><td>${par}</td><td><b>${tot}</b> (${tot - par >= 0 ? '+' : ''}${tot - par})</td></tr></table>🪙 +${coins}<br>${(S.got || []).length ? `<div style="margin-top:8px;font-size:12px">🎁 もらった表現(勉強ノートと英ラボに入りました)<br>${S.got.map(x => `<b>${x.en}</b> <small>${x.ja}</small>`).join('<br>')}</div><button class="pr" style="background:#d6f0ff;border-radius:999px;padding:9px 18px;font-size:13px;margin-top:8px">🧠 英ラボで使ってみる</button><br>` : ''}<button class="go">${S.home ? '🏠 家にもどる' : 'おわる'}</button>`;
+    c.innerHTML = `<b style="font-size:17px">${S.C.custom ? '⛳ ' + S.C.name : S.kind === 'golf' ? '⛳ きょうのゴルフ' : '🥏 きょうのフリスビー'} おわり!</b><table>${S.C.holes.map((h, i) => `<tr><td>ホール${h.no || i + 1}</td><td>PAR ${h.par}</td><td><b>${S.strokes[i] ?? '-'}</b></td></tr>`).join('')}<tr><td>合計</td><td>${par}</td><td><b>${tot}</b> (${tot - par >= 0 ? '+' : ''}${tot - par})</td></tr></table>🪙 +${coins}<br>${(S.got || []).length ? `<div style="margin-top:8px;font-size:12px">🎁 もらった表現(勉強ノートと英ラボに入りました)<br>${S.got.map(x => `<b>${x.en}</b> <small>${x.ja}</small>`).join('<br>')}</div><button class="pr" style="background:#d6f0ff;border-radius:999px;padding:9px 18px;font-size:13px;margin-top:8px">🧠 英ラボで使ってみる</button><br>` : ''}<button class="go">${S.home ? '🏠 家にもどる' : 'おわる'}</button>`;
     c.addEventListener('pointerdown', e => e.stopPropagation()); const fin = pr => { const g = S.got || [], kd = S.kind; end(false); try { onExpr?.(g, pr, kd); } catch (e) { console.error(e); } };
     c.querySelector('.go').addEventListener('click', () => fin(false)); c.querySelector('.pr')?.addEventListener('click', () => fin(true));
     S.hud.appendChild(c);
