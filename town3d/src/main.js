@@ -1400,7 +1400,7 @@ export function mount(container, opt = {}) {
       if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 12 || e.timeStamp - s0.t > (window.__tapMs || 450)) return;   // 指を置いた時刻・はなした時刻で比べる(重いときも正しく)
       const r = pick(e.clientX, e.clientY), now = e.timeStamp;
       // 2回目のタップ:1回目で向きが変わり始めて相手が画面上で少し動くので、外れても1回目の相手へ
-      if (lastTap && (!r || lastTap.r === r) && now - lastTap.t < (window.__tapMs || 380)) { const R = lastTap.r; lastTap = null; approach = { r: R, stuck: 0 }; lookAtR = R; return; }
+      if (lastTap && (!r || lastTap.r === r) && now - lastTap.t < (window.__tapMs || 380)) { const R = lastTap.r; lastTap = null; approach = { r: R, stuck: 0 }; lookAtR = R; lookManual = null; return; }
       if (!r) {   // 自分をタップ:引き → 寄り → 一人称
         const H = me.ch.glb ? me.ch.height : 1.6, rc = cv.getBoundingClientRect(), v = new THREE.Vector3(me.x, H * 0.55, me.z).project(camera);
         const sx = rc.left + (v.x + 1) / 2 * rc.width, sy = rc.top + (1 - v.y) / 2 * rc.height; v.set(me.x, H, me.z).project(camera);
@@ -1422,7 +1422,7 @@ export function mount(container, opt = {}) {
         return;
       }
       goTo = null; lastGround = null;
-      lastTap = { r, t: now }; lookAtR = r; approach = null;
+      lastTap = { r, t: now }; lookAtR = r; approach = null; lookManual = null;   // 新しくタップしたら、また自動で向く
     };
     window.addEventListener('pointerup', up); offs.push(() => window.removeEventListener('pointerup', up)); }
   offs.push(bus.on('ui:emote', k => {
@@ -1810,7 +1810,7 @@ export function mount(container, opt = {}) {
 
   // ---- 当たり判定 ----
   // 寝ている人の体の向きと真ん中(頭の骨と腰の位置から)。カメラを体の横から全身が入るように置くのに使う
-  const lfV = new THREE.Vector3(); let talkSeq = 0, talkPrev = null;
+  const lfV = new THREE.Vector3(); let talkSeq = 0, talkPrev = null, lookManual = null;   // lookManual: 手で向きを変えた相手(自動で向き直さない)
   function lieFrame(r) {
     const ch = r.ch, P = ch.root.position, h = ch.root.getObjectByName('mixamorigHead') || ch.root.getObjectByName('mixamorig:Head'), H = ch.glb ? ch.height : 1.6;
     if (!h) return null; h.getWorldPosition(lfV); let ax = lfV.x - P.x, az = lfV.z - P.z; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al;
@@ -1876,6 +1876,7 @@ export function mount(container, opt = {}) {
       if (camGoal && !fpOn()) { const k = Math.min(1, dt * 3.5); cam.dist += (camGoal.dist - cam.dist) * k; cam.pitch += (camGoal.pitch - cam.pitch) * k; if (Math.abs(camGoal.dist - cam.dist) < 0.1) camGoal = null; }
       if (view === 'fp' && inp.zoom > 0.3) { view = 'near'; cam.dist = 3; cam.pitch = 0.4; me.ch.root.visible = true; }   // 一人称でひろげる=寄りにもどる
       cam.yaw -= inp.camDX * 0.01;
+      if (lookAtR && (Math.abs(inp.camDX) > 0.5 || Math.abs(inp.camDY) > 0.5)) lookManual = lookAtR;   // 相手を見ている間に手で向きを変えたら、その相手には自動で向き直さない
       if (fpOn()) { fpPitch = clamp(fpPitch - inp.camDY * 0.007, -1.1, 1.1); me.ch.root.visible = false; }   // 自分視点:自分は消す(上下ドラッグで見上げる・見下ろす)
       else { cam.pitch = clamp(cam.pitch + inp.camDY * 0.007, -1.5, 1.5);
       cam.dist = clamp(cam.dist + inp.zoom * (1.2 + cam.dist * 0.12), 1.6, 60);   // ピンチで寄る・引く(寄りすぎたら自分は消える)
@@ -2016,9 +2017,10 @@ export function mount(container, opt = {}) {
     if (talkF) { /* 上で決めた */ } else if (fpOn() && !battle.active) {   // 自分視点:目の高さから。相手がいれば、相手の顔の方へゆっくり向く
       if (tgt) {
         const dx = tgt.ch.root.position.x - me.x, dz = tgt.ch.root.position.z - me.z, d = Math.max(0.5, Math.hypot(dx, dz));
-        cam.yaw = angleLerp(cam.yaw, Math.atan2(-dx, -dz), Math.min(1, dt * 5));
-        const LT = tgt.ch.pose === 'lie' ? lieFrame(tgt) : null, face = LT ? LT.cy : (tgt.ch.glb ? tgt.ch.height : 1.6) * 0.8;   // 寝ている相手は、体の真ん中を見る(頭から足まで入る)
-        fpPitch += (Math.atan2(face - eyeH(), LT ? Math.max(0.5, Math.hypot(LT.cx - me.x, LT.cz - me.z)) : d) - fpPitch) * Math.min(1, dt * 5);
+        // 顔(頭の骨の位置)を見る。顔は画面の真ん中より少し上(下のボタンや「今日なにする?」にかからない所)に来るように、少しだけ下向きにねらう
+        const hb = tgt.ch.root.getObjectByName('mixamorigHead') || tgt.ch.root.getObjectByName('mixamorig:Head'); if (hb) hb.getWorldPosition(lfV); else lfV.set(tgt.ch.root.position.x, (tgt.ch.glb ? tgt.ch.height : 1.6) * 0.8, tgt.ch.root.position.z);
+        const fx = lfV.x - me.x, fz = lfV.z - me.z, fd = Math.max(0.5, Math.hypot(fx, fz)), up = Math.atan(Math.tan(camera.fov * Math.PI / 360) * 0.25);
+        if (lookManual !== tgt) { cam.yaw = angleLerp(cam.yaw, Math.atan2(-fx, -fz), Math.min(1, dt * 5)); fpPitch += (Math.atan2(lfV.y - eyeH(), fd) - up - fpPitch) * Math.min(1, dt * 5); }
         if (mag < 0.05) me.ry = angleLerp(me.ry, Math.atan2(dx, dz), Math.min(1, dt * 8));
       } else if (mag < 0.05) me.ry = angleLerp(me.ry, cam.yaw + Math.PI, Math.min(1, dt * 6));
       const e = eyeH(), cp = Math.cos(fpPitch);
@@ -2318,6 +2320,7 @@ export function mount(container, opt = {}) {
       window.__camOverride = { pos, look: how === 'top' ? [P.x, P.y, P.z] : [hp.x, hp.y, hp.z] }; return { head: hp.toArray().map(v => +v.toFixed(2)), root: [P.x, P.y, P.z].map(v => +v.toFixed(2)), ry: +ry.toFixed(2) }; },
     npcRot: (id, ry) => { const r = places.npcs().find(q => q.def.id === id); if (r) r.ch.root.rotation.y = ry; },   // 確認用
     npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = new THREE.Box3(); r.ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); }); return { min: box.min.toArray().map(v => +v.toFixed(2)), max: box.max.toArray().map(v => +v.toFixed(2)) }; },   // 確認用
+    lookAtNpc: id => { const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (r) { lookAtR = r; lookManual = null; lastAct = performance.now(); } return !!r; },   // 確認用(タップと同じ)
     goPlace: id => goPlace(id), placeNpcs: () => places.npcs().map(p => ({ id: p.def.id, x: p.ch.root.position.x, z: p.ch.root.position.z, ry: p.ch.root.rotation.y })),   // 確認用
     moveNpc: (id, x, z) => { const r = residents.list.find(q => q.def.id === id); if (r) r.ch.root.position.set(x, 0, z); },
     // 最初の画面を飛ばして町へ(前に選んだキャラ。はじめてなら最初のキャラ)
