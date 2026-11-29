@@ -66,13 +66,13 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
 .sp-unpm{position:absolute;right:62px;top:calc(160px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px}
 .sp-unpm[hidden]{display:none}
 .sp-unpm button{background:#fff;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;box-shadow:0 3px 0 #c9bfd8}
-.sp-map{position:absolute;inset:0;background:#0007;pointer-events:auto;display:flex;align-items:center;justify-content:center;z-index:3}
+.sp-map{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;justify-content:center;z-index:3}
 .sp-map[hidden]{display:none}
-.sp-cmap{position:absolute;inset:0;background:#000a;pointer-events:auto;display:flex;align-items:center;justify-content:center;z-index:4}.sp-cmap[hidden]{display:none}
-.sp-cmap div{background:#fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#5a4a6b;font-size:12px;font-weight:800}
-.sp-cmap canvas{width:min(92vw,440px);height:min(92vw,440px);display:block;border-radius:10px;margin-bottom:6px}
-.sp-map div{background:#17402a;border:3px solid #fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#fff;font-size:11px;font-weight:800}
-.sp-map canvas{width:min(86vw,360px);height:min(86vw,360px);display:block;border-radius:10px;margin-bottom:6px}
+.sp-cmap{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;justify-content:center;z-index:4}.sp-cmap[hidden]{display:none}
+.sp-cmap div{pointer-events:auto;background:#fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#5a4a6b;font-size:12px;font-weight:800}
+.sp-cmap canvas{width:min(60vw,250px);height:min(60vw,250px);display:block;border-radius:10px;margin-bottom:6px}
+.sp-map div{pointer-events:auto;background:#17402a;border:3px solid #fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#fff;font-size:11px;font-weight:800}
+.sp-map canvas{width:min(60vw,250px);height:min(60vw,250px);display:block;border-radius:10px;margin-bottom:6px}
 .sp-spin .dsc{position:relative;width:84px;height:84px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcdce8);border:3px solid #fff;box-shadow:0 3px 8px #0006}
 .sp-spin .dsc:before,.sp-spin .dsc:after{content:'';position:absolute;background:#0002}.sp-spin .dsc:before{left:50%;top:6px;bottom:6px;width:1px}.sp-spin .dsc:after{top:50%;left:6px;right:6px;height:1px}
 .sp-spin .dsc i{position:absolute;width:16px;height:16px;border-radius:50%;background:#ff5a8a;border:2px solid #fff;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 1px 4px #0006}
@@ -405,38 +405,56 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     else { k = 0; for (const i of [2, 1]) if (CLUBS[i].d * f >= dist) { k = i; break; } }   // 届くいちばん短いクラブ(どれも届かないときはドライバー)
     S.club = k; S.rec = k;
   }
+  // いま打ったときの線(3Dの黄色い帯と同じ点の列)と、着地点。マップにも同じものを描く
+  function aimPts() { if (!S || S.phase !== 'aim' || !S.aimLine) return null; const a = S.aimLine.geometry.attributes.position, out = []; for (let i = 0; i < a.count; i++) out.push([a.getX(i), a.getZ(i)]); return { pts: out, land: [S.land.position.x, S.land.position.z] }; }
   function drawMap() {   // グリーン全体図(真上から・よみとり用)
     const g = S.gdef, cv = S.hud.querySelector('.sp-map canvas'), c = cv.getContext('2d', { willReadFrequently: true }), N = cv.width, Sx = g.Sx, P = (x, y) => [(x / Sx + 1) / 2 * N, (1 - (y / Sx + 1) / 2) * N];
     c.clearRect(0, 0, N, N); c.fillStyle = '#17402a'; c.fillRect(0, 0, N, N); c.drawImage(g.tex, 0, 0, N, N);
     const [px, py] = P(g.pin[0], g.pin[1]); c.fillStyle = '#111'; c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - 24); c.stroke(); c.fillStyle = '#ff5a5a'; c.beginPath(); c.moveTo(px, py - 24); c.lineTo(px + 14, py - 19); c.lineTo(px, py - 14); c.fill();
     const [bl, bm] = g.toL(S.pos.x, S.pos.z), [bx, by] = P(bl, bm), [dx, dz] = aimDir(), ax = dx * g.rx + dz * g.rz, ay = dx * g.dx + dz * g.dz, [ex, ey] = P(bl + ax * 40, bm + ay * 40);
     c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.setLineDash([3, 6]); c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
+    { const A = aimPts(); if (A) { c.strokeStyle = '#ffe14d'; c.lineWidth = 4; c.beginPath(); A.pts.forEach(([x, z], i) => { const [l, m] = g.toL(x, z), [qx, qy] = P(l, m); i ? c.lineTo(qx, qy) : c.moveTo(qx, qy); }); c.stroke();
+      const [l, m] = g.toL(...A.land), [qx, qy] = P(l, m); c.strokeStyle = '#ffe14d'; c.lineWidth = 3; c.beginPath(); c.arc(qx, qy, 9, 0, 7); c.stroke(); } }
     c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 5, 0, 7); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 1; c.stroke();
   }
   // コースマップ: いまのホール(ティー・曲がり角・カップ)を大きく、いまのボールの位置つきで。ゴルフ場は芝・バンカー・池の絵、町のコースは道の絵
   function courseMap() {
     if (!S) return; let el = S.hud.querySelector('.sp-cmap');
-    if (!el) { el = document.createElement('div'); el.className = 'sp-cmap'; el.innerHTML = '<div><canvas width="880" height="880"></canvas><span class="cm-t"></span>さわると閉じる</div>'; el.addEventListener('pointerdown', e => { e.stopPropagation(); el.hidden = true; }); S.hud.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'sp-cmap'; el.innerHTML = '<div><canvas width="640" height="640"></canvas><span class="cm-t"></span>さわると閉じる</div>'; el.firstChild.addEventListener('pointerdown', e => { e.stopPropagation(); el.hidden = true; }); S.hud.appendChild(el); }
+    else if (!el.hidden) { el.hidden = true; return; }   // もう一度押すと閉じる
+    drawCourse(el);
+  }
+  function drawCourse(el) {
     const cv = el.querySelector('canvas'), c = cv.getContext('2d'), N = cv.width, M = S.C.map;
     const HC = S.C.holes[S.i], hp = [HC.tee, ...(HC.corner ? [HC.corner] : []), HC.goal, [S.pos.x, S.pos.z]];
-    let x0 = Math.min(...hp.map(p => p[0])) - 14, x1 = Math.max(...hp.map(p => p[0])) + 14, z0 = Math.min(...hp.map(p => p[1])) - 14, z1 = Math.max(...hp.map(p => p[1])) + 14;
-    { const w = x1 - x0, d = z1 - z0, m = Math.max(w, d); x0 -= (m - w) / 2; x1 = x0 + m; z0 -= (m - d) / 2; z1 = z0 + m; }
-    const k = N / (x1 - x0), P = (x, z) => [(x - x0) * k, (z - z0) * k];
-    c.fillStyle = '#4f8f3f'; c.fillRect(0, 0, N, N);
-    if (M && M.img) { const [ax, az] = P(M.img.x0, M.img.z0); c.drawImage(M.img.src, ax, az, (M.img.x1 - M.img.x0) * k, (M.img.z1 - M.img.z0) * k); }
-    else { c.fillStyle = '#d8d0c4'; const hw = ROAD_HALF + WALK; for (const [dir, f, a, b] of STREETS) { if (dir === 'ns') { const [px, pz] = P(f - hw, a); c.fillRect(px, pz, hw * 2 * k, (b - a) * k); } else { const [px, pz] = P(a, f - hw); c.fillRect(px, pz, (b - a) * k, hw * 2 * k); } } const [cx, cz] = P(0, 0); c.beginPath(); c.arc(cx, cz, PLAZA_R * k, 0, 7); c.fill(); }
+    // ボールからピンへの向きが、画面の上になるように回す(打つ向きと同じ見え方)
+    const ph = Math.atan2(HC.goal[0] - S.pos.x, HC.goal[1] - S.pos.z) - Math.PI, cs = Math.cos(ph), sn = Math.sin(ph), Rt = (x, z) => [x * cs - z * sn, x * sn + z * cs];
+    const rp = hp.map(p => Rt(p[0], p[1])), ux0 = Math.min(...rp.map(p => p[0])), ux1 = Math.max(...rp.map(p => p[0])), uz0 = Math.min(...rp.map(p => p[1])), uz1 = Math.max(...rp.map(p => p[1]));
+    const ux = (ux0 + ux1) / 2, uz = (uz0 + uz1) / 2, k = N / (Math.max(ux1 - ux0, uz1 - uz0) + 28), P = (x, z) => { const [X, Z] = Rt(x, z); return [N / 2 + (X - ux) * k, N / 2 + (Z - uz) * k]; };
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4f8f3f'; c.fillRect(0, 0, N, N);
+    c.save(); c.translate(N / 2 - ux * k, N / 2 - uz * k); c.scale(k, k); c.rotate(ph);   // 背景(コースの絵・町の道)は、地図の座標のまま回して描く
+    if (M && M.img) c.drawImage(M.img.src, M.img.x0, M.img.z0, M.img.x1 - M.img.x0, M.img.z1 - M.img.z0);
+    else { c.fillStyle = '#d8d0c4'; const hw = ROAD_HALF + WALK; for (const [dir, f, a, b] of STREETS) { if (dir === 'ns') c.fillRect(f - hw, a, hw * 2, b - a); else c.fillRect(a, f - hw, b - a, hw * 2); } c.beginPath(); c.arc(0, 0, PLAZA_R, 0, 7); c.fill(); }
+    c.restore();
     [HC].forEach(H => {
       const cur = true, i = S.i, pts = [H.tee, ...(H.corner ? [H.corner] : []), H.goal].map(p => P(p[0], p[1]));
-      c.strokeStyle = cur ? '#ffe14d' : 'rgba(255,255,255,.55)'; c.lineWidth = cur ? 4 : 2; c.setLineDash(cur ? [] : [6, 6]); c.beginPath(); pts.forEach(([x, y], j) => j ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.setLineDash([8, 7]); c.beginPath(); pts.forEach(([x, y], j) => j ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
       const [tx, ty] = pts[0], [gx, gy] = pts[pts.length - 1];
       c.fillStyle = '#4a7bd8'; c.fillRect(tx - 5, ty - 5, 10, 10);
       c.fillStyle = cur ? '#ff5a5a' : '#fff'; c.beginPath(); c.arc(gx, gy, cur ? 13 : 10, 0, 7); c.fill(); c.strokeStyle = '#5a4a6b'; c.lineWidth = 2; c.stroke();
       c.fillStyle = cur ? '#fff' : '#5a4a6b'; c.font = `900 ${cur ? 15 : 12}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(H.no || i + 1), gx, gy + 1);
     });
+    const A = aimPts(); if (A) { c.strokeStyle = '#ffe14d'; c.lineWidth = 5; c.beginPath(); A.pts.forEach(([x, z], i) => { const [qx, qy] = P(x, z); i ? c.lineTo(qx, qy) : c.moveTo(qx, qy); }); c.stroke();
+      const [lx, ly] = P(...A.land); c.lineWidth = 4; c.beginPath(); c.arc(lx, ly, 11, 0, 7); c.stroke(); }
     { const [bx, by] = P(S.pos.x, S.pos.z); c.fillStyle = '#fff'; c.strokeStyle = '#ff2a6a'; c.lineWidth = 4; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ff2a6a'; c.font = '900 16px sans-serif'; c.textAlign = 'center'; c.fillText('いまここ', bx, by - 20); }
-    { const sp = el.querySelector('.cm-t'); if (sp) sp.textContent = `ホール ${HC.no || S.i + 1}  PAR ${HC.par}  のこり ${Math.round(Math.hypot(HC.goal[0] - S.pos.x, HC.goal[1] - S.pos.z))}m  `; }
+    { const sp = el.querySelector('.cm-t'); if (sp) sp.textContent = `ホール ${HC.no || S.i + 1}  PAR ${HC.par}  のこり ${Math.round(Math.hypot(HC.goal[0] - S.pos.x, HC.goal[1] - S.pos.z))}m` + (A ? `  落ちる所→ピン ${Math.round(Math.hypot(HC.goal[0] - A.land[0], HC.goal[1] - A.land[1]))}m  ` : '  '); }
     if (!M && S.kind === 'golf') { const [gx, gy] = P(HC.goal[0], HC.goal[1]); c.strokeStyle = 'rgba(160,240,140,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(gx, gy, (S.gdef ? S.gdef.R0 : 7) * k, 0, 7); c.stroke(); }
     el.hidden = false;
+  }
+  function liveMaps(dt) {   // 開いているマップは、向き・強さを変えるたびに線を描き直す(0.1秒ごと)
+    if (!S) return; S.mapT = (S.mapT || 0) - dt; if (S.mapT > 0) return; S.mapT = 0.1;
+    const cm = S.hud.querySelector('.sp-cmap'); if (cm && !cm.hidden) drawCourse(cm);
+    const gm = S.hud.querySelector('.sp-map'); if (gm && !gm.hidden && S.gdef) drawMap();
   }
   function lieText() {
     const lie = lieNow(), L = LIES[lie], g = S.gdef;
@@ -581,6 +599,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   const tmp = new THREE.Vector3();
   function update(dt) {
     if (!S) return;
+    liveMaps(dt);
     S.msgT = Math.max(0, S.msgT - dt); if (S.msgT <= 0) S.hud.querySelector('.sp-msg').textContent = '';
     const held = S.hud._held(); if (held && S.phase === 'aim') setYaw(getYaw() + held * dt * 0.9);
     if (S.charging) S.cT += dt;

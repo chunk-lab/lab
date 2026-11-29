@@ -346,11 +346,12 @@ export function useGlb(ch, id, { height } = {}) {
           headB.getWorldQuaternion(lkQ); lkF.copy(ch._hf).applyQuaternion(lkQ); lkU.copy(ch._hu).applyQuaternion(lkQ); lkS.crossVectors(lkU, lkF).normalize();
           if (L) { headB.getWorldPosition(lkV); lkD.copy(L).sub(lkV).normalize(); const df = lkD.dot(lkF), du = lkD.dot(lkU), ds = lkD.dot(lkS), yaw = Math.atan2(ds, df), pit = Math.atan2(du, Math.hypot(df, ds)), lie = ch.pose === 'lie';
             if (Math.abs(yaw) > 1.9) { ch._ty = 0; ch._tp = 0; }
-            else { const ym = lie ? 0.44 : 0.52; ch._ty = Math.max(-ym, Math.min(ym, yaw * 0.6)); ch._tp = Math.max(lie ? -0.26 : -0.44, Math.min(lie ? 0.79 : 0.44, pit * 0.9)); } }
+            else { const prone = lie && ch.lieKind === 'goro', ym = prone ? 0.79 : lie ? 0.44 : 1.2, up = prone ? 1.05 : lie ? 0.79 : 0.44;   // 立つ・歩く=左右70度 / うつぶせ=左右45度・上60度 / あおむけ=左右25度・上45度
+              ch._ty = Math.max(-ym, Math.min(ym, yaw)); ch._tp = Math.max(lie ? -0.26 : -0.44, Math.min(up, pit)); } }
           else { ch._ty = 0; ch._tp = 0; }
           const kk = Math.min(1, dt * 6); ch._ay = (ch._ay || 0) + ((ch._ty || 0) - (ch._ay || 0)) * kk; ch._ap = (ch._ap || 0) + ((ch._tp || 0) - (ch._ap || 0)) * kk;
           const yA = ch._ay * ch._lk, pA = ch._ap * ch._lk;
-          for (const [b, wy, wp] of [[chestB, 0, 0.25], [neckB, 0.4, 0.3], [headB, 0.6, 0.45]]) { if (!b) continue;
+          for (const [b, wy, wp] of [[chestB, 0.2, 0.25], [neckB, 0.35, 0.3], [headB, 0.45, 0.45]]) { if (!b) continue;
             (b._base || (b._base = new THREE.Quaternion())).copy(b.quaternion);
             b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkU, yA * wy).multiply(lkW2.setFromAxisAngle(lkS, -pA * wp));
             b.quaternion.copy(lkP).invert().multiply(lkW).multiply(lkP).multiply(b._base); (b._set || (b._set = new THREE.Quaternion())).copy(b.quaternion); b.updateMatrixWorld(true); }
