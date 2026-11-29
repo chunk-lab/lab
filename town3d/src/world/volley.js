@@ -365,7 +365,10 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     }
     if (V.serve && V.serve.a === H) return;   // サーブの間は動かない
     if (S.phase === 'over') return;
-    V.goTo = [clamp(p[0], 0.45, VB.L + 2.5), clamp(p[1], -VB.W - 2, VB.W + 2)];   // 自分のコート: そこへ走る
+    // 自分のコート: 街と同じ。1回タップ=なにもしない / すばやく2回タップ=そこへ走る
+    const now = performance.now(), lg = V.lastGround;
+    if (lg && now - lg.t < (window.__tapMs || 380) && Math.hypot(x - lg.x, y - lg.y) < 48) { V.lastGround = null; V.goTo = [clamp(p[0], 0.45, VB.L + 2.5), clamp(p[1], -VB.W - 2, VB.W + 2)]; }
+    else V.lastGround = { t: now, x, y };
   }
 
   // ---- サーブ ----
@@ -502,7 +505,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
       if (V.serve && V.serve.a === a) { [tx, tz] = V.serve.spot; }
       else if (a.human && !window.__vbAuto) {
         // 自分: タップした所へ。ボールが来る所の近く(2.2m)まで来ていれば、さいごは自動で寄せる
-        if (V.stick) { const k = Math.hypot(...V.stick); tx = a.x - V.stick[1] * 3; tz = a.z - V.stick[0] * 3; a.spMul = k; }   // 画面の上=ネットの方(-x)・右=-z
+        if (V.stick) { const k = Math.hypot(...V.stick); tx = a.x + V.stick[1] * 3; tz = a.z - V.stick[0] * 3; a.spMul = k; }   // 画面の上=ネットの方(-x)・右=-z
         else if (P && !P.done && P.who === a && !P.letGo && P.t - S.time < 0.8 && Math.hypot(a.x - (P.x + s * 0.3), a.z - P.z) < 2.2) { tx = P.x + s * 0.3; tz = P.z; }
         else if (V.goTo) [tx, tz] = V.goTo; else { tx = a.x; tz = a.z; }
         if (!V.stick) a.spMul = 1;
