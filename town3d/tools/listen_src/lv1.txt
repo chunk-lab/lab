@@ -160,7 +160,7 @@ Everyone laughed at=みんなが〜を見て笑った | the deer.=そのシカ
 In the evening,=夕方 | I bought souvenirs=私はおみやげを買った | for my family.=家族に
 I'd like to=〜したいと思います | talk about=〜についてお話しする | my favorite teacher.=私の大好きな先生
 Her name=彼女の名前は | is Ms. Tanaka,=田中先生です | our math teacher.=私たちの数学の先生 ## 彼女の名前は田中先生で、私たちの数学の先生です。
-At first,=最初 | I didn't like math=私は数学が好きではなかった | very much.=あまり
+At first,=最初 | I didn't like math=私は数学が好きではなかった | very much.=あまり ## 最初は、数学があまり好きではなかった。
 Thanks to her,=彼女のおかげで | math became=数学はなった | my favorite subject.=私の好きな教科に ## 彼女のおかげで、数学は私の好きな教科になりました。
 Last year,=去年 | I was worried about=私は〜で悩んでいた | my future.=将来のこと ## 去年、私は将来のことで悩んでいました。
 She listened to me=彼女は私の話を聞いてくれた | and gave me=そして私にくれた | good advice.=よいアドバイスを ## 彼女は私の話を聞いて、よいアドバイスをくれました。
@@ -292,3 +292,586 @@ First,=まず | we rolled=私たちは転がした | two snowballs.=雪玉を2�
 My sister=妹が | put the small one=小さいほうをのせた | on the big one.=大きいほうの上に
 I used=私は使った | two stones=石を2つ | for its eyes.=目に
 My sister=妹は | found a carrot=にんじんを見つけた | for its nose.=鼻にする
+I felt very proud=私はとても誇らしかった | of him.=彼を ## 私は彼をとても誇らしく思った。
+It was a wonderful day=すばらしい日だった | for everyone.=みんなにとって ## みんなにとってすばらしい日だった。
+Someday,=いつか | I want to be a nurse=看護師になりたい | like her.=彼女のような ## いつか彼女のような看護師になりたい。
+She often told us=彼女はよく私たちに話した | funny jokes=おもしろい冗談を | in class.=授業で ## 彼女は授業でよくおもしろい冗談を言った。
+Next year,=来年は | I will make=作るつもりだ | a better plan.=もっとよい計画を ## 来年はもっとよい計画を立てよう。
+"This is=「これは〜だ | the best birthday ever!"=今までで最高の誕生日」 ## 「今までで最高の誕生日だ！」
+We played catch=キャッチボールをした | for an hour.=1時間 ## 1時間キャッチボールをした。
+Our snowman=私たちの雪だるまは | looked very funny and cute.=とてもおかしくてかわいかった ## 雪だるまはとてもおかしくてかわいかった。
+Mom took a picture=母が写真をとった | of us=私たちの | with it.=それといっしょに ## 母が雪だるまといっしょに私たちの写真をとった。
+Today,=今日 | my class=私のクラスは | went to the zoo.=動物園に行った ## 今日、クラスで動物園に行った。
+First,=まず | we saw=私たちは見た | two big elephants.=2頭の大きなゾウを ## まず、大きなゾウを2頭見た。
+One elephant=1頭のゾウが | was drinking water=水を飲んでいた | with its long nose.=長い鼻で ## 1頭のゾウが長い鼻で水を飲んでいた。
+Next,=次に | we went to=私たちは行った | the monkey area.=サルのいる所に ## 次に、サルの所へ行った。
+The monkeys=サルたちは | were jumping=跳んでいた | from tree to tree.=木から木へ ## サルたちは木から木へ跳び回っていた。
+My friend Rina=友だちのリナは | laughed a lot=たくさん笑った | at them.=それを見て ## 友だちのリナはそれを見てたくさん笑った。
+At noon,=正午に | we ate lunch=昼食を食べた | near the lion area.=ライオンの所の近くで ## お昼にライオンの所の近くで昼ご飯を食べた。
+The lion=ライオンは | was sleeping=ねていた | under a big tree.=大きな木の下で ## ライオンは大きな木の下でねていた。
+I want to go=行きたい | there again.=またそこに ## またそこに行きたい。
+Taro had=太郎は持っていた | a new red kite=新しい赤いたこを | from his grandfather.=祖父からもらった ## 太郎は祖父からもらった新しい赤いたこを持っていた。
+One windy day,=風の強いある日 | he went to the hill=彼は丘へ行った | to fly it.=それをあげに ## 風の強い日、太郎はたこをあげに丘へ行った。
+The kite=たこは | went up high=高く上がった | in the sky.=空に ## たこは空高く上がった。
+Suddenly,=突然 | a strong wind blew=強い風がふいた | and the string broke.=そして糸が切れた ## 突然強い風がふいて、糸が切れた。
+The kite=たこは | flew away=飛んでいった | over the trees.=木々をこえて ## たこは木の向こうへ飛んでいった。
+Taro ran after it,=太郎はそれを追いかけた | but he couldn't catch it.=でもつかまえられなかった ## 太郎は追いかけたが、つかまえられなかった。
+He felt very sad=彼はとても悲しかった | and went home.=そして家に帰った ## 彼はとても悲しくて家に帰った。
+The next day,=次の日 | a girl=女の子が | came to his house.=彼の家に来た ## 次の日、女の子が家に来た。
+She was holding=彼女は持っていた | his red kite!=彼の赤いたこを ## 彼女は太郎の赤いたこを持っていた！
+Taro was very happy=太郎はとても喜んだ | and thanked her.=そして彼女にお礼を言った ## 太郎はとても喜んで、お礼を言った。
+Many students=多くの生徒は | like playing video games.=テレビゲームが好きだ ## 多くの生徒はテレビゲームが好きだ。
+But I think=でも私は思う | homework should come first.=宿題が先だと ## でも、宿題が先だと思う。
+If you play games first,=先にゲームをすると | you may forget=忘れるかもしれない | your homework.=宿題を ## 先にゲームをすると、宿題を忘れるかもしれない。
+Also,=また | you will feel too tired=つかれすぎて | to study.=勉強できない ## それに、つかれて勉強できなくなる。
+When I finish my homework,=宿題を終えると | I feel relaxed.=ほっとする ## 宿題を終えると、ほっとする。
+Then I can enjoy=それからもっと楽しめる | games more.=ゲームを ## そのほうがゲームをもっと楽しめる。
+So I say,=だから私は言う | "Homework first,=「宿題が先 | games later!"=ゲームはあと」 ## だから「宿題が先、ゲームはあと！」と言いたい。
+Last Saturday,=この前の土曜日 | I went to=行った | a fireworks festival.=花火大会に ## この前の土曜日、花火大会に行った。
+I wore a blue yukata=青いゆかたを着た | for the first time.=初めて ## 初めて青いゆかたを着た。
+There were=いた | a lot of people=たくさんの人が | by the river.=川のそばに ## 川のそばにたくさんの人がいた。
+My family=家族は | sat on a big mat=大きなシートに座った | and waited.=そして待った ## 家族で大きなシートに座って待った。
+At seven,=7時に | the first firework=最初の花火が | went up.=上がった ## 7時に最初の花火が上がった。
+It was very beautiful=とてもきれいだった | and loud.=そして大きな音だった ## とてもきれいで、音も大きかった。
+My little sister=妹は | was scared=こわがっていた | at first.=最初は ## 妹は最初こわがっていた。
+But soon she started=でもすぐに彼女は始めた | to clap her hands.=手をたたくことを ## でもすぐに手をたたき始めた。
+The fireworks show=花火大会は | lasted for an hour.=1時間続いた ## 花火は1時間続いた。
+I want to go again=また行きたい | next summer.=来年の夏 ## 来年の夏もまた行きたい。
+There is=ある | a small station=小さな駅が | near my house.=私の家の近くに ## 家の近くに小さな駅がある。
+It takes only five minutes=たった5分だ | to walk there.=そこまで歩いて ## 歩いて5分しかかからない。
+The station has=その駅にはある | two platforms=ホームが2つ | and one ticket gate.=そして改札が1つ ## その駅にはホームが2つと改札が1つある。
+In the morning,=朝は | it is very crowded=とても混んでいる | with students and workers.=学生や働く人で ## 朝は学生や働く人でとても混む。
+Trains come=電車が来る | every ten minutes,=10分ごとに | so it is convenient.=だから便利だ ## 電車は10分ごとに来るので便利だ。
+A kind man=やさしい男の人が | works at the gate.=改札で働いている ## 改札にはやさしい男の人がいる。
+He always says=彼はいつも言う | "Good morning"=「おはよう」と | to everyone.=みんなに ## 彼はいつもみんなに「おはよう」と言う。
+You can hear=聞ける | announcements=放送を | in English, too.=英語でも ## 英語の放送も聞ける。
+I like this station=この駅が好きだ | because it is small and friendly.=小さくて親しみやすいから ## 小さくて親しみやすいから、この駅が好きだ。
+A new bakery=新しいパン屋が | will open=開店する | on Green Street=グリーン通りに | next Saturday.=次の土曜日に ## 次の土曜日、グリーン通りに新しいパン屋が開店する。
+The name of the shop=店の名前は | is "Sunny Bread."=「サニーブレッド」だ ## 店の名前は「サニーブレッド」です。
+We bake fresh bread=新しいパンを焼きます | every morning.=毎朝 ## 毎朝、焼きたてのパンを焼きます。
+On the first day,=初日には | everyone can get=だれでももらえる | a free cookie.=無料のクッキーを ## 初日はだれでもクッキーを1枚もらえます。
+All bread=すべてのパンが | will be ten percent off.=10%引きになる ## パンはすべて10%引きです。
+Please come=来てください | and try our bread!=そして私たちのパンを食べてみて ## ぜひパンを食べに来てください！
+We are waiting for you=お待ちしています | at the shop.=店で ## お店でお待ちしています。
+My mother's birthday=母の誕生日は | was on Sunday.=日曜日だった ## 母の誕生日は日曜日だった。
+I wanted to buy=買いたかった | a present for her.=母へのプレゼントを ## 母にプレゼントを買いたかった。
+On Saturday,=土曜日に | I went to a department store=デパートに行った | with my sister.=姉と ## 土曜日に姉とデパートへ行った。
+I found=見つけた | a beautiful blue scarf.=きれいな青いスカーフを ## きれいな青いスカーフを見つけた。
+But it was too expensive=でも高すぎた | for me.=私には ## でも私には高すぎた。
+I didn't have=持っていなかった | enough money=十分なお金を | to buy it.=それを買う ## 買えるだけのお金がなかった。
+My sister said,=姉は言った | "Let's buy it together."=「いっしょに買おう」と ## 姉が「いっしょに買おう」と言った。
+We asked the clerk=店員さんに頼んだ | to wrap it.=それを包むように ## 店員さんに包んでもらった。
+On Sunday,=日曜日に | we gave it=それをあげた | to Mom.=母に ## 日曜日に母にわたした。
+She smiled=母はほほえんだ | and hugged us both.=そして私たち2人をだきしめた ## 母はほほえんで、2人をだきしめてくれた。
+Today I went to=今日〜へ行った | the post office.=郵便局 ## 今日は郵便局へ行った。
+I wanted to send=送りたかった | a package=小包を | to my grandmother.=祖母に ## 祖母に小包を送りたかった。
+In the box,=箱の中には | there were=あった | some cookies and a letter.=クッキーと手紙が ## 箱にはクッキーと手紙が入っていた。
+The woman at the counter=窓口の女性が | weighed the box.=箱の重さを量った ## 窓口の人が箱の重さを量った。
+It cost 1,200 yen=1,200円かかった | to send it.=それを送るのに ## 送るのに1,200円かかった。
+She said,=彼女は言った | "It will arrive=「届きます | in two days."=2日で」 ## 「2日で届きます」と言われた。
+I also bought=〜も買った | some stamps=切手を | for my letters.=手紙用の ## 手紙用の切手も買った。
+I hope=〜だといいな | Grandma likes the cookies.=おばあちゃんがクッキーを気に入る ## おばあちゃんがクッキーを気に入ってくれるといいな。
+I will call her=おばあちゃんに電話する | on Monday.=月曜日に ## 月曜日に電話しよう。
+Today,=今日 | our class visited=私たちのクラスは訪ねた | the fire station=消防署を | in our town.=町の ## 今日、クラスで町の消防署へ行った。
+A firefighter showed us=消防士が見せてくれた | a big red fire engine.=大きな赤い消防車を ## 消防士が大きな赤い消防車を見せてくれた。
+I sat=座った | in the driver's seat=運転席に | for a minute.=少しの間 ## 少しの間、運転席に座った。
+Then we tried=それからやってみた | to hold a fire hose.=消防ホースを持つことを ## それから消防ホースを持ってみた。
+It was much heavier=ずっと重かった | than I thought.=思っていたより ## 思ったよりずっと重かった。
+The firefighters train=消防士は訓練する | every day=毎日 | to help people.=人を助けるために ## 消防士は人を助けるために毎日訓練している。
+One firefighter said,=1人の消防士が言った | "Be careful with fire."=「火に気をつけて」と ## 消防士の1人が「火に気をつけて」と言った。
+I want to be=なりたい | a firefighter=消防士に | in the future.=将来 ## 将来は消防士になりたい。
+Tanaka is=田中さんは〜だ | a bus driver=バスの運転手 | in our town.=私たちの町の ## 田中さんは町のバスの運転手だ。
+He always smiles=彼はいつも笑顔で | and says hello=あいさつする | to his passengers.=乗客に ## 彼はいつも笑顔で乗客にあいさつする。
+One rainy morning,=ある雨の朝 | an old woman=おばあさんが | got on the bus.=バスに乗った ## ある雨の朝、おばあさんがバスに乗ってきた。
+She had no umbrella=彼女はかさを持っていなかった | and was wet.=そしてぬれていた ## かさがなくて、ぬれていた。
+Tanaka gave her a towel=田中さんは彼女にタオルをあげた | from his bag.=かばんから出して ## 田中さんはかばんからタオルを出してわたした。
+"Please use this,"=「これを使ってください」と | he said with a smile.=彼は笑顔で言った ## 「どうぞ使ってください」と、彼は笑顔で言った。
+The woman was very happy=その女性はとても喜んだ | and thanked him.=そしてお礼を言った ## おばあさんはとても喜んで、お礼を言った。
+The next day,=次の日 | she brought=彼女は持ってきた | a box of cookies=クッキーを1箱 | for him.=彼のために ## 次の日、彼女は田中さんにクッキーを1箱持ってきた。
+There is=ある | a small flower shop=小さな花屋が | on our street.=私たちの通りに ## うちの通りに小さな花屋がある。
+The shop=その店は | is full of colorful flowers.=色とりどりの花でいっぱいだ ## 店は色とりどりの花でいっぱいだ。
+The owner opens the shop=店主は店を開ける | at eight=8時に | every morning.=毎朝 ## 店主は毎朝8時に店を開ける。
+She gives water=彼女は水をあげる | to the flowers=花に | first.=最初に ## まず花に水をあげる。
+You can see=見られる | different flowers=ちがう花を | in each season.=季節ごとに ## 季節ごとにちがう花が見られる。
+In spring,=春には | there are=ある | many tulips.=たくさんのチューリップが ## 春にはチューリップがたくさんある。
+In summer,=夏には | you can buy sunflowers.=ヒマワリが買える ## 夏にはヒマワリが買える。
+The owner also makes bouquets=店主は花束も作る | for special days.=特別な日のために ## 店主は特別な日の花束も作る。
+When I was six,=6歳のとき | my family went=家族で行った | to a big shopping mall.=大きなショッピングモールへ ## 6歳のとき、家族で大きなショッピングモールへ行った。
+It was very crowded=とても混んでいた | with people.=人で ## 人でとても混んでいた。
+I saw a toy store=おもちゃ屋を見つけた | and ran into it.=そして中にかけこんだ ## おもちゃ屋を見つけて、中にかけこんだ。
+When I came out,=出てくると | my family was not there.=家族がいなかった ## 出てくると、家族がいなかった。
+I was scared=こわかった | and started to cry.=そして泣き出した ## こわくて泣き出した。
+A kind woman took me=やさしい女の人が連れていってくれた | to the information desk.=案内所へ ## やさしい女の人が案内所へ連れていってくれた。
+A staff member=店員さんが | made an announcement.=放送をした ## 店員さんが放送してくれた。
+Soon,=すぐに | my mother=母が | came running to me.=走ってきた ## すぐに母が走ってきた。
+I was so relieved=とてもほっとした | and hugged her.=そして母にだきついた ## ほっとして母にだきついた。
+Since then,=それ以来 | I always stay close=いつもそばにいる | to my family.=家族の ## それ以来、いつも家族のそばにいる。
+Last Sunday,=この前の日曜日 | I rode my bike=自転車に乗った | around my town.=町じゅうを ## この前の日曜日、自転車で町を回った。
+The weather=天気は | was sunny and warm.=晴れて暖かかった ## 晴れて暖かい日だった。
+First,=まず | I rode=走った | along the river.=川ぞいを ## まず川ぞいを走った。
+There was=あった | a nice path=いい道が | for bikes.=自転車用の ## 自転車用のいい道があった。
+Then I visited=それから訪ねた | an old temple=古いお寺を | on a hill.=丘の上の ## それから丘の上の古いお寺へ行った。
+The view from the hill=丘からのながめは | was beautiful.=きれいだった ## 丘からのながめはきれいだった。
+I ate lunch=昼食を食べた | at a small café=小さなカフェで | near the station.=駅の近くの ## 駅の近くの小さなカフェで昼ご飯を食べた。
+I was a little tired,=少しつかれた | but I had a great time.=でもとても楽しかった ## 少しつかれたけれど、とても楽しかった。
+Next time,=次は | I want to ride=走りたい | to the sea!=海まで ## 次は海まで行きたい！
+Penguins are birds,=ペンギンは鳥だ | but they cannot fly.=でも飛べない ## ペンギンは鳥だが、飛べない。
+Most penguins live=ほとんどのペンギンは住む | in the southern half=南半分に | of the world.=世界の ## ほとんどのペンギンは南半球に住んでいる。
+They use their wings=つばさを使う | to swim in the sea.=海で泳ぐために ## つばさを使って海を泳ぐ。
+They catch fish and krill=魚やオキアミをとる | in the water.=水の中で ## 水の中で魚やオキアミをとる。
+Some penguins slide=すべるペンギンもいる | on their bellies=おなかで | across the ice.=氷の上を ## おなかで氷の上をすべるペンギンもいる。
+They have thick feathers=厚い羽がある | to stay warm.=暖かくいるために ## 暖かくいられるよう、厚い羽がある。
+Cats sleep a lot=ねこはたくさんねる | every day.=毎日 ## ねこは毎日たくさんねる。
+Many cats=多くのねこは | often sleep=よくねる | more than twelve hours=12時間以上 | a day.=1日に ## 多くのねこは1日12時間以上ねる。
+Why do cats sleep=なぜねこはねるのか | so much?=そんなに ## なぜねこはそんなにねるのだろう。
+Hunting uses=狩りは使う | a lot of energy.=たくさんのエネルギーを ## 狩りはたくさんのエネルギーを使う。
+So cats rest a lot=だからねこはよく休む | to save energy.=エネルギーをためるために ## だから、ねこはエネルギーをためるためによく休む。
+Cats are often active=ねこはよく活動する | in the early morning and evening.=朝早くと夕方に ## ねこは朝早くと夕方によく動く。
+They do not always=いつも〜とは限らない | sleep deeply.=深くねむる ## いつもぐっすりねているわけではない。
+They can wake up quickly=すぐに目を覚ませる | at a small sound.=小さな音で ## 小さな音ですぐに起きられる。
+In spring,=春には | cherry blossoms bloom=桜がさく | in many places.=いろいろな所で ## 春にはあちこちで桜がさく。
+In summer,=夏には | many people=多くの人が | go to the sea=海に行く | or watch fireworks.=または花火を見る ## 夏は多くの人が海に行ったり花火を見たりする。
+In fall,=秋には | the leaves turn=葉がなる | red and yellow.=赤や黄色に ## 秋には葉が赤や黄色になる。
+Fall is also=秋は〜でもある | a good season=よい季節 | for sports.=スポーツの ## 秋はスポーツにもいい季節だ。
+Winter is cold=冬は寒い | in most areas.=ほとんどの地域で ## 冬はほとんどの地域で寒い。
+In the north,=北では | it snows a lot.=雪がたくさんふる ## 北では雪がたくさんふる。
+Each season has=どの季節にもある | its own beauty.=その季節の美しさが ## どの季節にもその季節の美しさがある。
+People in Japan enjoy=日本の人は楽しむ | the changes of the seasons.=季節の移り変わりを ## 日本の人は季節の移り変わりを楽しむ。
+Today I walked=今日歩いた | along the rice field=田んぼにそって | near my house.=家の近くの ## 今日は家の近くの田んぼのそばを歩いた。
+I heard a loud sound=大きな音を聞いた | from the water.=水の中から ## 水の中から大きな音がした。
+It was=それは〜だった | the voice of a frog.=カエルの声 ## カエルの鳴き声だった。
+I looked into the water=水の中をのぞいた | carefully.=じっくり ## じっくり水の中をのぞいた。
+A small green frog=小さな緑のカエルが | was sitting=座っていた | on a leaf.=葉の上に ## 小さな緑のカエルが葉の上にいた。
+It jumped into the water=それは水に飛びこんだ | when I moved.=私が動くと ## 私が動くと、水に飛びこんだ。
+My grandfather told me that=祖父が教えてくれた | frogs eat insects.=カエルは虫を食べると ## カエルは虫を食べると祖父が教えてくれた。
+So frogs are good=だからカエルは役に立つ | for rice fields.=田んぼに ## だからカエルは田んぼの役に立つ。
+Tonight I can hear=今夜は聞こえる | many frogs=たくさんのカエルが | from my room.=部屋から ## 今夜は部屋からたくさんのカエルの声が聞こえる。
+I like their songs=その歌が好きだ | very much.=とても ## その歌がとても好きだ。
+The moon goes around=月は回る | the earth.=地球のまわりを ## 月は地球のまわりを回っている。
+It takes about a month=約1か月かかる | to go around.=1周するのに ## 1周するのに約1か月かかる。
+The moon does not make=月は作らない | its own light.=自分の光を ## 月は自分では光らない。
+It shines=それは光る | because sunlight hits it.=日光が当たるので ## 日光が当たるので光って見える。
+The shape of the moon=月の形は | seems to change=変わるように見える | every night.=毎晩 ## 月の形は毎晩変わるように見える。
+We call a round moon=丸い月を呼ぶ | a full moon.=満月と ## 丸い月を満月と呼ぶ。
+There is almost no air=空気がほとんどない | on the moon.=月には ## 月にはほとんど空気がない。
+In 1969,=1969年に | people walked on the moon=人が月を歩いた | for the first time.=初めて ## 1969年、人が初めて月を歩いた。
+Many people=多くの人が | still love=今も大好きだ | looking at the moon.=月をながめるのが ## 今も多くの人が月をながめるのが好きだ。
+They eat bamboo=彼らは竹を食べる | for many hours=何時間も | every day.=毎日 ## パンダは毎日何時間も竹を食べる。
+A baby panda=パンダの赤ちゃんは | is very small=とても小さい | when it is born.=生まれたとき ## パンダの赤ちゃんは、生まれたときとても小さい。
+It weighs=重さは | only about 100 grams.=たった100グラムほどだ ## 重さはたった100グラムほどだ。
+Its mother=その母親は | is much bigger=ずっと大きい | than the baby.=赤ちゃんより ## 母親は赤ちゃんよりずっと大きい。
+At first,=最初は | the baby is pink=赤ちゃんはピンク色で | and has very little hair.=そして毛がほとんどない ## 最初、赤ちゃんはピンク色で、毛がほとんどない。
+Its eyes are closed=目は閉じている | for several weeks.=何週間か ## 何週間かは目が閉じている。
+The mother holds the baby=母親は赤ちゃんをだく | gently.=やさしく ## 母親は赤ちゃんをやさしくだく。
+Later,=のちに | black and white hair=白と黒の毛が | grows on its body.=体に生える ## やがて体に白黒の毛が生える。
+The baby grows=赤ちゃんは育つ | bigger and bigger.=どんどん大きく ## 赤ちゃんはどんどん大きくなる。
+After the rain,=雨のあと | we sometimes see a rainbow=ときどきにじが見える | in the sky.=空に ## 雨のあと、空ににじが見えることがある。
+A rainbow appears=にじは現れる | when the sun shines=太陽が照ると | on raindrops.=雨つぶに ## にじは、太陽の光が雨つぶに当たると現れる。
+Sunlight looks white,=日光は白く見える | but it has many colors.=でもたくさんの色がある ## 日光は白く見えるが、たくさんの色がふくまれている。
+Raindrops split the light=雨つぶが光を分ける | into colors.=色に ## 雨つぶが光を色に分ける。
+In Japan,=日本では | people usually say=人々はふつう言う | a rainbow has seven colors.=にじは7色だと ## 日本ではふつう、にじは7色だと言う。
+Red is on the outside,=赤は外側だ | and violet is on the inside.=そして紫は内側だ ## 赤が外側で、紫が内側だ。
+To see a rainbow,=にじを見るには | stand=立とう | with the sun behind you.=太陽を背にして ## にじを見るには、太陽を背にして立とう。
+Rainbows often appear=にじはよく出る | in the morning or late afternoon.=朝か夕方に ## にじは朝や夕方によく出る。
+A rainbow makes=にじは〜にする | a rainy day special.=雨の日を特別に ## にじが出ると、雨の日も特別になる。
+Last weekend,=先週末 | I went to my uncle's house=おじの家に行った | in the mountains.=山の中の ## 先週末、山の中にあるおじの家へ行った。
+That night,=その夜 | the sky=空は | was very clear.=とても晴れていた ## その夜はとてもよく晴れていた。
+I saw so many stars=とてもたくさんの星を見た | for the first time.=初めて ## 初めてこんなにたくさんの星を見た。
+In my town,=私の町では | I can see=見える | only a few stars.=少しの星しか ## 私の町では星が少ししか見えない。
+My uncle showed me=おじが教えてくれた | the Big Dipper.=北斗七星を ## おじが北斗七星を教えてくれた。
+He said,=彼は言った | "The stars are very far=「星はとても遠い | from us."=私たちから」 ## 「星はとても遠くにあるんだよ」とおじは言った。
+Suddenly,=突然 | a shooting star=流れ星が | crossed the sky.=空を横切った ## 突然、流れ星が空を横切った。
+I want to go there again=またそこへ行きたい | next summer.=来年の夏 ## 来年の夏もまた行きたい。
+Sea turtles live=ウミガメは住んでいる | in oceans=海に | around the world.=世界中の ## ウミガメは世界中の海に住んでいる。
+They have flippers=ひれがある | instead of legs.=足のかわりに ## 足のかわりにひれがある。
+Sea turtles can swim=ウミガメは泳げる | very long distances.=とても長い距離を ## ウミガメはとても長い距離を泳げる。
+They come up=上がってくる | to the surface=水面に | to breathe air.=息をするために ## 息をするために水面に上がってくる。
+Female turtles=メスのカメは | come to the beach=浜辺に来る | to lay eggs.=卵を産むために ## メスのカメは卵を産みに浜辺に来る。
+They dig a hole=穴をほる | in the sand=砂に | at night.=夜に ## 夜、砂に穴をほる。
+After the eggs hatch,=卵がかえると | the babies=赤ちゃんは | go to the sea.=海へ向かう ## 卵がかえると、赤ちゃんは海へ向かう。
+Plastic bags in the sea=海のビニール袋は | are dangerous=危ない | for them.=彼らにとって ## 海のビニール袋はウミガメにとって危ない。
+Some turtles eat them=それを食べてしまうカメもいる | by mistake.=まちがえて ## まちがえて食べてしまうカメもいる。
+We should keep=保つべきだ | the sea clean.=海をきれいに ## 海をきれいにしておくべきだ。
+Many people skip breakfast=多くの人が朝食をぬく | because they are busy.=忙しいので ## 忙しくて朝ご飯をぬく人が多い。
+But breakfast is very important=でも朝食はとても大切だ | for our health.=健康のために ## でも、朝ご飯は健康にとても大切だ。
+During the night,=夜の間に | our body uses=体は使う | a lot of energy.=たくさんのエネルギーを ## 夜の間に、体はたくさんのエネルギーを使う。
+So in the morning,=だから朝 | our body needs=体は必要とする | new energy.=新しいエネルギーを ## だから朝、体は新しいエネルギーを必要とする。
+Breakfast gives us energy=朝食はエネルギーをくれる | to start the day.=1日を始めるための ## 朝ご飯は1日を始めるエネルギーをくれる。
+It also helps=それは助けもする | our brain work well.=脳がよく働くのを ## 脳がよく働くのも助けてくれる。
+Without breakfast,=朝食がないと | it is hard=難しい | to focus in class.=授業に集中するのが ## 朝ご飯がないと、授業に集中しにくい。
+A good breakfast=よい朝食は | does not have to be big.=多くなくてよい ## よい朝ご飯は、量が多くなくてもいい。
+Rice, eggs, and fruit=ご飯、卵、果物は | are a good choice.=よい選び方だ ## ご飯、卵、果物などがおすすめだ。
+We use them=それを使う | to eat food=食べ物を食べるのに | and to talk.=そして話すのに ## 歯は食べたり話したりするのに使う。
+After meals,=食事のあと | small pieces of food=食べ物の小さなかけらが | stay on our teeth.=歯に残る ## 食後、食べ物のかすが歯に残る。
+So we should brush=だからみがくべきだ | our teeth=歯を | twice a day.=1日2回 ## だから1日2回歯をみがこう。
+Use a soft toothbrush=やわらかい歯ブラシを使おう | and brush gently.=そしてやさしくみがこう ## やわらかい歯ブラシで、やさしくみがこう。
+Brushing too hard=強くみがきすぎるのは | is not good=よくない | for your teeth.=歯に ## 強くみがきすぎるのは歯によくない。
+Also,=また | try not to eat=食べないようにしよう | too much sugar.=砂糖をとりすぎて ## また、砂糖のとりすぎに気をつけよう。
+It is good=よい | to visit a dentist=歯医者に行くのは | regularly.=定期的に ## 定期的に歯医者に行くとよい。
+Healthy teeth help you=健康な歯は助けてくれる | enjoy meals.=食事を楽しむのを ## 健康な歯があれば、食事を楽しめる。
+In Japan,=日本では | many students=多くの生徒が | take lunch boxes=お弁当を持っていく | to school.=学校に ## 日本では、多くの生徒がお弁当を学校に持っていく。
+A lunch box is called=お弁当箱は呼ばれる | "bento" in Japanese.=日本語で「弁当」と ## 日本語ではランチボックスを「弁当」と呼ぶ。
+A good bento has=よい弁当にはある | many kinds of food.=いろいろな食べ物が ## よいお弁当にはいろいろな食べ物が入っている。
+For example,=たとえば | it has=入っている | rice, fish, and vegetables.=ご飯、魚、野菜が ## たとえば、ご飯、魚、野菜が入っている。
+This is good=これはよい | for a healthy body.=健康な体に ## これは健康な体によい。
+They use=使う | red, yellow, and green food.=赤、黄、緑の食べ物を ## 赤、黄、緑の食べ物を使う。
+A colorful bento=色とりどりの弁当は | looks delicious, too.=おいしそうにも見える ## 色とりどりのお弁当は、おいしそうにも見える。
+You can use leftovers=残り物を使える | from dinner.=夕食の ## 夕食の残り物も使える。
+Making bento=お弁当を作るのは | is easy and fun.=簡単で楽しい ## お弁当作りは簡単で楽しい。
+Vitamins help=ビタミンは助ける | our body stay healthy.=体が健康でいるのを ## ビタミンは体を健康に保つ助けになる。
+For example,=たとえば | oranges have=オレンジにはある | a lot of vitamin C.=たくさんのビタミンCが ## たとえば、オレンジにはビタミンCが多い。
+Kiwis and strawberries=キウイやイチゴにも | have it, too.=それがある ## キウイやイチゴにもふくまれている。
+Vitamin C is good=ビタミンCはよい | for your skin.=はだに ## ビタミンCははだによい。
+Fresh fruit=新鮮な果物には | also has=〜もある | a lot of water.=たくさんの水分が ## 新鮮な果物には水分も多い。
+It is a good snack=よいおやつだ | on hot days.=暑い日に ## 暑い日のおやつにいい。
+But don't eat too much=でも食べすぎないで | at once=一度に | because fruit has sugar.=果物には糖分があるので ## でも果物には糖分があるので、一度に食べすぎないで。
+Today I jumped rope=今日なわとびをした | for ten minutes.=10分間 ## 今日は10分間なわとびをした。
+I started jumping rope=なわとびを始めた | last month.=先月 ## 先月なわとびを始めた。
+At first,=最初は | I could only jump=しか跳べなかった | fifty times.=50回 ## 最初は50回しか跳べなかった。
+I was very tired=とてもつかれた | after that.=そのあと ## そのあと、とてもつかれた。
+But now I can jump=でも今は跳べる | two hundred times.=200回 ## でも今は200回跳べる。
+My sister counts=姉が数えてくれる | for me=私のために | every day.=毎日 ## 毎日、姉が数えてくれる。
+She said to me,=姉は私に言った | "You're getting better!"=「上手になってるね！」と ## 姉が「上手になってるね！」と言ってくれた。
+My goal is=私の目標は | three hundred times.=300回だ ## 目標は300回だ。
+I will practice hard=がんばって練習する | again tomorrow.=明日もまた ## 明日もまたがんばって練習しよう。
+This is a notice=これはお知らせだ | to all students.=全校生徒への ## 全校生徒へのお知らせです。
+Many students=多くの生徒が | have colds=かぜをひいている | this month.=今月 ## 今月はかぜをひいている生徒が多いです。
+Use soap=石けんを使って | and wash=洗いましょう | for twenty seconds.=20秒間 ## 石けんを使って20秒間洗いましょう。
+Don't forget to wash=洗うのを忘れずに | between your fingers.=指の間を ## 指の間も忘れずに洗いましょう。
+After that,=そのあと | dry your hands=手をふきましょう | with a clean towel.=きれいなタオルで ## そのあと、きれいなタオルで手をふきましょう。
+Wash your hands=手を洗いましょう | before lunch=昼食の前と | and after P.E.=体育のあとに ## 昼食の前と体育のあとに手を洗いましょう。
+When you cough,=せきをするときは | cover your mouth=口をおおいましょう | with a tissue.=ティッシュで ## せきをするときは、ティッシュで口をおおいましょう。
+This helps stop colds=これはかぜを止めるのに役立つ | from spreading.=広がるのを ## これでかぜが広がるのを防げます。
+Some children don't like=好きではない子どももいる | vegetables=野菜が | very much.=あまり ## 野菜があまり好きではない子どももいる。
+But vegetables are important=でも野菜は大切だ | for our body.=私たちの体にとって ## でも、野菜は体にとって大切だ。
+They have=それにはある | many vitamins and fiber.=たくさんのビタミンと食物繊維が ## 野菜にはビタミンや食物繊維がたくさんある。
+Fiber is good=食物繊維はよい | for your stomach.=おなかに ## 食物繊維はおなかによい。
+Carrots are good=にんじんはよい | for your eyes.=目に ## にんじんは目によい。
+You can eat vegetables=野菜は食べられる | in many ways.=いろいろな方法で ## 野菜はいろいろな食べ方ができる。
+Cooked vegetables=火を通した野菜は | are easy to eat.=食べやすい ## 火を通した野菜は食べやすい。
+This morning,=今朝 | I had a fever.=熱があった ## 今朝、熱があった。
+My mother said,=母は言った | "Stay home today."=「今日は家にいなさい」と ## 母が「今日は家にいなさい」と言った。
+So I didn't go=だから行かなかった | to school today.=今日は学校に ## だから今日は学校を休んだ。
+I took some medicine=薬を飲んだ | and slept all afternoon.=そして午後ずっとねた ## 薬を飲んで、午後ずっとねていた。
+My friend Ken=友だちのケンが | called me=電話をくれた | in the evening.=夕方に ## 夕方、友だちのケンが電話をくれた。
+He said to me,=彼は私に言った | "Get well soon!"=「早くよくなってね！」と ## 「早くよくなってね！」と言ってくれた。
+I was very happy=とてもうれしかった | to hear that.=それを聞いて ## それを聞いてとてもうれしかった。
+Tonight=今夜は | my fever=熱が | is a little lower.=少し下がった ## 今夜は熱が少し下がった。
+I hope=〜だといいな | I can go to school=学校に行ける | tomorrow.=明日は ## 明日は学校に行けるといいな。
+Today I will talk about=今日は〜について話します | my favorite fruit.=好きな果物 ## 今日は好きな果物について話します。
+My favorite fruit=好きな果物は | is the apple.=りんごです ## 好きな果物はりんごです。
+I like to eat them=それを食べるのが好きだ | for breakfast.=朝食に ## 朝ご飯に食べるのが好きです。
+Aomori is famous=青森は有名だ | for its apples.=りんごで ## 青森はりんごで有名です。
+Every autumn,=毎年秋に | she sends us=彼女は私たちに送ってくれる | a big box of apples.=りんごを大きな箱で ## 毎年秋、彼女はりんごを箱いっぱい送ってくれます。
+My mother makes apple pie=母はアップルパイを作る | with them.=それで ## 母はそのりんごでアップルパイを作ります。
+Thank you very much=どうもありがとう | for listening.=聞いてくれて ## 聞いてくれてありがとうございました。
+My family and I=家族と私は | arrived in Sapporo, Hokkaido,=北海道の札幌に着いた | today.=今日 ## 今日、家族で北海道の札幌に着いた。
+Hokkaido is=北海道は〜だ | the largest prefecture=いちばん大きな都道府県 | in Japan.=日本で ## 北海道は日本でいちばん大きな都道府県だ。
+Every winter,=毎年冬に | Sapporo has=札幌では開かれる | a big snow festival.=大きな雪まつりが ## 毎年冬、札幌では大きな雪まつりがある。
+We saw many statues=たくさんの像を見た | made of snow and ice.=雪と氷でできた ## 雪と氷でできた像をたくさん見た。
+Some of them=その中には | were as big as houses.=家ほど大きいものもあった ## 家ほど大きいものもあった。
+For dinner,=夕食に | we ate hot miso ramen.=熱いみそラーメンを食べた ## 夕食に熱いみそラーメンを食べた。
+It was delicious,=おいしかった | and my body got warm.=そして体が温まった ## おいしくて体が温まった。
+Tomorrow,=明日は | we will visit=訪ねる | a small town=小さな町を | near the sea.=海の近くの ## 明日は海の近くの小さな町へ行く。
+In Australia,=オーストラリアでは | Christmas comes=クリスマスが来る | in summer.=夏に ## オーストラリアでは、クリスマスは夏だ。
+The seasons are opposite=季節が反対だ | to those in Japan.=日本の季節と ## 季節が日本と反対なのだ。
+December is=12月は | a hot month there.=そこでは暑い月だ ## そこでは12月は暑い月だ。
+On Christmas Day,=クリスマスの日に | many families=多くの家族が | go to the beach.=海辺へ行く ## クリスマスには、多くの家族が海へ行く。
+They swim in the sea=海で泳ぐ | and enjoy the sun.=そして日差しを楽しむ ## 海で泳いで、日差しを楽しむ。
+Some people have a barbecue=バーベキューをする人もいる | with their friends.=友だちと ## 友だちとバーベキューをする人もいる。
+Seafood is also popular=シーフードも人気だ | at Christmas.=クリスマスに ## クリスマスにはシーフードも人気だ。
+In pictures,=絵では | Santa sometimes wears shorts.=サンタはときどき半ズボンをはいている ## 絵のサンタが半ズボンのこともある。
+Christmas there=そこのクリスマスは | is very different=とてもちがう | from Christmas in Japan.=日本のクリスマスと ## そこのクリスマスは日本とずいぶんちがう。
+Would you like to try it=ためしてみたいですか | someday?=いつか ## いつか体験してみたいですか。
+Halloween is a popular event=ハロウィーンは人気の行事だ | in America=アメリカで | on October 31.=10月31日の ## ハロウィーンは10月31日の、アメリカで人気の行事だ。
+On that night,=その夜 | children wear costumes.=子どもたちは仮装をする ## その夜、子どもたちは仮装をする。
+Some become=〜になる子もいる | witches, ghosts, or superheroes.=魔女やおばけ、ヒーローに ## 魔女やおばけ、ヒーローになる子もいる。
+They visit houses=家々を訪ねる | in their neighborhood.=近所の ## 近所の家を回る。
+At each door,=どのドアでも | they say,=彼らは言う | "Trick or treat!"=「トリック・オア・トリート！」と ## どの家の前でも「トリック・オア・トリート！」と言う。
+Then people give them=すると人々はあげる | candy or chocolate.=キャンディやチョコレートを ## すると、キャンディやチョコレートをもらえる。
+Many families=多くの家族が | also make lanterns=ちょうちんも作る | from pumpkins.=カボチャで ## カボチャでランタンを作る家族も多い。
+They cut a scary face=こわい顔をくりぬく | into the pumpkin.=カボチャに ## カボチャにこわい顔をくりぬく。
+Then they put a light=それから明かりを入れる | inside it.=その中に ## それから中に明かりを入れる。
+People greet each other=人はあいさつし合う | in different ways.=いろいろなやり方で ## あいさつのしかたはいろいろだ。
+In Japan,=日本では | people often bow=人はよくおじぎをする | to each other.=おたがいに ## 日本ではよくおじぎをし合う。
+In America,=アメリカでは | people usually shake hands.=人はふつう握手する ## アメリカではふつう握手をする。
+In France,=フランスでは | friends sometimes kiss=友だちどうしでキスすることもある | on the cheek.=ほおに ## フランスでは、友だちどうしでほおにキスすることもある。
+In Thailand,=タイでは | people put their hands together.=人は手を合わせる ## タイでは手を合わせる。
+In New Zealand,=ニュージーランドでは | Maori people=マオリの人は | sometimes press noses together.=ときどき鼻をくっつけ合う ## ニュージーランドのマオリの人は、鼻をくっつけ合うことがある。
+Each country has=どの国にもある | its own greeting.=自分たちのあいさつが ## どの国にも独自のあいさつがある。
+When you travel,=旅をするときは | try to use=使ってみよう | the local greeting.=その土地のあいさつを ## 旅先では、その土地のあいさつを使ってみよう。
+Thank you for your letter=手紙をありがとう | from Japan.=日本からの ## 日本からの手紙をありがとう。
+I live in Mumbai,=私はムンバイに住んでいる | a big city in India.=インドの大都市の ## 私はインドの大都市ムンバイに住んでいます。
+India is=インドは〜だ | a very large country=とても大きな国 | with many languages.=たくさんの言語がある ## インドはたくさんの言語がある大きな国です。
+At school,=学校では | I study=私は勉強する | English and Hindi.=英語とヒンディー語を ## 学校では英語とヒンディー語を勉強しています。
+Like many Indians,=多くのインド人のように | I love cricket=私はクリケットが大好きだ | very much.=とても ## 多くのインド人と同じく、私もクリケットが大好きです。
+In autumn,=秋には | we celebrate Diwali,=私たちはディワリを祝う | the festival of lights.=光の祭りの ## 秋には光の祭り、ディワリを祝います。
+We light many small lamps=たくさんの小さなランプをともす | around our house.=家のまわりに ## 家のまわりに小さなランプをたくさんともします。
+We also eat=〜も食べる | lots of sweets.=たくさんのお菓子を ## お菓子もたくさん食べます。
+What festivals=どんなお祭りが | do you have=ありますか | in Japan?=日本には ## 日本にはどんなお祭りがありますか。
+I am in London=ロンドンにいる | this week.=今週 ## 今週はロンドンにいます。
+Today I rode=今日乗った | a red bus=赤いバスに | with two floors.=2階建ての ## 今日は赤い2階建てバスに乗った。
+From the bus,=バスから | I saw Big Ben,=ビッグ・ベンが見えた | the famous clock tower.=有名な時計塔の ## バスから有名な時計塔、ビッグ・ベンが見えた。
+Then I went=それから行った | to the British Museum.=大英博物館に ## それから大英博物館へ行った。
+You can enter it=入れる | for free!=無料で ## 無料で入れる！
+I saw many old things=たくさんの古い物を見た | from all over the world.=世界中の ## 世界中の古い物をたくさん見た。
+For lunch,=昼食に | I had fish and chips.=フィッシュ・アンド・チップスを食べた ## お昼はフィッシュ・アンド・チップスを食べた。
+It is a famous food=それは有名な食べ物だ | in Britain.=イギリスで ## イギリスの有名な料理だ。
+In the evening,=夕方 | I rode a big wheel=大きな観覧車に乗った | by the river.=川のそばの ## 夕方、川のそばの大観覧車に乗った。
+The view from the top=てっぺんからのながめは | was beautiful!=きれいだった ## てっぺんからのながめはきれいだった！
+The Spring Festival=春節は | is the Chinese New Year.=中国の正月だ ## 春節は中国のお正月だ。
+It is usually=それはふつう〜にある | in January or February.=1月か2月 ## ふつうは1月か2月にある。
+Many people=多くの人が | go back=帰る | to their hometowns.=ふるさとに ## 多くの人がふるさとに帰る。
+Families eat dinner together=家族はいっしょに夕食を食べる | on New Year's Eve.=大みそかに ## 大みそかには家族でいっしょに夕食を食べる。
+In northern China,=中国の北部では | people often eat dumplings.=人々はよくギョーザを食べる ## 中国の北のほうでは、よくギョーザを食べる。
+Children get=子どもはもらう | red envelopes=赤いふくろを | with money inside.=中にお金が入った ## 子どもはお金の入った赤いふくろをもらう。
+Red is=赤は〜だ | a lucky color=縁起のよい色 | in China.=中国では ## 中国では赤は縁起のよい色だ。
+People also enjoy=人々は〜も楽しむ | fireworks and lion dances.=花火や獅子舞を ## 花火や獅子舞も楽しむ。
+It is=それは〜だ | the biggest holiday=いちばん大きな休日 | of the year.=1年で ## 1年でいちばん大きな休日だ。
+Today I took a plane=今日飛行機に乗った | for the first time.=初めて ## 今日、初めて飛行機に乗った。
+I flew=私は飛んだ | from Tokyo to Okinawa.=東京から沖縄まで ## 東京から沖縄まで飛んだ。
+At the airport,=空港では | I was a little nervous.=少し緊張した ## 空港では少し緊張した。
+My bag=私のかばんは | went through a machine.=機械を通った ## かばんが機械を通った。
+Then we got on=それから乗った | the plane.=飛行機に ## それから飛行機に乗った。
+My seat=私の席は | was next to the window.=窓のとなりだった ## 窓側の席だった。
+When the plane took off,=飛行機が飛び立つとき | I felt a little scared.=少しこわかった ## 飛び立つとき、少しこわかった。
+But soon I saw=でもすぐに見えた | the beautiful sea=きれいな海が | below us.=下に ## でもすぐに、下にきれいな海が見えた。
+A flight attendant gave me=客室乗務員がくれた | a cup of juice.=ジュースを1ぱい ## 客室乗務員がジュースをくれた。
+I want to fly again=また飛行機に乗りたい | soon!=すぐに ## またすぐ乗りたい！
+This summer,=この夏 | my family=家族は | went to Hawaii.=ハワイに行った ## この夏、家族でハワイに行った。
+Hawaii is one of=ハワイは〜の1つだ | the 50 states=50の州 | of the U.S.=アメリカの ## ハワイはアメリカの50州の1つだ。
+People there say "Aloha"=そこの人は「アロハ」と言う | to each other=おたがいに | when they meet.=会ったときに ## そこの人は会うと「アロハ」とあいさつする。
+We stayed at a hotel=ホテルに泊まった | near Waikiki Beach.=ワイキキビーチの近くの ## ワイキキビーチの近くのホテルに泊まった。
+Every morning,=毎朝 | I swam in the sea.=海で泳いだ ## 毎朝、海で泳いだ。
+The water=水は | was clear and warm.=すんでいて温かかった ## 水はすんでいて温かかった。
+One day,=ある日 | we climbed an old volcano=古い火山に登った | called Diamond Head.=ダイヤモンドヘッドという ## ある日、ダイヤモンドヘッドという古い火山に登った。
+The view from the top=頂上からのながめは | was amazing!=すばらしかった ## 頂上からのながめはすばらしかった！
+In the evening,=夕方 | we watched=見た | a hula dance show.=フラダンスのショーを ## 夕方、フラダンスのショーを見た。
+I want to go back there=またそこへ行きたい | someday!=いつか ## いつかまた行きたい！
+One day,=ある日 | Ken found an old bicycle=ケンは古い自転車を見つけた | in his grandfather's garage.=祖父の車庫で ## ある日、ケンは祖父の車庫で古い自転車を見つけた。
+It was very rusty=とてもさびていた | and dirty.=そして汚れていた ## とてもさびて汚れていた。
+The tires were flat,=タイヤはパンクしていた | and the chain was broken.=そしてチェーンは切れていた ## タイヤはパンクし、チェーンも切れていた。
+Ken asked his grandfather,=ケンは祖父にたずねた | "Can I repair it?"=「直してもいい？」と ## ケンは祖父に「直してもいい？」と聞いた。
+His grandfather smiled=祖父はほほえんだ | and said, "Of course."=そして「もちろん」と言った ## 祖父はほほえんで「もちろん」と言った。
+Every weekend,=毎週末 | they worked on the bicycle=2人は自転車の作業をした | together.=いっしょに ## 毎週末、2人でいっしょに自転車を直した。
+They cleaned=2人はきれいにした | the whole bicycle=自転車全体を | and fixed the chain.=そしてチェーンを直した ## 自転車をすみずみまでみがき、チェーンを直した。
+After two months,=2か月後 | the bicycle=自転車は | looked shiny and new.=ぴかぴかで新品のようだった ## 2か月後、自転車はぴかぴかで新品のようになった。
+Ken rode it to school=ケンはそれで学校に行った | the next day.=次の日 ## 次の日、ケンはそれに乗って学校へ行った。
+He was very proud=彼はとても誇らしかった | of the old bicycle.=その古い自転車が ## 彼はその古い自転車がとても自まんだった。
+One rainy evening,=ある雨の夕方 | Yuki stopped=ユキは立ち寄った | at a small shop.=小さな店に ## ある雨の夕方、ユキは小さな店に寄った。
+She wanted to buy=彼女は買いたかった | a notebook.=ノートを ## ノートを買いたかった。
+But at the register,=でもレジで | she found=気づいた | her wallet was missing.=さいふがないことに ## でもレジで、さいふがないことに気づいた。
+The old shopkeeper smiled=年をとった店主はほほえんだ | and said,=そして言った | "Pay me next time."=「次でいいよ」と ## 店のおじいさんはほほえんで「次でいいよ」と言った。
+He also lent her=彼は貸してもくれた | an umbrella=かさを | because the rain was heavy.=雨が強かったので ## 雨が強かったので、かさも貸してくれた。
+The next morning,=次の朝 | Yuki went back=ユキは戻った | to the shop.=その店に ## 次の朝、ユキは店に戻った。
+She paid for the notebook=ノートの代金を払った | and returned the umbrella.=そしてかさを返した ## ノートの代金を払い、かさを返した。
+She also gave him=彼女は〜もあげた | some cookies she made.=自分で作ったクッキーを ## 自分で作ったクッキーもわたした。
+Since then,=それ以来 | she has visited the shop=彼女はその店に行っている | every week.=毎週 ## それ以来、毎週その店に通っている。
+Taro was always late=太郎はいつも遅刻した | for school.=学校に ## 太郎はいつも学校に遅刻していた。
+He went to bed=彼はねた | very late at night.=夜とてもおそく ## 夜とてもおそくねていた。
+Every morning,=毎朝 | his alarm clock rang,=目覚ましが鳴った | but he did not wake up.=でも起きなかった ## 毎朝目覚ましが鳴っても、起きなかった。
+His teacher often scolded him=先生はよく彼をしかった | for being late.=遅刻したことで ## 先生によく遅刻をしかられた。
+One day,=ある日 | his little sister said,=妹が言った | "Let's go to bed early."=「早くねようよ」と ## ある日、妹が「早くねようよ」と言った。
+Taro decided=太郎は決めた | to go to bed at nine.=9時にねることに ## 太郎は9時にねることにした。
+The next morning,=次の朝 | he woke up=彼は起きた | before his alarm.=目覚ましの前に ## 次の朝、目覚ましより先に起きた。
+He arrived at school=学校に着いた | on time.=時間どおりに ## 時間どおりに学校に着いた。
+Last winter,=去年の冬 | Mika got a package=ミカは小包を受け取った | from her grandmother.=祖母から ## 去年の冬、ミカは祖母から小包を受け取った。
+Inside it,=その中には | there was a red scarf.=赤いマフラーがあった ## 中には赤いマフラーが入っていた。
+Her grandmother=祖母は | had knitted it=それを編んでいた | by hand.=手で ## 祖母が手編みしてくれたものだった。
+There was also=〜もあった | a short letter.=短い手紙が ## 短い手紙も入っていた。
+It said,=それには書いてあった | "Stay warm,=「暖かくしてね | my dear Mika."=かわいいミカ」と ## 「暖かくしてね、ミカ」と書いてあった。
+Mika wore the scarf=ミカはそのマフラーをした | every day=毎日 | on her way to school.=学校へ行く途中 ## ミカは毎日そのマフラーをして学校へ行った。
+Her friends often said,=友だちはよく言った | "What a nice scarf!"=「すてきなマフラー！」と ## 友だちによく「すてきなマフラー！」と言われた。
+Mika was very happy=ミカはとてもうれしかった | to hear that.=それを聞いて ## ミカはそれを聞いてとてもうれしかった。
+That night,=その夜 | she wrote a thank-you letter=彼女はお礼の手紙を書いた | to her grandmother.=祖母に ## その夜、祖母にお礼の手紙を書いた。
+The scarf=そのマフラーは | is still her treasure.=今も彼女の宝物だ ## そのマフラーは今も宝物だ。
+On her way home,=帰り道で | Aya saw=アヤは見た | a small stray cat.=小さなのらねこを ## 帰り道、アヤは小さなのらねこを見つけた。
+It was very thin=とてもやせていた | and hungry.=そしておなかをすかせていた ## とてもやせていて、おなかをすかせていた。
+Aya gave it some bread=アヤはパンをあげた | from her lunch box.=お弁当箱から ## アヤはお弁当のパンをあげた。
+The cat ate it quickly=ねこはすぐにそれを食べた | and followed her.=そして彼女についてきた ## ねこはすぐに食べて、アヤについてきた。
+At home,=家で | Aya asked her mother,=アヤは母にたずねた | "Can we keep it?"=「飼ってもいい？」と ## 家で、アヤは母に「飼ってもいい？」と聞いた。
+Her mother thought about it=母はそれについて考えた | for a while.=しばらく ## 母はしばらく考えた。
+Then she said,=それから言った | "You must take care of it."=「ちゃんと世話をしなさいね」と ## それから「ちゃんと世話をしなさいね」と言った。
+Aya named the cat Momo=アヤはねこをモモと名づけた | that night.=その夜 ## その夜、アヤはねこをモモと名づけた。
+Now Momo is=今ではモモは〜だ | a member of the family.=家族の一員 ## 今ではモモは家族の一員だ。
+Sho was playing=ショウは遊んでいた | with a ball=ボールで | in the living room.=居間で ## ショウは居間でボール遊びをしていた。
+Suddenly,=突然 | the ball=ボールが | hit his mother's vase.=母の花びんに当たった ## 突然、ボールが母の花びんに当たった。
+It fell=それは落ちた | and broke into pieces.=そしてこなごなに割れた ## 花びんは落ちて、こなごなに割れた。
+At first,=最初 | Sho was very scared.=ショウはとてもこわかった ## 最初、ショウはとてもこわかった。
+He wanted to hide=かくしたかった | the pieces.=かけらを ## かけらをかくしたかった。
+But he remembered=でも思い出した | his father's words:=父の言葉を | "Always tell the truth."=「いつも本当のことを言いなさい」 ## でも「いつも本当のことを言いなさい」という父の言葉を思い出した。
+His mother=母は | was not angry at all.=まったくおこらなかった ## 母は少しもおこらなかった。
+She said,=母は言った | "Thank you=「ありがとう | for being honest."=正直に言ってくれて」 ## 「正直に言ってくれてありがとう」と母は言った。
+One winter morning,=ある冬の朝 | Nana opened the curtains.=ナナはカーテンを開けた ## ある冬の朝、ナナはカーテンを開けた。
+The town=町は | was covered with snow.=雪でおおわれていた ## 町は雪でおおわれていた。
+Nana ran outside=ナナは外へ走り出た | with her brother.=兄と ## ナナは兄といっしょに外へ飛び出した。
+They made a big snowman=大きな雪だるまを作った | in the yard.=庭に ## 庭に大きな雪だるまを作った。
+Her brother used a carrot=兄はにんじんを使った | as its nose.=その鼻として ## 兄はにんじんを鼻にした。
+Nana's hands=ナナの手は | got very cold=とても冷たくなった | because she had no gloves.=手ぶくろがなかったので ## 手ぶくろがなくて、ナナの手はとても冷たくなった。
+They drank it=それを飲んだ | by the window=窓のそばで | and watched the snow.=そして雪をながめた ## 窓のそばでそれを飲みながら、雪をながめた。
+It was a wonderful morning=すばらしい朝だった | for Nana.=ナナにとって ## ナナにとってすばらしい朝だった。
+Ryo had an old coin=リョウは古いコインを持っていた | from his grandfather.=祖父からもらった ## リョウは祖父からもらった古いコインを持っていた。
+He always kept it=いつもそれを入れていた | in his pocket.=ポケットに ## いつもポケットに入れていた。
+He believed=彼は信じていた | it brought him good luck.=それが幸運をくれると ## それがお守りだと信じていた。
+The day before a big test,=大事なテストの前の日 | Ryo lost the coin.=リョウはコインをなくした ## 大事なテストの前の日、リョウはコインをなくした。
+He searched for it=それを探した | all evening,=一晩中 | but could not find it.=でも見つからなかった ## 一晩中探したが、見つからなかった。
+Ryo was very worried=リョウはとても心配した | about the test.=テストのことを ## リョウはテストがとても心配だった。
+That night,=その夜 | he studied harder=もっと勉強した | than usual.=いつもより ## その夜、いつもより一生けんめい勉強した。
+The next day,=次の日 | he did well=うまくいった | on the test.=テストで ## 次の日、テストはうまくいった。
+After school,=放課後 | he found the coin=コインを見つけた | under his bed.=ベッドの下で ## 放課後、ベッドの下でコインを見つけた。
+Ryo smiled and thought,=リョウはほほえんで思った | "I didn't need it."=「いらなかったんだ」と ## リョウは「お守りはいらなかったんだ」とほほえんだ。
+Sota liked=ソウタは好きだった | making paper airplanes=紙飛行機を作るのが | very much.=とても ## ソウタは紙飛行機を作るのが大好きだった。
+One day,=ある日 | his teacher told the class=先生がクラスに話した | about a contest.=コンテストについて ## ある日、先生がクラスにコンテストのことを話した。
+It was=それは〜だった | a paper airplane contest=紙飛行機コンテスト | for children.=子どものための ## 子どもの紙飛行機コンテストだった。
+Sota practiced=ソウタは練習した | every day=毎日 | in the park.=公園で ## ソウタは毎日公園で練習した。
+He folded many airplanes=たくさんの飛行機を折った | with different wings.=ちがうつばさの ## つばさの形を変えて、たくさん折った。
+But they did not fly=でも飛ばなかった | very far.=あまり遠くまで ## でも、あまり遠くまで飛ばなかった。
+His grandfather said,=祖父が言った | "Make the wings wider."=「つばさを広くしてごらん」と ## 祖父が「つばさを広くしてごらん」と言った。
+Sota tried it,=ソウタはためした | and the airplane=すると飛行機は | flew very far.=とても遠くまで飛んだ ## ためしてみると、とても遠くまで飛んだ。
+At the contest,=コンテストで | he won first prize.=彼は1位になった ## コンテストで1位になった。
+He thanked his grandfather=彼は祖父にお礼を言った | with a big smile.=満面の笑みで ## 満面の笑みで祖父にお礼を言った。
+The party is on Saturday,=パーティーは土曜日だ | from two to four.=2時から4時まで ## パーティーは土曜日の2時から4時までです。
+It will be=それはある | at my house=私の家で | near the station.=駅の近くの ## 駅の近くの私の家でやります。
+My mother will make=母が作る | a big chocolate cake.=大きなチョコレートケーキを ## 母が大きなチョコレートケーキを作ります。
+We will play=遊ぶ | some fun games=楽しいゲームで | and sing songs.=そして歌を歌う ## 楽しいゲームをしたり、歌を歌ったりします。
+You don't have to bring=持ってこなくていい | anything.=何も ## 何も持ってこなくていいよ。
+Please come=来てね | with your little brother, too.=弟もいっしょに ## 弟もいっしょに来てね。
+Can you come=来られる？ | to the party?=パーティーに ## パーティーに来られる？
+Please let me know=教えてね | by Thursday=木曜日までに | if you can come.=来られるかどうか ## 来られるかどうか、木曜日までに教えてね。
+The city pool=市民プールは | is open=開いている | in July and August.=7月と8月に ## 市民プールは7月と8月に開いています。
+It opens at nine=9時に開く | in the morning=朝の | and closes at five.=そして5時に閉まる ## 朝9時に開いて、5時に閉まります。
+Please take a shower=シャワーを浴びてください | before you swim.=泳ぐ前に ## 泳ぐ前にシャワーを浴びてください。
+You must wear=かぶらなければならない | a swimming cap.=水泳ぼうを ## 水泳ぼうをかぶってください。
+Don't run=走らないで | around the pool=プールのまわりを | because the floor is wet.=床がぬれているので ## 床がぬれているので、プールのまわりを走らないでください。
+Children under ten=10歳未満の子どもは | must come=来なければならない | with an adult.=大人といっしょに ## 10歳未満の子どもは大人といっしょに来てください。
+Please listen to=指示を聞いてください | the lifeguards=監視員の | at all times.=いつも ## 監視員の指示に必ず従ってください。
+You can eat lunch=昼食を食べられる | in the rest area.=休けい所で ## 休けい所でお昼を食べられます。
+Let's enjoy the pool=プールを楽しもう | together safely.=みんなで安全に ## みんなで安全にプールを楽しみましょう。
+It arrived=それは届いた | on my birthday,=私の誕生日に | and I was so happy.=そしてとてもうれしかった ## 誕生日に届いて、とてもうれしかった。
+The blue scarf=青いマフラーは | is very warm.=とても暖かい ## 青いマフラーはとても暖かい。
+Blue is my favorite color,=青は好きな色だ | so I love it.=だから大好きだ ## 青が好きな色なので、すごく気に入っている。
+I wear it=それを身につける | every day=毎日 | to school.=学校に ## 毎日学校にしていっている。
+My friends said=友だちが言った | it looks very nice.=とてもすてきだと ## 友だちもすてきだと言ってくれた。
+Did you make it=それを作ったの？ | by yourself?=自分で ## 自分で作ったの？
+I want to visit you=会いに行きたい | during winter vacation.=冬休みに ## 冬休みに会いに行きたい。
+Please take care of yourself=体に気をつけて | and stay healthy.=そして元気でいてね ## 体に気をつけて、元気でいてね。
+The city library=市立図書館は | will be closed=休館する | from March 3 to March 7.=3月3日から3月7日まで ## 市立図書館は3月3日から7日まで休館します。
+We need to repair=直す必要がある | the roof.=屋根を ## 屋根を修理するためです。
+You can't borrow books=本は借りられない | during this time.=この期間は ## この間は本を借りられません。
+If you have books to return,=返す本があれば | please use the box=箱を使ってください | by the door.=ドアのそばの ## 返す本は、ドアのそばの箱に入れてください。
+You can use it=それは使える | even at night and on weekends.=夜や週末でも ## 夜や週末でも使えます。
+The library will open again=図書館はまた開く | on March 8.=3月8日に ## 3月8日から開館します。
+We are very sorry=大変申しわけありません | for the trouble.=ご迷惑をおかけして ## ご迷惑をおかけして申しわけありません。
+For more information,=くわしくは | please call us=お電話ください | or visit our website.=またはウェブサイトをご覧ください ## くわしくはお電話か、ウェブサイトをご覧ください。
+Do you like=好きですか | speaking English=英語を話すのが | with friends?=友だちと ## 友だちと英語で話すのは好きですか。
+We meet=集まります | on Tuesdays and Fridays=火曜と金曜に | after school.=放課後に ## 火曜と金曜の放課後に集まっています。
+In the club,=部活では | we play English games=英語のゲームをする | and watch movies.=そして映画を見る ## 英語のゲームをしたり、映画を見たりします。
+We also practice=練習もする | for the speech contest=スピーチコンテストに向けて | in October.=10月の ## 10月のスピーチコンテストの練習もします。
+She is very kind=彼女はとてもやさしい | and funny.=そしておもしろい ## 先生はとてもやさしくておもしろいです。
+Beginners are welcome,=初心者も歓迎です | so don't worry.=だから心配しないで ## 初心者も大歓迎なので、心配いりません。
+If you are interested,=興味があれば | please come to Room 3=3号室に来てください | this Tuesday.=今週の火曜日に ## 興味があれば、今週の火曜日に3号室へ来てください。
+I was absent=休んだ | from school=学校を | yesterday.=昨日 ## 昨日は学校を休んだ。
+So I don't understand=だからわからない | the math homework.=数学の宿題が ## だから数学の宿題がわからない。
+There are=ある | five problems=問題が5つ | on page 32.=32ページに ## 32ページに問題が5つある。
+I can do=できる | the first two,=最初の2つは | but not the others.=でもほかはできない ## 最初の2つはできたけど、ほかはできない。
+Could you explain them=それを説明してくれる？ | to me=私に | tomorrow?=明日 ## 明日、説明してもらえる？
+We can meet=会える | at the library=図書館で | after school.=放課後に ## 放課後に図書館で会えるよ。
+I will bring=持っていく | some snacks=おやつを | for you.=あなたに ## おやつを持っていくね。
+All first-year students=1年生は全員 | will go to the zoo=動物園に行く | on May 15.=5月15日に ## 1年生は全員、5月15日に動物園へ行きます。
+Please come=来てください | to the school gate=校門に | by 8:30.=8時半までに ## 8時半までに校門に来てください。
+We will go by bus=バスで行く | and come back=そして帰ってくる | at three.=3時に ## バスで行って、3時に帰ってきます。
+Please bring your lunch=お弁当を持ってきてください | and something to drink.=そして飲み物を ## お弁当と飲み物を持ってきてください。
+Please wear comfortable shoes=歩きやすいくつをはいてください | because we will walk a lot.=たくさん歩くので ## たくさん歩くので、歩きやすいくつをはいてきてください。
+If it rains,=雨なら | the trip=遠足は | will be on May 17.=5月17日になる ## 雨の場合、遠足は5月17日です。
+Please check our website=ウェブサイトを確認してください | at six=6時に | that morning.=その日の朝 ## 当日の朝6時にウェブサイトを確認してください。
+Don't forget=忘れないで | your hat and a towel.=ぼうしとタオルを ## ぼうしとタオルを忘れずに。
+Let's have a great day=すてきな1日にしよう | at the zoo!=動物園で ## 動物園で楽しい1日にしましょう！
+I have=ある | a fever and a headache.=熱と頭痛が ## 熱があって頭が痛い。
+So I can't go=だから行けない | to school today.=今日は学校に ## だから今日は学校に行けない。
+My mother will take me=母が連れていってくれる | to the doctor=病院に | this morning.=今朝 ## 今朝、母が病院に連れていってくれる。
+Could you tell=伝えてくれる？ | our teacher=先生に | about it?=そのことを ## 先生に伝えてもらえる？
+Also,=それから | please show me=見せてね | your notebook later.=あとでノートを ## それから、あとでノートを見せてね。
+I want to know=知りたい | about today's lessons.=今日の授業について ## 今日の授業のことを知りたい。
+I will rest=休む | at home=家で | all day.=1日中 ## 1日家で休むね。
+I hope=〜だといいな | to see you tomorrow.=明日会える ## 明日会えるといいな。
+Do you want to play=ひきたいですか | the piano?=ピアノを ## ピアノをひいてみたいですか。
+Come to Sakura Music School=さくら音楽教室へ来てください | near the station!=駅の近くの ## 駅の近くのさくら音楽教室へどうぞ！
+We have lessons=レッスンがある | for children=子ども向けの | from five to twelve years old.=5歳から12歳の ## 5歳から12歳の子ども向けのレッスンがあります。
+Each lesson=どのレッスンも | is thirty minutes long=30分だ | with one teacher.=先生1人で ## レッスンは1回30分、先生とマンツーマンです。
+Our teachers=先生たちは | are kind and friendly.=やさしくて親しみやすい ## 先生たちはやさしくて親しみやすいです。
+The first lesson=最初のレッスンは | is free=無料だ | for new students.=新しい生徒は ## 新しい生徒は、初回のレッスンが無料です。
+The fee is 5,000 yen=料金は5,000円だ | a month.=1か月 ## 月謝は5,000円です。
+Please call us=お電話ください | for a trial lesson=体験レッスンの | today!=今日 ## 体験レッスンのお申しこみは、今すぐお電話を！
+My dream=私の夢は | is to become a vet.=獣医になることだ ## 私の夢は獣医になることです。
+A vet is=獣医とは〜だ | a doctor for animals.=動物のお医者さん ## 獣医は動物のお医者さんです。
+When I was seven,=7歳のとき | my dog got sick.=犬が病気になった ## 7歳のとき、犬が病気になった。
+We took him=犬を連れていった | to an animal hospital.=動物病院に ## 犬を動物病院に連れていった。
+The vet=獣医さんは | was very kind to us.=私たちにとてもやさしかった ## 獣医さんはとてもやさしかった。
+Since then,=それ以来 | I have wanted=なりたいと思っている | to be a vet.=獣医に ## それ以来、獣医になりたいと思っている。
+I study science hard=理科を一生けんめい勉強する | every day.=毎日 ## 毎日、理科をがんばって勉強している。
+I will keep trying=努力し続ける | to make my dream come true.=夢をかなえるために ## 夢をかなえるために、努力を続けます。
+Last month,=先月 | I bought a used guitar.=中古のギターを買った ## 先月、中古のギターを買った。
+It was not expensive,=高くなかった | but it sounds nice.=でもいい音がする ## 高くなかったけれど、いい音がする。
+I practice=練習する | for thirty minutes=30分 | every night.=毎晩 ## 毎晩30分練習している。
+At first,=最初は | my fingers hurt=指が痛かった | a lot.=とても ## 最初は指がとても痛かった。
+Next week,=来週 | I will play it=それをひく | for my sister's birthday.=姉の誕生日に ## 来週、姉の誕生日にひくつもりだ。
+I hope=〜だといいな | she will like it!=気に入ってくれる ## 気に入ってくれるといいな！
+Some people say that=〜と言う人もいる | manga is bad.=まんがはよくないと ## まんがはよくないと言う人もいる。
+First,=まず | manga can teach us=まんがは教えてくれる | about history.=歴史について ## まず、まんがは歴史を教えてくれる。
+I learned a lot=たくさん学んだ | from a manga=まんがから | about old Japan.=昔の日本についての ## 昔の日本のまんがからたくさん学んだ。
+My little brother=弟は | didn't like books.=本が好きではなかった ## 弟は本が好きではなかった。
+Now he reads manga=今はまんがを読んでいる | every day.=毎日 ## 今では毎日まんがを読んでいる。
+I love taking pictures=写真をとるのが大好きだ | with my phone.=スマホで ## スマホで写真をとるのが大好きだ。
+I take pictures=写真をとる | of flowers, cats, and the sky.=花やねこや空の ## 花やねこ、空の写真をとる。
+Last Sunday,=この前の日曜日 | I went to the park=公園に行った | with my camera.=カメラを持って ## この前の日曜日、カメラを持って公園へ行った。
+The leaves=葉は | were red and yellow.=赤や黄色だった ## 葉が赤や黄色になっていた。
+I took=とった | more than fifty pictures.=50枚以上の写真を ## 50枚以上とった。
+My best picture=いちばんいい写真は | shows a small bird.=小鳥が写っている ## いちばんいい写真には小鳥が写っている。
+It was sitting=とまっていた | on a branch.=枝に ## 枝にとまっていた。
+I posted it=それをのせた | on my blog=ブログに | yesterday.=昨日 ## 昨日、ブログにのせた。
+Many people liked it=多くの人が気に入ってくれた | very much.=とても ## たくさんの人が気に入ってくれた。
+I want to take=とりたい | more pictures=もっと写真を | next year.=来年は ## 来年はもっと写真をとりたい。
+Today,=今日 | robots help us=ロボットは私たちを助けている | in many ways.=いろいろな形で ## 今、ロボットはいろいろな形で私たちを助けている。
+Some robots=一部のロボットは | clean floors=床をそうじする | in homes.=家の ## 家の床をそうじするロボットもある。
+They can make=作れる | cars and computers=車やパソコンを | very quickly.=とても速く ## ロボットは車やパソコンをとても速く作れる。
+In some restaurants,=一部のレストランでは | robots carry food=ロボットが料理を運ぶ | to the tables.=テーブルに ## ロボットが料理をテーブルに運ぶレストランもある。
+Robots are useful,=ロボットは便利だ | but they cannot do=でもできない | everything.=何でも ## ロボットは便利だが、何でもできるわけではない。
+People still need=人はまだ必要がある | to control them.=それをあやつる ## まだ人が動かす必要がある。
+In the future,=将来 | robots will help us=ロボットは助けてくれる | even more.=もっと ## これから、ロボットはもっと助けてくれるだろう。
+I started drawing=絵をかき始めた | when I was five.=5歳のとき ## 5歳のとき、絵をかき始めた。
+My mother gave me=母がくれた | a box of crayons.=クレヨンを1箱 ## 母がクレヨンをくれた。
+I drew pictures=絵をかいた | of my family=家族の | every day.=毎日 ## 毎日、家族の絵をかいた。
+Last year,=去年 | my picture won a prize=私の絵が賞をとった | in a contest.=コンテストで ## 去年、コンテストで絵が賞をとった。
+I was very happy=とてもうれしかった | about it.=そのことが ## それがとてもうれしかった。
+In the future,=将来 | I want to make=作りたい | picture books=絵本を | for children.=子どもたちのための ## 将来、子ども向けの絵本を作りたい。
+I collect stamps=切手を集めている | from many countries.=いろいろな国の ## いろいろな国の切手を集めている。
+My grandfather gave me=祖父がくれた | his old album=古いアルバムを | three years ago.=3年前に ## 3年前、祖父が古いアルバムをくれた。
+It had=それには入っていた | about two hundred stamps.=約200枚の切手が ## 切手が約200枚入っていた。
+Now I have=今は持っている | more than five hundred.=500枚以上 ## 今は500枚以上ある。
+My favorite=いちばん好きなのは | is a stamp from Kenya.=ケニアの切手だ ## いちばん好きなのはケニアの切手だ。
+It has=それにはある | a beautiful picture=きれいな絵が | of a giraffe.=キリンの ## きれいなキリンの絵がかいてある。
+Each stamp=それぞれの切手が | tells me=教えてくれる | about its country.=その国のことを ## 切手はそれぞれの国のことを教えてくれる。
+I want to visit=訪ねたい | those countries=その国々を | someday.=いつか ## いつかその国々に行ってみたい。
+We played shogi=将棋をした | together=いっしょに | after lunch.=昼食のあと ## 昼食のあと、いっしょに将棋をした。
+Shogi is=将棋は〜だ | a Japanese board game=日本の盤のゲーム | like chess.=チェスのような ## 将棋はチェスのような日本のボードゲームだ。
+My grandfather=祖父は | is very good at it.=それがとても上手だ ## 祖父は将棋がとても強い。
+I lost the first game=最初の対局で負けた | quickly.=すぐに ## 1局目はすぐに負けた。
+He taught me=彼は教えてくれた | how to move the pieces.=こまの動かし方を ## 祖父がこまの動かし方を教えてくれた。
+In the second game,=2局目では | I did my best.=全力を出した ## 2局目は全力でがんばった。
+Grandpa said,=おじいちゃんは言った | "You are getting better!"=「上手になってきたね！」と ## おじいちゃんが「上手になってきたね！」と言った。
+I will practice more=もっと練習する | to beat him.=彼に勝つために ## 祖父に勝てるようにもっと練習しよう。
+Today I will talk about=今日は〜について話します | why I study English.=なぜ英語を勉強するか ## 今日は、私が英語を勉強する理由について話します。
+I want to understand them=それを理解したい | without subtitles.=字幕なしで ## 字幕なしでわかるようになりたいです。
+But I study=でも勉強している | new words=新しい単語を | every day.=毎日 ## でも毎日、新しい単語を勉強しています。
+English is a key=英語はかぎだ | to a bigger world.=もっと広い世界への ## 英語は、もっと広い世界へのかぎです。
+A girl stood=女の子が立っていた | at the station=駅に | without an umbrella.=かさを持たずに ## 女の子がかさもなく駅に立っていた。
+A boy came to her=男の子が彼女の所に来た | and gave her his umbrella.=そして自分のかさをわたした ## 男の子が来て、自分のかさをわたした。
+"I have another one,"=「もう1本あるから」と | he said with a smile.=彼は笑顔で言った ## 「もう1本あるから」と、男の子は笑って言った。
+After that day,=その日から | on every rainy day,=雨の日はいつも | the boy waited for her=男の子は彼女を待っていた | with two umbrellas.=かさを2本持って ## その日から、雨の日はいつも、男の子がかさを2本持って待っていた。
+They walked home together=2人はいっしょに歩いて帰った | under the gray sky.=灰色の空の下 ## 2人は灰色の空の下、いっしょに歩いて帰った。
+One day,=ある日 | the boy did not come.=男の子は来なかった ## ある日、男の子は来なかった。
+He moved=彼は引っこした | to a faraway town.=遠くの町へ ## 遠くの町へ引っこしたのだ。
+The girl kept his umbrella=女の子は彼のかさをとっておいた | and waited at the station=そして駅で待った | on every rainy day.=雨の日はいつも ## 女の子は彼のかさをとっておき、雨の日はいつも駅で待った。
+Years later,=何年もあと | she opened the old umbrella,=彼女は古いかさを開いた | and a small letter=すると小さな手紙が | fell out.=落ちてきた ## 何年もたって古いかさを開くと、小さな手紙が落ちてきた。
+"I will come back=「戻ってくるよ | on a rainy day."=雨の日に」 ## 「雨の日に戻ってくるよ」
+She looked up=彼女は見上げた | at the sky.=空を ## 彼女は空を見上げた。
