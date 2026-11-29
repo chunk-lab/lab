@@ -162,6 +162,14 @@ function mcClip(name, key, file, bones) {
   const tr = mcTracks(key).filter(t => bones.has(t.name.slice(0, -11))); if (h) tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
   return new THREE.AnimationClip(name, MC.dur[key], tr);
 }
+// 頭の骨の「顔の正面」の向き(骨の中の向き)。体の初期の姿勢(Tポーズ=骨の初期の数値)で、キャラの正面(+z)が頭の骨の中のどちら向きかを1回だけ求める
+function headFwd(model, head, root) {
+  let sk = null; model.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(head)) sk = o; });
+  const q = new THREE.Quaternion();
+  if (sk) { const i = sk.skeleton.bones.indexOf(head), bw = new THREE.Matrix4().copy(sk.skeleton.boneInverses[i]).invert(), m = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(sk.matrixWorld).multiply(sk.bindMatrixInverse).multiply(bw), p = new THREE.Vector3(), sc = new THREE.Vector3(); m.decompose(p, q, sc); }
+  else { root.updateMatrixWorld(true); head.getWorldQuaternion(q); const rq = new THREE.Quaternion(); root.getWorldQuaternion(rq); q.premultiply(rq.invert()); }
+  return new THREE.Vector3(0, 0, 1).applyQuaternion(q.invert()).normalize();
+}
 const lkV = new THREE.Vector3(), lkUp = new THREE.Vector3(), lkRt = new THREE.Vector3(), lkQ = new THREE.Quaternion(), lkP = new THREE.Quaternion(), lkW = new THREE.Quaternion(), lkW2 = new THREE.Quaternion();
 export function useGlb(ch, id, { height } = {}) {
   if (!height) height = 1.3;   // 住人のふだんの背(プレイヤーは約1.65)
@@ -322,18 +330,19 @@ export function useGlb(ch, id, { height } = {}) {
       let ty = -drop +  Math.max(footOf.get(cur) ?? -Infinity, fadeT > 0 && prev ? footOf.get(prev) ?? -Infinity : -Infinity); if (sitK) ty = (ch.seatH != null ? ch.seatH : 0.45) / ch.height - sitContN;   // お尻の下を、座面に合わせる
       if (rideK) ty = (ch.rideY || 0) / ch.height - rideM[rideN].cont;
       if (ty > -Infinity) holder.position.y += (ty - holder.position.y) * (rideK && ch.rideSnap ? 1 : Math.min(1, dt * 8));   // うかんで上下する間は、乗っている人をおくれずに合わせる
-      // 顔をこちらへ向ける: ch.lookAt(見る所・世界の座標)があれば、首と頭の骨だけを少し回す(体の動きはそのまま)。後ろにいるときは正面にもどす
-      { const L = ch.lookAt, want = !!L; ch._lk = (ch._lk || 0) + ((want ? 1 : 0) - (ch._lk || 0)) * Math.min(1, dt * 5);
-        if (ch._lk > 0.01 && (headB || neckB)) {
+      // 顔をこちらへ向ける: ch.lookAt(見る所・世界の座標)があれば、いまの顔の向きから、そちらへ「少しだけ」首と頭を回す(どんな姿勢でも、いまの顔の向きが基準)
+      { const L = ch.lookAt; ch._lk = (ch._lk || 0) + ((L ? 1 : 0) - (ch._lk || 0)) * Math.min(1, dt * 4);
+        if (ch._lk > 0.01 && headB) {
+          if (!ch._hf) ch._hf = headFwd(model, headB, ch.root);   // 頭の骨の中で「顔の正面」の向き(Tポーズから1回だけ決める)
           ch.root.updateMatrixWorld(true);
-          if (L) { lkV.copy(L); ch.root.worldToLocal(lkV); const hy = ch.height * 0.9, yaw = Math.atan2(lkV.x, lkV.z), pit = Math.atan2(lkV.y - hy, Math.hypot(lkV.x, lkV.z) || 1), back = Math.abs(yaw) > 1.9, lieK = ch.pose === 'lie' ? 0.35 : 1;
-            ch._ty = back ? 0 : Math.max(-1.2, Math.min(1.2, yaw)) * lieK; ch._tp = back || ch.pose === 'lie' ? 0 : Math.max(-0.45, Math.min(0.45, pit)); }
-          const kk = Math.min(1, dt * 6); ch._ay = (ch._ay || 0) + ((ch._ty || 0) - (ch._ay || 0)) * kk; ch._ap = (ch._ap || 0) + ((ch._tp || 0) - (ch._ap || 0)) * kk;
-          ch.root.getWorldQuaternion(lkQ); lkUp.set(0, 1, 0).applyQuaternion(lkQ); lkRt.set(1, 0, 0).applyQuaternion(lkQ).applyAxisAngle(lkUp, ch._ay * ch._lk);
-          for (const [b, w] of [[neckB, 0.4], [headB, 0.6]]) { if (!b) continue;
+          if (L) { headB.getWorldPosition(lkV); headB.getWorldQuaternion(lkQ); lkRt.copy(ch._hf).applyQuaternion(lkQ); lkUp.copy(L).sub(lkV).normalize();
+            const ang = Math.acos(Math.max(-1, Math.min(1, lkRt.dot(lkUp)))), max = ch.pose === 'lie' ? 0.3 : 0.52;
+            if (ang > 1.75 || ang < 1e-3) ch._la = 0; else { ch._la = Math.min(max, ang * 0.35); (ch._ax || (ch._ax = new THREE.Vector3())).crossVectors(lkRt, lkUp).normalize(); } }
+          ch._aa = (ch._aa || 0) + (((L ? ch._la : 0) || 0) - (ch._aa || 0)) * Math.min(1, dt * 5);
+          if (ch._ax && ch._aa > 1e-4) for (const [b, w] of [[neckB, 0.4], [headB, 0.6]]) { if (!b) continue;
             if (b._set && b.quaternion.angleTo(b._set) < 1e-6) b.quaternion.copy(b._base);   // 動きが首を動かさないときは、前に足した分をもどしてから
             (b._base || (b._base = new THREE.Quaternion())).copy(b.quaternion);
-            b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkUp, ch._ay * ch._lk * w).multiply(lkW2.setFromAxisAngle(lkRt, -ch._ap * ch._lk * w));
+            b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(ch._ax, ch._aa * w * ch._lk);
             b.quaternion.copy(lkP).invert().multiply(lkW).multiply(lkP).multiply(b._base); (b._set || (b._set = new THREE.Quaternion())).copy(b.quaternion); b.updateMatrixWorld(true); }
         } }
       if (!(sitK || layK)) { const tx = rideK ? -rideM[rideN].dx : baseX, tz = rideK ? -rideM[rideN].dz : baseZ, kk = Math.min(1, dt * 8); holder.position.x += (tx - holder.position.x) * kk; holder.position.z += (tz - holder.position.z) * kk; }   // 座るときは、腰が座面の真上に来るように
