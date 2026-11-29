@@ -282,7 +282,7 @@ export function useGlb(ch, id, { height } = {}) {
     const hipsV = new THREE.Vector3();
     const Bn = n => (model.getObjectByName('mixamorig' + n) || model.getObjectByName('mixamorig:' + n)), bn = { lu: Bn('LeftUpLeg'), ll: Bn('LeftLeg'), ru: Bn('RightUpLeg'), rl: Bn('RightLeg'), la: Bn('LeftArm'), ra: Bn('RightArm'), lf: Bn('LeftForeArm'), rf: Bn('RightForeArm') };
     const headB = Bn('Head'), neckB = Bn('Neck'), chestB = Bn('Spine2');   // 顔をこちらへ向けるとき(ch.lookAt)に回す骨
-    if (headB && act.idle) { act.idle.reset().play(); mixer.update(0); ch.root.updateMatrixWorld(true); const rq = new THREE.Quaternion(), hq = new THREE.Quaternion(); ch.root.getWorldQuaternion(rq); headB.getWorldQuaternion(hq); const rel = rq.invert().multiply(hq).invert(); ch._hf = new THREE.Vector3(0, 0, 1).applyQuaternion(rel).normalize(); ch._hu = new THREE.Vector3(0, 1, 0).applyQuaternion(rel).normalize(); }   // 頭の正面・上の向き(前を向いて立つ待機の姿勢で1回だけ)
+    if (headB && act.idle) { act.idle.reset().play(); mixer.update(0); wrap.updateMatrixWorld(true); const rq = new THREE.Quaternion(), hq = new THREE.Quaternion(); wrap.getWorldQuaternion(rq); headB.getWorldQuaternion(hq); const rel = rq.invert().multiply(hq).invert(); ch._hf = new THREE.Vector3(0, 0, 1).applyQuaternion(rel).normalize(); ch._hu = new THREE.Vector3(0, 1, 0).applyQuaternion(rel).normalize(); }   // 頭の正面・上の向き(前を向いて立つ待機の姿勢で1回だけ)。体(wrap)から見た向きで取る(このときキャラ全体がどちらを向いていても同じ)
     const dq = new THREE.Quaternion(), eu = new THREE.Euler(); let poseK = 0, poseName = null;
     const rest = new Map(Object.values(bn).filter(Boolean).map(b => [b, b.quaternion.clone()]));   // 動かす前の向き(毎回ここからまげるので、ずれがたまらない)
     const bend = (b, x, y, z, k) => { if (!b) return; eu.set(x * k, y * k, z * k); dq.setFromEuler(eu); b.quaternion.copy(rest.get(b)).multiply(dq); };
@@ -344,14 +344,15 @@ export function useGlb(ch, id, { height } = {}) {
           for (const b of [chestB, neckB, headB]) if (b && b._set && b.quaternion.angleTo(b._set) < 1e-6) b.quaternion.copy(b._base);   // 前に足した分を先にもどす(動きがその骨を動かさないとき)。向きは、もとの姿勢から測る
           ch.root.updateMatrixWorld(true);
           headB.getWorldQuaternion(lkQ); lkF.copy(ch._hf).applyQuaternion(lkQ); lkU.copy(ch._hu).applyQuaternion(lkQ); lkS.crossVectors(lkU, lkF).normalize();
-          if (L) { headB.getWorldPosition(lkV); lkD.copy(L).sub(lkV).normalize(); const df = lkD.dot(lkF), du = lkD.dot(lkU), ds = lkD.dot(lkS), yaw = Math.atan2(ds, df), pit = Math.atan2(du, Math.hypot(df, ds)), lie = ch.pose === 'lie';
-            if (Math.abs(yaw) > 1.9) { ch._ty = 0; ch._tp = 0; }
-            else { const prone = lie && ch.lieKind === 'goro', ym = prone ? 0.79 : lie ? 0.44 : 1.2, up = prone ? 1.05 : lie ? 0.79 : 0.44;   // 立つ・歩く=左右70度 / うつぶせ=左右45度・上60度 / あおむけ=左右25度・上45度
-              ch._ty = Math.max(-ym, Math.min(ym, yaw)); ch._tp = Math.max(lie ? -0.26 : -0.44, Math.min(up, pit)); } }
+          if (L) { headB.getWorldPosition(lkV); lkD.copy(L).sub(lkV).normalize(); const df = lkD.dot(lkF), du = lkD.dot(lkU), ds = lkD.dot(lkS), lie = ch.pose === 'lie', prone = lie && ch.lieKind === 'goro';
+            if (df < -0.35) { ch._ty = 0; ch._tp = 0; }   // 相手が顔の後ろ側(110度より後ろ)にいるときは向かない
+            else if (prone) { const yaw = Math.atan2(ds, Math.max(0.2, df)), pit = Math.atan2(du, Math.hypot(Math.max(0, df), ds)); ch._ty = Math.max(-0.79, Math.min(0.79, yaw)); ch._tp = Math.max(-0.26, Math.min(1.05, pit)); }   // うつぶせ(足パタパタ): 左右45度・上60度。上にいる相手も見上げる
+            else if (lie) { const yaw = Math.atan2(ds, df), pit = Math.atan2(du, Math.hypot(df, ds)); ch._ty = Math.max(-0.44, Math.min(0.44, yaw * 0.6)); ch._tp = Math.max(-0.26, Math.min(0.79, pit * 0.9)); }   // あおむけ: 前のまま
+            else { const yaw = Math.atan2(ds, df), pit = Math.atan2(du, Math.hypot(df, ds)); ch._ty = Math.max(-1.2, Math.min(1.2, yaw)); ch._tp = Math.max(-0.44, Math.min(0.44, pit)); } }   // 立つ・歩く・座る: 左右70度
           else { ch._ty = 0; ch._tp = 0; }
           const kk = Math.min(1, dt * 6); ch._ay = (ch._ay || 0) + ((ch._ty || 0) - (ch._ay || 0)) * kk; ch._ap = (ch._ap || 0) + ((ch._tp || 0) - (ch._ap || 0)) * kk;
           const yA = ch._ay * ch._lk, pA = ch._ap * ch._lk;
-          for (const [b, wy, wp] of [[chestB, 0.2, 0.25], [neckB, 0.35, 0.3], [headB, 0.45, 0.45]]) { if (!b) continue;
+          for (const [b, wy, wp] of (ch.pose === 'lie' && ch.lieKind !== 'goro' ? [[chestB, 0, 0.25], [neckB, 0.4, 0.3], [headB, 0.6, 0.45]] : [[chestB, 0.2, 0.25], [neckB, 0.35, 0.3], [headB, 0.45, 0.45]])) { if (!b) continue;
             (b._base || (b._base = new THREE.Quaternion())).copy(b.quaternion);
             b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkU, yA * wy).multiply(lkW2.setFromAxisAngle(lkS, -pA * wp));
             b.quaternion.copy(lkP).invert().multiply(lkW).multiply(lkP).multiply(b._base); (b._set || (b._set = new THREE.Quaternion())).copy(b.quaternion); b.updateMatrixWorld(true); }

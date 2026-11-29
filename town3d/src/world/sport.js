@@ -56,7 +56,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
 .sp-swing .set{position:absolute;top:-8px;width:3px;height:42px;background:#ff5a5a}
 .sp-swing span{position:absolute;left:10%;top:-20px;transform:translateX(-50%);font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000c;white-space:nowrap}
 .sp-swing[hidden]{display:none}
-.sp-spin{position:absolute;left:4px;bottom:calc(292px + env(safe-area-inset-bottom,0px));width:150px;pointer-events:auto;touch-action:none;text-align:center}
+.sp-spin{position:absolute;left:4px;bottom:calc(292px + env(safe-area-inset-bottom,0px));width:150px;pointer-events:auto;z-index:6;touch-action:none;text-align:center}
 .sp-spin[hidden]{display:none}
 .sp-lie{position:absolute;left:10px;right:10px;top:calc(118px + env(safe-area-inset-top,0px));font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000c,0 0 8px #0008;pointer-events:none;padding-right:56px}
 .sp-mapb{position:absolute;right:10px;top:calc(114px + env(safe-area-inset-top,0px));width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #c9bfd8,0 5px 10px #0003;font-size:20px;line-height:1}
@@ -66,9 +66,9 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
 .sp-unpm{position:absolute;right:62px;top:calc(160px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px}
 .sp-unpm[hidden]{display:none}
 .sp-unpm button{background:#fff;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;box-shadow:0 3px 0 #c9bfd8}
-.sp-map{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;justify-content:center;z-index:3}
+.sp-map{position:absolute;left:0;right:0;top:calc(6px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;justify-content:center;z-index:3}
 .sp-map[hidden]{display:none}
-.sp-cmap{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;justify-content:center;z-index:4}.sp-cmap[hidden]{display:none}
+.sp-cmap{position:absolute;left:0;right:0;top:calc(6px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;justify-content:center;z-index:4}.sp-cmap[hidden]{display:none}
 .sp-cmap div{pointer-events:auto;background:#fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#5a4a6b;font-size:12px;font-weight:800}
 .sp-cmap canvas{width:min(60vw,250px);height:min(60vw,250px);display:block;border-radius:10px;margin-bottom:6px}
 .sp-map div{pointer-events:auto;background:#17402a;border:3px solid #fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#fff;font-size:11px;font-weight:800}
