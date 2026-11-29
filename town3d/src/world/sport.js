@@ -68,6 +68,9 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
 .sp-unpm button{background:#fff;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;box-shadow:0 3px 0 #c9bfd8}
 .sp-map{position:absolute;inset:0;background:#0007;pointer-events:auto;display:flex;align-items:center;justify-content:center;z-index:3}
 .sp-map[hidden]{display:none}
+.sp-cmap{position:absolute;inset:0;background:#000a;pointer-events:auto;display:flex;align-items:center;justify-content:center;z-index:4}.sp-cmap[hidden]{display:none}
+.sp-cmap div{background:#fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#5a4a6b;font-size:12px;font-weight:800}
+.sp-cmap canvas{width:min(92vw,440px);height:min(92vw,440px);display:block;border-radius:10px;margin-bottom:6px}
 .sp-map div{background:#17402a;border:3px solid #fff;border-radius:16px;padding:8px;box-shadow:0 6px 24px #0008;text-align:center;color:#fff;font-size:11px;font-weight:800}
 .sp-map canvas{width:min(86vw,360px);height:min(86vw,360px);display:block;border-radius:10px;margin-bottom:6px}
 .sp-spin .dsc{position:relative;width:84px;height:84px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcdce8);border:3px solid #fff;box-shadow:0 3px 8px #0006}
@@ -126,6 +129,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     const C = opt.course ? { ...opt.course, custom: true } : course(kind);   // ゴルフ場(町とは別の場所)は、決まったコースを外からもらう
     S = { kind, C, i: 0, strokes: [], n: 0, club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };
     camOffset = { x: 0, z: 0 };
+    { const fb = root.querySelector('.tw-find'); if (fb) { S.findTxt = fb.textContent; fb.textContent = '🗺 コース'; } }   // ゴルフ・フリスビーの間は、上の「探す」がコース全体マップになる
     root.classList.add('sp-on'); toast?.(C.custom ? `⛳ ${C.name}(${C.holes.length}ホール)` : kind === 'golf' ? `⛳ きょうのゴルフコース(${HOLES}ホール)` : `🥏 きょうのフリスビーコース(${HOLES}ホール)`);
     const pm = kind === 'golf' ? new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), mat(0xffffff)) : (() => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.025, 24), mat(0xff7aa2)); return d; })();
     pm.castShadow = true; scene.add(pm); S.objs.push(pm); S.mesh = pm;
@@ -164,7 +168,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   }
   function end(quit) {
     const total = S.strokes.reduce((a, b) => a + b, 0), par = S.C.holes.slice(0, S.strokes.length).reduce((a, h) => a + h.par, 0), kind = S.kind;
-    const S0c = !!S.C.custom; S.objs.forEach(o => scene.remove(o)); if (S.flag) scene.remove(S.flag); if (S.gMesh) scene.remove(S.gMesh); S.hud.remove(); root.classList.remove('sp-on');
+    const S0c = !!S.C.custom; { const fb = root.querySelector('.tw-find'); if (fb && S.findTxt) fb.textContent = S.findTxt; } S.objs.forEach(o => scene.remove(o)); if (S.flag) scene.remove(S.flag); if (S.gMesh) scene.remove(S.gMesh); S.hud.remove(); root.classList.remove('sp-on');
     S = null;
     onEnd?.({ kind, quit, total, par, custom: S0c });
   }
@@ -409,6 +413,27 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.setLineDash([3, 6]); c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
     c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 5, 0, 7); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 1; c.stroke();
   }
+  // コース全体マップ: すべてのホール(ティー・カップ)と、いまのボールの位置。ゴルフ場は芝・バンカー・池の絵、町のコースは道の絵
+  function courseMap() {
+    if (!S) return; let el = S.hud.querySelector('.sp-cmap');
+    if (!el) { el = document.createElement('div'); el.className = 'sp-cmap'; el.innerHTML = '<div><canvas width="880" height="880"></canvas>さわると閉じる</div>'; el.addEventListener('pointerdown', e => { e.stopPropagation(); el.hidden = true; }); S.hud.appendChild(el); }
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d'), N = cv.width, M = S.C.map;
+    let [x0, z0, x1, z1] = M ? M.bounds : [-74, -82, 74, 74]; { const w = x1 - x0, d = z1 - z0, m = Math.max(w, d); x0 -= (m - w) / 2; x1 = x0 + m; z0 -= (m - d) / 2; z1 = z0 + m; }
+    const k = N / (x1 - x0), P = (x, z) => [(x - x0) * k, (z - z0) * k];
+    c.fillStyle = '#4f8f3f'; c.fillRect(0, 0, N, N);
+    if (M && M.img) { const [ax, az] = P(M.img.x0, M.img.z0); c.drawImage(M.img.src, ax, az, (M.img.x1 - M.img.x0) * k, (M.img.z1 - M.img.z0) * k); }
+    else { c.fillStyle = '#d8d0c4'; const hw = ROAD_HALF + WALK; for (const [dir, f, a, b] of STREETS) { if (dir === 'ns') { const [px, pz] = P(f - hw, a); c.fillRect(px, pz, hw * 2 * k, (b - a) * k); } else { const [px, pz] = P(a, f - hw); c.fillRect(px, pz, (b - a) * k, hw * 2 * k); } } const [cx, cz] = P(0, 0); c.beginPath(); c.arc(cx, cz, PLAZA_R * k, 0, 7); c.fill(); }
+    S.C.holes.forEach((H, i) => {
+      const cur = i === S.i, pts = [H.tee, ...(H.corner ? [H.corner] : []), H.goal].map(p => P(p[0], p[1]));
+      c.strokeStyle = cur ? '#ffe14d' : 'rgba(255,255,255,.55)'; c.lineWidth = cur ? 4 : 2; c.setLineDash(cur ? [] : [6, 6]); c.beginPath(); pts.forEach(([x, y], j) => j ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
+      const [tx, ty] = pts[0], [gx, gy] = pts[pts.length - 1];
+      c.fillStyle = '#4a7bd8'; c.fillRect(tx - 5, ty - 5, 10, 10);
+      c.fillStyle = cur ? '#ff5a5a' : '#fff'; c.beginPath(); c.arc(gx, gy, cur ? 13 : 10, 0, 7); c.fill(); c.strokeStyle = '#5a4a6b'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = cur ? '#fff' : '#5a4a6b'; c.font = `900 ${cur ? 15 : 12}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(H.no || i + 1), gx, gy + 1);
+    });
+    { const [bx, by] = P(S.pos.x, S.pos.z); c.fillStyle = '#fff'; c.strokeStyle = '#ff2a6a'; c.lineWidth = 4; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ff2a6a'; c.font = '900 16px sans-serif'; c.textAlign = 'center'; c.fillText('いまここ', bx, by - 20); }
+    el.hidden = false;
+  }
   function lieText() {
     const lie = lieNow(), L = LIES[lie], g = S.gdef;
     if (lie === 'green') {
@@ -646,5 +671,5 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     }
     return null;
   }
-  return { get active() { return !!S; }, get busy() { return !!S; }, start, update, focus, camHint, pan, quit: () => S && end(true), debugShot: (pw, force) => { if (S && S.phase === 'aim') { S.power = pw; fire(); if (force) S[S.kind === 'golf' ? 'camG' : 'camF'] = true; return true; } return false; }, cheatHole: () => { if (S && S.phase !== 'done') { S.n = S.n || 3; holed(); } } };   // cheatHole＝テスト用
+  return { courseMap, get active() { return !!S; }, get busy() { return !!S; }, start, update, focus, camHint, pan, quit: () => S && end(true), debugShot: (pw, force) => { if (S && S.phase === 'aim') { S.power = pw; fire(); if (force) S[S.kind === 'golf' ? 'camG' : 'camF'] = true; return true; } return false; }, cheatHole: () => { if (S && S.phase !== 'done') { S.n = S.n || 3; holed(); } } };   // cheatHole＝テスト用
 }

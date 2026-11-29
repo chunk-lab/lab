@@ -49,6 +49,17 @@ if (fs.existsSync('dist/models')) {
   for (const f of fs.readdirSync('dist/models')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/models/' + f)).digest('hex').slice(0, 8);
   fs.writeFileSync('dist/models/versions.json', JSON.stringify(ver));
 }
+// 有料モデル(水着)も、町のモデルと同じく 高画質=形を詰めたもの / 軽量=絵も軽くしたもの(dist/paid_lite)。作り方は tools/gen_models.py。元と印がちがえば元のまま
+if (fs.existsSync('dist/paid') && fs.existsSync('assets_gen/paid_src.json')) {
+  const man = JSON.parse(fs.readFileSync('assets_gen/paid_src.json', 'utf8')); fs.mkdirSync('dist/paid_lite', { recursive: true });
+  for (const f of Object.keys(man)) {
+    if (!fs.existsSync('assets/paid/' + f)) continue;
+    const h = createHash('sha1').update(fs.readFileSync('assets/paid/' + f)).digest('hex').slice(0, 12);
+    if (man[f] === h && fs.existsSync('assets_gen/paid_hi/' + f) && fs.existsSync('assets_gen/paid_lite/' + f)) { fs.copyFileSync('assets_gen/paid_hi/' + f, 'dist/paid/' + f); fs.copyFileSync('assets_gen/paid_lite/' + f, 'dist/paid_lite/' + f); }
+  }
+  const ver = {}; for (const f of fs.readdirSync('dist/paid_lite')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/paid_lite/' + f)).digest('hex').slice(0, 8);
+  fs.writeFileSync('dist/paid_lite/versions.json', JSON.stringify(ver));
+}
 // 有料モデル(運営の確認用)にも版の印。差し替えても、端末の古いデータが出つづけないように(models/ とは別の印の表。点検は models/ だけを見る)
 if (fs.existsSync('dist/paid')) {
   const ver = {};

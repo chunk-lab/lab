@@ -87,7 +87,7 @@ export const TEX_MODE = (() => { let m = 'auto'; try { m = localStorage.getItem(
 // 読む場所と版の印を決める。軽量版がないモデルは、ふつうの版を読む
 async function pickUrl(url) {
   const f = url.split('/').pop();
-  if (url.startsWith('paid/')) { const v = await versions('paid'); return urlOf(url) + (v[f] ? '?v=' + v[f] : ''); }
+  if (url.startsWith('paid/')) { if (TEX_MODE === 'lite') { const vl = await versions('paid_lite'); if (vl[f]) return urlOf('paid_lite/' + f) + '?v=' + vl[f]; } const v = await versions('paid'); return urlOf(url) + (v[f] ? '?v=' + v[f] : ''); }
   if (TEX_MODE === 'lite' && url.startsWith('models/')) { const v = await versions('models_lite'); if (v[f]) return urlOf('models_lite/' + f) + '?v=' + v[f]; }
   const v = await versions('models'); return urlOf(url) + (v[f] ? '?v=' + v[f] : '');
 }

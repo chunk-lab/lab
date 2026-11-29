@@ -166,7 +166,12 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
       // 物語の芝居から、共通の「読む画面」を開く。閉じたら resolve({ graded })
       preloadGame: (id, o = {}) => { const g = GAMES[id]; try { return g && g.preload ? Promise.resolve(g.preload({ base: core.base + 'g/' + g.id + '/', loadScript }, o)).catch(() => { }) : Promise.resolve(); } catch (e) { return Promise.resolve(); } },   // 物語のはじめに、その話で開くゲームのデータを先に読む
       openReader: (story, o = {}) => new Promise(res => { let graded = null; try { core.reader.open(story, { backLabel: '← 物語にもどる', ...o, onGrade: r => { graded = r; return ''; }, onClose: () => { try { town && town.resume(); } catch (e) { } res({ graded }); } }); } catch (e) { console.error(e); res({ graded: null }); } }),
-      listenLv: () => { try { return core.level.lv || 1; } catch (e) { return 1; } },   // 聞き取りエンカウントのレベル(1〜3。診断前は1)
+      listenLv: () => { try { return core.level.lv || 1; } catch (e) { return 1; } },
+      // 町の中で場所を移るときの読み込み画面(ゴルフ場・ビーチ)。立ち上げ時と同じ見た目で、待っている間は単語を読み上げる
+      loadingScreen: title => { const bar = document.createElement('div'); bar.className = 'md-preload'; bar.innerHTML = '<span></span><div><i></i></div>'; document.body.appendChild(bar);
+        const fill = bar.querySelector('i'), txt = bar.querySelector('span'); let stop = null; try { stop = loadingDrill(bar); } catch (e) { }
+        const set = p => { const n = Math.min(100, Math.round(p * 100)) + '%'; fill.style.width = n; txt.textContent = title + ' ' + n; }; set(0);
+        return { set, close() { try { stop && stop(); } catch (e) { } bar.remove(); } }; },   // 聞き取りエンカウントのレベル(1〜3。診断前は1)
       battleQs: async (n = 10, exclude = null) => {   // エンカウント戦闘用の4択(単語テストと同じ作り方)。その人のレベル帯の単語+まちがえた言葉。例文があれば ex に付ける
         // 出題の記録: 正解した言葉は150問ぶん、まちがい・なやんだ言葉は12問ぶん出さない(そのあと、苦手として優先して出す)
         const H = bhist(), pool = [], seen = new Set(exclude ? [...exclude] : []);

@@ -20,3 +20,15 @@ for d in ('hi', 'lite'):
         if f not in man: os.remove(f'{out}/{d}/{f}')
 man = {k: v for k, v in man.items() if os.path.exists(os.path.join(src, k))}
 json.dump(man, open(man_p, 'w'), indent=0, sort_keys=True)
+
+# 有料モデル(水着 *_mz.glb)も同じように作る(assets_gen/paid_hi・paid_lite・paid_src.json)
+psrc = os.path.join(root, 'assets/paid'); os.makedirs(out + '/paid_hi', exist_ok=True); os.makedirs(out + '/paid_lite', exist_ok=True)
+pman_p = out + '/paid_src.json'; pman = json.load(open(pman_p)) if os.path.exists(pman_p) else {}
+for f in sorted(os.listdir(psrc)):
+    if not f.endswith('_mz.glb'): continue
+    h = hashlib.sha1(open(os.path.join(psrc, f), 'rb').read()).hexdigest()[:12]
+    if pman.get(f) == h and os.path.exists(f'{out}/paid_hi/{f}') and os.path.exists(f'{out}/paid_lite/{f}'): continue
+    for d, opt in (('paid_hi', ['--quant']), ('paid_lite', ['--quant', '--tex', '1024', '--webp'])):
+        subprocess.run([sys.executable, os.path.join(here, 'lite_glb.py'), os.path.join(psrc, f), f'{out}/{d}/{f}', *opt], check=True)
+    pman[f] = h
+json.dump(pman, open(pman_p, 'w'))

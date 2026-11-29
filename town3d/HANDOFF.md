@@ -60,3 +60,6 @@
 - 場所にいる間は collide が places.clamp になる(住人は townCollide のまま)。エンカウント・訪問・チャンクくんの背中は出ない。
 
 - 住人の adultTalk:false は「おとなトークを使わない」設定で、年齢ではない(旧名 adult)。ゆずは大人。
+- (2026-11-29) 場所へは読み込み画面(mode.js の loadingScreen・単語の読み上げつき)を出して、体をぜんぶ読んでから着く。水着モデルは画質モード用に assets_gen/paid_hi・paid_lite を作る(tools/gen_models.py)。
+- ビーチの住人は places.npcs() で、町の住人と同じタップ・ダブルタップ・会話(talkTo)で扱う。半分はベンチ・敷物(うつぶせ足パタパタ=goro)・デッキチェア(あおむけ=sleep)で休む。ビーチは半分の広さ。
+- ゴルフ・フリスビーの間は、上の「探す」が「🗺 コース」(sport.courseMap: 全ホール・いまの位置)になる。

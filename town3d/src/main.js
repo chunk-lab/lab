@@ -213,13 +213,21 @@ export function mount(container, opt = {}) {
   let placeBack = null;   // 町にもどる所
   const paidOk = () => { try { if (JSON.parse(localStorage.getItem('cs:core:admin')) === true) return true; } catch (e) { } return !!opt.member?.paid?.() || isBirthMonth(); };
   function warp(x, z, ry) { me.x = x; me.z = z; me.ry = ry; cam.x = x; cam.z = z; cam.yaw = ry + Math.PI; goTo = null; approach = null; lookAtR = null; me.speed = 0; }
-  function goPlace(id) {
+  let placeBusy = false;
+  async function goPlace(id) {
     if (sport.active || battle.active || ride || seat) return;
     if (id === 'beach' && !paidOk()) { hud.dialog({ name: '🏖 海辺のビーチ', text: '海辺のビーチは、有料会員だけが入れる特別な場所です。\n(誕生月は、だれでも入れます)' }); return; }
+    if (placeBusy) return; placeBusy = true;
     if (!places.cur) placeBack = [me.x, me.z, me.ry];
     for (const o of residents.list) if (o.follow) { o.follow = false; o.hold = false; }   // 一緒に歩いていた人は、町に残る
-    audio.play('open'); const [x, z, ry] = places.enter(id); warp(x, z, ry);
-    hud.toast(id === 'golf' ? '⛳ ほしみやゴルフ倶楽部に着いた' : '🏖 海辺のビーチに着いた');
+    audio.play('open'); input.clear(); input.enabled = false;
+    // 読み込み画面(立ち上げ時と同じ・単語の読み上げつき)を出して、場所と体をぜんぶ読み終えてから着く
+    const L = opt.loadingScreen ? opt.loadingScreen(id === 'golf' ? '🚌 ゴルフ場へ移動中…' : '🚌 海辺のビーチへ移動中…') : null;
+    setGlbConc(4);
+    try { await places.prepare(id, p => L && L.set(p)); const [x, z, ry] = places.enter(id); warp(x, z, ry); try { await glbWarm(renderer, camera); } catch (e) { } }
+    catch (e) { console.error(e); hud.toast('うまく移動できなかったよ'); }
+    finally { setGlbConc(2); L && L.close(); input.enabled = true; placeBusy = false; }
+    if (places.cur === id) hud.toast(id === 'golf' ? '⛳ ほしみやゴルフ倶楽部に着いた' : '🏖 海辺のビーチに着いた');
   }
   function leavePlace() { if (!places.cur || sport.active) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; audio.play('close'); hud.toast('町にもどった'); }
   function busMenu() {
@@ -345,6 +353,7 @@ export function mount(container, opt = {}) {
   const bumpUse = k => { const u = storage.get('menuUsed') || {}; u[k] = (u[k] || 0) + 1; storage.set('menuUsed', u); };   // 項目を使った回数(あまりやらない遊びを勧めるのに使う)
   let introTalk = null, introRun = false;   // introRun: 導入の間(誕生日の登録などは、あとで)   // はじめての導入: 決まった人に話しかけたときだけ、決まった会話にする
   function talkTo(r) {
+    if (r.place) { input.clear(); talkingTo = r; places.talk(r, me.x, me.z); return; }   // ほかの場所の住人(ビーチ)
     if (introTalk && introTalk(r)) return;
     input.clear(); r.talking = true; talkingTo = r;
     audio.play('talk');
@@ -1377,7 +1386,7 @@ export function mount(container, opt = {}) {
     root.addEventListener('pointerdown', e => { t0 = e.target === cv || e.target === root || e.target.classList?.contains('tw-canvas') ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; }, true);
     const pick = (cx, cy) => {
       const rc = cv.getBoundingClientRect(); let best = null, bd = Infinity; const v = new THREE.Vector3();
-      for (const r of residents.list) {
+      for (const r of [...residents.list, ...places.npcs()]) {   // ビーチなど、ほかの場所の住人も同じ(どの場所でも、タップ=向く・ダブルタップ=駆けよって話す)
         if (!r.ch.root.visible || r.def.mascot) continue;
         const H = r.ch.glb ? r.ch.height : 1.6, p = r.ch.root.position;
         v.set(p.x, H * 0.55, p.z).project(camera); if (v.z > 1) continue;
@@ -1494,7 +1503,7 @@ export function mount(container, opt = {}) {
         } }, { label: 'やめる', fn: () => { } }] });
       }, getHints: () => finds.hinted() });
   }
-  offs.push(bus.on('ui:find', openFind));
+  offs.push(bus.on('ui:find', () => { if (sport.active) sport.courseMap(); else openFind(); }));   // ゴルフ・フリスビーの間は、コース全体マップ
   on(window, 'keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.target.closest?.('input,textarea')) { if (hud.busy) { hud.closePanel(); return; } openFind(); } });
   offs.push(bus.on('ui:notes', () => openNoteBook()));
   offs.push(bus.on('ui:lang', () => { settings.en = settings.en ? 0 : 1; save(); bus.emit('lang', { on: !!settings.en }); hud.toast(settings.en ? 'English モード' : '日本語モード'); }));
