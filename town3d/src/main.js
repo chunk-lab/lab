@@ -2122,6 +2122,7 @@ export function mount(container, opt = {}) {
       resize();
     }
     if (storyLite && ((storyShF = (storyShF + 1) % 3) === 0 || cut.riding)) renderer.shadowMap.needsUpdate = true;   // 乗って飛ぶ間は、影も毎コマ(3コマに1回だと、速く動く乗り手の影が前後にとんでカクつく)
+    if (window.__camOverride) { const o = window.__camOverride; camera.position.set(...o.pos); camera.lookAt(...o.look); camera.updateMatrixWorld(); }   // 確認用: カメラの位置と向きを直接決める
     if (fx && !storyLite) fx.composer.render(dt); else renderer.render(scene, camera);
     frames++; fpsT += dt;
     if (fpsT > 1) { fps = frames / fpsT; frames = 0; fpsT = 0; }
@@ -2279,6 +2280,20 @@ export function mount(container, opt = {}) {
     setMoon: ph => env.setMoon(ph),
     notes: () => notes.map(n => ({ ...n })),
     getState: () => ({ speed: +me.speed.toFixed(1), npcs: Object.fromEntries(residents.list.map(r => [r.def.id, [+r.ch.root.position.x.toFixed(1), +r.ch.root.position.z.toFixed(1), r.ch.root.visible]])), cam: [+camera.position.x.toFixed(2), +camera.position.y.toFixed(2), +camera.position.z.toFixed(2)], started, app: appHost.current, area: city.areaName(me.x, me.z), x: me.x, z: me.z, hour: env.hour, coins: wallet.get(), fps: Math.round(fps), peers: peers.size, focus: focus?.label || null }),
+    camSet: (d, pt, yaw) => { view = 'near'; camGoal = null; cam.dist = d; cam.pitch = pt; if (yaw != null) cam.yaw = yaw; lastAct = performance.now(); },   // 確認用
+    lookInfo: id => { const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (!r || !r.ch._hf) return null; const ch = r.ch, h = ch.root.getObjectByName('mixamorigHead') || ch.root.getObjectByName('mixamorig:Head'); if (!h) return 'nohead';
+      const q = new THREE.Quaternion(), p = new THREE.Vector3(); h.getWorldQuaternion(q); h.getWorldPosition(p); const f = ch._hf.clone().applyQuaternion(q), d = new THREE.Vector3(me.x, (me.ch.height || 1.6) * 0.92, me.z).sub(p).normalize();
+      return { look: !!ch.lookAt, ang: +(Math.acos(Math.max(-1, Math.min(1, f.dot(d)))) * 57.3).toFixed(1), ay: +((ch._ay || 0) * 57.3).toFixed(1), ap: +((ch._ap || 0) * 57.3).toFixed(1), fwd: f.toArray().map(v => +v.toFixed(2)), headY: +p.y.toFixed(2) }; },   // 確認用
+    camFp: () => { view = 'fp'; fpPitch = 0; camGoal = null; lastAct = performance.now(); },   // 確認用
+    // 確認用: そのキャラの頭の位置・体の向きから、決まった所にカメラを置く(front=正面 side=横 top=真上 off=やめる)
+    shotAt: (id, how, dist = 2.4) => { if (how === 'off') { window.__camOverride = null; return null; } const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (!r) return null;
+      const h = r.ch.root.getObjectByName('mixamorigHead') || r.ch.root.getObjectByName('mixamorig:Head'), hp = new THREE.Vector3(); if (h) h.getWorldPosition(hp); else hp.copy(r.ch.root.position).setY(1.2);
+      const ry = r.ch.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), P = r.ch.root.position;
+      const pos = how === 'top' ? [P.x + 0.01, hp.y + dist * 1.6, P.z] : how === 'side' ? [hp.x + fz * dist, hp.y + 0.4, hp.z - fx * dist] : [hp.x + fx * dist, hp.y + 0.3, hp.z + fz * dist];
+      window.__camOverride = { pos, look: how === 'top' ? [P.x, P.y, P.z] : [hp.x, hp.y, hp.z] }; return { head: hp.toArray().map(v => +v.toFixed(2)), root: [P.x, P.y, P.z].map(v => +v.toFixed(2)), ry: +ry.toFixed(2) }; },
+    npcRot: (id, ry) => { const r = places.npcs().find(q => q.def.id === id); if (r) r.ch.root.rotation.y = ry; },   // 確認用
+    npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = new THREE.Box3(); r.ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); }); return { min: box.min.toArray().map(v => +v.toFixed(2)), max: box.max.toArray().map(v => +v.toFixed(2)) }; },   // 確認用
+    goPlace: id => goPlace(id), placeNpcs: () => places.npcs().map(p => ({ id: p.def.id, x: p.ch.root.position.x, z: p.ch.root.position.z, ry: p.ch.root.rotation.y })),   // 確認用
     moveNpc: (id, x, z) => { const r = residents.list.find(q => q.def.id === id); if (r) r.ch.root.position.set(x, 0, z); },
     // 最初の画面を飛ばして町へ(前に選んだキャラ。はじめてなら最初のキャラ)
     // イベント(運営画面から。テスト用)
