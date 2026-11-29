@@ -3,7 +3,7 @@
 My grandmother=私の祖母は | lives in=住んでいる | a small town=小さな町に | near the sea.=海の近くの
 Behind her house,=彼女の家の裏に | there is=ある | a large garden.=大きな庭が
 Every summer,=毎年夏 | I visit her=私は彼女を訪ねる | and help her=そして彼女を手伝う | in the garden.=庭で
-We grow tomatoes,=私たちはトマトを育てる | cucumbers,=キュウリ | and many kinds of flowers.=そしてたくさんの種類の花を
+We grow tomatoes,=私たちはトマトを育てる | cucumbers, and many kinds of flowers.=キュウリ、そしてたくさんの種類の花を
 Working in the garden=庭仕事は | is hard,=大変だ | especially on hot days.=特に暑い日には
 However,=しかし | my grandmother=祖母は | always says,=いつも言う | "Plants teach us patience."=「植物は忍耐を教えてくれる」と
 At first,=最初は | I didn't understand=私は分からなかった | what she meant.=彼女が何を言いたいのか
@@ -15,9 +15,9 @@ Last month,=先月 | a new student=新しい生徒が | came to=やって来た 
 His name=彼の名前は | is Liam.=リアムだ
 On his first day,=初日に | he looked nervous=彼は緊張しているように見えた | because he could not=〜できなかったので | speak Japanese well.=日本語をうまく話す
 During lunch time,=昼休みに | I decided to=私は〜することにした | talk to him=彼に話しかける | in English.=英語で
-I was worried about=私は〜が心配だった | making mistakes,=間違えること | but he listened to me=でも彼は私の話を聞いてくれた | carefully=注意深く | and smiled.=そしてほほえんだ
+I was worried about=私は〜が心配だった | making mistakes,=間違えること | but he listened to me=でも彼は私の話を聞いてくれた | carefully and smiled.=注意深く、そしてほほえんだ
 He told me that=彼は私に〜と言った | he was interested in=彼は〜に興味がある | Japanese culture,=日本の文化 | especially anime and food.=特にアニメと食べ物
-After school,=放課後 | we went to=私たちは行った | a ramen shop=ラーメン店に | together.=一緒に
+After school,=放課後 | we went to=私たちは行った | a ramen shop together.=一緒にラーメン店に
 He said=彼は言った | it was the best meal=それは最高の食事だと | he had ever eaten.=今まで食べた中で
 Since then,=それ以来 | we have become=私たちはなった | good friends.=良い友達に
 Through him,=彼を通して | I have learned that=私は〜と学んだ | a little courage=ほんの少しの勇気が | can change a lot.=多くを変えられる
@@ -30,7 +30,7 @@ The customer=その客は | smiled and said,=ほほえんで言った | "Don't w
 My manager=店長は | was patient with me.=私に辛抱強く接してくれた
 She taught me=彼女は私に教えてくれた | how to make=作り方を | each drink=それぞれの飲み物の | step by step.=一つずつ
 After a month,=1か月たつと | I became=私はなった | more confident.=もっと自信が持てるように
-Now=今では | I enjoy talking with=私は〜と話すのを楽しんでいる | customers.=客と
+Now I enjoy=今では私は楽しんでいる | talking with customers.=客と話すのを
 A new library=新しい図書館が | opened near the station=駅の近くに開いた | last month.=先月
 It has three floors.=それは3階建てだ
 On the first floor,=1階には | there are=ある | books for children.=子ども向けの本が
@@ -47,30 +47,30 @@ In the evening,=夕方 | someone called=誰かが電話をかけてきた | our 
 It was a police officer=それは警察官だった | at the station.=駅の
 A kind student=親切な学生が | had found the wallet=財布を見つけていた | and taken it to=そしてそれを〜に届けていた | the police.=警察に
 My father=父は | felt relieved.=ほっとした
-He wants to=彼は〜したいと思っている | thank the student=その学生にお礼を言う | someday.=いつか
+He wants to=彼は〜したいと思っている | thank the student someday.=いつかその学生にお礼を言う
 Every Sunday morning,=毎週日曜の朝 | a market=市場が | is held in the park=公園で開かれる | near my house.=家の近くの
-Local farmers=地元の農家が | sell fresh vegetables=新鮮な野菜を売っている | and fruit.=そして果物を
+Local farmers=地元の農家が | sell fresh vegetables and fruit.=新鮮な野菜と果物を売っている
 The prices=値段は | are cheaper=安い | than at the supermarket.=スーパーより
 You can also talk with=〜と話すこともできる | the farmers=農家の人 | about how they grow food.=食べ物の育て方について
 My mother=母は | always brings=いつも持って行く | her own bag=自分のバッグを | to reduce plastic.=プラスチックを減らすため
 Last week,=先週 | we bought=私たちは買った | some strawberries.=いちごを
 They were so sweet that=それらはとても甘かったので | I ate half of them=私は半分食べた | on the way home.=帰り道で
 The market=その市場は | is good for people=人にとってよい | and for nature.=そして自然にとっても
-My flight=私の便は | will arrive at=着きます | the airport=空港に | at 3 p.m. on May 2.=5月2日午後3時に ## 私の便は5月2日午後3時に空港に着きます。
+My flight=私の便は | will arrive at=着きます | the airport=空港に | at 3 p.m.=午後3時に | on May 2.=5月2日の ## 私の便は5月2日午後3時に空港に着きます。
 Could you pick me up=迎えに来ていただけますか | there?=そこへ ## そこへ迎えに来ていただけますか。
 By the way,=ところで | I have an allergy=私はアレルギーがある | to eggs.=卵の ## ところで、私は卵アレルギーがあります。
 I'm sorry=すみません | for the trouble.=ご面倒をおかけして ## ご面倒をおかけしてすみません。
 I am looking forward to=私は〜を楽しみにしています | meeting you.=あなたに会うこと ## お会いできるのを楽しみにしています。
-In April,=4月に | my little brother Ken=弟のケンは | started=入学した | elementary school.=小学校に
+In April,=4月に | my little brother Ken=弟のケンは | started elementary school.=小学校に入学した
 He wore=彼は身につけた | a new blue backpack=新しい青いリュックを | that morning.=その朝
-On the way to school,=学校へ行く途中 | he held my hand=彼は私の手を握った | tightly.=ぎゅっと
+On the way to school,=学校へ行く途中 | he held my hand tightly.=彼は私の手をぎゅっと握った
 He looked a little nervous=彼は少し緊張しているように見えた | but also excited.=でもわくわくもしていた
-At the school gate,=校門で | a kind teacher=優しい先生が | said,=言った | "Welcome to our school!"=「私たちの学校へようこそ！」と
+At the school gate,=校門で | a kind teacher said,=優しい先生が言った | "Welcome to our school!"=「私たちの学校へようこそ！」と
 Ken waved goodbye=ケンは手を振ってさよならを言った | to me=私に | and went inside.=そして中へ入っていった
 After school,=放課後 | he ran to me=彼は私のところへ走ってきた | with a big smile.=大きな笑顔で
 Last Sunday,=この前の日曜日 | a new puppy=新しい子犬が | came to=やって来た | our house!=家に
 His name=彼の名前は | is Mochi=モチだ | because he is white and soft.=白くて柔らかいので
-Mochi=モチは | is very small and fluffy=とても小さくてふわふわだ | like a cotton ball.=綿のボールみたいに
+Mochi is very small and fluffy=モチはとても小さくてふわふわだ | like a cotton ball.=綿のボールみたいに
 He likes playing with=彼は〜で遊ぶのが好きだ | my socks.=私の靴下
 Sometimes,=ときどき | he also chews=彼は〜までかむ | my dad's shoes!=父の靴
 At night,=夜は | he barks a little=彼は少しほえる | because he is lonely.=さびしいので
@@ -95,9 +95,9 @@ When Grandpa came in,=祖父が入ってきたとき | we shouted,=私たちは�
 He was a little surprised=彼は少し驚いた | but very happy.=でもとてもうれしそうだった
 I gave him=私は彼にあげた | a picture=絵を | of our family.=家族の
 My mother=母は | works as a nurse=看護師として働いている | at a big hospital.=大きな病院で
-Nurses=看護師は | take care of=〜の世話をする | sick people=病気の人の | in hospitals.=病院で
+Nurses take care of=看護師は〜の世話をする | sick people=病気の人の | in hospitals.=病院で
 They check=彼らは測る | patients' temperatures=患者の体温を | and give them medicine.=そして彼らに薬をあげる
-They also listen to=彼らはまた〜の話を聞く | patients=患者 | carefully.=注意深く
+They also listen to=彼らはまた〜の話を聞く | patients carefully.=患者の話を注意深く
 My mother=母は | sometimes works at night=ときどき夜に働く | because hospitals=病院は〜ので | never close.=決して閉まらない
 After a night shift,=夜勤のあと | she is very tired.=彼女はとても疲れている
 I respect=私は尊敬している | my mother=母を | very much.=とても ## 私は母をとても尊敬している。
@@ -118,13 +118,13 @@ We carried=私たちは運んだ | a lot of boxes=たくさんの箱を | into t
 I was a little sad=私は少し悲しかった | because I missed=〜が恋しかったので | my old friends.=前の友だち
 That evening,=その晩 | our neighbor=近所の人が | came over=やって来た | with some cookies.=クッキーを持って
 Her daughter Lisa=彼女の娘のリサは | was about my age.=私と同じくらいの年だった
-We became=私たちはなった | good friends=仲よしに | soon.=すぐに
+We became=私たちはなった | good friends soon.=すぐに仲よしに
 Now=今では | I like=私は好きだ | my new town=新しい町が | very much.=とても
 Today=今日 | I washed the car=私は車を洗った | with my father.=父と
 Outside,=外は | it was sunny and warm.=晴れていて暖かかった
 First,=まず | we filled a bucket=私たちはバケツを満たした | with water and soap.=水と石けんで
 My father=父は | washed the roof,=屋根を洗った | and I washed the doors=そして私はドアを洗った | with a sponge.=スポンジで
-The tires=タイヤは | were very dirty,=とても汚れていた | so we brushed them=だから私たちはそれをこすった | hard.=強く
+The tires=タイヤは | were very dirty,=とても汚れていた | so we brushed them hard.=だから私たちはそれを強くこすった
 Then=それから | my father=父は | used a hose=ホースを使った | to wash off=洗い流すために | the soap.=石けんを
 Suddenly,=突然 | the water=水が | hit me=私にかかった | by mistake.=まちがって
 I got wet=私はぬれた | from head to toe.=頭から足まで
@@ -145,7 +145,7 @@ We write=私たちは書きこむ | our plans=予定を | on it.=そこに
 Each person=一人ひとりが | uses a different color.=ちがう色を使う
 My father's color=父の色は | is blue,=青だ | and my mother's=そして母のは | is red.=赤だ
 My sister and I=姉と私は | use green and yellow.=緑と黄色を使う
-With these colors,=これらの色で | we can see=私たちは分かる | who is busy=だれが忙しいか | quickly.=すぐに
+With these colors,=これらの色で | we can see=私たちは分かる | who is busy quickly.=だれが忙しいかすぐに
 Every morning,=毎朝 | my mother=母は | checks the calendar.=カレンダーを確認する
 Because of the calendar,=カレンダーのおかげで | we don't forget=私たちは忘れない | important days.=大切な日を
 A family calendar=家族のカレンダーは | is very useful=とても役に立つ | for busy families.=忙しい家族にとって
@@ -164,17 +164,17 @@ At first,=最初 | I didn't like math=私は数学が好きではなかった | 
 Thanks to her,=彼女のおかげで | math became=数学はなった | my favorite subject.=私の好きな教科に ## 彼女のおかげで、数学は私の好きな教科になりました。
 Last year,=去年 | I was worried about=私は〜で悩んでいた | my future.=将来のこと ## 去年、私は将来のことで悩んでいました。
 She listened to me=彼女は私の話を聞いてくれた | and gave me=そして私にくれた | good advice.=よいアドバイスを ## 彼女は私の話を聞いて、よいアドバイスをくれました。
-Someday,=いつか | I want to=私は〜したい | be a teacher=先生になる | like her.=彼女のような ## いつか、私も彼女のような先生になりたいです。
+Someday,=いつか | I want to be a teacher=私は先生になりたい | like her.=彼女のような ## いつか、私も彼女のような先生になりたいです。
 Last October,=去年の10月 | Kenta's school=ケンタの学校で | had its sports day.=運動会があった
-Kenta=ケンタは | was the last runner=アンカーだった | in the relay.=リレーの
+Kenta was the last runner=ケンタはアンカーだった | in the relay.=リレーの
 Before the race,=レースの前 | he was very nervous.=彼はとても緊張していた
 During the race,=レース中に | a boy on his team=彼のチームの男の子が | fell down.=転んでしまった
 Their team=彼らのチームは | was far behind=ずっと遅れていた | the other teams.=ほかのチームに
 Then=そのとき | Kenta got the baton.=ケンタがバトンを受け取った
 He ran=彼は走った | as fast as he could.=できるだけ速く
-Everyone cheered for=みんなが〜を応援した | him=彼 | loudly.=大きな声で
+Everyone cheered for=みんなが〜を応援した | him loudly.=大きな声で彼を
 He passed=彼は抜いた | two runners=2人の走者を | before the finish line.=ゴールの前で
-His teammates=チームの仲間たちは | were very proud of=〜をとても誇りに思った | him.=彼
+His teammates=チームの仲間たちは | were very proud of him.=彼をとても誇りに思った
 At the school festival,=文化祭で | Yui's class=ユイのクラスは | did a play.=劇をした
 Yui got the main role=ユイは主役をもらった | in the play.=劇の
 She practiced=彼女は練習した | her lines=せりふを | every day.=毎日
@@ -186,12 +186,12 @@ At the end,=最後に | the audience=観客は | clapped for a long time.=長い
 Yui said to Mika,=ユイはミカに言った | "Thank you for=「〜をありがとう | your help."=助けてくれて」
 It was the best day=それはいちばんの日だった | of her school life.=彼女の学校生活で
 In many Japanese schools,=多くの日本の学校では | students eat school lunch=生徒は給食を食べる | in their classroom.=教室で
-Students=生徒は | take turns=交代で〜する | serving the food.=食べ物を配る
+Students take turns=生徒は交代で〜する | serving the food.=食べ物を配る
 They wear=彼らは身につける | white aprons and caps=白いエプロンと帽子を | to keep the food clean.=食べ物を清潔に保つため
 A nutritionist=栄養士が | plans the menu=献立を考える | for each day.=毎日の
 Usually,=ふだん | the meals=食事は | are healthy and balanced.=健康的でバランスがとれている
-Everyone says "Itadakimasu"=みんなで「いただきます」と言う | together=いっしょに | before eating.=食べる前に
-Students=生徒は | try not to=〜しないようにする | leave food=食べ物を残す | on their plates.=皿に
+Everyone says "Itadakimasu"=みんなで「いただきます」と言う | together before eating.=食べる前にいっしょに
+Students try not to=生徒は〜しないようにする | leave food=食べ物を残す | on their plates.=皿に
 After lunch,=昼食の後 | they carry the dishes=彼らは食器を運ぶ | back to the kitchen.=調理室へ返しに
 School lunch=給食は | teaches children=子どもたちに教えてくれる | many things.=多くのことを
 Today=今日 | I took part in=私は〜に出た | an English speech contest.=英語スピーチコンテスト
@@ -211,18 +211,18 @@ At first,=最初 | he was very quiet.=彼はとても静かだった
 During lunch break,=昼休みに | I asked him,=私は彼にたずねた | "Do you like soccer?"=「サッカーは好き？」と
 His face=彼の顔は | lit up=ぱっと明るくなった | right away.=すぐに
 He said with a big smile,=彼は大きな笑顔で言った | "Yes! I love it!"=「うん、大好きだよ！」と ## 彼は大きな笑顔で「うん、大好きだよ！」と言った。
-After school,=放課後 | we played soccer=私たちはサッカーをした | together.=いっしょに
-Now=今では | Lucas=ルーカスは | is my best friend.=私の親友だ
+After school,=放課後 | we played soccer together.=私たちはいっしょにサッカーをした
+Now Lucas=今ではルーカスは | is my best friend.=私の親友だ
 In Japan,=日本では | students clean=生徒がそうじする | their own school.=自分たちの学校を
 Every day,=毎日 | they spend=彼らは使う | about fifteen minutes=約15分を | on cleaning.=そうじに
 Some students=〜する生徒もいる | sweep the floor=床を掃く | of the classroom.=教室の
 Others wipe=ほかの生徒はふく | the desks and the windows.=机と窓を
 Some clean=〜をそうじする生徒もいる | the hallways and the bathrooms.=廊下やトイレ
 They work=彼らは働く | in small groups=小さなグループで | with their teachers.=先生といっしょに
-Many foreign people=多くの外国の人は | are surprised at=〜に驚く | this.=これ
+Many foreign people=多くの外国の人は | are surprised at this.=これに驚く
 In some countries,=国によっては | workers clean=作業員がそうじする | the schools.=学校を
-Cleaning=そうじは | also teaches students=生徒に〜も教えてくれる | responsibility.=責任
-Students learn to=生徒は〜することを学ぶ | take care of=〜を大切にする | things.=物
+Cleaning also teaches=そうじは〜も教えてくれる | students responsibility.=生徒に責任を
+Students learn to=生徒は〜することを学ぶ | take care of things.=物を大切にする
 In November,=11月 | Aoi's school=アオイの学校で | held a chorus contest.=合唱コンクールが開かれた
 Aoi was the conductor=アオイは指揮者だった | for her class.=クラスの
 Some boys=一部の男子は | didn't practice seriously.=まじめに練習しなかった
@@ -240,7 +240,7 @@ In July,=7月は | I played every day=私は毎日遊んだ | and did nothing el
 I put off=私は先延ばしにした | my homework=宿題を | until August.=8月まで ## 宿題を8月まで先延ばしにしてしまいました。
 Last week,=先週 | I wrote a report=私はレポートを書いた | about insects.=昆虫について ## 先週、昆虫についてのレポートを書きました。
 Yesterday,=きのう | I finished=私は終わらせた | all the math worksheets.=数学のプリントを全部 ## きのう、数学のプリントを全部終わらせました。
-I haven't written=私はまだ書いていない | my diary=日記を | yet.=まだ ## 日記はまだ書いていません。
+I haven't written=私はまだ書いていない | my diary yet.=日記を ## 日記はまだ書いていません。
 I have to=私は〜しなければならない | write about thirty days!=約30日分を書く ## 約30日分を書かなければなりません！
 Last weekend,=先週末 | I went camping=私はキャンプに行った | with my friends.=友だちと
 We put up=私たちは張った | a big tent=大きなテントを | near a river.=川の近くに
@@ -271,20 +271,20 @@ Mika blew out=ミカは吹き消した | all the candles=ろうそくを全部 |
 This morning,=今朝 | I went to the park=私は公園に行った | with my father.=父と
 At first,=最初 | my father=父は | threw the ball=ボールを投げた | very high.=とても高く
 I couldn't catch it=私はそれを捕れなかった | well.=うまく
-He said,=彼は言った | "Watch the ball=「ボールを見て | carefully."=よく」
+He said,=彼は言った | "Watch the ball carefully."=「ボールをよく見て」
 I tried again=私はもう一度やってみた | and caught the ball!=そしてボールを捕れた！
 My father=父も | was very happy too.=とてもうれしそうだった
 After that,=そのあと | we drank cold juice=私たちは冷たいジュースを飲んだ | on a bench.=ベンチで
 I want to=私は〜したい | play again=またやる | next Sunday.=次の日曜日も
 My friend Saki=友だちのサキは | has a pet rabbit=ペットのウサギを飼っている | named Momo.=モモという名の
 Yesterday,=きのう | I visited her house=私は彼女の家を訪ねた | to see Momo.=モモに会いに
-Momo=モモは | is white and very small=白くてとても小さい | with long ears.=耳が長くて
-She likes eating=彼女は〜を食べるのが好きだ | carrots=にんじん | very much.=とても
+Momo is white and very small=モモは白くてとても小さい | with long ears.=耳が長くて
+She likes eating carrots=彼女はにんじんを食べるのが好きだ | very much.=とても
 Saki gave me=サキが私にくれた | a piece of carrot=にんじんを1切れ | for Momo.=モモ用の
-Momo ate it=モモはそれを食べた | from my hand=私の手から | quickly.=すばやく
+Momo ate it=モモはそれを食べた | from my hand quickly.=私の手からすばやく
 Her fur=モモの毛は | was soft and warm.=やわらかくて温かかった
 Saki told me,=サキは私に教えてくれた | "Rabbits need=「ウサギには〜が必要なの | a quiet place."=静かな場所」
-I want to=私は〜したい | have a rabbit=ウサギを飼う | someday.=いつか
+I want to=私は〜したい | have a rabbit someday.=いつかウサギを飼う
 Last night,=昨夜 | it snowed a lot.=雪がたくさん降った
 This morning,=今朝 | the garden=庭は | was all white.=真っ白だった
 My sister and I=妹と私は | made a big snowman=大きな雪だるまを作った | in the garden.=庭で
