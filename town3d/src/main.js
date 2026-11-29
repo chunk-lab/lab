@@ -29,6 +29,7 @@ import { createSeasons, SEASONS, seasonOf } from './world/seasons.js';
 import { createSnowballs } from './world/snowballs.js';
 import { createSnowBattle } from './world/snowbattle.js';
 import { createSport } from './world/sport.js';
+import { createVolley } from './world/volley.js';
 import { createPlaces, GOLF_LIST } from './world/places.js';
 import { createResidents, period, findPath, nearestNode, outingOf } from './game/npc.js';
 import { createInput } from './game/input.js';
@@ -142,6 +143,7 @@ export function mount(container, opt = {}) {
   const applyDate = d => { testDate = d; env.setMoonDate(d); const md = (d.getMonth() + 1) * 100 + d.getDate(); setBlossom(opt.blossom ?? (md >= 325 && md <= 420)); };
   applySeason();
   let sportHid = null;
+  const SPA = () => sport.active || volley.active;   // ゴルフ・フリスビー・ビーチバレーのどれかの最中
   const residents = createResidents(scene, city.graph, () => env.hour, (x, z, r) => townCollide(x, z, r));
   residents.outing = outingOf(testDate);   // お出かけの日(ルナ)
   // 町の雪玉(冬だけ)
@@ -210,12 +212,22 @@ export function mount(container, opt = {}) {
   const hud = createHud(root, bus);
   // 町とは別の場所(ゴルフ場・海辺のビーチ)。バス停とアミューズメントセンターから行く
   const places = createPlaces({ scene, hud, wallet, audio });
+  // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
+  const volley = createVolley({ scene, root, me, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
+  function volleyMenu() {
+    const all = places.swimmers().filter(p => p.ch.glb !== false);
+    const go = (mode, level) => { const pool = all.slice().sort(() => Math.random() - 0.5); const mates = mode === 2 ? pool.splice(0, 1) : [], opps = pool.splice(0, mode);
+      if (opps.length < mode) { hud.toast('相手がたりないみたい…'); return; }
+      places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode, level, mates, opps, court: places.court() }); };
+    const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => go(mode, 'easy') }, { label: 'ふつう', fn: () => go(mode, 'normal') }, { label: 'つよい', fn: () => go(mode, 'hard') }] });
+    hud.dialog({ name: '🏐 ビーチバレー', text: '11点先取。ボールの輪が重なったらタップ!\nアタックとサーブは、スワイプでねらえるよ', choices: [{ label: '2対2(仲間といっしょ)', fn: () => setTimeout(() => lv(2), 0) }, { label: '1対1', fn: () => setTimeout(() => lv(1), 0) }] });
+  }
   let placeBack = null;   // 町にもどる所
   const paidOk = () => { try { if (JSON.parse(localStorage.getItem('cs:core:admin')) === true) return true; } catch (e) { } return !!opt.member?.paid?.() || isBirthMonth(); };
   function warp(x, z, ry) { me.x = x; me.z = z; me.ry = ry; cam.x = x; cam.z = z; cam.yaw = ry + Math.PI; goTo = null; approach = null; lookAtR = null; me.speed = 0; }
   let placeBusy = false;
   async function goPlace(id) {
-    if (sport.active || battle.active || ride || seat) return;
+    if (SPA() || battle.active || ride || seat) return;
     if (id === 'beach' && !paidOk()) { hud.dialog({ name: '🏖 海辺のビーチ', text: '海辺のビーチは、有料会員だけが入れる特別な場所です。\n(誕生月は、だれでも入れます)' }); return; }
     if (placeBusy) return; placeBusy = true;
     if (!places.cur) placeBack = [me.x, me.z, me.ry];
@@ -229,7 +241,7 @@ export function mount(container, opt = {}) {
     finally { setGlbConc(2); L && L.close(); input.enabled = true; placeBusy = false; }
     if (places.cur === id) hud.toast(id === 'golf' ? '⛳ ほしみやゴルフ倶楽部に着いた' : '🏖 海辺のビーチに着いた');
   }
-  function leavePlace() { if (!places.cur || sport.active) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; audio.play('close'); hud.toast('町にもどった'); }
+  function leavePlace() { if (!places.cur || SPA()) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; audio.play('close'); hud.toast('町にもどった'); }
   function busMenu() {
     hud.dialog({ name: '🚌 バス停', text: 'どこへ行く?', choices: [
       { label: '⛳ ゴルフ場(18ホール)', fn: () => goPlace('golf') },
@@ -341,14 +353,14 @@ export function mount(container, opt = {}) {
     if (focus.kind === 'bench') { sitOnBench(focus); return; }
     if (focus.kind === 'find') { soc.takeFind(focus.ref); return; }
     if (focus.kind === 'piano') { pianoMenu(); return; }
-    if (focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn') && !battle.active && !sport.active) {   // 春・秋は、掲示板からゴルフ/フリスビーに出る
+    if (focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn') && !battle.active && !SPA()) {   // 春・秋は、掲示板からゴルフ/フリスビーに出る
       const k = seasons.season === 'spring' ? 'golf' : 'frisbee';
       hud.dialog({ name: 'ほし広場の掲示板', text: k === 'golf' ? '⛳ きょうのミニゴルフコース(5ホール)が貼り出されている。町じゅうがコースだ!' : '🥏 きょうのフリスビーコース(5ホール)が貼り出されている。町じゅうがコースだ!', choices: [{ label: k === 'golf' ? '⛳ ゴルフに出る' : '🥏 フリスビーに出る', fn: () => sport.start(k) }, { label: '📋 お知らせを見る', fn: () => openApp('board', { from: 'board' }) }] });
       return;
     }
-    if (focus.kind === 'sport') { if (!battle.active && !sport.active) sport.start(focus.what); return; }
+    if (focus.kind === 'sport') { if (!battle.active && !SPA()) sport.start(focus.what); return; }
     if (focus.kind === 'spot' && focus.id === 'busstop') { busMenu(); return; }
-    if (focus.kind === 'place') { if (focus.act === 'exit') leavePlace(); else if (focus.act === 'golf') golfMenu(); else places.act(focus); return; }
+    if (focus.kind === 'place') { if (focus.act === 'exit') leavePlace(); else if (focus.act === 'golf') golfMenu(); else if (focus.act === 'volley') volleyMenu(); else places.act(focus); return; }
     if (focus.kind === 'mksnow') { const f = seasons.build(me.x + Math.sin(me.ry) * 1.7, me.z + Math.cos(me.ry) * 1.7); if (f) { audio.play('open'); hud.toast('ころころ…雪だるまができた！'); } return; }
     if (focus.kind === 'snowman') { if (seasons.lift(focus.idx)) { audio.play('open'); hud.toast('雪だるまを持った(もういちど押すと置く)'); } return; }
     if (focus.kind === 'putsnow') { const f = seasons.put(me.x + Math.sin(me.ry) * 1.7, me.z + Math.cos(me.ry) * 1.7); if (f) { audio.play('close'); hud.toast('雪だるまを置いた'); } return; }
@@ -980,7 +992,7 @@ export function mount(container, opt = {}) {
     if (ai.ready) go(); else openAiSetup({ hud, ai, onDone: go });
   }
   function rideStart(plan = 'free', listen = true) {
-    const r = chunkOf(); if (!r || ride || seat || battle.active || sport.active || places.cur) return;
+    const r = chunkOf(); if (!r || ride || seat || battle.active || SPA() || places.cur) return;
     const pax = residents.list.find(o => o !== r && isComp(o) && o.follow && !o.hidden && !o.pin) || null;
     try { hud.closeDialog && hud.closeDialog(); } catch (e) { } r.talking = false; if (talkingTo === r) talkingTo = null; approach = null; goTo = null; lookAtR = null; guide = null;
     ride = { r, pax, plan, listen, n: pax ? 3 : 2, stop: null, tour: plan === 'tour' ? tourPath() : null };
@@ -1028,7 +1040,7 @@ export function mount(container, opt = {}) {
       if (ride.alt <= 0) { ride.alt = 0; B.v = -B.v * 0.6; if (B.v < 3) ride.bn = null; }
     } else { ride.alt = (ride.alt || 0) + ((ride.altT || 0) - (ride.alt || 0)) * Math.min(1, dt * 1.6); if ((ride.altT || 0) === 0 && ride.alt < 0.03) ride.alt = 0; }   // ふわっと上がる/さがる
     const alt = ride.alt || 0; me.ch.rideSnap = alt > 0.05; if (pax) pax.ch.rideSnap = alt > 0.05;
-    if (appHost.current || battle.active || sport.active || seat || !r.ch.root.visible && !sportHid) { rideEnd(); return; }
+    if (appHost.current || battle.active || SPA() || seat || !r.ch.root.visible && !sportHid) { rideEnd(); return; }
     if (ride.listen && rideUIel) { if (hud.busy && ride.stop) { ride.stop(); ride.stop = null; } else if (!hud.busy && !ride.stop && !ride.settings) rideDrillOn(); }   // 会話などの間は、読み上げを止める
     const sk = r.ch.scaleNow || 1, fx = Math.sin(me.ry), fz = Math.cos(me.ry), off = (pax ? 0.17 : 0.03) * sk, back = 0.2 * sk;
     const cx = me.x - fx * off, cz = me.z - fz * off;
@@ -1179,17 +1191,17 @@ export function mount(container, opt = {}) {
     if (visiting) {
       const r = visiting;
       if (!r.visit) { visiting = null; return; }
-      if (hud.busy || appHost.current || seat || battle.active || sport.active || places.cur || camMode !== 'follow') { r.visit = null; visiting = null; return; }
+      if (hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow') { r.visit = null; visiting = null; return; }
       if (r.visit.arrived) { visiting = null; r.visit = null; lookAtR = null; if (r.visitSg && r.visitSg.enc) { r.visitSg = null; input.clear(); audio.play('talk'); enc.ask(r); } else talkTo(r); }
       return;
     }
-    if (encG >= 1 && !ride && !places.cur && started && !hud.busy && !appHost.current && !seat && !battle.active && !sport.active && camMode === 'follow' && !guide && !snow.holding && env.hour >= 7 && env.hour < 21 && enc.ready()) {   // エンカウント: 近くの住人が走ってきて、英語クイズで勝負を挑んでくる
+    if (encG >= 1 && !ride && !places.cur && started && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && camMode === 'follow' && !guide && !snow.holding && env.hour >= 7 && env.hour < 21 && enc.ready()) {   // エンカウント: 近くの住人が走ってきて、英語クイズで勝負を挑んでくる
       const nr = residents.list.filter(r => r.ch.root.visible && !r.hidden && !r.pin && !r.follow && !r.talking && !r.summonT && !r.def.mascot && !r.def.free && PREFS[r.def.id]).map(r => ({ r, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z) })).filter(o => o.d > 4 && o.d < 22);
       if (nr.length) { const o = nr[Math.floor(Math.random() * nr.length)]; encG = 0; o.r.visit = { t: 0 }; o.r.visitSg = { enc: true, say: '' }; visiting = o.r; visitCool = Math.max(visitCool, 60); enc.warm(); try { audio.battleLoad(); } catch (e) { } return; }
     }
     visitCool -= dt; visitCk -= dt; if (visitCk > 0 || visitCool > 0) return;
     visitCk = 20 + Math.random() * 20;
-    if (!started || hud.busy || appHost.current || seat || battle.active || sport.active || places.cur || camMode !== 'follow' || guide || snow.holding || env.hour < 7 || env.hour >= 21 || Math.random() > 0.3) return;
+    if (!started || hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow' || guide || snow.holding || env.hour < 7 || env.hour >= 21 || Math.random() > 0.3) return;
     const near = residents.list.filter(r => r.ch.root.visible && !r.hidden && !r.pin && !r.follow && !r.talking && !r.summonT && !r.def.mascot && !r.def.free && PREFS[r.def.id]).map(r => ({ r, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z) })).filter(o => o.d > 5 && o.d < 20);
     if (!near.length) return;
     const who = o => o.r.def.id, pickR = a => a[Math.floor(Math.random() * a.length)];
@@ -1352,7 +1364,7 @@ export function mount(container, opt = {}) {
   }));
   // ⛄ 雪合戦と同じボタン:持っていれば置く / 近くに雪だるまがあれば持つ / なければつくる
   offs.push(bus.on('ui:man', () => {
-    if (!started || hud.busy || appHost.current || battle.active || sport.active || seasons.season !== 'winter') return; audio.unlock();
+    if (!started || hud.busy || appHost.current || battle.active || SPA() || seasons.season !== 'winter') return; audio.unlock();
     const fx = me.x + Math.sin(me.ry) * 1.7, fz = me.z + Math.cos(me.ry) * 1.7;
     if (seasons.carrying()) { if (seasons.put(fx, fz)) { audio.play('close'); hud.toast('雪だるまを置いた'); } return; }
     if (snow.making || snow.holding) return;
@@ -1374,7 +1386,7 @@ export function mount(container, opt = {}) {
   offs.push(bus.on('ui:down', () => { if (ride && !ride.dive && !ride.bn && !hud.busy && (ride.altT || 0) > 0) { ride.altT = Math.max(0, ride.altT - 3); audio.play('wave'); } }));   // さがる(3mずつ)
   offs.push(bus.on('ui:dodge', () => {
     if (ride) { if (!ride.dive && !ride.bn && !hud.busy) { ride.altT = Math.min(40, (ride.altT || 0) + 3); audio.play('wave'); } return; }   // 乗っている間は「うく」
-    if (!started || hud.busy || appHost.current || battle.active || sport.active || seat || seasons.carrying() || snow.making || dodgeT > 0 || dodgeCd > 0) return;
+    if (!started || hud.busy || appHost.current || battle.active || SPA() || seat || seasons.carrying() || snow.making || dodgeT > 0 || dodgeCd > 0) return;
     const m = lastMoveDir || { x: Math.sin(me.ry), z: Math.cos(me.ry) }; ddx = m.x; ddz = m.z; dodgeT = 0.55; dodgeCd = 1.4; audio.play('wave');
   }));
   { let d0 = null; const cv = renderer.domElement;   // 雪玉を持っているとき:画面をタップした所へ投げる
@@ -1411,7 +1423,7 @@ export function mount(container, opt = {}) {
     };
     const up = e => {
       const s0 = t0; t0 = null;
-      if (!s0 || !started || hud.busy || appHost.current || battle.active || sport.active || seat || camMode !== 'follow' || snow.holding || seasons.carrying()) return;
+      if (!s0 || !started || hud.busy || appHost.current || battle.active || SPA() || seat || camMode !== 'follow' || snow.holding || seasons.carrying()) return;
       if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 12 || e.timeStamp - s0.t > (window.__tapMs || 450)) return;   // 指を置いた時刻・はなした時刻で比べる(重いときも正しく)
       const r = pick(e.clientX, e.clientY), now = e.timeStamp;
       // 2回目のタップ:1回目で向きが変わり始めて相手が画面上で少し動くので、外れても1回目の相手へ
@@ -1489,7 +1501,7 @@ export function mount(container, opt = {}) {
     return best;
   }
   function jumpTo(e) {
-    if (places.cur) { if (sport.active) return; places.leave(); placeBack = null; }   // ゴルフ場・ビーチから町の場所へ飛ぶときは、町にもどる
+    if (places.cur) { if (SPA()) return; places.leave(); placeBack = null; }   // ゴルフ場・ビーチから町の場所へ飛ぶときは、町にもどる
     if (e.kind === 'npc' && e.inside) return jumpTo({ id: 'pl:fortune', kind: 'place', name: '占いの館', x: -40.5, z: -20, fx: -1, fz: 0 });   // ルナは館の中:館の入口へ
     // 相手の手前(南側)に立つ。建物の中なら押し出す。向きは、壁でなく開けた方へ
     // 入口のある場所は、入口の正面(そのまま入れる距離 1.6。入口の範囲は 2.4)に立って、入口のほうを向く
@@ -1657,7 +1669,7 @@ export function mount(container, opt = {}) {
   // 視点: 'far'=引いて見る(ふだん) / 'fp'=自分視点。🎥を押すと切りかえ。
   // 住人をタップ=そっちを向いて自分視点(動きだしたら引いた視点にもどる)、話している間=自分視点で相手を正面に(終わったら もどる)
   let talkF_on = false, view = 'far', camGoal = null, lastAct = performance.now(), lookAtR = null, fpPitch = 0, approach = null, lastTap = null, goTo = null, lastGround = null;
-  const fpOn = () => !ride && camMode === 'follow' && !battle.active && !sport.active && !seat && (view === 'fp' || !!lookAtR || (!!talkingTo && hud.busy));
+  const fpOn = () => !ride && camMode === 'follow' && !battle.active && !SPA() && !seat && (view === 'fp' || !!lookAtR || (!!talkingTo && hud.busy));
   const eyeH = () => (me.ch.glb ? me.ch.height * 0.86 : 1.5);
   on(root, 'pointerdown', () => { lastAct = performance.now(); });
   const panOff = { x: 0, z: 0 };   // 2本指でずらしたカメラ位置
@@ -1806,14 +1818,14 @@ export function mount(container, opt = {}) {
     pn.querySelectorAll('input').forEach(el => { el.addEventListener('keydown', e => e.stopPropagation()); el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, ''); }); });
   }
   offs.push(bus.on('ui:apps', () => {   // 🎮 ぜんぶの入口(組み込み先が一覧を持っているときだけ)
-    if (!started || appHost.current || hud.busy || battle.active || sport.active) return; opt.openLauncher?.();
+    if (!started || appHost.current || hud.busy || battle.active || SPA()) return; opt.openLauncher?.();
   }));
   offs.push(bus.on('ui:home', () => {   // 🏠 自宅にもどる(カメラは、カメラボタンを2回押せばもとにもどる)
-    if (!started || appHost.current || hud.busy || battle.active || sport.active) return; openApp('home', {});
+    if (!started || appHost.current || hud.busy || battle.active || SPA()) return; openApp('home', {});
   }));
   offs.push(bus.on('ui:cam', () => {   // 🎥を押す:引いて見る ⇔ 自分視点(自由カメラ・固定中なら、ふつうの視点にもどす)
     if (!started || appHost.current || hud.busy) return;
-    if (camMode === 'follow' && !battle.active && !sport.active) {
+    if (camMode === 'follow' && !battle.active && !SPA()) {
       if (lookAtR) { lookAtR = null; view = 'far'; } else view = view === 'fp' ? 'far' : 'fp';
       settings.view = view; save(); if (view === 'fp') fpPitch = 0; me.ch.root.visible = view !== 'fp'; camSetOpen = false; camBarDraw(); input.clear(); return;
     }
@@ -1909,12 +1921,12 @@ export function mount(container, opt = {}) {
     if (cut.on) { mx = my = 0; goTo = null; approach = null; lookAtR = null; }   // 物語の芝居中は、台本が動かす
     const bld = seasons.building();
     if (sport.active && camMode === 'follow' && started && !hud.busy) sport.pan(mx, my, dt);   // ゴルフ中は、左下スティック=カメラを前後左右にずらす
-    if (snow.making || bld || battle.making || battle.rolling || sport.active || dodgeT > 0) mx = my = 0;   // 雪玉をつくっている間は動けない(転がり中も)
+    if (snow.making || bld || battle.making || battle.rolling || SPA() || dodgeT > 0) mx = my = 0;   // 雪玉をつくっている間は動けない(転がり中も)
     if (seat) { if (Math.hypot(mx, my) > 0.35) standFromSeat(); mx = my = 0; }
     const mag = Math.min(1, Math.hypot(mx, my)); let lastMove = null;
     if (lookAtR && (lookAtR.follow || lookAtR.hold)) lookAtR = null;   // 手をつないで(いっしょに)歩いている相手は、自動で追いかけて見ない(相手が自分についてくるので、カメラが回りつづけてしまう)
     if (lookAtR && mag > 0.05) lookAtR = null;   // タップで向いたあと、自分で動きだしたら引いた視点にもどる
-    if (goTo && (ride || mag > 0.3 || appHost.current || talkingTo || seat || battle.active || sport.active || camMode !== 'follow' || approach || dodgeT > 0 || snow.making || seasons.building())) goTo = null;   // スティックを動かすなど、ほかの操作をしたら、そちらを優先
+    if (goTo && (ride || mag > 0.3 || appHost.current || talkingTo || seat || battle.active || SPA() || camMode !== 'follow' || approach || dodgeT > 0 || snow.making || seasons.building())) goTo = null;   // スティックを動かすなど、ほかの操作をしたら、そちらを優先
     if (goTo) {   // 地面を2回タップした場所へ走っていく。着いたら止まる(カメラやメニューを動かしても、その間に着く)
       const dx = goTo.x - me.x, dz = goTo.z - me.z, d = Math.hypot(dx, dz);
       if (d < 0.5) { goTo = null; me.speed = 0; }
@@ -1966,7 +1978,9 @@ export function mount(container, opt = {}) {
     lastMoveDir = lastMove;
     if (dodgeCd > 0) dodgeCd -= dt;
     if (dodgeT > 0) { dodgeT -= dt; me.ry = Math.atan2(ddx, ddz); me.speed = 8; [me.x, me.z] = collide(me.x + ddx * 8.5 * dt, me.z + ddz * 8.5 * dt); }
+    if (volley.active) volley.update(dt);   // ビーチバレー: 自分の位置・向きも試合が決める
     me.ch.root.position.set(me.x, seat ? -0.04 : 0, me.z); me.ch.root.rotation.y = me.ry;
+    if (volley.active) me.ch.root.position.y = volley.meY();
     rideStep(dt);
     if (!seat && !battle.active) { if (snow.making || bld) me.ch.pose = 'kneel'; else if (seasons.carrying()) me.ch.pose = 'carry'; else if (me.ch.pose === 'kneel' || me.ch.pose === 'carry') me.ch.pose = null; }
     me.ch.update(dt, me.speed);
@@ -1997,7 +2011,7 @@ export function mount(container, opt = {}) {
     }
     const tgt = lookAtR || (talkingTo && hud.busy ? talkingTo : null);
     if (talkingTo !== talkPrev) { talkPrev = talkingTo; talkSeq++; }   // 話す相手が変わったら、寝ている相手のカメラの置き場所を決め直す
-    const talkF = !ride && talkingTo && hud.busy && camMode === 'follow' && !battle.active && !sport.active && !seat && talkingTo.ch.root.visible;
+    const talkF = !ride && talkingTo && hud.busy && camMode === 'follow' && !battle.active && !SPA() && !seat && talkingTo.ch.root.visible;
     if (talkF) {   // 会話中: 画面の「会話パネルより上」に、相手の顔と全身が必ず収まるように、カメラを置く(視点の設定に関わらず)
       const r = talkingTo, tp = r.ch.root.position, H = r.ch.glb ? r.ch.height : 1.6;
       const W = root.clientWidth || 1, Hh = root.clientHeight || 1, rr = root.getBoundingClientRect();
@@ -2087,10 +2101,10 @@ export function mount(container, opt = {}) {
     if (!cut.on) { city.update(t, env.hour); ambient.update(dt, t, me.ch.root.position, env.night, me.speed); }
     hud.setFeed(started && !hud.busy && ambient.pigeonsNear(me.ch.root.position, 10));
     { const sn = seasons.carrying() ? null : seasons.nearest(me.x, me.z, 2.4);
-      hud.setSnow(started && seasons.season === 'winter' && !battle.active && !sport.active, snow.making ? '❄️\nころころ' : snow.holding ? '❄️\n投げてね' : seasons.carrying() ? '❄️\n雪玉' : '❄️\n雪玉', seasons.carrying() ? '🙌\n雪だるま' : sn ? '🙌\n雪だるま' : '⛄\n雪だるま', snow.making || snow.holding);
-      hud.setDown(started && !!ride && !ride.dive && !ride.bn && (ride.altT || 0) > 0); hud.setDodge(started && !battle.active && !sport.active && !(ride && (ride.dive || ride.bn)), ride ? '☁️\nうく' : '💨\nよける'); }
+      hud.setSnow(started && seasons.season === 'winter' && !battle.active && !SPA(), snow.making ? '❄️\nころころ' : snow.holding ? '❄️\n投げてね' : seasons.carrying() ? '❄️\n雪玉' : '❄️\n雪玉', seasons.carrying() ? '🙌\n雪だるま' : sn ? '🙌\n雪だるま' : '⛄\n雪だるま', snow.making || snow.holding);
+      hud.setDown(started && !!ride && !ride.dive && !ride.bn && (ride.altT || 0) > 0); hud.setDodge(started && !battle.active && !SPA() && !(ride && (ride.dive || ride.bn)), ride ? '☁️\nうく' : '💨\nよける'); }
     if (!cut.on) { snow.update(dt); battle.update(dt, lastMove); sport.update(dt); }
-    if (sport.active) {   // ゴルフ・フリスビーなどの間は、ほかの人を止めて見えなくする(軽くなる・じゃまにならない)
+    if (SPA()) {   // ゴルフ・フリスビーなどの間は、ほかの人を止めて見えなくする(軽くなる・じゃまにならない)
       if (!sportHid) { sportHid = new Map(); for (const r of residents.list) { sportHid.set(r.ch.root, r.ch.root.visible); r.ch.root.visible = false; } for (const [, q] of peers) { sportHid.set(q.ch.root, q.ch.root.visible); q.ch.root.visible = false; } }
     } else {
       if (sportHid) { for (const [o, v] of sportHid) o.visible = v; sportHid = null; }
@@ -2125,7 +2139,7 @@ export function mount(container, opt = {}) {
       else for (const it of city.interact) if (!it.season || it.season === seasons.season) consider(it, it.x, it.z, it.r);
       { const fs = soc.nearFind(me.x, me.z); if (fs) consider({ kind: 'find', ref: fs, label: '🔍 調べる' }, fs.x, fs.z, 1.6); }
     }
-    if (battle.active || sport.active) focus = null;
+    if (battle.active || SPA()) focus = null;
     { // 顔をこちらへ: 近く(6m)を通ったとき・タップした相手・話している相手は、首と頭だけこちらを向く(どの場所の住人も同じ)
       const eye = lookEye.set(me.x, (me.ch.glb ? me.ch.height : 1.6) * 0.92, me.z);
       for (const r of [...residents.list, ...places.npcs()]) { const ch = r.ch; if (!ch.glb || !ch.root.visible || cut.on) { ch.lookAt = null; continue; }
@@ -2164,6 +2178,7 @@ export function mount(container, opt = {}) {
       resize();
     }
     if (storyLite && ((storyShF = (storyShF + 1) % 3) === 0 || cut.riding)) renderer.shadowMap.needsUpdate = true;   // 乗って飛ぶ間は、影も毎コマ(3コマに1回だと、速く動く乗り手の影が前後にとんでカクつく)
+    if (volley.active) { const c = volley.cam(dt); if (c) { camera.position.set(...c.pos); camera.lookAt(...c.look); camera.updateMatrixWorld(); } }
     if (window.__camOverride) { const o = window.__camOverride; camera.position.set(...o.pos); camera.lookAt(...o.look); camera.updateMatrixWorld(); }   // 確認用: カメラの位置と向きを直接決める
     if (fx && !storyLite) fx.composer.render(dt); else renderer.render(scene, camera);
     frames++; fpsT += dt;
@@ -2336,7 +2351,7 @@ export function mount(container, opt = {}) {
     npcRot: (id, ry) => { const r = places.npcs().find(q => q.def.id === id); if (r) r.ch.root.rotation.y = ry; },   // 確認用
     npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = new THREE.Box3(); r.ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); }); return { min: box.min.toArray().map(v => +v.toFixed(2)), max: box.max.toArray().map(v => +v.toFixed(2)) }; },   // 確認用
     lookAtNpc: id => { const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (r) { lookAtR = r; lookManual = null; lastAct = performance.now(); } return !!r; },   // 確認用(タップと同じ)
-    golfStart: (set, no) => { if (no != null) places.setGolfCourse(no); sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i), golfPick: () => golfPick(),   // 確認用
+    golfStart: (set, no) => { if (no != null) places.setGolfCourse(no); sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i), golfPick: () => golfPick(), ovl: o => { me.ch.ovl = o; }, volleyGo: (mode, level) => { const all = places.swimmers(), pool = all.slice(); volley.start({ mode, level, mates: mode === 2 ? pool.splice(0, 1) : [], opps: pool.splice(0, mode), court: places.court() }); }, volleyInfo: () => volley.debug(), volleyScore: (a, b) => volley.setScore(a, b), swimPos: () => places.swimmers().map(p => [p.def.id, +p.ch.root.position.x.toFixed(1), +p.ch.root.position.z.toFixed(1), p.ch.pose || '', !!p.volley]),   // 確認用
     goPlace: id => goPlace(id), placeNpcs: () => places.npcs().map(p => ({ id: p.def.id, x: p.ch.root.position.x, z: p.ch.root.position.z, ry: p.ch.root.rotation.y })),   // 確認用
     moveNpc: (id, x, z) => { const r = residents.list.find(q => q.def.id === id); if (r) r.ch.root.position.set(x, 0, z); },
     // 最初の画面を飛ばして町へ(前に選んだキャラ。はじめてなら最初のキャラ)

@@ -163,14 +163,15 @@ const BEACH_TALK = [
 // 水着の住人(7人。paid/*_mz.glb)。半分ほどは、ベンチにすわる・敷物でうつぶせ(足パタパタ)・デッキチェアであおむけ、のまま休んでいる
 // [住人, ファイル, 名前, 休み方(なし=歩く), x, z, 向き]。デッキチェアは頭を枕(陸がわ)に・足を海がわに(向き0で頭が枕の側。座標で確認済み)。高さは座面(0.37)の上
 const SWIMMERS = [
-  ['hana', 'hana', 'はな', 'goro', -15, -1.6, Math.PI], ['luna', 'luna', 'ルナ', 'goro', 11, -2.6, Math.PI], ['choco', 'choco', 'チョコ', 'chair', 19.5, -5.4, 0],
+  ['hana', 'hana', 'はな', 'goro', -7, -6.2, Math.PI], ['luna', 'luna', 'ルナ', 'goro', 11, -2.6, Math.PI], ['choco', 'choco', 'チョコ', 'chair', 19.5, -5.4, 0],
   ['shiori', 'shiori', 'しおり', 'bench', -11.6, -13.9, 0],
   ['mii', 'mie', 'ミイ'], ['koharu', 'koharu', 'こはる'], ['yuzu', 'yuzu', 'ゆず'],
 ];
 // 置き場所の面の高さ(床=0)。寝る・座る形は「いちばん低い所=足元」なので、この高さに置くだけ(ベンチは座面の高さを seatH で渡す。足元は町のベンチと同じ -0.04)
 const SURF = { goro: 0.012, chair: 0.37, bench: -0.04 };
 const SHORE = 10, BB = { x0: -32, x1: 32, z0: -19, z1: 12 };   // 波打ちぎわ・歩ける範囲(町の半分くらいの、せまい浜)
-const WALK_A = { x0: -24, x1: 24, z0: -11, z1: 8 };   // 歩く住人がうろうろする所
+const WALK_A = { x0: -8, x1: 24, z0: -11, z1: 8 };   // (x<-9 はビーチバレーのコート)
+export const COURT = [-20, 3.2];   // ビーチバレーのコートの真ん中(ネットの所)。コートは x 方向に 16m・z 方向に 8m   // 歩く住人がうろうろする所
 
 function buildBeach(scene) {
   const g = new THREE.Group(); g.position.set(BEACH_AT[0], 0, BEACH_AT[1]); scene.add(g);
@@ -213,7 +214,7 @@ function buildBeach(scene) {
   // ベンチ(町のベンチと同じ形)
   const bench = (x, z, ry) => { const p = new THREE.Group(); const top = new THREE.Mesh(rbox(1.8, 0.12, 0.5, 0.04), mat(0xe8c9a8)); top.position.y = 0.48; p.add(top);
     for (const s of [-1, 1]) { const l = new THREE.Mesh(rbox(0.1, 0.48, 0.45, 0.02), mat(0xa99bc0)); l.position.set(s * 0.75, 0.24, 0); p.add(l); } put(p, x, z, ry); };
-  rug(-15, -1.6, 0, '#ff8fb0', '#fff0f5'); parasol(-16.6, -3.4, 0xff7aa2, 0xffffff);
+  rug(-7, -6.2, 0, '#ff8fb0', '#fff0f5'); parasol(-8.6, -8, 0xff7aa2, 0xffffff);
   rug(11, -2.6, 0, '#6ec6ff', '#eaf7ff'); parasol(12.6, -4.4, 0x5ab0f0, 0xffffff);
   rug(-2, 2.5, 0.25, '#ffd34d', '#fff8dc');
   chair(19.5, -5.6, 0, 0x5ab0f0); chair(21.2, -5.6, 0, 0xff9a5a); parasol(20.35, -7.3, 0xffb84d, 0xffffff);
@@ -223,11 +224,17 @@ function buildBeach(scene) {
   { const c = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.4, 16), mat(0xe6cf98)); base.position.y = 0.2; c.add(base);
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2, t = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.55, 10), mat(0xe2c88e)); t.position.set(Math.cos(a) * 0.55, 0.55, Math.sin(a) * 0.55); c.add(t); const tp = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.25, 10), mat(0xd9bd80)); tp.position.set(Math.cos(a) * 0.55, 0.95, Math.sin(a) * 0.55); c.add(tp); }
     const keep = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.8, 12), mat(0xe2c88e)); keep.position.y = 0.8; c.add(keep); put(c, 4, 5.2); }
-  // ビーチバレーのネット
-  { const n = new THREE.Group(); for (const s of [-3.6, 3.6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), mat(0xffffff)); p.position.set(s, 1.25, 0); n.add(p); }
-    const nt = canvasTex(256, 32, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#222'; c.lineWidth = 2; for (let x = 0; x <= w; x += 8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } c.fillStyle = '#fff'; c.fillRect(0, 0, w, 5); });
-    const net = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.9), new THREE.MeshStandardMaterial({ map: nt, transparent: true, side: THREE.DoubleSide, alphaTest: 0.1 })); net.position.y = 2.0; n.add(net);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), mat(0xffffff)); ball.position.set(1.2, 0.22, 2.2); n.add(ball); put(n, -22, 2, 0.1); }
+  // ビーチバレーのコート(16m×8m。ネットは x=COURT の所で、z の向きに張る)
+  { const n = new THREE.Group(), L = 8, Wd = 4, NH = 2.35;
+    const lm = new THREE.MeshBasicMaterial({ color: 0x2f7fd8 });
+    for (const [x, z, w, d] of [[0, -Wd, 2 * L, 0.08], [0, Wd, 2 * L, 0.08], [-L, 0, 0.08, 2 * Wd], [L, 0, 0.08, 2 * Wd]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lm); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); n.add(m); }
+    for (const z of [-Wd - 0.5, Wd + 0.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, NH + 0.1, 8), mat(0xffffff)); p.position.set(0, (NH + 0.1) / 2, z); n.add(p); }
+    const nt = canvasTex(512, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#222'; c.lineWidth = 2; for (let x = 0; x <= w; x += 8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } c.fillStyle = '#2f7fd8'; c.fillRect(0, 0, w, 8); c.fillRect(0, h - 4, w, 4); });
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(2 * Wd + 1, 1.0), new THREE.MeshStandardMaterial({ map: nt, transparent: true, side: THREE.DoubleSide, alphaTest: 0.1 })); net.rotation.y = Math.PI / 2; net.position.y = NH - 0.5; n.add(net);
+    for (const z of [-Wd, Wd]) { const an = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 6), mat(0xff3b3b)); an.position.set(0, NH - 0.2, z); n.add(an); }
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(0xffd23f)); ball.position.set(1.2, 0.16, Wd + 1.2); n.add(ball); n.userData.ball = ball;
+    const sg = textSign('BEACH VOLLEYBALL', 'ビーチバレー', 512, 200); sg.scale.set(2.4, 0.95, 1); sg.position.set(2.5, 1.4, -Wd - 1.6); const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), mat(0xc9a477)); pl.position.set(2.5, 0.7, -Wd - 1.62); n.add(pl); n.add(sg);
+    put(n, COURT[0], COURT[1]); g.userData.court = n; }
   // 海の家(ひさし・のれん・かき氷の旗)
   { const h = new THREE.Group();
     const b = new THREE.Mesh(rbox(8, 3, 4.6, 0.12), mat(0xf0dcb4)); b.position.y = 1.5; h.add(b);
@@ -269,6 +276,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
   function stepPeople(dt) {
     for (const p of people) {
       const P = p.ch.root.position;
+      if (p.volley) continue;   // ビーチバレー中(volley.js が動かす)
       if (p.rest || p.talking) { p.speed = 0; p.ch.update(dt, 0); continue; }
       if (!p.to) { p.wait -= dt; if (p.wait <= 0) { const [x, z] = B(WALK_A.x0 + Math.random() * (WALK_A.x1 - WALK_A.x0), WALK_A.z0 + Math.random() * (WALK_A.z1 - WALK_A.z0)); p.to = { x, z }; } }
       if (p.to) { const dx = p.to.x - P.x, dz = p.to.z - P.z, d = Math.hypot(dx, dz);
@@ -296,7 +304,10 @@ export function createPlaces({ scene, hud, wallet, audio }) {
   }
   return {
     get cur() { return cur; },
-    npcs: () => (cur === 'beach' ? people : []),
+    npcs: () => (cur === 'beach' ? people.filter(p => !p.volley) : []),
+    court: () => B(COURT[0], COURT[1]),
+    swimmers: () => people.slice(),
+    courtBall: on => { const b = beach?.group.userData.court?.userData.ball; if (b) b.visible = on; },
     occluders: () => (cur === 'beach' && beach ? [beach.group] : cur === 'golf' && golf ? [golf.group] : []),   // 会話のカメラをさえぎる物(パラソル・海の家など)
     // 行く前の準備(読み込みのバーの間に、場所を作って、体をぜんぶ読み終える)。onProg(0〜1)
     async prepare(id, onProg) {
@@ -341,6 +352,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
       if (cur === 'beach') { const [bx, bz] = B(0, -19.5), out = [{ kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }];
         for (const p of people) if (p.ch.root.visible) out.push({ kind: 'npc', ref: p, label: `${p.def.name}と話す`, x: p.ch.root.position.x, z: p.ch.root.position.z, r: 2.3 });
         for (const s of shells) out.push({ kind: 'place', act: 'shell', ref: s, label: '🐚 ひろう', x: s.x, z: s.z, r: 1.5 });
+        { const [vx, vz] = B(COURT[0] + 8.8, COURT[1] - 1); out.push({ kind: 'place', act: 'volley', label: '🏐 ビーチバレー', x: vx, z: vz, r: 3.2 }); }
         return out; }
       return [];
     },

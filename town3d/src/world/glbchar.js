@@ -296,6 +296,33 @@ export function useGlb(ch, id, { height } = {}) {
     const dq = new THREE.Quaternion(), eu = new THREE.Euler(); let poseK = 0, poseName = null;
     const rest = new Map(Object.values(bn).filter(Boolean).map(b => [b, b.quaternion.clone()]));   // 動かす前の向き(毎回ここからまげるので、ずれがたまらない)
     const bend = (b, x, y, z, k) => { if (!b) return; eu.set(x * k, y * k, z * k); dq.setFromEuler(eu); b.quaternion.copy(rest.get(b)).multiply(dq); };
+    // 体に重ねるポーズ(ビーチバレーなど): ch.ovl = { k:0〜1, L/R: { arm, fore, thigh, shin, foot: [キャラから見た向き x=左 y=上 z=前] }, lean: 前かがみ(ラジアン) }
+    //   骨の向きを「キャラから見た方向」で決める(左右の骨の軸のちがいを気にしなくてよい)。足を曲げた分の沈みは ch.legDrop(m) に入れる
+    const OV = { L: { arm: [Bn('LeftArm'), Bn('LeftForeArm')], fore: [Bn('LeftForeArm'), Bn('LeftHand')], thigh: [Bn('LeftUpLeg'), Bn('LeftLeg')], shin: [Bn('LeftLeg'), Bn('LeftFoot')], foot: [Bn('LeftFoot'), Bn('LeftToeBase')] },
+      R: { arm: [Bn('RightArm'), Bn('RightForeArm')], fore: [Bn('RightForeArm'), Bn('RightHand')], thigh: [Bn('RightUpLeg'), Bn('RightLeg')], shin: [Bn('RightLeg'), Bn('RightFoot')], foot: [Bn('RightFoot'), Bn('RightToeBase')] }, spine: Bn('Spine'), spine1: Bn('Spine1') };
+    const oA = new THREE.Vector3(), oB = new THREE.Vector3(), oD = new THREE.Vector3(), oQ = new THREE.Quaternion(), oW = new THREE.Quaternion(), oP = new THREE.Quaternion(), oR = new THREE.Quaternion();
+    const ovAim = (b, c, d, k) => {
+      if (!b || !c || !d) return;
+      b.updateWorldMatrix(true, false); c.updateWorldMatrix(false, false);
+      oA.setFromMatrixPosition(b.matrixWorld); oB.setFromMatrixPosition(c.matrixWorld).sub(oA).normalize();
+      oD.set(d[0], d[1], d[2]).normalize().applyQuaternion(oR);
+      oQ.setFromUnitVectors(oB, oD); oW.identity().slerp(oQ, k);
+      b.getWorldQuaternion(oP); oP.premultiply(oW); b.parent.getWorldQuaternion(oQ); b.quaternion.copy(oQ.invert().multiply(oP));
+    };
+    const ovRot = (b, axis, ang) => { if (!b || !ang) return; oD.set(...axis).applyQuaternion(oR); oW.setFromAxisAngle(oD, ang); b.getWorldQuaternion(oP); oP.premultiply(oW); b.parent.getWorldQuaternion(oQ); b.quaternion.copy(oQ.invert().multiply(oP)); };
+    ch._ovlApply = () => {
+      const O = ch.ovl; ch.legDrop = 0; if (!O || !(O.k > 0.001)) return;
+      ch.root.updateWorldMatrix(true, false); ch.root.getWorldQuaternion(oR);
+      if (O.lean) { ovRot(OV.spine, [1, 0, 0], O.lean * 0.55 * O.k); ovRot(OV.spine1, [1, 0, 0], O.lean * 0.45 * O.k); }
+      if (O.twist) { ovRot(OV.spine, [0, 1, 0], O.twist * 0.5 * O.k); ovRot(OV.spine1, [0, 1, 0], O.twist * 0.5 * O.k); }
+      let span = 0, full = 0;
+      for (const sd of ['L', 'R']) { const P = O[sd]; if (!P) continue; for (const part of ['thigh', 'shin', 'foot', 'arm', 'fore']) if (P[part]) ovAim(OV[sd][part][0], OV[sd][part][1], P[part], O.k); }
+      for (const sd of ['L', 'R']) { const [u, l] = OV[sd].thigh, f = OV[sd].shin[1]; if (!u || !l || !f) continue; u.updateWorldMatrix(true, false); l.updateWorldMatrix(false, false); f.updateWorldMatrix(false, false);
+        oA.setFromMatrixPosition(u.matrixWorld); oB.setFromMatrixPosition(l.matrixWorld); oD.setFromMatrixPosition(f.matrixWorld);
+        const len = oA.distanceTo(oB) + oB.distanceTo(oD); full = Math.max(full, len); span = Math.max(span, oA.y - oD.y); }
+      if (full) ch.legDrop = Math.max(0, full * 0.985 - span);
+      ch.root.updateMatrixWorld(true);
+    };
     (window.__glbBones = window.__glbBones || {})[id] = bn; (window.__glbChar = window.__glbChar || {})[id] = ch;   // 点検用
     ch.root.add(wrap);
     ch.setHeight = h => { wrap.scale.setScalar(h); ch.height = h; };
@@ -344,6 +371,7 @@ export function useGlb(ch, id, { height } = {}) {
           if (poseName === 'piano') { bend(bn.la, -1.0, 0, 0, k); bend(bn.ra, -1.0, 0, 0, k); bend(bn.lf, -0.5, 0, 0, k); bend(bn.rf, -0.5, 0, 0, k); } }
         ch.root.updateMatrixWorld(true);
       }
+      if (ch.ovl) ch._ovlApply(); else ch.legDrop = 0;
       if (fadeT > 0) fadeT -= dt;
       let ty = -drop +  Math.max(footOf.get(cur) ?? -Infinity, fadeT > 0 && prev ? footOf.get(prev) ?? -Infinity : -Infinity); if (sitK) ty = (ch.seatH != null ? ch.seatH : 0.45) / ch.height - sitContN;   // お尻の下を、座面に合わせる
       if (rideK) ty = (ch.rideY || 0) / ch.height - rideM[rideN].cont;
