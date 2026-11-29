@@ -8,6 +8,7 @@
 //
 // 操作(スマホ): ボールに輪が出る → 輪が小さくなって重なったときにタップ。アタックとサーブは、スワイプした向きにねらえる。
 import * as THREE from 'three';
+import { canvasTexture } from './kit.js';
 
 export const VB = { L: 8, W: 4, NET: 2.35, R: 0.16, G: 5.2 };   // コート(半分の長さ・半分の幅)・ネットの高さ・ボールの半径・重力(少しゆっくり)
 const G = VB.G;
@@ -130,7 +131,7 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
   const rr = (a, b) => a + V.R() * (b - a), pick = a => a[Math.floor(V.R() * a.length)];
 
   // ---- 見た目(コートはビーチに置いてある。ボール・影・輪は試合のときだけ作る) ----
-  function ballTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); const cols = ['#ffd23f', '#2f7fd8', '#ffffff']; for (let i = 0; i < 6; i++) { x.fillStyle = cols[i % 3]; x.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  function ballTex() { const cols = ['#ffd23f', '#2f7fd8', '#ffffff']; return canvasTexture(256, 128, x => { for (let i = 0; i < 6; i++) { x.fillStyle = cols[i % 3]; x.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); } }); }
   function makeObjs() {
     const o = {};
     o.ball = new THREE.Mesh(new THREE.SphereGeometry(VB.R * 1.4, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(), roughness: 0.5 })); o.ball.castShadow = true;

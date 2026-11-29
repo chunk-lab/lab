@@ -37,7 +37,7 @@ body.tw-cuton .tw-root>:not(.tw-canvas):not(.tw-cut){visibility:hidden!important
 `;
 
 function puffTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d', { willReadFrequently: true });
   const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.6, 'rgba(250,250,255,.8)'); r.addColorStop(1, 'rgba(240,240,255,0)');
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }

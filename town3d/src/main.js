@@ -2135,7 +2135,7 @@ export function mount(container, opt = {}) {
         if (score < best) { best = score; focus = o; }
       };
       for (const r of residents.list) if (r.ch.root.visible && !r.ride) consider({ kind: 'npc', ref: r, label: `${r.def.name}と話す` }, r.ch.root.position.x, r.ch.root.position.z, 2.3);
-      if (places.cur) for (const it of places.interact()) consider(it, it.x, it.z, it.r);
+      if (places.cur) for (const it of places.interact(me.x, me.z)) consider(it, it.x, it.z, it.r);
       else for (const it of city.interact) if (!it.season || it.season === seasons.season) consider(it, it.x, it.z, it.r);
       { const fs = soc.nearFind(me.x, me.z); if (fs) consider({ kind: 'find', ref: fs, label: '🔍 調べる' }, fs.x, fs.z, 1.6); }
     }

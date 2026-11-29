@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { makeCharacter, LOOKS } from './character.js';
 import { useGlb, GLB_MODELS } from './glbchar.js';
-import { rbox } from './kit.js';
+import { rbox, canvasTexture } from './kit.js';
 import COURSE_HOSHIMIYA from './golf_data/hoshimiya.json';
 import GOLF_COURSES from './golf_data/courses.json';
 import { segDist, inEll, inWater, SIGNATURE, layoutCourse, shiftLayout } from './golf_courses.js';
@@ -12,7 +12,7 @@ import { segDist, inEll, inWater, SIGNATURE, layoutCourse, shiftLayout } from '.
 export const GOLF_AT = [-200, 1400], BEACH_AT = [1400, 0];
 const rnd = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
-const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const canvasTex = (w, h, draw) => { const t = canvasTexture(w, h, draw); t.anisotropy = 4; return t; };   // 絵は CPU 側にも持つ(kit.js)
 
 // ================= ゴルフ場 =================
 // コースの形は golf_courses.js に書き、tools/gen_golf.mjs で並べたデータ(golf_data/*.json)を読むだけ
@@ -233,7 +233,6 @@ function buildBeach(scene) {
     const net = new THREE.Mesh(new THREE.PlaneGeometry(2 * Wd + 1, 1.0), new THREE.MeshStandardMaterial({ map: nt, transparent: true, side: THREE.DoubleSide, alphaTest: 0.1 })); net.rotation.y = Math.PI / 2; net.position.y = NH - 0.5; n.add(net);
     for (const z of [-Wd, Wd]) { const an = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 6), mat(0xff3b3b)); an.position.set(0, NH - 0.2, z); n.add(an); }
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(0xffd23f)); ball.position.set(1.2, 0.16, Wd + 1.2); n.add(ball); n.userData.ball = ball;
-    const sg = textSign('BEACH VOLLEYBALL', 'ビーチバレー', 512, 200); sg.scale.set(2.4, 0.95, 1); sg.position.set(2.5, 1.4, -Wd - 1.6); const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), mat(0xc9a477)); pl.position.set(2.5, 0.7, -Wd - 1.62); n.add(pl); n.add(sg);
     put(n, COURT[0], COURT[1]); g.userData.court = n; }
   // 海の家(ひさし・のれん・かき氷の旗)
   { const h = new THREE.Group();
@@ -347,12 +346,12 @@ export function createPlaces({ scene, hud, wallet, audio }) {
       return [lx + BEACH_AT[0], lz + BEACH_AT[1]];
     },
     // 近くでできること(町の「話す」ボタンと同じしくみ。住人は町と同じ npc として出す)
-    interact() {
+    interact(px, pz) {
       if (cur === 'golf') { const [x, z] = G(CLUB[0] + 2, CLUB[1]), [bx, bz] = G(CLUB[0] + 4, CLUB[1] - 9); return [{ kind: 'place', act: 'golf', label: '⛳ ラウンドを始める', x, z, r: 4 }, { kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }]; }
       if (cur === 'beach') { const [bx, bz] = B(0, -19.5), out = [{ kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }];
         for (const p of people) if (p.ch.root.visible) out.push({ kind: 'npc', ref: p, label: `${p.def.name}と話す`, x: p.ch.root.position.x, z: p.ch.root.position.z, r: 2.3 });
         for (const s of shells) out.push({ kind: 'place', act: 'shell', ref: s, label: '🐚 ひろう', x: s.x, z: s.z, r: 1.5 });
-        { const [vx, vz] = B(COURT[0] + 8.8, COURT[1] - 1); out.push({ kind: 'place', act: 'volley', label: '🏐 ビーチバレー', x: vx, z: vz, r: 3.2 }); }
+        if (px != null) { const [cx, cz] = B(COURT[0], COURT[1]); if (Math.abs(px - cx) < 9.5 && Math.abs(pz - cz) < 5.5) out.push({ kind: 'place', act: 'volley', label: '🏐 ビーチバレー', x: px, z: pz, r: 1 }); }   // コートの中・ネットの近くに入ったら
         return out; }
       return [];
     },

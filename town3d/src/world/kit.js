@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+// プログラムで描く絵(canvas)から作るテクスチャ。どの場所もこれを使う:
+//   willReadFrequently で絵を CPU 側にも持つ → スマホが裏で GPU の絵を手放しても消えず、もどったとき送り直せる(地面が黒くなるのを防ぐ)
+export function canvasTexture(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 export const C = {
   mint: 0xa8e6cf, peach: 0xffd3b6, pink: 0xffb3c1, lavender: 0xc9b8ea, cream: 0xfff4e0, sky: 0xbde0fe,
   butter: 0xfdeeb0, sage: 0xcde7be, coral: 0xff9aa2, lilac: 0xe2d4f7, aqua: 0xb5ead7, apricot: 0xffc8a2,
