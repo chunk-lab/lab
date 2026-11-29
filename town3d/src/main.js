@@ -601,9 +601,9 @@ export function mount(container, opt = {}) {
       ask: async (t, onPart) => {
         hist.push({ role: 'user', text: t.slice(0, 80) });
         const H = Math.floor(env.hour), M = Math.floor((env.hour % 1) * 60);
-        const system = buildSystem({ npc: r.def, player: settings.name || 'あなた', hourText: `${H}時${M}分`, periodText: PERIOD[period(env.hour)], place: city.areaName(r.ch.root.position.x, r.ch.root.position.z), english: enS() ? settings.enLevel : '', adult: ageOk() && !!settings.adult && r.def.adult !== false }) + (memory.prompt(r.def.id, settings.name || 'あなた') ? '\n' + memory.prompt(r.def.id, settings.name || 'あなた') : '');
+        const system = buildSystem({ npc: r.def, player: settings.name || 'あなた', hourText: `${H}時${M}分`, periodText: PERIOD[period(env.hour)], place: city.areaName(r.ch.root.position.x, r.ch.root.position.z), english: enS() ? settings.enLevel : '', adult: ageOk() && !!settings.adult && r.def.adultTalk !== false }) + (memory.prompt(r.def.id, settings.name || 'あなた') ? '\n' + memory.prompt(r.def.id, settings.name || 'あなた') : '');
         try {
-          const out = await ai.chat({ system, messages: [{ role: 'assistant', text: first }, ...hist.slice(-6)], onDelta: onPart, adult: ageOk() && !!settings.adult && r.def.adult !== false, ...(enS() ? { maxChars: 300, maxTokens: 300 } : { maxChars: (r.def.maxChars || 90) + 240, maxTokens: (r.def.maxTokens || 160) + 200 }) });
+          const out = await ai.chat({ system, messages: [{ role: 'assistant', text: first }, ...hist.slice(-6)], onDelta: onPart, adult: ageOk() && !!settings.adult && r.def.adultTalk !== false, ...(enS() ? { maxChars: 300, maxTokens: 300 } : { maxChars: (r.def.maxChars || 90) + 240, maxTokens: (r.def.maxTokens || 160) + 200 }) });
           const shown = out.split('|||')[0].trim();   // 英語・日本語の両方が入っている。履歴とふきだしには、話した側だけを使う
           hist.push({ role: 'assistant', text: shown });
           hud.say('npc:' + r.def.id, shown.length > 46 ? shown.slice(0, 44) + '…' : shown, 4);
@@ -810,7 +810,7 @@ export function mount(container, opt = {}) {
           settings.en ? `English mode: reply in ${settings.enLevel === 'easy' ? 'simple' : 'natural'} English. After the reply, write " ||| " and a natural Japanese translation.` : '日本語で話す。返事のあとに「 ||| 」と、同じ内容の自然な英語訳を書く。',
         ].join('\n');
         try {
-          const out = await ai.chat({ system, messages: [{ role: 'assistant', text: first }, ...hist.slice(-40)], onDelta: onPart, adult: ageOk() && !!settings.adult && r.def.adult !== false, maxTokens: 2048, maxChars: 8000 });
+          const out = await ai.chat({ system, messages: [{ role: 'assistant', text: first }, ...hist.slice(-40)], onDelta: onPart, adult: ageOk() && !!settings.adult && r.def.adultTalk !== false, maxTokens: 2048, maxChars: 8000 });
           const shown = out.split('|||')[0].trim();
           hist.push({ role: 'assistant', text: shown });
           hud.say('npc:' + r.def.id, shown.length > 46 ? shown.slice(0, 44) + '…' : shown, 4);

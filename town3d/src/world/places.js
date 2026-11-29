@@ -189,8 +189,8 @@ const BEACH_TALK = [
   ['あとで、かき氷食べに行こうよ。', "Let's get some shaved ice later."], ['貝がら、いくつ見つけた?', 'How many seashells did you find?'], ['砂が熱くて、走っちゃった!', 'The sand is so hot!'],
   ['あんまり遠くまで泳いじゃだめだよ。', 'Stay out of the deep water.'], ['夕方まで、ここでのんびりしよっか。', "Let's stay here until the sunset."], ['潮風、気持ちいいね。', 'The sea breeze feels nice.'],
 ];
-// 水着の住人(ゆずは子どもなので出さない)
-const SWIMMERS = [['hana', 'hana', 'はな'], ['choco', 'choco', 'チョコ'], ['mii', 'mie', 'ミイ'], ['shiori', 'shiori', 'しおり'], ['luna', 'luna', 'ルナ'], ['koharu', 'koharu', 'こはる']];
+// 水着の住人(7人。paid/*_mz.glb)
+const SWIMMERS = [['hana', 'hana', 'はな'], ['choco', 'choco', 'チョコ'], ['mii', 'mie', 'ミイ'], ['shiori', 'shiori', 'しおり'], ['luna', 'luna', 'ルナ'], ['koharu', 'koharu', 'こはる'], ['yuzu', 'yuzu', 'ゆず']];
 const SHORE = 22, BB = { x0: -68, x1: 68, z0: -36, z1: 27 };
 
 function buildBeach(scene) {
@@ -251,7 +251,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
   function spawnPeople() {
     SWIMMERS.forEach(([id, file, name], i) => {
       const k = 'paid:' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: `paid/${file}_mz.glb`, rotY: 0, animFrom: 'hana' };
-      const ch = useGlb(makeCharacter(LOOKS.mio), k); const [x, z] = B(-40 + i * 16, -4 + (i % 3) * 6);
+      const ch = useGlb(makeCharacter(LOOKS.mio), k); const [x, z] = B(-45 + i * 15, -4 + (i % 3) * 6);
       ch.root.position.set(x, 0, z); beach.group.parent.add(ch.root);
       people.push({ id, name, ch, to: null, wait: 2 + Math.random() * 5, speed: 0, talk: false });
     });
