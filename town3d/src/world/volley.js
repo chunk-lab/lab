@@ -109,6 +109,7 @@ const POSE = {
 };
 
 const SKILL = { easy: { q: [0.45, 0.85], sp: 4.2, miss: 0.1, spike: 0.45, dig: 0.3 }, normal: { q: [0.6, 0.95], sp: 5.0, miss: 0.04, spike: 0.7, dig: 0.5 }, hard: { q: [0.75, 1.0], sp: 5.8, miss: 0.015, spike: 0.9, dig: 0.72 } };   // dig=強いスパイクを拾える割合
+const BLKP = { easy: 0.2, normal: 0.4, hard: 0.6 }, READ = { easy: 0.3, normal: 0.6, hard: 1.0 };   // 相手がブロックに跳ぶ割合 / 私のくせを読む強さ
 const MATE = { q: [0.75, 1.0], sp: 5.4, miss: 0.04, spike: 0.8, dig: 0.6 };
 
 export function createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd }) {
@@ -226,6 +227,9 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
   // ---- だれが次にさわるか・どこで・どう打つか ----
   function contactH(a, kind) { return kind === 'bump' || kind === 'bump2' ? a.h * 0.45 : kind === 'set' ? a.h * 1.12 : kind === 'spike' ? a.h * 1.25 + 0.55 : a.h * 1.1; }
   function teamOf(t) { return V.actors.filter(a => a.team === t); }
+  // 私の打ち方のくせ(直近): 同じ打ち方・同じコースがつづくと、相手が読んで対応する
+  const habit = kind => { const h = (V.hist || []).slice(-3); return h.length < 2 ? 0 : h.filter(x => x.k === kind).length / h.length; };
+  const expectZ = () => { const h = (V.hist || []).slice(-3); return h.length ? h.reduce((s, x) => s + x.z, 0) / h.length : 0; };
   function planNext() {
     const C = V.core, S = C.S; V.plan = null; V.press = null;
     if (S.phase !== 'live' || !S.seg) return;
@@ -252,7 +256,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     if (kind === 'spike' && Math.abs(P.x) > 3.6) { kind = 'free'; const Q = C.predictDown(contactH(who, 'set')); if (Q) P = Q; }
     const out = Math.abs(L.x) > VB.L + 0.1 || Math.abs(L.z) > VB.W + 0.1;
     const letGo = n === 1 && out && !who.human && (who.team === 0 ? V.R() < 0.9 : V.R() > V.sk.miss * 2);
-    const react = who.human ? 0 : V.lastKind === 'spike' ? (who.team === 1 ? rr(0.22, 0.4) : rr(0.15, 0.3)) : 0.08;   // 強いスパイクは、動きだすまで少しおくれる
+    const rd = READ[V.level] || 0.6, react = who.human ? 0 : V.lastKind === 'tip' && who.team === 1 ? Math.max(0.1, rr(0.35, 0.5) - 0.3 * habit('tip') * rd) : V.lastHow === 'quick' && who.team === 1 ? rr(0.3, 0.45) : V.lastKind === 'spike' ? (who.team === 1 ? rr(0.22, 0.4) : rr(0.15, 0.3)) : 0.08;   // 強いスパイクは、動きだすまで少しおくれる
     V.plan = { who, kind, n, t: P.t, x: P.x, y: P.y, z: P.z, letGo, out, done: false, react: S.time + react, team };
     if (!letGo && !who.human && kind !== 'spike' && V.R() < 0.7) say(who, n === 1 ? 'mine' : kind === 'set' ? 'set' : 'mine');
     if (kind === 'set') { const att = mem.find(a => a !== who); if (att && !att.human && V.R() < 0.6) setTimeout(() => V && say(att, 'call'), 350); }
@@ -261,6 +265,10 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     // 相手のアタック: ネットの前にいればブロックできる
     V.blockAt = null;
     if (team === 1 && kind === 'spike') V.oppSpike = { t: P.t, z: P.z }; else V.oppSpike = null;
+    // 自分のアタック: 相手がブロックに跳ぶかどうか(私が強打ばかりだと、読まれて跳んでくる)
+    V.oppBlock = null;
+    if (team === 0 && kind === 'spike') { const opp = teamOf(1), pg = (BLKP[V.level] || 0.4) * (M === 1 ? 0.5 : 1) + 0.35 * habit('spike') * (READ[V.level] || 0.6);
+      if (V.R() < pg) { const bl = opp.reduce((b, o) => (Math.abs(o.z - P.z) < Math.abs(b.z - P.z) ? o : b), opp[0]); V.oppBlock = { a: bl, z: P.z, jumpAt: P.t - 0.05 }; } }
   }
   // AIや、ねらいなしのときの打ち先
   function autoTarget(a, kind) {
@@ -306,6 +314,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     if (k2 === 'spike' && a.team === 1 && t.T != null) t = { ...t, T: t.T * 1.3 };   // 相手のスパイクは少しゆっくり
     if (k2 === 'spike') t = clearNet(from, t, q);
     const ev = C.hit({ pid: a.idx + a.team * 10, team: a.team, kind: k2 === 'bump2' ? 'bump' : k2, from, tx: t.tx, tz: t.tz, apex: t.apex, T: t.T });
+    if (a.team === 0 && (k2 === 'spike' || k2 === 'tip')) { (V.hist || (V.hist = [])).push({ k: k2 === 'tip' ? 'tip' : aim && aim.how === 'quick' ? 'quick' : 'spike', z: t.tz }); if (V.hist.length > 6) V.hist.shift(); V.lastHow = aim && aim.how; const nc2 = C.netCross(); if (V.oppBlock && nc2) V.oppBlockAt = { a: V.oppBlock.a, t: nc2.t, z: nc2.z, y: nc2.y, k: k2, how: aim && aim.how, bz: V.oppBlock.z, q, pow: aim && aim.pow }; V.oppBlock = null; } else if (a.team === 0) V.lastHow = null;
     V.lastTouch = a; V.lastKind = k2; V.lastQ = q; a.poseT = 0; a.pose = k2 === 'set' ? 'set' : k2 === 'spike' || k2 === 'tip' ? 'spikeHit' : 'bump'; a.poseHold = 0.35;
     audio?.play?.(k2 === 'spike' ? 'pop' : 'tap');
     handle(ev); planNext();
@@ -337,11 +346,12 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     const c = ballCtx(); if (!c) { d.ball = false; return; } const S = V.core.S, H = V.me, now = S.time; d.c = c;
     if (c === 'toss') { V.serve.state = 'tossing'; return; }
     if (c === 'serve') { V.serve.hitAt = now; return; }
-    if (c === 'jump') { const A = atkWho(); A.jumpT = 0; V.charge = { t0: now, who: A }; V.aimDone = true; return; }   // 押した瞬間にジャンプ。押している間は力をためる
-    if (c === 'block') { H.jumpT = 0; V.blockJump = now; H.pose = 'cheer'; H.poseHold = 0.7; return; }
+    if (c === 'jump') { const A = atkWho(); A.jumpT = 0; V.charge = { t0: now, who: A }; V.aimDone = true; if (V.oppBlock) V.oppBlock.jumpAt = now + 0.3 - 0.1 * (READ[V.level] || 0.6); return; }   // 相手のブロッカーは、私が跳んだのを見てから跳ぶ(ためすぎると、先に降りてしまう)   // 押した瞬間にジャンプ。押している間は力をためる
+    if (c === 'block') { V.blockDir = null; H.jumpT = 0; V.blockJump = now; H.pose = 'cheer'; H.poseHold = 0.7; return; }
     if (c === 'hit') { if (!V.press) V.press = { t: now }; }
   }
   function ballUp(d, dx, dy) {
+    if (V && d.c === 'block') { const L = Math.hypot(dx, dy); V.blockDir = L < 36 ? null : Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx > 0 ? 'R' : 'L') : dy > 0 ? 'D' : null; return; }   // ブロック: 跳んだあとの フリック で、弾く向きを決める
     if (!V || d.c !== 'jump' || !V.charge || V.charge.rel != null) return;
     const now = V.core.S.time, L = Math.hypot(dx, dy);
     V.charge.rel = now; V.charge.how = L > 40 && dy < -Math.abs(dx) * 0.6 ? 'tip' : L > 40 && dy > Math.abs(dx) * 0.6 ? 'quick' : 'spike';   // 上フリック=フェイント / 下フリック=クイック / 離すだけ=強打
@@ -356,7 +366,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     const S = V.core.S, mem = teamOf(S.serveTeam), a = mem[S.serveIdx[S.serveTeam] % mem.length], s = side(a.team);
     V.serve = { a, human: a.human, state: 'walk', t: 0, z: a.human ? 0 : rr(-2.5, 2.5) };
     V.serve.spot = [s * (VB.L + 1.1), V.serve.z];
-    V.plan = null; V.press = null; V.lastTouch = null; V.oppSpike = null; V.blockAt = null; V.charge = null; V.setSpot = null;
+    V.oppBlock = null; V.oppBlockAt = null; V.plan = null; V.press = null; V.lastTouch = null; V.oppSpike = null; V.blockAt = null; V.charge = null; V.setSpot = null;
     // 自分は、受ける位置(ホーム)へ自動でもどる
   }
   function stepServe(dt) {
@@ -423,7 +433,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     if (!V) return;
     if (S.phase === 'dead') { V.waitT -= dt; if (V.waitT <= 0) { C.nextServe(); setupServe(); } }
     else if (S.phase === 'serve') { if (!V.serve) { V.waitT -= dt; if (V.waitT <= 0) setupServe(); } else stepServe(dt); }
-    else if (S.phase === 'live') { stepPlay(); stepBlock(); }
+    else if (S.phase === 'live') { stepPlay(); stepBlock(); stepOppBlock(); }
     stepActors(dt); drawBall(dt); drawUi();
   }
   // ブロック: 相手のスパイクがネットをこえるとき、自分が跳んでいて、横の位置が合っていれば止まる
@@ -435,9 +445,25 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     if (!(H.jumpT > 0.08 && H.jumpT < 0.85) || H.x > 2.2 || dz > 1.5 || B.y > reach) return;
     const tq = clamp(1 - Math.abs(H.jumpT - 0.45) / 0.35, 0, 1), zq = clamp(1 - (dz - 0.6) / 0.9, 0, 1);
     if (tq * zq < 0.5) { msg('ワンタッチ!', 0.8); audio?.play?.('tap'); const v = C.vel(); C.S.seg = { t0: S.time, p: [0.25, B.y, B.z], v: [Math.max(1.4, Math.abs(v[0]) * 0.3), 4.6, v[2] * 0.3] }; C.S.lastTeam = 0; C.S.touches = 1; C.S.netHit = true; V.lastTouch = H; V.lastKind = 'block'; planNext(); return; }
-    const ev = C.hit({ pid: H.idx, team: 0, kind: 'block', from: [-0.25, B.y, B.z], tx: -rr(0.8, 2.8), tz: clamp(B.z + rr(-1.2, 1.2), -VB.W + 0.3, VB.W - 0.3), T: 0.55 });
+    const bd = V.blockDir, sgn = bd === 'R' ? -1 : bd === 'L' ? 1 : 0, kill = bd === 'D' && tq * zq > 0.75;   // 右フリック=右へ弾く / 左フリック=左へ / 下フリック=真下に押し込む(ぴったりのときだけ)
+    let tx = -rr(0.8, 2.8), tz = clamp(B.z + rr(-1.2, 1.2), -VB.W + 0.3, VB.W - 0.3), T = 0.55;
+    if (sgn) { tx = -rr(2.6, 4.6); tz = clamp(B.z + sgn * rr(2.2, 3.4), -VB.W + 0.3, VB.W - 0.3); T = 0.5; msg(sgn < 0 ? 'Block → 右へ!' : 'Block → 左へ!', 1); }
+    if (kill) { tx = -rr(0.6, 1.2); tz = clamp(B.z + rr(-0.6, 0.6), -VB.W + 0.3, VB.W - 0.3); T = 0.38; msg('Kill Block!', 1); }
+    V.blockDir = null;
+    const ev = C.hit({ pid: H.idx, team: 0, kind: 'block', from: [-0.25, B.y, B.z], tx, tz, T });
     C.S.touches = 0;   // ブロックはタッチに数えない
-    msg('Block!', 1); audio?.play?.('pop'); V.lastTouch = H; V.lastKind = 'block'; handle(ev); planNext();
+    if (!sgn && !kill) msg('Block!', 1); audio?.play?.('pop'); V.lastTouch = H; V.lastKind = 'block'; handle(ev); planNext();
+  }
+  // 相手のブロック: 私のスパイクがネットをこえるとき、相手が跳んでいて、コースが合えば止められる(フェイントは、跳んだ相手の上をこえる)
+  function stepOppBlock() {
+    const B = V.oppBlockAt, C = V.core, S = C.S; if (!B || S.time < B.t) return; V.oppBlockAt = null;
+    const a = B.a; (V.log || (V.log = [])).push('obj:' + a.jumpT.toFixed(2)); if (B.k === 'tip' || !(a.jumpT > 0.05 && a.jumpT < 0.85)) return;
+    const dz = Math.abs(B.z - B.bz), p = clamp(1 - dz / 1.5, 0, 1) * (B.how === 'quick' ? 0.3 : 1) * (0.6 + 0.4 * habit('spike')) * (1 - 0.4 * (B.pow || 0) * (B.q || 0));
+    (V.log || (V.log = [])).push('ob:' + p.toFixed(2));
+    if (V.R() > p) return;
+    const r = V.R(); a.pose = 'cheer'; a.poseHold = 0.7; audio?.play?.('tap');
+    if (r < 0.55) { msg('ブロックされた!', 1); const ev = C.hit({ pid: a.idx + 10, team: 1, kind: 'block', from: [0.25, B.y, B.z], tx: rr(1.6, 3.2), tz: clamp(B.z + rr(-1.4, 1.4), -VB.W + 0.3, VB.W - 0.3), T: 0.75 }); C.S.touches = 0; V.lastTouch = a; V.lastKind = 'block'; handle(ev); planNext(); }
+    else { msg('ワンタッチ…', 0.9); const v = C.vel(); C.S.seg = { t0: S.time, p: [-0.25, B.y, B.z], v: [-Math.max(1.4, Math.abs(v[0]) * 0.3), 4.6, v[2] * 0.3] }; C.S.lastTeam = 1; C.S.touches = 1; C.S.netHit = true; V.lastTouch = a; V.lastKind = 'block'; planNext(); }
   }
   function stepPlay() {
     const P = V.plan, C = V.core, now = C.S.time; if (!P || P.done) return;
@@ -445,7 +471,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     const a = P.who, s = side(a.team), dist = () => Math.hypot(a.x - (P.x + s * 0.3), a.z - P.z), near = () => dist() < (a.human ? 1.25 : 1.0);
     const ctl = !window.__vbAuto && a.team === 0 && (a.human || P.kind === 'spike');   // 自分の操作: 自分が打つとき、と、味方がアタックするとき
     if (!ctl) {
-      if (now >= P.t) { P.done = true; const sk = a.team === 0 ? MATE : V.sk, dig = V.lastKind !== 'spike' || V.R() < sk.dig + (1 - (V.lastQ ?? 1)) * 0.6; if (!near()) (V.log || (V.log = [])).push('far:' + a.name + ':' + dist().toFixed(1)); if (near() && dig && V.R() > sk.miss) doHit(a, P.kind, rr(...sk.q), null); else if (V.R() < 0.6) setTimeout(() => V && say(a, 'sorry'), 600); }
+      if (now >= P.t) { P.done = true; const sk = a.team === 0 ? MATE : V.sk, dig = V.lastKind !== 'spike' || V.R() < sk.dig + (1 - (V.lastQ ?? 1)) * 0.6; if (!near()) (V.log || (V.log = [])).push('far:' + a.name + ':' + dist().toFixed(1)); if (V.lastKind === 'tip' && a.jumpT > 0.1 && a.jumpT < 0.85) { /* 跳んでいて、拾えない */ } else if (near() && dig && V.R() > sk.miss) doHit(a, P.kind, rr(...sk.q), null); else if (V.R() < 0.6) setTimeout(() => V && say(a, 'sorry'), 600); }
       return;
     }
     // 自分: ボタンのタイミング × 立っている位置 でうまさが決まる
@@ -483,6 +509,8 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
       const s = side(a.team);
       if (V.serve && V.serve.a === a) { [tx, tz] = V.serve.spot; }
       else if (P && !P.done && !P.letGo && P.who === a) { if (S.time < P.react) { tx = a.x; tz = a.z; } else { tx = P.x + s * 0.3; tz = P.z; } }
+      else if (V.oppBlock && V.oppBlock.a === a && S.phase === 'live') { tx = -0.9; tz = V.oppBlock.z; if (S.time >= V.oppBlock.jumpAt && a.jumpT < 0) { a.jumpT = 0; a.blk = true; a.pose = 'cheer'; a.poseHold = 0.7; } }   // ブロックに跳ぶ相手
+      else if (V.oppBlockAt && V.oppBlockAt.a === a) { tx = -0.9; tz = V.oppBlockAt.bz; }
       else if (a.human && S.phase === 'live' && V.oppSpike && S.lastTeam === 1) { tx = 0.9; tz = V.oppSpike.z; }   // ブロック: アタッカーの正面(ネット前)へ、じどうで
       else if (S.phase === 'live' && P && !P.done && P.who.team === a.team && S.mode === 2) {   // 仲間が取るとき: 次にさわる所の近くへ
         const other = teamOf(a.team).find(b => b !== a);
@@ -493,7 +521,10 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
         const [hx, hz] = homeOf(a); tx = a.team === V.serve.a.team ? s * 1.8 : s * 5.2; tz = S.mode === 1 ? 0 : hz;
         if (a.team === V.serve.a.team && S.mode === 1) [tx, tz] = [hx, hz];
       }
-      else [tx, tz] = homeOf(a);
+      else {
+        [tx, tz] = homeOf(a);
+        if (a.team === 1 && V.hist && V.hist.length && S.phase === 'live') { const r = READ[V.level] || 0.6; tz = tz * (1 - 0.5 * r) + clamp(expectZ(), -3, 3) * 0.5 * r; tx += habit('tip') * r * 1.6; }   // 相手は、私のくせを読んで、そちらへ寄る
+      }
       const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
       const want = d > 0.08 ? Math.min(a.sp, d * 5) : 0;
       a.speed += (want - a.speed) * Math.min(1, dt * 10);
@@ -504,8 +535,8 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
       a.ry += Math.atan2(Math.sin(ry - a.ry), Math.cos(ry - a.ry)) * Math.min(1, dt * 10);
       // ジャンプ(スパイク・ブロック): AI は打つ 0.45 秒前
       if (P && !P.done && P.who === a && P.kind === 'spike' && (a.team === 1 || window.__vbAuto) && a.jumpT < 0 && S.time >= P.t - 0.45) a.jumpT = 0;
-      if (a.jumpT >= 0) { a.jumpT += dt; const T = 0.9, t = a.jumpT; a.y = Math.max(0, 4 * 0.62 * (t / T) * (1 - t / T)); const hold = !!V.charge && V.charge.rel == null && V.charge.who === a; if ((t < 0.45 || hold) && !(a.human && V.blockJump != null && S.time - V.blockJump < 1)) { a.pose = 'spikeBack'; a.poseHold = 0.2; } if (hold && t > 0.45) a.jumpT = 0.45;   // ためている間は、いちばん高い所で止まる
-      if (t >= T) { a.jumpT = -1; a.y = 0; if (a.human) V.blockJump = null; } }
+      if (a.jumpT >= 0) { a.jumpT += dt; const T = 0.9, t = a.jumpT; a.y = Math.max(0, 4 * 0.62 * (t / T) * (1 - t / T)); const hold = !!V.charge && V.charge.rel == null && V.charge.who === a; if ((t < 0.45 || hold) && !a.blk && !(a.human && V.blockJump != null && S.time - V.blockJump < 1)) { a.pose = 'spikeBack'; a.poseHold = 0.2; } if (hold && t > 0.45) a.jumpT = 0.45;   // ためている間は、いちばん高い所で止まる
+      if (t >= T) { a.jumpT = -1; a.y = 0; a.blk = false; if (a.human) V.blockJump = null; } }
       let want2 = a.pose;
       if (a.poseHold > 0) a.poseHold -= dt; else { want2 = 'ready'; if (P && !P.done && P.who === a && P.t - S.time < 0.5 && P.t - S.time > -0.1 && P.kind !== 'spike') want2 = P.kind === 'set' ? 'set' : 'bump'; a.pose = want2; }
       const moving = a.speed > 1.2;
@@ -526,7 +557,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
     if (sv && sv.a === H) t = sv.state === 'aim' ? '相手コートをタップでねらう → ほかをタップでトス' : sv.state === 'up' ? 'いちばん高い所でタップ!' : '';
     else if (atkWho()) t = V.charge ? '離して打つ!(上フリック=フェイント・下フリック=クイック)・相手コートのタップでねらい直し' : '相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ(離して打つ)';
     else if (P && !P.done && P.who === H) t = '輪が重なったらタップ';
-    else if (c === 'block') t = '打つのに合わせて画面をタップ → ブロックでジャンプ!';
+    else if (c === 'block') t = '打つのに合わせてタップ=ジャンプ。そのまま 左右フリック=弾く向き・下フリック=押し込む';
     else if (V.oppSpike && S.lastTeam === 1) t = 'ブロック準備! 正面へじどうで行くよ';
     hint(t);
   }
@@ -564,7 +595,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
   return {
     get active() { return !!V; }, start, quit, update, cam, meY: () => (V ? V.meY || 0 : 0),
     setScore: (a, b) => { if (V) { V.core.S.score = [a, b]; drawScore(); } },   // 確認用
-    debug: () => V && { apexT: V.serve && V.serve.apexT, bc: ballCtx(), charge: V.charge, setSpot: V.setSpot, act: V.actors.map(a => { const [x, z] = W(a.x, a.z); return { n: a.name, x, z, cx: a.x, cz: a.z, ry: a.ry, pose: a.ovlName, k: +a.poseK.toFixed(2), h: a.h, y: a.y, j: a.jumpT }; }), log: (V.log || []).join(' '), S: V.core.S, ts: V.ts, goTo: V.goTo, aim: V.aim,
+    debug: () => V && { apexT: V.serve && V.serve.apexT, bc: ballCtx(), charge: V.charge, setSpot: V.setSpot, act: V.actors.map(a => { const [x, z] = W(a.x, a.z); return { n: a.name, x, z, cx: a.x, cz: a.z, ry: a.ry, pose: a.ovlName, k: +a.poseK.toFixed(2), h: a.h, y: a.y, j: a.jumpT }; }), log: (V.log || []).join(' '), S: V.core.S, ts: V.ts, goTo: V.goTo, aim: V.aim, ob: V.oppBlock && { a: V.oppBlock.a.name, z: V.oppBlock.z, j: V.oppBlock.jumpAt }, oba: !!V.oppBlockAt, hist: V.hist, 
       plan: V.plan && { team: V.plan.team, kind: V.plan.kind, who: V.plan.who.name, t: V.plan.t, x: V.plan.x, z: V.plan.z, done: V.plan.done }, serve: V.serve && V.serve.state, oppSpike: V.oppSpike },
     // 確認用: 画面のタップと同じ(コートの座標で)
     tapCourt: (x, z, long) => { if (!V) return; const [wx, wz] = W(x, z), v = new THREE.Vector3(wx, 0, wz).project(camera), r = root.getBoundingClientRect(); groundTap(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, long); },
