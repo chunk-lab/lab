@@ -2,6 +2,7 @@
 // 読み込み中・失敗時は、元のコード製キャラのまま動く(落ちない)。
 import { THROWIN } from './throw_clip.js';
 import * as THREE from 'three';
+import SUPINE_FOOT from './supine_foot.json';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import OCA from './oca_pose.json';
 import MC from './motion_clips.json';
@@ -96,9 +97,9 @@ async function pickUrl(url) {
 export const MEASURE_VER = 1;   // 測り方(足元・座る位置の計算)を変えたら 1 増やす → 古い表は使われず、その場で測る
 export const glbMeasured = {};   // その場で使った値(表を作るとき用)
 let measP = null;
-const measures = () => measP || (measP = Promise.all([fetch(urlOf('models/measure.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})), versions('models')]).then(([m, v]) => ({ m, v })));
+const measures = () => measP || (measP = Promise.all([fetch(urlOf('models/measure.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})), versions('models'), versions('paid')]).then(([m, v, pv]) => ({ m, v, pv })));   // 水着(paid)のモデルの版は paid/versions.json
 function preOf(T, id, spec) {
-  const e = T && T.m[id], f = u => u.split('/').pop(); if (!e || e.cv !== MEASURE_VER || e.mv !== T.v[f(spec.url)]) return null;
+  const e = T && T.m[id], f = u => u.split('/').pop(), vv = spec.url.startsWith('paid/') ? T.pv || {} : T.v; if (!e || e.cv !== MEASURE_VER || e.mv !== vv[f(spec.url)]) return null;
   if (spec.animFrom && e.av !== T.v[f(GLB_MODELS[spec.animFrom].url)]) return null;
   return e;
 }
@@ -211,7 +212,7 @@ export function useGlb(ch, id, { height } = {}) {
       for (let i = 0; i <= 4; i++) { act.idle.time = dur * i / 4; mixer.update(0); all.union(posedBox(holder)); }
       act.idle.time = 0; mixer.update(0); return all;
     };
-    const pre0 = id.startsWith('paid:') || window.__glbNoPre ? null : preOf(T, id, spec), pre = pre0 && Object.keys(act).every(n => pre0.foot && pre0.foot[n] != null) ? pre0 : null;
+    const pre0 = window.__glbNoPre ? null : preOf(T, id, spec), pre = pre0 && Object.keys(act).every(n => pre0.foot && pre0.foot[n] != null) ? pre0 : null;
     let k, baseX, baseZ; const footOf = new Map();
     if (pre) { k = pre.k; holder.scale.setScalar(k); baseX = pre.px; baseZ = pre.pz; holder.position.set(baseX, 0, baseZ); for (const [n, a] of Object.entries(act)) footOf.set(a, pre.foot[n]); }   // 前もって測った値
     else {
@@ -240,7 +241,8 @@ export function useGlb(ch, id, { height } = {}) {
       const tracks = []; bindQ.forEach((q, b) => { let v = idleQ.get(b) || q; if (b === hipsB) v = turn(b, X, -Math.PI / 2); else if (b === laB) v = turn(b, Z, -1.3); else if (b === raB) v = turn(b, Z, 1.3); tracks.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', [0], v.toArray())); });
       cur.forEach((q, b) => b.quaternion.copy(q));
       if (hipsB) { act.sleep = mixer.clipAction(new THREE.AnimationClip('supine', 1, tracks));
-        const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); footOf.set(act.sleep, -bodyMinY(holder)); holder.position.y = y0;
+        const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); footOf.set(act.sleep, SUPINE_FOOT[mf] != null ? SUPINE_FOOT[mf] : -bonesMinY(holder));   // 寝たときの足元は、前もって測った表の値を入れるだけ(表にない体だけ、骨の位置から軽く決める)
+        if (window.__measureSupine) (window.__supFoot = window.__supFoot || {})[mf] = +(-bodyMinY(holder)).toFixed(4);   // 表を作るとき(確認用)だけ、体の表面で測る holder.position.y = y0;
         mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = footOf.get(act.idle); } }
     }   // オカリナ(足元の測りの後で足す。骨が全部ある体だけ)
     const wrap = new THREE.Group(); wrap.add(holder); wrap.scale.setScalar(height);
@@ -381,6 +383,12 @@ export function useGlb(ch, id, { height } = {}) {
 }
 
 // 骨を動かしたあとの形の箱(base を基準の座標で)。base を省くと holder の親の座標
+// 表にない体のための、軽い決め方: 背中・腰・足の骨のいちばん低い所から、体の厚みの半分(背の0.07倍)だけ下
+function bonesMinY(holder) {
+  holder.updateMatrixWorld(true); const inv = holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4(), v = new THREE.Vector3(); let m = Infinity;
+  holder.traverse(o => { if (o.isBone && /^mixamorig:?(Hips|Spine|Spine1|Spine2|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg)$/.test(o.name)) { v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); if (v.y < m) m = v.y; } });
+  return m === Infinity ? 0 : m - 0.07;
+}
 // 体(頭と髪をのぞく)のいちばん低い所。寝たときに、後ろ頭の髪のふくらみで体が浮かないように、背中・腰・足で床に付ける(1回だけ測る)
 function bodyMinY(holder) {
   holder.updateMatrixWorld(true); const inv = holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4(), v = new THREE.Vector3(); let m = Infinity;
