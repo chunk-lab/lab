@@ -213,14 +213,14 @@ export function mount(container, opt = {}) {
   // 町とは別の場所(ゴルフ場・海辺のビーチ)。バス停とアミューズメントセンターから行く
   const places = createPlaces({ scene, hud, wallet, audio });
   // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
-  const volley = createVolley({ scene, root, me, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
+  const volley = createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
   function volleyMenu() {
     const all = places.swimmers().filter(p => p.ch.glb !== false);
     const go = (mode, level) => { const pool = all.slice().sort(() => Math.random() - 0.5); const mates = mode === 2 ? pool.splice(0, 1) : [], opps = pool.splice(0, mode);
       if (opps.length < mode) { hud.toast('相手がたりないみたい…'); return; }
       places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode, level, mates, opps, court: places.court() }); };
     const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => go(mode, 'easy') }, { label: 'ふつう', fn: () => go(mode, 'normal') }, { label: 'つよい', fn: () => go(mode, 'hard') }] });
-    hud.dialog({ name: '🏐 ビーチバレー', text: '11点先取。ボールの輪が重なったらタップ!\nアタックとサーブは、スワイプでねらえるよ', choices: [{ label: '2対2(仲間といっしょ)', fn: () => setTimeout(() => lv(2), 0) }, { label: '1対1', fn: () => setTimeout(() => lv(1), 0) }] });
+    hud.dialog({ name: '🏐 ビーチバレー', text: '11点先取。地面をタップで走る → 輪が重なったら右下のボタン!\nアタックはジャンプ中に相手コートをタップでねらう', choices: [{ label: '2対2(仲間といっしょ)', fn: () => setTimeout(() => lv(2), 0) }, { label: '1対1', fn: () => setTimeout(() => lv(1), 0) }] });
   }
   let placeBack = null;   // 町にもどる所
   const paidOk = () => { try { if (JSON.parse(localStorage.getItem('cs:core:admin')) === true) return true; } catch (e) { } return !!opt.member?.paid?.() || isBirthMonth(); };
@@ -2351,7 +2351,7 @@ export function mount(container, opt = {}) {
     npcRot: (id, ry) => { const r = places.npcs().find(q => q.def.id === id); if (r) r.ch.root.rotation.y = ry; },   // 確認用
     npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = new THREE.Box3(); r.ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); }); return { min: box.min.toArray().map(v => +v.toFixed(2)), max: box.max.toArray().map(v => +v.toFixed(2)) }; },   // 確認用
     lookAtNpc: id => { const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (r) { lookAtR = r; lookManual = null; lastAct = performance.now(); } return !!r; },   // 確認用(タップと同じ)
-    golfStart: (set, no) => { if (no != null) places.setGolfCourse(no); sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i), golfPick: () => golfPick(), ovl: o => { me.ch.ovl = o; }, volleyGo: (mode, level) => { const all = places.swimmers(), pool = all.slice(); volley.start({ mode, level, mates: mode === 2 ? pool.splice(0, 1) : [], opps: pool.splice(0, mode), court: places.court() }); }, volleyInfo: () => volley.debug(), volleyScore: (a, b) => volley.setScore(a, b), swimPos: () => places.swimmers().map(p => [p.def.id, +p.ch.root.position.x.toFixed(1), +p.ch.root.position.z.toFixed(1), p.ch.pose || '', !!p.volley]),   // 確認用
+    golfStart: (set, no) => { if (no != null) places.setGolfCourse(no); sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i), golfPick: () => golfPick(), ovl: o => { me.ch.ovl = o; }, volleyGo: (mode, level) => { const all = places.swimmers(), pool = all.slice(); volley.start({ mode, level, mates: mode === 2 ? pool.splice(0, 1) : [], opps: pool.splice(0, mode), court: places.court() }); }, volleyInfo: () => volley.debug(), volleyTap: (x, z, l) => volley.tapCourt(x, z, l), volleyPress: () => volley.press(), volleyScore: (a, b) => volley.setScore(a, b), swimPos: () => places.swimmers().map(p => [p.def.id, +p.ch.root.position.x.toFixed(1), +p.ch.root.position.z.toFixed(1), p.ch.pose || '', !!p.volley]),   // 確認用
     goPlace: id => goPlace(id), placeNpcs: () => places.npcs().map(p => ({ id: p.def.id, x: p.ch.root.position.x, z: p.ch.root.position.z, ry: p.ch.root.rotation.y })),   // 確認用
     moveNpc: (id, x, z) => { const r = residents.list.find(q => q.def.id === id); if (r) r.ch.root.position.set(x, 0, z); },
     // 最初の画面を飛ばして町へ(前に選んだキャラ。はじめてなら最初のキャラ)

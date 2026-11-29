@@ -80,7 +80,7 @@ export function createVolleyCore({ mode = 2, to = 11 } = {}) {
     return ev;
   }
   function nextServe() { if (S.phase === 'dead') { S.phase = 'serve'; S.seg = null; S.touches = 0; S.lastTeam = -1; } }
-  return { S, pos, vel, predictDown, landT, netCross, launch, hit, toss, step, point, nextServe };
+  return { S, pos, vel, predictDown, landT, netCross, launch, hit, toss, step, point, nextServe, C_pos_y: () => (S.seg ? pos()[1] : 0) };
 }
 
 // ================= 見た目と操作(view) =================
@@ -111,7 +111,7 @@ const POSE = {
 const SKILL = { easy: { q: [0.45, 0.85], sp: 4.2, miss: 0.1, spike: 0.45, dig: 0.3 }, normal: { q: [0.6, 0.95], sp: 5.0, miss: 0.04, spike: 0.7, dig: 0.5 }, hard: { q: [0.75, 1.0], sp: 5.8, miss: 0.015, spike: 0.9, dig: 0.72 } };   // dig=強いスパイクを拾える割合
 const MATE = { q: [0.75, 1.0], sp: 5.4, miss: 0.04, spike: 0.8, dig: 0.6 };
 
-export function createVolley({ scene, root, me, places, audio, wallet, hud, onEnd }) {
+export function createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd }) {
   let V = null;
   const css = document.createElement('style');
   css.textContent = `.vb-on .tw-emotes,.vb-on .tw-snowb,.vb-on .tw-action,.vb-on .tw-find,.vb-on .tw-corner,.vb-on .tw-labels,.vb-on .tw-top{display:none!important}
@@ -122,53 +122,66 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
 .vb-say{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:6px 12px;font-weight:800;color:#4a3c66;box-shadow:0 2px 6px rgba(0,0,0,.15);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .vb-say small{display:block;font-size:11px;color:#8a7fa6;font-weight:700}
 .vb-msg{position:absolute;top:36%;left:0;right:0;text-align:center;font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45);opacity:0;transition:opacity .2s;pointer-events:none}
-.vb-hint{position:absolute;bottom:96px;left:0;right:0;text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none;font-size:15px}
+.vb-hint{position:absolute;bottom:150px;left:10px;right:130px;text-align:left;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;font-size:14px;line-height:1.35}
 .vb-quit{position:absolute;left:12px;bottom:18px;border:0;border-radius:20px;background:#fff;padding:9px 16px;font:inherit;font-weight:800;color:#4a3c66;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.vb-arrow{position:absolute;pointer-events:none;height:6px;background:#ff6f9c;border-radius:3px;transform-origin:0 50%;opacity:0}`;
+.vb-act{position:absolute;right:16px;bottom:26px;width:112px;height:112px;border-radius:50%;border:0;background:linear-gradient(#ffb3c8,#ff7aa2);color:#fff;font:inherit;font-size:19px;font-weight:900;box-shadow:0 5px 0 #d95c86,0 8px 16px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.vb-act[disabled]{background:#e9e4f0;color:#b3a9c4;box-shadow:0 5px 0 #cfc6dc;text-shadow:none}
+.vb-act.hot{animation:vbhot .5s infinite alternate}@keyframes vbhot{to{transform:scale(1.07)}}
+.vb-gauge{position:absolute;right:140px;left:14px;bottom:96px;height:16px;border-radius:8px;background:rgba(255,255,255,.85);overflow:hidden;display:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.vb-gauge i{position:absolute;top:0;bottom:0;left:70%;width:20%;background:#8be39b}.vb-gauge b{position:absolute;top:-2px;bottom:-2px;width:5px;background:#ff4f86;border-radius:3px}
+.vb-tapfx{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff;border-radius:50%;pointer-events:none;animation:vbfx .45s forwards}@keyframes vbfx{to{transform:scale(1.8);opacity:0}}`;
   document.head.appendChild(css);
   const speak = en => { try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } };
   const rng = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
   const rr = (a, b) => a + V.R() * (b - a), pick = a => a[Math.floor(V.R() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ---- 見た目(コートはビーチに置いてある。ボール・影・輪は試合のときだけ作る) ----
   function ballTex() { const cols = ['#ffd23f', '#2f7fd8', '#ffffff']; return canvasTexture(256, 128, x => { for (let i = 0; i < 6; i++) { x.fillStyle = cols[i % 3]; x.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); } }); }
   function makeObjs() {
-    const o = {};
+    const o = {}, flat = (g, c, op) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; };
     o.ball = new THREE.Mesh(new THREE.SphereGeometry(VB.R * 1.4, 20, 14), new THREE.MeshStandardMaterial({ map: ballTex(), roughness: 0.5 })); o.ball.castShadow = true;
-    o.shadow = new THREE.Mesh(new THREE.CircleGeometry(VB.R * 1.1, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false })); o.shadow.rotation.x = -Math.PI / 2;
-    o.mark = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 32), new THREE.MeshBasicMaterial({ color: 0xff6f9c, transparent: true, opacity: 0.85, depthWrite: false })); o.mark.rotation.x = -Math.PI / 2;
+    o.shadow = flat(new THREE.CircleGeometry(VB.R * 1.1, 20), 0x000000, 0.25);
+    o.mark = flat(new THREE.RingGeometry(0.45, 0.6, 32), 0xff6f9c, 0.85);     // 自分がさわる所(ボールが来る所)
+    o.go = flat(new THREE.RingGeometry(0.22, 0.32, 24), 0xffffff, 0.9);       // タップで向かう所
+    o.aim = flat(new THREE.RingGeometry(0.5, 0.75, 32), 0xffe14d, 0.95);      // ねらう所(相手コート)
     const ringM = (c, op) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
     o.ringT = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 40), ringM(0xffffff, 0.95)); o.ringT.renderOrder = 10;   // 合わせる輪(ボールのまわり)
     o.ringS = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 48), ringM(0xff6f9c, 0.95)); o.ringS.renderOrder = 11;  // 小さくなる輪
-    o.aim = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.9, depthWrite: false })); o.aim.rotation.x = -Math.PI / 2;
     for (const k of Object.keys(o)) { o[k].visible = false; scene.add(o[k]); }
     return o;
   }
 
-  // ---- 画面 ----
+  // ---- 画面: 地面をタップ=そこへ走る(相手コートをタップ=ねらう) / 右下のボタン=打つ(レシーブ・トス・ジャンプ・ブロック・サーブ) ----
   function makeHud(names) {
     const h = document.createElement('div'); h.className = 'vb-hud';
     h.innerHTML = `<div class="vb-score"><small>${names[0]}</small><span class="sv" data-s="0"></span><b data-sc="0">0</b><span>-</span><b data-sc="1">0</b><span class="sv" data-s="1"></span><small>${names[1]}</small></div>
-<div class="vb-say"><span></span><small></small></div><div class="vb-msg"></div><div class="vb-hint"></div><div class="vb-arrow"></div><button class="vb-quit">✕ やめる</button>`;
+<div class="vb-say"><span></span><small></small></div><div class="vb-msg"></div><div class="vb-hint"></div><div class="vb-gauge"><i></i><b></b></div><button class="vb-quit">✕ やめる</button><button class="vb-act" disabled>—</button>`;
     root.appendChild(h);
+    const act = h.querySelector('.vb-act');
+    act.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(); });
     let down = null;
-    h.addEventListener('pointerdown', e => { if (e.target.closest('.vb-quit')) return; e.preventDefault(); down = { x: e.clientX, y: e.clientY, t: V ? V.core.S.time : 0 }; tapDown(down); });
-    h.addEventListener('pointermove', e => { if (!down) return; swipeShow(down, e.clientX - down.x, e.clientY - down.y); });
-    h.addEventListener('pointerup', e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; swipeShow(null); tapUp(down, dx, dy); down = null; });
-    h.addEventListener('pointercancel', () => { down = null; swipeShow(null); });
+    h.addEventListener('pointerdown', e => { if (e.target.closest('.vb-quit,.vb-act')) return; e.preventDefault(); down = { x: e.clientX, y: e.clientY, ms: performance.now() }; });
+    h.addEventListener('pointerup', e => { if (!down) return; const d = down; down = null; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 30) return; groundTap(e.clientX, e.clientY, performance.now() - d.ms > 350); });
+    h.addEventListener('pointercancel', () => { down = null; });
     h.querySelector('.vb-quit').onclick = () => quit();
     return h;
   }
-  function swipeShow(d, dx, dy) { if (!V) return; const a = V.hud.querySelector('.vb-arrow'); if (!d || Math.hypot(dx, dy) < 25) { a.style.opacity = 0; return; } a.style.left = d.x + 'px'; a.style.top = d.y + 'px'; a.style.width = Math.min(160, Math.hypot(dx, dy)) + 'px'; a.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; a.style.opacity = 0.85; }
+  function tapFx(x, y) { if (!V) return; const r = V.hud.getBoundingClientRect(), f = document.createElement('div'); f.className = 'vb-tapfx'; f.style.left = (x - r.left) + 'px'; f.style.top = (y - r.top) + 'px'; V.hud.appendChild(f); setTimeout(() => f.remove(), 500); }
   function say(actor, key) { if (!V || !actor) return; const [en, ja] = pick(SAY[key]); const el = V.hud.querySelector('.vb-say'); el.firstElementChild.textContent = `${actor.name}「${en}」`; el.lastElementChild.textContent = ja; el.style.opacity = 1; clearTimeout(V.sayT); V.sayT = setTimeout(() => { el.style.opacity = 0; }, 1600); if (!actor.human) speak(en); }
   function msg(t, sec = 1.3) { if (!V) return; const el = V.hud.querySelector('.vb-msg'); el.textContent = t; el.style.opacity = 1; clearTimeout(V.msgT); V.msgT = setTimeout(() => { el.style.opacity = 0; }, sec * 1000); }
-  function hint(t) { if (V) V.hud.querySelector('.vb-hint').textContent = t || ''; }
+  function hint(t) { if (V && V.hintNow !== t) { V.hintNow = t; V.hud.querySelector('.vb-hint').textContent = t || ''; } }
   function drawScore() { const S = V.core.S; for (const i of [0, 1]) { V.hud.querySelector(`[data-sc="${i}"]`).textContent = S.score[i]; V.hud.querySelector(`[data-s="${i}"]`).style.visibility = S.serveTeam === i ? 'visible' : 'hidden'; } }
 
   // ---- コートの座標 ⇔ 世界の座標 ----
   const W = (x, z) => [V.cx + x, V.cz + z];
   const netFace = team => (team === 0 ? -Math.PI / 2 : Math.PI / 2);   // ネットの方を向く向き
   const side = team => (team === 0 ? 1 : -1);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), gp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+  function courtAt(cx, cy) {   // 画面の点 → コートの座標(地面)
+    const r = root.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(gp, hitP)) return null; return [hitP.x - V.cx, hitP.z - V.cz];
+  }
 
   // ---- 人(自分・住人) ----
   function actor(p, team, idx, human) {
@@ -185,11 +198,11 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
   // ---- 試合をはじめる ----
   function start({ mode = 2, level = 'normal', mates = [], opps = [], court }) {
     if (V) return false;
-    V = { mode, level, sk: SKILL[level] || SKILL.normal, cx: court[0], cz: court[1], R: rng((Date.now() & 0xffffff) + 7), core: createVolleyCore({ mode }), actors: [], plan: null, tap: null, aim: null, waitT: 1.2, cam: null, ballV: null, landFx: null };
+    V = { mode, level, sk: SKILL[level] || SKILL.normal, cx: court[0], cz: court[1], R: rng((Date.now() & 0xffffff) + 7), core: createVolleyCore({ mode }), actors: [], plan: null, press: null, aim: null, goTo: null, waitT: 1.2, cam: null, landFx: null, ts: 1 };
     const A = [actor(null, 0, 0, true), ...mates.slice(0, mode - 1).map((p, i) => actor(p, 0, i + 1, false)), ...opps.slice(0, mode).map((p, i) => actor(p, 1, i, false))];
-    V.actors = A;
+    V.actors = A; V.me = A[0];
     for (const a of A) { if (!a.human) { a.save = { pos: a.ch.root.position.clone(), ry: a.ch.root.rotation.y, pose: a.ch.pose, lieKind: a.ch.lieKind, seatH: a.ch.seatH, vis: a.ch.root.visible }; a.p.volley = true; a.ch.pose = null; a.ch.root.visible = true; }
-      a.sp = a.team === 0 ? (a.human ? 5.6 : MATE.sp) : V.sk.sp; const [x, z] = homeOf(a); place(a, x, z); }
+      a.sp = a.team === 0 ? (a.human ? 6.2 : MATE.sp) : V.sk.sp; const [x, z] = homeOf(a); place(a, x, z); }
     V.objs = makeObjs();
     const tn = t => A.filter(a => a.team === t).map(a => a.name).join('・');
     V.hud = makeHud([tn(0), tn(1)]); root.classList.add('vb-on');
@@ -210,27 +223,25 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
   }
 
   // ---- だれが次にさわるか・どこで・どう打つか ----
-  function contactH(a, kind) { return kind === 'bump' ? a.h * 0.45 : kind === 'set' ? a.h * 1.12 : kind === 'spike' ? a.h * 1.25 + 0.55 : a.h * 1.1; }
+  function contactH(a, kind) { return kind === 'bump' || kind === 'bump2' ? a.h * 0.45 : kind === 'set' ? a.h * 1.12 : kind === 'spike' ? a.h * 1.25 + 0.55 : a.h * 1.1; }
   function teamOf(t) { return V.actors.filter(a => a.team === t); }
   function planNext() {
-    const C = V.core, S = C.S; V.plan = null;
+    const C = V.core, S = C.S; V.plan = null; V.press = null;
     if (S.phase !== 'live' || !S.seg) return;
     // ボールが落ちる側のチームが、次にさわる
     const L = C.landT(); if (!L) return;
     const nc = C.netCross(), crossing = nc && nc.t > S.time && nc.y > VB.NET;
     const team = L.x > 0 ? 0 : 1;
-    if (crossing && S.lastTeam === team) return;   // 打った側にもどってくることはない(念のため)
+    if (crossing && S.lastTeam === team) return;
     const n = S.lastTeam === team ? S.touches + 1 : 1;
     if (n > 3) return;
     const mem = teamOf(team), M = S.mode;
     let kind = n === 1 ? 'bump' : (M === 1 || n === 3) ? 'spike' : 'set';
-    if (M === 1 && n === 3) kind = 'spike';
     // さわる人: 1本目=近い人 / 2本目=1本目でない人 / 3本目=2本目でない人(1対1は同じ人)
     let who;
     if (M === 1) who = mem[0];
-    else if (n === 1) { let best = 1e9; for (const a of mem) { const P = C.predictDown(contactH(a, 'bump')) || L, d = Math.hypot(P.x - a.x, P.z - a.z); if (d < best) { best = d; who = a; } } }
+    else if (n === 1) { let best = 1e9; for (const a of mem) { const P = C.predictDown(contactH(a, 'bump')) || L, d = Math.hypot(P.x - a.x, P.z - a.z) + (a.human ? -0.4 : 0); if (d < best) { best = d; who = a; } } }
     else who = mem.find(a => a !== V.lastTouch) || mem[0];
-    // 打つ高さで届くか。届かない(低い球)なら、低い打ち方にかえる
     let P = C.predictDown(contactH(who, kind));
     if (!P && kind === 'spike') { kind = 'free'; P = C.predictDown(contactH(who, 'bump')); }
     if (!P && kind === 'set') { kind = 'bump2'; P = C.predictDown(contactH(who, 'bump')); }
@@ -238,34 +249,37 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
     if (!P) return;
     // スパイクはネットの近く(3.6m より前)だけ。遠いときは、ふわっと返す
     if (kind === 'spike' && Math.abs(P.x) > 3.6) { kind = 'free'; const Q = C.predictDown(contactH(who, 'set')); if (Q) P = Q; }
-    // 相手コートに入らない(アウトになる)球を、AIは見送ることがある
     const out = Math.abs(L.x) > VB.L + 0.1 || Math.abs(L.z) > VB.W + 0.1;
     const letGo = n === 1 && out && !who.human && (who.team === 0 ? V.R() < 0.9 : V.R() > V.sk.miss * 2);
     const react = who.human ? 0 : V.lastKind === 'spike' ? (who.team === 1 ? rr(0.22, 0.4) : rr(0.15, 0.3)) : 0.08;   // 強いスパイクは、動きだすまで少しおくれる
-    V.plan = { who, kind, n, t: P.t, x: P.x, y: P.y, z: P.z, letGo, out, done: false, react: S.time + react };
+    V.plan = { who, kind, n, t: P.t, x: P.x, y: P.y, z: P.z, letGo, out, done: false, react: S.time + react, team };
     if (!letGo && !who.human && kind !== 'spike' && V.R() < 0.7) say(who, n === 1 ? 'mine' : kind === 'set' ? 'set' : 'mine');
-    if (who.human) { V.tap = null; hint(kind === 'spike' ? '輪が重なる少し前にタップ!(スワイプでねらう)' : '輪が重なったらタップ!'); }
-    else hint('');
-    // 2本目のトスの前に、打つ人が「こっち!」
     if (kind === 'set') { const att = mem.find(a => a !== who); if (att && !att.human && V.R() < 0.6) setTimeout(() => V && say(att, 'call'), 350); }
+    // 相手のアタック: ネットの前にいればブロックできる
+    V.blockAt = null;
+    if (team === 1 && kind === 'spike') V.oppSpike = { t: P.t, z: P.z }; else V.oppSpike = null;
   }
   // AIや、ねらいなしのときの打ち先
   function autoTarget(a, kind) {
-    const s = side(a.team), opp = teamOf(1 - a.team), M = V.core.S.mode;
-    if (kind === 'bump' || kind === 'bump2') {   // 1本目: トスを上げる人の所へ(1対1は自分の前)
+    const s = side(a.team), opp = teamOf(1 - a.team), M = V.core.S.mode, H = V.me;
+    if (kind === 'bump' || kind === 'bump2') {   // 1本目: トスを上げる人の所へ(1対1は、自分が向かっている所の前。自分で打ちたい所へ動けばそこへ上がる)
+      if (M === 1 && a.human) { const g = V.goTo || [a.x, a.z]; return { tx: s * clamp(Math.abs(g[0]), 1.4, 3.0), tz: clamp(g[1], -3, 3), apex: rr(4.3, 4.8) }; }
       const mate = M === 1 ? a : teamOf(a.team).find(b => b !== a) || a;
-      return { tx: s * 1.9, tz: Math.max(-2.2, Math.min(2.2, (M === 1 ? a.z : mate.z) * 0.4)), apex: rr(4.2, 4.8) };
+      return { tx: s * 1.9, tz: clamp((M === 1 ? a.z : mate.z) * 0.4, -2.2, 2.2), apex: rr(4.2, 4.8) };
     }
-    if (kind === 'set') { const att = teamOf(a.team).find(b => b !== a) || a; return { tx: s * 1.1, tz: Math.max(-2.6, Math.min(2.6, att.z)), apex: contactH(att, 'spike') + rr(1.4, 1.9) }; }
-    // 相手のいない所(相手から遠い点)
+    if (kind === 'set') {   // トス: 打つ人の所へ。自分が打つときは、自分が向かっている所(ネットの近く)へ上げる
+      const att = teamOf(a.team).find(b => b !== a) || a;
+      if (att.human) { const g = V.goTo || [att.x, att.z]; return { tx: s * clamp(Math.abs(g[0]), 0.8, 3.0), tz: clamp(g[1], -3.4, 3.4), apex: contactH(att, 'spike') + rr(1.5, 1.9) }; }
+      return { tx: s * 1.1, tz: clamp(att.z, -2.6, 2.6), apex: contactH(att, 'spike') + rr(1.4, 1.9) };
+    }
     let best = null, bs = -1;
     for (let i = 0; i < 24; i++) { const tx = -s * rr(1.2, VB.L - 0.6), tz = rr(-VB.W + 0.5, VB.W - 0.5); const d = Math.min(...opp.map(o => Math.hypot(o.x - tx, o.z - tz))); if (d > bs) { bs = d; best = [tx, tz]; } }
     if (kind === 'serve') return { tx: -s * rr(4, VB.L - 0.7), tz: rr(-VB.W + 0.8, VB.W - 0.8), apex: rr(3.6, 4.4) };
     if (kind === 'free') return { tx: -s * rr(4, VB.L - 1), tz: best[1], apex: rr(4.2, 5.2) };
     if (kind === 'tip') return { tx: -s * rr(1.2, 2.6), tz: best[1], apex: VB.NET + rr(0.6, 1.0) };
+    void H;
     return { tx: best[0], tz: best[1], T: 0.45 + Math.hypot(best[0], best[1]) * 0.02 };
   }
-  // ねらいの誤差(うまさ q: 1=ぴったり)
   function withError(t, kind, q) {
     const E = { bump: 3.2, bump2: 3.2, set: 1.8, spike: 3.2, tip: 1.6, free: 3, serve: 3.6 }[kind] || 2.5, e = Math.pow(1 - q, 1.3) * E, a = V.R() * Math.PI * 2, r = e * Math.sqrt(V.R());
     const o = { ...t, tx: t.tx + Math.cos(a) * r, tz: t.tz + Math.sin(a) * r };
@@ -273,7 +287,6 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
     if (o.T != null) o.T *= 1 + (V.R() - 0.5) * (1 - q) * 0.6;
     return o;
   }
-  // スパイクがネットにかからないように(うまい人ほど、ちょうどよく直せる)
   function clearNet(from, t, q) {
     const C = V.core; if (t.T == null) return t;
     for (let k = 0; k < 10; k++) { const v = C.launch(from, t.tx, t.tz, t); const d = -from[0] / v[0]; if (d <= 0) break; const y = from[1] + v[1] * d - 0.5 * G * d * d; if (y > VB.NET + VB.R + 0.12 * q) break; if (k > 1 && V.R() > 0.55 + q * 0.5) break; t = { ...t, T: t.T * 1.12 }; }
@@ -283,75 +296,105 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
     const C = V.core, from = C.pos();
     let k2 = kind;
     if (kind === 'spike' && !a.human && V.R() > (a.team === 0 ? MATE.spike : V.sk.spike)) k2 = V.R() < 0.5 ? 'tip' : 'spike';
-    let t = aim || autoTarget(a, k2 === 'bump2' ? 'bump' : k2);
+    if (kind === 'spike' && aim && aim.soft) k2 = 'tip';
+    let t = aim ? (k2 === 'tip' ? { tx: aim.tx, tz: aim.tz, apex: VB.NET + 0.9 } : k2 === 'spike' ? { tx: aim.tx, tz: aim.tz, T: 0.45 + Math.hypot(aim.tx, aim.tz) * 0.02 } : { tx: aim.tx, tz: aim.tz, apex: 4.6 }) : autoTarget(a, k2);
     t = withError(t, k2, q);
     if (k2 === 'spike') t = clearNet(from, t, q);
     const ev = C.hit({ pid: a.idx + a.team * 10, team: a.team, kind: k2 === 'bump2' ? 'bump' : k2, from, tx: t.tx, tz: t.tz, apex: t.apex, T: t.T });
     V.lastTouch = a; V.lastKind = k2; V.lastQ = q; a.poseT = 0; a.pose = k2 === 'set' ? 'set' : k2 === 'spike' || k2 === 'tip' ? 'spikeHit' : 'bump'; a.poseHold = 0.35;
+    if (a.human) V.aim = null;
     audio?.play?.(k2 === 'spike' ? 'pop' : 'tap');
     handle(ev); planNext();
+    // 相手のスパイク: ネットをこえる時に、自分がブロックで跳んでいれば止める
+    if (a.team === 1 && (k2 === 'spike' || k2 === 'tip')) { const nc = C.netCross(); if (nc) V.blockAt = { t: nc.t, z: nc.z, y: nc.y }; }
   }
 
-  // ---- タップ・スワイプ ----
-  function tapDown(d) {
-    if (!V) return; const S = V.core.S;
-    if (S.phase === 'over') return;
-    if (V.serve && V.serve.human) { if (V.serve.state === 'hold') { V.serve.state = 'toss'; return; } if (V.serve.state === 'toss') V.tap = { t: d.t, x: d.x, y: d.y }; return; }
-    if (V.plan && V.plan.who.human && !V.plan.done) { if (!V.tap) V.tap = { t: d.t }; if (V.plan.kind === 'spike' && V.plan.who.jumpT < 0) V.plan.who.jumpT = 0; }
-  }
-  function tapUp(d, dx, dy) {
-    if (!V) return; const len = Math.hypot(dx, dy); if (len < 30) return;
-    // 画面のスワイプ → 相手コートのどこか(カメラは自分のチームの後ろ。上=奥・右=画面の右)
-    const s = 1, ux = dx / len, uy = dy / len, far = Math.min(1, len / 180);
-    const tx = -s * (1.4 + (VB.L - 2.2) * (0.35 + 0.65 * Math.max(0, -uy) * far)), tz = -ux * (VB.W - 0.6);
-    V.aim = { tx, tz: Math.max(-VB.W + 0.4, Math.min(VB.W - 0.4, tz)), soft: uy > 0.6 };
-  }
+  // ---- 操作 ----
   const qOf = d => { const a = Math.abs(d); return a < 0.07 ? 1 : Math.max(0, 1 - (a - 0.07) / 0.3); };
   const qWord = q => (q >= 0.95 ? 'Perfect!' : q >= 0.7 ? 'Good!' : q >= 0.35 ? 'OK' : 'Bad...');
+  // いま右下のボタンで何ができるか
+  function ctx() {
+    if (!V) return null; const S = V.core.S, H = V.me, P = V.plan, sv = V.serve;
+    if (S.phase === 'over' || S.phase === 'dead') return null;
+    if (sv && sv.a === H) return sv.state === 'aim' ? { k: 'toss', label: 'トス' } : sv.state === 'gauge' ? { k: 'serve', label: 'サーブ!' } : null;
+    if (P && !P.done && P.who === H && !P.letGo) {
+      if (P.kind === 'spike') return H.jumpT < 0 ? { k: 'jump', label: 'ジャンプ' } : null;
+      return { k: 'hit', label: P.kind === 'set' ? 'トス' : P.kind === 'free' ? 'かえす' : 'レシーブ' };
+    }
+    if (V.oppSpike && H.jumpT < 0 && H.x < 2.0) return { k: 'block', label: 'ブロック' };
+    return null;
+  }
+  function press() {
+    const c = ctx(); if (!c) return; const S = V.core.S, H = V.me, now = S.time;
+    if (c.k === 'toss') { V.serve.state = 'tossing'; return; }
+    if (c.k === 'serve') { V.serve.hitNow = true; return; }
+    if (c.k === 'jump') { H.jumpT = 0; V.press = { t: now }; return; }
+    if (c.k === 'block') { H.jumpT = 0; V.blockJump = now; H.pose = 'cheer'; H.poseHold = 0.7; return; }
+    if (c.k === 'hit') { if (!V.press) V.press = { t: now }; }
+  }
+  function groundTap(x, y, long) {
+    if (!V) return; const p = courtAt(x, y); if (!p) return; tapFx(x, y);
+    const H = V.me, S = V.core.S;
+    // 相手コート: ねらう所(ジャンプ中・サーブの前。長押し=フェイント)
+    if (p[0] < -0.3) {
+      if (Math.abs(p[0]) > VB.L + 1.5 || Math.abs(p[1]) > VB.W + 1.5) return;
+      const aiming = (V.serve && V.serve.a === H) || H.jumpT >= 0 || (V.plan && V.plan.who === H && (V.plan.kind === 'spike' || V.plan.kind === 'free'));
+      if (aiming) { V.aim = { tx: p[0], tz: p[1], soft: long }; if (long) msg('フェイント', 0.6); }
+      return;
+    }
+    // 自分のコート: そこへ走る
+    if (V.serve && V.serve.a === H) return;   // サーブの間は動かない
+    if (S.phase === 'over') return;
+    V.goTo = [clamp(p[0], 0.45, VB.L + 2.5), clamp(p[1], -VB.W - 2, VB.W + 2)];
+  }
 
   // ---- サーブ ----
   function setupServe() {
     const S = V.core.S, mem = teamOf(S.serveTeam), a = mem[S.serveIdx[S.serveTeam] % mem.length], s = side(a.team);
-    V.serve = { a, human: a.human, state: a.human ? 'walk' : 'walk', t: 0, z: a.human ? 0 : rr(-2.5, 2.5) };
+    V.serve = { a, human: a.human, state: 'walk', t: 0, z: a.human ? 0 : rr(-2.5, 2.5) };
     V.serve.spot = [s * (VB.L + 1.1), V.serve.z];
-    V.plan = null; V.tap = null; V.aim = null; V.lastTouch = null;
-    hint(a.human ? 'タップでトス → 輪が重なったらタップ!(スワイプでねらう)' : '');
+    V.plan = null; V.press = null; V.aim = null; V.lastTouch = null; V.oppSpike = null; V.blockAt = null;
+    // 自分は、受ける位置(ホーム)へ自動でもどる
+    const H = V.me; V.goTo = a === H ? null : (a.team === 0 ? [S.mode === 1 ? 4.6 : 2.0, S.mode === 1 ? 0 : homeOf(H)[1]] : homeOf(H).map((v, i) => (i === 0 ? 5.2 : v)));
   }
   function stepServe(dt) {
     const sv = V.serve, a = sv.a, C = V.core, s = side(a.team);
-    if (sv.state === 'walk') { if (Math.hypot(a.x - sv.spot[0], a.z - sv.spot[1]) < 0.25) { sv.state = a.human && !window.__vbAuto ? 'hold' : 'wait'; sv.t = 0; } return; }
     const hand = () => [a.x - s * 0.25, a.h * 0.95, a.z];
-    if (sv.state === 'hold' || sv.state === 'wait') { V.ballAt = hand(); sv.t += dt; if (sv.state === 'wait' && sv.t > 0.9) sv.state = 'toss'; return; }
-    if (sv.state === 'toss' && !sv.tossed) { const p = hand(); C.toss(p, 4.2); sv.tossed = true; sv.t0 = C.S.time; a.pose = 'toss'; a.poseHold = 0.6; sv.apexT = C.S.time + 4.2 / G; V.ballAt = null; return; }
-    if (sv.tossed) {
-      const now = C.S.time, ideal = sv.apexT;
-      if (!sv.human || window.__vbAuto) { if (now >= ideal - 0.02) serveHit(a, rr(...V.sk.q), null); return; }
-      if (V.tap) { const d = V.tap.t - ideal; if (d < -0.45) { V.tap = null; return; } if (now >= ideal || d >= 0) { const q = qOf(d); msg(qWord(q), 0.8); serveHit(a, q, V.aim); } return; }
-      if (now > ideal + 0.4) { sv.tossed = false; sv.state = 'hold'; sv.t = 0; hint('もう一回! タップでトス'); }   // 打たずに落ちた → やり直し(反則にしない)
+    if (sv.state === 'walk') { V.ballAt = hand(); if (Math.hypot(a.x - sv.spot[0], a.z - sv.spot[1]) < 0.25) { sv.state = a.human && !window.__vbAuto ? 'aim' : 'wait'; sv.t = 0; } return; }
+    if (sv.state === 'aim' || sv.state === 'wait') { V.ballAt = hand(); sv.t += dt; if (sv.state === 'wait' && sv.t > 0.9) sv.state = 'tossing'; return; }
+    if (sv.state === 'tossing') { C.toss(hand(), 4.2); sv.t0 = C.S.time; sv.apexT = C.S.time + 4.2 / G; a.pose = 'toss'; a.poseHold = 0.6; V.ballAt = null; sv.state = sv.human && !window.__vbAuto ? 'gauge' : 'aiToss'; sv.g = 0; return; }
+    if (sv.state === 'aiToss') { if (C.S.time >= sv.apexT - 0.02) serveHit(a, rr(...(a.team === 0 ? MATE.q : V.sk.q)), null, 1); return; }
+    if (sv.state === 'gauge') {   // 強さのゲージ(緑の所で止めるとちょうど。左=弱い・右=強い)
+      const u = (C.S.time - sv.t0) / 0.75; sv.g = 1 - Math.abs(1 - (u % 2));
+      if (sv.hitNow) { const g = sv.g, q = clamp(1 - Math.abs(g - 0.8) / 0.45, 0, 1); msg(qWord(q), 0.8); serveHit(a, q, V.aim, 1 + (g - 0.8) * 0.7); return; }
+      if (C.C_pos_y() < a.h * 0.7) { sv.state = 'aim'; C.S.seg = null; hint('落としちゃった。もう一回トス!'); }
     }
   }
-  function serveHit(a, q, aim) {
-    const C = V.core, from = C.pos(); let t = aim ? { tx: aim.tx, tz: aim.tz, apex: aim.soft ? 4.6 : 3.6 } : autoTarget(a, 'serve');
+  function serveHit(a, q, aim, scale) {
+    const C = V.core, from = C.pos(), s = side(a.team);
+    let t = aim ? { tx: aim.tx, tz: aim.tz, apex: aim.soft ? 4.8 : 3.8 } : autoTarget(a, 'serve');
+    t = { ...t, tx: from[0] + (t.tx - from[0]) * scale, tz: from[2] + (t.tz - from[2]) * scale };   // 強すぎ=長い・弱すぎ=短い
     t = withError(t, 'serve', q);
     const ev = C.hit({ pid: a.idx + a.team * 10, team: a.team, kind: 'serve', from, tx: t.tx, tz: t.tz, apex: t.apex });
-    a.pose = 'spikeHit'; a.poseHold = 0.4; a.poseT = 0; V.serve = null; V.lastTouch = a; V.lastKind = 'serve'; V.tap = null; V.aim = null; hint('');
-    audio?.play?.('pop'); handle(ev); planNext();
+    a.pose = 'spikeHit'; a.poseHold = 0.4; a.poseT = 0; V.serve = null; V.lastTouch = a; V.lastKind = 'serve'; V.press = null; V.aim = null;
+    if (a.human) V.goTo = [S1(), 0];
+    audio?.play?.('pop'); handle(ev); planNext(); void s;
   }
+  const S1 = () => (V.core.S.mode === 1 ? 4.6 : 4.4);
 
   // ---- 点が入った・試合のおわり ----
   function handle(ev) {
     for (const e of ev) {
-      (V.log || (V.log = [])).push(e.type === 'hit' ? e.cmd.kind[0] + (e.cmd.team) : e.type === 'point' ? `P${e.team}:${e.why}` : e.type);
+      (V.log || (V.log = [])).push(e.type === 'hit' ? e.cmd.kind.slice(0, 2) + (e.cmd.team) : e.type === 'point' ? `P${e.team}:${e.why}` : e.type);
       if (e.type === 'net') { msg('Net!', 1); say(V.lastTouch && !V.lastTouch.human ? V.lastTouch : teamOf(1 - (V.lastTouch?.team ?? 0))[0], 'net'); V.plan = null; planNext(); }
       if (e.type === 'land') { V.landFx = { x: e.x, z: e.z, t: 0 }; audio?.play?.('tap'); }
       if (e.type === 'point') {
-        const S = V.core.S, mine = e.team === 0; drawScore(); V.plan = null; V.tap = null; hint('');
+        const S = V.core.S, mine = e.team === 0; drawScore(); V.plan = null; V.press = null; V.oppSpike = null; V.blockAt = null;
         const why = e.why === 'out' ? 'Out!' : e.why === 'four' ? 'Four touches!' : '';
         msg(mine ? `${why || 'Point!'}` : `${why || 'Point...'}`, 1.4);
         const mateA = teamOf(0).find(a => !a.human), oppA = teamOf(1)[0];
-        if (mine) { if (mateA) say(mateA, 'nice'); else if (oppA) say(oppA, 'sorry'); } else if (mateA) say(mateA, e.why === 'out' && V.lastTouch?.team === 0 ? 'sorry' : 'sorry');
+        if (mine) { if (mateA) say(mateA, 'nice'); else if (oppA) say(oppA, 'sorry'); } else if (mateA) say(mateA, 'sorry');
         for (const a of V.actors) { a.pose = a.team === e.team ? 'cheer' : 'sad'; a.poseHold = 1.6; a.poseT = 0; }
-        // 点数を英語で(サーブする側の点を先に)
         if (S.phase !== 'over') setTimeout(() => { if (!V) return; const s = V.core.S, a = s.score[s.serveTeam], b = s.score[1 - s.serveTeam]; speak(a === b ? `${num(a)} all` : `${num(a)}, ${num(b)}`); }, 1500);
         V.waitT = 2.6;
       }
@@ -370,44 +413,60 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
   }
 
   // ---- 毎コマ ----
-  function update(dt) {
+  function update(dt0) {
     if (!V) return;
-    const C = V.core, S = C.S; dt = Math.min(dt, 0.05);
-    if (V.overT != null) { V.overT -= dt; stepActors(dt); drawBall(dt); if (V.overT <= 0) finish(); return; }
+    const C = V.core, S = C.S; dt0 = Math.min(dt0, 0.05);
+    // 自分がスパイクで跳んでいる間は、ゆっくり(ねらう所をタップする時間)
+    const P = V.plan, slow = P && !P.done && P.who === V.me && P.kind === 'spike' && V.me.jumpT >= 0 && S.time < P.t && !window.__vbAuto;
+    V.ts += ((slow ? 0.3 : 1) - V.ts) * Math.min(1, dt0 * 12);
+    const dt = dt0 * V.ts;
+    if (V.overT != null) { V.overT -= dt0; stepActors(dt); drawBall(dt); drawUi(); if (V.overT <= 0) finish(); return; }
     handle(C.step(dt));
     if (!V) return;
     if (S.phase === 'dead') { V.waitT -= dt; if (V.waitT <= 0) { C.nextServe(); setupServe(); } }
     else if (S.phase === 'serve') { if (!V.serve) { V.waitT -= dt; if (V.waitT <= 0) setupServe(); } else stepServe(dt); }
-    else if (S.phase === 'live') stepPlay(dt);
-    stepActors(dt); drawBall(dt);
+    else if (S.phase === 'live') { stepPlay(); stepBlock(); }
+    stepActors(dt); drawBall(dt); drawUi();
+  }
+  // ブロック: 相手のスパイクがネットをこえるとき、自分が跳んでいて、横の位置が合っていれば止まる
+  function stepBlock() {
+    const B = V.blockAt, H = V.me, C = V.core, S = C.S; if (!B || S.time < B.t) return; V.blockAt = null;
+    if (!(H.jumpT > 0.12 && H.jumpT < 0.75) || H.x > 1.6 || Math.abs(H.z - B.z) > 1.0 || B.y > H.h * 1.25 + 0.62 + 0.55) return;
+    const q = V.blockJump != null ? clamp(1 - Math.abs(H.jumpT - 0.42) / 0.4, 0.2, 1) : 0.5;
+    if (V.R() > 0.35 + q * 0.6) { msg('ワンタッチ!', 0.8); const v = C.vel(); C.S.seg = { t0: S.time, p: [0.2, B.y, B.z], v: [Math.abs(v[0]) * 0.35, 2.2, v[2] * 0.3] }; C.S.lastTeam = 0; C.S.touches = 0; V.lastTouch = null; planNext(); return; }
+    const ev = C.hit({ pid: H.idx, team: 0, kind: 'block', from: [-0.25, B.y, B.z], tx: -rr(0.8, 2.8), tz: clamp(B.z + rr(-1.2, 1.2), -VB.W + 0.3, VB.W - 0.3), T: 0.55 });
+    C.S.touches = 0;   // ブロックはタッチに数えない
+    msg('Block!', 1); audio?.play?.('pop'); V.lastTouch = H; V.lastKind = 'block'; handle(ev); planNext();
   }
   function stepPlay() {
     const P = V.plan, C = V.core, now = C.S.time; if (!P || P.done) return;
     if (P.letGo) { if (now > P.t) { P.done = true; say(P.who, 'out'); } return; }
-    const a = P.who, s = side(a.team);
-    // 打つ位置(ボールが体の少し前に来る所)にいるか
-    const near = () => Math.hypot(a.x - (P.x + s * 0.3), a.z - P.z) < (a.human ? 1.25 : 1.0);
+    const a = P.who, s = side(a.team), dist = () => Math.hypot(a.x - (P.x + s * 0.3), a.z - P.z), near = () => dist() < (a.human ? 1.25 : 1.0);
     if (!a.human || window.__vbAuto) {
-      if (now >= P.t) { P.done = true; if (!near()) (V.log || (V.log = [])).push('far:' + a.name + ':' + Math.hypot(a.x - (P.x + s * 0.3), a.z - P.z).toFixed(1)); const sk = a.team === 0 ? MATE : V.sk, dig = V.lastKind !== 'spike' || V.R() < sk.dig + (1 - (V.lastQ ?? 1)) * 0.6; if (near() && dig && V.R() > sk.miss) doHit(a, P.kind, rr(...(a.team === 0 ? MATE.q : V.sk.q)), null); else if (V.R() < 0.6) setTimeout(() => V && say(a, 'sorry'), 600); }
+      if (now >= P.t) { P.done = true; const sk = a.team === 0 ? MATE : V.sk, dig = V.lastKind !== 'spike' || V.R() < sk.dig + (1 - (V.lastQ ?? 1)) * 0.6; if (!near()) (V.log || (V.log = [])).push('far:' + a.name + ':' + dist().toFixed(1)); if (near() && dig && V.R() > sk.miss) doHit(a, P.kind, rr(...sk.q), null); else if (V.R() < 0.6) setTimeout(() => V && say(a, 'sorry'), 600); }
       return;
     }
-    // 自分: タップのタイミングでうまさが決まる。スパイクは、ジャンプのために 0.45 秒早く
-    const ideal = P.kind === 'spike' ? P.t - 0.45 : P.t;
-    if (V.tap) {
-      const d = V.tap.t - ideal;
-      if (d < -0.5) { V.tap = null; return; }   // 早すぎ(もう一回タップできる)
-      if (P.kind === 'spike' ? now >= P.t : (now >= P.t || d >= 0)) {
+    // 自分: ボタンのタイミング × 立っている位置 でうまさが決まる
+    const posQ = () => clamp(1 - (dist() - 0.35) / 0.9, 0, 1);
+    if (P.kind === 'spike') {
+      if (now < P.t) return;
+      P.done = true;
+      if (!V.press) { if (near()) { msg('ジャンプしなかった… ふわっと返した', 1); doHit(a, 'free', 0.45, null); } else msg('とどかない!', 0.9); return; }
+      if (!near()) { msg('とどかない!', 0.9); return; }
+      const q = qOf(V.press.t - (P.t - 0.45)) * (0.7 + 0.3 * posQ()); msg(qWord(q), 0.8);
+      doHit(a, 'spike', q, V.aim); return;
+    }
+    if (V.press) {
+      const d = V.press.t - P.t;
+      if (d < -0.5) { V.press = null; return; }   // 早すぎ(もう一回押せる)
+      if (now >= P.t || d >= 0) {
         P.done = true;
         if (!near()) { msg('とどかない!', 0.9); return; }
-        const q = qOf(d); msg(qWord(q), 0.8);
-        let aim = null;
-        if ((P.kind === 'spike' || P.kind === 'free') && V.aim) aim = V.aim.soft ? { tx: V.aim.tx * 0.45 + side(a.team) * -0.6, tz: V.aim.tz, apex: VB.NET + 0.9 } : P.kind === 'spike' ? { tx: V.aim.tx, tz: V.aim.tz, T: 0.45 + Math.hypot(V.aim.tx, V.aim.tz) * 0.02 } : { tx: V.aim.tx, tz: V.aim.tz, apex: 4.6 };
-        doHit(a, P.kind === 'spike' && V.aim?.soft ? 'tip' : P.kind, q, aim);
+        const q = qOf(d) * (0.55 + 0.45 * posQ()); msg(qWord(q), 0.8);
+        doHit(a, P.kind, q, P.kind === 'free' ? V.aim : null);
       }
       return;
     }
-    // タップしないまま: スパイクは、おくれたら「とりあえず返す」/ ほかは 0.3 秒すぎたら空ぶり
-    if (P.kind === 'spike' && now >= P.t) { P.done = true; if (near()) { msg('おしい! ふわっと返した', 0.9); doHit(a, 'free', 0.45, null); } return; }
     if (now > P.t + 0.3) { P.done = true; msg('Miss...', 0.9); }
   }
   // 人の動き(行く所へ走る・向き・ジャンプ・ポーズ)
@@ -417,11 +476,18 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
       let tx, tz, face = netFace(a.team);
       const s = side(a.team);
       if (V.serve && V.serve.a === a) { [tx, tz] = V.serve.spot; }
+      else if (a.human && !window.__vbAuto) {
+        // 自分: タップした所へ。ボールが来る所の近く(2.2m)まで来ていれば、さいごは自動で寄せる
+        if (P && !P.done && P.who === a && !P.letGo && P.t - S.time < 0.8 && Math.hypot(a.x - (P.x + s * 0.3), a.z - P.z) < 2.2) { tx = P.x + s * 0.3; tz = P.z; }
+        else if (V.goTo) [tx, tz] = V.goTo; else { tx = a.x; tz = a.z; }
+      }
       else if (P && !P.done && !P.letGo && P.who === a) { if (S.time < P.react) { tx = a.x; tz = a.z; } else { tx = P.x + s * 0.3; tz = P.z; } }
       else if (S.phase === 'live' && P && !P.done && P.who.team === a.team && S.mode === 2) {   // 仲間が取るとき: 次にさわる所の近くへ
-        if (P.kind === 'bump' || P.kind === 'bump2') [tx, tz] = [s * 1.6, Math.max(-2, Math.min(2, P.z * 0.4 + (a.idx === 0 ? -0.6 : 0.6)))]; else if (P.kind === 'set') [tx, tz] = [s * 2.6, a.idx === 0 ? -1.5 : 1.5]; else [tx, tz] = homeOf(a);
+        const other = teamOf(a.team).find(b => b !== a);
+        if (P.kind === 'bump' || P.kind === 'bump2') [tx, tz] = [s * 1.6, clamp(P.z * 0.4 + (other && other.z > a.z ? -0.6 : 0.6), -2, 2)];
+        else if (P.kind === 'set') [tx, tz] = [s * 2.6, other && other.z > 0 ? -1.5 : 1.5]; else [tx, tz] = homeOf(a);
       }
-      else if (S.phase === 'serve' && V.serve) {   // サーブを待つ: 受ける側は後ろ・打つ側の仲間は前
+      else if (S.phase === 'serve' && V.serve) {
         const [hx, hz] = homeOf(a); tx = a.team === V.serve.a.team ? s * 1.8 : s * 5.2; tz = S.mode === 1 ? 0 : hz;
         if (a.team === V.serve.a.team && S.mode === 1) [tx, tz] = [hx, hz];
       }
@@ -429,14 +495,14 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
       const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
       const want = d > 0.08 ? Math.min(a.sp, d * 5) : 0;
       a.speed += (want - a.speed) * Math.min(1, dt * 10);
-      if (d > 0.02) { const st = Math.min(d, a.speed * dt); a.x += dx / d * st; a.z += dz / d * st; }
+      if (d > 0.02 && a.jumpT < 0) { const st = Math.min(d, a.speed * dt); a.x += dx / d * st; a.z += dz / d * st; }
+      if (a.human && V.goTo && d < 0.1) V.goTo = null;
       const runF = d > 1.2 && a.speed > 1.5; let ry = runF ? Math.atan2(dx, dz) : face;
       if (!runF && bp) { const bx = bp[0] - a.x, bz = bp[2] - a.z; if (Math.hypot(bx, bz) > 0.4) ry = Math.atan2(bx, bz); }   // ボールの方を向く
       a.ry += Math.atan2(Math.sin(ry - a.ry), Math.cos(ry - a.ry)) * Math.min(1, dt * 10);
-      // ジャンプ(スパイク): 自分はタップしたとき・AI は打つ 0.45 秒前
+      // ジャンプ(スパイク・ブロック): AI は打つ 0.45 秒前
       if (P && !P.done && P.who === a && P.kind === 'spike' && (!a.human || window.__vbAuto) && a.jumpT < 0 && S.time >= P.t - 0.45) a.jumpT = 0;
-      if (a.jumpT >= 0) { a.jumpT += dt; const T = 0.9, t = a.jumpT; a.y = Math.max(0, 4 * 0.62 * (t / T) * (1 - t / T)); if (t < 0.45) { a.pose = 'spikeBack'; a.poseHold = 0.2; } if (t >= T) { a.jumpT = -1; a.y = 0; } }
-      // ポーズ: 打つ前は、打ち方の形を早めに作っておく
+      if (a.jumpT >= 0) { a.jumpT += dt; const T = 0.9, t = a.jumpT; a.y = Math.max(0, 4 * 0.62 * (t / T) * (1 - t / T)); if (t < 0.45 && !(a.human && V.blockJump != null && S.time - V.blockJump < 1)) { a.pose = 'spikeBack'; a.poseHold = 0.2; } if (t >= T) { a.jumpT = -1; a.y = 0; if (a.human) V.blockJump = null; } }
       let want2 = a.pose;
       if (a.poseHold > 0) a.poseHold -= dt; else { want2 = 'ready'; if (P && !P.done && P.who === a && P.t - S.time < 0.5 && P.t - S.time > -0.1 && P.kind !== 'spike') want2 = P.kind === 'set' ? 'set' : 'bump'; a.pose = want2; }
       const moving = a.speed > 1.2;
@@ -444,34 +510,50 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
       if (a.ovlName !== want2) { a.ovlName = want2; a.poseK = Math.min(a.poseK, 0.3); }
       a.poseK += (kTarget - a.poseK) * Math.min(1, dt * (want2 === 'spikeHit' || want2 === 'bump' ? 18 : 8));
       a.ch.ovl = POSE[want2] ? { ...POSE[want2], k: a.poseK } : null;
-      // 体を置く
       const [wx, wz] = W(a.x, a.z), y = a.y - (a.ch.legDrop || 0);
       if (a.human) { me.x = wx; me.z = wz; me.ry = a.ry; me.speed = a.speed; V.meY = y; }
       else { a.ch.root.position.set(wx, y, wz); a.ch.root.rotation.y = a.ry; a.ch.update(dt, a.speed); }
       if (bp) { const [bx, bz] = W(bp[0], bp[2]); (a.lk || (a.lk = new THREE.Vector3())).set(bx, bp[1], bz); a.ch.lookAt = a.lk; }
     }
   }
-  // ボール・影・輪
+  // ボタン・ヒント・ゲージ
+  function drawUi() {
+    const c = ctx(), b = V.hud.querySelector('.vb-act'), H = V.me, P = V.plan, S = V.core.S;
+    const lab = c ? c.label : '—'; if (b.textContent !== lab) b.textContent = lab; b.disabled = !c;
+    let hot = false, rem = null;
+    if (c && c.k === 'hit') rem = P.t - S.time; else if (c && c.k === 'jump') rem = P.t - 0.45 - S.time; else if (c && c.k === 'block' && V.oppSpike) rem = V.oppSpike.t - 0.25 - S.time;
+    if (rem != null && Math.abs(rem) < 0.12) hot = true; b.classList.toggle('hot', hot);
+    const g = V.hud.querySelector('.vb-gauge'), sv = V.serve, on = !!(sv && sv.a === H && sv.state === 'gauge');
+    g.style.display = on ? 'block' : 'none'; if (on) g.lastElementChild.style.left = `calc(${(sv.g * 100).toFixed(1)}% - 2px)`;
+    let t = '';
+    if (sv && sv.a === H) t = sv.state === 'aim' ? '相手コートをタップでねらう(長押し=ふわっと) →「トス」' : sv.state === 'gauge' ? 'ゲージが緑のときに「サーブ!」' : '';
+    else if (P && !P.done && P.who === H) t = P.kind === 'spike' ? (H.jumpT < 0 ? 'ボールの下へ → 輪が重なる少し前に「ジャンプ」' : '相手コートをタップでねらう!(長押し=フェイント)') : 'ピンクの印へ走って、輪が重なったら「' + (c ? c.label : '') + '」';
+    else if (c && c.k === 'block') t = 'ネットの前で「ブロック」!';
+    else if (P && !P.done && P.who.team === 0 && P.kind === 'set') t = '打ちたい所(ネットの近く)へ走ろう。トスがそこに上がる';
+    else if (S.phase === 'live' || S.phase === 'serve') t = '地面をタップで走る';
+    hint(t);
+  }
+  // ボール・影・輪・印
   function drawBall(dt) {
-    const C = V.core, S = C.S, O = V.objs; let bp = S.seg ? C.pos() : V.ballAt;
-    if (!bp && V.landFx) { const f = V.landFx; f.t += dt; bp = [f.x, VB.R, f.z]; }   // 落ちたボールは、その場に残す
+    const C = V.core, S = C.S, O = V.objs, H = V.me; let bp = S.seg ? C.pos() : V.ballAt;
+    if (!bp && V.landFx) { const f = V.landFx; f.t += dt; bp = [f.x, VB.R, f.z]; }
     O.ball.visible = O.shadow.visible = !!bp;
     if (bp) { const [x, z] = W(bp[0], bp[2]); O.ball.position.set(x, bp[1], z); O.ball.rotation.x += dt * 6; O.ball.rotation.z += dt * 3; O.shadow.position.set(x, 0.02, z); const k = Math.max(0.4, 1 - bp[1] / 8); O.shadow.scale.setScalar(k * 1.2); O.shadow.material.opacity = 0.28 * k; }
-    // 自分が打つ球: 落ちる所の印と、小さくなる輪
-    const P = V.plan, mine = P && !P.done && P.who.human && !P.letGo, sv = V.serve && V.serve.human && V.serve.tossed;
-    O.mark.visible = !!mine; if (mine) { const [x, z] = W(P.x, P.z); O.mark.position.set(x, 0.03, z); }
-    let rem = null; if (mine) rem = (P.kind === 'spike' ? P.t - 0.45 : P.t) - S.time; else if (sv) rem = V.serve.apexT - S.time;
+    const P = V.plan, mine = P && !P.done && P.who === H && !P.letGo, sv = V.serve && V.serve.a === H && V.serve.state === 'gauge';
+    O.mark.visible = !!mine; if (mine) { const [x, z] = W(P.x + 0.3, P.z); O.mark.position.set(x, 0.03, z); }
+    O.go.visible = !!V.goTo; if (V.goTo) { const [x, z] = W(...V.goTo); O.go.position.set(x, 0.035, z); }
+    let rem = null; if (mine) rem = (P.kind === 'spike' ? P.t - 0.45 : P.t) - S.time; else if (sv) rem = null;
+    if (!mine && V.oppSpike && H.x < 2.0 && H.jumpT < 0) rem = V.oppSpike.t - 0.25 - S.time;
     const show = rem != null && rem < 1.3 && rem > -0.35 && bp;
     O.ringT.visible = O.ringS.visible = !!show;
     if (show && V.cam) { for (const r of [O.ringT, O.ringS]) { r.position.copy(O.ball.position); r.lookAt(V.cam.pos[0], V.cam.pos[1], V.cam.pos[2]); }
       const k = Math.max(0, rem); O.ringS.scale.setScalar(0.34 + k * 1.6); O.ringS.material.color.setHex(Math.abs(rem) < 0.07 ? 0x55e07a : 0xff6f9c); }
-    // ねらい(スワイプした先)
-    O.aim.visible = !!V.aim && (mine || sv); if (O.aim.visible) { const [x, z] = W(V.aim.tx, V.aim.tz); O.aim.position.set(x, 0.03, z); }
+    O.aim.visible = !!V.aim; if (V.aim) { const [x, z] = W(V.aim.tx, V.aim.tz); O.aim.position.set(x, 0.03, z); O.aim.material.color.setHex(V.aim.soft ? 0x9be7ff : 0xffe14d); }
   }
   // カメラ: 自分のチームの後ろから、ネットの向こうまで見えるように
   function cam(dt) {
     if (!V) return null; const C = V.core, bp = C.S.seg ? C.pos() : V.ballAt, bz = bp ? bp[2] : 0, bx = bp ? bp[0] : 0;
-    const hm = V.actors.find(a => a.human), back = hm ? Math.max(0, hm.x - 6) : 0;   // 自分が後ろ(サーブ)にいるときは、少し引いて高く
+    const hm = V.me, back = hm ? Math.max(0, hm.x - 6) : 0;
     const want = { pos: [V.cx + VB.L + 5.0 + Math.max(Math.max(0, bx - 4) * 0.4, back * 0.8), 4.6 + back * 0.5, V.cz + bz * 0.35], look: [V.cx - 2.0 + Math.max(0, bx) * 0.25, 0.9, V.cz + bz * 0.3] };
     if (!V.cam) V.cam = { pos: want.pos.slice(), look: want.look.slice() };
     const k = Math.min(1, dt * 3); for (const key of ['pos', 'look']) for (let i = 0; i < 3; i++) V.cam[key][i] += (want[key][i] - V.cam[key][i]) * k;
@@ -480,6 +562,10 @@ export function createVolley({ scene, root, me, places, audio, wallet, hud, onEn
   return {
     get active() { return !!V; }, start, quit, update, cam, meY: () => (V ? V.meY || 0 : 0),
     setScore: (a, b) => { if (V) { V.core.S.score = [a, b]; drawScore(); } },   // 確認用
-    debug: () => V && { act: V.actors.map(a => { const [x, z] = W(a.x, a.z); return { n: a.name, x, z, ry: a.ry, pose: a.ovlName, k: +a.poseK.toFixed(2), h: a.h, y: a.y }; }), log: (V.log || []).join(' '), S: V.core.S, plan: V.plan && { kind: V.plan.kind, who: V.plan.who.name, t: V.plan.t }, serve: V.serve && V.serve.state, sh: !!(V.serve && V.serve.human), apexT: V.serve && V.serve.apexT, human: !!(V.plan && V.plan.who.human && !V.plan.done) },
+    debug: () => V && { act: V.actors.map(a => { const [x, z] = W(a.x, a.z); return { n: a.name, x, z, cx: a.x, cz: a.z, ry: a.ry, pose: a.ovlName, k: +a.poseK.toFixed(2), h: a.h, y: a.y, j: a.jumpT }; }), log: (V.log || []).join(' '), S: V.core.S, ctx: ctx(), ts: V.ts, goTo: V.goTo, aim: V.aim,
+      plan: V.plan && { kind: V.plan.kind, who: V.plan.who.name, t: V.plan.t, x: V.plan.x, z: V.plan.z, done: V.plan.done }, serve: V.serve && V.serve.state, g: V.serve && V.serve.g, oppSpike: V.oppSpike },
+    // 確認用: 画面のタップと同じ(コートの座標で)
+    tapCourt: (x, z, long) => { if (!V) return; const [wx, wz] = W(x, z), v = new THREE.Vector3(wx, 0, wz).project(camera), r = root.getBoundingClientRect(); groundTap(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, long); },
+    press: () => press(),
   };
 }
