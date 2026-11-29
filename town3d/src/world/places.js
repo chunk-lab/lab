@@ -197,6 +197,8 @@ const SWIMMERS = [
   ['shiori', 'shiori', 'しおり', 'bench', -11.6, -13.9, 0],
   ['mii', 'mie', 'ミイ'], ['koharu', 'koharu', 'こはる'], ['yuzu', 'yuzu', 'ゆず'],
 ];
+// 置き場所の面の高さ(床=0)。寝る・座る形は「いちばん低い所=足元」なので、この高さに置くだけ(ベンチは座面の高さを seatH で渡す。足元は町のベンチと同じ -0.04)
+const SURF = { goro: 0.012, chair: 0.37, bench: -0.04 };
 const SHORE = 10, BB = { x0: -32, x1: 32, z0: -19, z1: 12 };   // 波打ちぎわ・歩ける範囲(町の半分くらいの、せまい浜)
 const WALK_A = { x0: -24, x1: 24, z0: -11, z1: 8 };   // 歩く住人がうろうろする所
 
@@ -288,7 +290,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     SWIMMERS.forEach(([id, file, name, rest, rx, rz, rry], i) => {
       const k = 'paid:' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: `paid/${file}_mz.glb`, rotY: 0, animFrom: 'hana' };
       const ch = useGlb(makeCharacter(LOOKS.mio), k), p = { place: true, def: { id, name }, ch, rest: rest || null, to: null, wait: 2 + Math.random() * 5, speed: 0, talking: false };
-      if (rest) { const [x, z] = B(rx, rz); ch.root.position.set(x, rest === 'chair' ? 0.39 : rest === 'bench' ? -0.04 : 0.02, z); ch.root.rotation.y = rry;
+      if (rest) { const [x, z] = B(rx, rz); ch.root.position.set(x, SURF[rest] ?? 0, z); ch.root.rotation.y = rry;
         if (rest === 'bench') { ch.pose = 'sit'; ch.seatH = 0.54; } else { ch.pose = 'lie'; ch.lieKind = rest === 'goro' ? 'goro' : 'sleep'; } }
       else { const [x, z] = B(-18 + i * 9, -6 + (i % 2) * 7); ch.root.position.set(x, 0, z); }
       scene.add(ch.root); people.push(p);

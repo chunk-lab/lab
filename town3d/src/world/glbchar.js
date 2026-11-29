@@ -179,6 +179,7 @@ export function useGlb(ch, id, { height } = {}) {
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     if (src && gltf !== gltf0) gltf.animations = src.animations;   // 動きを借りる体(はな・そらの動きを、そのまま使う。骨の初期の数値は全員同じ)
     const mixer = new THREE.AnimationMixer(model);
+    const bindQ = new Map(); model.traverse(o => { if (o.isBone) bindQ.set(o, o.quaternion.clone()); });   // 骨の初期の姿勢(Tポーズ)。平らに寝る形を作るときに使う
     const clip = n => gltf.animations.find(a => a.name === n);
     const act = {}; for (const [k2, n] of [['idle', 'Breathing Idle'], ['walk', 'Standard Walk'], ['bow', 'Quick Formal Bow'], ['wave', 'Waving'], ['run', 'Standard Run']]) { const c = clip(n); if (c) act[k2] = mixer.clipAction(c); }
     if (dsrc) act.dance = mixer.clipAction(danceClip(dsrc)); else if (clip('dance')) act.dance = mixer.clipAction(clip('dance'));   // おどる: ch.dancing=true の間だけ(立っている時)
@@ -220,7 +221,20 @@ export function useGlb(ch, id, { height } = {}) {
     }
     }
     mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = footOf.get(act.idle); }
-    if (Object.keys(OCA).every(b => model.getObjectByName(b))) act.oca = mixer.clipAction(ocaClip());   // オカリナ(足元の測りの後で足す。骨が全部ある体だけ)
+    if (Object.keys(OCA).every(b => model.getObjectByName(b))) act.oca = mixer.clipAction(ocaClip());
+    // あおむけに平らに寝る形(どのキャラも同じ決まり): 骨の初期の姿勢(Tポーズ)のまま、体を後ろへ90度たおし(頭は後ろ側)、腕を体の横へ下ろす。
+    //   いちばん低い所(背中)が足元(0)に来るように1回だけ測る → 置き場所の面の高さに置くだけで、ぴったり寝る。前の「寝る動き」(斜めに浮く)は使わない
+    if (bindQ.size) {
+      const cur = new Map(); bindQ.forEach((q, b) => { cur.set(b, b.quaternion.clone()); b.quaternion.copy(q); }); holder.updateMatrixWorld(true);
+      const B0 = n => model.getObjectByName('mixamorig' + n) || model.getObjectByName('mixamorig:' + n), hipsB = B0('Hips'), laB = B0('LeftArm'), raB = B0('RightArm');
+      const P = new THREE.Quaternion(), R = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+      const turn = (b, axis, ang) => { b.parent.getWorldQuaternion(P); R.setFromAxisAngle(axis, ang); return P.clone().invert().multiply(R).multiply(P).multiply(bindQ.get(b)); };   // 体の向き(holderの外)で回して、骨の中の向きに直す
+      const tracks = []; bindQ.forEach((q, b) => { let v = q; if (b === hipsB) v = turn(b, X, -Math.PI / 2); else if (b === laB) v = turn(b, Z, -1.3); else if (b === raB) v = turn(b, Z, 1.3); tracks.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', [0], v.toArray())); });
+      cur.forEach((q, b) => b.quaternion.copy(q));
+      if (hipsB) { act.sleep = mixer.clipAction(new THREE.AnimationClip('supine', 1, tracks));
+        const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); footOf.set(act.sleep, -bodyMinY(holder)); holder.position.y = y0;
+        mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = footOf.get(act.idle); } }
+    }   // オカリナ(足元の測りの後で足す。骨が全部ある体だけ)
     const wrap = new THREE.Group(); wrap.add(holder); wrap.scale.setScalar(height);
     // 座った動きの腰の高さ(背に対する割合)。座面に合わせるときの基準
     let sitHipN = 0; const sitHipOf = () => { mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); holder.position.y = 0; wrap.updateMatrixWorld(true); const hb = model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'); const y = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld).y / height; act.sit.stop(); mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = footOf.get(act.idle); } return y; };
@@ -357,6 +371,17 @@ export function useGlb(ch, id, { height } = {}) {
 }
 
 // 骨を動かしたあとの形の箱(base を基準の座標で)。base を省くと holder の親の座標
+// 体(頭と髪をのぞく)のいちばん低い所。寝たときに、後ろ頭の髪のふくらみで体が浮かないように、背中・腰・足で床に付ける(1回だけ測る)
+function bodyMinY(holder) {
+  holder.updateMatrixWorld(true); const inv = holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4(), v = new THREE.Vector3(); let m = Infinity;
+  holder.traverse(o => {
+    if (!o.isSkinnedMesh) return; o.skeleton.update(); const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si) return;
+    const skip = o.skeleton.bones.map(b => !/^mixamorig:?(Hips|Spine|Spine1|Spine2|LeftShoulder|RightShoulder|LeftArm|RightArm|LeftForeArm|RightForeArm|LeftHand|RightHand|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot)$/.test(b.name));
+    for (let i = 0; i < pos.count; i++) { let bj = si.getX(i), bw = sw.getX(i); for (const k of [1, 2, 3]) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bj = si.getComponent(i, k); } } if (skip[bj]) continue;
+      v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (v.y < m) m = v.y; }
+  });
+  return m === Infinity ? posedBox(holder).min.y : m;
+}
 function posedBox(holder, base) {
   holder.updateMatrixWorld(true);
   const inv = base ? new THREE.Matrix4().copy(base.matrixWorld).invert() : (holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4());
