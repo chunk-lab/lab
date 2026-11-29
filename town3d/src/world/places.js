@@ -327,6 +327,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
   return {
     get cur() { return cur; },
     npcs: () => (cur === 'beach' ? people : []),
+    occluders: () => (cur === 'beach' && beach ? [beach.group] : cur === 'golf' && golf ? [golf.group] : []),   // 会話のカメラをさえぎる物(パラソル・海の家など)
     // 行く前の準備(読み込みのバーの間に、場所を作って、体をぜんぶ読み終える)。onProg(0〜1)
     async prepare(id, onProg) {
       ensure(id); onProg && onProg(0.15);

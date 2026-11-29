@@ -255,10 +255,8 @@ export function mount(container, opt = {}) {
       go(m) { try { opt.onEvent && opt.onEvent('app:event', { name: 'play', data: { id: m.id, back: 'merge' } }); } catch (e) { } },
     } : null, openTest: () => (opt.openTest ? opt.openTest() : null), speak: t => opt.speak && opt.speak(t, {}), speakStop: () => opt.speakStop && opt.speakStop() }) });   // マージゲーム(2Dで完結)
   (opt.apps || []).forEach(a => appHost.register(a)); // 組み込み先から足すアプリ
-  { // 運営用:町から直接「英語の釣り堀」を開くボタン(?admin=1 で出る)
-    let adm = false; try { const q = new URLSearchParams(location.search).get('admin'); if (q === '1') localStorage.setItem('cs:core:admin', 'true'); else if (q === '0') localStorage.removeItem('cs:core:admin'); adm = JSON.parse(localStorage.getItem('cs:core:admin')) === true; } catch (e) { }
-    if (adm) { const b = document.createElement('button'); b.className = 'tw-btn'; b.textContent = '🛠🎣 英語の釣り堀'; b.style.cssText = 'position:absolute;left:12px;bottom:calc(124px + var(--tw-bot));z-index:5;font-weight:800'; b.onclick = () => { if (!started || appHost.current || hud.busy) return; openApp('fishing', { tab: 'en' }); }; const b2 = document.createElement('button'); b2.className = 'tw-btn'; b2.textContent = '🛠🧩 単体マージ'; b2.style.cssText = 'position:absolute;left:12px;bottom:calc(172px + var(--tw-bot));z-index:5;font-weight:800'; b2.onclick = () => { if (!started || appHost.current || hud.busy) return; openApp('merge', { solo: 'admin' }); };   // 単体で売るマージを、統合アプリの中で試す(データは単体専用)
-    root.append(b, b2); const tg = setInterval(() => { b.style.display = b2.style.display = (!started || appHost.current || hud.busy) ? "none" : ""; }, 400); offs.push(() => clearInterval(tg)); }
+  { // 運営の印(?admin=1 で付く・?admin=0 で外す)。町の画面の運営用ボタン(単体マージ・英語の釣り堀)は外した
+    try { const q = new URLSearchParams(location.search).get('admin'); if (q === '1') localStorage.setItem('cs:core:admin', 'true'); else if (q === '0') localStorage.removeItem('cs:core:admin'); } catch (e) { }
   }
   hud.setCoins(wallet.get(), gemsNow());
   if (opt.gems?.onChange) offs.push(opt.gems.onChange(() => bus.emit('wallet', { coins: wallet.get(), delta: 0, reason: 'sync' })));   // ダイヤが変わったら、コインと同じ知らせで表示を書きかえる(定期的な読み直しはしない)
@@ -1811,6 +1809,17 @@ export function mount(container, opt = {}) {
   const ndc2 = new THREE.Vector2(), groundPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let lastMoveDir = null;
 
   // ---- 当たり判定 ----
+  // 寝ている人の体の向きと真ん中(頭の骨と腰の位置から)。カメラを体の横から全身が入るように置くのに使う
+  const lfV = new THREE.Vector3(); let talkSeq = 0, talkPrev = null;
+  function lieFrame(r) {
+    const ch = r.ch, P = ch.root.position, h = ch.root.getObjectByName('mixamorigHead') || ch.root.getObjectByName('mixamorig:Head'), H = ch.glb ? ch.height : 1.6;
+    if (!h) return null; h.getWorldPosition(lfV); let ax = lfV.x - P.x, az = lfV.z - P.z; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al;
+    const hx = lfV.x + ax * 0.2 * H, hz = lfV.z + az * 0.2 * H, hy = lfV.y;   // 頭のてっぺん
+    let fx = hx - ax * H * 0.85, fz = hz - az * H * 0.85; const fb = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(n => ch.root.getObjectByName('mixamorig' + n) || ch.root.getObjectByName('mixamorig:' + n)).filter(Boolean);
+    if (fb.length) { let sx = 0, sz = 0; for (const b of fb) { b.getWorldPosition(lfV); sx += lfV.x; sz += lfV.z; } fx = sx / fb.length - ax * 0.05 * H; fz = sz / fb.length - az * 0.05 * H; }   // 足先(足の骨の位置)
+    const L = Math.hypot(hx - fx, hz - fz);
+    return { ax, az, L, hx, hz, fx, fz, cx: (hx + fx) / 2, cz: (hz + fz) / 2, cy: Math.max(0.15, hy - 0.1) };
+  }
   function collide(x, z, rad = 0.32) { return places.cur ? places.clamp(x, z, rad) : townCollide(x, z, rad); }   // ゴルフ場・ビーチにいる間は、その場所の中だけ
   function townCollide(x, z, rad = 0.32) {
     for (let k = 0; k < 2; k++) for (const c of city.colliders) {
@@ -1971,6 +1980,7 @@ export function mount(container, opt = {}) {
       dist = Math.max(1.4, dist - 0.5);
     }
     const tgt = lookAtR || (talkingTo && hud.busy ? talkingTo : null);
+    if (talkingTo !== talkPrev) { talkPrev = talkingTo; talkSeq++; }   // 話す相手が変わったら、寝ている相手のカメラの置き場所を決め直す
     const talkF = !ride && talkingTo && hud.busy && camMode === 'follow' && !battle.active && !sport.active && !seat && talkingTo.ch.root.visible;
     if (talkF) {   // 会話中: 画面の「会話パネルより上」に、相手の顔と全身が必ず収まるように、カメラを置く(視点の設定に関わらず)
       const r = talkingTo, tp = r.ch.root.position, H = r.ch.glb ? r.ch.height : 1.6;
@@ -1981,8 +1991,23 @@ export function mount(container, opt = {}) {
       const tanH = Math.tan(camera.fov * Math.PI / 360);
       const D = Math.max(2.4, (H * 1.12) / (regionH * 2 * tanH));   // 帯の高さに、背がちょうど収まる距離
       let dx = me.x - tp.x, dz = me.z - tp.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const LF = r.ch.pose === 'lie' ? lieFrame(r) : null;
+      if (LF) {   // 寝ている相手: 体の横(自分のいる側)のななめ上から、頭から足先まで入る距離で見下ろす
+        // 置き場所は話しはじめに1回だけ決める: 自分のいる側→反対側、ななめ上→低め、の順に、パラソルなどにさえぎられない所
+        if (!r._camSol || r._camSol.to !== talkSeq) {
+          let nx = -LF.az, nz = LF.ax; if (nx * dx + nz * dz < 0) { nx = -nx; nz = -nz; }
+          const asp = W / Hh, Dl = Math.max(2.0, (LF.L * 0.72) / (tanH * Math.min(asp, 1))), occ = places.occluders(), o = new THREE.Vector3(LF.cx, LF.cy, LF.cz), v = new THREE.Vector3();
+          let best = null;
+          const pts = [o, new THREE.Vector3(LF.hx, LF.cy, LF.hz), new THREE.Vector3(LF.fx, LF.cy, LF.fz)];   // 体の真ん中・頭・足先のどれからも、カメラまでさえぎる物がないこと
+          outer: for (const sg of [1, -1]) for (const p of [0.9, 0.55, 1.25]) { v.set(nx * sg * Math.cos(p), Math.sin(p), nz * sg * Math.cos(p)); const cp = o.clone().addScaledVector(v, Dl); let dmin = Dl;
+            for (const q of pts) { const w = cp.clone().sub(q), wl = w.length(); ray.set(q, w.normalize()); ray.far = wl; const hit = occ.length ? ray.intersectObjects(occ, true)[0] : null; if (hit) dmin = Math.min(dmin, hit.distance / wl * Dl - 0.3); }
+            if (!best || dmin > best.d + 0.01) best = { d: dmin, x: v.x, y: v.y, z: v.z }; if (best.d >= Dl) break outer; }
+          r._camSol = { to: talkSeq, ...best, d: Math.max(1.2, best.d) };
+        }
+        const S0 = r._camSol; camera.position.set(LF.cx + S0.x * S0.d, LF.cy + S0.y * S0.d, LF.cz + S0.z * S0.d); camera.lookAt(LF.cx, LF.cy, LF.cz); dx = S0.x; dz = S0.z;
+      } else {
       const cx = tp.x + dx * D, cz = tp.z + dz * D, cy = H * 0.55;
-      camera.position.set(cx, cy, cz); camera.lookAt(tp.x, cy, tp.z);
+      camera.position.set(cx, cy, cz); camera.lookAt(tp.x, cy, tp.z); }
       const shift = (0.5 - yc) * Hh;   // 相手が帯の真ん中に来るよう、絵ごと上にずらす
       camera.setViewOffset(W, Hh, 0, shift, W, Hh);
       me.ch.root.visible = false; talkF_on = true;
@@ -1992,8 +2017,8 @@ export function mount(container, opt = {}) {
       if (tgt) {
         const dx = tgt.ch.root.position.x - me.x, dz = tgt.ch.root.position.z - me.z, d = Math.max(0.5, Math.hypot(dx, dz));
         cam.yaw = angleLerp(cam.yaw, Math.atan2(-dx, -dz), Math.min(1, dt * 5));
-        const face = (tgt.ch.glb ? tgt.ch.height : 1.6) * 0.8;
-        fpPitch += (Math.atan2(face - eyeH(), d) - fpPitch) * Math.min(1, dt * 5);
+        const LT = tgt.ch.pose === 'lie' ? lieFrame(tgt) : null, face = LT ? LT.cy : (tgt.ch.glb ? tgt.ch.height : 1.6) * 0.8;   // 寝ている相手は、体の真ん中を見る(頭から足まで入る)
+        fpPitch += (Math.atan2(face - eyeH(), LT ? Math.max(0.5, Math.hypot(LT.cx - me.x, LT.cz - me.z)) : d) - fpPitch) * Math.min(1, dt * 5);
         if (mag < 0.05) me.ry = angleLerp(me.ry, Math.atan2(dx, dz), Math.min(1, dt * 8));
       } else if (mag < 0.05) me.ry = angleLerp(me.ry, cam.yaw + Math.PI, Math.min(1, dt * 6));
       const e = eyeH(), cp = Math.cos(fpPitch);
