@@ -162,7 +162,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   }
   function standAt(p) {   // ボールのうしろに立って、ゴールの方を向く
     camOffset = { x: 0, z: 0 };
-    const H = S.C.holes[S.i], tg = H.corner && Math.hypot(H.goal[0] - p.x, H.goal[1] - p.z) > Math.hypot(H.goal[0] - H.corner[0], H.goal[1] - H.corner[1]) + 8 ? H.corner : H.goal, a = Math.atan2(tg[0] - p.x, tg[1] - p.z);   // ドッグレッグは、曲がり角の手前では角のほうを向く
+    const H = S.C.holes[S.i], dg = Math.hypot(H.goal[0] - p.x, H.goal[1] - p.z), tg = (H.way || (H.corner ? [H.corner] : [])).find(w => Math.hypot(H.goal[0] - w[0], H.goal[1] - w[1]) < dg - 8) || H.goal, a = Math.atan2(tg[0] - p.x, tg[1] - p.z);   // ドッグレッグは、曲がり角の手前では角のほうを向く
     me.x = p.x - Math.sin(a) * 0.7 + Math.cos(a) * 0.3; me.z = p.z - Math.cos(a) * 0.7 - Math.sin(a) * 0.3; me.ry = a; setYaw(a + Math.PI);
     S.camG = S.camF = false; try { resetView && resetView(); } catch (e) { }   // 打つ前は毎回、自分視点・ゴールに向かった上からの視点にもどす(めりこんで置き直されたときなどの、おかしな視点も直る)
   }
@@ -347,7 +347,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   }
   function makeGreen(H, r) {   // その日・そのホールで決まる(同じ日はみんな同じグリーン)
     const ap = H.corner || H.tee, a = Math.atan2(H.goal[0] - ap[0], H.goal[1] - ap[1]), kind = Math.floor(r() * 5);   // 形:0まる 1だ円 2まめ 3くびれ 4ひろめ
-    const R0 = [7.2, 6.6, 7.4, 7.8, 9.2][kind] + r() * 1.2, a1 = kind === 2 ? 0.22 : 0.04, a2 = [0.04, 0.26, 0.08, -0.3, 0.12][kind], a3 = 0.03 + r() * 0.07, p1 = r() * 6.28, p2 = r() * 6.28, p3 = r() * 6.28;
+    const R0 = H.gr ? H.gr * (0.92 + r() * 0.08) : [7.2, 6.6, 7.4, 7.8, 9.2][kind] + r() * 1.2, a1 = kind === 2 ? 0.22 : 0.04, a2 = [0.04, 0.26, 0.08, -0.3, 0.12][kind], a3 = 0.03 + r() * 0.07, p1 = r() * 6.28, p2 = r() * 6.28, p3 = r() * 6.28;
     const g = { a, dx: Math.sin(a), dz: Math.cos(a), rx: Math.cos(a), rz: -Math.sin(a), R0, fw: 1.2 + r() * 1.2, kind };
     g.rad = th => R0 * (1 + a1 * Math.cos(th + p1) + a2 * Math.cos(2 * th + p2) + a3 * Math.cos(3 * th + p3));
     g.Rm = R0 * (1 + Math.abs(a1) + Math.abs(a2) + a3);
@@ -426,7 +426,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   }
   function drawCourse(el) {
     const cv = el.querySelector('canvas'), c = cv.getContext('2d'), N = cv.width, M = S.C.map;
-    const HC = S.C.holes[S.i], hp = [HC.tee, ...(HC.corner ? [HC.corner] : []), HC.goal, [S.pos.x, S.pos.z]];
+    const HC = S.C.holes[S.i], hp = [HC.tee, ...(HC.way || (HC.corner ? [HC.corner] : [])), HC.goal, [S.pos.x, S.pos.z]];
     // ボールからピンへの向きが、画面の上になるように回す(打つ向きと同じ見え方)
     const ph = Math.atan2(HC.goal[0] - S.pos.x, HC.goal[1] - S.pos.z) - Math.PI, cs = Math.cos(ph), sn = Math.sin(ph), Rt = (x, z) => [x * cs - z * sn, x * sn + z * cs];
     const rp = hp.map(p => Rt(p[0], p[1])), ux0 = Math.min(...rp.map(p => p[0])), ux1 = Math.max(...rp.map(p => p[0])), uz0 = Math.min(...rp.map(p => p[1])), uz1 = Math.max(...rp.map(p => p[1]));
@@ -437,7 +437,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     else { c.fillStyle = '#d8d0c4'; const hw = ROAD_HALF + WALK; for (const [dir, f, a, b] of STREETS) { if (dir === 'ns') c.fillRect(f - hw, a, hw * 2, b - a); else c.fillRect(a, f - hw, b - a, hw * 2); } c.beginPath(); c.arc(0, 0, PLAZA_R, 0, 7); c.fill(); }
     c.restore();
     [HC].forEach(H => {
-      const cur = true, i = S.i, pts = [H.tee, ...(H.corner ? [H.corner] : []), H.goal].map(p => P(p[0], p[1]));
+      const cur = true, i = S.i, pts = [H.tee, ...(H.way || (H.corner ? [H.corner] : [])), H.goal].map(p => P(p[0], p[1]));
       c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.setLineDash([8, 7]); c.beginPath(); pts.forEach(([x, y], j) => j ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
       const [tx, ty] = pts[0], [gx, gy] = pts[pts.length - 1];
       c.fillStyle = '#4a7bd8'; c.fillRect(tx - 5, ty - 5, 10, 10);
@@ -694,5 +694,5 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     }
     return null;
   }
-  return { courseMap, get active() { return !!S; }, get busy() { return !!S; }, start, update, focus, camHint, pan, quit: () => S && end(true), debugShot: (pw, force) => { if (S && S.phase === 'aim') { S.power = pw; fire(); if (force) S[S.kind === 'golf' ? 'camG' : 'camF'] = true; return true; } return false; }, cheatHole: () => { if (S && S.phase !== 'done') { S.n = S.n || 3; holed(); } } };   // cheatHole＝テスト用
+  return { courseMap, debugHole: i => { if (S && S.C.holes[i]) hole(i); }, get active() { return !!S; }, get busy() { return !!S; }, start, update, focus, camHint, pan, quit: () => S && end(true), debugShot: (pw, force) => { if (S && S.phase === 'aim') { S.power = pw; fire(); if (force) S[S.kind === 'golf' ? 'camG' : 'camF'] = true; return true; } return false; }, cheatHole: () => { if (S && S.phase !== 'done') { S.n = S.n || 3; holed(); } } };   // cheatHole＝テスト用
 }
