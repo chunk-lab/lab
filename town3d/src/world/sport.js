@@ -413,18 +413,20 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.setLineDash([3, 6]); c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
     c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 5, 0, 7); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 1; c.stroke();
   }
-  // コース全体マップ: すべてのホール(ティー・カップ)と、いまのボールの位置。ゴルフ場は芝・バンカー・池の絵、町のコースは道の絵
+  // コースマップ: いまのホール(ティー・曲がり角・カップ)を大きく、いまのボールの位置つきで。ゴルフ場は芝・バンカー・池の絵、町のコースは道の絵
   function courseMap() {
     if (!S) return; let el = S.hud.querySelector('.sp-cmap');
-    if (!el) { el = document.createElement('div'); el.className = 'sp-cmap'; el.innerHTML = '<div><canvas width="880" height="880"></canvas>さわると閉じる</div>'; el.addEventListener('pointerdown', e => { e.stopPropagation(); el.hidden = true; }); S.hud.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'sp-cmap'; el.innerHTML = '<div><canvas width="880" height="880"></canvas><span class="cm-t"></span>さわると閉じる</div>'; el.addEventListener('pointerdown', e => { e.stopPropagation(); el.hidden = true; }); S.hud.appendChild(el); }
     const cv = el.querySelector('canvas'), c = cv.getContext('2d'), N = cv.width, M = S.C.map;
-    let [x0, z0, x1, z1] = M ? M.bounds : [-74, -82, 74, 74]; { const w = x1 - x0, d = z1 - z0, m = Math.max(w, d); x0 -= (m - w) / 2; x1 = x0 + m; z0 -= (m - d) / 2; z1 = z0 + m; }
+    const HC = S.C.holes[S.i], hp = [HC.tee, ...(HC.corner ? [HC.corner] : []), HC.goal, [S.pos.x, S.pos.z]];
+    let x0 = Math.min(...hp.map(p => p[0])) - 14, x1 = Math.max(...hp.map(p => p[0])) + 14, z0 = Math.min(...hp.map(p => p[1])) - 14, z1 = Math.max(...hp.map(p => p[1])) + 14;
+    { const w = x1 - x0, d = z1 - z0, m = Math.max(w, d); x0 -= (m - w) / 2; x1 = x0 + m; z0 -= (m - d) / 2; z1 = z0 + m; }
     const k = N / (x1 - x0), P = (x, z) => [(x - x0) * k, (z - z0) * k];
     c.fillStyle = '#4f8f3f'; c.fillRect(0, 0, N, N);
     if (M && M.img) { const [ax, az] = P(M.img.x0, M.img.z0); c.drawImage(M.img.src, ax, az, (M.img.x1 - M.img.x0) * k, (M.img.z1 - M.img.z0) * k); }
     else { c.fillStyle = '#d8d0c4'; const hw = ROAD_HALF + WALK; for (const [dir, f, a, b] of STREETS) { if (dir === 'ns') { const [px, pz] = P(f - hw, a); c.fillRect(px, pz, hw * 2 * k, (b - a) * k); } else { const [px, pz] = P(a, f - hw); c.fillRect(px, pz, (b - a) * k, hw * 2 * k); } } const [cx, cz] = P(0, 0); c.beginPath(); c.arc(cx, cz, PLAZA_R * k, 0, 7); c.fill(); }
-    S.C.holes.forEach((H, i) => {
-      const cur = i === S.i, pts = [H.tee, ...(H.corner ? [H.corner] : []), H.goal].map(p => P(p[0], p[1]));
+    [HC].forEach(H => {
+      const cur = true, i = S.i, pts = [H.tee, ...(H.corner ? [H.corner] : []), H.goal].map(p => P(p[0], p[1]));
       c.strokeStyle = cur ? '#ffe14d' : 'rgba(255,255,255,.55)'; c.lineWidth = cur ? 4 : 2; c.setLineDash(cur ? [] : [6, 6]); c.beginPath(); pts.forEach(([x, y], j) => j ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
       const [tx, ty] = pts[0], [gx, gy] = pts[pts.length - 1];
       c.fillStyle = '#4a7bd8'; c.fillRect(tx - 5, ty - 5, 10, 10);
@@ -432,6 +434,8 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
       c.fillStyle = cur ? '#fff' : '#5a4a6b'; c.font = `900 ${cur ? 15 : 12}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(H.no || i + 1), gx, gy + 1);
     });
     { const [bx, by] = P(S.pos.x, S.pos.z); c.fillStyle = '#fff'; c.strokeStyle = '#ff2a6a'; c.lineWidth = 4; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ff2a6a'; c.font = '900 16px sans-serif'; c.textAlign = 'center'; c.fillText('いまここ', bx, by - 20); }
+    { const sp = el.querySelector('.cm-t'); if (sp) sp.textContent = `ホール ${HC.no || S.i + 1}  PAR ${HC.par}  のこり ${Math.round(Math.hypot(HC.goal[0] - S.pos.x, HC.goal[1] - S.pos.z))}m  `; }
+    if (!M && S.kind === 'golf') { const [gx, gy] = P(HC.goal[0], HC.goal[1]); c.strokeStyle = 'rgba(160,240,140,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(gx, gy, (S.gdef ? S.gdef.R0 : 7) * k, 0, 7); c.stroke(); }
     el.hidden = false;
   }
   function lieText() {

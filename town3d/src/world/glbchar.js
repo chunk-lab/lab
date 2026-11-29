@@ -162,6 +162,7 @@ function mcClip(name, key, file, bones) {
   const tr = mcTracks(key).filter(t => bones.has(t.name.slice(0, -11))); if (h) tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
   return new THREE.AnimationClip(name, MC.dur[key], tr);
 }
+const lkV = new THREE.Vector3(), lkUp = new THREE.Vector3(), lkRt = new THREE.Vector3(), lkQ = new THREE.Quaternion(), lkP = new THREE.Quaternion(), lkW = new THREE.Quaternion(), lkW2 = new THREE.Quaternion();
 export function useGlb(ch, id, { height } = {}) {
   if (!height) height = 1.3;   // 住人のふだんの背(プレイヤーは約1.65)
   const spec = GLB_MODELS[id]; if (!spec) return ch;
@@ -266,6 +267,7 @@ export function useGlb(ch, id, { height } = {}) {
     // すわる・ひざをつく・ピアノ: 骨を直接まげる(3Dの体には、この動きのデータがないので)。まげた分だけ腰を下げて、いすの高さに合わせる
     const hipsV = new THREE.Vector3();
     const Bn = n => (model.getObjectByName('mixamorig' + n) || model.getObjectByName('mixamorig:' + n)), bn = { lu: Bn('LeftUpLeg'), ll: Bn('LeftLeg'), ru: Bn('RightUpLeg'), rl: Bn('RightLeg'), la: Bn('LeftArm'), ra: Bn('RightArm'), lf: Bn('LeftForeArm'), rf: Bn('RightForeArm') };
+    const headB = Bn('Head'), neckB = Bn('Neck');   // 顔をこちらへ向けるとき(ch.lookAt)に回す骨
     const dq = new THREE.Quaternion(), eu = new THREE.Euler(); let poseK = 0, poseName = null;
     const rest = new Map(Object.values(bn).filter(Boolean).map(b => [b, b.quaternion.clone()]));   // 動かす前の向き(毎回ここからまげるので、ずれがたまらない)
     const bend = (b, x, y, z, k) => { if (!b) return; eu.set(x * k, y * k, z * k); dq.setFromEuler(eu); b.quaternion.copy(rest.get(b)).multiply(dq); };
@@ -320,6 +322,20 @@ export function useGlb(ch, id, { height } = {}) {
       let ty = -drop +  Math.max(footOf.get(cur) ?? -Infinity, fadeT > 0 && prev ? footOf.get(prev) ?? -Infinity : -Infinity); if (sitK) ty = (ch.seatH != null ? ch.seatH : 0.45) / ch.height - sitContN;   // お尻の下を、座面に合わせる
       if (rideK) ty = (ch.rideY || 0) / ch.height - rideM[rideN].cont;
       if (ty > -Infinity) holder.position.y += (ty - holder.position.y) * (rideK && ch.rideSnap ? 1 : Math.min(1, dt * 8));   // うかんで上下する間は、乗っている人をおくれずに合わせる
+      // 顔をこちらへ向ける: ch.lookAt(見る所・世界の座標)があれば、首と頭の骨だけを少し回す(体の動きはそのまま)。後ろにいるときは正面にもどす
+      { const L = ch.lookAt, want = !!L; ch._lk = (ch._lk || 0) + ((want ? 1 : 0) - (ch._lk || 0)) * Math.min(1, dt * 5);
+        if (ch._lk > 0.01 && (headB || neckB)) {
+          ch.root.updateMatrixWorld(true);
+          if (L) { lkV.copy(L); ch.root.worldToLocal(lkV); const hy = ch.height * 0.9, yaw = Math.atan2(lkV.x, lkV.z), pit = Math.atan2(lkV.y - hy, Math.hypot(lkV.x, lkV.z) || 1), back = Math.abs(yaw) > 1.9, lieK = ch.pose === 'lie' ? 0.35 : 1;
+            ch._ty = back ? 0 : Math.max(-1.2, Math.min(1.2, yaw)) * lieK; ch._tp = back || ch.pose === 'lie' ? 0 : Math.max(-0.45, Math.min(0.45, pit)); }
+          const kk = Math.min(1, dt * 6); ch._ay = (ch._ay || 0) + ((ch._ty || 0) - (ch._ay || 0)) * kk; ch._ap = (ch._ap || 0) + ((ch._tp || 0) - (ch._ap || 0)) * kk;
+          ch.root.getWorldQuaternion(lkQ); lkUp.set(0, 1, 0).applyQuaternion(lkQ); lkRt.set(1, 0, 0).applyQuaternion(lkQ).applyAxisAngle(lkUp, ch._ay * ch._lk);
+          for (const [b, w] of [[neckB, 0.4], [headB, 0.6]]) { if (!b) continue;
+            if (b._set && b.quaternion.angleTo(b._set) < 1e-6) b.quaternion.copy(b._base);   // 動きが首を動かさないときは、前に足した分をもどしてから
+            (b._base || (b._base = new THREE.Quaternion())).copy(b.quaternion);
+            b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkUp, ch._ay * ch._lk * w).multiply(lkW2.setFromAxisAngle(lkRt, -ch._ap * ch._lk * w));
+            b.quaternion.copy(lkP).invert().multiply(lkW).multiply(lkP).multiply(b._base); (b._set || (b._set = new THREE.Quaternion())).copy(b.quaternion); b.updateMatrixWorld(true); }
+        } }
       if (!(sitK || layK)) { const tx = rideK ? -rideM[rideN].dx : baseX, tz = rideK ? -rideM[rideN].dz : baseZ, kk = Math.min(1, dt * 8); holder.position.x += (tx - holder.position.x) * kk; holder.position.z += (tz - holder.position.z) * kk; }   // 座るときは、腰が座面の真上に来るように
     };
     (window.__hipsL = window.__hipsL || []).push({ id, f: () => { ch.root.updateMatrixWorld(true); const hb = model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'); const w = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld), r = new THREE.Vector3().setFromMatrixPosition(ch.root.matrixWorld); return [+(w.x - r.x).toFixed(3), +(w.y - r.y).toFixed(3), +(w.z - r.z).toFixed(3), +holder.position.x.toFixed(3), +holder.position.z.toFixed(3), +(-sitDX).toFixed(3), String(ch.pose), +baseX.toFixed(3)]; } });

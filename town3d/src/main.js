@@ -1827,7 +1827,7 @@ export function mount(container, opt = {}) {
   }
 
   // ---- ループ ----
-  const v3 = new THREE.Vector3(), timer = new THREE.Timer();
+  const v3 = new THREE.Vector3(), timer = new THREE.Timer(); const lookEye = new THREE.Vector3();
   const tagPos = new Map();
   let storyCamP = null;
   let storyLite = false, storyPR = 1, storyShF = 0;
@@ -2084,6 +2084,11 @@ export function mount(container, opt = {}) {
       { const fs = soc.nearFind(me.x, me.z); if (fs) consider({ kind: 'find', ref: fs, label: '🔍 調べる' }, fs.x, fs.z, 1.6); }
     }
     if (battle.active || sport.active) focus = null;
+    { // 顔をこちらへ: 近く(6m)を通ったとき・タップした相手・話している相手は、首と頭だけこちらを向く(どの場所の住人も同じ)
+      const eye = lookEye.set(me.x, (me.ch.glb ? me.ch.height : 1.6) * 0.92, me.z);
+      for (const r of [...residents.list, ...places.npcs()]) { const ch = r.ch; if (!ch.glb || !ch.root.visible || cut.on) { ch.lookAt = null; continue; }
+        const d = Math.hypot(ch.root.position.x - me.x, ch.root.position.z - me.z);
+        ch.lookAt = d < 6 || ((r === lookAtR || r === talkingTo || (approach && approach.r === r)) && d < 30) ? eye : null; } }
     if (focus && focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn')) focus = { ...focus, label: seasons.season === 'spring' ? '📋⛳ 掲示板(きょうのゴルフ)' : '📋🥏 掲示板(きょうのフリスビー)' };
     if (focus && focus.kind === 'npc') { const n = nearNpcs().length; if (n >= 2) focus.label = `ちかくの人と話す(${n}人)`; }
     if (seat && seat.piano) focus = { kind: 'piano', label: '🎹 曲をえらぶ' };

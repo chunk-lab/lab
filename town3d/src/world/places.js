@@ -191,9 +191,9 @@ const BEACH_TALK = [
   ['あんまり遠くまで泳いじゃだめだよ。', 'Stay out of the deep water.'], ['夕方まで、ここでのんびりしよっか。', "Let's stay here until the sunset."], ['潮風、気持ちいいね。', 'The sea breeze feels nice.'],
 ];
 // 水着の住人(7人。paid/*_mz.glb)。半分ほどは、ベンチにすわる・敷物でうつぶせ(足パタパタ)・デッキチェアであおむけ、のまま休んでいる
-// [住人, ファイル, 名前, 休み方(なし=歩く), x, z, 向き]
+// [住人, ファイル, 名前, 休み方(なし=歩く), x, z, 向き]。デッキチェアは頭を枕(陸がわ)に・足を海がわに(向き0)。高さは座面(0.37)の上
 const SWIMMERS = [
-  ['hana', 'hana', 'はな', 'goro', -15, -1.6, Math.PI], ['luna', 'luna', 'ルナ', 'goro', 11, -2.6, Math.PI], ['choco', 'choco', 'チョコ', 'chair', 19.5, -5.6, Math.PI],
+  ['hana', 'hana', 'はな', 'goro', -15, -1.6, Math.PI], ['luna', 'luna', 'ルナ', 'goro', 11, -2.6, Math.PI], ['choco', 'choco', 'チョコ', 'chair', 19.5, -5.4, 0],
   ['shiori', 'shiori', 'しおり', 'bench', -11.6, -13.9, 0],
   ['mii', 'mie', 'ミイ'], ['koharu', 'koharu', 'こはる'], ['yuzu', 'yuzu', 'ゆず'],
 ];
@@ -288,7 +288,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     SWIMMERS.forEach(([id, file, name, rest, rx, rz, rry], i) => {
       const k = 'paid:' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: `paid/${file}_mz.glb`, rotY: 0, animFrom: 'hana' };
       const ch = useGlb(makeCharacter(LOOKS.mio), k), p = { place: true, def: { id, name }, ch, rest: rest || null, to: null, wait: 2 + Math.random() * 5, speed: 0, talking: false };
-      if (rest) { const [x, z] = B(rx, rz); ch.root.position.set(x, rest === 'chair' ? 0.32 : rest === 'bench' ? -0.04 : 0.02, z); ch.root.rotation.y = rry;
+      if (rest) { const [x, z] = B(rx, rz); ch.root.position.set(x, rest === 'chair' ? 0.39 : rest === 'bench' ? -0.04 : 0.02, z); ch.root.rotation.y = rry;
         if (rest === 'bench') { ch.pose = 'sit'; ch.seatH = 0.54; } else { ch.pose = 'lie'; ch.lieKind = rest === 'goro' ? 'goro' : 'sleep'; } }
       else { const [x, z] = B(-18 + i * 9, -6 + (i % 2) * 7); ch.root.position.set(x, 0, z); }
       scene.add(ch.root); people.push(p);
