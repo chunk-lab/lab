@@ -94,3 +94,117 @@ export function layoutCourse(def, seed = 7) {
   const t1 = holes[0].tee, club = [t1[0] + 22, t1[1] - 16];
   return { name: def.name, holes, bunkers, water, fair, tees, forests, trees, zones, bounds: { x0, x1, z0, z1 }, club };
 }
+
+// ================= コースを自動で作る(tools/gen_courses.mjs で、まえもって作って選んだ30コースをデータにする) =================
+// 種(seed)が同じなら、いつも同じコース。遊ぶときは選んだコースのデータを並べるだけ
+const DEG = 180 / Math.PI;
+function walk(P, d) {   // 道すじ P の上で、ティーから d m の点と向き
+  let acc = 0;
+  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc + L >= d || i === P.length - 2) { const t = Math.max(0, Math.min(1, (d - acc) / L)), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return { p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], dir: [dx, dz] }; } acc += L; }
+}
+const plen = P => P.reduce((a, p, i) => i ? a + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0);
+const sideOf = (A, off) => [A.p[0] + A.dir[1] * off, A.p[1] - A.dir[0] * off];   // 打つ人の右(+)・左(-)
+const angOf = A => Math.atan2(A.dir[0], A.dir[1]) * DEG;
+const NAME_A = ['かえで', 'しらかば', 'ほたる', 'こもれび', 'すずかぜ', 'あおば', 'もみじ', 'さくら', 'かすみ', 'ゆうひ', 'ほしぞら', 'わかば', 'こだま', 'しずく', 'つきみ', 'あけぼの', 'みずべ', 'そよかぜ', 'いずみ', 'ひばり', 'やまびこ', 'せせらぎ', 'なぎさ', 'みどり'];
+const NAME_B = { forest: ['の森コース', '高原コース', 'ウッズ'], lake: ['レイクス', '湖畔コース', 'の池コース'], links: ['リンクス', 'の丘コース', 'デューンズ'], river: ['リバーサイド', 'の川コース', '渓谷コース'], mixed: ['カントリー', 'ヒルズ', 'ガーデン'] };
+export const THEMES = ['forest', 'lake', 'links', 'river', 'mixed'];
+export const THEME_JA = { forest: '森', lake: '池・湖', links: 'バンカー', river: '川', mixed: 'いろいろ' };
+const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const courseCode = seed => { let s = (seed * 2654435761) >>> 0, o = ''; for (let i = 0; i < 4; i++) { o += CODE_CH[s % 32]; s = Math.floor(s / 32); } return o; };
+
+function genHole(R, par, theme) {
+  const pick = a => a[Math.floor(R() * a.length)], rr = (a, b) => a + R() * (b - a), sgn = () => (R() < 0.5 ? -1 : 1);
+  const W = { forest: { fw: [8.5, 11.5], rough: [3.5, 6] }, lake: { fw: [11, 14], rough: [6, 9] }, links: { fw: [12, 15], rough: [7, 10] }, river: { fw: [10, 13], rough: [5, 8] }, mixed: { fw: [9.5, 13.5], rough: [5, 9] } }[theme];
+  let fw = rr(...W.fw), rough = rr(...W.rough), gr = par === 3 ? rr(6, 7.2) : rr(7, 8.5);
+  // 道すじ(まっすぐ・ドッグレッグ・S字)
+  let legs, shape;
+  if (par === 3) { legs = [[rr(42, 62), rr(-8, 8)]]; shape = 'straight'; }
+  else if (par === 4) { const L = rr(96, 132); shape = R() < 0.3 ? 'straight' : 'dogleg'; legs = shape === 'straight' ? [[L, rr(-5, 5)]] : (() => { const a = rr(62, 78), t = sgn() * rr(25, 80); return [[a, 0], [Math.max(32, L - a), t]]; })(); }
+  else { const L = rr(150, 182), u = R(); shape = u < 0.2 ? 'straight' : u < 0.6 ? 'dogleg' : 'scurve';
+    if (shape === 'straight') legs = [[L, rr(-4, 4)]];
+    else if (shape === 'dogleg') { const a = R() < 0.5 ? rr(62, 76) : rr(110, 130), t = sgn() * rr(25, 60); legs = [[a, 0], [Math.max(36, L - a), t]]; }
+    else { const a = rr(60, 72), b = rr(48, 62), t = sgn() * rr(25, 45); legs = [[a, 0], [b, t], [Math.max(34, L - a - b), -t * rr(0.8, 1.6)]]; } }
+  const path = [[0, 0]]; let hd = 0;
+  for (const [len, turn] of legs) { hd += turn; const r = hd / DEG, q = path[path.length - 1]; path.push([q[0] + Math.sin(r) * len, q[1] + Math.cos(r) * len]); }
+  const L = plen(path), G = walk(path, L), bunkers = [], water = [], forest = [], feats = [];
+  const bAt = (d, off, rx, rz, extra = 0) => { const A = walk(path, d), [x, z] = sideOf(A, off); bunkers.push([x, z, rx, rz, angOf(A) + extra]); };
+  const eAt = (d, off, rx, rz) => { const A = walk(path, d), [x, z] = sideOf(A, off); water.push({ e: [x, z, rx, rz, angOf(A)] }); };
+  // テーマごとの、出やすい仕かけ
+  const P = {
+    forest: { fwB: 0.5, cross: 0.1, pots: 0.15, waste: 0, lake: 0.1, front: 0.15, river: 0.15, island: 0.1, carry: 0.25, treeIsland: 0.35, corner: 0.9 },
+    lake: { fwB: 0.4, cross: 0.1, pots: 0.05, waste: 0, lake: 0.6, front: 0.4, river: 0.1, island: 0.4, carry: 0.5, treeIsland: 0.1, corner: 0.4 },
+    links: { fwB: 0.8, cross: 0.45, pots: 0.5, waste: 0.35, lake: 0.1, front: 0.1, river: 0.05, island: 0.05, carry: 0.15, treeIsland: 0.1, corner: 0.2 },
+    river: { fwB: 0.45, cross: 0.15, pots: 0.1, waste: 0.05, lake: 0.15, front: 0.2, river: 0.65, island: 0.1, carry: 0.3, treeIsland: 0.15, corner: 0.5 },
+    mixed: { fwB: 0.55, cross: 0.25, pots: 0.25, waste: 0.15, lake: 0.3, front: 0.25, river: 0.3, island: 0.2, carry: 0.3, treeIsland: 0.2, corner: 0.6 },
+  }[theme];
+  const ok = k => R() < P[k];
+  let island = false;
+  if (par === 3) {
+    if (ok('island')) { island = true; const r = gr + rr(7, 9.5); water.push({ e: [G.p[0], G.p[1] - 2, r, r + 1, 0] }); feats.push('島のグリーン'); }
+    else if (ok('carry')) { eAt(L * rr(0.4, 0.55), rr(-4, 4), rr(13, 18), rr(6, 9)); feats.push('池越え'); }
+  } else {
+    if (shape === 'dogleg' || shape === 'scurve') { if (ok('corner')) {
+      const k = 1, cd = plen(path.slice(0, k + 1)), turn = legs[k][1], s = turn > 0 ? 1 : -1, o = fw * 0.75, far = fw + rough + 5;
+      const p1 = sideOf(walk(path, cd - 40), s * o), p2 = sideOf(walk(path, cd - 4), s * o), p3 = sideOf(walk(path, cd + 6), s * o), p4 = sideOf(walk(path, cd + 34), s * o), p5 = sideOf(walk(path, cd + 34), s * far), p6 = sideOf(walk(path, cd - 40), s * far);
+      forest.push([p1, p2, p3, p4, p5, p6]); feats.push('角は林'); } }
+    if (shape === 'straight' && fw > 11 && ok('treeIsland')) { const d = rr(70, Math.min(100, L - 45)), A = walk(path, d), B = walk(path, d + rr(24, 34)); forest.push([sideOf(A, -4.5), sideOf(A, 4.5), sideOf(B, 5), sideOf(B, -5)]); fw = Math.max(fw, 15.5); feats.push('まん中に林'); }
+    if (ok('fwB')) { const d = rr(60, 76); bAt(d, sgn() * (fw + rr(0, 2)), rr(2.5, 3.5), rr(5, 7)); if (R() < 0.4) bAt(d + rr(6, 14), (bunkers[bunkers.length - 1][0] > 0 ? -1 : 1) * (fw + rr(0, 2)), rr(2.5, 3.2), rr(4, 6)); }
+    if (ok('cross') && L > 110) { const d = rr(84, 98), w = fw * 0.55; bAt(d, -fw * 0.45, w, rr(1.4, 1.8), 90); bAt(d + rr(1, 4), fw * 0.5, w, rr(1.4, 1.8), 90); feats.push('横に並ぶバンカー'); }
+    if (ok('pots')) { const n = 4 + Math.floor(R() * 4); for (let i = 0; i < n; i++) bAt(rr(55, L - gr - 12), rr(-fw * 0.8, fw * 0.8), rr(1.6, 2.2), rr(1.6, 2.2)); feats.push('つぼバンカー'); }
+    if (ok('waste')) { const s = sgn(), rx = rr(6, 9); bAt(L * 0.5, s * (fw * 0.55 + rx), rx, rr(26, 40)); feats.push('大きな砂地'); }
+    if (ok('lake')) { const s = sgn(), rx = rr(8, 12), d = rr(L * 0.35, L * 0.6); eAt(d, s * (fw * 0.6 + rx), rx, rr(18, 34)); feats.push(s > 0 ? '右に湖' : '左に湖'); }
+    if (ok('river') && L > 100) { const d = rr(40, Math.min(110, L - gr - 30)), A = walk(path, d), ext = fw + rough + 12, sk = rr(-14, 14); const a = sideOf(A, -ext), b = sideOf(A, ext); water.push({ river: [[a[0] - A.dir[0] * sk, a[1] - A.dir[1] * sk], [b[0] + A.dir[0] * sk, b[1] + A.dir[1] * sk]], w: rr(4.5, 7) }); feats.push('川が横切る'); }
+    if (ok('front')) { eAt(L - gr - rr(6, 8), rr(-3, 3), fw + rr(2, 5), rr(3.5, 5.5)); feats.push('グリーン前に池'); }
+  }
+  // グリーンのまわりのバンカー(1〜3)
+  const nb = par === 3 && !island ? 2 + Math.floor(R() * 2) : island ? Math.floor(R() * 2) : 1 + Math.floor(R() * 3);
+  const used = [];
+  for (let i = 0; i < nb; i++) { let a; for (let k = 0; k < 6; k++) { a = rr(-150, 150); if (used.every(u => Math.abs(u - a) > 55)) break; } used.push(a);
+    const r = a / DEG, dx = G.dir[0] * Math.cos(r) - G.dir[1] * Math.sin(r), dz = G.dir[0] * Math.sin(r) + G.dir[1] * Math.cos(r), rz = rr(1.6, 2.2), dd = gr + 1.2 + rz;
+    bunkers.push([G.p[0] + dx * dd, G.p[1] + dz * dd, rr(2.6, 3.6), rz, Math.atan2(dx, dz) * DEG + 90]); }
+  return { h: H(par, path.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]), { fw: Math.round(fw * 10) / 10, rough: Math.round(rough * 10) / 10, gr: Math.round(gr * 10) / 10, bunkers, water, forest, island }), feats, shape };
+}
+
+// 遊べるかの確認(水で道がふさがっていない・グリーンに水やバンカーがかぶらない・落とし所がある)
+export function checkHole(h) {
+  const P = h.path, L = plen(P), G = P[P.length - 1], wet = (x, z) => inWater(x, z, h.water.map(w => w.e ? { e: [w.e[0], w.e[1], w.e[2], w.e[3], w.e[4] / DEG] } : w));
+  const sand = (x, z) => h.bunkers.some(b => inEll(x, z, [b[0], b[1], b[2], b[3], b[4] / DEG]));
+  for (let a = 0; a < 6.3; a += 0.4) { const x = G[0] + Math.cos(a) * h.gr, z = G[1] + Math.sin(a) * h.gr; if ((!h.island && wet(x, z)) || sand(x, z)) return 'green'; }
+  if (h.island && wet(G[0], G[1] - h.gr - 7.5) === false) return 'island';
+  for (let a = 0; a < 6.3; a += 0.5) if (wet(Math.cos(a) * 9, Math.sin(a) * 9) || sand(Math.cos(a) * 6, Math.sin(a) * 6)) return 'tee';
+  const dry = (d0, d1, need) => { let n = 0, k = 0; for (let d = d0; d <= d1; d += 3) { const A = walk(P, d); for (let o = -0.8; o <= 0.81; o += 0.2) { const [x, z] = sideOf(A, o * h.fw); k++; if (!wet(x, z) && !sand(x, z)) n++; } } return n / k >= need; };
+  if (h.par >= 4) { if (!dry(55, 78, 0.45)) return 'land1'; if (!dry(Math.max(40, L - h.gr - 45), L - h.gr - 6, 0.3)) return 'approach'; }
+  if (h.par === 5 && !dry(105, Math.min(135, L - h.gr - 12), 0.4)) return 'land2';
+  let run = 0, mx = 0; for (let d = 6; d < L - h.gr; d += 2) { const A = walk(P, d); if (wet(...A.p)) { run += 2; mx = Math.max(mx, run); } else run = 0; }
+  if (mx > (h.par === 3 ? 34 : 22)) return 'carry';
+  for (let i = 1; i < P.length; i++) if (P[i][1] < P[i - 1][1] - 2) return 'back';
+  return null;
+}
+
+export function genCourse(seed) {
+  const R = rnd(seed * 7919 + 13), theme = THEMES[seed % THEMES.length];
+  // パーの並び: パー3・5を4つずつ、パー4を10(合計72)。1番と10番はパー4
+  for (let tries = 0; tries < 40; tries++) {
+    const pars = [3, 3, 3, 3, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4];
+    for (let i = pars.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pars[i], pars[j]] = [pars[j], pars[i]]; }
+    pars.splice(0, 0, 4); pars.splice(9, 0, 4);
+    if (pars.some((p, i) => i && p !== 4 && p === pars[i - 1])) continue;   // パー3どうし・パー5どうしは並べない
+    const holes = [], feats = [];
+    let bad = false;
+    for (const par of pars) { let got = null; for (let k = 0; k < 25 && !got; k++) { const g = genHole(R, par, theme); if (g.h.island && holes.some(x => x.island)) continue; if (!checkHole(g.h) && (g.feats.length || k > 12 || R() < 0.25)) got = g; } if (!got) { bad = true; break; } holes.push(got.h); feats.push(got.feats); }
+    if (bad) continue;
+    const name = NAME_A[Math.floor(R() * NAME_A.length)] + NAME_B[theme][Math.floor(R() * 3)];
+    return { id: 'g' + seed, seed, code: courseCode(seed), theme, name, holes, feats };
+  }
+  return null;
+}
+
+// 並べたコースを丸ごとずらす(どのコースでもクラブハウスが同じ所に来るように)
+export function shiftLayout(L, dx, dz) {
+  const p = q => [q[0] + dx, q[1] + dz], bx = b => ({ x0: b.x0 + dx, x1: b.x1 + dx, z0: b.z0 + dz, z1: b.z1 + dz });
+  return { ...L,
+    holes: L.holes.map(H => ({ ...H, tee: p(H.tee), goal: p(H.goal), pts: H.pts.map(p), corner: H.corner && p(H.corner), way: H.way && H.way.map(p), box: bx(H.box) })),
+    bunkers: L.bunkers.map(b => [b[0] + dx, b[1] + dz, ...b.slice(2)]), water: L.water.map(w => w.e ? { ...w, e: [w.e[0] + dx, w.e[1] + dz, ...w.e.slice(2)] } : { ...w, river: w.river.map(p) }),
+    fair: L.fair.map(([a, b, f]) => [p(a), p(b), f]), tees: L.tees.map(p), forests: L.forests.map(F => F.map(p)), trees: L.trees.map(t => [t[0] + dx, t[1] + dz, ...t.slice(2)]),
+    zones: L.zones.map(bx), bounds: bx(L.bounds), club: p(L.club) };
+}

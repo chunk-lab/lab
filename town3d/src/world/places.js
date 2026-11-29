@@ -6,7 +6,8 @@ import { makeCharacter, LOOKS } from './character.js';
 import { useGlb, GLB_MODELS } from './glbchar.js';
 import { rbox } from './kit.js';
 import COURSE_HOSHIMIYA from './golf_data/hoshimiya.json';
-import { segDist, inEll, inWater, SIGNATURE } from './golf_courses.js';
+import GOLF_COURSES from './golf_data/courses.json';
+import { segDist, inEll, inWater, SIGNATURE, layoutCourse, shiftLayout } from './golf_courses.js';
 
 export const GOLF_AT = [-200, 1400], BEACH_AT = [1400, 0];
 const rnd = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -15,10 +16,19 @@ const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); 
 
 // ================= ゴルフ場 =================
 // コースの形は golf_courses.js に書き、tools/gen_golf.mjs で並べたデータ(golf_data/*.json)を読むだけ
-const Lo0 = COURSE_HOSHIMIYA, LB = Lo0.bounds, CLUB = Lo0.club, SIG_H = SIGNATURE.holes;
-function buildGolf(scene) {
+const Lo0 = { ...COURSE_HOSHIMIYA, id: 'club', no: 0, defs: SIGNATURE.holes }, CLUB = Lo0.club;
+// ほかの30コース(tools/gen_courses.mjs で作って選んだもの)。選んだときに並べる。クラブハウスはどのコースでも同じ所
+export const GOLF_LIST = GOLF_COURSES.map(c => ({ no: c.no, code: c.code, name: c.name, theme: c.theme, feats: c.feats }));
+function courseLayout(no) {
+  if (!no) return Lo0;
+  const c = GOLF_COURSES.find(c => c.no === no); if (!c) return Lo0;
+  const def = { name: c.name, holes: c.holes.map(h => ({ fw: 11, rough: 9, gr: 8, bunkers: [], water: [], forest: [], ...h })) };
+  const L = layoutCourse(def, c.seed), S = shiftLayout(L, CLUB[0] - L.club[0], CLUB[1] - L.club[1]);
+  return { ...S, id: 'c' + c.code, no, code: c.code, defs: def.holes };
+}
+function buildGolf(scene, Lo) {
   const g = new THREE.Group(); g.position.set(GOLF_AT[0], 0, GOLF_AT[1]); scene.add(g);
-  const Lo = Lo0;
+  const LB = Lo.bounds;
   // 地面: コース全体を1まいの絵にする(森の床・ラフ・フェアウェイ・ティー・グリーン・バンカー・池・川)
   const X0 = LB.x0 - 40, X1 = LB.x1 + 40, Z0 = LB.z0 - 40, Z1 = LB.z1 + 40, W = X1 - X0, D = Z1 - Z0, N = 2048, sx = N / W, sz = N / D;
   const tex = canvasTex(N, N, (c) => {
@@ -27,7 +37,7 @@ function buildGolf(scene) {
     for (let i = 0; i < 7000; i++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(20,50,20,.14)' : 'rgba(120,170,90,.07)'; const r = 2 + Math.random() * 9; c.beginPath(); c.arc(Math.random() * N, Math.random() * N, r, 0, 7); c.fill(); }
     c.lineCap = 'round'; c.lineJoin = 'round';
     // ラフ(遊ぶ所)
-    for (const H of Lo.holes) { const h = SIG_H[H.no - 1]; c.strokeStyle = '#558f42'; c.lineWidth = (h.fw + h.rough) * 2 * sx; c.beginPath(); H.pts.forEach(([x, z], i) => i ? c.lineTo(...P(x, z)) : c.moveTo(...P(x, z))); c.stroke();
+    for (const H of Lo.holes) { const h = Lo.defs[H.no - 1]; c.strokeStyle = '#558f42'; c.lineWidth = (h.fw + h.rough) * 2 * sx; c.beginPath(); H.pts.forEach(([x, z], i) => i ? c.lineTo(...P(x, z)) : c.moveTo(...P(x, z))); c.stroke();
       c.fillStyle = '#558f42'; for (const [x, z, r] of [[...H.goal, H.gr + 11], [...H.tee, 8]]) { const [px, pz] = P(x, z); c.beginPath(); c.arc(px, pz, r * sx, 0, 7); c.fill(); } }
     for (let i = 0; i < 9000; i++) { c.fillStyle = 'rgba(30,70,25,.06)'; c.fillRect(Math.random() * N, Math.random() * N, 2, 2); }
     // フェアウェイ(しまもよう)
@@ -48,7 +58,10 @@ function buildGolf(scene) {
   // 水面(少し光る): 池はだ円、川は帯
   const wm = new THREE.MeshStandardMaterial({ color: 0x3f8fd4, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.9 });
   for (const w of Lo.water) {
-    if (w.e) { const e = w.e, m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), wm); m.rotation.x = -Math.PI / 2; m.rotation.z = e[4]; m.scale.set(e[2], e[3], 1); m.position.set(e[0], 0.03, e[1]); g.add(m); }
+    if (w.e) { const e = w.e, c = Math.cos(e[4]), sn = Math.sin(e[4]), sh = new THREE.Shape(); sh.absellipse(0, 0, 1, 1, 0, Math.PI * 2, false, 0);
+      for (const H of Lo.holes) if (inEll(H.goal[0], H.goal[1], e, H.gr + 2)) {   // 池の中のグリーン(島)は、水に穴をあける
+        const hp = new THREE.Path(); for (let i = 0; i <= 32; i++) { const t = -i / 32 * Math.PI * 2, a = H.goal[0] + Math.cos(t) * (H.gr + 1.6) - e[0], b = -(H.goal[1] + Math.sin(t) * (H.gr + 1.6) - e[1]); const u = (a * c + b * sn) / e[2], v = (-a * sn + b * c) / e[3]; i ? hp.lineTo(u, v) : hp.moveTo(u, v); } sh.holes.push(hp); }
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 40), wm); m.rotation.x = -Math.PI / 2; m.rotation.z = e[4]; m.scale.set(e[2], e[3], 1); m.position.set(e[0], 0.03, e[1]); g.add(m); }
     else for (let i = 0; i < w.river.length - 1; i++) { const a = w.river[i], b = w.river[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Mesh(new THREE.PlaneGeometry(w.w, L + w.w * 0.5), wm); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); m.rotation.x = -Math.PI / 2; m.position.set((a[0] + b[0]) / 2, 0.03, (a[1] + b[1]) / 2); g.add(m); }
   }
   // 木(幹と葉)
@@ -96,7 +109,7 @@ function busStop(x, z) {
 
 // ゴルフのラウンド(sport.js に渡すコース)。風は日ごとにかわる
 function golfCourse(Lo, set, map) {
-  const d = new Date(), key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}:club`, r = rnd([...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7));
+  const LB = Lo.bounds, d = new Date(), key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}:${Lo.id}`, r = rnd([...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7));
   const W = ([x, z]) => [x + GOLF_AT[0], z + GOLF_AT[1]];
   const all = Lo.holes.map(H => { const wa = r() * Math.PI * 2, ws = Math.round(r() * 45) / 10; return { no: H.no, par: H.par, gr: H.gr, tee: W(H.tee), goal: W(H.goal), corner: H.corner ? W(H.corner) : null, way: H.way ? H.way.map(W) : null, dist: H.pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - H.pts[i - 1][0], p[1] - H.pts[i - 1][1]) : 0, 0), wind: [Math.sin(wa) * ws, Math.cos(wa) * ws, ws] }; });
   const holes = set === 'out' ? all.slice(0, 9) : set === 'in' ? all.slice(9) : all;
@@ -104,9 +117,10 @@ function golfCourse(Lo, set, map) {
   const grid = new Map(), CELL = 8; Lo.trees.forEach(t => { const k = Math.floor(t[0] / CELL) * 4096 + Math.floor(t[1] / CELL); (grid.get(k) || grid.set(k, []).get(k)).push(t); });
   const treesNear = (x, z) => { const out = [], i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const l = grid.get(i * 4096 + j); if (l) out.push(...l); } return out; };
   return {
-    key, map, name: set === 'out' ? 'ほしみやゴルフ倶楽部 OUT' : set === 'in' ? 'ほしみやゴルフ倶楽部 IN' : 'ほしみやゴルフ倶楽部', holes,
+    key, map, name: Lo.name + (set === 'out' ? ' OUT' : set === 'in' ? ' IN' : ''), holes,
     lie(x, z) {
       const [lx, lz] = L(x, z);
+      for (const H of Lo.holes) if (Math.hypot(lx - H.goal[0], lz - H.goal[1]) < H.gr + 1.6) return 'fairway';   // グリーン(島のグリーンも)
       if (inWater(lx, lz, Lo.water)) return 'water';
       for (const e of Lo.bunkers) if (inEll(lx, lz, e)) return 'bunker';
       for (const [tx, tz] of Lo.tees) if (Math.abs(lx - tx) < 3.2 && Math.abs(lz - tz) < 4.7) return 'fairway';
@@ -233,12 +247,12 @@ function buildBeach(scene) {
 
 // ================= まとめ =================
 export function createPlaces({ scene, hud, wallet, audio }) {
-  let golf = null, beach = null, cur = null, t = 0;
+  let golf = null, beach = null, cur = null, t = 0, golfNo = 0;
   const shells = [], people = [];
   const speak = en => { try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } };
   const G = (x, z) => [x + GOLF_AT[0], z + GOLF_AT[1]], B = (x, z) => [x + BEACH_AT[0], z + BEACH_AT[1]];
   function ensure(id) {
-    if (id === 'golf' && !golf) golf = buildGolf(scene);
+    if (id === 'golf' && !golf) golf = buildGolf(scene, courseLayout(golfNo));
     if (id === 'beach' && !beach) { beach = buildBeach(scene); spawnPeople(); for (let i = 0; i < 8; i++) shells.push(newShell()); }
   }
   // ---- ビーチの住人(水着)。町の住人と同じ形(def・ch)にして、町と同じタップ・ダブルタップ・会話のしくみで扱う ----
@@ -302,12 +316,19 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     leave() { cur = null; if (golf) golf.group.visible = false; if (beach) { beach.group.visible = false; people.forEach(p => { p.ch.root.visible = false; }); shells.forEach(s => { s.m.visible = false; }); } },
     clubhouse: () => [...G(CLUB[0] - 2, CLUB[1] - 4), Math.PI / 2],
     golfCourse: set => golfCourse(golf.Lo, set, golf.map),
+    golfNow: () => ({ no: golfNo, name: golf ? golf.Lo.name : Lo0.name, code: golf?.Lo.code || '' }),
+    setGolfCourse(no) {   // コースを選びなおす(地面・木・池を作りなおす。クラブハウスは同じ所)
+      if (golf && golfNo === no) return;
+      golfNo = no;
+      if (golf) { const vis = golf.group.visible; scene.remove(golf.group); golf.group.traverse(o => { o.geometry?.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(m => { m.map?.dispose(); m.dispose(); }); }); golf = buildGolf(scene, courseLayout(no)); golf.group.visible = vis; }
+    },
     // 歩ける範囲(と、ゴルフ場の木の幹)
     clamp(x, z, rad = 0.32) {
       if (cur === 'golf') {
         let lx = x - GOLF_AT[0], lz = z - GOLF_AT[1];
         for (const t of golf.Lo.trees) { if (Math.abs(lx - t[0]) > 1.2 || Math.abs(lz - t[1]) > 1.2) continue; const dx = lx - t[0], dz = lz - t[1], d = Math.hypot(dx, dz), m = 0.4 + rad; if (d < m && d > 1e-4) { lx = t[0] + dx / d * m; lz = t[1] + dz / d * m; } }
         { const hx = CLUB[0] + 10, hz = CLUB[1]; if (lx > hx - 6 - rad && lx < hx + 6 + rad && lz > hz - 8 - rad && lz < hz + 8 + rad) lx = hx - 6 - rad; }
+        const LB = golf.Lo.bounds;
         return [Math.max(LB.x0 + 3, Math.min(LB.x1 - 3, lx)) + GOLF_AT[0], Math.max(LB.z0 + 3, Math.min(LB.z1 - 3, lz)) + GOLF_AT[1]];
       }
       let lx = Math.max(BB.x0, Math.min(BB.x1, x - BEACH_AT[0])), lz = Math.max(BB.z0, Math.min(BB.z1, z - BEACH_AT[1]));

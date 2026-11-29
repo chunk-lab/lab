@@ -29,7 +29,7 @@ import { createSeasons, SEASONS, seasonOf } from './world/seasons.js';
 import { createSnowballs } from './world/snowballs.js';
 import { createSnowBattle } from './world/snowbattle.js';
 import { createSport } from './world/sport.js';
-import { createPlaces } from './world/places.js';
+import { createPlaces, GOLF_LIST } from './world/places.js';
 import { createResidents, period, findPath, nearestNode, outingOf } from './game/npc.js';
 import { createInput } from './game/input.js';
 import { createHud, CSS } from './ui/hud.js';
@@ -237,11 +237,26 @@ export function mount(container, opt = {}) {
     ] });
   }
   function golfMenu() {
-    hud.dialog({ name: '⛳ ほしみやゴルフ倶楽部', text: 'どのコースをまわる?\n(パー72・木・バンカー・池あり。風は毎日かわる)', choices: [
+    const now = places.golfNow();
+    hud.dialog({ name: '⛳ ほしみやゴルフ倶楽部', text: `いまのコース: ${now.no ? `No.${now.no} ` : ''}${now.name}${now.code ? `(コード ${now.code})` : ''}\nどこをまわる?(パー72。風は毎日かわる)`, choices: [
       { label: '18ホール(パー72)', fn: () => sport.start('golf', { course: places.golfCourse('all') }) },
       { label: '前半 OUT(1〜9番)', fn: () => sport.start('golf', { course: places.golfCourse('out') }) },
       { label: '後半 IN(10〜18番)', fn: () => sport.start('golf', { course: places.golfCourse('in') }) },
+      { label: '🗺 コースをかえる(全31コース)', fn: () => setTimeout(golfPick, 0) },
     ] });
+  }
+  function golfPick() {   // コースえらび: 番号・コードで選べる
+    const TH = { forest: '🌲森', lake: '💧池・湖', links: '⛱バンカー', river: '🏞川', mixed: '🎨いろいろ' }, now = places.golfNow().no;
+    const row = c => `<button class="gp" data-no="${c.no}" style="display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border-radius:12px;border:2px solid ${c.no === now ? '#e88aa8' : '#e6e0f0'};background:#fff;font:inherit"><b>${c.no ? 'No.' + c.no : '看板'} ${esc2(c.name)}</b> <small style="color:#888">${c.code || ''}</small><br><small>${c.theme ? TH[c.theme] + ' ・ ' : ''}${esc2(c.feats.join('・'))}</small></button>`;
+    const all = [{ no: 0, name: 'ほしみやゴルフ倶楽部', code: '', theme: '', feats: ['島のグリーン', 'S字', '直角ドッグレッグ', '湖と川'] }, ...GOLF_LIST];
+    const pn = hud.panel(`<h2>コースをえらぶ</h2><input id="gpq" placeholder="番号かコード(例: 12 / ${GOLF_LIST[0].code})" style="width:100%;padding:8px;border-radius:10px;border:2px solid #ddd;font:inherit;box-sizing:border-box"><div id="gpl" style="max-height:52vh;overflow:auto;margin-top:6px">${all.map(row).join('')}</div><button data-x="1" style="margin-top:8px">とじる</button>`, e => {
+      if (e.target.closest('[data-x]')) return hud.closePanel();
+      const b = e.target.closest('.gp'); if (!b) return;
+      const no = +b.dataset.no; hud.closePanel(); hud.toast('コースを準備中…');
+      setTimeout(() => { places.setGolfCourse(no); hud.toast(`⛳ ${places.golfNow().name} にしたよ`); golfMenu(); }, 30);
+    });
+    const q = pn.querySelector('#gpq'), l = pn.querySelector('#gpl');
+    q.oninput = () => { const v = q.value.trim().toUpperCase(); l.innerHTML = all.filter(c => !v || String(c.no) === v || (c.code && c.code.includes(v)) || c.name.includes(q.value.trim())).map(row).join('') || '<p>見つからないよ</p>'; };
   }
   const gemsNow = () => (opt.gems ? opt.gems.get() : null);   // ダイヤ(組み込み先があるときだけ表示)
   const appHost = createAppHost({ route: (id, p) => openApp(id, p), paramsFor: (id, p) => id === 'fortune' ? { ...(p || {}), ...fortuneParams() } : id === 'home' ? (medalCheck(), { ...(p || {}), guest: hanaGuest() }) : id === 'gamebox' || id === 'amuse' ? { ...(p || {}), season: curSeason(), guest: hanaGuest() } : id === 'fishing' ? { ...(p || {}), hour: env.hour, season: curSeason(), rain: !!(env.weather && env.weather.rain > 0.2) } : p, root, bus, storage, wallet, getPlayer: () => ({ id: me.id, name: settings.name, look: settings.look }), getAudio: () => audio.get(), getNotes: () => notes.map(n => ({ ...n })), features: opt.features || [], gems: opt.gems || null, house: opt.house || null, photo: opt.photo || null, member: { paid: () => !!(opt.member?.paid?.()) || isBirthMonth(), birthday: () => isBirthMonth() }, dictUrl: opt.dictUrl || null, learn: opt.learn || null });
@@ -2321,7 +2336,7 @@ export function mount(container, opt = {}) {
     npcRot: (id, ry) => { const r = places.npcs().find(q => q.def.id === id); if (r) r.ch.root.rotation.y = ry; },   // 確認用
     npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = new THREE.Box3(); r.ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); }); return { min: box.min.toArray().map(v => +v.toFixed(2)), max: box.max.toArray().map(v => +v.toFixed(2)) }; },   // 確認用
     lookAtNpc: id => { const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (r) { lookAtR = r; lookManual = null; lastAct = performance.now(); } return !!r; },   // 確認用(タップと同じ)
-    golfStart: set => { sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i),   // 確認用
+    golfStart: (set, no) => { if (no != null) places.setGolfCourse(no); sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i), golfPick: () => golfPick(),   // 確認用
     goPlace: id => goPlace(id), placeNpcs: () => places.npcs().map(p => ({ id: p.def.id, x: p.ch.root.position.x, z: p.ch.root.position.z, ry: p.ch.root.rotation.y })),   // 確認用
     moveNpc: (id, x, z) => { const r = residents.list.find(q => q.def.id === id); if (r) r.ch.root.position.set(x, 0, z); },
     // 最初の画面を飛ばして町へ(前に選んだキャラ。はじめてなら最初のキャラ)
