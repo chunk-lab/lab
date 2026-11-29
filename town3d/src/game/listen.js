@@ -16,14 +16,14 @@ const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floo
 export function loadListen() {   // 住人が近づいてくるときに1回だけ読む(起動のときは読まない)
   if (data) return Promise.resolve(data);
   return loading || (loading = fetch(urlOf('listen/chunks.json')).then(r => r.json()).then(d => {
-    const by = { 1: [], 2: [], 3: [] }; d.s.forEach((s, i) => by[s[2]] && by[s[2]].push(i)); data = { ...d, by }; return data;
+    const by = { 1: [], 2: [], 3: [], 4: [] }; d.s.forEach((s, i) => by[s[2]] && by[s[2]].push(i)); data = { ...d, by }; return data;
   }).catch(() => { loading = null; return null; }));
 }
-function band(lv, kind) {   // 段ごとの文。レベル1の「少し簡単」は4チャンクまでの短い文、レベル3の「1つ上」は5チャンク以上
+function band(lv, kind) {   // 段ごとの文。レベル1の「少し簡単」は4チャンクまでの短い文、レベル3の「1つ上」はレベル4の文(プレイヤーのレベルは3まで)
   const B = data.by, S = data.s;
-  const L = kind === 'easy' ? (lv <= 1 ? B[1].filter(i => S[i][3].length <= 4) : B[lv - 1]) : kind === 'up' ? (lv >= 3 ? B[3].filter(i => S[i][3].length >= 5) : B[lv + 1]) : B[lv];
+  const L = kind === 'easy' ? (lv <= 1 ? B[1].filter(i => S[i][3].length <= 4) : B[lv - 1]) : kind === 'up' ? (lv >= 3 ? (B[4] && B[4].length ? B[4] : B[3].filter(i => S[i][3].length >= 5)) : B[lv + 1]) : B[lv];
   if (L && L.length) return L;
-  for (const l of [lv, lv - 1, lv + 1, 1, 2, 3]) if (B[l] && B[l].length) return B[l];
+  for (const l of [lv, lv - 1, lv + 1, 1, 2, 3, 4]) if (B[l] && B[l].length) return B[l];
   return [];
 }
 // 1つの文を選んで、チャンクごとの4択にする

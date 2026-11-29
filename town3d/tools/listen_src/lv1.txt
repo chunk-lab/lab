@@ -32,7 +32,7 @@ She taught me=彼女は私に教えてくれた | how to make=作り方を | eac
 After a month,=1か月たつと | I became=私はなった | more confident.=もっと自信が持てるように
 Now I enjoy=今では私は楽しんでいる | talking with customers.=客と話すのを
 A new library=新しい図書館が | opened near the station=駅の近くに開いた | last month.=先月
-It has three floors.=それは3階建てだ
+It has=それは〜だ | three floors.=3階建て
 On the first floor,=1階には | there are=ある | books for children.=子ども向けの本が
 The second floor=2階は | is a quiet room=静かな部屋だ | for studying.=勉強のための
 On the top floor,=最上階では | people can join events,=人々は催しに参加できる | such as book talks.=本の講演会などの

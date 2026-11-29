@@ -15,14 +15,14 @@ for (const p of c.P) {
   for (const k of p.chunks) for (const t of k.tk) { words.push(t[0] + t[1] + t[2]); if (/[.!?]["')]?$/.test(t[0] + t[1] + t[2])) { SRC.set(norm(words.join(' ')), tx[si] ? tx[si][1] : ''); words = []; si++; } }
 }
 const S = [], bad = [];
-for (const f of fs.readdirSync('tools/listen_src').filter(f => /^lv\d\.txt$/.test(f)).sort()) {
-  const lv = +f[2];
+for (const f of fs.readdirSync('tools/listen_src').filter(f => /^lv\d(_new)?\.txt$/.test(f)).sort()) {   // lvN_new.txt は新しく作った文(元の文がないので照らし合わせない。全文の訳は必ず書く)
+  const lv = +f[2], neo = f.includes('_new');
   for (const line of fs.readFileSync('tools/listen_src/' + f, 'utf8').split('\n')) {
     if (!line.trim() || line.startsWith('#')) continue;
     const [body, jaAll] = line.split('##').map(x => x && x.trim());
     const ch = body.split(' | ').map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; });
     const en = ch.map(x => x[0]).join(' ');
-    if (ch.some(x => !x[0] || !x[1]) || !(SRC.has(norm(en)) || (jaAll && ALL.some(a => a.includes(norm(en)))))) { bad.push(f + ': ' + en); continue; }
+    if (ch.some(x => !x[0] || !x[1]) || (neo ? !jaAll : !(SRC.has(norm(en)) || (jaAll && ALL.some(a => a.includes(norm(en))))))) { bad.push(f + ': ' + en); continue; }
     S.push([en, jaAll || SRC.get(norm(en)), lv, ch]);
   }
 }

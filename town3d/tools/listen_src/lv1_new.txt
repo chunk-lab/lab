@@ -1,0 +1,332 @@
+# 聞き取りエンカウント用 レベル1(新しく作った文。チャンクの区切りはメソッド通り)
+# 1行1文: 英語=日本語 | 英語=日本語 …  ## 全文の訳(必ず書く)
+My sister=私の姉は | plays the piano=ピアノをひく | every evening.=毎晩 ## 姉は毎晩ピアノをひく。
+We had pizza=私たちはピザを食べた | for dinner=夕食に | last night.=昨夜 ## 昨夜、夕食にピザを食べた。
+It rained=雨がふった | all day=一日中 | on Monday.=月曜日に ## 月曜日は一日中雨だった。
+I take a shower=私はシャワーを浴びる | before breakfast.=朝食の前に ## 私は朝食の前にシャワーを浴びる。
+My uncle=おじは | works at a bank=銀行で働いている | in Tokyo.=東京の ## おじは東京の銀行で働いている。
+Our teacher=私たちの先生は | speaks very slowly=とてもゆっくり話す | in class.=授業で ## 先生は授業でとてもゆっくり話す。
+The museum=その博物館は | is closed=閉まっている | on Tuesdays.=火曜日は ## その博物館は火曜日が休みだ。
+I forgot my key=かぎを忘れた | this morning.=今朝 ## 今朝、かぎを忘れた。
+He bought a new bike=彼は新しい自転車を買った | for his son.=息子のために ## 彼は息子に新しい自転車を買った。
+The baby=赤ちゃんは | is sleeping=ねている | in the next room.=となりの部屋で ## 赤ちゃんはとなりの部屋でねている。
+We went camping=私たちはキャンプに行った | in the mountains.=山へ ## 私たちは山へキャンプに行った。
+She drinks coffee=彼女はコーヒーを飲む | with a little milk.=少しミルクを入れて ## 彼女はコーヒーにミルクを少し入れて飲む。
+My brother=兄は | is good at=〜が得意だ | drawing pictures.=絵をかくこと ## 兄は絵をかくのが得意だ。
+I clean my room=部屋をそうじする | every Saturday.=毎週土曜日に ## 毎週土曜日に部屋をそうじする。
+The train=電車は | was late=おくれた | because of the snow.=雪のせいで ## 雪のせいで電車がおくれた。
+Please close=閉めてください | the window.=窓を ## 窓を閉めてください。
+Can I borrow=借りてもいいですか | your eraser?=あなたの消しゴムを ## 消しゴムを借りてもいい？
+We waited=私たちは待った | for the bus=バスを | for twenty minutes.=20分間 ## バスを20分待った。
+My father=父は | cooks breakfast=朝ご飯を作る | on Sundays.=日曜日に ## 日曜日は父が朝ご飯を作る。
+The cat=ねこは | jumped onto=〜に飛び乗った | the table.=テーブル ## ねこがテーブルに飛び乗った。
+I have two sisters=私には姉妹が2人いる | and one brother.=そして兄弟が1人 ## 私には姉妹が2人と兄弟が1人いる。
+This bag=このかばんは | is too heavy=重すぎる | for me.=私には ## このかばんは私には重すぎる。
+We sang songs=私たちは歌を歌った | around the fire.=火のまわりで ## 火を囲んで歌を歌った。
+The store=その店は | opens at ten=10時に開く | in the morning.=朝の ## その店は朝10時に開く。
+He looks tired=彼はつかれて見える | today.=今日は ## 今日の彼はつかれて見える。
+I write in my notebook=私はノートに書く | every day.=毎日 ## 私は毎日ノートに書いている。
+Our school=私たちの学校には | has a big pool.=大きなプールがある ## 私たちの学校には大きなプールがある。
+She smiled=彼女はほほえんだ | at the little boy.=小さな男の子に ## 彼女は小さな男の子にほほえんだ。
+My grandfather=祖父は | reads the newspaper=新聞を読む | after lunch.=昼食のあと ## 祖父は昼食のあとに新聞を読む。
+Let's meet=会おう | at the station=駅で | at five.=5時に ## 5時に駅で会おう。
+I lost my umbrella=かさをなくした | on the bus.=バスで ## バスでかさをなくした。
+The children=子どもたちは | are playing=遊んでいる | in the park.=公園で ## 子どもたちが公園で遊んでいる。
+We need=私たちは必要だ | some eggs and milk.=卵と牛乳が ## 卵と牛乳が必要だ。
+My mother=母は | grows flowers=花を育てている | on the balcony.=ベランダで ## 母はベランダで花を育てている。
+It is cold=寒い | outside today.=今日は外が ## 今日は外が寒い。
+I usually walk=私はふだん歩く | to school.=学校まで ## 私はふだん学校まで歩いていく。
+He called me=彼は私に電話した | last night.=昨夜 ## 昨夜、彼から電話があった。
+The movie=その映画は | was very funny.=とてもおもしろかった ## その映画はとてもおもしろかった。
+My friend=友だちは | lives near=〜の近くに住んでいる | the river.=川 ## 友だちは川の近くに住んでいる。
+We have a test=テストがある | next Friday.=来週の金曜日に ## 来週の金曜日にテストがある。
+She is wearing=彼女は着ている | a red sweater.=赤いセーターを ## 彼女は赤いセーターを着ている。
+I go to bed=私はねる | at ten.=10時に ## 私は10時にねる。
+The dog=その犬は | barked=ほえた | at the mailman.=郵便配達の人に ## 犬が郵便屋さんにほえた。
+Our family=私たちの家族は | visited Okinawa=沖縄を訪れた | last summer.=去年の夏 ## 去年の夏、家族で沖縄に行った。
+I want to learn=習いたい | how to swim.=泳ぎ方を ## 泳ぎ方を習いたい。
+The soup=スープは | is too hot=熱すぎる | to eat now.=今食べるには ## スープは熱すぎて、今は食べられない。
+He plays soccer=彼はサッカーをする | with his friends.=友だちと ## 彼は友だちとサッカーをする。
+My bedroom=私の寝室は | is on the second floor.=2階にある ## 私の部屋は2階にある。
+We cleaned the beach=私たちは浜辺をそうじした | together.=いっしょに ## みんなで浜辺をそうじした。
+I often listen to music=よく音楽を聞く | on the train.=電車で ## 電車でよく音楽を聞く。
+The shop=その店は | sells cute stickers.=かわいいシールを売っている ## その店はかわいいシールを売っている。
+My cousin=いとこは | came to visit=遊びに来た | last week.=先週 ## 先週、いとこが遊びに来た。
+She has long hair=彼女は髪が長い | and brown eyes.=そして目が茶色い ## 彼女は髪が長くて、目が茶色い。
+I made a cake=私はケーキを作った | for my mother.=母のために ## 母にケーキを作った。
+The library=図書館は | is quiet=静かだ | in the morning.=朝は ## 朝の図書館は静かだ。
+He runs=彼は走る | in the park=公園で | every morning.=毎朝 ## 彼は毎朝公園で走っている。
+We ate lunch=私たちは昼食を食べた | under a big tree.=大きな木の下で ## 大きな木の下で昼ご飯を食べた。
+My watch=私の時計は | is five minutes fast.=5分進んでいる ## 私の時計は5分進んでいる。
+I met my teacher=先生に会った | at the supermarket.=スーパーで ## スーパーで先生に会った。
+The sky=空は | is clear=晴れている | tonight.=今夜は ## 今夜は空が晴れている。
+She takes her dog=彼女は犬を連れていく | for a walk.=散歩に ## 彼女は犬を散歩に連れていく。
+My phone=私のスマホは | is in my bag.=かばんの中にある ## スマホはかばんの中にある。
+We played cards=私たちはトランプをした | after dinner.=夕食のあと ## 夕食のあとにトランプをした。
+The bus stop=バス停は | is next to the bank.=銀行のとなりにある ## バス停は銀行のとなりにある。
+I washed the dishes=皿を洗った | after breakfast.=朝食のあと ## 朝食のあと、皿を洗った。
+He is taller=彼は背が高い | than his father.=お父さんより ## 彼はお父さんより背が高い。
+Our classroom=私たちの教室は | has thirty desks.=机が30ある ## 教室には机が30ある。
+My aunt=おばは | sent me a letter=私に手紙を送ってくれた | from Canada.=カナダから ## おばがカナダから手紙をくれた。
+I can see=見える | the ocean=海が | from my window.=私の窓から ## 私の部屋の窓から海が見える。
+The tea=そのお茶は | smells very nice.=とてもいいにおいがする ## そのお茶はとてもいいにおいがする。
+We moved=私たちは引っこした | to a new house=新しい家に | in May.=5月に ## 5月に新しい家に引っこした。
+She sings=彼女は歌う | in the school choir.=学校の合唱部で ## 彼女は学校の合唱部で歌っている。
+I got up early=早く起きた | this morning.=今朝 ## 今朝は早く起きた。
+The tickets=チケットは | are sold out.=売り切れだ ## チケットは売り切れだ。
+My little sister=妹は | is afraid of=〜をこわがる | dogs.=犬 ## 妹は犬がこわい。
+We stayed home=家にいた | because it was raining.=雨がふっていたので ## 雨だったので家にいた。
+He fixed my computer=彼は私のパソコンを直してくれた | in ten minutes.=10分で ## 彼は10分で私のパソコンを直してくれた。
+This shirt=このシャツは | is too small=小さすぎる | for me.=私には ## このシャツは私には小さすぎる。
+I brush my teeth=歯をみがく | three times a day.=1日3回 ## 1日3回歯をみがく。
+The road=その道は | is very busy=とても混んでいる | at night.=夜は ## その道は夜とても混む。
+My parents=両親は | love old movies.=古い映画が大好きだ ## 両親は古い映画が大好きだ。
+I bought some bread=パンを買った | at the bakery.=パン屋で ## パン屋でパンを買った。
+We will go=行く | to the zoo=動物園に | tomorrow.=明日 ## 明日、動物園に行く。
+The water=水は | is too cold=冷たすぎる | for swimming.=泳ぐには ## 水が冷たすぎて泳げない。
+She studies English=彼女は英語を勉強する | every night.=毎晩 ## 彼女は毎晩英語を勉強している。
+My hands=私の手は | are cold.=冷たい ## 手が冷たい。
+I saw a rainbow=にじを見た | after the rain.=雨のあと ## 雨のあと、にじが見えた。
+The meeting=会議は | starts at nine.=9時に始まる ## 会議は9時に始まる。
+He gave me a present=彼は私にプレゼントをくれた | for my birthday.=誕生日に ## 誕生日に彼がプレゼントをくれた。
+Our garden=うちの庭には | has many roses.=バラがたくさんある ## うちの庭にはバラがたくさんある。
+I like to read=本を読むのが好きだ | before bed.=ねる前に ## ねる前に本を読むのが好きだ。
+The kitchen=台所は | smells of curry.=カレーのにおいがする ## 台所はカレーのにおいがする。
+We took a taxi=タクシーに乗った | to the hotel.=ホテルまで ## ホテルまでタクシーに乗った。
+My dad=父は | drives to work=車で仕事に行く | every day.=毎日 ## 父は毎日車で仕事に行く。
+She lost her wallet=彼女はさいふをなくした | at the station.=駅で ## 彼女は駅でさいふをなくした。
+I am hungry=おなかがすいた | now.=今 ## 今、おなかがすいている。
+The flowers=花は | need water=水が必要だ | every day.=毎日 ## 花には毎日水が必要だ。
+We practice tennis=私たちはテニスを練習する | after school.=放課後に ## 放課後にテニスを練習する。
+He speaks=彼は話す | three languages.=3つの言語を ## 彼は3か国語を話す。
+My mom=母は | works at a hospital.=病院で働いている ## 母は病院で働いている。
+I put the milk=牛乳を入れた | in the fridge.=冷蔵庫に ## 牛乳を冷蔵庫に入れた。
+The game=その試合は | ended in a draw.=引き分けに終わった ## 試合は引き分けに終わった。
+We watched the stars=星を見た | from the roof.=屋上から ## 屋上から星を見た。
+She is my best friend=彼女は私の親友だ | from elementary school.=小学校からの ## 彼女は小学校からの親友だ。
+I need=必要だ | a new pen.=新しいペンが ## 新しいペンがほしい。
+The window=窓は | is open.=開いている ## 窓が開いている。
+My grandmother=祖母は | makes good cookies.=おいしいクッキーを作る ## 祖母はおいしいクッキーを作る。
+We crossed the street=道をわたった | at the light.=信号で ## 信号で道をわたった。
+He is reading a book=彼は本を読んでいる | on the sofa.=ソファで ## 彼はソファで本を読んでいる。
+This town=この町には | has two big parks.=大きな公園が2つある ## この町には大きな公園が2つある。
+I joined the art club=美術部に入った | in April.=4月に ## 4月に美術部に入った。
+The bird=その鳥は | is singing=歌っている | in the tree.=木の上で ## 鳥が木の上で鳴いている。
+We have pancakes=パンケーキを食べる | on weekends.=週末に ## 週末はパンケーキを食べる。
+My shoes=私のくつは | are wet=ぬれている | from the rain.=雨で ## 雨でくつがぬれている。
+She called her mother=彼女は母に電話した | from school.=学校から ## 彼女は学校から母に電話した。
+I can ride=乗れる | a horse.=馬に ## 私は馬に乗れる。
+The cafe=そのカフェは | is full=いっぱいだ | of students.=学生で ## そのカフェは学生でいっぱいだ。
+We planted tomatoes=トマトを植えた | in spring.=春に ## 春にトマトを植えた。
+He usually gets up=彼はふだん起きる | at six.=6時に ## 彼はふだん6時に起きる。
+My room=私の部屋は | is very small.=とても小さい ## 私の部屋はとても小さい。
+I took many pictures=写真をたくさんとった | in Kyoto.=京都で ## 京都で写真をたくさんとった。
+The test=テストは | was easier=やさしかった | than I thought.=思っていたより ## テストは思ったよりやさしかった。
+We went fishing=つりに行った | on the lake.=湖で ## 湖につりに行った。
+She bakes bread=彼女はパンを焼く | every weekend.=毎週末 ## 彼女は毎週末パンを焼く。
+My bike=私の自転車は | has a flat tire.=パンクしている ## 自転車がパンクしている。
+I will call you=電話するね | later.=あとで ## あとで電話するね。
+The boy=その男の子は | is wearing a cap.=ぼうしをかぶっている ## 男の子はぼうしをかぶっている。
+We sat=私たちは座った | in the front row.=いちばん前の列に ## いちばん前の列に座った。
+He sent me=彼は私に送った | a funny photo.=おもしろい写真を ## 彼がおもしろい写真を送ってくれた。
+Our dog=うちの犬は | sleeps=ねる | by the door.=ドアのそばで ## うちの犬はドアのそばでねる。
+I am looking for=探している | my glasses.=めがねを ## めがねを探している。
+The park=公園は | is near my house.=私の家の近くにある ## 公園は家の近くにある。
+We had a picnic=ピクニックをした | by the river.=川のそばで ## 川のそばでピクニックをした。
+She is learning=彼女は習っている | to play the guitar.=ギターのひき方を ## 彼女はギターを習っている。
+My father=父は | likes fishing=つりが好きだ | very much.=とても ## 父はつりが大好きだ。
+I visited my grandparents=祖父母を訪ねた | during the holidays.=休みの間に ## 休みの間に祖父母の家に行った。
+The bread=そのパンは | is still warm.=まだ温かい ## パンはまだ温かい。
+We need=〜しないといけない | to hurry.=急ぐ ## 急がなきゃ。
+He opened the door=彼はドアを開けた | for me.=私のために ## 彼がドアを開けてくれた。
+My teacher=先生は | gave us=私たちに出した | a lot of homework.=たくさんの宿題を ## 先生が宿題をたくさん出した。
+I like summer=夏が好きだ | better than winter.=冬より ## 冬より夏が好きだ。
+The shop=その店は | is on the corner.=角にある ## その店は角にある。
+We danced=私たちはおどった | at the party.=パーティーで ## パーティーでおどった。
+She wrote a letter=彼女は手紙を書いた | to her friend.=友だちに ## 彼女は友だちに手紙を書いた。
+I don't like=好きではない | spicy food.=からい食べ物は ## からい食べ物は好きではない。
+The clock=時計は | is on the wall.=かべにかかっている ## 時計はかべにかかっている。
+We walked=私たちは歩いた | along the beach.=浜辺にそって ## 浜辺を歩いた。
+He has a big dog=彼は大きな犬を飼っている | named Max.=マックスという ## 彼はマックスという大きな犬を飼っている。
+My sister=姉は | goes to college=大学に通っている | in Osaka.=大阪の ## 姉は大阪の大学に通っている。
+I fell asleep=ねむってしまった | on the sofa.=ソファで ## ソファでねてしまった。
+The lake=湖は | froze=こおった | last winter.=去年の冬 ## 去年の冬、湖がこおった。
+We bought a gift=私たちはプレゼントを買った | for our teacher.=先生のために ## 先生へのプレゼントを買った。
+She is very kind=彼女はとても親切だ | to everyone.=みんなに ## 彼女はみんなにとても親切だ。
+I have a cold=かぜをひいている | today.=今日は ## 今日はかぜをひいている。
+The stars=星が | are bright=明るい | tonight.=今夜は ## 今夜は星が明るい。
+We learned a new song=新しい歌を習った | in music class.=音楽の授業で ## 音楽の授業で新しい歌を習った。
+He waited=彼は待った | for me=私を | at the gate.=門で ## 彼は門で私を待っていた。
+My mother=母は | bought me=私に買ってくれた | a new dress.=新しいワンピースを ## 母が新しいワンピースを買ってくれた。
+I played video games=テレビゲームをした | with my brother.=兄と ## 兄とテレビゲームをした。
+The leaves=葉は | turn red=赤くなる | in autumn.=秋に ## 秋には葉が赤くなる。
+We had a lot of fun=とても楽しかった | at the festival.=お祭りで ## お祭りはとても楽しかった。
+She answered=彼女は答えた | the question=その質問に | quickly.=すぐに ## 彼女はその質問にすぐ答えた。
+I left my bag=かばんを置いてきた | at school.=学校に ## 学校にかばんを忘れた。
+The hotel=そのホテルは | has a nice view.=ながめがいい ## そのホテルはながめがいい。
+We go swimming=泳ぎに行く | in August.=8月に ## 8月には泳ぎに行く。
+He likes to cook=彼は料理が好きだ | for his family.=家族のために ## 彼は家族に料理をするのが好きだ。
+My cat=うちのねこは | likes fish.=魚が好きだ ## うちのねこは魚が好きだ。
+I made a new friend=新しい友だちができた | at camp.=キャンプで ## キャンプで新しい友だちができた。
+The station=駅は | is crowded=混んでいる | in the morning.=朝は ## 朝の駅は混んでいる。
+We usually eat dinner=ふだん夕食を食べる | at seven.=7時に ## 夕食はふだん7時だ。
+She carried the box=彼女はその箱を運んだ | to the car.=車まで ## 彼女は箱を車まで運んだ。
+I want to visit=行ってみたい | Hokkaido=北海道に | someday.=いつか ## いつか北海道に行きたい。
+The teacher=先生は | wrote the answer=答えを書いた | on the board.=黒板に ## 先生が黒板に答えを書いた。
+We wear uniforms=制服を着る | at our school.=私たちの学校では ## 私たちの学校では制服を着る。
+He is good at=彼は〜が得意だ | math.=数学 ## 彼は数学が得意だ。
+My grandparents=祖父母は | live in the country.=いなかに住んでいる ## 祖父母はいなかに住んでいる。
+I turned off the light=明かりを消した | and went to sleep.=そしてねた ## 明かりを消してねた。
+The bus=バスは | was full=満員だった | this morning.=今朝 ## 今朝のバスは満員だった。
+We made snowmen=雪だるまを作った | in the yard.=庭で ## 庭で雪だるまを作った。
+She has=彼女はしている | a beautiful voice.=きれいな声を ## 彼女はきれいな声をしている。
+I drink orange juice=オレンジジュースを飲む | every morning.=毎朝 ## 毎朝オレンジジュースを飲む。
+The bridge=その橋は | is very old.=とても古い ## その橋はとても古い。
+We talked=私たちは話した | for hours=何時間も | on the phone.=電話で ## 電話で何時間も話した。
+He found a coin=彼はコインを見つけた | on the street.=道で ## 彼は道でコインを拾った。
+My little brother=弟は | can count to ten=10まで数えられる | in English.=英語で ## 弟は英語で10まで数えられる。
+I am going to the dentist=歯医者に行く | tomorrow.=明日 ## 明日、歯医者に行く。
+The sun=太陽は | rises=のぼる | in the east.=東から ## 太陽は東からのぼる。
+We helped our neighbor=私たちはとなりの人を手伝った | with his garden.=庭仕事を ## となりの人の庭仕事を手伝った。
+She keeps a diary=彼女は日記をつけている | in English.=英語で ## 彼女は英語で日記をつけている。
+I don't have=持っていない | any money=お金を | today.=今日は ## 今日はお金を持っていない。
+The puppy=その子犬は | is very small and cute.=とても小さくてかわいい ## 子犬はとても小さくてかわいい。
+We stayed=私たちは泊まった | at a small hotel=小さなホテルに | near the sea.=海の近くの ## 海の近くの小さなホテルに泊まった。
+He wants to be=彼はなりたい | a pilot.=パイロットに ## 彼はパイロットになりたい。
+My friends and I=友だちと私は | went to the movies.=映画を見に行った ## 友だちと映画に行った。
+I put on my coat=コートを着た | and went out.=そして出かけた ## コートを着て出かけた。
+The shop=その店は | closes at eight.=8時に閉まる ## その店は8時に閉まる。
+We picked apples=りんごをつんだ | on the farm.=農場で ## 農場でりんごをつんだ。
+She told me=彼女は私に話した | a funny story.=おもしろい話を ## 彼女がおもしろい話をしてくれた。
+I ride my bike=自転車に乗る | to the library.=図書館まで ## 図書館まで自転車で行く。
+The milk=牛乳は | is in the fridge.=冷蔵庫にある ## 牛乳は冷蔵庫にある。
+We climbed=私たちは登った | a high mountain=高い山に | last year.=去年 ## 去年、高い山に登った。
+He is always late=彼はいつもおくれる | for school.=学校に ## 彼はいつも学校に遅刻する。
+My mother=母は | gets up=起きる | before everyone.=だれよりも先に ## 母はだれよりも早く起きる。
+I wrote my name=名前を書いた | on the paper.=紙に ## 紙に名前を書いた。
+The pool=プールは | is open=開いている | in summer.=夏は ## プールは夏に開いている。
+We bought ice cream=アイスクリームを買った | at the beach.=浜辺で ## 浜辺でアイスを買った。
+She has=彼女は持っている | a new phone.=新しいスマホを ## 彼女は新しいスマホを持っている。
+I usually study=ふだん勉強する | in my room.=自分の部屋で ## ふだんは部屋で勉強する。
+The cookies=クッキーは | are on the plate.=お皿の上にある ## クッキーはお皿にのっている。
+We said goodbye=さよならを言った | at the airport.=空港で ## 空港でさよならを言った。
+He kicked the ball=彼はボールをけった | very hard.=とても強く ## 彼はボールを強くけった。
+My uncle=おじは | has a farm=農場を持っている | in Hokkaido.=北海道に ## おじは北海道に農場を持っている。
+I heard a noise=物音を聞いた | outside.=外で ## 外で物音がした。
+The street=その通りは | is dark=暗い | at night.=夜は ## その通りは夜暗い。
+We ate sushi=すしを食べた | for my birthday.=私の誕生日に ## 誕生日にすしを食べた。
+She painted=彼女はぬった | the wall=かべを | blue.=青く ## 彼女はかべを青くぬった。
+I am tired=つかれている | after the long walk.=長く歩いたあとで ## 長く歩いてつかれた。
+The bank=銀行は | is across the street.=道の向かいにある ## 銀行は道の向かいにある。
+We share a room=部屋をいっしょに使っている | with our brother.=弟と ## 弟と同じ部屋を使っている。
+He lent me=彼は私に貸してくれた | his umbrella.=かさを ## 彼がかさを貸してくれた。
+My favorite subject=好きな教科は | is science.=理科だ ## 好きな教科は理科だ。
+I enjoy cooking=料理を楽しむ | with my mother.=母と ## 母と料理をするのが楽しい。
+The plane=飛行機は | landed=着陸した | on time.=時間どおりに ## 飛行機は時間どおりに着いた。
+We feed the fish=魚にえさをやる | every morning.=毎朝 ## 毎朝、魚にえさをやる。
+She often forgets=彼女はよく忘れる | her keys.=かぎを ## 彼女はよくかぎを忘れる。
+I wear glasses=めがねをかけている | for reading.=読むときに ## 本を読むときはめがねをかける。
+The snow=雪は | melted=とけた | in the afternoon.=午後に ## 午後に雪がとけた。
+We visited a castle=お城を訪ねた | in Himeji.=姫路で ## 姫路でお城を見学した。
+He wakes up=彼は目が覚める | very early.=とても早く ## 彼はとても早く起きる。
+My notebook=私のノートは | is on the desk.=机の上にある ## ノートは机の上にある。
+I bought a ticket=切符を買った | for the concert.=コンサートの ## コンサートのチケットを買った。
+The rain=雨は | stopped=やんだ | at noon.=正午に ## 正午に雨がやんだ。
+We waited in line=列に並んで待った | for an hour.=1時間 ## 1時間並んで待った。
+She looks like=彼女は〜に似ている | her mother.=母親 ## 彼女はお母さんに似ている。
+I cut my finger=指を切った | with a knife.=ナイフで ## ナイフで指を切った。
+The zoo=動物園には | has two pandas.=パンダが2頭いる ## その動物園にはパンダが2頭いる。
+We go to church=教会に行く | on Sundays.=日曜日に ## 日曜日は教会に行く。
+He finished his homework=彼は宿題を終えた | before dinner.=夕食の前に ## 彼は夕食の前に宿題を終えた。
+My sister and I=姉と私は | often go shopping.=よく買い物に行く ## 姉とよく買い物に行く。
+I was born=私は生まれた | in Nagoya.=名古屋で ## 私は名古屋で生まれた。
+The towel=タオルは | is still wet.=まだぬれている ## タオルはまだぬれている。
+We had a great time=とても楽しく過ごした | at the party.=パーティーで ## パーティーはとても楽しかった。
+She is busy=彼女は忙しい | this week.=今週は ## 彼女は今週忙しい。
+I like=好きだ | the color blue.=青色が ## 青が好きだ。
+The children=子どもたちは | laughed=笑った | at the clown.=ピエロを見て ## 子どもたちはピエロを見て笑った。
+We watched TV=テレビを見た | together.=いっしょに ## いっしょにテレビを見た。
+He hurt his leg=彼は足をけがした | playing soccer.=サッカーをしていて ## 彼はサッカーで足をけがした。
+My house=私の家は | is near the school.=学校の近くにある ## 家は学校の近くにある。
+I opened the box=箱を開けた | carefully.=注意深く ## そっと箱を開けた。
+The car=その車は | is very fast.=とても速い ## その車はとても速い。
+We learned=私たちは習った | about stars=星について | in science.=理科で ## 理科で星について習った。
+She is cooking=彼女は料理をしている | in the kitchen.=台所で ## 彼女は台所で料理をしている。
+I have a dog=犬を飼っている | and two cats.=そしてねこを2匹 ## 犬1匹とねこ2匹を飼っている。
+The river=その川は | is long and wide.=長くて広い ## その川は長くて広い。
+We often play=私たちはよく遊ぶ | in the snow.=雪の中で ## よく雪の中で遊ぶ。
+He drew a picture=彼は絵をかいた | of his house.=自分の家の ## 彼は自分の家の絵をかいた。
+My mom=母は | reads to me=私に読んでくれる | every night.=毎晩 ## 母は毎晩本を読んでくれる。
+I am going to visit=訪ねるつもりだ | my aunt=おばを | next week.=来週 ## 来週、おばの家に行くつもりだ。
+The cup=カップは | is full=いっぱいだ | of hot tea.=熱いお茶で ## カップには熱いお茶が入っている。
+We saw a deer=シカを見た | in the forest.=森で ## 森でシカを見た。
+She plays tennis=彼女はテニスをする | very well.=とても上手に ## 彼女はテニスがとても上手だ。
+I put my books=本を置いた | on the shelf.=たなに ## 本をたなに置いた。
+The festival=そのお祭りは | is in July.=7月にある ## そのお祭りは7月だ。
+We cleaned the classroom=教室をそうじした | after lunch.=昼食のあと ## 昼食のあと教室をそうじした。
+He always helps me=彼はいつも私を助けてくれる | with my homework.=宿題を ## 彼はいつも宿題を手伝ってくれる。
+My brother=兄は | is a high school student.=高校生だ ## 兄は高校生だ。
+I need to buy=買う必要がある | a new notebook.=新しいノートを ## 新しいノートを買わなきゃ。
+The wind=風は | is very strong=とても強い | today.=今日は ## 今日は風がとても強い。
+We had breakfast=朝食を食べた | at the hotel.=ホテルで ## ホテルで朝ご飯を食べた。
+She is afraid of=彼女は〜をこわがる | the dark.=暗やみ ## 彼女は暗いのがこわい。
+I gave my seat=席をゆずった | to an old woman.=おばあさんに ## おばあさんに席をゆずった。
+The pencil=そのえんぴつは | is broken.=折れている ## えんぴつが折れている。
+We listened to=〜を聞いた | the radio=ラジオ | in the car.=車の中で ## 車でラジオを聞いた。
+He came home=彼は家に帰った | at midnight.=真夜中に ## 彼は真夜中に帰ってきた。
+My sister=妹は | loves pink.=ピンクが大好きだ ## 妹はピンクが大好きだ。
+I am happy=うれしい | to see you.=あなたに会えて ## 会えてうれしい。
+The doctor=医者は | told me=私に言った | to rest.=休むように ## 医者に休むように言われた。
+We need more chairs=もっといすが必要だ | for the party.=パーティーのために ## パーティー用にいすがもっといる。
+She found her ring=彼女は指輪を見つけた | under the bed.=ベッドの下で ## 彼女はベッドの下で指輪を見つけた。
+I usually take the bus=ふだんバスに乗る | to work.=仕事に ## ふだんバスで仕事に行く。
+The building=そのビルは | has ten floors.=10階建てだ ## そのビルは10階建てだ。
+We make rice balls=おにぎりを作る | for the trip.=旅行のために ## 旅行用におにぎりを作る。
+He tried=彼はためした | the new game=新しいゲームを | yesterday.=昨日 ## 彼は昨日新しいゲームをためした。
+My father=父は | is reading=読んでいる | in the garden.=庭で ## 父は庭で本を読んでいる。
+I keep my money=お金を入れている | in a small box.=小さな箱に ## お金は小さな箱に入れている。
+The moon=月は | is very big=とても大きい | tonight.=今夜は ## 今夜は月がとても大きい。
+We wrote=私たちは書いた | a card=カードを | for our friend.=友だちに ## 友だちにカードを書いた。
+She danced=彼女はおどった | on the stage.=舞台で ## 彼女は舞台でおどった。
+I like walking=歩くのが好きだ | in the rain.=雨の中を ## 雨の中を歩くのが好きだ。
+The grass=草は | is wet=ぬれている | in the morning.=朝は ## 朝は草がぬれている。
+We visited=私たちは訪ねた | an old temple=古いお寺を | in Nara.=奈良で ## 奈良で古いお寺を訪ねた。
+He sat next to me=彼は私のとなりに座った | on the train.=電車で ## 電車で彼がとなりに座った。
+My hat=私のぼうしは | blew away=飛ばされた | in the wind.=風で ## 風でぼうしが飛ばされた。
+I sometimes cook dinner=ときどき夕食を作る | for my family.=家族のために ## ときどき家族に夕食を作る。
+The baby=赤ちゃんは | started crying=泣き出した | suddenly.=急に ## 赤ちゃんが急に泣き出した。
+We bought vegetables=野菜を買った | at the market.=市場で ## 市場で野菜を買った。
+She can speak=彼女は話せる | Chinese.=中国語を ## 彼女は中国語が話せる。
+I fed the birds=鳥にえさをやった | in the park.=公園で ## 公園で鳥にえさをやった。
+The library=図書館は | has many new books.=新しい本がたくさんある ## 図書館には新しい本がたくさんある。
+We are going=私たちは行く | to the beach=海に | this weekend.=今週末 ## 今週末、海に行く。
+He forgot=彼は忘れた | his lunch=お弁当を | today.=今日 ## 彼は今日お弁当を忘れた。
+My grandmother=祖母は | tells me=私に話してくれる | old stories.=昔の話を ## 祖母は昔話をしてくれる。
+I can't find=見つからない | my socks.=くつ下が ## くつ下が見つからない。
+The train=電車は | leaves at seven.=7時に出る ## 電車は7時に出る。
+We played catch=キャッチボールをした | in the yard.=庭で ## 庭でキャッチボールをした。
+She is wearing=彼女はつけている | a pretty necklace.=かわいいネックレスを ## 彼女はかわいいネックレスをしている。
+I am learning=習っている | to cook.=料理を ## 料理を習っている。
+The kids=子どもたちは | built a sandcastle=砂の城を作った | on the beach.=浜辺で ## 子どもたちは浜辺で砂の城を作った。
+We went home early=早く家に帰った | because of the rain.=雨のせいで ## 雨で早く帰った。
+He is a famous singer=彼は有名な歌手だ | in Korea.=韓国で ## 彼は韓国で有名な歌手だ。
+My mother=母は | washed my clothes.=私の服を洗ってくれた ## 母が服を洗ってくれた。
+I hope=願っている | you feel better soon.=早くよくなることを ## 早くよくなりますように。
+The food=料理は | was delicious.=おいしかった ## 料理はおいしかった。
+We often eat out=よく外食する | on Fridays.=金曜日に ## 金曜日はよく外食する。
+She held=彼女はだいた | the baby=赤ちゃんを | gently.=やさしく ## 彼女は赤ちゃんをやさしくだいた。
+I study=勉強する | at the library=図書館で | after school.=放課後に ## 放課後は図書館で勉強する。
+The cat=ねこは | is hiding=かくれている | under the bed.=ベッドの下に ## ねこがベッドの下にかくれている。
+We ran=私たちは走った | to the station.=駅まで ## 駅まで走った。
+He lives=彼は住んでいる | with his grandparents.=祖父母と ## 彼は祖父母と暮らしている。
+My favorite food=好きな食べ物は | is curry and rice.=カレーライスだ ## 好きな食べ物はカレーライスだ。
+I visited the doctor=病院に行った | yesterday.=昨日 ## 昨日、病院に行った。
+The weather=天気は | was nice=よかった | for the picnic.=ピクニックに ## ピクニックにちょうどいい天気だった。
+We had a party=パーティーをした | for my sister.=姉のために ## 姉のためにパーティーをした。
+She bought flowers=彼女は花を買った | for her mother.=母のために ## 彼女はお母さんに花を買った。
+I can play=ひける | the violin.=バイオリンを ## 私はバイオリンがひける。
+The museum=その博物館には | has old toys.=古いおもちゃがある ## その博物館には古いおもちゃがある。
+We went to bed=ねた | late last night.=昨夜おそく ## 昨夜はおそくねた。
+He drank=彼は飲んだ | a glass of water.=水を1ぱい ## 彼は水を1ぱい飲んだ。
+My dog=うちの犬は | loves to swim.=泳ぐのが大好きだ ## うちの犬は泳ぐのが大好きだ。
+I wrote a story=物語を書いた | about a dragon.=竜についての ## 竜の物語を書いた。
