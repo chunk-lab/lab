@@ -5,7 +5,7 @@ import { PLACES } from '../world/town_data.js';
 import { angleLerp } from '../core/core.js';
 
 // 予定は [時, 場所, 'in'(建物の中=見えない)]。時間帯ごとに、町に出ているのは5〜6人(早朝・午前・昼・夕方・夜・深夜で顔ぶれが変わる)。台詞は時間帯ごと。menu は会話の選択肢
-// adultTalk:false = その人とは「おとなトーク」を使わない(会話の設定。年齢の設定ではない。ゆずは大人)
+// adultTalk:false = その人とは「おとなトーク」を使わない(会話の設定。年齢の設定ではない。ゆずは大人なので付けない)
 export const RESIDENTS = [
   {
     // そら君:英語の相談役。単語や表現を聞くと、例文・場面・ちがい・練習のしかたをノートにまとめてくれる
@@ -65,7 +65,7 @@ export const RESIDENTS = [
     menu: [{ label: 'お店を見る', app: 'shop' }, { label: '📖 お店のことを教えて', act: 'teach', topic: 'shop' }],
   },
   {
-    id: 'yuzu', adultTalk: false, tips: ["「Make a wish.」は『願いごとをしてね』。おみくじの前の合言葉です", "「Look at the stars.」は『星を見て』。夜の空はきれいです", "「Good luck!」は『がんばって』『幸運を』。おみくじの結果にもぴったりです", "「Good morning.」は朝だけ。昼すぎは「Good afternoon.」になります", "「shooting star」が流れ星のこと。願いごとの相棒ですよ"], yomi: 'ゆず', persona: '神社のみならい。おっとりしていて礼儀正しい。星や朝の空気、おみくじの話が好き。', name: 'ゆず', role: '神社のみならい', look: { skin: 0xffe6d6, hair: 0x3f3a52, style: 'long', top: 0xffffff, bottom: 0xf59a8c, shoes: 0xc9a28c, acc: 'ribbon', accColor: 0xf59a8c },
+    id: 'yuzu', tips: ["「Make a wish.」は『願いごとをしてね』。おみくじの前の合言葉です", "「Look at the stars.」は『星を見て』。夜の空はきれいです", "「Good luck!」は『がんばって』『幸運を』。おみくじの結果にもぴったりです", "「Good morning.」は朝だけ。昼すぎは「Good afternoon.」になります", "「shooting star」が流れ星のこと。願いごとの相棒ですよ"], yomi: 'ゆず', persona: '神社のみならい。おっとりしていて礼儀正しい。星や朝の空気、おみくじの話が好き。', name: 'ゆず', role: '神社のみならい', look: { skin: 0xffe6d6, hair: 0x3f3a52, style: 'long', top: 0xffffff, bottom: 0xf59a8c, shoes: 0xc9a28c, acc: 'ribbon', accColor: 0xf59a8c },
     schedule: [[0, 'shrine'], [8, 'home', 'in'], [12, 'busstop'], [13, 'shrine'], [16, 'home', 'in'], [20, 'shrine']],
     lines: { morning: ['朝のおまいりは、気持ちがすっきりしますよ。'], day: ['おみくじ、1日1回ひけます。'], evening: ['夕日の鳥居、きれいでしょう。'], night: ['夜の神社は、星がよく見えるんです。'] },
     menu: [{ label: 'おみくじをひく', app: 'omikuji' }],
