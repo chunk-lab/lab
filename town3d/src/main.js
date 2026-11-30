@@ -29,6 +29,7 @@ import { createSeasons, SEASONS, seasonOf } from './world/seasons.js';
 import { createSnowballs } from './world/snowballs.js';
 import { createSnowBattle } from './world/snowbattle.js';
 import { createSport } from './world/sport.js';
+import { createBusCar } from './world/bus.js';
 import { createVolley } from './world/volley.js';
 import { createPlaces, GOLF_LIST } from './world/places.js';
 import { createResidents, period, findPath, nearestNode, outingOf } from './game/npc.js';
@@ -213,6 +214,7 @@ export function mount(container, opt = {}) {
   // 町とは別の場所(ゴルフ場・海辺のビーチ)。バス停とアミューズメントセンターから行く
   const places = createPlaces({ scene, hud, wallet, audio });
   // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
+  const busCar = createBusCar(scene), busState = { on: false, tick: null, cam: null, skip: false, hideMe: false };
   const volley = createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
   function volleyMenu() {
     const all = places.swimmers().filter(p => p.ch.glb !== false);
@@ -227,7 +229,7 @@ export function mount(container, opt = {}) {
   const paidOk = () => { try { if (JSON.parse(localStorage.getItem('cs:core:admin')) === true) return true; } catch (e) { } return !!opt.member?.paid?.() || isBirthMonth(); };
   function warp(x, z, ry) { me.x = x; me.z = z; me.ry = ry; cam.x = x; cam.z = z; cam.yaw = ry + Math.PI; goTo = null; approach = null; lookAtR = null; me.speed = 0; }
   let placeBusy = false;
-  async function goPlace(id) {
+  async function goPlaceNow(id) {
     if (SPA() || battle.active || ride || seat) return;
     if (id === 'beach' && !paidOk()) { hud.dialog({ name: '🏖 海辺のビーチ', text: '海辺のビーチは、有料会員だけが入れる特別な場所です。\n(誕生月は、だれでも入れます)' }); return; }
     if (placeBusy) return; placeBusy = true;
@@ -242,8 +244,74 @@ export function mount(container, opt = {}) {
     finally { setGlbConc(2); L && L.close(); input.enabled = true; placeBusy = false; }
     if (places.cur === id) hud.toast(id === 'golf' ? '⛳ ほしみやゴルフ倶楽部に着いた' : '🏖 海辺のビーチに着いた');
   }
-  function leavePlace() { if (!places.cur || SPA()) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; audio.play('close'); hud.toast('町にもどった'); }
+  function leavePlaceNow() { if (!places.cur || SPA()) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; audio.play('close'); hud.toast('町にもどった'); }
+  // ---- バスの旅: バス停にバスが来て、潮見さんの運転で行く(ゴルフ場・ビーチ・町へ)。タップでとばせる ----
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const easeOut = k => 1 - Math.pow(1 - k, 2.2);
+  function anim(sec, f) { return new Promise(res => { const t0 = performance.now(); const step = () => { const k = busState.skip ? 1 : Math.min(1, (performance.now() - t0) / (sec * 1000)); f(k); if (k >= 1) res(); else requestAnimationFrame(step); }; step(); }); }
+  const waitS = async ms => { const t0 = performance.now(); while (!busState.skip && performance.now() - t0 < ms) await sleep(30); };
+  const BUS = { halfW: 2.06, seat: [2.6, -0.95], seatY: 0.5, door: 0.2 };   // バスの寸法(バスの向きから見た右=ドアがわ)
+  function busGeo(x, z, th) { const fx = Math.cos(th), fz = -Math.sin(th), dx = Math.sin(th), dz = Math.cos(th); return { x, z, th, fx, fz, dx, dz }; }
+  const busAt = (g, along) => { busCar.root.position.set(g.x + g.fx * along, 0, g.z + g.fz * along); busCar.root.rotation.y = g.th; };
+  async function busTrip(dest) {
+    if (busState.on || SPA() || battle.active || ride || seat || placeBusy) return;
+    if (dest === 'beach' && !paidOk()) { hud.dialog({ name: '🏖 海辺のビーチ', text: '海辺のビーチは、有料会員だけが入れる特別な場所です。\n(誕生月は、だれでも入れます)' }); return; }
+    if (window.__busSkip) return dest === 'town' ? leavePlaceNow() : goPlaceNow(dest);
+    busState.on = true; busState.skip = false; busState.hideMe = false; input.clear(); input.enabled = false; try { hud.closeDialog && hud.closeDialog(); } catch (e) { }
+    const su = residents.list.find(r => r.def.id === 'suna'); const sv = su && { x: su.ch.root.position.x, z: su.ch.root.position.z, hidden: su.hidden, pin: su.pin, pose: su.ch.pose, seatH: su.ch.seatH, vis: su.ch.root.visible };
+    const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding-bottom:70px;pointer-events:auto'; ov.innerHTML = '<span style="background:rgba(0,0,0,.45);color:#fff;font-weight:700;font-size:13px;padding:6px 14px;border-radius:14px;pointer-events:none">タップでとばす</span>'; ov.onpointerdown = e => { e.stopPropagation(); busState.skip = true; }; root.appendChild(ov);
+    let curG = null;
+    const driver = () => { if (!su || !curG) return; const g = curG, [lx, lz] = BUS.seat, along = (busCar.root.position.x - g.x) * g.fx + (busCar.root.position.z - g.z) * g.fz, bx = busCar.root.position.x, bz = busCar.root.position.z;
+      su.pin = { x: bx + g.fx * lx + g.dx * -lz * -1, z: bz + g.fz * lx + g.dz * -lz * -1, y: BUS.seatY, ry: g.th + Math.PI / 2, pose: 'sit' }; su.ch.seatH = 0.5; su.hidden = false; su.ch.root.visible = true; void along; };
+    const camSet = (pos, look, k = 0.12) => { const c = busState.cam || (busState.cam = { pos: pos.slice(), look: look.slice() }); for (let i = 0; i < 3; i++) { c.pos[i] += (pos[i] - c.pos[i]) * k; c.look[i] += (look[i] - c.look[i]) * k; } };
+    const sideCam = g => camSet([g.x + g.dx * 11 - g.fx * 3, 3.4, g.z + g.dz * 11 - g.fz * 3], [g.x + g.dx * 1.2 + g.fx * 0.5, 1.3, g.z + g.dz * 1.2 + g.fz * 0.5]);
+    const chaseCam = () => { const b = busCar.root.position, g = curG; camSet([b.x - g.fx * 11 + g.dx * 6, 4.6, b.z - g.fz * 11 + g.dz * 6], [b.x + g.fx * 3, 1.4, b.z + g.fz * 3], 0.2); };
+    const doorPt = (g, out) => [g.x + g.fx * BUS.door + g.dx * (BUS.halfW + out), g.z + g.fz * BUS.door + g.dz * (BUS.halfW + out)];
+    const goTo2 = (x, z, ms = 1100) => { const x0 = me.x, z0 = me.z, ry = Math.atan2(x - x0, z - z0); me.ry = ry; return anim(ms / 1000, k => { me.x = x0 + (x - x0) * k; me.z = z0 + (z - z0) * k; me.speed = k < 1 ? 3 : 0; me.ry = ry; }); };   // 歩いて乗り降り(まわりの物にはぶつからない)
+    try {
+      // 1) 来る
+      try { await busCar.load(); } catch (e) { throw new Error('bus'); }
+      const near = !places.cur && Math.hypot(me.x + 58, me.z - 6.2) < 14, px = me.x, pz = me.z, pry = me.ry;
+      curG = near ? busGeo(-58.2, 3.2, 0) : busGeo(px + Math.sin(pry) * (BUS.halfW + 1.8), pz + Math.cos(pry) * (BUS.halfW + 1.8), pry + Math.PI);
+      busCar.root.visible = true; busCar.reset(); busCar.swayOn(true); busState.tick = () => { busCar.update(0); driver(); };
+      let prepP = 0; const prep = dest === 'town' ? null : places.prepare(dest, p => { prepP = p; }); if (prep) prep.catch(() => { }); void prepP;
+      audio.play('open');
+      busState.tick = () => { driver(); sideCam(curG); };
+      await anim(2.8, k => busAt(curG, -55 * (1 - easeOut(k))));
+      busCar.swayOn(false); busCar.open(); if (su) say1(su, ['おまたせ〜! 乗って乗って!', '出発するよ〜、乗ってね!'], 3);
+      await waitS(1300);
+      await goTo2(...doorPt(curG, 0.9), 1300); await goTo2(...doorPt(curG, -0.6), 800);
+      busState.hideMe = true; busCar.close(); await waitS(1100);
+      // 2) はしる
+      busCar.swayOn(true); busState.tick = () => { driver(); chaseCam(); }; audio.play('open');
+      await anim(3.0, k => busAt(curG, 90 * k * k));
+      busState.tick = () => { driver(); };
+      // 3) 場所をきりかえる
+      let L = null;
+      if (dest === 'town') { if (!places.cur) { /* 町から町へ: なにもしない */ } leavePlaceNowQuiet(); }
+      else { L = opt.loadingScreen ? opt.loadingScreen(dest === 'golf' ? '🚌 ゴルフ場へ移動中…' : '🚌 海辺のビーチへ移動中…') : null; setGlbConc(4); try { await prep; const [x, z, ry] = places.enter(dest); warp(x, z, ry); try { await glbWarm(renderer, camera); } catch (e) { } } finally { setGlbConc(2); L && L.close(); } }
+      // 4) ついた
+      const ax = me.x, az = me.z, ary = me.ry, hereStop = !places.cur && Math.hypot(ax + 58, az - 6.2) < 14;
+      curG = hereStop ? busGeo(-58.2, 3.2, 0) : busGeo(ax + Math.sin(ary) * (BUS.halfW + 1.8), az + Math.cos(ary) * (BUS.halfW + 1.8), ary + Math.PI);
+      busCar.reset(); busCar.swayOn(true); busState.cam = null; busState.hideMe = true; busState.tick = () => { driver(); sideCam(curG); };
+      await anim(2.6, k => busAt(curG, -55 * (1 - easeOut(k))));
+      busCar.swayOn(false); busCar.open(); if (su) say1(su, ['ついたよ〜! いってらっしゃい!', 'とうちゃく! 楽しんでね!'], 3);
+      await waitS(1200);
+      const dp = doorPt(curG, 0.9); me.x = dp[0]; me.z = dp[1]; me.ry = Math.atan2(curG.dx, curG.dz); busState.hideMe = false; me.ch.root.visible = true;
+      await goTo2(ax, az, 1400);
+      busCar.close(); await waitS(900);
+      busState.cam = null; input.enabled = true; ov.remove();
+      if (dest !== 'town') hud.toast(dest === 'golf' ? '⛳ ほしみやゴルフ倶楽部に着いた' : '🏖 海辺のビーチに着いた'); else hud.toast('町にもどった');
+      // 5) バスは、行ってしまう
+      busCar.swayOn(true); await anim(3, k => busAt(curG, 90 * k * k));
+    } catch (e) { console.error(e); hud.toast('バスがうまく来なかった… いつもの移動にするね'); busState.cam = null; busState.hideMe = false; goTo = null; ov.remove(); if (dest === 'town' ? places.cur : places.cur !== dest) { try { await (dest === 'town' ? leavePlaceNow() : goPlaceNow(dest)); } catch (e2) { } } }
+    finally { busState.tick = null; busState.cam = null; busState.hideMe = false; busCar.root.visible = false; busCar.swayOn(false); input.enabled = true; busState.on = false; goTo = null; me.ch.root.visible = true;
+      if (su) { su.pin = sv.pin || null; su.ch.pose = sv.pose; su.ch.seatH = sv.seatH; su.hidden = sv.hidden; su.ch.root.position.set(sv.x, 0, sv.z); su.ch.root.visible = sv.vis; } ov.remove(); }
+  }
+  function leavePlaceNowQuiet() { if (!places.cur) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; }
+  const goPlace = id => busTrip(id), leavePlace = () => { if (places.cur && !SPA()) busTrip('town'); };
   function busMenu() {
+    busCar.load().catch(() => { });   // えらんでいる間に、バスのデータを読んでおく
     hud.dialog({ name: '🚌 バス停', text: 'どこへ行く?', choices: [
       { label: '⛳ ゴルフ場(18ホール)', fn: () => goPlace('golf') },
       { label: `🏖 海辺のビーチ${paidOk() ? '' : '(有料会員)'}`, fn: () => goPlace('beach') },
@@ -1979,6 +2047,7 @@ export function mount(container, opt = {}) {
     lastMoveDir = lastMove;
     if (dodgeCd > 0) dodgeCd -= dt;
     if (dodgeT > 0) { dodgeT -= dt; me.ry = Math.atan2(ddx, ddz); me.speed = 8; [me.x, me.z] = collide(me.x + ddx * 8.5 * dt, me.z + ddz * 8.5 * dt); }
+    busCar.update(dt); if (busState.tick) busState.tick(dt);
     if (volley.active) volley.update(dt);   // ビーチバレー: 自分の位置・向きも試合が決める
     me.ch.root.position.set(me.x, seat ? -0.04 : 0, me.z); me.ch.root.rotation.y = me.ry;
     if (volley.active) me.ch.root.position.y = volley.meY();
@@ -2179,6 +2248,8 @@ export function mount(container, opt = {}) {
       resize();
     }
     if (storyLite && ((storyShF = (storyShF + 1) % 3) === 0 || cut.riding)) renderer.shadowMap.needsUpdate = true;   // 乗って飛ぶ間は、影も毎コマ(3コマに1回だと、速く動く乗り手の影が前後にとんでカクつく)
+    if (busState.cam) { const c = busState.cam; camera.position.set(...c.pos); camera.lookAt(...c.look); camera.updateMatrixWorld(); }   // バスの旅のカメラ
+    if (busState.hideMe) me.ch.root.visible = false;
     if (volley.active) { const c = volley.cam(dt); if (c) { camera.position.set(...c.pos); camera.lookAt(...c.look); camera.updateMatrixWorld(); } }
     if (window.__camOverride) { const o = window.__camOverride; camera.position.set(...o.pos); camera.lookAt(...o.look); camera.updateMatrixWorld(); }   // 確認用: カメラの位置と向きを直接決める
     if (fx && !storyLite) fx.composer.render(dt); else renderer.render(scene, camera);
@@ -2352,6 +2423,7 @@ export function mount(container, opt = {}) {
     npcRot: (id, ry) => { const r = places.npcs().find(q => q.def.id === id); if (r) r.ch.root.rotation.y = ry; },   // 確認用
     npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = new THREE.Box3(); r.ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(b); }); return { min: box.min.toArray().map(v => +v.toFixed(2)), max: box.max.toArray().map(v => +v.toFixed(2)) }; },   // 確認用
     lookAtNpc: id => { const r = [...places.npcs(), ...residents.list].find(q => q.def.id === id); if (r) { lookAtR = r; lookManual = null; lastAct = performance.now(); } return !!r; },   // 確認用(タップと同じ)
+    busTest: async (x, z, ry) => { await busCar.load(); busCar.root.visible = true; busCar.root.position.set(x, 0, z); busCar.root.rotation.y = ry || 0; busCar.swayOn(true); busCar.open(); return true; }, busUpd: dt => busCar.update(dt), busLeave: () => leavePlace(), busInfo: () => ({ on: busState.on, cur: places.cur }), busDoor: () => { const o = busCar.root.getObjectByName('Passenger_Door_Slide'); if (!o) return null; busCar.root.updateMatrixWorld(true); const v = new THREE.Vector3(); o.getWorldPosition(v); return [+(v.x - busCar.root.position.x).toFixed(2), +v.y.toFixed(2), +(v.z - busCar.root.position.z).toFixed(2)]; },
     mePos: () => ({ x: +me.x.toFixed(2), z: +me.z.toFixed(2), ry: +me.ry.toFixed(2), goTo: goTo && { x: +goTo.x.toFixed(1), z: +goTo.z.toFixed(1) } }), groundAt: (sx, sy) => { const rc = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((sx - rc.left) / rc.width) * 2 - 1, -((sy - rc.top) / rc.height) * 2 + 1), camera); const h = ray.ray.intersectPlane(groundPl, new THREE.Vector3()); return h && { x: +h.x.toFixed(1), z: +h.z.toFixed(1) }; },   // 確認用
     golfStart: (set, no) => { if (no != null) places.setGolfCourse(no); sport.start('golf', { course: places.golfCourse(set || 'all') }); }, golfHole: i => sport.debugHole(i), golfPick: () => golfPick(), ovl: o => { me.ch.ovl = o; }, volleyGo: (mode, level) => { const all = places.swimmers(), pool = all.slice(); volley.start({ mode, level, mates: mode === 2 ? pool.splice(0, 1) : [], opps: pool.splice(0, mode), court: places.court() }); }, volleyInfo: () => volley.debug(), volleyTap: (x, z, l) => volley.tapCourt(x, z, l), volleyDown: () => volley.ballDown(), volleyUp: (dx, dy) => volley.ballUp(dx, dy), volleyScore: (a, b) => volley.setScore(a, b), swimPos: () => places.swimmers().map(p => [p.def.id, +p.ch.root.position.x.toFixed(1), +p.ch.root.position.z.toFixed(1), p.ch.pose || '', !!p.volley]),   // 確認用
     goPlace: id => goPlace(id), placeNpcs: () => places.npcs().map(p => ({ id: p.def.id, x: p.ch.root.position.x, z: p.ch.root.position.z, ry: p.ch.root.rotation.y })),   // 確認用
