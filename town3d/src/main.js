@@ -221,7 +221,7 @@ export function mount(container, opt = {}) {
       places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode, level, mates, opps, court: places.court(), to }); };
     const pts = (mode, level) => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => go(mode, level, n) })) });
     const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => setTimeout(() => pts(mode, 'easy'), 0) }, { label: 'ふつう', fn: () => setTimeout(() => pts(mode, 'normal'), 0) }, { label: 'つよい', fn: () => setTimeout(() => pts(mode, 'hard'), 0) }] });
-    hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ', choices: [{ label: '2対2(仲間といっしょ)', fn: () => setTimeout(() => lv(2), 0) }, { label: '1対1', fn: () => setTimeout(() => lv(1), 0) }] });
+    hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ(早めに跳ぶと、トスを押しこむダイレクト!)', choices: [{ label: '2対2(仲間といっしょ)', fn: () => setTimeout(() => lv(2), 0) }, { label: '1対1', fn: () => setTimeout(() => lv(1), 0) }] });
   }
   let placeBack = null;   // 町にもどる所
   const paidOk = () => { try { if (JSON.parse(localStorage.getItem('cs:core:admin')) === true) return true; } catch (e) { } return !!opt.member?.paid?.() || isBirthMonth(); };
