@@ -215,6 +215,7 @@ export function mount(container, opt = {}) {
   const places = createPlaces({ scene, hud, wallet, audio });
   // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
   const busCar = createBusCar(scene), busState = { on: false, tick: null, cam: null, skip: false, hideMe: false };
+  { const prevAll = window.__glbLoadAll; window.__glbLoadAll = () => { try { prevAll && prevAll(); } catch (e) { } busCar.load().catch(() => { }); }; }   // 公開前の点検(全モデルを読む)に、バスも入れる
   const volley = createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
   function volleyMenu() {
     const all = places.swimmers().filter(p => p.ch.glb !== false);
