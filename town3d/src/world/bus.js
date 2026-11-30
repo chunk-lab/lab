@@ -14,7 +14,7 @@ export function createBusCar(scene) {
       g = gl.scene; const box = new THREE.Box3().setFromObject(g), sz = box.getSize(new THREE.Vector3()), long = Math.max(sz.x, sz.z), s = LEN / long;
       g.scale.setScalar(s); g.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
       if (sz.z > sz.x) inner.rotation.y = Math.PI / 2;   // 長いほうが Z のとき、前を +X にそろえる
-      g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+      g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; for (const m of [].concat(o.material)) if (m && !m.transparent) m.side = THREE.FrontSide; } });   // うら向きの面は描かない(看板などが、うらから透けて見えるのをふせぐ)
       inner.add(g); mixer = new THREE.AnimationMixer(g);
       for (const c of gl.animations) { const a = mixer.clipAction(c); if (c.name === 'Door_OpenClose') { door = a; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); a.paused = true; a.time = 0; } if (c.name === 'Drive_GentleLoop') { sway = a; a.setLoop(THREE.LoopRepeat, Infinity); a.play(); a.paused = true; } }
       mixer.update(0); ok(g);
