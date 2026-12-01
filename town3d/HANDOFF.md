@@ -68,3 +68,4 @@
 - id hikari。町のアイドル・一人称ボク。ふつうの体 models/hikari.glb(町を歩く)。浴衣 paid/hikari_yk・水着 paid/hikari_mz・アイドル paid/hikari_idol はキャラを見る画面だけ(アイドルは運営のみ)。どれも unify_bones 済み。
 - 主題歌「かまってチャンク」: assets/bgm/theme_long.mp3・theme_short.mp3(64kbps に軽くした)。まだどこでも鳴らしていない。
 - 顔絵(portraits)はまだない。ビーチの水着の住人・マージの客にはまだ入れていない。
+- (2026-12-02) ビーチにヒカリのライブのステージ(places.js STAGE)。ミニライブ=毎日12時・18時(theme_short)、日曜18時=フルライブ(theme_long)。アイドルのヒカリ(paid:idol_hikari)が paid/dance.json の踊りをそのまま流す。歩いている水着の住人は決まった客席(AUDIENCE)へ。ステージ前に「🎤 ライブの時間」、運営は「ライブをはじめる/とめる」。曲は audio.song()。

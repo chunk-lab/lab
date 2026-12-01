@@ -116,6 +116,23 @@ export function createAudio() {
     }
   }
 
+  // ヒカリのライブの曲(主題歌「かまってチャンク」short/long)。街の曲をしずめて1回だけ流し、終わったら街の曲にもどす
+  const SONG_URL = k => (SCRIPT_SRC ? new URL(`bgm/theme_${k}.mp3`, SCRIPT_SRC).href : `bgm/theme_${k}.mp3`);
+  const songBuf = {}, songLoad = {}; let sgSrc = null, sgG = null;
+  function songPreload(k) { const a = ctx(); if (!a) return Promise.resolve(null); if (songBuf[k]) return Promise.resolve(songBuf[k]); return songLoad[k] || (songLoad[k] = fetch(SONG_URL(k)).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (songBuf[k] = buf)).catch(() => { songLoad[k] = null; return null; })); }
+  function songStop() {
+    const a = ac; if (sgSrc) { const s0 = sgSrc, g0 = sgG; sgSrc = null; sgG = null; s0.onended = null; try { g0.gain.setTargetAtTime(0, a.currentTime, 0.2); } catch (e) { } setTimeout(() => { try { s0.stop(); } catch (e) { } }, 900); }
+    if (a && bgmG && !btSrc) { try { bgmG.gain.cancelScheduledValues(a.currentTime); bgmG.gain.setTargetAtTime(0.9 * vol.bgm, a.currentTime, 0.5); } catch (e) { } }
+  }
+  // 鳴らしはじめたら、曲の長さ(秒)を返す。鳴らせないときは 0
+  async function song(k, onEnd) {
+    const buf = await songPreload(k), a = ctx(); if (!buf || !a) return 0;
+    songStop();
+    if (bgmG) { try { bgmG.gain.cancelScheduledValues(a.currentTime); bgmG.gain.setTargetAtTime(0, a.currentTime, 0.15); } catch (e) { } }
+    const src = a.createBufferSource(); src.buffer = buf; sgG = a.createGain(); sgG.gain.value = 0.9 * vol.bgm; src.connect(sgG).connect(master); src.start(); sgSrc = src;
+    src.onended = () => { if (sgSrc !== src) return; sgSrc = null; sgG = null; songStop(); onEnd && onEnd(); };
+    return buf.duration;
+  }
   function bgm(on) {
     bgmWant = !!on; const a = ctx(); if (!a) return;
     if (!on) { if (bgmSrc) { try { bgmSrc.stop(); } catch (e) { } bgmSrc = null; } return; }
@@ -168,10 +185,10 @@ export function createAudio() {
     pickTune,
     ambience,
     rain,
-    bgm, battle, battleLoad,
+    bgm, battle, battleLoad, song, songStop, songPreload,
     state: () => ({ battle: !!btSrc, bgm: !!bgmSrc, amb: !!amb, rain: !!rainN }),
     get: () => ({ ...vol }),
-    set(v) { Object.assign(vol, v); if (amb) amb.g.gain.value = 0.035 * vol.bgm; if (bgmG && !btSrc) bgmG.gain.value = 0.9 * vol.bgm; if (btG) btG.gain.value = 0.9 * vol.bgm; },
+    set(v) { Object.assign(vol, v); if (amb) amb.g.gain.value = 0.035 * vol.bgm; if (bgmG && !btSrc && !sgSrc) bgmG.gain.value = 0.9 * vol.bgm; if (sgG) sgG.gain.value = 0.9 * vol.bgm; if (btG) btG.gain.value = 0.9 * vol.bgm; },
     suspend() { ac?.suspend(); },
     resume() { if (ac && ac.state === 'suspended') ac.resume(); },
     dispose() { ambience(false); bgm(false); battle(false); rain(0); ac?.close(); ac = null; },

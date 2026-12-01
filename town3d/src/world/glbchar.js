@@ -64,6 +64,7 @@ export const GLB_MODELS = {
   sora: { url: 'models/sora.glb', rotY: 0, sex: 'm' },
   hana: { url: 'models/hana.glb', rotY: 0 },
   hikari: { url: 'models/hikari.glb', rotY: 0, animFrom: 'hana' },
+  'paid:idol_hikari': { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },   // ヒカリ(アイドル衣装)。ビーチのライブで踊る。ふだんは読まない
 };
 // モデルの場所: town.js を読み込んだ場所の横の models/(1つのHTMLで動かすときは、ページの横の models/)。tarot・bgm と同じやり方
 const SCRIPT_SRC = (() => { try { return (document.currentScript && document.currentScript.src) || ''; } catch (e) { return ''; } })();
@@ -480,7 +481,7 @@ export function useChunkkunGlb(ch) {
 }
 // 表を作るとき用(tools/gen_measure.mjs): 全員を、その場で測って glbMeasured に入れる
 if (typeof window !== 'undefined') { window.__glbMeasured = glbMeasured; window.__glbLoadAll = () => Object.keys(GLB_MODELS).filter(id => !id.startsWith('paid:')).forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id));   // 点検用: 町では出番の人だけ読むので、点検のときは全員を読む
-  window.__glbMeasureAll = () => { window.__glbNoPre = true; const ids = Object.keys(GLB_MODELS).filter(id => !id.startsWith('paid:')); ids.forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id)); return ids; }; }
+  window.__glbMeasureAll = want => { window.__glbNoPre = true; const ids = want || Object.keys(GLB_MODELS).filter(id => !id.startsWith('paid:')); ids.forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id)); return ids; }; }
 export function glbPreload(ids) { for (const id of ids) { const m = GLB_MODELS[id]; if (m) load(m.url, false).catch(() => { }); } }
 // 画面に出す準備(絵をGPUに送る・光り方を作る)を、1体ずつ間をあけて済ませる。町に入ってからのカクつきをなくす
 export async function glbWarm(renderer, camera) {

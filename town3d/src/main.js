@@ -2161,7 +2161,7 @@ export function mount(container, opt = {}) {
     if (talkingTo && !hud.busy) { talkingTo.talking = false; talkingTo = null; }   // 会話が終わっているのに止まったままの住人を放す
     for (const r of residents.list) if (r.talking && r !== talkingTo) r.talking = false;
     if (!cut.on) { tipUpdate(dt); hanaUpdate(dt); birthdayUpdate(dt); visitUpdate(dt); }
-    env.camera = camera; env.update(dt, me.ch.root.position); places.fog(scene.fog); places.update(dt);
+    env.camera = camera; env.update(dt, me.ch.root.position); places.fog(scene.fog); places.update(dt, env.hour);
     seasons.update(dt, camera.position, env.night || 0); seasons.holdAt(me.x, me.z, me.ry);
     if (fw.busy) fw.update(dt, camera, renderer.domElement.clientHeight || 600);
     if (env.weather || evt?.wx || (env.rainLevel || 0) > 0.01) audio.rain(evt?.wx && !appHost.current ? env.rainLevel || 0 : 0);   // 雨の音は、にわか雨(虹の出るイベント)のときだけ
