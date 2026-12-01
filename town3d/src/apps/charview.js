@@ -9,9 +9,9 @@ const ink = '#5a4a6b';
 const chip = (on) => `border:0;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;color:${on ? '#fff' : ink};background:${on ? 'linear-gradient(160deg,#c9b8ea,#8f7bd0)' : '#fff'};box-shadow:0 1px 6px #0002`;
 
 // 有料で売る予定のMZ版。ふだんは読みこまない(運営のときだけ一覧に出て、選んだ時にはじめて読みこむ)。動きは、今の住人(はな)のものを借りる
-const PAID = [['choco', 'ちょこ'], ['hana', 'はな'], ['mii', 'ミイ'], ['shiori', 'しおり'], ['luna', 'るな'], ['koharu', 'こはる'], ['yuzu', 'ゆず']];
+const PAID = [['choco', 'ちょこ'], ['hana', 'はな'], ['mii', 'ミイ'], ['shiori', 'しおり'], ['luna', 'るな'], ['koharu', 'こはる'], ['yuzu', 'ゆず'], ['hikari', 'ヒカリ']];
 // 浴衣のキャラ(ふだんは読みこまない。選んだ時にはじめて読みこむ)。ちょこは骨組みがちがうので、ダンスの動きファイルを動きとして使う。ほかは、はなの動きを借りる
-const YUKATA = [['choco', 'ちょこ'], ['hana', 'はな'], ['mii', 'ミイ'], ['shiori', 'しおり'], ['luna', 'るな'], ['koharu', 'こはる'], ['yuzu', 'ゆず']];
+const YUKATA = [['choco', 'ちょこ'], ['hana', 'はな'], ['mii', 'ミイ'], ['shiori', 'しおり'], ['luna', 'るな'], ['koharu', 'こはる'], ['yuzu', 'ゆず'], ['hikari', 'ヒカリ']];
 const isAdmin = () => { try { return JSON.parse(localStorage.getItem('cs:core:admin')) === true; } catch (e) { return false; } };
 
 // 見られるキャラの一覧
@@ -22,6 +22,7 @@ function roster(player) {
   for (const r of RESIDENTS) if (GLB_MODELS[r.id]) list.push({ key: r.id, name: r.name || r.id, glb: r.id, look: r.look });
   for (const [id, name] of YUKATA) { const k = 'paid:yk_' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = id === 'choco' ? { url: 'paid/choco_yk.glb', rotY: 0, sex: 'm' } : { url: `paid/${id}_yk.glb`, rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' }; list.push({ key: k, name: name + ' 浴衣', glb: k, look: id === 'choco' ? LOOKS.ren : LOOKS.mio }); }
   if (isAdmin()) for (const [id, name] of PAID) { const k = 'paid:' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: `paid/${id === 'mii' ? 'mie' : id}_mz.glb`, rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: name + ' MZ版', glb: k, look: LOOKS.mio }); }
+  if (isAdmin()) { const k = 'paid:idol_hikari'; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: 'ヒカリ アイドル', glb: k, look: LOOKS.mio }); }   // アイドル衣装(使い道は未定。運営のときだけ)
   const mk = RESIDENTS.find(r => r.mascot); if (mk) list.push({ key: 'chunkkun', name: mk.name || 'チャンクくん', mascot: true });
   return list;
 }

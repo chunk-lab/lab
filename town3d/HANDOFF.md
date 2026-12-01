@@ -63,3 +63,8 @@
 - (2026-11-29) 場所へは読み込み画面(mode.js の loadingScreen・単語の読み上げつき)を出して、体をぜんぶ読んでから着く。水着モデルは画質モード用に assets_gen/paid_hi・paid_lite を作る(tools/gen_models.py)。
 - ビーチの住人は places.npcs() で、町の住人と同じタップ・ダブルタップ・会話(talkTo)で扱う。半分はベンチ・敷物(うつぶせ足パタパタ=goro)・デッキチェア(あおむけ=sleep)で休む。ビーチは半分の広さ。
 - ゴルフ・フリスビーの間は、上の「探す」が「🗺 コース」(sport.courseMap: 全ホール・いまの位置)になる。
+
+## 2026-12-02 ヒカリ(新しい住人)
+- id hikari。町のアイドル・一人称ボク。ふつうの体 models/hikari.glb(町を歩く)。浴衣 paid/hikari_yk・水着 paid/hikari_mz・アイドル paid/hikari_idol はキャラを見る画面だけ(アイドルは運営のみ)。どれも unify_bones 済み。
+- 主題歌「かまってチャンク」: assets/bgm/theme_long.mp3・theme_short.mp3(64kbps に軽くした)。まだどこでも鳴らしていない。
+- 顔絵(portraits)はまだない。ビーチの水着の住人・マージの客にはまだ入れていない。

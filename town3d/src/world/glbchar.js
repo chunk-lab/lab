@@ -63,6 +63,7 @@ export const GLB_MODELS = {
   suna: { url: 'models/shiomi.glb', rotY: 0 },   // 正面の向きは tools/unify_bones.py でモデルに入れた
   sora: { url: 'models/sora.glb', rotY: 0, sex: 'm' },
   hana: { url: 'models/hana.glb', rotY: 0 },
+  hikari: { url: 'models/hikari.glb', rotY: 0, animFrom: 'hana' },
 };
 // モデルの場所: town.js を読み込んだ場所の横の models/(1つのHTMLで動かすときは、ページの横の models/)。tarot・bgm と同じやり方
 const SCRIPT_SRC = (() => { try { return (document.currentScript && document.currentScript.src) || ''; } catch (e) { return ''; } })();

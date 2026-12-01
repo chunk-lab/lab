@@ -43,8 +43,9 @@ export const PREFS = {
   tetsu: { love: ['matcha', 'croissant'], like: ['coffee', 'dango', 'sandwich'], no: ['parfait'] },
   suna: { love: ['coffee', 'sandwich'], like: ['dango', 'cookie', 'croissant'], no: ['parfait'] },
   luna: { love: ['cupcake', 'matcha'], like: ['cake', 'cocoa', 'pudding'], no: ['donut'] },
+  hikari: { love: ['parfait', 'juice'], like: ['cupcake', 'cake', 'cocoa'], no: ['coffee'] },
 };
-export const NPC_NAME = { sora: 'そら君', hana: 'はなちゃん', mii: 'ミイ', baron: 'ハッタリ男爵', gon: 'ひろい屋ゴン', koharu: 'こはる先生', shiori: 'しおりさん', maru: 'マルさん', yuzu: 'ゆずちゃん', chunkkun: 'チャンクくん', choco: '大喜利チョコ', tetsu: '哲学者', suna: '潮見さん', luna: '占い師ルナ' };
+export const NPC_NAME = { sora: 'そら君', hana: 'はなちゃん', mii: 'ミイ', baron: 'ハッタリ男爵', gon: 'ひろい屋ゴン', koharu: 'こはる先生', shiori: 'しおりさん', maru: 'マルさん', yuzu: 'ゆずちゃん', chunkkun: 'チャンクくん', choco: '大喜利チョコ', tetsu: '哲学者', suna: '潮見さん', luna: '占い師ルナ', hikari: 'ヒカリ' };
 const KIDS = ['sora', 'chunkkun'];   // デートの代わりに、お礼のプレゼント
 // いちばん好きなものは+12 / 好き+6 / ふつう+3 / にがて-3。1人に1日1回。その日はじめて話すと+1
 export const PTS = { love: 12, like: 6, normal: 3, no: -3, talk: 1 };
@@ -108,6 +109,7 @@ export const EPISODES = {
   choco: ['「笑いってのはな、相手をよく見ることから始まるんだ」', '「スベった日はな、帰ってひとりで反省会よ。…今日はウケたぞ!」'],
   tetsu: ['「贈り物とは、心を形にしたもの。ありがとう」', '「答えのない問いを、いっしょに考えられる友がいるのは幸せなことです」'],
   suna: ['「いいもんもらったな。…お礼に、池のいい場所を教えようか」', '「旅をしてると、たまに帰る場所がほしくなるのさ。この町は、いい町だな」'],
+  hikari: ['「わぁ、ボクに? ありがと! ライブでいちばん前の席、とっといてあげる!」', '「えへへ、うれしいな。…これ、マネージャーにはナイショね?」'],
   luna: ['「あなたの星、少しだけ明るくなったわ」', '「わたしにも見えない未来があるの。それはね、あなたが自分で決めることよ」'],
 };
 
@@ -213,6 +215,7 @@ export const memory = {
 };
 // デートのはじめのひとこと(住人ごと)
 export const DATE_FIRST = {
+  hikari: 'わぁ、カフェデート? …えへへ、ファンに見つかったらたいへんだね。なに頼む?',
   yuzu: 'わあ、カフェなのです! ゆず、ここのおだんご、気になってたのです。なににするのです?',
   mii: 'ふふ、ここの窓ぎわ、わたしのお気に入りなの。なに飲む?', baron: 'ふはは! わが輩とお茶とは、光栄に思うがよい! …で、何を頼むのだ?', gon: 'カフェなんて久しぶりだぜ。…なんか落ちつかねえな、へへ',
   koharu: '先生とカフェなんて、ちょっと照れますね。きょうは授業の話はなしですよ', shiori: '本を持たないでカフェに来るの、ひさしぶりです。…なんだか新鮮ですね', maru: 'たまには店をまかせて、のんびりするのもいいね! なに食べる?',
