@@ -34,9 +34,9 @@ export function openCharView(host, ctx = {}, onClose) {
   root.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px 4px"><button data-x="back" style="${chip(false)}">← もどる</button><b class="nm" style="flex:1;text-align:center;font-size:15px"></b><button data-x="spin" style="${chip(true)}">🔄 まわる</button></div>
     <div class="cv" style="flex:1;position:relative;min-height:0"></div>
     <div style="text-align:center;font-size:11px;color:#8d7f9e;padding:2px">ドラッグでまわす(上下は真上・真下まで)・ピンチで大きさ</div>
-    <div class="mo" style="display:flex;gap:8px;justify-content:center;padding:4px 10px"></div>
-    <div class="ls" style="display:flex;gap:8px;overflow-x:auto;padding:6px 12px calc(14px + env(safe-area-inset-bottom,0px))"></div>`;
-  host.appendChild(root);
+    <div class="mo" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:4px 12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 22px),transparent)"></div>
+    <style>.cvw .mo>button,.cvw .ls>button{flex:0 0 auto;white-space:nowrap}.cvw .mo::-webkit-scrollbar{display:none}</style><div class="ls" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;padding:6px 12px calc(14px + env(safe-area-inset-bottom,0px))"></div>`;
+  root.className = 'cvw'; host.appendChild(root);
   const cv = root.querySelector('.cv'), nm = root.querySelector('.nm'), mo = root.querySelector('.mo'), ls = root.querySelector('.ls'), spinB = root.querySelector('[data-x=spin]');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -67,6 +67,7 @@ export function openCharView(host, ctx = {}, onClose) {
     if (m === 'wave' && ch.wave) { ch.wave(); waveT = 3.2; }
     if (m === 'bow' && ch.bow) { ch.bow(); waveT = 2.4; }
     [...mo.children].forEach(b => { b.style.cssText = chip(b.dataset.m === m) + (b.dataset.m === 'dance' && !(ch && ch.canDance) ? ';display:none' : ''); });
+    mo.querySelector(`[data-m="${m}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // 選んだ動きが端に隠れないように
   }
   mo.innerHTML = [['idle', 'たつ'], ['walk', 'あるく'], ['wave', '手をふる'], ['bow', 'おじぎ'], ['sit', 'すわる'], ['lie', 'ねる'], ['goro', 'ゴロゴロ'], ['dance', 'おどる']].map(([m, t]) => `<button data-m="${m}" style="${chip(false)}">${t}</button>`).join('');
   ls.innerHTML = list.map(c => `<button data-k="${c.key}" style="${chip(false)}">${c.name}</button>`).join('');
