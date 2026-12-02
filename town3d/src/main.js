@@ -364,7 +364,7 @@ export function mount(container, opt = {}) {
     // とばすのは右上の「スキップ」だけ(画面のほかの所を押してもとばない)
     let pend = null;
     const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;z-index:30;pointer-events:none';
-    ov.innerHTML = '<button style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;pointer-events:auto;background:rgba(20,26,54,.85);color:#fff;border:2px solid #fff;border-radius:99px;padding:6px 14px;font-weight:800;font-size:13px">スキップ ▶▶</button>';
+    ov.innerHTML = '<button style="position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:12px;pointer-events:auto;background:rgba(20,26,54,.85);color:#fff;border:2px solid #fff;border-radius:99px;padding:6px 14px;font-weight:800;font-size:13px">スキップ ▶▶</button>';
     ov.querySelector('button').onclick = ev => { ev.stopPropagation(); busState.skip = true; try { hud.closeDialog(); } catch (e) { } if (pend) { const r = pend; pend = null; r(-1); } };
     root.appendChild(ov);
     const ME = settings.name || 'あなた', WHO = '？？？';
