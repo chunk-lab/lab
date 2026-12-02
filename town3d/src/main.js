@@ -335,7 +335,7 @@ export function mount(container, opt = {}) {
     Promise.resolve(ch.glbReady).then(() => { boy.ready = true; }).catch(() => { });
   }
   function boyTalk() {
-    hud.dialog({ name: '？？？', text: '…人ちがいです。', choices: [{ label: '……', fn: () => setTimeout(() => hbBusScene('leave'), 0) }] });
+    setTimeout(() => hbBusScene('talk'), 0);   // 話しかけると、バスが来るまで少し話せる(選択肢)
   }
   function stepBoy(dt) {
     if (boy && (hbScene || boy.ch.root.visible)) boy.ch.update(dt, boy.speed);
@@ -354,42 +354,66 @@ export function mount(container, opt = {}) {
     if (!boy) hbLoad();
     try { await boy.ch.glbReady; } catch (e) { }
     boy.ready = true;
-    if (kind === 'leave') { boy.ch.root.position.set(HB.stop[0], 0, HB.stop[1]); boy.ch.root.rotation.y = HB.road; boy.ch.root.visible = true; }
+    if (kind !== 'movie') { boy.ch.root.position.set(HB.stop[0], 0, HB.stop[1]); boy.ch.root.rotation.y = HB.road; boy.ch.root.visible = true; }
     hbBusScene(kind, true);
   }
+  // kind: 'movie'=最初のムービー / 'talk'=待っている日に話しかけた / 'leave'=話しかけずにバスで出かける。会話は選択肢で進む(枠の外を押しても閉じない)
   async function hbBusScene(kind, test = false) {
     if (hbScene || busState.on || !boy || !boy.ready) return;
     hbScene = true; busState.on = true; busState.skip = false; input.clear(); input.enabled = false; approach = null; lookAtR = null; try { hud.closeDialog && hud.closeDialog(); } catch (e) { }
-    const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding-bottom:70px;pointer-events:auto'; ov.innerHTML = '<span style="background:rgba(0,0,0,.45);color:#fff;border-radius:99px;padding:6px 14px;font-size:12px">タップでとばす</span>'; ov.onclick = () => { busState.skip = true; }; root.appendChild(ov);
+    // とばすのは右上の「スキップ」だけ(画面のほかの所を押してもとばない)
+    let pend = null;
+    const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;z-index:30;pointer-events:none';
+    ov.innerHTML = '<button style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;pointer-events:auto;background:rgba(20,26,54,.85);color:#fff;border:2px solid #fff;border-radius:99px;padding:6px 14px;font-weight:800;font-size:13px">スキップ ▶▶</button>';
+    ov.querySelector('button').onclick = ev => { ev.stopPropagation(); busState.skip = true; try { hud.closeDialog(); } catch (e) { } if (pend) { const r = pend; pend = null; r(-1); } };
+    root.appendChild(ov);
+    const ME = settings.name || 'あなた', WHO = '？？？';
+    const ask = (name, text, labels) => busState.skip ? Promise.resolve(-1) : new Promise(res => { pend = res; hud.dialog({ name, text, bare: true, choices: labels.map((l, i) => ({ label: l, fn: () => { pend = null; res(i); } })) }); });
+    const say = (name, text) => ask(name, text, ['▶']);
     const su = residents.list.find(r => r.def.id === 'suna'); const sv = su && { x: su.ch.root.position.x, z: su.ch.root.position.z, hidden: su.hidden, pin: su.pin, pose: su.ch.pose, seatH: su.ch.seatH, vis: su.ch.root.visible };
     const G = busGeo(-58.2, 3.2, STOP_TH), B = boy.ch.root, H = boy.ch.height || 2;
     const driver = () => { if (!su) return; const [lx, lz] = BUS.seat, bx = busCar.root.position.x, bz = busCar.root.position.z; su.pin = { x: bx + G.fx * lx - G.dx * lz, z: bz + G.fz * lx - G.dz * lz, y: BUS.seatY, ry: G.th + Math.PI / 2, pose: 'sit' }; su.ch.seatH = 0.5; su.hidden = false; su.ch.root.visible = true; };
     const shot = c => { busState.cam = { pos: c[0].slice(), look: c[1].slice() }; };
+    const c2 = [[HB.cam2[0][0], H * 0.98, HB.cam2[0][2]], [HB.cam2[1][0], H * 0.84, HB.cam2[1][2]]];
     const walkB = (x, z, ms) => { const x0 = B.position.x, z0 = B.position.z; B.rotation.y = Math.atan2(x - x0, z - z0); boy.speed = 2.6; return anim(ms / 1000, k => { B.position.x = x0 + (x - x0) * k; B.position.z = z0 + (z - z0) * k; if (k >= 1) boy.speed = 0; }); };
     try {
       await busCar.load();
+      if (kind !== 'leave') warp(HB.me[0], HB.me[1], HB.me[2]);
+      B.position.set(HB.stop[0], 0, HB.stop[1]); B.rotation.y = HB.road; B.visible = true; boy.speed = 0;
+      let talk = kind === 'talk';
       if (kind === 'movie') {
-        warp(HB.me[0], HB.me[1], HB.me[2]);
-        B.position.set(HB.stop[0], 0, HB.stop[1]); B.rotation.y = HB.road; B.visible = true; boy.speed = 0;
         shot(HB.cam1); await waitS(2000);
-        const c2 = [[HB.cam2[0][0], H * 0.98, HB.cam2[0][2]], [HB.cam2[1][0], H * 0.84, HB.cam2[1][2]]];
         B.rotation.y = HB.look; shot(c2); await waitS(1600);   // こちらに気づいて、一瞬止まる
-        B.rotation.y = HB.road; await waitS(1100);   // 顔をそむける
-        shot(HB.cam1);
-      } else shot(HB.cam1);
+        B.rotation.y = HB.road; await waitS(1100);   // 顔をそむけて、帽子を深くかぶる
+        talk = (await ask('💭', '(バスを待っている男の子がいる…)', ['話しかける', 'そっとしておく'])) === 0;
+      }
+      if (talk) {   // バスが来るまで、少しだけ話す
+        shot(c2);
+        await say(ME, 'バス、待ってるんですか?');
+        await say(WHO, '…はい');
+        const q = await ask('💭', '(なにか話そうかな…)', ['どこへ行くんですか?', 'どこかで会いました?', '(だまって待つ)']);
+        if (q === 0) { await say(ME, 'どこへ行くんですか?'); await say(WHO, '…となり町まで。ちょっと用事で'); }
+        else if (q === 1) { await say(ME, 'どこかで会いました?'); await waitS(900); await say(WHO, '…人ちがいです'); }
+        else if (q === 2) { shot(HB.cam1); await waitS(2600); }   // しばらく2人で並んで待つ
+      }
+      shot(HB.cam1);
       busCar.root.visible = true; busCar.reset(); busCar.swayOn(true); busState.tick = () => { driver(); }; audio.play('open');
       await anim(2.8, k => busAt(G, -55 * (1 - easeOut(k))));
-      busCar.swayOn(false); busCar.open(); await waitS(900);
-      await walkB(HB.door[0], HB.door[1], 1300); await walkB(HB.door[0], HB.door[2], 700);
+      busCar.swayOn(false); busCar.open(); await waitS(700);
+      if (kind !== 'leave') await say(WHO, '…バス、来たので');
+      await walkB(HB.door[0], HB.door[1], 1300);
+      if (kind !== 'leave') { B.rotation.y = HB.look; await waitS(900); }   // 乗る前に、一度だけふり返る
+      await walkB(HB.door[0], HB.door[2], 700);
       B.visible = false; boy.speed = 0; busCar.close(); await waitS(1000);
       busCar.swayOn(true); audio.play('open'); await anim(3, k => busAt(G, 90 * k * k));
     } catch (e) { console.error(e); }
     finally {
+      pend = null; try { hud.closeDialog(); } catch (e) { }
       busState.tick = null; busState.cam = null; busCar.root.visible = false; busCar.swayOn(false); B.visible = false; boy.speed = 0;
       if (su) { su.pin = sv.pin || null; su.ch.pose = sv.pose; su.ch.seatH = sv.seatH; su.hidden = sv.hidden; su.ch.root.position.set(sv.x, 0, sv.z); su.ch.root.visible = sv.vis; }
       if (!test) { const t = hbKey(testDate); if (kind === 'movie') hb.movie = t; else hb.gone = t; hbSave(); residents.outing = outingNow(); }
       ov.remove(); input.enabled = true; busState.on = false; hbScene = false;
-      if (kind === 'movie') hud.dialog({ name: '💭', text: '(…今の子、だれかに似てたような)', choices: [] });
+      if (kind === 'movie') hud.dialog({ name: '💭', text: '(…だれかに似てたような)', choices: [] });
     }
   }
   function leavePlaceNowQuiet() { if (!places.cur) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; }
@@ -399,7 +423,7 @@ export function mount(container, opt = {}) {
     hud.dialog({ name: '🚌 バス停', text: 'どこへ行く?', choices: [
       { label: '⛳ ゴルフ場(18ホール)', fn: () => goPlace('golf') },
       { label: `🏖 海辺のビーチ${paidOk() ? '' : '(有料会員)'}`, fn: () => goPlace('beach') },
-      ...(social.admin() ? [{ label: '🎬 (運営) ヒカリのバス停ムービー', fn: () => setTimeout(() => hbAdmin('movie'), 0) }, { label: '🎬 (運営) 男の子がバスで出かける', fn: () => setTimeout(() => hbAdmin('leave'), 0) }] : []),
+      ...(social.admin() ? [{ label: '🎬 (運営) ヒカリのバス停ムービー', fn: () => setTimeout(() => hbAdmin('movie'), 0) }, { label: '🎬 (運営) 待っている男の子に話しかける', fn: () => setTimeout(() => hbAdmin('talk'), 0) }, { label: '🎬 (運営) 男の子がバスで出かける', fn: () => setTimeout(() => hbAdmin('leave'), 0) }] : []),
     ] });
   }
   function golfMenu() {
