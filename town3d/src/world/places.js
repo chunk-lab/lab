@@ -295,13 +295,14 @@ function buildStage(g) {
 export function createPlaces({ scene, hud, wallet, audio }) {
   let golf = null, beach = null, cur = null, t = 0, golfNo = 0;
   const shells = [], people = [];
-  let idol = null, live = null, liveDone = false;   // ヒカリ(アイドル衣装)・いまのライブ
+  let idol = null, live = null, liveDone = false, beachPeople = false;   // ヒカリ(アイドル衣装)・いまのライブ
   const isAdmin = () => { try { return JSON.parse(localStorage.getItem('cs:core:admin')) === true; } catch (e) { return false; } };
   const speak = en => { try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } };
   const G = (x, z) => [x + GOLF_AT[0], z + GOLF_AT[1]], B = (x, z) => [x + BEACH_AT[0], z + BEACH_AT[1]];
   function ensure(id) {
     if (id === 'golf' && !golf) golf = buildGolf(scene, courseLayout(golfNo));
-    if (id === 'beach' && !beach) { beach = buildBeach(scene); spawnPeople(); spawnIdol(); for (let i = 0; i < 8; i++) shells.push(newShell()); }
+    if (id === 'beach' && !beach) beach = buildBeach(scene);
+    if (id === 'beach' && !beachPeople) { beachPeople = true; spawnPeople(); spawnIdol(); for (let i = 0; i < 8; i++) shells.push(newShell()); }
   }
   // ---- ビーチの住人(水着)。町の住人と同じ形(def・ch)にして、町と同じタップ・ダブルタップ・会話のしくみで扱う ----
   function spawnPeople() {
@@ -447,6 +448,12 @@ export function createPlaces({ scene, hud, wallet, audio }) {
       else if (f.act === 'liveStop') endLive();
     },
     live: () => (live ? { kind: live.kind, t: +live.t.toFixed(1), dur: live.dur } : null),   // 確認用
+    // 物語(ヒカリの話)で、ビーチとステージを見せる(浜の住人は読まない)。lights: ステージのライト
+    storyBeach(on, lights = false) {
+      if (on && !beach) beach = buildBeach(scene);
+      if (!beach) return; beach.group.visible = on || cur === 'beach';
+      beach.stage.lights.forEach((l, i) => { l.visible = on && lights; l.material.opacity = 0.22; });
+    },
     update(dt, hour) {
       if (!cur) return; t += dt;
       if (cur === 'beach' && beach) {   // 波は、模様を流す・泡の帯を寄せては返すだけ

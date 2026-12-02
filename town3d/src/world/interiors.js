@@ -17,6 +17,13 @@ export const INTERIORS = {
       ['plant', 1.0, 10.2], ['plant', 13.0, 10.2], ['floorlamp', 13.2, 7.6], ['clock', 7.0, 0.06, 0, 2.7],
     ],
   },
+  dressing: {   // ヒカリの話: ライブの楽屋
+    name: '楽屋', at: [150, 200], w: 8, d: 6, floor: 0x8e7aa8, wall: 0xf4e6f6, side: 0xe6d2ea,
+    items: [
+      ['mirror', 3.0, 0.06, 0, 1.4], ['desk', 3.0, 0.6], ['chair', 3.0, 1.5, Math.PI], ['floorlamp', 0.8, 0.9], ['standmirror', 6.6, 1.0, -Math.PI / 2],
+      ['poster', 5.4, 0.06, 0, 2.2], ['plant', 7.2, 5.2], ['rug', 4.0, 3.6],
+    ],
+  },
   cafe: {
     name: 'カフェの中', at: [150, 178], w: 10, d: 8, floor: 0xb98a62, wall: 0xffe8d6, side: 0xf6d9c4,
     items: [

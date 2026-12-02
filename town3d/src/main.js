@@ -32,6 +32,7 @@ import { createSport } from './world/sport.js';
 import { createBusCar } from './world/bus.js';
 import { createVolley } from './world/volley.js';
 import { createPlaces, GOLF_LIST } from './world/places.js';
+import { hikariStory } from './game/stories/hikari.js';
 import { createResidents, period, findPath, nearestNode, outingOf } from './game/npc.js';
 import { createInput } from './game/input.js';
 import { createHud, CSS } from './ui/hud.js';
@@ -60,8 +61,8 @@ import { tetsuStory } from './game/stories/tetsu.js';
 import { baronStory } from './game/stories/baron.js';
 import { introStory1, introStory2, introStory3, INTRO_AT } from './game/stories/intro.js';
 const STORY_USES = { hana: [['stream', { passage: 'umb1' }]] };   // 物語の中で開くゲーム(はじめに先に読むもの)。町の中のアプリはもう読みこみ済み
-const STORY_ROOMS = { mii: ['cafe'], maru: ['library'] };   // 物語で使う部屋(はじめに作っておく)
-const STORIES = { intro1: introStory1, intro2: introStory2, intro3: introStory3, chunkkun: chunkkunStory, yuzu: yuzuStory, shiori: shioriStory, gon: gonStory, choco: chocoStory, mii: miiStory, suna: sunaStory, koharu: koharuStory, baron: baronStory, tetsu: tetsuStory, luna: lunaStory, hana: hanaStory, maru: maruStory };   // 物語の芝居(3D)。id → 台本
+const STORY_ROOMS = { mii: ['cafe'], maru: ['library'], hikari: ['dressing'] };   // 物語で使う部屋(はじめに作っておく)
+const STORIES = { intro1: introStory1, intro2: introStory2, intro3: introStory3, chunkkun: chunkkunStory, yuzu: yuzuStory, shiori: shioriStory, gon: gonStory, choco: chocoStory, mii: miiStory, suna: sunaStory, koharu: koharuStory, baron: baronStory, tetsu: tetsuStory, luna: lunaStory, hana: hanaStory, maru: maruStory , hikari: hikariStory };   // 物語の芝居(3D)。id → 台本
 import { createStage } from './game/encounter3d.js';
 import { createInteriors } from './world/interiors.js';
 import { createSparkles } from './world/sparkle.js';
@@ -2323,7 +2324,7 @@ export function mount(container, opt = {}) {
     if (battle.active || SPA()) focus = null;
     { // 顔をこちらへ: 近く(6m)を通ったとき・タップした相手・話している相手は、首と頭だけこちらを向く(どの場所の住人も同じ)
       const eye = lookEye.set(me.x, (me.ch.glb ? me.ch.height : 1.6) * 0.92, me.z);
-      for (const r of [...residents.list, ...places.npcs()]) { const ch = r.ch; if (!ch.glb || !ch.root.visible || cut.on) { ch.lookAt = null; continue; }
+      for (const r of [...residents.list, ...places.npcs(), ...(boy ? [boy] : [])]) { const ch = r.ch; if (!ch.glb || !ch.root.visible || cut.on || (r === boy && hbScene)) { ch.lookAt = null; continue; }   // バス停の男の子(ヒカリ)も、顔だけこちらへ
         const d = Math.hypot(ch.root.position.x - me.x, ch.root.position.z - me.z);
         ch.lookAt = d < 6 || ((r === lookAtR || r === talkingTo || (approach && approach.r === r)) && d < 30) ? eye : null; } }
     if (focus && focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn')) focus = { ...focus, label: seasons.season === 'spring' ? '📋⛳ 掲示板(きょうのゴルフ)' : '📋🥏 掲示板(きょうのフリスビー)' };
@@ -2409,6 +2410,23 @@ export function mount(container, opt = {}) {
     tick();
   }
 
+  // 物語の小道具(ヒカリの話): 衣装の入れかえ・昔の写真の色・ビーチのステージ・踊り・歌。話の最初に、その話で使う体だけ読む。終わったら全部もとにもどす
+  const storyFx = (() => {
+    let base = null, sep = null, beachOn = false; const built = {};
+    const R = () => residents.list.find(r => r.def.id === 'hikari');
+    const fx = {
+      prepare: keys => Promise.all(keys.map(k => { if (!built[k]) { const ch = useGlb(makeCharacter(LOOKS.mio), k, { first: true }); ch.root.visible = false; built[k] = ch; } return Promise.resolve(built[k].glbReady).catch(() => { }); })),
+      outfit: k => { const r = R(); if (!r) return; if (!base) base = r.ch; const nx = k ? built[k] : base; if (!nx || nx === r.ch) return; const od = r.ch;
+        nx.root.position.copy(od.root.position); nx.root.rotation.copy(od.root.rotation); nx.rideScale = od.rideScale; nx.snapScale = true; nx.dancing = false;
+        nx.root.visible = od.root.visible; scene.remove(od.root); od.root.visible = false; scene.add(nx.root); r.ch = nx; },
+      dance: on => { const r = R(); if (r) r.ch.dancing = !!on; },
+      sepia: on => { if (on && !sep) { sep = document.createElement('div'); sep.style.cssText = 'position:absolute;inset:0;pointer-events:none;backdrop-filter:sepia(.75) saturate(.8) brightness(1.04);-webkit-backdrop-filter:sepia(.75) saturate(.8) brightness(1.04);box-shadow:inset 0 0 120px rgba(60,40,20,.55)'; renderer.domElement.after(sep); } if (!on && sep) { sep.remove(); sep = null; } },
+      beach: (on, lights) => { beachOn = !!on; places.storyBeach(!!on, !!lights); },
+      song: k => { if (window.__storyRec) return; if (k) audio.song(k); else audio.songStop(); },
+      reset: () => { const r = R(); if (r && base && r.ch !== base) fx.outfit(null); if (r) { r.ch.dancing = false; r.ch.rideScale = 1; r.ch.snapScale = true; } base = null; fx.sepia(false); if (beachOn) fx.beach(false); try { audio.songStop(); } catch (e) { } },
+    };
+    return fx;
+  })();
   // 物語の芝居(3D)を演じる。終わったら、時刻と自分の位置をもとにもどす(keep: もどさない=導入の続きで使う)。最後まで見たら true
   async function playStory(id, keep = false) {
     const fn = STORIES[id]; if (!fn || cut.on) return false;
@@ -2419,7 +2437,8 @@ export function mount(container, opt = {}) {
     if (!storyCamP) storyCamP = fetch(urlModels('models/storycams.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));   // 物語のカメラの表(場面ごとの決まった位置)
     const cams = window.__storyRec ? null : await storyCamP;
     const preApps = Promise.all((STORY_USES[id] || []).map(([g, o]) => opt.preloadGame ? opt.preloadGame(g, o) : null));   // その話で開くゲームのデータを、はじめに読む(途中で読まない)
-    const ok = await cut.play(d => fn(d, { name: () => settings.name || 'あなた' }), cams, preApps, STORY_ROOMS[id]);
+    const ok = await cut.play(d => fn(d, { name: () => settings.name || 'あなた', fx: storyFx }), cams, preApps, STORY_ROOMS[id]);
+    storyFx.reset();
     for (const [q, v] of hid) q.ch.root.visible = v;
     if (!keep) { env.hour = h0; me.x = x0; me.z = z0; me.ry = r0; }
     me.speed = 0; camMode = cm;
