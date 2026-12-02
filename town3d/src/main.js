@@ -320,8 +320,8 @@ export function mount(container, opt = {}) {
   }
   // ---- ヒカリ(男の格好)をバス停で見かける。①ヒカリと話した日より後の日に、初めてバス停へ行ったときのムービー(1回だけ) ②そのあと、ごくたまに(出かける日)バス停で待っている
   // 立つ位置・向き・カメラは、ぜんぶ決まった数値で置くだけ
-  const HB = { stop: [-60.2, 6.6], road: Math.PI, me: [-55.5, 8.5, -1.955], look: 1.19, door: [-58.4, 6.16, 4.66],
-    cam1: [[-51.5, 3.4, 12.6], [-59.2, 1.4, 6.0]], cam2: [[-55.1, 0, 9.6], [-60.2, 0, 6.6]] };   // cam2 の高さは体の高さに合わせる(下で1回だけ)
+  const HB = { stop: [-60.6, 6.4], road: Math.PI, me: [-63.5, 7.6, 1.96], look: -1.18, door: [-58.4, 6.16, 4.66],
+    cam1: [[-62, 3, 14], [-59.3, 1.4, 6.0]], cam2: [[-65.0, 0, 7.6], [-60.6, 0, 6.4]] };   // cam2 の高さは体の高さに合わせる(下で1回だけ)
   let boy = null, hbScene = false;
   function hbMode() {
     if (places.cur) return null; const t = hbKey(testDate);
@@ -364,7 +364,7 @@ export function mount(container, opt = {}) {
         warp(HB.me[0], HB.me[1], HB.me[2]);
         B.position.set(HB.stop[0], 0, HB.stop[1]); B.rotation.y = HB.road; B.visible = true; boy.speed = 0;
         shot(HB.cam1); await waitS(2000);
-        const c2 = [[HB.cam2[0][0], H * 0.86, HB.cam2[0][2]], [HB.cam2[1][0], H * 0.84, HB.cam2[1][2]]];
+        const c2 = [[HB.cam2[0][0], H * 0.98, HB.cam2[0][2]], [HB.cam2[1][0], H * 0.84, HB.cam2[1][2]]];
         B.rotation.y = HB.look; shot(c2); await waitS(1600);   // こちらに気づいて、一瞬止まる
         B.rotation.y = HB.road; await waitS(1100);   // 顔をそむける
         shot(HB.cam1);
