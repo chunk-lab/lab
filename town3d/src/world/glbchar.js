@@ -64,6 +64,7 @@ export const GLB_MODELS = {
   sora: { url: 'models/sora.glb', rotY: 0, sex: 'm' },
   hana: { url: 'models/hana.glb', rotY: 0 },
   hikari: { url: 'models/hikari.glb', rotY: 0, animFrom: 'hana' },
+  'paid:boy_hikari': { url: 'paid/hikari_boy.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },   // ヒカリ(男の格好。町の外へ出かけるとき用。使い道はこれから)。ふだんは読まない
   'paid:idol_hikari': { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },   // ヒカリ(アイドル衣装)。ビーチのライブで踊る。ふだんは読まない
 };
 // モデルの場所: town.js を読み込んだ場所の横の models/(1つのHTMLで動かすときは、ページの横の models/)。tarot・bgm と同じやり方

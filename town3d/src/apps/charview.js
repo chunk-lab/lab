@@ -22,7 +22,7 @@ function roster(player) {
   for (const r of RESIDENTS) if (GLB_MODELS[r.id]) list.push({ key: r.id, name: r.name || r.id, glb: r.id, look: r.look });
   for (const [id, name] of YUKATA) { const k = 'paid:yk_' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = id === 'choco' ? { url: 'paid/choco_yk.glb', rotY: 0, sex: 'm' } : { url: `paid/${id}_yk.glb`, rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' }; list.push({ key: k, name: name + ' 浴衣', glb: k, look: id === 'choco' ? LOOKS.ren : LOOKS.mio }); }
   if (isAdmin()) for (const [id, name] of PAID) { const k = 'paid:' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: `paid/${id === 'mii' ? 'mie' : id}_mz.glb`, rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: name + ' MZ版', glb: k, look: LOOKS.mio }); }
-  if (isAdmin()) { const k = 'paid:idol_hikari'; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: 'ヒカリ アイドル', glb: k, look: LOOKS.mio }); }   // アイドル衣装(使い道は未定。運営のときだけ)
+  if (isAdmin()) { const k = 'paid:idol_hikari'; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: 'ヒカリ アイドル', glb: k, look: LOOKS.mio }); const kb = 'paid:boy_hikari'; list.push({ key: kb, name: 'ヒカリ 男の格好', glb: kb, look: LOOKS.mio }); }   // アイドル衣装(使い道は未定。運営のときだけ)
   const mk = RESIDENTS.find(r => r.mascot); if (mk) list.push({ key: 'chunkkun', name: mk.name || 'チャンクくん', mascot: true });
   return list;
 }
