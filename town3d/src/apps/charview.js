@@ -32,12 +32,12 @@ export function openCharView(host, ctx = {}, onClose) {
   const root = document.createElement('div');
   root.style.cssText = `position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;font-family:inherit;color:${ink};background:linear-gradient(#fdf0f3,#e4efff);touch-action:none`;
   root.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px 4px"><button data-x="back" style="${chip(false)}">← もどる</button><b class="nm" style="flex:1;text-align:center;font-size:15px"></b><button data-x="spin" style="${chip(true)}">🔄 まわる</button></div>
-    <div class="cv" style="flex:1;position:relative;min-height:0"></div>
+    <div class="cv" style="flex:1;position:relative;min-height:0"><div class="ld" style="position:absolute;left:0;right:0;top:45%;text-align:center;font-weight:800;font-size:15px;color:#8d7f9e;z-index:1;pointer-events:none;display:none"></div></div>
     <div style="text-align:center;font-size:11px;color:#8d7f9e;padding:2px">ドラッグでまわす(上下は真上・真下まで)・ピンチで大きさ</div>
     <div class="mo" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:4px 12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 22px),transparent)"></div>
     <style>.cvw .mo>button,.cvw .ls>button{flex:0 0 auto;white-space:nowrap}.cvw .mo::-webkit-scrollbar{display:none}</style><div class="ls" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;padding:6px 12px calc(14px + env(safe-area-inset-bottom,0px))"></div>`;
   root.className = 'cvw'; host.appendChild(root);
-  const cv = root.querySelector('.cv'), nm = root.querySelector('.nm'), mo = root.querySelector('.mo'), ls = root.querySelector('.ls'), spinB = root.querySelector('[data-x=spin]');
+  const cv = root.querySelector('.cv'), ld = root.querySelector('.ld'), nm = root.querySelector('.nm'), mo = root.querySelector('.mo'), ls = root.querySelector('.ls'), spinB = root.querySelector('[data-x=spin]');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -55,8 +55,13 @@ export function openCharView(host, ctx = {}, onClose) {
     cur = c;
     if (ch) { scene.remove(ch.root); ch = null; }
     framed = false;
-    ch = built.get(c.key); if (!ch) { ch = c.mascot ? useChunkkunGlb(makeChunkkun()) : useGlb(makeCharacter(c.look), c.glb); built.set(c.key, ch); }
-    ch.root.position.set(0, 0, 0); scene.add(ch.root); setMotion('idle'); const c0 = ch; Promise.resolve(ch.glbReady).then(() => { if (ch === c0) setMotion(motion === 'dance' && !ch.canDance ? 'idle' : motion); });
+    ch = built.get(c.key); if (ch && ch.glbFailed) { built.delete(c.key); ch = null; }   // 前に読めなかった体は、えらび直したら読み直す
+    if (!ch) { ch = c.mascot ? useChunkkunGlb(makeChunkkun()) : useGlb(makeCharacter(c.look), c.glb, { first: true }); built.set(c.key, ch); }   // えらんだ体は、町の読みこみより先に読む
+    ch.root.position.set(0, 0, 0); scene.add(ch.root); setMotion('idle'); const c0 = ch;
+    const done = !!ch.glb || !ch.glbReady; ch.root.visible = done; ld.style.display = done ? 'none' : ''; ld.textContent = '読み込み中…';   // 読みこみ中は、仮の人形ではなく「読み込み中」
+    Promise.resolve(ch.glbReady).then(() => { if (ch !== c0) return; ch.root.visible = true; ld.style.display = 'none';
+      if (ch.glbFailed) { ld.textContent = '読み込めませんでした。もう一度えらぶと読み直します'; ld.style.display = ''; ch.root.visible = false; }
+      setMotion(motion === 'dance' && !ch.canDance ? 'idle' : motion); });
     nm.textContent = c.name;
     [...ls.children].forEach(b => { b.style.cssText = chip(b.dataset.k === c.key); });
   }

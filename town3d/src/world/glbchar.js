@@ -114,7 +114,7 @@ export const setGlbConc = n => { CONC = n; pump(); };
 const pump = () => { while (running < CONC && queue.length) { const j = queue.shift(); running++; j.run().finally(() => { running--; pump(); }); } };
 const load = (url, first) => {
   if (!cache.has(url)) cache.set(url, new Promise((ok, ng) => {
-    stat.total++; const job = { run: () => pickUrl(url).then(u => fetchGlb(u)).then(buf => { stat.now = nm(url) + ' をひらく'; return buf; }).then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej))).then(g => { toonify(g.scene); readyScenes.push(g.scene); stat.done++; ok(g); }, e => { stat.done++; ng(e); }) };
+    stat.total++; const job = { run: () => pickUrl(url).then(u => fetchGlb(u)).then(buf => { stat.now = nm(url) + ' をひらく'; return buf; }).then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej))).then(g => { toonify(g.scene); readyScenes.push(g.scene); stat.done++; ok(g); }, e => { stat.done++; cache.delete(url); ng(e); }) };   // 失敗した結果は覚えない(次に必要になったとき、読みに行き直す)
     first ? queue.unshift(job) : queue.push(job); pump();
   }));
   return cache.get(url);
@@ -174,14 +174,19 @@ const LOOK = {
 };
 const lookKind = ch => (ch.pose === 'lie' ? (ch.lieKind === 'goro' ? 'prone' : 'supine') : 'stand');
 const lkV = new THREE.Vector3(), lkUp = new THREE.Vector3(), lkRt = new THREE.Vector3(), lkF = new THREE.Vector3(), lkU = new THREE.Vector3(), lkS = new THREE.Vector3(), lkD = new THREE.Vector3(), lkQ = new THREE.Quaternion(), lkP = new THREE.Quaternion(), lkW = new THREE.Quaternion(), lkW2 = new THREE.Quaternion();
-export function useGlb(ch, id, { height } = {}) {
+export function useGlb(ch, id, { height, first } = {}) {
   if (!height) height = 1.3;   // 住人のふだんの背(プレイヤーは約1.65)
   const spec = GLB_MODELS[id]; if (!spec) return ch;
   // 読みこみ中は前のコード製の体を出さない(出てから入れかわると見苦しい)。失敗したときだけ戻す
   const old = ch.root.children.slice(); old.forEach(o => { o.visible = false; });
   const player = id.startsWith('player:') || id.startsWith('self:');
   height = player ? SIZE_NOW.player : (height !== 1.3 ? height : SIZE_NOW.npc);   // 確認用の住人ごとの背(?npcsizes=1)だけは、そちらを優先
-  ch.glbReady = Promise.all([load(spec.url, player), spec.animFrom ? load(GLB_MODELS[spec.animFrom].url, player) : null, measures().catch(() => null), spec.dance ? danceTable(spec.dance) : null]).then(([gltf0, src, T, dsrc]) => {
+  // 読みこみに失敗したら、少し待って読み直す(3回まで)。読めたら、その場で本物の体にする
+  const pre = player || !!first;
+  const loadAll = () => Promise.all([load(spec.url, pre), spec.animFrom ? load(GLB_MODELS[spec.animFrom].url, pre) : null, measures().catch(() => null), spec.dance ? danceTable(spec.dance) : null]);
+  const tryLoad = n => loadAll().catch(e => (n >= 3 ? Promise.reject(e) : new Promise(r => setTimeout(r, 2500 * (n + 1))).then(() => tryLoad(n + 1))));
+  ch.glbFailed = false;
+  ch.glbReady = tryLoad(0).then(([gltf0, src, T, dsrc]) => {
     stat.now = nm(spec.url) + ' の体と動きを準備';
     const gltf = src && !(gltf0.animations && gltf0.animations.length) ? { scene: gltf0.scene, animations: src.animations } : gltf0;
     // 同じモデルを複数体出してもいいように、骨ごと複製する
@@ -410,7 +415,7 @@ export function useGlb(ch, id, { height } = {}) {
     ch.hold = (name, from = 0, fade = 0.15) => { const a = act[name]; if (!a) return false; if (cur === a) { cur = null; } play(name, fade); a.time = from; a.paused = false; lock = 1e9; return true; };
     ch.free = (fade = 0.5) => { lock = 0; if (act.idle) { cur === act.idle ? 0 : play('idle', fade); } };
     void base;
-  }).catch(e => { old.forEach(o => { o.visible = true; }); console.warn('GLB読み込み失敗(コード製キャラのまま):', spec.url, e); });
+  }).catch(e => { ch.glbFailed = true; old.forEach(o => { o.visible = true; }); console.warn('GLB読み込み失敗(コード製キャラのまま):', spec.url, e); });
   return ch;
 }
 
