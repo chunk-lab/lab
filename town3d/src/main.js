@@ -2420,7 +2420,7 @@ export function mount(container, opt = {}) {
         nx.root.position.copy(od.root.position); nx.root.rotation.copy(od.root.rotation); nx.rideScale = od.rideScale; nx.snapScale = true; nx.dancing = false;
         nx.root.visible = od.root.visible; scene.remove(od.root); od.root.visible = false; scene.add(nx.root); r.ch = nx; },
       dance: on => { const r = R(); if (r) r.ch.dancing = !!on; },
-      sepia: on => { if (on && !sep) { sep = document.createElement('div'); sep.style.cssText = 'position:absolute;inset:0;pointer-events:none;backdrop-filter:sepia(.75) saturate(.8) brightness(1.04);-webkit-backdrop-filter:sepia(.75) saturate(.8) brightness(1.04);box-shadow:inset 0 0 120px rgba(60,40,20,.55)'; renderer.domElement.after(sep); } if (!on && sep) { sep.remove(); sep = null; } },
+      sepia: on => { const cv = renderer.domElement; if (on && !sep) { sep = cv.style.filter || ''; cv.style.filter = 'sepia(.8) saturate(.75) brightness(1.03)'; } if (!on && sep !== null) { cv.style.filter = sep; sep = null; } },   // 昔の写真の色(絵の上にかける色の効果だけ)
       beach: (on, lights) => { beachOn = !!on; places.storyBeach(!!on, !!lights); },
       song: k => { if (window.__storyRec) return; if (k) audio.song(k); else audio.songStop(); },
       reset: () => { const r = R(); if (r && base && r.ch !== base) fx.outfit(null); if (r) { r.ch.dancing = false; r.ch.rideScale = 1; r.ch.snapScale = true; } base = null; fx.sepia(false); if (beachOn) fx.beach(false); try { audio.songStop(); } catch (e) { } },
