@@ -349,7 +349,15 @@ export function mount(container, opt = {}) {
     if (!boy.ch.root.visible) { boy.ch.root.position.set(HB.stop[0], 0, HB.stop[1]); boy.ch.root.rotation.y = HB.road; boy.ch.root.visible = true; boy.watch = 0; }
     if (d < 14 && free) { boy.watch += dt; if (boy.watch > 25) hbBusScene('leave'); }   // しばらく近くにいると、バスが来て乗っていく
   }
-  async function hbBusScene(kind) {
+  // 運営: いつでも見られる(記録は書きかえない)
+  async function hbAdmin(kind) {
+    if (!boy) hbLoad();
+    try { await boy.ch.glbReady; } catch (e) { }
+    boy.ready = true;
+    if (kind === 'leave') { boy.ch.root.position.set(HB.stop[0], 0, HB.stop[1]); boy.ch.root.rotation.y = HB.road; boy.ch.root.visible = true; }
+    hbBusScene(kind, true);
+  }
+  async function hbBusScene(kind, test = false) {
     if (hbScene || busState.on || !boy || !boy.ready) return;
     hbScene = true; busState.on = true; busState.skip = false; input.clear(); input.enabled = false; approach = null; lookAtR = null; try { hud.closeDialog && hud.closeDialog(); } catch (e) { }
     const ov = document.createElement('div'); ov.style.cssText = 'position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding-bottom:70px;pointer-events:auto'; ov.innerHTML = '<span style="background:rgba(0,0,0,.45);color:#fff;border-radius:99px;padding:6px 14px;font-size:12px">タップでとばす</span>'; ov.onclick = () => { busState.skip = true; }; root.appendChild(ov);
@@ -379,7 +387,7 @@ export function mount(container, opt = {}) {
     finally {
       busState.tick = null; busState.cam = null; busCar.root.visible = false; busCar.swayOn(false); B.visible = false; boy.speed = 0;
       if (su) { su.pin = sv.pin || null; su.ch.pose = sv.pose; su.ch.seatH = sv.seatH; su.hidden = sv.hidden; su.ch.root.position.set(sv.x, 0, sv.z); su.ch.root.visible = sv.vis; }
-      const t = hbKey(testDate); if (kind === 'movie') hb.movie = t; else hb.gone = t; hbSave(); residents.outing = outingNow();
+      if (!test) { const t = hbKey(testDate); if (kind === 'movie') hb.movie = t; else hb.gone = t; hbSave(); residents.outing = outingNow(); }
       ov.remove(); input.enabled = true; busState.on = false; hbScene = false;
       if (kind === 'movie') hud.dialog({ name: '💭', text: '(…今の子、だれかに似てたような)', choices: [] });
     }
@@ -391,6 +399,7 @@ export function mount(container, opt = {}) {
     hud.dialog({ name: '🚌 バス停', text: 'どこへ行く?', choices: [
       { label: '⛳ ゴルフ場(18ホール)', fn: () => goPlace('golf') },
       { label: `🏖 海辺のビーチ${paidOk() ? '' : '(有料会員)'}`, fn: () => goPlace('beach') },
+      ...(social.admin() ? [{ label: '🎬 (運営) ヒカリのバス停ムービー', fn: () => setTimeout(() => hbAdmin('movie'), 0) }, { label: '🎬 (運営) 男の子がバスで出かける', fn: () => setTimeout(() => hbAdmin('leave'), 0) }] : []),
     ] });
   }
   function golfMenu() {
