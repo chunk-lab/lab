@@ -30,6 +30,7 @@ export function createBusCar(scene) {
     mixer.update(dt);
   }
   const swayOn = on => { if (sway) { sway._on = on; sway.paused = !on; } };
-  const reset = () => { doorT = 0; doorGoal = 0; if (door) door.time = 0; };
-  return { root, load, open, close, update, swayOn, reset, get ready() { return !!g; } };
+  const fade = k => { root.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m) continue; const u = m.userData; if (!u.bo) u.bo = { t: m.transparent, o: m.opacity, w: m.depthWrite }; if (k >= 1) { m.transparent = u.bo.t; m.opacity = u.bo.o; m.depthWrite = u.bo.w; } else { m.transparent = true; m.opacity = u.bo.o * Math.max(0, k); m.depthWrite = k > 0.5 && u.bo.w; } m.needsUpdate = true; } }); };   // 1=ふつう 0=消える
+  const reset = () => { doorT = 0; doorGoal = 0; if (door) door.time = 0; fade(1); };
+  return { root, load, open, close, update, swayOn, reset, fade, get ready() { return !!g; } };
 }
