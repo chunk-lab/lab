@@ -97,7 +97,7 @@ function holeSign(H) {
   const s = textSign(`${H.no}`, `PAR ${H.par}`, 256, 160); s.scale.set(1.1, 0.7, 1); s.position.y = 1.45; g.add(s); return g;
 }
 function textSign(big, small, w, h) {
-  const t = canvasTex(w, h, (c) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#6e5a8f'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#4a3c66'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${Math.round(h * 0.42)}px sans-serif`; c.fillText(big, w / 2, h * 0.38); c.font = `700 ${Math.round(h * 0.22)}px sans-serif`; c.fillText(small, w / 2, h * 0.76); });
+  const t = canvasTex(w, h, (c) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#6e5a8f'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#4a3c66'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${Math.round(h * 0.42)}px sans-serif`; c.fillText(big, w / 2, small ? h * 0.38 : h * 0.52); c.font = `700 ${Math.round(h * 0.22)}px sans-serif`; c.fillText(small, w / 2, h * 0.76); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: t, side: THREE.FrontSide }));
   const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xfffaf0, side: THREE.FrontSide })); back.rotation.y = Math.PI; back.position.z = -0.003; m.add(back);   // うらは字のない板(うらから見て字が逆に読めないように)
   return m;
@@ -105,7 +105,7 @@ function textSign(big, small, w, h) {
 function busStop(x, z) {
   const g = new THREE.Group(); g.position.set(x, 0, z);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), mat(0xb0b0b8)); pole.position.y = 1.3; g.add(pole);
-  const s = textSign('BUS', 'ほしみや町 行き', 256, 160); s.scale.set(1.2, 0.75, 1); s.position.y = 2.5; g.add(s);
+  const s = textSign('バス', '', 256, 160); s.scale.set(1.2, 0.75, 1); s.position.y = 2.5; g.add(s);
   return g;
 }
 

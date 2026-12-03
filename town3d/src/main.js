@@ -272,7 +272,11 @@ export function mount(container, opt = {}) {
     return best; } catch (e) { return cap; } };
   const busStartDist = g => Math.max(14, Math.min(55, busFree(g, -1, 70) - 6.5));   // 来るとき、どこから走ってくるか
   // 行ってしまう: 行く手に物があるときは、手前でとめて すっと消す(すり抜けない)
-  const busRunOut = (g, secs) => anim(secs, k => busAt(g, 90 * k * k));   // 行ってしまう(町のバス停から西は、建物をどけた道がまっすぐのびている)
+  const busRunOut = async (g, fade) => {   // 走り去るところは見せない: 少しだけ動きだして、画面を暗くして切りかえる
+    const f = fade ? document.createElement('div') : null; if (f) f.style.cssText = 'position:absolute;inset:0;z-index:29;background:#000;opacity:0;pointer-events:none;transition:opacity .7s'; if (f) root.appendChild(f);
+    const d = Math.max(0, Math.min(14, busFree(g, 1, 40) - 8)); const t0 = performance.now(); if (f) setTimeout(() => { f.style.opacity = '1'; }, 350);
+    await anim(0.9, k => busAt(g, d * k * k)); await waitS(450); busState.runFade = f; };
+  const fadeClear = () => { const f = busState.runFade; if (f) { busState.runFade = null; f.style.opacity = '0'; setTimeout(() => f.remove(), 800); } };
   // バスのとまる所: ビーチでは道路の上(ドアは砂浜がわ)、ほかはその場の前
   const busSpot = (px, pz, pry) => { if (places.cur === 'beach' && places.roadAt) { const [, rz] = places.roadAt(); return busGeo(px, rz, Math.PI); } return busGeo(px + Math.sin(pry) * (BUS.halfW + 1.8), pz + Math.cos(pry) * (BUS.halfW + 1.8), pry); };
   async function busTrip(dest) {
@@ -303,17 +307,19 @@ export function mount(container, opt = {}) {
       { const sd = busStartDist(curG); await anim(2.8, k => busAt(curG, -sd * (1 - easeOut(k)))); }
       busCar.swayOn(false); busCar.open(); if (su) say1(su, ['おまたせ〜! 乗って乗って!', '出発するよ〜、乗ってね!'], 3);
       await waitS(1300);
-      await goTo2(...doorPt(curG, 0.9), 1300); await goTo2(...doorPt(curG, -0.6), 800);
+      if (near) { if (me.z > 6.6 && Math.abs(me.x + 58) < 3.4) await goTo2(-54.6, me.z, 700); if (me.z > 6.2) await goTo2(-54.6, 6.0, 500); await goTo2(...doorPt(curG, 0.9), 800); } else await goTo2(...doorPt(curG, 0.9), 1300);
+      await goTo2(...doorPt(curG, -0.6), 800);
       busState.hideMe = true; busCar.close(); await waitS(1100);
       // 2) はしる
       busCar.swayOn(true); busState.tick = () => { driver(); chaseCam(); }; audio.play('open');
-      await busRunOut(curG, 3.0);
+      await busRunOut(curG, true);
       busState.tick = () => { driver(); };
       // 3) 場所をきりかえる
       let L = null;
       if (dest === 'town') { if (!places.cur) { /* 町から町へ: なにもしない */ } leavePlaceNowQuiet(); }
       else { L = opt.loadingScreen ? opt.loadingScreen(dest === 'golf' ? '🚌 ゴルフ場へ移動中…' : '🚌 海辺のビーチへ移動中…') : null; setGlbConc(4); try { await prep; const [x, z, ry] = places.enter(dest); warp(x, z, ry); try { await glbWarm(renderer, camera); } catch (e) { } } finally { setGlbConc(2); L && L.close(); } }
       // 4) ついた
+      fadeClear();
       const ax = me.x, az = me.z, ary = me.ry, hereStop = !places.cur && Math.hypot(ax + 58, az - 6.2) < 14;
       curG = hereStop ? busGeo(-58.2, 3.2, STOP_TH) : busSpot(ax, az, ary);
       busCar.root.visible = true; busCar.reset(); busCar.swayOn(true); busState.cam = null; busState.hideMe = true; busState.tick = () => { driver(); sideCam(curG); };
@@ -321,14 +327,14 @@ export function mount(container, opt = {}) {
       busCar.swayOn(false); busCar.open(); if (su) say1(su, ['ついたよ〜! いってらっしゃい!', 'とうちゃく! 楽しんでね!'], 3);
       await waitS(1200);
       const dp = doorPt(curG, 0.9); me.x = dp[0]; me.z = dp[1]; me.ry = Math.atan2(curG.dx, curG.dz); busState.hideMe = false; me.ch.root.visible = true;
-      await goTo2(ax, az, 1400);
+      if (hereStop) { await goTo2(-54.6, 6.0, 900); await goTo2(-54.6, 8.2, 700); } else await goTo2(ax, az, 1400);
       busCar.close(); await waitS(900);
       busState.cam = null; input.enabled = true; ov.remove();
       if (dest !== 'town') hud.toast(dest === 'golf' ? '⛳ ほしみやゴルフ倶楽部に着いた' : '🏖 海辺のビーチに着いた'); else hud.toast('町にもどった');
       // 5) バスは、行ってしまう
-      busCar.swayOn(true); await busRunOut(curG, 3);
+      busCar.swayOn(true); await busRunOut(curG, false);
     } catch (e) { console.error(e); hud.toast('バスがうまく来なかった… いつもの移動にするね'); busState.cam = null; busState.hideMe = false; goTo = null; ov.remove(); if (dest === 'town' ? places.cur : places.cur !== dest) { try { await (dest === 'town' ? leavePlaceNow() : goPlaceNow(dest)); } catch (e2) { } } }
-    finally { busState.tick = null; busState.cam = null; busState.hideMe = false; busCar.root.visible = false; busCar.swayOn(false); input.enabled = true; busState.on = false; goTo = null; me.ch.root.visible = true;
+    finally { if (busState.runFade) { const f = busState.runFade; busState.runFade = null; f.style.opacity = '0'; setTimeout(() => f.remove(), 800); } busState.tick = null; busState.cam = null; busState.hideMe = false; busCar.root.visible = false; busCar.swayOn(false); input.enabled = true; busState.on = false; goTo = null; me.ch.root.visible = true;
       if (su) { su.pin = sv.pin || null; su.ch.pose = sv.pose; su.ch.seatH = sv.seatH; su.hidden = sv.hidden; su.ch.root.position.set(sv.x, 0, sv.z); su.ch.root.visible = sv.vis; } ov.remove(); }
   }
   // ---- ヒカリ(男の格好)をバス停で見かける。①ヒカリと話した日より後の日に、初めてバス停へ行ったときのムービー(1回だけ) ②そのあと、ごくたまに(出かける日)バス停で待っている
@@ -418,7 +424,7 @@ export function mount(container, opt = {}) {
       if (kind !== 'leave') { B.rotation.y = HB.look; await waitS(900); }   // 乗る前に、一度だけふり返る
       await walkB(HB.door[0], HB.door[2], 700);
       B.visible = false; boy.speed = 0; busCar.close(); await waitS(1000);
-      busCar.swayOn(true); audio.play('open'); await busRunOut(G, 3);
+      busCar.swayOn(true); audio.play('open'); await busRunOut(G, false);
     } catch (e) { console.error(e); }
     finally {
       pend = null; try { hud.closeDialog(); } catch (e) { }
@@ -430,7 +436,7 @@ export function mount(container, opt = {}) {
     }
   }
   function leavePlaceNowQuiet() { if (!places.cur) return; places.leave(); const b = placeBack || [-58, 8, Math.PI]; warp(b[0], b[1], b[2]); placeBack = null; }
-  const goPlace = id => busTrip(id), leavePlace = () => { if (places.cur && !SPA()) busTrip('town'); };
+  const goPlace = id => busTrip(id), leavePlace = () => { if (places.cur && !SPA()) leavePlaceNow(); };
   function busMenu() {
     busCar.load().catch(() => { });   // えらんでいる間に、バスのデータを読んでおく
     hud.dialog({ name: '🚌 バス停', text: 'どこへ行く?', choices: [

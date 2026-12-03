@@ -8,7 +8,6 @@ import { rng } from '../core/core.js';
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
 
-const BUS_ROAD_Z = 3.2;   // バスが町の外へ走る道の中心(バス停の z)
 export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
   const r = rng(20261021);
   const B = new Batcher();
@@ -150,16 +149,13 @@ export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
   // 遠くの山なみと町並み(霧に溶けて広さを感じさせる)
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * Math.PI * 2, rr = 150 + r() * 40, s = 30 + r() * 30;
-    if (Math.cos(a) * rr < 0 && Math.abs(Math.sin(a) * rr - BUS_ROAD_Z) < s * 0.9 + 6) continue;   // バスが町の外へ走る道(西)の先は、山をどける
     B.add(sph(1, 12), mat([0xc8e6c0, 0xd4c8ee, 0xbfdccf][i % 3], { roughness: 1 }), Math.cos(a) * rr, -s * 0.25, Math.sin(a) * rr, 0, s * 1.6, s * 0.55, s);
   }
   for (let i = 0; i < 40; i++) {
-    const a = r() * Math.PI * 2, rr = 85 + r() * 30, h = 8 + r() * 22, sx = 1 + r(), sz = 1 + r();
-    if (Math.cos(a) * rr < -55 && Math.abs(Math.sin(a) * rr - BUS_ROAD_Z) < 17) continue;   // バスが町の外へ走る道(西)の上の建物は、置かない
-    B.add(rbox(8, 1, 8, 0.3), mat(WALLS[i % WALLS.length]), Math.cos(a) * rr, h / 2, Math.sin(a) * rr, a, sx, h, sz);
+    const a = r() * Math.PI * 2, rr = 85 + r() * 30, h = 8 + r() * 22;
+    B.add(rbox(8, 1, 8, 0.3), mat(WALLS[i % WALLS.length]), Math.cos(a) * rr, h / 2, Math.sin(a) * rr, a, 1 + r(), h, 1 + r());
   }
 
-  B.add(box(96, 0.06, 6.4), mat(0xc4bdd0, { roughness: 1 }), -110, 0.03, BUS_ROAD_Z);   // バス停から町の外(西)へのびる道(バスが走る)
   for (const sp of SPOTS) interact.push({ kind: 'spot', ...sp, r: 2.2 });
   for (const sp of SPOTS) if (sp.tent) fortuneTent(sp.x + 2.4, sp.z);   // 占いの館(神社の境内のテント)
   { const bd = SPOTS.find(s => s.id === 'board'); if (bd) noticeBoard(bd.x, bd.z, Math.atan2(-bd.x, -bd.z)); }   // 掲示板(広場のほうを向く)
