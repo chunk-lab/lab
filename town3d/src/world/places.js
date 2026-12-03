@@ -269,7 +269,7 @@ function buildBeach(scene) {
   { const t = new THREE.Group(); for (const [a, b] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 6), mat(0xffffff)); l.position.set(a, 1.2, b); t.add(l); }
     const s = new THREE.Mesh(rbox(1.5, 0.2, 1.5, 0.05), mat(0xff5a5a)); s.position.y = 2.45; t.add(s); const um = new THREE.Mesh(new THREE.ConeGeometry(1, 0.45, 12), mat(0xff5a5a)); um.position.y = 3.6; t.add(um); const up = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 6), mat(0xffffff)); up.position.y = 3.0; t.add(up); put(t, 27, 6); }
   for (const [x, z, r] of [[-33, 9, 2.2], [-30.5, 11.5, 1.3], [33, 8.5, 2], [31, 11, 1.2]]) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mat(0x8f877b, { flatShading: true })); m.scale.y = 0.6; m.position.set(x, r * 0.3, z); m.castShadow = true; g.add(m); }
-  g.add(busStop(0, -19.5));
+  g.add(busStop(-6.5, -19.5));   // 看板は、バスの乗り降りの道からはずした所
   const stage = buildStage(g);
   return { group: g, waveT, foam, stage };
 }
@@ -513,8 +513,8 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing }) {
     },
     // 近くでできること(町の「話す」ボタンと同じしくみ。住人は町と同じ npc として出す)
     interact(px, pz) {
-      if (cur === 'golf') { const [x, z] = G(CLUB[0] + 2, CLUB[1]), [bx, bz] = G(CLUB[0] + 4, CLUB[1] - 9); return [{ kind: 'place', act: 'golf', label: '⛳ ラウンドを始める', x, z, r: 4 }, { kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }]; }
-      if (cur === 'beach') { const [bx, bz] = B(0, -19.5), out = [{ kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }];
+      if (cur === 'golf') { const [x, z] = G(CLUB[0] + 2, CLUB[1]), [bx, bz] = G(CLUB[0] + 4, CLUB[1] - 9); return [{ kind: 'place', act: 'golf', label: '⛳ ラウンドを始める', x, z, r: 4 }, { kind: 'place', act: 'exit', label: '🏠 町へもどる', x: bx, z: bz, r: 2.6 }]; }
+      if (cur === 'beach') { const [bx, bz] = B(-6.5, -19.5), out = [{ kind: 'place', act: 'exit', label: '🏠 町へもどる', x: bx, z: bz, r: 2.6 }];
         for (const p of people) if (p.ch.root.visible && !(p.hk && !['free', 'back'].includes(p.st))) out.push({ kind: 'npc', ref: p, label: `${p.def.name}と話す`, x: p.ch.root.position.x, z: p.ch.root.position.z, r: 2.3 });
         if (hk && hk.st === 'room2') { const [dx, dz] = toW(HUT_DOOR); out.push({ kind: 'place', act: 'dressing', label: '🚪 楽屋に入る(ヒカリと話す)', x: dx, z: dz, r: 2.4 }); }
         for (const s of shells) out.push({ kind: 'place', act: 'shell', ref: s, label: '🐚 ひろう', x: s.x, z: s.z, r: 1.5 });

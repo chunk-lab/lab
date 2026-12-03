@@ -261,20 +261,22 @@ export function mount(container, opt = {}) {
   const easeOut = k => 1 - Math.pow(1 - k, 2.2);
   function anim(sec, f) { return new Promise(res => { const t0 = performance.now(); const step = () => { const k = busState.skip ? 1 : Math.min(1, (performance.now() - t0) / (sec * 1000)); f(k); if (k >= 1) res(); else requestAnimationFrame(step); }; step(); }); }
   const waitS = async ms => { const t0 = performance.now(); while (!busState.skip && performance.now() - t0 < ms) await sleep(30); };
-  const BUS = { halfW: 2.06, seat: [2.7, 0.75], seatY: 1.1, door: 0.2 };   // バスの寸法(モデルは、前=+X・ドアは左がわ(-Z)・運転席は右がわ(+Z))
+  const BUS = { halfW: 1.49, seat: [1.95, 0.54], seatY: 0.8, door: 0.15 };   // バスの寸法(モデルは、前=+X・ドアは左がわ(-Z)・運転席は右がわ(+Z))
+  const STOP_X = -56.8;   // ドアが街灯(-59, 4.5)の前にこない位置
+  const STOP_Z = 2.0;   // 町のバス停: 車道の手前がわの車線のまんなか(車道は z -4〜4、歩道は 4〜6)
   const STOP_TH = Math.PI;   // バス停では、町の中がわから来て、町の外(西)へ走っていく向き
   function busGeo(x, z, th) { const fx = Math.cos(th), fz = -Math.sin(th), dx = -Math.sin(th), dz = -Math.cos(th); return { x, z, th, fx, fz, dx, dz }; }   // dx,dz = ドアがわ(外むき)
   const busAt = (g, along) => { busCar.root.position.set(g.x + g.fx * along, 0, g.z + g.fz * along); busCar.root.rotation.y = g.th; };
   // バスの前(sgn=1)・後ろ(-1)に、建物や木があるか(まっすぐ何m走れるか)を、光線でしらべる
   const busFree = (g, sgn, cap = 90) => { try { const rc = new THREE.Raycaster(), ms = []; scene.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && m.visible && m.geometry) { let q = m, own = false; while (q) { if (q === busCar.root) { own = true; break; } q = q.parent; } if (!own) ms.push(m); } });
-    let best = cap; for (const y of [1, 3.5]) for (const w of [-2, 0, 2]) { rc.set(new THREE.Vector3(g.x + g.dx * w, y, g.z + g.dz * w), new THREE.Vector3(g.fx * sgn, 0, g.fz * sgn)); rc.far = cap;
+    let best = cap; for (const y of [1, 3.5]) for (const w of [-1.3, 0, 1.3]) { rc.set(new THREE.Vector3(g.x + g.dx * w, y, g.z + g.dz * w), new THREE.Vector3(g.fx * sgn, 0, g.fz * sgn)); rc.far = cap;
       for (const m of ms) { let h; try { h = rc.intersectObject(m, false); } catch (e) { continue; } for (const x of h) if (x.distance > 4.6 && x.distance < best) best = x.distance; } }
     return best; } catch (e) { return cap; } };
-  const busStartDist = g => Math.max(14, Math.min(55, busFree(g, -1, 70) - 6.5));   // 来るとき、どこから走ってくるか
+  const busStartDist = g => Math.max(12, Math.min(places.cur ? 45 : 36, busFree(g, -1, 60) - 5));   // 町では にし通りの中だけ(広場に入らない)   // 来るとき、どこから走ってくるか
   // 行ってしまう: 行く手に物があるときは、手前でとめて すっと消す(すり抜けない)
   const busRunOut = async (g, fade) => {   // 走り去るところは見せない: 少しだけ動きだして、画面を暗くして切りかえる
     const f = fade ? document.createElement('div') : null; if (f) f.style.cssText = 'position:absolute;inset:0;z-index:29;background:#000;opacity:0;pointer-events:none;transition:opacity .7s'; if (f) root.appendChild(f);
-    const d = Math.max(0, Math.min(14, busFree(g, 1, 40) - 8)); const t0 = performance.now(); if (f) setTimeout(() => { f.style.opacity = '1'; }, 350);
+    const d = Math.max(0, Math.min(7, busFree(g, 1, 30) - 6)); const t0 = performance.now(); if (f) setTimeout(() => { f.style.opacity = '1'; }, 350);
     await anim(0.9, k => busAt(g, d * k * k)); await waitS(450); busState.runFade = f; };
   const fadeClear = () => { const f = busState.runFade; if (f) { busState.runFade = null; f.style.opacity = '0'; setTimeout(() => f.remove(), 800); } };
   // バスのとまる所: ビーチでは道路の上(ドアは砂浜がわ)、ほかはその場の前
@@ -299,7 +301,7 @@ export function mount(container, opt = {}) {
       // 1) 来る
       try { await busCar.load(); } catch (e) { throw new Error('bus'); }
       const near = !places.cur && Math.hypot(me.x + 58, me.z - 6.2) < 14, px = me.x, pz = me.z, pry = me.ry;
-      curG = near ? busGeo(-58.2, 3.2, STOP_TH) : busSpot(px, pz, pry);
+      curG = near ? busGeo(STOP_X, STOP_Z, STOP_TH) : busSpot(px, pz, pry);
       busCar.root.visible = true; busCar.reset(); busCar.swayOn(true); busState.tick = () => { busCar.update(0); driver(); };
       let prepP = 0; const prep = dest === 'town' ? null : places.prepare(dest, p => { prepP = p; }); if (prep) prep.catch(() => { }); void prepP;
       audio.play('open');
@@ -321,7 +323,7 @@ export function mount(container, opt = {}) {
       // 4) ついた
       fadeClear();
       const ax = me.x, az = me.z, ary = me.ry, hereStop = !places.cur && Math.hypot(ax + 58, az - 6.2) < 14;
-      curG = hereStop ? busGeo(-58.2, 3.2, STOP_TH) : busSpot(ax, az, ary);
+      curG = hereStop ? busGeo(STOP_X, STOP_Z, STOP_TH) : busSpot(ax, az, ary);
       busCar.root.visible = true; busCar.reset(); busCar.swayOn(true); busState.cam = null; busState.hideMe = true; busState.tick = () => { driver(); sideCam(curG); };
       { const sd = busStartDist(curG); await anim(2.6, k => busAt(curG, -sd * (1 - easeOut(k)))); }
       busCar.swayOn(false); busCar.open(); if (su) say1(su, ['ついたよ〜! いってらっしゃい!', 'とうちゃく! 楽しんでね!'], 3);
@@ -390,7 +392,7 @@ export function mount(container, opt = {}) {
     const ask = (name, text, labels) => busState.skip ? Promise.resolve(-1) : new Promise(res => { pend = res; hud.dialog({ name, face: name === WHO ? 'hikari_boy' : undefined, text, bare: true, choices: labels.map((l, i) => ({ label: l, fn: () => { pend = null; res(i); } })) }); });
     const say = (name, text) => ask(name, text, ['▶']);
     const su = residents.list.find(r => r.def.id === 'suna'); const sv = su && { x: su.ch.root.position.x, z: su.ch.root.position.z, hidden: su.hidden, pin: su.pin, pose: su.ch.pose, seatH: su.ch.seatH, vis: su.ch.root.visible };
-    const G = busGeo(-58.2, 3.2, STOP_TH), B = boy.ch.root, H = boy.ch.height || 2;
+    const G = busGeo(STOP_X, STOP_Z, STOP_TH), B = boy.ch.root, H = boy.ch.height || 2;
     const driver = () => { if (!su) return; const [lx, lz] = BUS.seat, bx = busCar.root.position.x, bz = busCar.root.position.z; su.pin = { x: bx + G.fx * lx - G.dx * lz, z: bz + G.fz * lx - G.dz * lz, y: BUS.seatY, ry: G.th + Math.PI / 2, pose: 'sit' }; su.ch.seatH = 0.5; su.hidden = false; su.ch.root.visible = true; };
     const shot = c => { busState.cam = { pos: c[0].slice(), look: c[1].slice() }; };
     const c2 = [[HB.cam2[0][0], H * 0.98, HB.cam2[0][2]], [HB.cam2[1][0], H * 0.84, HB.cam2[1][2]]];

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { urlModels } from './glbchar.js';
 
-const LEN = 9;   // バスの長さ(m)。モデルは 1 くらいの大きさなので、ここまで拡大する
+const LEN = 6.5;   // 車道(片側4m)に収まる幅(約3m)にした
+const _OLD_LEN = 9;   // バスの長さ(m)。モデルは 1 くらいの大きさなので、ここまで拡大する
 export function createBusCar(scene) {
   let g = null, loading = null, mixer = null, door = null, sway = null, doorT = 0, doorGoal = 0;
   const root = new THREE.Group(); root.visible = false; scene.add(root);
