@@ -157,6 +157,8 @@ const BEACH_CHUNKS = [
   ['wash off the sand', '砂を洗い流す'], ['pick up trash on the beach', '浜辺のごみを拾う'], ['dip my toes in the water', '水に足先をつける'], ['The water is cold.', '水が冷たい。'],
   ['spend the day at the beach', '海辺で一日を過ごす'], ['a perfect day for swimming', '泳ぐのにぴったりの日'], ['See you at the beach!', '海で会おうね!'], ['hold my breath', '息を止める'],
 ];
+const HK_TALK = [['わぁ、来てくれたんだ! ありがとう!', 'Oh, you came! Thank you!'], ['海って、気持ちいいよね。', 'The sea feels so good.'], ['ライブは、毎日やってるよ。見に来てね!', "I sing every day. Come and see me!"]];
+const HK_TALK_AFTER = [['見に来てくれてありがとう!', 'Thank you for coming to see me!'], ['楽しんでくれた?', 'Did you have fun?'], ['また歌うから、聴きに来てね。', "I'll sing again, so come back!"]];
 const BEACH_TALK = [
   ['今日は海日和だね!', "It's a perfect day for swimming."], ['日焼け止め、ちゃんと塗った?', 'Did you put on sunscreen?'], ['波の音って、落ち着くね。', 'I love listening to the waves.'],
   ['あとで、かき氷食べに行こうよ。', "Let's get some shaved ice later."], ['貝がら、いくつ見つけた?', 'How many seashells did you find?'], ['砂が熱くて、走っちゃった!', 'The sand is so hot!'],
@@ -168,6 +170,7 @@ const SWIMMERS = [
   ['hana', 'hana', 'はな', 'goro', -7, -6.2, Math.PI], ['luna', 'luna', 'ルナ', 'goro', 11, -2.6, Math.PI], ['choco', 'choco', 'チョコ', 'chair', 19.5, -5.4, 0],
   ['shiori', 'shiori', 'しおり', 'bench', -11.6, -13.9, 0],
   ['mii', 'mie', 'ミイ'], ['koharu', 'koharu', 'こはる'], ['yuzu', 'yuzu', 'ゆず'],
+  ['hikari', 'hikari', 'ヒカリ'],   // 水着のヒカリ(ふだんは浜を歩く。ライブの1時間前に楽屋へ行く)
 ];
 // 置き場所の面の高さ(床=0)。寝る・座る形は「いちばん低い所=足元」なので、この高さに置くだけ(ベンチは座面の高さを seatH で渡す。足元は町のベンチと同じ -0.04)
 const SURF = { goro: 0.012, chair: 0.37, bench: -0.04 };
@@ -181,6 +184,15 @@ const liveKindAt = (h, d = new Date()) => { for (const [s, k] of LIVE_SLOTS) if 
 // 客の立ち位置(ステージの前・ステージを向く)。歩いている水着の住人が、ライブの間だけここへ来る
 const AUDIENCE = [[24.6, -6.4], [27.2, -6.0], [29.6, -6.5], [25.9, -4.6], [28.4, -4.5]];
 const AUD_RY = AUDIENCE.map(([x, z]) => Math.atan2(STAGE[0] - x, STAGE[1] - z));   // 客がステージを向く角度(読みこみのとき1回だけ決める)
+// ヒカリの楽屋(ステージの裏の小屋)と、楽屋⇄ステージの道(浜の座標)。ライブの前後の動きは、ぜんぶ決まった道を歩くだけ
+export const HUT = [27, -17], HUT_DOOR = [28.8, -15.0];
+const WAY_IN = [HUT_DOOR, [34, -14.2], [34, -6.9], [27, -6.9], [27, -8.4], [27, -10.8]];   // 楽屋→ステージ(階段をのぼる)
+const WAY_OUT = [[27, -8.4], [27, -6.9], [34, -6.9], [34, -14.2], HUT_DOOR];   // ステージ→楽屋
+const ROOM_WAY = [[34, -6.9], [34, -14.2], HUT_DOOR];   // 浜から楽屋へ(ステージをよけて回る)
+const stairY = z => (z > -8.2 ? 0 : z > -8.56 ? 0.27 : z > -8.88 ? 0.53 : STAGE_H);   // 階段の高さ(3段)
+const PREVIEW_H = 10 / 60;   // 予告は開始の10分前(ゲームの時刻)
+const slotNow = h => { if (h == null) return null; for (const [s] of LIVE_SLOTS) if (h >= s - 1 && h < s + 1) return s; return null; };   // 楽屋にいる時間: 開始の1時間前〜開始の1時間後
+const slotKind = (s, d = new Date()) => { for (const [t, k] of LIVE_SLOTS) if (t === s) return d.getDay() === 0 && s === 18 ? 'long' : k; return 'short'; };
 export const COURT = [-20, 3.2];   // ビーチバレーのコートの真ん中(ネットの所)。コートは x 方向に 16m・z 方向に 8m   // 歩く住人がうろうろする所
 
 function buildBeach(scene) {
@@ -289,15 +301,21 @@ function buildStage(g) {
     const can = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.3, 10), mat(0x1c1c22)); can.position.set(x, 4.35, -D / 2 + 0.45); can.rotation.x = 0.5; st.add(can);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.0, 16, 1, true), new THREE.MeshBasicMaterial({ color: LC[i], transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     cone.position.set(x, 2.55 + H * 0.3, -D / 2 + 1.25); cone.rotation.x = 0.42; cone.visible = false; st.add(cone); lights.push(cone); }
+  // 楽屋(ステージの裏の小屋。ドアは+z。ステージの座標からの差)
+  { const hx = HUT[0] - STAGE[0], hz = HUT[1] - STAGE[1];
+    const body = new THREE.Mesh(rbox(5.2, 2.5, 2.6, 0.08), mat(0xf4e6f6)); body.position.set(hx, 1.25, hz); st.add(body);
+    const roof = new THREE.Mesh(rbox(5.9, 0.28, 3.3, 0.08), mat(0xff9fc8)); roof.position.set(hx, 2.64, hz); st.add(roof);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.75), mat(0x5b3f9e)); door.position.set(HUT_DOOR[0] - STAGE[0], 0.88, hz + 1.31); st.add(door);
+    const sg = textSign('楽屋', 'GREEN ROOM', 256, 128); sg.scale.set(1.5, 0.75, 1); sg.position.set(hx - 1.0, 1.55, hz + 1.32); st.add(sg); }
   st.position.set(STAGE[0], 0, STAGE[1]); st.traverse(m => { if (m.isMesh && !m.material.blending) { m.castShadow = true; m.receiveShadow = true; } }); g.add(st);
   return { group: st, lights };
 }
 
 // ================= まとめ =================
-export function createPlaces({ scene, hud, wallet, audio }) {
+export function createPlaces({ scene, hud, wallet, audio, warp, dressing }) {
   let golf = null, beach = null, cur = null, t = 0, golfNo = 0;
   const shells = [], people = [];
-  let idol = null, live = null, liveDone = false, beachPeople = false;   // ヒカリ(アイドル衣装)・いまのライブ
+  let idol = null, live = null, liveDone = false, beachPeople = false, hk = null, prevKey = '', lastHour = null;   // ヒカリ(アイドル衣装)・いまのライブ
   const isAdmin = () => { try { return JSON.parse(localStorage.getItem('cs:core:admin')) === true; } catch (e) { return false; } };
   const speak = en => { try { const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } };
   const G = (x, z) => [x + GOLF_AT[0], z + GOLF_AT[1]], B = (x, z) => [x + BEACH_AT[0], z + BEACH_AT[1]];
@@ -313,7 +331,8 @@ export function createPlaces({ scene, hud, wallet, audio }) {
       const ch = useGlb(makeCharacter(LOOKS.mio), k), p = { place: true, def: { id, name }, ch, rest: rest || null, to: null, wait: 2 + Math.random() * 5, speed: 0, talking: false };
       if (rest) { const [x, z] = B(rx, rz); ch.root.position.set(x, SURF[rest] ?? 0, z); ch.root.rotation.y = rry;
         if (rest === 'bench') { ch.pose = 'sit'; ch.seatH = 0.54; } else { ch.pose = 'lie'; ch.lieKind = rest === 'goro' ? 'goro' : 'sleep'; } }
-      else { const [x, z] = B(-18 + i * 9, -6 + (i % 2) * 7); ch.root.position.set(x, 0, z); }
+      else { const [x, z] = id === 'hikari' ? B(14, -7) : B(-18 + i * 9, -6 + (i % 2) * 7); ch.root.position.set(x, 0, z); }
+      if (id === 'hikari') { p.hk = true; p.sw = ch; p.def.face = 'hikari'; hk = p; hk.st = 'free'; }
       scene.add(ch.root); people.push(p);
     });
   }
@@ -323,27 +342,92 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     ch.root.position.set(STAGE[0] + BEACH_AT[0], STAGE_H, STAGE[1] + BEACH_AT[1] + 0.2); ch.root.rotation.y = 0; ch.root.visible = false; scene.add(ch.root);
     idol = { ch };
   }
-  function startLive(kind) {
-    if (live || !idol || cur !== 'beach') return;
-    live = { kind, t: 0, dur: kind === 'long' ? 234 : 62 }; liveDone = true;
-    idol.ch.root.visible = true; idol.ch.dancing = true;
-    beach.stage.lights.forEach(l => { l.visible = true; });
-    let n = 0; for (const p of people) { if (p.rest || p.volley || p.talking || n >= AUDIENCE.length) continue; const [ax, az] = AUDIENCE[n]; const [x, z] = B(ax, az); p.aud = n++; p.to = { x, z }; p.wait = 0; }
-    hud.toast(kind === 'long' ? '🎤 ヒカリのフルライブがはじまるよ! ステージへ!' : '🎤 ヒカリのミニライブがはじまるよ!');
-    const me = live; Promise.resolve(audio?.song?.(kind, () => { if (live === me) endLive(); })).then(d => { if (live === me && d) me.dur = d; });
+  // ---- ヒカリの一日 ----
+  // free(浜を歩く・水着) → toRoom(開始の1時間前から楽屋へ) → room(楽屋の中) → enter(アイドルで楽屋から出てステージへ)
+  // → wave1(手をふる) → song(歌う) → wave2(手をふる) → back(楽屋へもどる。道中で話せる) → room2(楽屋の中。入って話せる) → free
+  const toW = ([x, z]) => B(x, z);
+  const hkOutfit = (idolOn, x, y, z, ry) => {   // 水着 ⇄ アイドル。place があればその場所に出す
+    if (!hk || !idol) return; const want = idolOn ? idol.ch : hk.sw, other = idolOn ? hk.sw : idol.ch;
+    other.root.visible = false; hk.ch = want; hk.def.face = idolOn ? 'hikari_idol' : 'hikari';
+    if (x != null) { want.root.position.set(x, y, z); want.root.rotation.y = ry; }
+    want.root.visible = cur === 'beach' && !hk.hidden; want.dancing = false;
+  };
+  const hkHide = on => { if (!hk) return; hk.hidden = on; hk.ch.root.visible = cur === 'beach' && !on; if (on) { hk.speed = 0; hk.to = null; } };
+  function gather() { let n = 0; for (const p of people) { if (p.hk || p.rest || p.volley || p.talking || n >= AUDIENCE.length) continue; const [ax, az] = AUDIENCE[n]; const [x, z] = B(ax, az); p.aud = n++; p.to = { x, z }; p.wait = 0; } }
+  function disperse() { for (const p of people) if (p.aud != null) { p.aud = null; p.to = null; p.wait = 2 + Math.random() * 4; } }
+  function lightsOn(on) { beach?.stage.lights.forEach(l => { l.visible = on; }); }
+  function hkWalk(dt, path, speed) {   // path を順に歩く。つくと true
+    const P = hk.ch.root.position, [tx, tz] = toW(path[hk.wi]), dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz);
+    if (d < 0.25) { hk.wi++; hk.speed = 0; return hk.wi >= path.length; }
+    hk.speed = speed; P.x += dx / d * speed * dt; P.z += dz / d * speed * dt;
+    const lx = P.x - BEACH_AT[0], lz = P.z - BEACH_AT[1]; P.y = Math.abs(lx - STAGE[0]) < 1.2 && lz < -8.2 && lz > -13 ? stairY(lz) : 0;
+    const a = Math.atan2(dx, dz); let r = hk.ch.root.rotation.y; r += Math.atan2(Math.sin(a - r), Math.cos(a - r)) * Math.min(1, dt * 8); hk.ch.root.rotation.y = r;
+    return false;
   }
-  function endLive() {
-    if (!live) return; live = null;
-    if (idol) { idol.ch.root.visible = false; idol.ch.dancing = false; }
-    beach?.stage.lights.forEach(l => { l.visible = false; });
-    for (const p of people) if (p.aud != null) { p.aud = null; p.to = null; p.wait = 2 + Math.random() * 4; }
-    try { audio?.songStop?.(); } catch (e) { }
+  function beginEntrance(kind) {   // 時間になった: アイドルの格好で、楽屋のドアから出てくる
+    hk.kind = kind; liveDone = true; hkHide(false); const [x, z] = toW(HUT_DOOR); hkOutfit(true, x, 0, z, 0); hk.st = 'enter'; hk.wi = 1; hk.t = 0; gather();
+    hud.toast(kind === 'long' ? '🎤 ヒカリのフルライブがはじまるよ! ステージへ!' : '🎤 ヒカリのミニライブがはじまるよ!');
+  }
+  function quickShow(kind) {   // すぐ始める(予告の「見る」・運営のテスト): ステージの上で手をふってから歌う
+    if (!hk || !idol || cur !== 'beach' || live || ['enter', 'wave1', 'song', 'wave2'].includes(hk.st)) return;
+    hk.kind = kind; liveDone = true; hkHide(false); const [x, z] = B(STAGE[0], STAGE[1] + 0.2); hkOutfit(true, x, STAGE_H, z, 0); hk.st = 'wave1'; hk.t = 0; hk.waved = false; gather(); lightsOn(true);
+  }
+  function startSong(kind) {
+    live = { kind, t: 0, dur: kind === 'long' ? 234 : 62 }; hk.st = 'song'; idol.ch.dancing = true;
+    const me = live; Promise.resolve(audio?.song?.(kind, () => { if (live === me) endSong(); })).then(d => { if (live === me && d) me.dur = d; });
+  }
+  function endSong() {   // 歌がおわった: 手をふる
+    if (!live) return; live = null; try { audio?.songStop?.(); } catch (e) { } if (idol) idol.ch.dancing = false; hk.st = 'wave2'; hk.t = 0; hk.waved = false;
+  }
+  function abortShow() {   // 場所をはなれる・とめる: ぜんぶ元にもどす(水着で浜に)
+    live = null; try { audio?.songStop?.(); } catch (e) { } lightsOn(false); disperse();
+    if (idol) { idol.ch.dancing = false; idol.ch.root.visible = false; }
+    if (hk) { hk.st = 'free'; hk.hidden = false; hk.ch = hk.sw; hk.def.face = 'hikari'; hk.talking = false; }
+  }
+  function stepHk(dt, hour) {
+    if (!hk || !idol) return;
+    const s = slotNow(hour), kind = hour == null ? null : liveKindAt(hour);
+    if (!kind) liveDone = false;
+    const st = hk.st;
+    if (st === 'free') {
+      if (kind && !liveDone) { beginEntrance(kind); return; }
+      if (kind && liveDone) { hkHide(true); hk.st = 'room2'; return; }   // 歌のあとに来た: ヒカリは楽屋にいる
+      if (s != null && hour < s) { hk.st = 'toRoom'; hk.to = null; hk.wi = 0; hk.speed = 0; }
+      return;   // ふつうに歩くのは stepPeople
+    }
+    if (hk.talking && (st === 'toRoom' || st === 'back')) { hk.speed = 0; hk.ch.update(dt, 0); return; }
+    if (st === 'toRoom') {
+      if (kind && !liveDone) { beginEntrance(kind); return; }
+      if (hkWalk(dt, ROOM_WAY, 1.7)) { hkHide(true); hk.st = 'room'; } else hk.ch.update(dt, hk.speed);
+    } else if (st === 'room') {
+      if (kind && !liveDone) { beginEntrance(kind); return; }
+      if (s == null) { const [x, z] = toW(HUT_DOOR); hkHide(false); hkOutfit(false, x, 0, z + 0.8, 0); hk.st = 'free'; hk.wait = 1; }
+    } else if (st === 'enter') {
+      if (hkWalk(dt, WAY_IN, 1.9)) { hk.st = 'wave1'; hk.t = 0; hk.waved = false; hk.ch.root.rotation.y = 0; lightsOn(true); hk.ch.update(dt, 0); } else hk.ch.update(dt, hk.speed);
+    } else if (st === 'wave1') {
+      if (!hk.waved) { hk.waved = true; hk.ch.wave?.(); } hk.t += dt; hk.ch.root.rotation.y = 0; hk.ch.update(dt, 0);
+      if (hk.t > 3.6) startSong(hk.kind);
+    } else if (st === 'wave2') {
+      if (!hk.waved) { hk.waved = true; hk.ch.wave?.(); } hk.t += dt; hk.ch.root.rotation.y = 0; hk.ch.update(dt, 0);
+      if (hk.t > 3.6) { lightsOn(false); disperse(); hk.st = 'back'; hk.wi = 0; }
+    } else if (st === 'back') {
+      if (hkWalk(dt, WAY_OUT, 1.6)) { hkHide(true); hk.st = 'room2'; } else hk.ch.update(dt, hk.speed);
+    } else if (st === 'room2') {
+      if (s == null) { const [x, z] = toW(HUT_DOOR); hkHide(false); hkOutfit(false, x, 0, z + 0.8, 0); hk.st = 'free'; hk.wait = 1; }
+    }
   }
   function stepLive(dt, hour) {
-    const kind = hour == null ? null : liveKindAt(hour);
-    if (!kind) liveDone = false; else if (!live && !liveDone) startLive(kind);
+    lastHour = hour; stepHk(dt, hour);
+    // 予告(開始の10分前。ビーチにいる間だけ。「見る」でステージの前へ飛んで、すぐ始まる)
+    if (hour != null && !live && hk && ['free', 'toRoom', 'room'].includes(hk.st)) for (const [sl] of LIVE_SLOTS) {
+      const key = dayKey() + '-' + sl;
+      if (hour >= sl - PREVIEW_H && hour < sl && prevKey !== key && !hud.busy) {
+        prevKey = key; const kd = slotKind(sl);
+        hud.dialog({ name: '🎤 ヒカリのライブ', text: `もうすぐ ヒカリの${kd === 'long' ? 'フルライブ' : 'ミニライブ'}がはじまるよ!\nステージの前で、見る?`, choices: [{ label: '👀 見る', fn: () => { try { hud.closeDialog?.(); } catch (e) { } const [x, z] = B(STAGE[0], STAGE[1] + STAGE_D / 2 + 3.4); warp && warp(x, z, Math.PI); quickShow(kd); } }, { label: 'あとで', fn: () => { try { hud.closeDialog?.(); } catch (e) { } } }] });
+      }
+    }
     if (!live) return;
-    live.t += dt; if (live.t > live.dur + 2) { endLive(); return; }
+    live.t += dt; if (live.t > live.dur + 2) { endSong(); return; }
     beach.stage.lights.forEach((l, i) => { l.material.opacity = 0.14 + 0.12 * (0.5 + 0.5 * Math.sin(live.t * 2.6 + i * 1.7)); });
     idol.ch.update(dt, 0);
   }
@@ -351,6 +435,7 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     for (const p of people) {
       const P = p.ch.root.position;
       if (p.volley) continue;   // ビーチバレー中(volley.js が動かす)
+      if (p.hk && hk.st !== 'free') continue;   // ヒカリのライブの動きは stepHk
       if (p.rest || p.talking) { p.speed = 0; p.ch.update(dt, 0); continue; }
       if (!p.to) { p.wait -= dt; if (p.wait <= 0) { const [x, z] = B(WALK_A.x0 + Math.random() * (WALK_A.x1 - WALK_A.x0), WALK_A.z0 + Math.random() * (WALK_A.z1 - WALK_A.z0)); p.to = { x, z }; } }
       if (p.to) { const dx = p.to.x - P.x, dz = p.to.z - P.z, d = Math.hypot(dx, dz);
@@ -378,9 +463,9 @@ export function createPlaces({ scene, hud, wallet, audio }) {
   }
   return {
     get cur() { return cur; },
-    npcs: () => (cur === 'beach' ? people.filter(p => !p.volley) : []),
+    npcs: () => (cur === 'beach' ? people.filter(p => !p.volley && !p.hidden && !(p.hk && !['free', 'back'].includes(p.st))) : []),
     court: () => B(COURT[0], COURT[1]),
-    swimmers: () => people.slice(),
+    swimmers: () => people.filter(p => !p.hk || p.st === 'free'),
     courtBall: on => { const b = beach?.group.userData.court?.userData.ball; if (b) b.visible = on; },
     occluders: () => (cur === 'beach' && beach ? [beach.group] : cur === 'golf' && golf ? [golf.group] : []),   // 会話のカメラをさえぎる物(パラソル・海の家など)
     // 行く前の準備(読み込みのバーの間に、場所を作って、体をぜんぶ読み終える)。onProg(0〜1)
@@ -397,10 +482,10 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     enter(id) {   // 行った先の、はじめに立つ所 [x, z, 向き]
       ensure(id); cur = id;
       if (golf) golf.group.visible = id === 'golf';
-      if (beach) { beach.group.visible = id === 'beach'; people.forEach(p => { p.ch.root.visible = id === 'beach'; }); shells.forEach(s => { s.m.visible = id === 'beach'; }); }
+      if (beach) { beach.group.visible = id === 'beach'; people.forEach(p => { p.ch.root.visible = id === 'beach' && !p.hidden; }); if (idol && !(hk && hk.ch === idol.ch)) idol.ch.root.visible = false; shells.forEach(s => { s.m.visible = id === 'beach'; }); }
       return id === 'golf' ? [...G(CLUB[0] - 2, CLUB[1] - 4), Math.PI / 2] : [...B(0, -17), 0];
     },
-    leave() { endLive(); cur = null; if (golf) golf.group.visible = false; if (beach) { beach.group.visible = false; people.forEach(p => { p.ch.root.visible = false; }); shells.forEach(s => { s.m.visible = false; }); } },
+    leave() { abortShow(); cur = null; if (golf) golf.group.visible = false; if (beach) { beach.group.visible = false; people.forEach(p => { p.ch.root.visible = false; }); shells.forEach(s => { s.m.visible = false; }); } },
     clubhouse: () => [...G(CLUB[0] - 2, CLUB[1] - 4), Math.PI / 2],
     golfCourse: set => golfCourse(golf.Lo, set, golf.map),
     golfNow: () => ({ no: golfNo, name: golf ? golf.Lo.name : Lo0.name, code: golf?.Lo.code || '' }),
@@ -421,6 +506,8 @@ export function createPlaces({ scene, hud, wallet, audio }) {
       let lx = Math.max(BB.x0, Math.min(BB.x1, x - BEACH_AT[0])), lz = Math.max(BB.z0, Math.min(BB.z1, z - BEACH_AT[1]));
       { const x0 = STAGE[0] - STAGE_W / 2 - 1.35 - rad, x1 = STAGE[0] + STAGE_W / 2 + 1.35 + rad, z0 = STAGE[1] - STAGE_D / 2 - rad, z1 = STAGE[1] + STAGE_D / 2 + 1.0 + rad;   // ステージ(スピーカー・階段ふくむ)
         if (lx > x0 && lx < x1 && lz > z0 && lz < z1) { const m = [lx - x0, x1 - lx, lz - z0, z1 - lz], k = m.indexOf(Math.min(...m)); if (k === 0) lx = x0; else if (k === 1) lx = x1; else if (k === 2) lz = z0; else lz = z1; } }
+      { const x0 = HUT[0] - 2.6 - rad, x1 = HUT[0] + 2.6 + rad, z0 = HUT[1] - 1.3 - rad, z1 = HUT[1] + 1.3 + rad;   // 楽屋
+        if (lx > x0 && lx < x1 && lz > z0 && lz < z1) { const m = [lx - x0, x1 - lx, lz - z0, z1 - lz], k = m.indexOf(Math.min(...m)); if (k === 0) lx = x0; else if (k === 1) lx = x1; else if (k === 2) lz = z0; else lz = z1; } }
       { const hx = -24, hz = -14.5; if (lx > hx - 4 - rad && lx < hx + 4 + rad && lz > hz - 2.3 - rad && lz < hz + 2.3 + rad) lz = hz + 2.3 + rad; }   // 海の家
       return [lx + BEACH_AT[0], lz + BEACH_AT[1]];
     },
@@ -428,7 +515,8 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     interact(px, pz) {
       if (cur === 'golf') { const [x, z] = G(CLUB[0] + 2, CLUB[1]), [bx, bz] = G(CLUB[0] + 4, CLUB[1] - 9); return [{ kind: 'place', act: 'golf', label: '⛳ ラウンドを始める', x, z, r: 4 }, { kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }]; }
       if (cur === 'beach') { const [bx, bz] = B(0, -19.5), out = [{ kind: 'place', act: 'exit', label: '🚌 町へもどる', x: bx, z: bz, r: 2.6 }];
-        for (const p of people) if (p.ch.root.visible) out.push({ kind: 'npc', ref: p, label: `${p.def.name}と話す`, x: p.ch.root.position.x, z: p.ch.root.position.z, r: 2.3 });
+        for (const p of people) if (p.ch.root.visible && !(p.hk && !['free', 'back'].includes(p.st))) out.push({ kind: 'npc', ref: p, label: `${p.def.name}と話す`, x: p.ch.root.position.x, z: p.ch.root.position.z, r: 2.3 });
+        if (hk && hk.st === 'room2') { const [dx, dz] = toW(HUT_DOOR); out.push({ kind: 'place', act: 'dressing', label: '🚪 楽屋に入る(ヒカリと話す)', x: dx, z: dz, r: 2.4 }); }
         for (const s of shells) out.push({ kind: 'place', act: 'shell', ref: s, label: '🐚 ひろう', x: s.x, z: s.z, r: 1.5 });
         { const [sx, sz] = B(STAGE[0], STAGE[1] + STAGE_D / 2 + 2.2);   // ステージの前
           if (!live) out.push({ kind: 'place', act: 'liveInfo', label: '🎤 ライブの時間', x: sx, z: sz, r: 3 });
@@ -439,17 +527,20 @@ export function createPlaces({ scene, hud, wallet, audio }) {
     },
     // 話す(町の住人と同じく、相手はこちらを向く。休んでいる人は休んだまま)
     talk(p, mx, mz) {
-      const [ja, en] = BEACH_TALK[Math.floor(Math.random() * BEACH_TALK.length)];
+      const T = p.hk ? (p.st === 'back' ? HK_TALK_AFTER : HK_TALK) : BEACH_TALK, [ja, en] = T[Math.floor(Math.random() * T.length)];
       if (!p.rest) { p.to = null; p.ch.root.rotation.y = Math.atan2(mx - p.ch.root.position.x, mz - p.ch.root.position.z); }
       p.talking = true; clearTimeout(p.tk); p.tk = setTimeout(() => { p.talking = false; }, 9000); speak(en);
-      const show = () => hud.dialog({ name: p.def.name, text: `${ja}\n「${en}」`, choices: [{ label: '🔊 英語をもう一回', fn: () => { speak(en); show(); } }] }); show();
+      const show = () => hud.dialog({ name: p.def.name, face: p.def.face, text: `${ja}\n「${en}」`, choices: [{ label: '🔊 英語をもう一回', fn: () => { speak(en); show(); } }] }); show();
     },
     act(f) {
       if (f.act === 'shell') pickShell(f.ref);
       else if (f.act === 'liveInfo') hud.dialog({ name: '🎤 ヒカリのライブ', text: 'ミニライブは 毎日 12時 と 18時。\n日曜日の 18時 は、フルライブ!\n「かまってチャンク」を歌うよ。' });
-      else if (f.act === 'liveTest') { if (isAdmin()) { hud.dialog({ name: '🎤 (運営) ライブ', text: 'どちらを流す?', choices: [{ label: 'ミニ(short)', fn: () => { hud.closeDialog?.(); startLive('short'); } }, { label: 'フル(long)', fn: () => { hud.closeDialog?.(); startLive('long'); } }] }); } }
-      else if (f.act === 'liveStop') endLive();
+      else if (f.act === 'liveTest') { if (isAdmin()) { hud.dialog({ name: '🎤 (運営) ライブ', text: 'どちらを流す?', choices: [{ label: 'ミニ(short)', fn: () => { hud.closeDialog?.(); quickShow('short'); } }, { label: 'フル(long)', fn: () => { hud.closeDialog?.(); quickShow('long'); } }] }); } }
+      else if (f.act === 'liveStop') { abortShow(); const [x, z] = B(STAGE[0] + 3, STAGE[1] + 6); if (hk) { hkOutfit(false, x, 0, z, 0); hk.wait = 1; } }
+      else if (f.act === 'dressing') { if (dressing) dressing(); }
     },
+    debug: () => ({ hk: hk && { st: hk.st, hidden: !!hk.hidden, vis: hk.ch.root.visible, face: hk.def.face, x: +(hk.ch.root.position.x - BEACH_AT[0]).toFixed(1), y: +hk.ch.root.position.y.toFixed(2), z: +(hk.ch.root.position.z - BEACH_AT[1]).toFixed(1), idolVis: idol && idol.ch.root.visible, swimVis: hk.sw.root.visible }, live: live && { t: +live.t.toFixed(1), dur: live.dur }, lights: !!beach?.stage.lights[0].visible, aud: people.filter(p => p.aud != null).length }),
+    skipSong: () => { if (live) live.t = live.dur + 3; },
     live: () => (live ? { kind: live.kind, t: +live.t.toFixed(1), dur: live.dur } : null),   // 確認用
     // 物語(ヒカリの話)で、ビーチとステージを見せる(浜の住人は読まない)。lights: ステージのライト
     storyBeach(on, lights = false) {
