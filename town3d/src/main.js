@@ -1720,6 +1720,15 @@ export function mount(container, opt = {}) {
   function openFind() {
     if (!started || appHost.current || hud.busy) return;
     input.clear(); audio.unlock(); audio.play('tap');
+    if (places.cur) {   // ビーチ・ゴルフ場: 町の地図は使わない。ビーチでは水着の住人だけ呼べる
+      if (places.cur !== 'beach') { hud.toast('ここでは住人を呼べないよ(町にもどると呼べる)'); return; }
+      const L = places.callable();
+      if (!L.length) { hud.toast('いま呼べる人がいないよ'); return; }
+      hud.dialog({ name: '🏖 だれを呼ぶ?', text: 'ビーチにいる人を呼べるよ。\n(ほかの住人は、町にいます)', choices: L.map(c => ({ label: c.name, fn: () => {
+        const [x, z] = collide(me.x + Math.sin(me.ry) * 1.9, me.z + Math.cos(me.ry) * 1.9);
+        if (places.callTo(c.id, x, z)) { audio.play('wave'); hud.toast(`${c.name}を呼んだよ`); } } })) });
+      return;
+    }
     openFinder({ hud, city, areaName: city.areaName, getMe: () => me, getEntities: entities, onJump: jumpTo,
       onCall: e => {   // 休み中の人: 「呼び出しますか?」→ すぐ目の前にあらわれる
         const r = residents.list.find(x => 'npc:' + x.def.id === e.id); if (!r) return;

@@ -439,7 +439,7 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing }) {
       if (p.rest || p.talking) { p.speed = 0; p.ch.update(dt, 0); continue; }
       if (!p.to) { p.wait -= dt; if (p.wait <= 0) { const [x, z] = B(WALK_A.x0 + Math.random() * (WALK_A.x1 - WALK_A.x0), WALK_A.z0 + Math.random() * (WALK_A.z1 - WALK_A.z0)); p.to = { x, z }; } }
       if (p.to) { const dx = p.to.x - P.x, dz = p.to.z - P.z, d = Math.hypot(dx, dz);
-        if (d < 0.3) { p.to = null; p.wait = 4 + Math.random() * 9; p.speed = 0; if (p.aud != null) { p.wait = 1e9; p.ch.root.rotation.y = AUD_RY[p.aud]; } }
+        if (d < 0.3) { p.to = null; p.wait = p.called ? 25 : 4 + Math.random() * 9; p.called = false; p.speed = 0; if (p.aud != null) { p.wait = 1e9; p.ch.root.rotation.y = AUD_RY[p.aud]; } }
         else { p.speed = 1.3; P.x += dx / d * p.speed * dt; P.z += dz / d * p.speed * dt; const a = Math.atan2(dx, dz); let r = p.ch.root.rotation.y; r += Math.atan2(Math.sin(a - r), Math.cos(a - r)) * Math.min(1, dt * 6); p.ch.root.rotation.y = r; } }
       p.ch.update(dt, p.speed);
     }
@@ -540,6 +540,14 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing }) {
       else if (f.act === 'dressing') { if (dressing) dressing(); }
     },
     debug: () => ({ hk: hk && { st: hk.st, hidden: !!hk.hidden, vis: hk.ch.root.visible, face: hk.def.face, x: +(hk.ch.root.position.x - BEACH_AT[0]).toFixed(1), y: +hk.ch.root.position.y.toFixed(2), z: +(hk.ch.root.position.z - BEACH_AT[1]).toFixed(1), idolVis: idol && idol.ch.root.visible, swimVis: hk.sw.root.visible }, live: live && { t: +live.t.toFixed(1), dur: live.dur }, lights: !!beach?.stage.lights[0].visible, aud: people.filter(p => p.aud != null).length }),
+    // ビーチで呼べる人(水着の住人。いまバレー・ライブ中などで手がはなせない人は呼べない)
+    callable: () => (cur === 'beach' ? people.filter(p => !p.hidden && !p.volley && !p.talking && !(p.hk && hk.st !== 'free')).map(p => ({ id: p.def.id, name: p.def.name })) : []),
+    callTo(id, x, z) {   // 呼ばれた人は、浜を歩いて目の前まで来て、しばらく待つ
+      const p = people.find(q => q.def.id === id); if (!p || cur !== 'beach') return false;
+      if (p.rest) { p.rest = null; p.ch.pose = null; p.ch.seatH = 0; p.ch.lieKind = null; p.ch.root.position.y = 0; }
+      if (p.aud != null) p.aud = null;
+      p.to = { x, z }; p.called = true; return true;
+    },
     skipSong: () => { if (live) live.t = live.dur + 3; },
     live: () => (live ? { kind: live.kind, t: +live.t.toFixed(1), dur: live.dur } : null),   // 確認用
     // 物語(ヒカリの話)で、ビーチとステージを見せる(浜の住人は読まない)。lights: ステージのライト
