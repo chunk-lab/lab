@@ -4,11 +4,12 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
+import { NEW_BLDG, placeBuildingModel } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
 
-export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
+export function buildCity(scene, { quality = 'high', blossom = false, newBldg = false } = {}) {
   const r = rng(20261021);
   const B = new Batcher();
   const colliders = [];
@@ -200,19 +201,23 @@ export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
     const wallM = wallMat(o.wall), trimM = mat(o.trim || 0xffffff), whiteM = mat(0xfffdf8);
     const winM = glowMat('window', C.glass, 0xffd99a, { tag: 'pane', map: texPane() });
     const shopM = glowMat('window', C.glass, 0xffd99a, { tag: 'shop', map: texShop(), uv: 1 / 1.6 });
+    // 新しい見た目(モデル)のときは、箱の見た目を作らない(乱数の使い方は同じにして、ほかの建物の並びを変えない)
+    const useModel = !!(newBldg && o.id && NEW_BLDG[o.id]);
+    const add = useModel ? () => {} : (...a) => B.add(...a);
+    if (useModel) placeBuildingModel(scene, o.id, o, ry);
     // 本体と土台
-    B.add(rbox(w, h, d, 0.35), wallM, 0, h / 2, 0, 0, 1, 1, 1, P4);
-    B.add(rbox(w + 0.2, 0.5, d + 0.2, 0.15), mat(0xe8dfe9), 0, 0.25, 0, 0, 1, 1, 1, P4);
+    add(rbox(w, h, d, 0.35), wallM, 0, h / 2, 0, 0, 1, 1, 1, P4);
+    add(rbox(w + 0.2, 0.5, d + 0.2, 0.15), mat(0xe8dfe9), 0, 0.25, 0, 0, 1, 1, 1, P4);
     // 屋根
     if (o.roof === 'gable') {
       const rh = Math.min(w, d) * 0.38;
-      B.add(prism(w + 0.8, rh, d + 0.8), roofMat(o.roofColor), 0, h, 0, 0, 1, 1, 1, P4);
-      B.add(rbox(w + 0.3, 0.22, d + 0.3, 0.05), whiteM, 0, h - 0.08, 0, 0, 1, 1, 1, P4);
-      B.add(rbox(0.7, 1.4, 0.7, 0.1), mat(0xe6d6cf), w * 0.25, h + rh * 0.55, -d * 0.15, 0, 1, 1, 1, P4); // えんとつ
+      add(prism(w + 0.8, rh, d + 0.8), roofMat(o.roofColor), 0, h, 0, 0, 1, 1, 1, P4);
+      add(rbox(w + 0.3, 0.22, d + 0.3, 0.05), whiteM, 0, h - 0.08, 0, 0, 1, 1, 1, P4);
+      add(rbox(0.7, 1.4, 0.7, 0.1), mat(0xe6d6cf), w * 0.25, h + rh * 0.55, -d * 0.15, 0, 1, 1, 1, P4); // えんとつ
     } else {
-      B.add(rbox(w + 0.3, 0.45, d + 0.3, 0.15), trimM, 0, h + 0.15, 0, 0, 1, 1, 1, P4);
-      if (r() < 0.6 && w > 7) { B.add(cyl(0.9, 0.9, 1.5, 12), mat(0xdfe6f2), -w * 0.25, h + 1.1, -d * 0.2, 0, 1, 1, 1, P4); B.add(cyl(0.06, 0.06, 0.8, 6), mat(C.metal), -w * 0.25, h + 0.4, -d * 0.2, 0, 1, 1, 1, P4); }
-      if (r() < 0.7) B.add(rbox(1.2, 0.7, 0.8, 0.1), mat(0xf2f0f7), w * 0.22, h + 0.7, d * 0.15, 0, 1, 1, 1, P4);
+      add(rbox(w + 0.3, 0.45, d + 0.3, 0.15), trimM, 0, h + 0.15, 0, 0, 1, 1, 1, P4);
+      if (r() < 0.6 && w > 7) { add(cyl(0.9, 0.9, 1.5, 12), mat(0xdfe6f2), -w * 0.25, h + 1.1, -d * 0.2, 0, 1, 1, 1, P4); add(cyl(0.06, 0.06, 0.8, 6), mat(C.metal), -w * 0.25, h + 0.4, -d * 0.2, 0, 1, 1, 1, P4); }
+      if (r() < 0.7) add(rbox(1.2, 0.7, 0.8, 0.1), mat(0xf2f0f7), w * 0.22, h + 0.7, d * 0.15, 0, 1, 1, 1, P4);
     }
     const front = d / 2 + 0.02;
     const floors = Math.max(1, Math.floor((h - 0.6) / 3.1));
@@ -224,20 +229,20 @@ export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
       const l = -w / 2 + 0.7, rr = o.kind === 'school' ? w / 2 - 0.7 : doorLX - dW / 2 - 0.5;
       const segs = o.kind === 'school' ? [[l, -dW / 2 - 0.6], [dW / 2 + 0.6, rr]] : [[l, rr]];
       for (const [a0, a1] of segs) if (a1 - a0 > 0.8) {
-        B.add(box(a1 - a0, 2.0, 0.08), shopM, (a0 + a1) / 2, 1.6, front, 0, 1, 1, 1, P4);
-        B.add(box(a1 - a0 + 0.3, 0.18, 0.14), whiteM, (a0 + a1) / 2, 2.68, front + 0.03, 0, 1, 1, 1, P4);
+        add(box(a1 - a0, 2.0, 0.08), shopM, (a0 + a1) / 2, 1.6, front, 0, 1, 1, 1, P4);
+        add(box(a1 - a0 + 0.3, 0.18, 0.14), whiteM, (a0 + a1) / 2, 2.68, front + 0.03, 0, 1, 1, 1, P4);
       }
       // ひさし(しま模様の半円筒)
       const aw = Math.min(w - 0.6, 9);
-      B.add(geo('awn', () => new THREE.CylinderGeometry(0.75, 0.75, 1, 12, 1, true, 0, Math.PI)), mat(o.trim || C.coral, { side: THREE.DoubleSide }), 0, 3.05, front + 0.35, 0, 1, aw, 1, P4, 0, Math.PI / 2);
-      for (let i = 0; i < 6; i++) B.add(box(0.12, 0.12, 0.12), whiteM, -aw / 2 + (i + 0.5) * aw / 6, 2.32, front + 0.95, 0, 1, 1, 1, P4);
+      add(geo('awn', () => new THREE.CylinderGeometry(0.75, 0.75, 1, 12, 1, true, 0, Math.PI)), mat(o.trim || C.coral, { side: THREE.DoubleSide }), 0, 3.05, front + 0.35, 0, 1, aw, 1, P4, 0, Math.PI / 2);
+      for (let i = 0; i < 6; i++) add(box(0.12, 0.12, 0.12), whiteM, -aw / 2 + (i + 0.5) * aw / 6, 2.32, front + 0.95, 0, 1, 1, 1, P4);
     }
-    for (const sx of [-1, 1]) B.add(rbox(0.32, h, 0.32, 0.06), whiteM, sx * (w / 2 - 0.02), h / 2, d / 2 - 0.02, 0, 1, 1, 1, P4);   // かどの柱
+    for (const sx of [-1, 1]) add(rbox(0.32, h, 0.32, 0.06), whiteM, sx * (w / 2 - 0.02), h / 2, d / 2 - 0.02, 0, 1, 1, 1, P4);   // かどの柱
     // 入口
-    B.add(rbox(dW + 0.35, 2.6, 0.2, 0.08), whiteM, doorLX, 1.3, front, 0, 1, 1, 1, P4);
-    B.add(box(dW, 2.3, 0.12), o.landmark ? glowMat('window', 0xfff1c9, 0xffcf7a) : mat(0xb99a8e), doorLX, 1.15, front + 0.06, 0, 1, 1, 1, P4);
-    B.add(sph(0.06, 8), mat(0xd9c7a0), doorLX + dW * 0.32, 1.1, front + 0.16, 0, 1, 1, 1, P4);   // とって
-    B.add(box(dW + 0.9, 0.12, 1.1), mat(0xeee6f1), doorLX, 0.06, front + 0.55, 0, 1, 1, 1, P4);
+    add(rbox(dW + 0.35, 2.6, 0.2, 0.08), whiteM, doorLX, 1.3, front, 0, 1, 1, 1, P4);
+    add(box(dW, 2.3, 0.12), o.landmark ? glowMat('window', 0xfff1c9, 0xffcf7a) : mat(0xb99a8e), doorLX, 1.15, front + 0.06, 0, 1, 1, 1, P4);
+    add(sph(0.06, 8), mat(0xd9c7a0), doorLX + dW * 0.32, 1.1, front + 0.16, 0, 1, 1, 1, P4);   // とって
+    add(box(dW + 0.9, 0.12, 1.1), mat(0xeee6f1), doorLX, 0.06, front + 0.55, 0, 1, 1, 1, P4);
     // 窓(上の階)
     const cols = Math.max(1, Math.floor((w - 1.2) / 2.2));
     for (let f = (o.kind === 'house' ? 0 : 1); f < floors; f++) {
@@ -246,21 +251,21 @@ export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
       for (let c = 0; c < cols; c++) {
         const x = -w / 2 + (c + 0.5) * (w / cols);
         if (f === 0 && Math.abs(x - doorLX) < 1.6) continue;
-        B.add(box(1.15, 1.35, 0.06), whiteM, x, y, front, 0, 1, 1, 1, P4);
-        B.add(box(0.95, 1.15, 0.08), winM, x, y, front + 0.02, 0, 1, 1, 1, P4);
-        B.add(box(1.4, 0.09, 0.3), whiteM, x, y - 0.72, front + 0.12, 0, 1, 1, 1, P4);   // まど台
-        B.add(box(1.3, 0.1, 0.16), whiteM, x, y + 0.72, front + 0.06, 0, 1, 1, 1, P4);   // ひさし
+        add(box(1.15, 1.35, 0.06), whiteM, x, y, front, 0, 1, 1, 1, P4);
+        add(box(0.95, 1.15, 0.08), winM, x, y, front + 0.02, 0, 1, 1, 1, P4);
+        add(box(1.4, 0.09, 0.3), whiteM, x, y - 0.72, front + 0.12, 0, 1, 1, 1, P4);   // まど台
+        add(box(1.3, 0.1, 0.16), whiteM, x, y + 0.72, front + 0.06, 0, 1, 1, 1, P4);   // ひさし
         if (o.kind === 'apt' && f > 0) {
-          B.add(box(1.9, 0.12, 0.9), whiteM, x, y - 0.95, front + 0.45, 0, 1, 1, 1, P4);
-          B.add(box(1.9, 0.7, 0.06), mat(o.trim || 0xffffff), x, y - 0.55, front + 0.88, 0, 1, 1, 1, P4);
-          if (r() < 0.45) for (let k = 0; k < 3; k++) B.add(box(0.35, 0.45, 0.03), mat(WALLS[Math.floor(r() * WALLS.length)]), x - 0.5 + k * 0.5, y - 0.05, front + 0.8, 0, 1, 1, 1, P4);
-        } else if (o.kind === 'house' && r() < 0.6) B.add(box(1.3, 0.25, 0.35), mat(C.leafPink), x, y - 0.75, front + 0.2, 0, 1, 1, 1, P4);
+          add(box(1.9, 0.12, 0.9), whiteM, x, y - 0.95, front + 0.45, 0, 1, 1, 1, P4);
+          add(box(1.9, 0.7, 0.06), mat(o.trim || 0xffffff), x, y - 0.55, front + 0.88, 0, 1, 1, 1, P4);
+          if (r() < 0.45) for (let k = 0; k < 3; k++) add(box(0.35, 0.45, 0.03), mat(WALLS[Math.floor(r() * WALLS.length)]), x - 0.5 + k * 0.5, y - 0.05, front + 0.8, 0, 1, 1, 1, P4);
+        } else if (o.kind === 'house' && r() < 0.6) add(box(1.3, 0.25, 0.35), mat(C.leafPink), x, y - 0.75, front + 0.2, 0, 1, 1, 1, P4);
       }
     }
     // 側面の窓と室外機
     for (const s of [-1, 1]) {
-      for (let f = 1; f < floors; f++) { const y = 1.7 + f * 3.1; if (y > h - 1) break; B.add(box(0.06, 1.1, 0.9), winM, s * (w / 2 + 0.02), y, 0, 0, 1, 1, 1, P4); }
-      if (r() < 0.5) B.add(rbox(0.5, 0.6, 0.8, 0.06), mat(0xf4f2f8), s * (w / 2 + 0.25), 0.8, -d * 0.2, 0, 1, 1, 1, P4);
+      for (let f = 1; f < floors; f++) { const y = 1.7 + f * 3.1; if (y > h - 1) break; add(box(0.06, 1.1, 0.9), winM, s * (w / 2 + 0.02), y, 0, 0, 1, 1, 1, P4); }
+      if (r() < 0.5) add(rbox(0.5, 0.6, 0.8, 0.06), mat(0xf4f2f8), s * (w / 2 + 0.25), 0.8, -d * 0.2, 0, 1, 1, 1, P4);
     }
     // 看板
     if (o.sign) {
@@ -272,27 +277,27 @@ export function buildCity(scene, { quality = 'high', blossom = false } = {}) {
         ? { bg: '#3d2c5e', fg: '#ffd1f0', border: '#ff8fd8', font: 'bold 80px sans-serif' }
         : { bg: '#fffaf2', fg: '#6b5a7e', border: big ? '#' + (o.trim || 0xee9a9a).toString(16).padStart(6, '0') : null, font: 'bold 66px sans-serif' };
       const sy = o.kind === 'house' ? h - 0.9 : Math.min(h - 0.9, big ? 4.6 : 3.9);
-      B.add(rbox(sw + 0.22, sh + 0.22, 0.12, 0.05), mat(0xfffdf8), 0, sy, front + 0.16, 0, 1, 1, 1, P4);   // 看板の下板(窓とかさならないよう前に出す)
-      B.add(signPlate(o.sign, sw, sh), signMat(o.sign, style), 0, sy, front + 0.235, 0, 1, 1, 1, P4);
+      add(rbox(sw + 0.22, sh + 0.22, 0.12, 0.05), mat(0xfffdf8), 0, sy, front + 0.16, 0, 1, 1, 1, P4);   // 看板の下板(窓とかさならないよう前に出す)
+      add(signPlate(o.sign, sw, sh), signMat(o.sign, style), 0, sy, front + 0.235, 0, 1, 1, 1, P4);
       if (!big && r() < 0.6) {
         // 縦の袖看板
         const vt = o.sign.slice(0, 4);
-        B.add(signPlate('v' + vt, 0.8, 2.2), signMat(vt, { bg: '#ffffff', fg: '#7c5d8f', w: 128, h: 352, vertical: true, font: 'bold 72px sans-serif', border: '#f7b8c8' }), w / 2 - 0.4, Math.min(h - 1.6, 4.8), front + 0.7, Math.PI / 2, 1, 1, 1, P4);
+        add(signPlate('v' + vt, 0.8, 2.2), signMat(vt, { bg: '#ffffff', fg: '#7c5d8f', w: 128, h: 352, vertical: true, font: 'bold 72px sans-serif', border: '#f7b8c8' }), w / 2 - 0.4, Math.min(h - 1.6, 4.8), front + 0.7, Math.PI / 2, 1, 1, 1, P4);
       }
     }
     // ゲームセンターのネオン
     if (o.kind === 'arcade') {
       const n1 = glowMat('neon', 0xffb3e6, 0xff6fd0), n2 = glowMat('neon', 0xb3f0ff, 0x5ee0ff);
-      B.add(box(w - 0.4, 0.12, 0.12), n1, 0, h - 0.25, front + 0.1, 0, 1, 1, 1, P4);
-      B.add(box(w - 0.4, 0.12, 0.12), n2, 0, 3.55, front + 0.1, 0, 1, 1, 1, P4);
-      for (const s of [-1, 1]) B.add(box(0.12, h - 3.8, 0.12), s < 0 ? n1 : n2, s * (w / 2 - 0.2), 3.55 + (h - 3.8) / 2, front + 0.1, 0, 1, 1, 1, P4);
-      for (let i = 0; i < 5; i++) B.add(sph(0.18, 8), i % 2 ? n1 : n2, -w / 2 + 1.5 + i * (w - 3) / 4, 5.6, front + 0.2, 0, 1, 1, 1, P4);
+      add(box(w - 0.4, 0.12, 0.12), n1, 0, h - 0.25, front + 0.1, 0, 1, 1, 1, P4);
+      add(box(w - 0.4, 0.12, 0.12), n2, 0, 3.55, front + 0.1, 0, 1, 1, 1, P4);
+      for (const s of [-1, 1]) add(box(0.12, h - 3.8, 0.12), s < 0 ? n1 : n2, s * (w / 2 - 0.2), 3.55 + (h - 3.8) / 2, front + 0.1, 0, 1, 1, 1, P4);
+      for (let i = 0; i < 5; i++) add(sph(0.18, 8), i % 2 ? n1 : n2, -w / 2 + 1.5 + i * (w - 3) / 4, 5.6, front + 0.2, 0, 1, 1, 1, P4);
     }
     // 映画館のマーキー(ひさしの黄色い電球)
     if (o.kind === 'cinema') {
       const n1 = glowMat('neon', 0xffe29a, 0xffc94d);
-      B.add(box(w - 0.4, 0.14, 0.14), n1, 0, h - 0.25, front + 0.1, 0, 1, 1, 1, P4);
-      for (let i = 0; i < 9; i++) B.add(sph(0.14, 8), n1, -w / 2 + 1 + i * (w - 2) / 8, 3.45, front + 0.2, 0, 1, 1, 1, P4);
+      add(box(w - 0.4, 0.14, 0.14), n1, 0, h - 0.25, front + 0.1, 0, 1, 1, 1, P4);
+      for (let i = 0; i < 9; i++) add(sph(0.14, 8), n1, -w / 2 + 1 + i * (w - 2) / 8, 3.45, front + 0.2, 0, 1, 1, 1, P4);
     }
     if (o.kind === 'cafe') {
       bld.cafe = { face: [nx, nz], tables: [-1, 1].map(sg => { const v = new THREE.Vector3(sg * 2.2 + 0.5, 0, front + 2.4).applyMatrix4(P4); return { x: v.x, z: v.z }; }) };   // デートで座るテラス席
