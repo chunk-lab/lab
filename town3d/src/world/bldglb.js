@@ -244,10 +244,13 @@ export function placeFountain(scene, x, z, R, makeWater) {
 
 // ===== 町並みの建物(店・アパート・家): 種類ごとに数種類のモデルを、同じモデルはまとめて描く =====
 export const GEN = { shop: ['gshop1', 'gshop2', 'gshop3'], apt: ['gapt1', 'gapt2'], house: ['ghouse1', 'ghouse2', 'ghouse3'] };
+// 場所ごとに使うモデルを決める("x,z" → モデル名)。お試しで店とアパートを家の場所に置く
+export const GEN_PIN = { '36,46': 'gshop1', '-14,-23': 'gshop2', '55,-22': 'gshop3', '43,-27': 'gapt1', '-26,-56': 'gapt2' };
 // list: [{kind, x, z, ry, w, d}]  正面の幅を w に合わせ、正面を建物の正面の線にそろえる。onDepth(t, 奥行き) で当たり判定を広げる
 export function placeGeneric(scene, list, onDepth) {
-  for (const kind in GEN) GEN[kind].forEach((name, mi) => {
-    const n = GEN[kind].length, mine = list.filter(t => t.kind === kind && ((Math.floor(t.x * 3.7 + t.z * 5.3) % n) + n) % n === mi);
+  const pick = t => { const p = GEN_PIN[Math.round(t.x) + ',' + Math.round(t.z)]; if (p) return p; const a = GEN[t.kind], n = a.length; return a[((Math.floor(t.x * 3.7 + t.z * 5.3) % n) + n) % n]; };
+  for (const kind in GEN) GEN[kind].forEach(name => {
+    const mine = list.filter(t => GEN[t.kind] && pick(t) === name);
     if (!mine.length) return;
     loadModel(name, m => {
       m.rotation.y = -Math.PI / 2; m.updateMatrixWorld(true);
