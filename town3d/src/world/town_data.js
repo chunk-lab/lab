@@ -17,7 +17,7 @@ export const WALK = 2;        // 歩道の幅
 export const PLAZA_R = 15;
 
 export const LANDMARKS = [
-  { id: 'school', name: 'まちの学校', x: 0, z: -70, w: 32, d: 14, h: 11, face: 's', wall: 0xfff4e0, roof: 'flat', trim: 0xee9a9a, sign: 'まちの学校', app: 'school', kind: 'school' },
+  { id: 'school', name: 'まちの学校', x: 0, z: -69.1, w: 24, d: 12.2, h: 12.8, face: 's', wall: 0xfff4e0, roof: 'flat', trim: 0xee9a9a, sign: 'まちの学校', app: 'school', kind: 'school' },
   { id: 'library', name: '図書館', x: 11.5, z: -25, w: 13, d: 11, h: 8, face: 'w', wall: 0xc9b8ea, roof: 'gable', roofColor: 0x93b5e1, sign: '図書館', app: 'library', kind: 'library' },
   { id: 'gamecenter', name: 'アミューズメントセンター', x: -11.5, z: 25, w: 13, d: 11, h: 9, face: 'e', wall: 0xffb3c1, roof: 'flat', trim: 0xb79cd9, sign: 'GAME', app: 'amuse', kind: 'arcade' },
   { id: 'cinema', name: '映画館', x: 11, z: 48, w: 13, d: 10, h: 8.5, face: 'w', wall: 0x3b3556, roof: 'flat', trim: 0xffd166, sign: 'CINEMA', app: 'cinema', kind: 'cinema' },

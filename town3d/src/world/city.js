@@ -82,10 +82,11 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
 
   // 学校の校庭と門
   const sch = LANDMARKS.find(l => l.id === 'school');
-  fence(sch.x - 26, sch.z - 7, sch.x - 18, sch.z + 9);
-  fence(sch.x + 18, sch.z - 7, sch.x + 26, sch.z + 9);
-  for (const s of [-1, 1]) { B.add(rbox(0.8, 2.2, 0.8, 0.15), mat(C.stone), sch.x + s * 5, 1.1, sch.z + 9.5); colliders.push({ cx: sch.x + s * 5, cz: sch.z + 9.5, r: 0.6, h: 2.2 }); }
-  B.add(signPlate('まちの学校', 2.8, 0.7, { bg: '#fffaf0', fg: '#7a6a8b' }), signMat('まちの学校', { bg: '#fffaf0', fg: '#7a6a8b' }), sch.x - 5, 1.7, sch.z + 9.92);
+  const schF = sch.z + sch.d / 2;   // 校舎の正面(門と柵は正面からの位置で決める。校舎の奥行きを変えても門の場所は変わらない)
+  fence(sch.x - 26, schF - 14, sch.x - 18, schF + 2);
+  fence(sch.x + 18, schF - 14, sch.x + 26, schF + 2);
+  for (const s of [-1, 1]) { B.add(rbox(0.8, 2.2, 0.8, 0.15), mat(C.stone), sch.x + s * 5, 1.1, schF + 2.5); colliders.push({ cx: sch.x + s * 5, cz: schF + 2.5, r: 0.6, h: 2.2 }); }
+  B.add(signPlate('まちの学校', 2.8, 0.7, { bg: '#fffaf0', fg: '#7a6a8b' }), signMat('まちの学校', { bg: '#fffaf0', fg: '#7a6a8b' }), sch.x - 5, 1.7, schF + 2.92);
 
   // ---------- 公園 ----------
   const P = AREAS.park;
@@ -204,7 +205,11 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     // 新しい見た目(モデル)のときは、箱の見た目を作らない(乱数の使い方は同じにして、ほかの建物の並びを変えない)
     const useModel = !!(newBldg && o.id && NEW_BLDG[o.id]);
     const add = useModel ? () => {} : (...a) => B.add(...a);
-    if (useModel) placeBuildingModel(scene, o.id, o, ry);
+    if (useModel) placeBuildingModel(scene, o.id, o, ry, depth => {
+      if (depth <= o.d + 0.1) return;
+      const cs = [[-w / 2, d / 2 - depth], [w / 2, d / 2 - depth], [-w / 2, d / 2], [w / 2, d / 2]].map(([lx, lz]) => new THREE.Vector3(lx, 0, lz).applyMatrix4(P4));
+      colliders.push({ x0: Math.min(...cs.map(v => v.x)), x1: Math.max(...cs.map(v => v.x)), z0: Math.min(...cs.map(v => v.z)), z1: Math.max(...cs.map(v => v.z)), h: o.h || 9, g: true });
+    });
     // 本体と土台
     add(rbox(w, h, d, 0.35), wallM, 0, h / 2, 0, 0, 1, 1, 1, P4);
     add(rbox(w + 0.2, 0.5, d + 0.2, 0.15), mat(0xe8dfe9), 0, 0.25, 0, 0, 1, 1, 1, P4);

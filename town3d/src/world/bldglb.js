@@ -10,6 +10,7 @@ import { textTexture } from './kit.js';
 // sign: モデルの空の看板に字を重ねる位置(正面から見た幅・高さに対する割合。x は中央が0、y は地面が0)
 export const NEW_BLDG = {
   cafe: { url: 'buildings/cafe.glb', rotY: -Math.PI / 2, sign: { x: -0.12, y: 0.66, w: 0.3, h: 0.09 } },
+  school: { url: 'buildings/school.glb', rotY: -Math.PI / 2 },
   cinema: { url: 'buildings/cinema.glb', rotY: -Math.PI / 2, sign: { x: -0.2, y: 0.435, w: 0.36, h: 0.08, fg: '#3b3556' } },
 };
 
@@ -19,7 +20,7 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 // o: 建物の設計(x, z, w, d, face の向き ry)。モデルを建物の外形(w×d)に合わせて、地面に置く
-export function placeBuildingModel(scene, id, o, ry) {
+export function placeBuildingModel(scene, id, o, ry, onDepth) {
   const def = NEW_BLDG[id]; if (!def) return;
   loader.load(urlOf(def.url), g => {
     const m = g.scene;
@@ -27,15 +28,16 @@ export function placeBuildingModel(scene, id, o, ry) {
     m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const k = o.w / sz.x;   // 形をゆがめないよう同じ倍率で、正面の幅を建物の幅(w)に合わせる
-    m.position.set(-c.x, -bb.min.y, -c.z);
+    m.position.set(-c.x, -bb.min.y, o.d / 2 / k - bb.max.z);   // 正面を建物の正面の線にそろえる(奥行きが違っても、通りや歩道にはみ出さない)
     const inner = new THREE.Group(); inner.add(m); inner.scale.setScalar(k);
+    if (onDepth) onDepth(sz.z * k);   // モデルの奥行き(元の建物より深いときは、当たり判定を後ろへ広げる)
     const root = new THREE.Group(); root.add(inner);
     m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
     if (def.sign && o.sign) {   // 看板の字(正面の壁に当たる所を探して、その少し手前に貼る)
       inner.updateMatrixWorld(true);
       const W = sz.x * k, H = sz.y * k, sx = def.sign.x * W, sy = def.sign.y * H;
-      const hits = new THREE.Raycaster(new THREE.Vector3(sx, sy, sz.z * k), new THREE.Vector3(0, 0, -1)).intersectObject(inner, true);
-      const fz = hits.length ? hits[0].point.z : sz.z * k / 2;
+      const hits = new THREE.Raycaster(new THREE.Vector3(sx, sy, o.d / 2 + 5), new THREE.Vector3(0, 0, -1)).intersectObject(inner, true);
+      const fz = hits.length ? hits[0].point.z : o.d / 2;
       const mt = new THREE.MeshBasicMaterial({ map: textTexture(o.sign, { bg: 'rgba(0,0,0,0)', fg: def.sign.fg || '#7a4a32', font: 'bold 70px sans-serif' }), transparent: true, depthWrite: false });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(def.sign.w * W, def.sign.h * W), mt);
       pl.position.set(sx, sy, fz + 0.06); root.add(pl);
