@@ -1,0 +1,38 @@
+# リポジトリの中の見本画像を、Tripo にアップロードする(画像から3Dを作るため)。
+# Claude の作業場所からは Tripo に直接つながらないので、GitHub が代わりに送る。
+name: tripo upload
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Tripo のアップロード用URL(短い時間だけ有効)
+        required: true
+      file:
+        description: 送る画像(art/ の中のパス。例 art/buildings/cafe.png)
+        required: true
+      headers:
+        description: 付けるヘッダー(JSON。例 {"Content-Type":"image/png"})
+        required: true
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: 送る
+        env:
+          URL: ${{ inputs.url }}
+          FILE: ${{ inputs.file }}
+          HEADERS: ${{ inputs.headers }}
+        run: |
+          echo "::add-mask::$URL"
+          case "$URL" in https://*.tripo3d.com/*|https://*.tripo3d.ai/*|https://*.amazonaws.com/*|https://*.aliyuncs.com/*) ;; *) echo "許可していない送り先です"; exit 1;; esac
+          case "$FILE" in art/*) ;; *) echo "art/ の中の画像だけ送れます"; exit 1;; esac
+          echo "$FILE" | grep -q '\.\.' && { echo "パスが使えません"; exit 1; }
+          test -f "$FILE"
+          ARGS=()
+          while IFS= read -r line; do ARGS+=(-H "$line"); done < <(jq -r 'to_entries[] | "\(.key): \(.value)"' <<< "$HEADERS")
+          code=$(curl -sS -o /tmp/out -w '%{http_code}' -X PUT "${ARGS[@]}" --data-binary @"$FILE" "$URL")
+          echo "status $code"
+          case "$code" in 2*) ;; *) head -c 300 /tmp/out | sed 's/[?&][A-Za-z-]*=[^&" ]*//g'; exit 1;; esac
