@@ -15,7 +15,7 @@ function dotTex() {
 }
 
 // opts: foliage(fn)=葉の材質を順にわたす / groundMats=地面の材質 / colliders=町の当たり判定 / storage
-export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = [], groundMats = [], colliders = [], storage }) {
+export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = [], groundMats = [], colliders = [], storage, onSeason = () => {} }) {
   const base = new Map();   // 材質→もとの色
   const baseOf = m => { if (!base.has(m)) base.set(m, m.color.clone()); return base.get(m); };
   let season = 'summer';
@@ -136,6 +136,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     // 季節を変える
     set(s) {
       season = s;
+      onSeason(s);   // モデルの木の葉の色
       eachFoliage(m => {
         const b = baseOf(m);
         const tint = s === 'autumn' ? new THREE.Color(AUTUMN[Math.abs(b.getHex()) % 4]) : s === 'winter' ? new THREE.Color(0xeaf2f0) : null;

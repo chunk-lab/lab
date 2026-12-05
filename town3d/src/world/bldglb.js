@@ -28,7 +28,7 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 // 版の印(組み立てで作る buildings/versions.json)。毎回たしかめるので、作り直した建物がすぐ届く
 let verP = null;
-const bldVersions = () => verP || (verP = fetch(urlOf('buildings/versions.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
+export const bldVersions = () => verP || (verP = fetch(urlOf('buildings/versions.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
 
 // o: 建物の設計(x, z, w, d, face の向き ry)。モデルを建物の外形(w×d)に合わせて、地面に置く
 export function placeBuildingModel(scene, id, o, ry, onDepth) {
@@ -64,4 +64,50 @@ export function placeBuildingModel(scene, id, o, ry, onDepth) {
     root.position.set(o.x, 0, o.z); root.rotation.y = ry;
     scene.add(root);
   }, undefined, e => console.warn('建物モデルを読めませんでした', id, e)); });
+}
+
+// ===== 木(Tripo のモデル)。同じモデルをまとめて描く(InstancedMesh)ので、本数が多くても重くなりにくい =====
+// 季節: 葉(緑の所)だけ色を変える。秋=紅葉、冬=白っぽく(雪)。幹の色はそのまま
+const TREE_MODELS = [{ url: 'buildings/tree1.glb', h: 5.0 }, { url: 'buildings/tree2.glb', h: 4.6 }, { url: 'buildings/tree3.glb', h: 6.0 }];
+const treeMats = [];
+let treeSeason = null;   // いまの季節(木があとから読みこまれても、この季節の色にする)
+const TREE_GLOW = 0.32;   // 木は葉の黄緑が強いので、建物より光りを弱める
+const TREE_TINT = { autumn: [0xf0a040, 0.85], winter: [0xf4f8fb, 0.8], summer: [0x78cf86, 0.15] };
+function tintOf(u) { const t = TREE_TINT[treeSeason]; u.uTint.value.set(t ? t[0] : 0xffffff); u.uAmt.value = t ? t[1] : 0; }
+export function setTreeSeason(s) {
+  treeSeason = s;
+  for (const m of treeMats) if (m.userData.u) tintOf(m.userData.u);
+}
+function treeMat(src) {
+  const m = src.clone();
+  m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = TREE_GLOW; m.userData.day = TREE_GLOW; glow.bld.push(m);
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTint = { value: new THREE.Color(0xffffff) }; sh.uniforms.uAmt = { value: 0 }; m.userData.u = sh.uniforms;
+    tintOf(sh.uniforms);
+    sh.fragmentShader = 'uniform vec3 uTint; uniform float uAmt;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  float gb = smoothstep(0.05, 0.15, diffuseColor.g - diffuseColor.b);\n  float gm = gb * max(smoothstep(-0.14, -0.04, diffuseColor.g - diffuseColor.r), smoothstep(0.62, 0.75, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (0.55 + 0.45 * dot(diffuseColor.rgb, vec3(0.33))), gm * uAmt);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;');
+  };
+  const key = 'tree' + treeMats.length; m.customProgramCacheKey = () => key;   // 木ごとに別の組み立てにする(同じだと2本目から色変えが効かない)
+  treeMats.push(m);
+  return m;
+}
+// list: [{x, z, s}]  s=大きさ。モデルは場所で決まる(毎回同じ木が同じ場所に立つ)
+export function placeTrees(scene, list) {
+  if (!list.length) return;
+  bldVersions().then(v => TREE_MODELS.forEach((def, mi) => {
+    const mine = list.filter(t => ((Math.floor(t.x * 7.3 + t.z * 3.1) % 3) + 3) % 3 === mi); if (!mine.length) return;
+    const f = def.url.split('/').pop();
+    loader.load(urlOf(def.url) + (v[f] ? '?v=' + v[f] : ''), g => {
+      const meshes = []; g.scene.updateMatrixWorld(true); g.scene.traverse(n => { if (n.isMesh) meshes.push(n); });
+      const bb = new THREE.Box3().setFromObject(g.scene), c = bb.getCenter(new THREE.Vector3()), k = def.h / (bb.max.y - bb.min.y);
+      const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z));
+      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      for (const n of meshes) {
+        const im = new THREE.InstancedMesh(n.geometry, treeMat(n.material), mine.length);
+        mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)).multiply(base).multiply(n.matrixWorld); im.setMatrixAt(i, M); });
+        im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+      }
+    }, undefined, e => console.warn('木のモデルを読めませんでした', def.url, e));
+  }));
 }
