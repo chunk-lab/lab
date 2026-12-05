@@ -11,7 +11,7 @@ const ITEMS = [
   ['ghouse1', '家1(赤い屋根)', 7], ['ghouse2', '家2(青い屋根)', 7], ['ghouse3', '家3(緑の屋根)', 7],
   ['shrine', '神社', 8], ['tent', '占いの館', 6], ['clock', '時計台', 0, 6], ['flowerbed', '花壇', 4.6],
 ];
-const GAP = 16;
+const GAP = 24;
 
 const ren = new THREE.WebGLRenderer({ antialias: true });
 ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight);
@@ -61,6 +61,7 @@ const btn = (t, f) => { const b = document.createElement('button'); b.textConten
 const nm = document.createElement('span'); nm.style.cssText = 'background:#fffd;padding:10px 14px;border-radius:12px;min-width:150px;text-align:center';
 ui.append(btn('◀', () => go(cur - 1)), nm, btn('▶', () => go(cur + 1))); document.body.appendChild(ui);
 window.showroomGo = go;
+window.showroomOrbit = a => { const t = ctl.target, d = cam.position.clone().sub(t); d.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); cam.position.copy(t).add(d); ctl.update(); };   // 確認の撮影用: 建物のまわりを回る
 go(0);
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
 ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
