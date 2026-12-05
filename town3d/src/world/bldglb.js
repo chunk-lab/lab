@@ -181,8 +181,12 @@ export function placeTrees(scene, list, style = 'A') {
     if (!bark) return;
     let cl = [...vox.values()].filter(o => o.n >= 3).map(o => o.p.multiplyScalar(1 / o.n));
     const center = cl.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, cl.length));
-    if (cl.length > 45) { cl.sort((a, b) => b.distanceTo(center) - a.distanceTo(center)); cl = cl.slice(0, 45); }
-    const leaf = leafCards(cl.map(p => ({ p, n: 6, rad: 0.55, size: 1.25 })), center, r);
+    if (cl.length > 25) { cl.sort((a, b) => b.distanceTo(center) - a.distanceTo(center)); cl = cl.slice(0, 25); }
+    // 葉の茂る丸い空間: 幹が薄くても、横幅と同じ奥行きでふっくら茂らせる
+    const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate(); for (const p of cl) { lo.min(p); hi.max(p); }
+    const rh = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.3, rv = (hi.y - lo.y) / 2 + 0.4, cc = lo.clone().add(hi).multiplyScalar(0.5);
+    const vol = []; for (let i = 0; i < 34; i++) { const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(), f = 0.55 + 0.45 * Math.sqrt(r()); vol.push(new THREE.Vector3(cc.x + d.x * rh * f, cc.y + d.y * rv * f, cc.z + d.z * rh * f)); }
+    const leaf = leafCards([...cl.map(p => ({ p, n: 5, rad: 0.55, size: 1.3 })), ...vol.map(p => ({ p, n: 6, rad: 0.7, size: 1.45 }))], cc, r);
     placeInst(scene, bark, bm, list); placeInst(scene, leaf, leafMat(), list);
   }, undefined, e => console.warn('木のモデルを読めませんでした', e)));
 }
