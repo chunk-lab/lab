@@ -4,7 +4,7 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain } from './bldglb.js';
+import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -15,6 +15,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   const colliders = [];
   const trees = [];         // 木の位置(秋の落ち葉が落ちてくる所)     // { x0,x1,z0,z1 } か { cx,cz,r }
   const treeList = [];   // モデルの木を立てる場所
+  const genList = [];   // モデルにする町並みの建物
   const interact = [];      // 入口・調べる場所
   const buildings = [];     // 建物の外形(マップのダブルタップで、入口の前へ案内するため)
   const animated = [];      // 毎フレーム動かすもの
@@ -164,6 +165,11 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   { const bd = SPOTS.find(s => s.id === 'board'); if (bd) noticeBoard(bd.x, bd.z, Math.atan2(-bd.x, -bd.z)); }   // 掲示板(広場のほうを向く)
 
   if (newBldg) placeTrees(scene, treeList, treeStyle);
+  if (newBldg) placeGeneric(scene, genList, (t, depth) => {   // 元より奥が深いモデルは、当たり判定を後ろへ広げる
+    if (depth <= t.d + 0.1) return;
+    const P4 = M4(t.x, t.z, t.ry), cs = [[-t.w / 2, t.d / 2 - depth], [t.w / 2, t.d / 2 - depth], [-t.w / 2, t.d / 2], [t.w / 2, t.d / 2]].map(([lx, lz]) => new THREE.Vector3(lx, 0, lz).applyMatrix4(P4));
+    colliders.push({ x0: Math.min(...cs.map(v => v.x)), x1: Math.max(...cs.map(v => v.x)), z0: Math.min(...cs.map(v => v.z)), z1: Math.max(...cs.map(v => v.z)), h: t.h, g: true });
+  });
   const solids = makeSolids(B.parts, geoKeys); B.parts = [];
   const meshes = B.build(scene, { shadow: quality !== 'low' });
   for (const m of meshes) { const sn = m.material.userData.season; if (sn === 'blossom') m.visible = blossom; else if (sn === 'nonblossom') m.visible = !blossom; }
@@ -205,9 +211,11 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const winM = glowMat('window', C.glass, 0xffd99a, { tag: 'pane', map: texPane() });
     const shopM = glowMat('window', C.glass, 0xffd99a, { tag: 'shop', map: texShop(), uv: 1 / 1.6 });
     // 新しい見た目(モデル)のときは、箱の見た目を作らない(乱数の使い方は同じにして、ほかの建物の並びを変えない)
-    const useModel = !!(newBldg && o.id && NEW_BLDG[o.id]);
+    const gen = !!(newBldg && !o.id && !o.landmark && GEN[o.kind]);   // 町並みの店・アパート・家
+    const useModel = !!(newBldg && o.id && NEW_BLDG[o.id]) || gen;
+    if (gen) genList.push({ kind: o.kind, x: o.x, z: o.z, ry, w, d, h: o.h || 9 });
     const add = useModel ? () => {} : (...a) => B.add(...a);
-    if (useModel) placeBuildingModel(scene, o.id, o, ry, depth => {
+    if (useModel && !gen) placeBuildingModel(scene, o.id, o, ry, depth => {
       if (depth <= o.d + 0.1) return;
       const cs = [[-w / 2, d / 2 - depth], [w / 2, d / 2 - depth], [-w / 2, d / 2], [w / 2, d / 2]].map(([lx, lz]) => new THREE.Vector3(lx, 0, lz).applyMatrix4(P4));
       colliders.push({ x0: Math.min(...cs.map(v => v.x)), x1: Math.max(...cs.map(v => v.x)), z0: Math.min(...cs.map(v => v.z)), z1: Math.max(...cs.map(v => v.z)), h: o.h || 9, g: true });

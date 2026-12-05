@@ -241,3 +241,30 @@ export function placeFountain(scene, x, z, R, makeWater) {
     const root = new THREE.Group(); root.add(g); root.position.set(x, 0, z); scene.add(root);
   });
 }
+
+// ===== 町並みの建物(店・アパート・家): 種類ごとに数種類のモデルを、同じモデルはまとめて描く =====
+export const GEN = { shop: ['gshop1', 'gshop2', 'gshop3'], apt: ['gapt1', 'gapt2'], house: ['ghouse1', 'ghouse2', 'ghouse3'] };
+// list: [{kind, x, z, ry, w, d}]  正面の幅を w に合わせ、正面を建物の正面の線にそろえる。onDepth(t, 奥行き) で当たり判定を広げる
+export function placeGeneric(scene, list, onDepth) {
+  for (const kind in GEN) GEN[kind].forEach((name, mi) => {
+    const n = GEN[kind].length, mine = list.filter(t => t.kind === kind && ((Math.floor(t.x * 3.7 + t.z * 5.3) % n) + n) % n === mi);
+    if (!mine.length) return;
+    loadModel(name, m => {
+      m.rotation.y = -Math.PI / 2; m.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
+      const W = bb.max.x - bb.min.x, D = bb.max.z - bb.min.z;
+      const meshes = []; m.traverse(o => { if (o.isMesh) meshes.push(o); });
+      const M = new THREE.Matrix4(), L = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      for (const o of meshes) {
+        const im = new THREE.InstancedMesh(o.geometry, o.material, mine.length);
+        mine.forEach((t, i) => {
+          const k = t.w / W;
+          L.makeTranslation(0, 0, t.d / 2).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -bb.max.z)).multiply(o.matrixWorld);
+          q.setFromAxisAngle(up, t.ry); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(L); im.setMatrixAt(i, M);
+        });
+        im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+      }
+      if (onDepth) for (const t of mine) onDepth(t, D * t.w / W);
+    });
+  });
+}
