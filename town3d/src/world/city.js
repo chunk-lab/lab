@@ -9,7 +9,7 @@ import { NEW_BLDG, placeBuildingModel, placeTrees } from './bldglb.js';
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
 
-export function buildCity(scene, { quality = 'high', blossom = false, newBldg = false } = {}) {
+export function buildCity(scene, { quality = 'high', blossom = false, newBldg = false, treeStyle = 'A' } = {}) {
   const r = rng(20261021);
   const B = new Batcher();
   const colliders = [];
@@ -163,7 +163,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   for (const sp of SPOTS) if (sp.tent) fortuneTent(sp.x + 2.4, sp.z);   // 占いの館(神社の境内のテント)
   { const bd = SPOTS.find(s => s.id === 'board'); if (bd) noticeBoard(bd.x, bd.z, Math.atan2(-bd.x, -bd.z)); }   // 掲示板(広場のほうを向く)
 
-  if (newBldg) placeTrees(scene, treeList);
+  if (newBldg) placeTrees(scene, treeList, treeStyle);
   const solids = makeSolids(B.parts, geoKeys); B.parts = [];
   const meshes = B.build(scene, { shadow: quality !== 'low' });
   for (const m of meshes) { const sn = m.material.userData.season; if (sn === 'blossom') m.visible = blossom; else if (sn === 'nonblossom') m.visible = !blossom; }

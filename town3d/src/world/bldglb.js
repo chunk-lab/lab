@@ -68,7 +68,6 @@ export function placeBuildingModel(scene, id, o, ry, onDepth) {
 
 // ===== 木(Tripo のモデル)。同じモデルをまとめて描く(InstancedMesh)ので、本数が多くても重くなりにくい =====
 // 季節: 葉(緑の所)だけ色を変える。秋=紅葉、冬=白っぽく(雪)。幹の色はそのまま
-const TREE_MODELS = [{ url: 'buildings/tree1.glb', h: 5.0 }, { url: 'buildings/tree2.glb', h: 4.6 }, { url: 'buildings/tree3.glb', h: 6.0 }];
 const treeMats = [];
 let treeSeason = null;   // いまの季節(木があとから読みこまれても、この季節の色にする)
 const TREE_GLOW = 0.32;   // 木は葉の黄緑が強いので、建物より光りを弱める
@@ -92,22 +91,98 @@ function treeMat(src) {
   treeMats.push(m);
   return m;
 }
-// list: [{x, z, s}]  s=大きさ。モデルは場所で決まる(毎回同じ木が同じ場所に立つ)
-export function placeTrees(scene, list) {
+// ===== 木: 幹と枝(A=コードで作る/B=Tripo の葉のない木) + 葉は「葉っぱの絵を貼った板」をたくさん重ねる =====
+const texL = new THREE.TextureLoader();
+const tex = (u, rep) => { const t = texL.load(urlOf(u)); t.colorSpace = u.includes('_n') ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.anisotropy = 4; return t; };
+let leafM = null, barkM = null;
+const leafMat = () => leafM || (leafM = treeMat(new THREE.MeshStandardMaterial({ map: tex('trees/leaf.png'), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 })));
+const barkMat = () => barkM || (barkM = treeMat(new THREE.MeshStandardMaterial({ map: tex('trees/bark.jpg', 1), normalMap: tex('trees/bark_n.jpg', 1), roughness: 0.92 })));
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// 葉の板: 中心のまわりに向きばらばらの四角を置く。光は「木全体を1つの球」として当てる(ふんわり丸く見える)
+function leafCards(pts, center, r) {
+  const P = [], N = [], U = [], I = [];
+  const v = new THREE.Vector3(), d = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
+  for (const c of pts) for (let i = 0; i < c.n; i++) {
+    v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize().multiplyScalar(c.rad * Math.cbrt(r())).add(c.p);
+    d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize();
+    e1.set(0, 1, 0).cross(d); if (e1.lengthSq() < 0.01) e1.set(1, 0, 0); e1.normalize(); e2.copy(d).cross(e1).normalize();
+    const h = c.size / 2, b = P.length / 3;
+    nn.copy(v).sub(center).normalize();
+    for (const [a1, a2, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(v.x + (e1.x * a1 + e2.x * a2) * h, v.y + (e1.y * a1 + e2.y * a2) * h, v.z + (e1.z * a1 + e2.z * a2) * h); N.push(nn.x, nn.y, nn.z); U.push(uu, vv); }
+    I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
+// A: 幹と枝をコードで作る(先ほど細くなる筒。木の皮の絵と凹凸を貼る)
+function makeTreeA(seed, kind) {
+  const r = rng(seed), P = [], N = [], U = [], I = [], tips = [];
+  const tube = (pts, r0, r1) => {
+    const SEG = 6, b = P.length / 3; let len = 0;
+    for (let k = 0; k < pts.length; k++) {
+      const t = (pts[Math.min(k + 1, pts.length - 1)].clone().sub(pts[Math.max(k - 1, 0)])).normalize();
+      const a = Math.abs(t.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+      const n1 = new THREE.Vector3().crossVectors(t, a).normalize(), n2 = new THREE.Vector3().crossVectors(t, n1).normalize();
+      if (k) len += pts[k].distanceTo(pts[k - 1]);
+      const rad = r0 + (r1 - r0) * (k / (pts.length - 1));
+      for (let j = 0; j <= SEG; j++) { const an = j / SEG * Math.PI * 2, nx = n1.clone().multiplyScalar(Math.cos(an)).add(n2.clone().multiplyScalar(Math.sin(an))); P.push(pts[k].x + nx.x * rad, pts[k].y + nx.y * rad, pts[k].z + nx.z * rad); N.push(nx.x, nx.y, nx.z); U.push(j / SEG, len * 0.7); }
+    }
+    for (let k = 0; k < pts.length - 1; k++) for (let j = 0; j < SEG; j++) { const a0 = b + k * (SEG + 1) + j, a1 = a0 + SEG + 1; I.push(a0, a1, a0 + 1, a0 + 1, a1, a1 + 1); }
+  };
+  const grow = (p0, dir, L, n, up) => { const pts = [p0.clone()]; const d = dir.clone(); for (let i = 0; i < n; i++) { d.add(new THREE.Vector3((r() - 0.5) * 0.35, up, (r() - 0.5) * 0.35)).normalize(); pts.push(pts[pts.length - 1].clone().addScaledVector(d, L / n)); } return pts; };
+  const S = [{ H: 2.1, nb: 5, L: 1.7, tilt: 0.75, sub: 2 }, { H: 1.7, nb: 5, L: 2.3, tilt: 1.05, sub: 3 }, { H: 2.9, nb: 4, L: 1.1, tilt: 0.6, sub: 2 }][kind];
+  const trunk = grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), S.H, 4, 0.25);
+  tube([new THREE.Vector3(0, -0.1, 0), ...trunk], 0.42, 0.2);
+  const top = trunk[trunk.length - 1];
+  for (let i = 0; i < S.nb; i++) {
+    const an = i / S.nb * Math.PI * 2 + r() * 0.6, tl = S.tilt * (0.8 + r() * 0.4);
+    const base = kind === 2 ? trunk[1 + (i % 3)].clone() : top.clone();
+    const dir = new THREE.Vector3(Math.cos(an) * Math.sin(tl), Math.cos(tl), Math.sin(an) * Math.sin(tl));
+    const br = grow(base, dir, S.L * (0.8 + r() * 0.4), 3, 0.12); tube(br, 0.17, 0.07); tips.push(br[br.length - 1]);
+    for (let j = 0; j < S.sub; j++) {
+      const from = br[1 + Math.floor(r() * 2)], sd = dir.clone().add(new THREE.Vector3(r() - 0.5, 0.4, r() - 0.5)).normalize();
+      const sb = grow(from, sd, S.L * 0.55, 2, 0.15); tube(sb, 0.07, 0.035); tips.push(sb[sb.length - 1]);
+    }
+  }
+  if (kind === 2) tips.push(top.clone().add(new THREE.Vector3(0, 0.5, 0)));
+  const center = tips.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / tips.length);
+  const bark = new THREE.BufferGeometry(); bark.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bark.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); bark.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); bark.setIndex(I);
+  return { bark, leaf: leafCards(tips.map(p => ({ p, n: 13, rad: 0.85, size: 1.5 })), center, r) };
+}
+const placeInst = (scene, geo, mat, mine) => {
+  const im = new THREE.InstancedMesh(geo, mat, mine.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)); im.setMatrixAt(i, M); });
+  im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+};
+// list: [{x, z, s}]  s=大きさ。種類は場所で決まる(毎回同じ木が同じ場所に立つ)
+export function placeTrees(scene, list, style = 'A') {
   if (!list.length) return;
-  bldVersions().then(v => TREE_MODELS.forEach((def, mi) => {
-    const mine = list.filter(t => ((Math.floor(t.x * 7.3 + t.z * 3.1) % 3) + 3) % 3 === mi); if (!mine.length) return;
-    const f = def.url.split('/').pop();
-    loader.load(urlOf(def.url) + (v[f] ? '?v=' + v[f] : ''), g => {
-      const meshes = []; g.scene.updateMatrixWorld(true); g.scene.traverse(n => { if (n.isMesh) meshes.push(n); });
-      const bb = new THREE.Box3().setFromObject(g.scene), c = bb.getCenter(new THREE.Vector3()), k = def.h / (bb.max.y - bb.min.y);
-      const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z));
-      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-      for (const n of meshes) {
-        const im = new THREE.InstancedMesh(n.geometry, treeMat(n.material), mine.length);
-        mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)).multiply(base).multiply(n.matrixWorld); im.setMatrixAt(i, M); });
-        im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
-      }
-    }, undefined, e => console.warn('木のモデルを読めませんでした', def.url, e));
-  }));
+  const pick = (t, n) => ((Math.floor(t.x * 7.3 + t.z * 3.1) % n) + n) % n;
+  if (style === 'mix') {   // 見くらべ用: AとBを半分ずつ
+    const half = t => ((Math.floor(t.x * 1.9 + t.z * 5.7) % 2) + 2) % 2;
+    placeTrees(scene, list.filter(t => !half(t)), 'A'); placeTrees(scene, list.filter(half), 'B'); return;
+  }
+  if (style === 'A') {
+    for (let k = 0; k < 3; k++) { const mine = list.filter(t => pick(t, 3) === k); if (!mine.length) continue; const T = makeTreeA(101 + k * 17, k); placeInst(scene, T.bark, barkMat(), mine); placeInst(scene, T.leaf, leafMat(), mine); }
+    return;
+  }
+  // B: Tripo の葉のない木。枝の集まっている所を自動で探して、そこに葉の板を付ける
+  bldVersions().then(v => loader.load(urlOf('buildings/tree_bare.glb') + (v['tree_bare.glb'] ? '?v=' + v['tree_bare.glb'] : ''), g => {
+    g.scene.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(g.scene), c = bb.getCenter(new THREE.Vector3()), H = 5.0, k = H / (bb.max.y - bb.min.y);
+    const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z));
+    const r = rng(7), vox = new Map(), V = new THREE.Vector3(), VS = 0.75;
+    let bark = null, bm = null;
+    g.scene.traverse(n => {
+      if (!n.isMesh) return;
+      const m4 = base.clone().multiply(n.matrixWorld); bark = n.geometry.clone().applyMatrix4(m4); bm = treeMat(n.material);
+      const pa = bark.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i); if (V.y < H * 0.45) continue; const key = Math.floor(V.x / VS) + ',' + Math.floor(V.y / VS) + ',' + Math.floor(V.z / VS); const o = vox.get(key) || { p: new THREE.Vector3(), n: 0 }; o.p.add(V); o.n++; vox.set(key, o); }
+    });
+    if (!bark) return;
+    let cl = [...vox.values()].filter(o => o.n >= 3).map(o => o.p.multiplyScalar(1 / o.n));
+    const center = cl.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, cl.length));
+    if (cl.length > 45) { cl.sort((a, b) => b.distanceTo(center) - a.distanceTo(center)); cl = cl.slice(0, 45); }
+    const leaf = leafCards(cl.map(p => ({ p, n: 6, rad: 0.55, size: 1.25 })), center, r);
+    placeInst(scene, bark, bm, list); placeInst(scene, leaf, leafMat(), list);
+  }, undefined, e => console.warn('木のモデルを読めませんでした', e)));
 }
