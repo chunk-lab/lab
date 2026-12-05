@@ -11,6 +11,7 @@ import { textTexture } from './kit.js';
 export const NEW_BLDG = {
   cafe: { url: 'buildings/cafe.glb', rotY: -Math.PI / 2, sign: { x: -0.12, y: 0.66, w: 0.3, h: 0.09 } },
   school: { url: 'buildings/school.glb', rotY: -Math.PI / 2 },
+  gamecenter: { url: 'buildings/gamecenter.glb', rotY: -Math.PI / 2 },
   cinema: { url: 'buildings/cinema.glb', rotY: -Math.PI / 2, sign: { x: -0.2, y: 0.435, w: 0.36, h: 0.08, fg: '#3b3556' } },
 };
 
