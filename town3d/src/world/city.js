@@ -75,7 +75,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   for (let i = 0; i < 8; i++) {
     const a = (i + 0.5) / 8 * Math.PI * 2;
     if (i % 2) bench(Math.sin(a) * 13, -Math.cos(a) * 13, -a + Math.PI);
-    else { flowerBed(Math.sin(a) * 13.2, -Math.cos(a) * 13.2, -a); tree(Math.sin(a) * 13.2, -Math.cos(a) * 13.2, 'pink', 0.8); }
+    else { flowerBed(Math.sin(a) * 13.2, -Math.cos(a) * 13.2, -a); tree(Math.sin(a) * 13.2, -Math.cos(a) * 13.2, 'pink', newBldg ? 0.5 : 0.8); }
   }
   clockPole(9.5, -9.5);
 
