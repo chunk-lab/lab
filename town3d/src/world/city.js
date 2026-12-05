@@ -4,7 +4,7 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { NEW_BLDG, placeBuildingModel, placeTrees } from './bldglb.js';
+import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -339,9 +339,9 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   }
   function tree(x, z, kind = 'green', s = 1) {
     const pinkTree = kind === 'pink';
-    const useModel = newBldg && !pinkTree;   // 新しい見た目では、桜以外はモデルの木(乱数の使い方は同じにして、町の並びを変えない)
+    const useModel = newBldg;   // 新しい見た目では、全部モデルの木(桜は春に葉が桜色になる)。乱数の使い方は同じにして、町の並びを変えない
     const add = useModel ? () => {} : (...a) => B.add(...a);
-    if (useModel) treeList.push({ x, z, s });
+    if (useModel) treeList.push({ x, z, s, pink: pinkTree });
     trees.push({ x, z, s, pink: pinkTree });   // pink=桜の木(春の花びらは、この木からだけ落ちる)
     colliders.push({ cx: x, cz: z, r: 0.35 * s, h: 4 });   // 桜は春だけ(ピンクと緑の葉を両方つくり、季節で切りかえる)
     const leaf = foliageMat(pinkTree ? C.leafPink : kind === 'deep' ? 0x8cc89a : r() < 0.5 ? C.leaf : C.leaf2, pinkTree ? 'blossom' : '');
@@ -404,6 +404,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     face.position.set(x + Math.sin(ry) * 0.07, 1.55, z + Math.cos(ry) * 0.07); face.rotation.y = ry; scene.add(face);
   }
   function flowerBed(x, z, ry) {
+    if (newBldg) { placeProp(scene, 'flowerbed', x, z, ry, 4.6); return; }   // 新しい見た目: 真ん中に木を植えられる花壇のモデル
     const P4 = M4(x, z, ry);
     B.add(rbox(2.6, 0.45, 1.3, 0.15), mat(C.stone), 0, 0.22, 0, 0, 1, 1, 1, P4);
     for (let i = 0; i < 9; i++) B.add(sph(0.18, 6), mat([C.coral, C.butter, C.lavender, 0xffffff][i % 4]), -1 + (i % 5) * 0.5, 0.55, (i < 5 ? -0.25 : 0.25), 0, 1, 1, 1, P4);
@@ -414,48 +415,55 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   }
   function fountain(x, z) {
     colliders.push({ cx: x, cz: z, r: 4.2, h: 1.0 });
+    const fadd = newBldg ? () => {} : (...a) => B.add(...a);
     const stone = mat(C.stone), stone2 = mat(0xd9d0e2);
     // 水ぞこと、ふちのある水槽(上ぶたがないので、水が見える)
-    B.add(cyl(4.15, 4.2, 0.34, 40), stone2, x, 0.17, z);
-    B.add(geo('fwall', () => new THREE.CylinderGeometry(4.2, 4.2, 0.62, 40, 1, true)), mat(C.stone, { side: THREE.DoubleSide }), x, 0.31, z);
-    B.add(geo('frim', () => new THREE.TorusGeometry(4.12, 0.16, 8, 48)), stone, x, 0.64, z, 0, 1, 1, 1, null, Math.PI / 2);
-    B.add(geo('frim2', () => new THREE.TorusGeometry(3.7, 0.05, 6, 48)), stone2, x, 0.36, z, 0, 1, 1, 1, null, Math.PI / 2);
+    fadd(cyl(4.15, 4.2, 0.34, 40), stone2, x, 0.17, z);
+    fadd(geo('fwall', () => new THREE.CylinderGeometry(4.2, 4.2, 0.62, 40, 1, true)), mat(C.stone, { side: THREE.DoubleSide }), x, 0.31, z);
+    fadd(geo('frim', () => new THREE.TorusGeometry(4.12, 0.16, 8, 48)), stone, x, 0.64, z, 0, 1, 1, 1, null, Math.PI / 2);
+    fadd(geo('frim2', () => new THREE.TorusGeometry(3.7, 0.05, 6, 48)), stone2, x, 0.36, z, 0, 1, 1, 1, null, Math.PI / 2);
     // 台座・2段目の皿
-    B.add(cyl(1.0, 1.25, 1.5, 24), stone, x, 0.95, z);
-    B.add(cyl(1.15, 1.0, 0.18, 24), stone2, x, 1.62, z);
-    B.add(cyl(2.0, 1.55, 0.32, 32), stone, x, 1.78, z);
-    B.add(geo('frim3', () => new THREE.TorusGeometry(1.97, 0.09, 8, 36)), stone, x, 1.95, z, 0, 1, 1, 1, null, Math.PI / 2);
-    B.add(cyl(0.34, 0.46, 1.0, 16), stone, x, 2.4, z);
-    B.add(cyl(0.6, 0.4, 0.14, 16), stone2, x, 2.9, z);
-    B.add(sph(0.3, 16), mat(C.pink), x, 3.12, z);
+    fadd(cyl(1.0, 1.25, 1.5, 24), stone, x, 0.95, z);
+    fadd(cyl(1.15, 1.0, 0.18, 24), stone2, x, 1.62, z);
+    fadd(cyl(2.0, 1.55, 0.32, 32), stone, x, 1.78, z);
+    fadd(geo('frim3', () => new THREE.TorusGeometry(1.97, 0.09, 8, 36)), stone, x, 1.95, z, 0, 1, 1, 1, null, Math.PI / 2);
+    fadd(cyl(0.34, 0.46, 1.0, 16), stone, x, 2.4, z);
+    fadd(cyl(0.6, 0.4, 0.14, 16), stone2, x, 2.9, z);
+    fadd(sph(0.3, 16), mat(C.pink), x, 3.12, z);
+    // 水: 新しい見た目では、噴水のモデルの形に合わせて水の高さと大きさを決める
+    const makeWater = W => {
     // 水面(水位は一定。さざなみの模様だけが流れる)
     const ripple = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(150,200,230,${0.1 + Math.random() * 0.15})`; g.lineWidth = 1 + Math.random() * 2; const px = Math.random() * 256, py = Math.random() * 256, l = 14 + Math.random() * 26; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.moveTo(px + dx, py + dy); g.quadraticCurveTo(px + dx + l / 2, py + dy - 4, px + dx + l, py + dy); g.stroke(); } } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.colorSpace = THREE.SRGBColorSpace; return t; })();
     const wm = new THREE.MeshStandardMaterial({ color: 0x9ad8f0, map: ripple, transparent: true, opacity: 0.86, roughness: 0.12, metalness: 0.05 });
-    const water = new THREE.Mesh(new THREE.CircleGeometry(3.95, 48), wm); water.rotation.x = -Math.PI / 2; water.position.set(x, 0.5, z); scene.add(water);
-    const bowl = new THREE.Mesh(new THREE.CircleGeometry(1.8, 32), wm); bowl.rotation.x = -Math.PI / 2; bowl.position.set(x, 1.965, z); scene.add(bowl);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(W.poolR, 48), wm); water.rotation.x = -Math.PI / 2; water.position.set(x, W.pool, z); scene.add(water);
+    const bowl = new THREE.Mesh(new THREE.CircleGeometry(W.bowlR, 32), wm); bowl.rotation.x = -Math.PI / 2; bowl.position.set(x, W.bowlY, z); scene.add(bowl);
     // 皿からこぼれ落ちる水のカーテン
     const sheetTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 64, 128); for (let i = 0; i < 18; i++) { const px = Math.random() * 64; g.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.4})`; g.fillRect(px, 0, 1 + Math.random() * 2, 128); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 1); return t; })();
-    const sheet = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.05, 1.46, 40, 1, true), new THREE.MeshBasicMaterial({ map: sheetTex, color: 0xdff4ff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
-    sheet.position.set(x, 1.22, z); scene.add(sheet);
+    const sheet = new THREE.Mesh(new THREE.CylinderGeometry(W.sheetR, W.sheetR + 0.05, W.bowlY - W.pool, 40, 1, true), new THREE.MeshBasicMaterial({ map: sheetTex, color: 0xdff4ff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+    sheet.position.set(x, (W.bowlY + W.pool) / 2, z); scene.add(sheet);
     // 噴き上がる水のしぶき(ひとつの描画でまとめて動かす)
     const N = 96, drops = new THREE.InstancedMesh(sph(0.075, 6), new THREE.MeshStandardMaterial({ color: 0xeaf9ff, transparent: true, opacity: 0.85, roughness: 0.1 }), N);
     drops.frustumCulled = false; scene.add(drops);
     const dd = []; for (let i = 0; i < N; i++) { const arm = i % 12; dd.push({ a: arm / 12 * Math.PI * 2 + (Math.random() - 0.5) * 0.15, vr: 0.9 + Math.random() * 1.5, vy: 3.1 + Math.random() * 1.2, ph: Math.random() }); }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
-    const rings = []; for (let i = 0; i < 6; i++) { const rg = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(x, 0.52, z); scene.add(rg); rings.push(rg); }
+    const rings = []; for (let i = 0; i < 6; i++) { const rg = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(x, W.pool + 0.02, z); scene.add(rg); rings.push(rg); }
     animated.fountainLite = on => { drops.count = on ? 10 : N; sheet.visible = !on; rings.forEach(rg => { rg.visible = !on; }); };
     animated.push(t => {
       ripple.offset.set(t * 0.012, t * 0.007);
       sheetTex.offset.y = -t * 0.9;
       for (let i = 0; i < N; i++) {
-        const d = dd[i], tl = 1.15 + d.vy * 0.02, u = ((t * 0.7 + d.ph) % 1) * tl, y = 3.3 + d.vy * u - 4.5 * u * u;
-        const r = 0.15 + d.vr * u; if (y < 0.5) { sc.set(0, 0, 0); } else sc.set(1, 1, 1);
+        const d = dd[i], tl = 1.15 + d.vy * 0.02, u = ((t * 0.7 + d.ph) % 1) * tl, y = W.spray + d.vy * u - 4.5 * u * u;
+        const r = 0.15 + d.vr * u; if (y < W.pool) { sc.set(0, 0, 0); } else sc.set(1, 1, 1);
         ps.set(x + Math.cos(d.a) * r, y, z + Math.sin(d.a) * r); m4.compose(ps, q, sc); drops.setMatrixAt(i, m4);
       }
       drops.instanceMatrix.needsUpdate = true;
-      rings.forEach((rg, i) => { const u = (t * 0.45 + i / 6) % 1, a = i / 6 * Math.PI * 2; rg.position.set(x + Math.cos(a) * (1.9 + (i % 3) * 0.35), 0.52, z + Math.sin(a) * (1.9 + (i % 3) * 0.35)); rg.scale.setScalar(0.2 + u * 1.4); rg.material.opacity = (1 - u) * 0.45; });
+      rings.forEach((rg, i) => { const u = (t * 0.45 + i / 6) % 1, a = i / 6 * Math.PI * 2; rg.position.set(x + Math.cos(a) * (W.sheetR - 0.1 + (i % 3) * 0.35), W.pool + 0.02, z + Math.sin(a) * (W.sheetR - 0.1 + (i % 3) * 0.35)); rg.scale.setScalar(0.2 + u * 1.4); rg.material.opacity = (1 - u) * 0.45; });
     });
+    };
+    if (newBldg) placeFountain(scene, x, z, 4.2, makeWater);
+    else makeWater({ pool: 0.5, poolR: 3.95, bowlY: 1.965, bowlR: 1.8, sheetR: 2.0, spray: 3.3 });
   }
+
   function clockPole(x, z) {
     colliders.push({ cx: x, cz: z, r: 0.35, h: 5 });
     B.add(cyl(0.12, 0.16, 4, 8), mat(0xb7a8cf), x, 2, z);

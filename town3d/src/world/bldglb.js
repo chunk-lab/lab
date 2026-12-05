@@ -72,17 +72,17 @@ const treeMats = [];
 let treeSeason = null;   // いまの季節(木があとから読みこまれても、この季節の色にする)
 const TREE_GLOW = 0.32;   // 木は葉の黄緑が強いので、建物より光りを弱める
 const TREE_TINT = { autumn: [0xf0a040, 0.85], winter: [0xf4f8fb, 0.8], summer: [0x78cf86, 0.15] };
-function tintOf(u) { const t = TREE_TINT[treeSeason]; u.uTint.value.set(t ? t[0] : 0xffffff); u.uAmt.value = t ? t[1] : 0; }
+function tintOf(m) { const u = m.userData.u; if (!u) return; const t = m.userData.pink && treeSeason === 'spring' ? [0xffc4dc, 0.95] : TREE_TINT[treeSeason]; u.uTint.value.set(t ? t[0] : 0xffffff); u.uAmt.value = t ? t[1] : 0; }
 export function setTreeSeason(s) {
   treeSeason = s;
-  for (const m of treeMats) if (m.userData.u) tintOf(m.userData.u);
+  for (const m of treeMats) tintOf(m);
 }
 function treeMat(src) {
   const m = src.clone();
   m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = TREE_GLOW; m.userData.day = TREE_GLOW; glow.bld.push(m);
   m.onBeforeCompile = sh => {
     sh.uniforms.uTint = { value: new THREE.Color(0xffffff) }; sh.uniforms.uAmt = { value: 0 }; m.userData.u = sh.uniforms;
-    tintOf(sh.uniforms);
+    tintOf(m);
     sh.fragmentShader = 'uniform vec3 uTint; uniform float uAmt;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', '#include <map_fragment>\n  float gb = smoothstep(0.05, 0.15, diffuseColor.g - diffuseColor.b);\n  float gm = gb * max(smoothstep(-0.14, -0.04, diffuseColor.g - diffuseColor.r), smoothstep(0.62, 0.75, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))));\n  diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (0.55 + 0.45 * dot(diffuseColor.rgb, vec3(0.33))), gm * uAmt);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;');
@@ -94,8 +94,9 @@ function treeMat(src) {
 // ===== 木: 幹と枝(A=コードで作る/B=Tripo の葉のない木) + 葉は「葉っぱの絵を貼った板」をたくさん重ねる =====
 const texL = new THREE.TextureLoader();
 const tex = (u, rep) => { const t = texL.load(urlOf(u)); t.colorSpace = u.includes('_n') ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.anisotropy = 4; return t; };
-let leafM = null, barkM = null;
+let leafM = null, leafP = null, barkM = null;
 const leafMat = () => leafM || (leafM = treeMat(new THREE.MeshStandardMaterial({ map: tex('trees/leaf.png'), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 })));
+const leafMatPink = () => leafP || (leafP = (() => { const m = new THREE.MeshStandardMaterial({ map: tex('trees/leaf.png'), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 }); const t = treeMat(m); t.userData.pink = true; return t; })());   // 桜: 春だけ桜色
 const barkMat = () => barkM || (barkM = treeMat(new THREE.MeshStandardMaterial({ map: tex('trees/bark.jpg', 1), normalMap: tex('trees/bark_n.jpg', 1), roughness: 0.92 })));
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // 葉の板: 中心のまわりに向きばらばらの四角を置く。光は「木全体を1つの球」として当てる(ふんわり丸く見える)
@@ -162,6 +163,7 @@ function makeTreeA(seed, kind) {
   return { bark, leaf: leafCards(tips.map(p => ({ p, n: 13, rad: 0.85, size: 1.5 })), center, r) };
 }
 const placeInst = (scene, geo, mat, mine) => {
+  if (!mine.length) return;
   const im = new THREE.InstancedMesh(geo, mat, mine.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)); im.setMatrixAt(i, M); });
   im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
@@ -200,6 +202,42 @@ export function placeTrees(scene, list, style = 'A') {
     const rh = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.3, rv = (hi.y - lo.y) / 2 + 0.4, cc = lo.clone().add(hi).multiplyScalar(0.5);
     const vol = []; for (let i = 0; i < 34; i++) { const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(), f = 0.55 + 0.45 * Math.sqrt(r()); vol.push(new THREE.Vector3(cc.x + d.x * rh * f, cc.y + d.y * rv * f, cc.z + d.z * rh * f)); }
     const leaf = leafCards([...cl.map(p => ({ p, n: 2, rad: 0.55, size: 1.4 })), ...vol.map(p => ({ p, n: 2, rad: 0.7, size: 1.55 }))], cc, r);
-    placeInst(scene, bark, bm, list); placeInst(scene, leaf, leafMat(), list);
+    placeInst(scene, bark, bm, list);
+    const nrm = list.filter(t => !t.pink), pk = list.filter(t => t.pink);
+    if (nrm.length) placeInst(scene, leaf, leafMat(), nrm); if (pk.length) placeInst(scene, leaf, leafMatPink(), pk);
   }, undefined, e => console.warn('木のモデルを読めませんでした', e)));
+}
+
+// ===== 小物(花壇など): モデルの長い辺を x にそろえて、長い辺を len(m)にする =====
+function loadModel(name, cb) {
+  bldVersions().then(v => loader.load(urlOf('buildings/' + name + '.glb') + (v[name + '.glb'] ? '?v=' + v[name + '.glb'] : ''), g => {
+    g.scene.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.material = withGlow(n.material); });
+    cb(g.scene);
+  }, undefined, e => console.warn('モデルを読めませんでした', name, e)));
+}
+function withGlow(mt) { if (mt && mt.map && !mt.userData.bldGlow) { mt.userData.bldGlow = true; mt.userData.day = BLDG_LOOK.glow; mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = mt.userData.day; glow.bld.push(mt); } return mt; }
+function fitGroup(m, len, rotLong = true) {
+  m.updateMatrixWorld(true);
+  let bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3());
+  if (rotLong && sz.z > sz.x) { m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true); bb = new THREE.Box3().setFromObject(m); sz = bb.getSize(new THREE.Vector3()); }
+  const k = len / Math.max(sz.x, sz.z), c = bb.getCenter(new THREE.Vector3());
+  const inner = new THREE.Group(); inner.add(m); inner.scale.setScalar(k); m.position.set(-c.x, -bb.min.y, -c.z);
+  return inner;
+}
+export function placeProp(scene, name, x, z, ry, len) {
+  loadModel(name, m => { const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); });
+}
+// 噴水: モデルを置いてから、上から光線を当てて「水槽の底」「皿の底」「皿のふち」「てっぺん」の高さを測り、そこに水を張る
+export function placeFountain(scene, x, z, R, makeWater) {
+  loadModel('fountain', m => {
+    const g = fitGroup(m, R * 2, false); g.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+    const hitY = (rx) => { ray.set(new THREE.Vector3(rx, 50, 0), dn); const h = ray.intersectObject(g, true); return h.length ? h[0].point.y : 0; };
+    const top = hitY(0), poolFloor = hitY(R * 0.72), rim = hitY(R * 0.985);
+    let edge = R * 0.2, dishFloor = hitY(R * 0.22);
+    for (let rx = R * 0.22; rx < R * 0.8; rx += R * 0.02) { const y = hitY(rx); if (y < dishFloor - 0.4) break; edge = rx; }
+    const pool = Math.min(poolFloor + 0.3, rim - 0.06), bowlY = dishFloor + 0.12;
+    makeWater({ pool, poolR: R * 0.93, bowlY, bowlR: Math.max(0.3, edge - 0.08), sheetR: edge + 0.02, spray: top + 0.05 });
+    const root = new THREE.Group(); root.add(g); root.position.set(x, 0, z); scene.add(root);
+  });
 }
