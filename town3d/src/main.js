@@ -19,7 +19,7 @@ import { furn } from './game/furniture.js';
 import { openOgiri } from './ui/ogiri.js';
 import { createEnv } from './world/env.js';
 import { buildCity } from './world/city.js';
-import { setTreeSeason } from './world/bldglb.js';
+import { setTreeSeason, showroomUrl } from './world/bldglb.js';
 import { buildAmbient } from './world/ambient.js';
 import { rollPose, rollReset, makeCharacter, LOOKS, LOOK_IDS, setCharOutline } from './world/character.js';
 import { useGlb, glbStat, glbPreload, glbWarm, setGlbConc, setGlbSize, SIZE_NOW , urlModels } from './world/glbchar.js';
@@ -1761,7 +1761,7 @@ export function mount(container, opt = {}) {
       <div class="tw-row"><button class="tw-btn main" data-mystat style="width:100%">📋 わたしのステータス</button></div>
       <div class="tw-row">住人との会話${seg('en', [[1, '英語'], [0, '日本語']])}</div>
       <div class="tw-row">画質${seg('quality', [['low', '軽い'], ['mid', 'ふつう'], ['high', 'きれい']])}</div>
-      <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}</div>
+      <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}<div class="tw-seg"><button class="tw-btn" data-showroom>見本</button></div></div>
       <div class="tw-row">キャラの絵${seg('charTex', [['auto', '自動'], ['hi', '高画質'], ['lite', '軽量']])}</div>
       <div class="tw-note">自動: スマホは軽量、パソコンは高画質。切りかえは、次に町を開いたときから(軽量は読みこみが半分ほど)。</div>
       ${opt.openAdmin ? `<div class="tw-row">住人の大きさ<span style="display:flex;gap:8px;align-items:center;width:62%"><input class="tw-sz" data-k="npc" type="range" min="1" max="3" step="0.05" value="${SIZE_NOW.npc}" style="flex:1"><b class="tw-szv" style="width:2.8em;text-align:right">${SIZE_NOW.npc.toFixed(2)}</b></span></div>` : ''}
@@ -1793,6 +1793,7 @@ export function mount(container, opt = {}) {
       (e, p) => {
         const b = e.target.closest('button'); if (!b) return;
         audio.play('tap'); if (b.dataset.mystat !== undefined) { myStatus(); return; }
+        if (b.dataset.showroom !== undefined) { const u = showroomUrl(); if (!window.open(u, '_blank')) location.href = u; return; }   // 建物の見本(運営の確認用)
         if (b.dataset.k) {
           const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
           settings[b.dataset.k] = v; save();

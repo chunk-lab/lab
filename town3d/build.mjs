@@ -21,6 +21,9 @@ if (SPLIT) {
 const html = fs.readFileSync('src/shell.html', 'utf8').replace('/*APP*/', () => js.replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync('dist/index.html', html);
 fs.cpSync('apps', 'dist/apps', { recursive: true });
+// 建物の見本(運営の確認用): dist/showroom.html
+{ const sr = await build({ entryPoints: ['src/showroom.js'], bundle: true, minify: true, format: 'esm', write: false, target: 'es2022', legalComments: 'none' });
+  fs.writeFileSync('dist/showroom.html', '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>建物の見本</title><style>html,body{margin:0;overflow:hidden;touch-action:none}</style><script type="module">' + sr.outputFiles[0].text.replace(/<\/script/g, '<\\/script') + '</script>'); }
 fs.cpSync('sdk', 'dist/sdk', { recursive: true });
 // assets/ の中のフォルダ(tarot・bgm・models など)は、全部そのまま dist/ に置く。
 // 素材の種類を増やしても、ここ・統合アプリ・確認ページのどれも直さなくてよい(dist/ をまるごと使う決まり)。
