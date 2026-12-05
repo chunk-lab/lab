@@ -284,6 +284,7 @@ export function createEnv(scene, { shadows = true } = {}) {
       for (const m of glow.lamp) m.emissiveIntensity = 0.08 + s.night * 1.45;
       for (const m of glow.vend) m.emissiveIntensity = 0.1 + s.night * 0.65;
       for (const m of glow.neon) m.emissiveIntensity = (0.2 + s.night * 1.0) * (m.userData.max ?? 1);
+      for (const m of glow.bld) m.emissiveIntensity = m.userData.day * (1 - s.night * 0.75);
     },
   };
   return env;

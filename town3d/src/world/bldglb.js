@@ -4,13 +4,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { textTexture } from './kit.js';
+import { textTexture, glow } from './kit.js';
+
+// 明るさ: Tripo の絵は光と影を取りのぞくので、もとの絵より暗い。キャラと同じく、絵の色を自分で光らせてパステルの明るさにもどす
+export const BLDG_LOOK = { glow: 0.5 };
 
 // 建物の id → モデル。rotY: モデルの正面を建物の正面(+z)に合わせる回転(ラジアン)
 // doorX: ドアの中心の位置(正面の幅に対する割合。中央が0、右が+)。書かなければ今の建物と同じ位置
 // sign: モデルの空の看板に字を重ねる位置(正面から見た幅・高さに対する割合。x は中央が0、y は地面が0)
 export const NEW_BLDG = {
-  cafe: { url: 'buildings/cafe.glb', rotY: -Math.PI / 2, sign: { x: -0.12, y: 0.66, w: 0.3, h: 0.09 } },
+  cafe: { url: 'buildings/cafe.glb', rotY: -Math.PI / 2, doorX: 0.34, sign: { x: -0.04, y: 0.64, w: 0.3, h: 0.08 } },
   school: { url: 'buildings/school.glb', rotY: -Math.PI / 2 },
   gamecenter: { url: 'buildings/gamecenter.glb', rotY: -Math.PI / 2 },
   shop: { url: 'buildings/shop.glb', rotY: -Math.PI / 2, doorX: 0.26, sign: { x: 0, y: 0.745, w: 0.36, h: 0.08, fg: '#4a6b8a' } },
@@ -37,7 +40,15 @@ export function placeBuildingModel(scene, id, o, ry, onDepth) {
     const inner = new THREE.Group(); inner.add(m); inner.scale.setScalar(k);
     if (onDepth) onDepth(sz.z * k);   // モデルの奥行き(元の建物より深いときは、当たり判定を後ろへ広げる)
     const root = new THREE.Group(); root.add(inner);
-    m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+    m.traverse(n => {
+      if (!n.isMesh) return;
+      n.castShadow = true; n.receiveShadow = true;
+      for (const mt of [].concat(n.material)) if (mt && mt.map && !mt.userData.bldGlow) {
+        mt.userData.bldGlow = true; mt.userData.day = def.glow ?? BLDG_LOOK.glow;
+        mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = mt.userData.day;
+        mt.needsUpdate = true; glow.bld.push(mt);
+      }
+    });
     if (def.sign && o.sign) {   // 看板の字(正面の壁に当たる所を探して、その少し手前に貼る)
       inner.updateMatrixWorld(true);
       const W = sz.x * k, H = sz.y * k, sx = def.sign.x * W, sy = def.sign.y * H;

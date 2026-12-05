@@ -27,7 +27,7 @@ export function mat(color, opts = {}) {
   return mats.get(key);
 }
 // 夜に光る材質(窓・街灯・ネオン)。強さは env が時刻で変える
-export const glow = { window: [], lamp: [], neon: [], vend: [] };
+export const glow = { window: [], lamp: [], neon: [], vend: [], bld: [] };   // bld: 新しい建物の自分の光り(昼は明るく、夜は弱く)
 export function glowMat(kind, color, emissive = color, x = null) {
   const key = 'glow|' + kind + color + emissive + (x ? x.tag : '');
   if (!mats.has(key)) {
