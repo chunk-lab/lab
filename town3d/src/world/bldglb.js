@@ -10,6 +10,7 @@ import { textTexture } from './kit.js';
 // sign: モデルの空の看板に字を重ねる位置(正面から見た幅・高さに対する割合。x は中央が0、y は地面が0)
 export const NEW_BLDG = {
   cafe: { url: 'buildings/cafe.glb', rotY: -Math.PI / 2, sign: { x: -0.12, y: 0.66, w: 0.3, h: 0.09 } },
+  cinema: { url: 'buildings/cinema.glb', rotY: -Math.PI / 2, sign: { x: -0.2, y: 0.435, w: 0.36, h: 0.08, fg: '#3b3556' } },
 };
 
 const SCRIPT_SRC = (() => { try { return (document.currentScript && document.currentScript.src) || ''; } catch (e) { return ''; } })();
@@ -25,7 +26,7 @@ export function placeBuildingModel(scene, id, o, ry) {
     m.rotation.y = def.rotY || 0;
     m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
-    const k = Math.min(o.w / sz.x, o.d / sz.z);   // 形をゆがめないよう、同じ倍率で外形(w×d)の中に収める
+    const k = o.w / sz.x;   // 形をゆがめないよう同じ倍率で、正面の幅を建物の幅(w)に合わせる
     m.position.set(-c.x, -bb.min.y, -c.z);
     const inner = new THREE.Group(); inner.add(m); inner.scale.setScalar(k);
     const root = new THREE.Group(); root.add(inner);
@@ -35,7 +36,7 @@ export function placeBuildingModel(scene, id, o, ry) {
       const W = sz.x * k, H = sz.y * k, sx = def.sign.x * W, sy = def.sign.y * H;
       const hits = new THREE.Raycaster(new THREE.Vector3(sx, sy, sz.z * k), new THREE.Vector3(0, 0, -1)).intersectObject(inner, true);
       const fz = hits.length ? hits[0].point.z : sz.z * k / 2;
-      const mt = new THREE.MeshBasicMaterial({ map: textTexture(o.sign, { bg: 'rgba(0,0,0,0)', fg: '#7a4a32', font: 'bold 70px sans-serif' }), transparent: true, depthWrite: false });
+      const mt = new THREE.MeshBasicMaterial({ map: textTexture(o.sign, { bg: 'rgba(0,0,0,0)', fg: def.sign.fg || '#7a4a32', font: 'bold 70px sans-serif' }), transparent: true, depthWrite: false });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(def.sign.w * W, def.sign.h * W), mt);
       pl.position.set(sx, sy, fz + 0.06); root.add(pl);
     }
