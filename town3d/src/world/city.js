@@ -315,7 +315,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     // 店先のプランター
     if (o.kind === 'shop' && r() < 0.6) flowerBox(P4, -w / 2 + 1, front + 0.5);
     if (o.landmark || o.app) {
-      const dp = new THREE.Vector3(doorLX, 0, d / 2 + 1.1).applyMatrix4(P4);
+      const mdx = useModel && NEW_BLDG[o.id].doorX != null ? NEW_BLDG[o.id].doorX * w : doorLX;   // モデルのときは、モデルのドアの位置に入口を合わせる
+      const dp = new THREE.Vector3(mdx, 0, d / 2 + 1.1).applyMatrix4(P4);
       const wx = dp.x, wz = dp.z;
       const door = { kind: 'door', id: o.id, name: o.name, app: o.app, x: wx, z: wz, fx: nx, fz: nz, r: 2.4, label: o.name + 'に入る' };
       interact.push(door); bld.door = door;
