@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+// プログラムで描く絵(canvas)から作るテクスチャ。どの場所もこれを使う:
+//   willReadFrequently で絵を CPU 側にも持つ → スマホが裏で GPU の絵を手放しても消えず、もどったとき送り直せる(地面が黒くなるのを防ぐ)
+export function canvasTexture(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 export const C = {
   mint: 0xa8e6cf, peach: 0xffd3b6, pink: 0xffb3c1, lavender: 0xc9b8ea, cream: 0xfff4e0, sky: 0xbde0fe,
   butter: 0xfdeeb0, sage: 0xcde7be, coral: 0xff9aa2, lilac: 0xe2d4f7, aqua: 0xb5ead7, apricot: 0xffc8a2,
@@ -21,7 +27,7 @@ export function mat(color, opts = {}) {
   return mats.get(key);
 }
 // 夜に光る材質(窓・街灯・ネオン)。強さは env が時刻で変える
-export const glow = { window: [], lamp: [], neon: [], vend: [] };
+export const glow = { window: [], lamp: [], neon: [], vend: [], bld: [] };   // bld: 新しい建物の自分の光り(昼は明るく、夜は弱く)
 export function glowMat(kind, color, emissive = color, x = null) {
   const key = 'glow|' + kind + color + emissive + (x ? x.tag : '');
   if (!mats.has(key)) {
@@ -34,7 +40,8 @@ export function glowMat(kind, color, emissive = color, x = null) {
 }
 
 const geos = new Map();
-export function geo(key, make) { if (!geos.has(key)) geos.set(key, make()); return geos.get(key); }
+export const geoKeys = new Map();
+export function geo(key, make) { if (!geos.has(key)) { const g = make(); geoKeys.set(g, key); geos.set(key, g); } return geos.get(key); }
 export const box = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 export const rbox = (w, h, d, r = 0.2) => geo(`rb${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2)));
 export const cyl = (rt, rb, h, s = 14) => geo(`c${rt},${rb},${h},${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
@@ -45,13 +52,13 @@ export const setBuildingOutline = on => { buildingOutline.visible = on; };
 buildingOutline.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.045;'); };
 // 動かない物は材質ごとに1つのメッシュへ合体させ、描画回数を減らす
 export class Batcher {
-  constructor() { this.items = new Map(); this.tmp = new THREE.Object3D(); }
+  constructor() { this.items = new Map(); this.tmp = new THREE.Object3D(); this.parts = []; }
   add(geometry, material, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, parent = null, rx = 0, rz = 0) {
     const o = this.tmp;
     o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix();
     const m = parent ? parent.clone().multiply(o.matrix) : o.matrix.clone();
     if (!this.items.has(material)) this.items.set(material, []);
-    this.items.get(material).push([geometry, m]);
+    this.items.get(material).push([geometry, m]); this.parts.push([geometry, m, material]);
   }
   build(scene, { shadow = true } = {}) {
     const out = [];
@@ -109,7 +116,7 @@ export class Batcher {
 export function textTexture(text, { bg = '#fff', fg = '#5a4a6b', w = 512, h = 128, font = 'bold 64px sans-serif', border = null, vertical = false } = {}) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
-  const g = cv.getContext('2d');
+  const g = cv.getContext('2d', { willReadFrequently: true });
   g.fillStyle = bg;
   const r = Math.min(w, h) * 0.18;
   g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, r); g.fill();
@@ -140,7 +147,7 @@ export function signMat(text, opts) {
 
 // ---------- こまかい模様(白に近い灰色の濃淡を、材質の色にかけて使う) ----------
 function mk(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 const speckle = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { const v = Math.random() < 0.5 ? 90 : 255; g.fillStyle = `rgba(${v},${v - 10},${v + 10},${a * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
@@ -185,6 +192,8 @@ export const wallMat = c => texMat(c, texWall, 1 / 2.4, 'wall');
 export const roofMat = c => texMat(c, texRoof, 1 / 1.6, 'roof');
 export const paveMat = c => texMat(c, texPave, 1 / 2.4, 'pave');
 
+export function eachTex(prefix, fn) { for (const [k, m] of mats) if (k.startsWith('tex|' + prefix)) fn(m); }
+export function eachFoliage(fn) { for (const m of mats.values()) if (m.userData && m.userData.vc === 'foliage') fn(m); }
 export function foliageMat(color, season = '') {   // 木の葉(上ほど明るく、下ほど暗い陰影を焼きこむ専用の材質)。season は桜の切りかえ用
   const k = 'foliage|' + color + season;
   if (!mats.has(k)) { const m = new THREE.MeshToonMaterial({ color, gradientMap: rampSoft(), vertexColors: true }); m.userData.vc = 'foliage'; if (season) m.userData.season = season; mats.set(k, m); }

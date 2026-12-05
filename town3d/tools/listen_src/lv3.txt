@@ -1,0 +1,487 @@
+# 聞き取りエンカウント用 レベル3(チャンクの区切りはメソッド通り。プロジェクト文書「チャンクの区切り方(メソッド)」)
+# 1行1文: 英語=日本語 | 英語=日本語 …  ## 全文の訳
+It is widely believed that=広く信じられている | having more options=選択肢が多いことは | makes us happier.=私たちをより幸せにすると ## 選択肢が多いほど幸せになると、広く信じられている。
+However,=しかし | psychologists have discovered that=心理学者は発見した | this is not always=いつも〜とは限らない | the case.=そうだとは ## しかし心理学者は、必ずしもそうではないことを発見した。
+This feeling of regret=この後悔の気持ちが | reduces the satisfaction=満足感を減らす | we get from our decision.=決めたことから得る ## この後悔の気持ちが、決めたことへの満足感を減らす。
+Similar problems=似た問題は | can be seen=見られる | in overfishing,=魚のとりすぎに | traffic jams,=交通渋滞に | and climate change.=そして気候変動に ## 似た問題は、魚のとりすぎや交通渋滞、気候変動にも見られる。
+A single word,=たった1つの言葉が | in other words,=言いかえれば | had altered=変えてしまった | what they remembered.=彼らが覚えていたことを ## つまり、たった1語で、覚えている内容が変わってしまったのだ。
+The numbers improved;=数字はよくなった | the patients did not.=患者はよくならなかった ## 数字はよくなったが、患者はよくならなかった。
+It means that=それは〜を意味する | numbers should inform judgment,=数字は判断に情報を与えるべきだ | not replace it.=それに取ってかわるのではなく ## つまり、数字は判断を助けるもので、判断のかわりではない。
+Remarkably,=おどろくことに | patients who receive one=それを受けた患者は | often report=よく報告する | genuine improvements=本当の改善を | in symptoms such as pain.=痛みなどの症状に ## おどろくことに、それを受けた患者は、痛みなどの症状が本当によくなったと言うことが多い。
+For medical researchers,=医学の研究者にとって | the placebo effect=偽薬効果は | is both a tool=道具でもある | and a nuisance.=そしてやっかいなものでもある ## 医学の研究者にとって、偽薬効果は道具でもあり、やっかいものでもある。
+Doing so=そうすることは | would seem to require deception,=だますことが必要に思える | which damages the trust=それは信頼を傷つける | on which medicine depends.=医療がたよっている ## そうするには患者をだます必要がありそうで、医療の土台である信頼を傷つけてしまう。
+To the person=人にとっては | holding the belief,=その考えを持っている | weighing evidence selectively=証拠を選んで評価することは | simply seems=ただ〜に思える | like being sensible.=分別があるように ## その考えを持つ本人には、証拠を選んで見ることが、ただの分別に思える。
+Participants were then asked=参加者は次にたずねられた | to estimate the percentage=割合を推定するよう | of African countries=アフリカの国の | in the United Nations.=国際連合の中の ## 参加者は次に、国連に加盟する国のうちアフリカの国の割合を推定するよう求められた。
+One might assume that=〜と思う人もいるかもしれない | experts are immune=専門家は免れている | to such influences.=そうした影響から ## 専門家ならそうした影響を受けないと思うかもしれない。
+Awareness of the bias,=その偏りに気づいていることは | unfortunately,=残念ながら | does little=ほとんど役に立たない | to eliminate it.=それを取りのぞくのに ## 残念ながら、偏りに気づいていても、それをなくすことにはほとんどならない。
+In a famous experiment,=有名な実験で | students spent an hour=学生たちは1時間を過ごした | on deliberately tedious tasks,=わざと退屈な作業に | such as turning pegs.=くいを回すような ## 有名な実験で、学生たちはくいを回すような、わざと退屈な作業を1時間やらされた。
+Twenty dollars,=20ドルは | by contrast,=それに対して | provided an external justification=外からの言いわけを与えた | that made the lie=うそを〜にする | easy to accept.=受け入れやすく ## それに対して20ドルは、うそを受け入れやすくする外からの言いわけになった。
+Dissonance theory=不協和の理論は | has been refined=改良されてきた | over the decades,=何十年もかけて | but its central insight=しかしその中心の考えは | remains influential.=今も影響力がある ## 不協和の理論は何十年もかけて改良されてきたが、その中心の考えは今も影響力がある。
+According to Kahneman and Tversky,=カーネマンとトベルスキーによれば | this is because=これは〜だからだ | losses feel more powerful=損失はより強く感じられる | than equivalent gains.=同じだけの利益より ## カーネマンとトベルスキーによれば、損は同じだけの得よりも強く感じられるからだ。
+This tendency,=この傾向は | known as the endowment effect,=保有効果として知られる | suggests that=〜を示している | ownership itself=持つことそのものが | changes how we value things.=物の価値の感じ方を変える ## 保有効果と呼ばれるこの傾向は、持つこと自体が物の価値の感じ方を変えることを示している。
+Later investigations=のちの調査は | showed the account=その話を示した | to be greatly exaggerated.=大げさにされていると ## のちの調査で、その話は大きく誇張されていたとわかった。
+In one experiment,=ある実験で | participants talking over an intercom=インターホンで話していた参加者は | heard another student=別の学生を聞いた | apparently having a seizure.=発作を起こしているらしい ## ある実験で、インターホンで話していた参加者は、別の学生が発作を起こしたらしい声を聞いた。
+If everyone else appears calm,=ほかのみんなが落ち着いて見えれば | each person concludes that=それぞれが結論づける | nothing is wrong.=何も問題はないと ## ほかの全員が落ち着いて見えると、だれもが何も問題はないと考えてしまう。
+The finding=その発見は | was widely taken=広く受け取られた | as proof that=〜という証拠として | self-control is a fixed trait=自制心は決まった性質だ | that determines success.=成功を決める ## その結果は、自制心は成功を決める生まれつきの性質だという証拠だと、広く受け取られた。
+Waiting, in other words,=つまり、待つことは | reflects not only willpower=意志の力だけでなく表す | but also trust=信頼も | in the environment.=まわりの環境への ## つまり、待てるかどうかは、意志の力だけでなく、まわりへの信頼も表している。
+This ability,=この能力は | often called metacognition,=よくメタ認知と呼ばれる | can be improved=高められる | through training and feedback.=訓練と反応を受けることで ## メタ認知と呼ばれるこの能力は、訓練と振り返りで高められる。
+Ironically,=皮肉なことに | gaining knowledge=知識を得ることは | can lower our confidence,=自信を下げることがある | because it reveals=それは明らかにするので | how much remains unknown.=どれだけ多くがわかっていないかを ## 皮肉なことに、知識を得ると自信が下がることがある。まだわからないことの多さが見えるからだ。
+Eventually,=やがて | the cue alone=きっかけだけで | is enough=十分だ | to trigger the behavior,=その行動を起こすのに | with little need for thought.=考える必要がほとんどなく ## やがて、きっかけだけで、ほとんど考えずにその行動が起きるようになる。
+Yet the same feature=しかし同じ特徴が | makes bad habits=悪い習慣を〜にする | remarkably hard to break.=やめるのをとても難しく ## しかし同じ特徴のせいで、悪い習慣はとてもやめにくい。
+The statistician Abraham Wald,=統計学者のエイブラハム・ウォールドは | however,=しかし | pointed out that=指摘した | the planes being examined=調べられていた飛行機は | were only the survivors.=生き残ったものだけだと ## しかし統計学者ウォールドは、調べた飛行機は生き残ったものだけだと指摘した。
+Yet many failed companies=しかし多くのつぶれた会社も | may have had=持っていたかもしれない | exactly the same habits.=まったく同じ習慣を ## しかし、つぶれた会社の多くも、まったく同じ習慣を持っていたかもしれない。
+Research on attention,=注意についての研究は | however,=しかし | suggests that=示している | what we call multitasking=私たちが同時作業と呼ぶものは | is usually rapid switching=たいてい素早い切りかえだと | between tasks.=作業の間の ## しかし注意の研究によると、同時作業と呼ぶものは、たいてい作業の素早い切りかえだ。
+Moreover,=さらに | when we leave a task unfinished,=作業をやりかけにすると | part of our attention=注意の一部は | tends to remain on it.=それに残りがちだ ## さらに、作業をやりかけにすると、注意の一部がそこに残りがちだ。
+Interestingly,=おもしろいことに | heavy multitaskers=よく同時作業をする人は | often believe=よく思っている | they are good at it.=自分はそれが得意だと ## おもしろいことに、よく同時作業をする人ほど、自分は得意だと思っている。
+This is because=これは〜だからだ | every decision we make=私たちがする決定はすべて | requires us=私たちに求める | to give up something else.=ほかの何かをあきらめるよう ## どんな決定も、ほかの何かをあきらめることを求めるからだ。
+Because such costs=そうした費用は〜ので | never appear=決して出てこない | on a receipt,=レシートに | people tend to overlook them.=人はそれを見落としがちだ ## そうした費用はレシートにのらないので、見落とされがちだ。
+In real life,=実生活では | the alternatives=ほかの選択肢は | are often uncertain,=よく不確かだ | and their value=そしてその価値は | can only be estimated.=見積もることしかできない ## 実生活では、ほかの選択肢は不確かで、その価値は見積もるしかない。
+In 1817,=1817年に | the economist David Ricardo=経済学者デヴィッド・リカードは | proposed an idea=ある考えを示した | that still surprises=今もおどろかせる | many students today.=今日の多くの学生を ## 1817年、経済学者リカードは、今も多くの学生をおどろかせる考えを示した。
+It would still make sense=それでも理にかなっている | for her=彼女にとって | to leave the typing=タイプ打ちを任せることは | to her assistant.=助手に ## それでも彼女にとって、タイプ打ちは助手に任せるのが理にかなっている。
+Nevertheless,=それでも | the gains from trade=貿易による利益は | are rarely shared evenly.=めったに平等に分けられない ## それでも、貿易の利益が平等に分けられることはめったにない。
+Supporters of free trade=自由貿易を支持する人は | often admit that=よく認める | some support=いくらかの支援が | for such workers=そうした労働者への | is necessary.=必要だと ## 自由貿易の支持者も、そうした労働者への支援が必要だとよく認める。
+Suppose you have paid for=お金を払ったとしよう | a concert ticket=コンサートのチケットに | but wake up feeling ill=でも具合が悪くて目が覚める | on the day.=当日に ## コンサートのチケットを買ったのに、当日具合が悪くて目が覚めたとしよう。
+The only relevant question=関係のある唯一の問いは | is whether the concert=コンサートが〜かどうかだ | will give you more pleasure=より多くの楽しみを与えるか | than staying home.=家にいるより ## 大事なのは、コンサートが家にいるより楽しいかどうかだけだ。
+Abandoning a plan=計画をやめることは | feels like=〜のように感じられる | confessing failure,=失敗を認める | whereas continuing=一方、続けることは | lets us hope.=私たちに望みを持たせる ## 計画をやめるのは失敗を認めるように感じるが、続ければ望みを持てる。
+In the worst case,=最悪の場合 | the market=市場は | could collapse entirely,=完全にくずれうる | even though=〜にもかかわらず | honest traders exist.=正直な売り手がいる ## 最悪の場合、正直な売り手がいても、市場は完全にくずれうる。
+Markets have developed=市場は生み出してきた | various ways=さまざまな方法を | of reducing this information gap,=この情報の差を減らす | such as warranties and reviews.=保証や口コミのような ## 市場は、保証や口コミなど、この情報の差を減らす方法を生み出してきた。
+Trust, in other words,=つまり、信頼は | remains an invisible foundation=見えない土台であり続ける | of every market.=あらゆる市場の ## つまり、信頼はあらゆる市場の見えない土台なのだ。
+The concept=その考えは | also appears=現れもする | in debates about whether=〜かどうかの議論に | governments should rescue=政府が救うべきか | failing banks.=つぶれそうな銀行を ## この考えは、政府がつぶれそうな銀行を救うべきかという議論にも出てくる。
+Protection and responsibility,=保護と責任は | it seems,=どうやら | pull in opposite directions.=反対の方向に引っぱる ## どうやら、保護と責任は反対の方向に引っぱり合うようだ。
+A telephone=電話は | is useless=役に立たない | if no one else owns one.=ほかにだれも持っていなければ ## ほかにだれも持っていなければ、電話は役に立たない。
+It helps explain why=それはなぜかを説明するのに役立つ | a handful of platforms=ひとにぎりの基盤企業が | dominate the digital economy.=デジタル経済を支配するのか ## それは、なぜ少数の大手サービスがデジタル経済を支配するのかを説明する。
+Defenders reply that=擁護する人は答える | the same effects=同じ効果が | make services more useful=サービスをより便利にする | for everyone.=みんなにとって ## 擁護する人は、同じ効果がサービスをみんなにとって便利にすると答える。
+History also suggests that=歴史はまた示している | dominance is not always permanent,=支配はいつも永遠ではない | as many former giants=多くのかつての巨人が〜ように | have discovered.=気づいてきた ## 多くのかつての大企業が思い知ったように、支配がいつまでも続くとは限らない。
+A banknote is,=紙幣は | physically,=物としては | little more than=〜にすぎない | a printed piece of paper.=印刷された紙切れ ## 紙幣は、物としては印刷された紙切れにすぎない。
+Why does something=なぜ何かが | with little intrinsic value=それ自体の価値がほとんどない | become so precious?=そんなに大切になるのか ## それ自体にほとんど価値のないものが、なぜそんなに大切になるのか。
+Crucially,=決定的なのは | I accept a banknote=私が紙幣を受け取るのは | only because I expect=〜と思うからにすぎない | others to accept it=ほかの人がそれを受け取る | in turn.=次に ## 決定的なのは、次の人も受け取ると思うからこそ、私は紙幣を受け取るということだ。
+Some argue that=〜と主張する人もいる | money backed by gold=金に裏づけられたお金は | would be more stable.=もっと安定するだろうと ## 金に裏づけられたお金のほうが安定すると主張する人もいる。
+Either way,=どちらにしても | money turns out to be=お金は〜だとわかる | one of humanity's=人類の〜の1つ | most remarkable collective agreements.=最もすばらしい集団の取り決め ## どちらにしても、お金は人類の最もすばらしい共通の取り決めの1つなのだ。
+This principle=この原理は | now underlies=今では〜の基礎にある | almost every modern economy,=ほとんどすべての現代の経済 | from car plants=自動車工場から | to hospitals.=病院まで ## この原理は今、自動車工場から病院まで、ほとんどの現代経済の土台になっている。
+Today,=今日では | some companies=一部の会社は | rotate staff=社員を交代させる | among roles=役割の間で | to keep them engaged and adaptable.=やる気と対応力を保つために ## 今では、社員のやる気と対応力を保つため、役割を交代させる会社もある。
+For most=ほとんどの間 | of the 20th century,=20世紀の | working meant=働くことは〜を意味した | traveling to a shared workplace=共通の職場に通うこと | at fixed hours.=決まった時間に ## 20世紀のほとんどの間、働くとは決まった時間に職場へ通うことだった。
+Supporters point out that=支持者は指摘する | remote work=在宅勤務は | eliminates long commutes=長い通勤をなくす | and gives workers=そして働く人に与える | greater control=より大きな自由を | over schedules.=予定についての ## 支持者は、在宅勤務で長い通勤がなくなり、予定を自分で決めやすくなると指摘する。
+Critics, on the other hand,=一方で批判する人は | worry about=心配する | what is lost=何が失われるかを | when colleagues=同僚が〜とき | rarely meet in person.=めったに直接会わない ## 一方で批判する人は、同僚がめったに直接会わないと何が失われるかを心配する。
+Working alone=1人で働くことは | may also increase=増やすかもしれない | feelings of isolation=孤立感を | for some people.=一部の人にとって ## 1人で働くと、孤立感が強まる人もいる。
+Whether this compromise will last=この妥協が続くかどうかは | remains to be seen.=まだわからない ## この折り合いが続くかどうかは、まだわからない。
+A growing number of people=ますます多くの人が | now earn a living=今は生計を立てている | through short-term jobs=短期の仕事で | arranged by apps.=アプリで手配された ## アプリで手配される短期の仕事で生計を立てる人が増えている。
+Gig workers=単発の仕事をする人は | are usually classified=ふつう分類される | as contractors=請負人として | rather than employees.=従業員ではなく ## 単発で働く人は、ふつう従業員ではなく請負人として扱われる。
+Their income=彼らの収入は | can also fluctuate sharply=大きく変動することもある | from week to week,=週ごとに | making it hard=〜を難しくする | to plan ahead.=先の計画を立てる ## 収入が週ごとに大きく変わることもあり、先の計画が立てにくい。
+However,=しかし | Popper pointed out that=ポパーは指摘した | no number of observations=どれだけ観察しても | can prove a general law.=一般的な法則は証明できないと ## しかしポパーは、いくら観察しても一般法則は証明できないと指摘した。
+What Popper objected to=ポパーが反対したのは | were theories so flexible=とても柔軟な理論だった | that they could explain=〜を説明できるほど | any outcome at all.=どんな結果でも ## ポパーが反対したのは、どんな結果でも説明できてしまうほど柔軟な理論だった。
+Importantly,=大事なのは | the main cause=主な原因は | was rarely outright fraud=あからさまな不正であることはまれだった | but ordinary habits=そうではなくふつうの習慣だった | built into research.=研究に組みこまれた ## 大事なのは、主な原因があからさまな不正ではなく、研究に根づいたふつうの習慣だったことだ。
+Such flexibility=そうした柔軟さは | makes it surprisingly easy=〜をおどろくほど簡単にする | to find patterns=パターンを見つけることを | that are mere chance.=ただの偶然である ## そうした柔軟さがあると、ただの偶然のパターンがおどろくほど簡単に見つかってしまう。
+Most people imagine=ほとんどの人は思いえがく | scientific progress=科学の進歩を | as a steady accumulation=着実な積み重ねとして | of facts.=事実の ## 多くの人は、科学の進歩を事実の着実な積み重ねだと思っている。
+Recognizing this=これを認めることは | does not weaken science;=科学を弱めない | it helps us understand=それは私たちが理解するのを助ける | how it actually works.=それが実際どう働くかを ## これを認めても科学は弱まらない。科学が実際どう進むかを理解する助けになる。
+The other clinic,=もう1つの病棟は | staffed by midwives,=助産師が働く | had a much lower death rate.=死亡率がずっと低かった ## 助産師が担当するもう1つの病棟は、死亡率がずっと低かった。
+Something on their hands,=彼らの手についた何かが | he reasoned,=と彼は考えた | must be carrying disease=病気を運んでいるにちがいない | to the mothers.=母親たちに ## 彼は、医師の手についた何かが母親に病気を運んでいるにちがいないと考えた。
+Only decades later,=何十年もあとになってようやく | when germ theory=細菌説が〜とき | was established,=確立された | did his insight=彼の洞察は | receive the recognition=認められた | it deserved.=ふさわしい ## 細菌説が確立された何十年もあとになって、ようやく彼の考えは正当に認められた。
+Then one day,=そしてある日 | the farmer comes=農夫はやって来る | not to feed it=それにえさをやるためではなく | but to wring its neck.=その首をひねるために ## そしてある日、農夫はえさをやりにではなく、首をひねりにやって来る。
+Induction is the process=帰納とは過程だ | of drawing general conclusions=一般的な結論を引き出す | from particular observations.=個々の観察から ## 帰納とは、個々の観察から一般的な結論を引き出すことだ。
+Even so,=それでも | no one can live=だれも生きられない | without relying on it.=それに頼らずに ## それでも、だれもそれに頼らずには生きられない。
+Many philosophers conclude that=多くの哲学者は結論づける | we should treat=私たちは扱うべきだ | scientific knowledge=科学の知識を | as probable=確からしいものとして | rather than certain.=確実なものではなく ## 多くの哲学者は、科学の知識を確実ではなく、確からしいものとして扱うべきだと考える。
+When two explanations=2つの説明が | fit the same facts,=同じ事実に合うとき | which should we prefer?=どちらを選ぶべきか ## 2つの説明が同じ事実に合うとき、どちらを選ぶべきだろうか。
+All else being equal,=ほかの条件が同じなら | choose the explanation=説明を選べ | that requires the fewest assumptions.=最も少ない仮定ですむ ## ほかが同じなら、仮定がいちばん少ない説明を選べ。
+Why, then,=では、なぜ | do scientists still value simplicity?=科学者はまだ単純さを大事にするのか ## では、なぜ科学者は今も単純さを重んじるのだろうか。
+In the early 1900s,=1900年代の初めに | a horse in Berlin=ベルリンのある馬が | became famous=有名になった | for solving arithmetic problems.=算数の問題を解くことで ## 1900年代の初め、ベルリンの馬が算数の問題を解くことで有名になった。
+Many observers,=多くの観察者が | including experts,=専門家もふくめて | were convinced that=信じこんでいた | the horse truly understood numbers.=その馬は本当に数がわかると ## 専門家をふくむ多くの人が、その馬は本当に数がわかると信じた。
+Hans answered correctly=ハンスは正しく答えた | only when the questioner=質問者が〜ときだけ | knew the answer=答えを知っていた | and stood within his sight.=そして彼の見える所に立っていた ## ハンスが正しく答えたのは、質問者が答えを知っていて、見える所に立っているときだけだった。
+This case revealed=この例は明らかにした | how easily=どれほど簡単に | an experimenter's expectations=実験者の期待が | can shape the results.=結果を左右しうるかを ## この例は、実験者の期待がいかに簡単に結果を左右するかを示した。
+In the 19th century,=19世紀に | astronomers noticed that=天文学者は気づいた | Uranus was drifting=天王星がずれていると | from its predicted path.=予測された軌道から ## 19世紀、天文学者は天王星が予測した軌道からずれていることに気づいた。
+Le Verrier then turned to=ルヴェリエは次に取り組んだ | another puzzle:=別のなぞに | Mercury's orbit,=水星の軌道 | which also failed=それもまた合わなかった | to match predictions.=予測と ## ルヴェリエは次に、やはり予測と合わない水星の軌道というなぞに取り組んだ。
+For decades,=何十年もの間 | observers searched for it,=観察者はそれを探した | and a few=そして何人かは | even claimed=主張さえした | to have seen it.=それを見たと ## 何十年も人々はそれを探し、見たと言う人までいた。
+The same strategy,=同じ作戦が | in other words,=言いかえれば | succeeded once=一度は成功した | and failed the second time.=そして2回目には失敗した ## つまり、同じ作戦が一度は成功し、二度目は失敗したのだ。
+Sometimes the fault lies=ときには原因がある | in missing facts,=足りない事実に | and sometimes in the theory itself.=そしてときには理論そのものに ## 原因は、足りない事実にあることもあれば、理論そのものにあることもある。
+In 1912,=1912年に | the German meteorologist Alfred Wegener=ドイツの気象学者アルフレッド・ウェゲナーは | took this observation seriously.=この観察を真剣に受け止めた ## 1912年、ドイツの気象学者ウェゲナーは、この観察を真剣に受け止めた。
+His evidence was impressive,=彼の証拠は見事だった | including matching fossils=一致する化石もふくめ | and rock layers=そして岩の層 | on both sides=両側の | of the Atlantic.=大西洋の ## 大西洋の両側で一致する化石や地層など、彼の証拠は見事だった。
+Wegener died=ウェゲナーは死んだ | on an expedition=探検中に | to Greenland=グリーンランドへの | in 1930,=1930年に | long before his theory=彼の理論が〜ずっと前に | was accepted.=受け入れられた ## ウェゲナーは、理論が受け入れられるずっと前の1930年、グリーンランド探検中に亡くなった。
+Wegener's story=ウェゲナーの話は | is often told=よく語られる | as a tale=話として | of a lonely genius=孤独な天才の | ignored by narrow minds.=心のせまい人々に無視された ## ウェゲナーの話は、心のせまい人々に無視された孤独な天才の物語としてよく語られる。
+Being right too soon,=早すぎて正しいことは | it seems,=どうやら | can look much like=〜によく似て見えることがある | being wrong.=まちがっていること ## どうやら、早すぎる正解は、まちがいとよく似て見えるようだ。
+Instead,=そのかわりに | they asked other scientists=彼らはほかの科学者に頼んだ | to help find any error=誤りを見つける手伝いを | they might have made.=自分たちがしたかもしれない ## そのかわりに、ほかの科学者に自分たちの誤りを探す手伝いを頼んだ。
+Once it was fixed,=それが直されると | the neutrinos traveled=ニュートリノは進んだ | no faster than light,=光より速くなく | just as relativity predicts.=まさに相対性理論が予測するとおり ## それを直すと、相対性理論の予測どおり、ニュートリノは光より速くなかった。
+Afraid of being ambushed,=待ちぶせされるのをおそれて | elk supposedly avoided=ヘラジカはさけたとされる | river valleys,=川の谷を | allowing willows and aspens=ヤナギやポプラを〜させた | to recover.=回復する ## 待ちぶせをおそれたヘラジカが川の谷をさけ、ヤナギやポプラが回復したとされる。
+On islands,=島では | animals often evolve=動物はよく進化する | in surprising directions.=おどろくような方向に ## 島では、動物がおどろくような方向に進化することが多い。
+Meanwhile,=一方 | small creatures=小さな生き物が | such as rats and lizards=ネズミやトカゲのような | have sometimes grown=ときどきなった | remarkably large.=いちじるしく大きく ## 一方、ネズミやトカゲなどの小さな生き物が、とても大きくなることもある。
+Not all scientists,=すべての科学者が〜わけではない | however,=しかし | accept the island rule=島の法則を受け入れる | as a general law.=一般的な法則として ## しかし、すべての科学者が島の法則を一般法則と認めているわけではない。
+Biologists call this phenomenon=生物学者はこの現象を呼ぶ | convergent evolution:=収れん進化と | the tendency=傾向 | of unrelated organisms=関係のない生き物が | to arrive at similar solutions.=似た解決にたどり着く ## 生物学者はこの現象を収れん進化と呼ぶ。関係のない生き物が似た解決にたどり着く傾向だ。
+Both possess a lens=どちらもレンズを持っている | that focuses light=光を集める | onto a layer=層の上に | of sensitive cells=感じやすい細胞の | called the retina.=網膜と呼ばれる ## どちらも、網膜という光を感じる細胞の層に光を集めるレンズを持っている。
+The octopus eye,=タコの目は | by contrast,=それに対して | is wired from behind=後ろから配線されている | and has no blind spot.=そして盲点がない ## それに対してタコの目は、神経が後ろからつながっていて、盲点がない。
+Because their skin contains=それらの皮ふは〜をふくむので | a powerful poison,=強い毒を | native predators=もとからいる捕食者は | that eat them=それらを食べる | often die.=よく死ぬ ## 皮ふに強い毒があるので、それを食べたもとからの捕食者はよく死んでしまう。
+From this perspective,=この見方からすると | caution toward newcomers=新しく来たものへの用心は | is not prejudice but prudence.=偏見ではなく慎重さだ ## この見方では、新しく来たものへの用心は偏見ではなく慎重さだ。
+When we think about=〜について考えるとき | carbon dioxide,=二酸化炭素 | we usually think of=ふつう〜を思いうかべる | rising temperatures.=上がる気温を ## 二酸化炭素と聞くと、ふつうは気温の上昇を思いうかべる。
+Since the Industrial Revolution,=産業革命以来 | the average pH=平均のpHは | of surface seawater=表面の海水の | has fallen=下がった | by about 0.1 units.=約0.1 ## 産業革命以来、海面近くの海水の平均pHは約0.1下がった。
+Some researchers therefore caution=そのため一部の研究者は注意をうながす | against assuming that=〜と思いこむことに対して | every marine ecosystem=すべての海の生態系が | will be affected equally.=同じように影響を受けると ## そのため、すべての海の生態系が同じように影響を受けるとは考えないよう注意する研究者もいる。
+Geologists divide=地質学者は分ける | Earth's history=地球の歴史を | into periods=時代に | marked by changes=変化で区切られた | recorded in layers of rock.=岩の層に記録された ## 地質学者は、地層に記録された変化をもとに、地球の歴史を時代に分ける。
+Before the Industrial Revolution,=産業革命の前 | almost all peppered moths=ほとんどすべてのオオシモフリエダシャクは | in Britain=イギリスの | were pale=色が薄かった | with dark speckles.=黒い斑点のある ## 産業革命の前、イギリスのオオシモフリエダシャクのほとんどは、黒い斑点のある薄い色だった。
+The case=その例は | soon became=すぐになった | a textbook example=教科書にのる例に | of natural selection=自然選択の | in action.=実際に働いている ## その例はすぐに、自然選択の実例として教科書にのった。
+Some even suggested that=〜と言う人さえいた | the entire story=話全体が | was too neat=きれいすぎる | to be true.=本当であるには ## 話全体がうまくできすぎていて本当とは思えない、と言う人までいた。
+Habitat loss, overhunting, and pollution=すみかの喪失、とりすぎ、汚染が | are all pushing species=どれも種を追いやっている | toward extinction=絶滅へ | at an alarming rate.=おそろしい速さで ## すみかの喪失、とりすぎ、汚染が、おそろしい速さで種を絶滅へ追いやっている。
+Some researchers,=一部の研究者は | however,=しかし | urge caution=注意をうながす | in using the term.=その言葉を使うことに ## しかし、その言葉を使うことに慎重になるよう求める研究者もいる。
+To call the present crisis=今の危機を呼ぶことは | a mass extinction,=大量絶滅と | they argue,=と彼らは主張する | risks exaggerating=大げさにするおそれがある | what has happened.=起きたことを ## 今の危機を大量絶滅と呼ぶのは、起きたことを大げさにするおそれがあると彼らは言う。
+In recent years,=近年 | however,=しかし | a far more dramatic picture=はるかに劇的な姿が | has captured=とらえた | the public imagination.=人々の想像力を ## しかし近年、はるかに劇的な姿が人々の心をつかんでいる。
+Underground ecosystems=地下の生態系は | are notoriously difficult=調べるのがひどく難しいことで知られる | to study,=研究するのが | and new methods=そして新しい方法は | may yet reveal=いずれ明らかにするかもしれない | surprising interactions.=おどろくべきつながりを ## 地下の生態系は調べにくいことで知られ、新しい方法がおどろくつながりを明らかにするかもしれない。
+Yet this view rests on=しかしこの見方は〜にもとづいている | a misunderstanding=誤解に | of what translation involves.=翻訳が何をふくむかについての ## しかしこの見方は、翻訳とは何かを誤解している。
+But the same is true=しかし同じことが言える | of any translation,=どんな翻訳にも | even between=〜の間でさえ | closely related languages.=近い関係にある言語の ## しかし、近い関係にある言語どうしでも、どんな翻訳にも同じことが言える。
+Moreover,=さらに | the myth of untranslatability=翻訳できないという神話は | can encourage a romantic view=夢見がちな見方を助長しうる | of other peoples=ほかの民族についての | as fundamentally different.=根本からちがうものとして ## さらに、翻訳できないという神話は、ほかの民族を根本からちがう人々だとする夢見がちな見方を生む。
+Yet this argument overlooks=しかしこの主張は見落としている | what is actually lost.=実際に何が失われるかを ## しかしこの主張は、実際に何が失われるかを見落としている。
+Once a language disappears,=言語がいったん消えると | much of this knowledge=この知識の多くが | disappears with it.=いっしょに消える ## 言語が消えると、この知識の多くもいっしょに消える。
+According to a well-known model,=よく知られた型によれば | newcomers pass through=新しく来た人は通過する | four stages:=4つの段階を | euphoria, frustration,=高揚、いらだち | adjustment, and finally mastery.=適応、そして最後に熟達 ## よく知られた型では、新しく来た人は高揚・いらだち・適応・熟達の4段階を通る。
+Nevertheless,=それでも | researchers have found=研究者は見つけてきた | little evidence that=〜という証拠をほとんど | most people follow it.=ほとんどの人がそれに従う ## それでも、ほとんどの人がその型どおりになるという証拠は、ほとんど見つかっていない。
+Adjustment, it turns out,=実は、適応は | depends on factors=要因による | such as language ability=言語の力のような | and social support.=そしてまわりの支え ## 実は、適応は言語の力やまわりの支えなどによって決まる。
+Worse,=さらに悪いことに | treating it=それを扱うことは | as a rigid rule=かたい決まりとして | may lead people=人々を〜させるかもしれない | to expect suffering=苦しみを予期する | as inevitable.=さけられないものとして ## さらに悪いことに、それをかたい決まりと考えると、苦しむのはさけられないと思いこませてしまう。
+Each reflects=どちらも表している | what a community values most.=社会が最も大切にするものを ## どちらも、その社会が最も大切にするものを表している。
+Within any culture,=どんな文化の中でも | individuals differ widely=個人は大きくちがう | depending on=〜によって | age, region, and situation.=年齢、地域、状況 ## どんな文化でも、年齢や地域、状況によって個人は大きくちがう。
+The very presence=いることそのものが | of the researcher,=研究者が | in other words,=言いかえれば | distorts the phenomenon=現象をゆがめる | being studied.=研究されている ## つまり、研究者がいること自体が、調べている現象をゆがめてしまう。
+Some spend years=何年も過ごす人もいる | living in a community=ある地域で暮らして | so that their presence=自分の存在が〜ように | becomes unremarkable.=目立たなくなる ## 自分がいることが目立たなくなるよう、何年もその地域で暮らす研究者もいる。
+None of these methods,=これらの方法のどれも | however,=しかし | can eliminate=取りのぞけない | the problem entirely.=その問題を完全に ## しかし、どの方法でもこの問題を完全にはなくせない。
+This principle,=この原則は | known as cultural relativism,=文化相対主義として知られる | asks observers=観察者に求める | to suspend judgment=判断を保留するよう | until they understand=理解するまで | a practice.=ある習慣を ## 文化相対主義と呼ばれるこの原則は、習慣を理解するまで判断を保留するよう求める。
+Taken to an extreme,=極端までおし進めると | however,=しかし | relativism becomes troubling.=相対主義は困ったものになる ## しかし極端までおし進めると、相対主義は困ったものになる。
+Many scholars=多くの学者は | now regard relativism=今は相対主義をみなす | as a method=方法として | rather than a moral position.=道徳的な立場ではなく ## 今では多くの学者が、相対主義を道徳の立場ではなく方法とみなしている。
+Evidence comes from=証拠は〜から来る | studies of immigrants,=移民の研究 | whose accents=その人たちのなまりは | tend to be stronger=強くなりがちだ | the later they arrived.=来たのがおそいほど ## 証拠は移民の研究から得られる。来た時期がおそいほど、なまりが強くなりがちなのだ。
+They include=それらには〜がある | years of exposure,=何年もふれること | patient teachers,=辛抱強い先生 | and freedom from embarrassment.=そしてはずかしさを感じないこと ## それには、何年もふれること、辛抱強い先生、はずかしさを感じないことがある。
+Whether a biological limit exists=生物としての限界があるかどうかは | remains debated.=まだ議論されている ## 生物としての限界があるかどうかは、まだ議論が続いている。
+This success=この成功は | raises a philosophical question.=哲学的な問いを投げかける ## この成功は、哲学的な問いを投げかける。
+Modern systems=今のシステムは | learn from enormous collections=ばく大な集まりから学ぶ | of translated texts,=翻訳された文章の | detecting statistical patterns=統計的なパターンを見つけて | between languages.=言語の間の ## 今のシステムは、ばく大な翻訳文から言語どうしの統計的なパターンを見つけて学ぶ。
+Critics argue that=批判する人は主張する | this explains why=これがなぜかを説明すると | machines still stumble over=機械がまだつまずくのか | sarcasm, humor, and cultural nuance.=皮肉、ユーモア、文化の微妙さに ## 批判する人は、だから機械はまだ皮肉やユーモア、文化の微妙さでつまずくのだと言う。
+Machines cannot take responsibility=機械は責任を取れない | for the consequences=結果について | of a mistranslation.=誤訳の ## 機械は、誤訳の結果に責任を取れない。
+Their sentences=彼らの文は | were short and inconsistent,=短くてばらばらだった | varying from speaker to speaker.=話す人ごとに異なって ## 彼らの文は短くばらばらで、話す人ごとにちがっていた。
+Rather than simply copying=ただまねるのではなく | their parents,=親を | they transformed it=彼らはそれを変えた | into a full language=完全な言語に | with systematic grammar.=体系的な文法を持つ ## 子どもたちは親をまねるだけでなく、それを体系的な文法を持つ完全な言語に作り変えた。
+Others stress the role=役割を強調する人もいる | of contact=ふれ合いの | with other languages=ほかの言語との | and of social needs.=そして社会的な必要の ## ほかの言語とのふれ合いや、社会的な必要の役割を強調する人もいる。
+We tend to think of gifts=私たちはおくり物を〜と考えがちだ | as free and voluntary acts.=自由で自発的な行いとして ## 私たちは、おくり物を自由で自発的な行いだと考えがちだ。
+And failing to return one=そしてお返しをしないことは | damages a person's reputation.=人の評判を傷つける ## そして、お返しをしないと評判が傷つく。
+Anyone who has received=受け取ったことのある人はだれでも | a birthday present=誕生日プレゼントを | knows the quiet pressure=静かな圧力を知っている | to give something back.=何かお返しをするという ## 誕生日プレゼントをもらったことがあれば、お返しをしなければという静かな圧力を知っている。
+Yet Mauss himself=しかしモース自身は | drew a more hopeful lesson.=もっと希望のある教訓を引き出した ## しかしモース自身は、もっと希望のある教訓を引き出した。
+In surveys,=調査では | most people claim that=ほとんどの人が言う | they care deeply=とても気にかけていると | about their privacy.=自分のプライバシーを ## 調査では、ほとんどの人がプライバシーをとても大事にしていると答える。
+Some critics conclude that=〜と結論づける批評家もいる | people do not really value privacy=人は本当はプライバシーを大切にしていない | as much as they say.=言うほどには ## 人は言うほどプライバシーを大事にしていない、と結論づける批評家もいる。
+Moreover,=さらに | exposure to opposing views=反対の意見にふれることは | does not necessarily make people=必ずしも人を〜にするわけではない | more open-minded.=より心の広い ## さらに、反対の意見にふれても、必ずしも心が広くなるわけではない。
+Supporters argue that=支持者は主張する | machines, unlike human judges,=機械は人間の裁判官とちがって | are not swayed=左右されない | by mood, fatigue or personal prejudice.=気分やつかれ、個人の偏見に ## 支持者は、機械は人間の裁判官とちがい、気分やつかれ、偏見に左右されないと言う。
+Over time,=時がたつと | such self-censorship=そうした自己検閲は | may encourage conformity=周りに合わせることを助長し | and weaken the open debate=開かれた議論を弱めるかもしれない | on which democracy depends.=民主主義がたよっている ## やがて、そうした自己検閲は同調を生み、民主主義をささえる開かれた議論を弱めるかもしれない。
+As a result,=その結果 | engineers design features=技術者は機能を作る | such as endless scrolling=終わりのないスクロールのような | and constant notifications=そしてひっきりなしの通知 | to maximize engagement.=利用を最大にするために ## その結果、技術者は利用を最大にするため、終わりのないスクロールやひっきりなしの通知を作る。
+Utilitarians argue that=功利主義者は主張する | the car=その車は | should minimize total harm,=全体の害を最小にすべきだ | sacrificing one life=1人の命を犠牲にして | to save five.=5人を救うために ## 功利主義者は、車は害の合計を最小にすべきで、5人を救うために1人を犠牲にすべきだと言う。
+Other critics dismiss=ほかの批評家は退ける | such scenarios=そうした筋書きを | as unrealistic,=現実的でないとして | noting that=〜と指摘して | real accidents rarely present=本当の事故はめったに示さない | such clean choices.=そんなすっきりした選択を ## 本当の事故でそんなすっきりした選択はめったにないとして、そうした筋書きを退ける批評家もいる。
+Many people,=多くの人は | it turns out,=実は | are perfectly willing=まったく平気だ | to post hostile comments=敵意のある書きこみをすることを | under their own names.=自分の名前で ## 実は、多くの人が自分の名前で平気で敵意のある書きこみをする。
+During public health crises and elections,=公衆衛生の危機や選挙のときには | false information=うその情報は | can spread faster=より速く広まりうる | than anyone can correct it.=だれかが訂正するより ## 公衆衛生の危機や選挙のときには、うその情報は訂正が追いつかないほど速く広まる。
+Platforms can attach=サービス側は付けられる | warning labels,=注意の表示を | reduce the visibility=見えにくくする | of doubtful posts,=疑わしい投稿を | or link to reliable sources.=または信頼できる情報源につなぐ ## サービス側は、注意の表示を付けたり、疑わしい投稿を見えにくくしたり、信頼できる情報につないだりできる。
+Paradoxically,=逆説的に | the very success=まさに成功が | of vaccination=予防接種の | can breed complacency.=油断を生みうる ## 逆説的だが、予防接種がうまくいくこと自体が油断を生むことがある。
+When the drug kills=薬が殺すと | their competitors,=それらの競争相手を | these resistant survivors=これらの耐性のある生き残りは | are left free=自由にされる | to multiply.=増えることを ## 薬が競争相手を殺すと、耐性を持つ生き残りが自由に増える。
+Meanwhile,=一方 | developing new antibiotics=新しい抗生物質を開発することは | has proved slow and costly,=時間とお金がかかるとわかった | so the supply=だから供給は | of replacements=かわりのものの | is limited.=限られている ## 一方、新しい抗生物質の開発は時間もお金もかかり、かわりの薬は限られている。
+Of course,=もちろん | such a correlation alone=そうした相関だけでは | could not prove that=〜を証明できない | the work=その仕事が | caused the change.=その変化を起こした ## もちろん、相関だけでは、その仕事が変化を起こしたとは言えない。
+The brain,=脳は | it turns out,=実は | is less a finished machine=完成した機械というより | than a work in progress.=作りかけのものだ ## 実は、脳は完成した機械というより、作りかけのものなのだ。
+Equally telling=同じく多くを語るのは | were the exceptions=例外だった | that fit his theory.=彼の理論に合う ## 同じく多くを物語っていたのは、彼の理論に合う例外だった。
+The lesson remains relevant:=その教訓は今も通じる | careful observation=注意深い観察は | can reveal causes=原因を明らかにしうる | long before their mechanisms=しくみがずっと前に | are understood.=理解される ## その教訓は今も通じる。注意深く観察すれば、しくみがわかるずっと前に原因を見つけられる。
+The same injury=同じけがが | can hurt more or less=痛みが強くも弱くもなる | depending on=〜によって | attention, emotion, and expectation.=注意、気持ち、予想 ## 同じけがでも、注意や気持ち、予想によって痛みは強くも弱くもなる。
+However,=しかし | the name=その名前は | has proved somewhat misleading=いくぶん誤解をまねくとわかった | in one important respect.=1つの大事な点で ## しかしその名前は、1つの大事な点で少し誤解をまねくものだった。
+Astonishingly,=おどろくことに | Gage survived=ゲージは生きのびた | and was able to speak=そして話すことができた | within minutes=数分のうちに | of the accident.=事故の ## おどろくことに、ゲージは生きのび、事故の数分後には話すことができた。
+By describing=えがくことで | the preceding centuries=それより前の時代を | as barbaric,=野蛮だと | they could portray=彼らはえがけた | their own age=自分たちの時代を | as a rebirth.=再生として ## 前の時代を野蛮だとえがくことで、自分たちの時代を再生としてえがけた。
+Silk produced in China=中国で作られた絹は | might change owners=持ち主が変わったかもしれない | a dozen times=10回以上も | before it reached=届く前に | the Mediterranean.=地中海に ## 中国の絹は、地中海に届くまでに10回以上も持ち主が変わったかもしれない。
+Some scholars therefore argue that=そのため一部の学者は主張する | the term=その言葉は | misleads more=誤解をまねくほうが多いと | than it explains.=説明するより ## そのため、その言葉は説明するより誤解をまねくと言う学者もいる。
+Indeed,=実際 | along these routes traveled=これらの道を通って伝わった | not only goods=品物だけでなく | but also religions,=宗教も | technologies, and diseases.=技術や病気も ## 実際、これらの道を通って、品物だけでなく宗教や技術、病気も伝わった。
+We tend to associate=私たちは結びつけがちだ | the birth of writing=文字の誕生を | with poetry, law, or sacred texts.=詩や法律、聖典と ## 私たちは、文字の誕生を詩や法律、聖典と結びつけがちだ。
+Only gradually=少しずつようやく | did scribes begin=書記は始めた | to record names, events,=名前や出来事を記録することを | and eventually stories.=そしてやがて物語を ## 書記はようやく少しずつ、名前や出来事、やがて物語を書き始めた。
+Some critics object that=〜と反論する批評家もいる | this account underestimates=この説明は軽く見ている | the role=役割を | of religion and ritual.=宗教や儀式の ## この説明は宗教や儀式の役割を軽く見ている、と反論する人もいる。
+Its citizens=その市民は | called themselves Romans=自分たちをローマ人と呼んだ | until the city fell=その都市が落ちるまで | to the Ottomans=オスマン帝国に | in 1453.=1453年に ## その市民は、1453年に都がオスマン帝国に落ちるまで、自分たちをローマ人と呼んだ。
+The losers=負けた側も | frequently write history too,=よく歴史を書く | sometimes with remarkable success.=ときには見事な成功をおさめて ## 負けた側もよく歴史を書き、ときには見事に成功する。
+For most of history,=歴史のほとんどの間 | each town=それぞれの町は | kept its own time,=自分の時刻を使っていた | based on the sun's position.=太陽の位置にもとづいて ## 歴史のほとんどの間、町ごとに太陽の位置で決めた自分の時刻を使っていた。
+A train schedule=列車の時刻表は | is only useful=役に立つだけだ | if everyone agrees=みんなが合意したときに | on what time it is.=今が何時かについて ## 列車の時刻表は、今が何時かでみんなの考えがそろっていないと役に立たない。
+Long before steamships,=蒸気船のずっと前 | the Indian Ocean=インド洋は | was one of the busiest=最もにぎわう〜の1つだった | trading zones=交易の場所 | in the world.=世界で ## 蒸気船のずっと前から、インド洋は世界で最もにぎわう交易の場の1つだった。
+On the coast=海岸では | of East Africa,=東アフリカの | for example,=たとえば | the Swahili language=スワヒリ語は | absorbed many words=多くの言葉を取り入れた | from Arabic.=アラビア語から ## たとえば東アフリカの海岸では、スワヒリ語がアラビア語から多くの言葉を取り入れた。
+But the same routes=しかし同じ航路は | also carried=運びもした | enslaved people,=奴隷にされた人々を | and powerful states=そして強い国々が | later fought=のちに争った | to control them.=それを支配しようと ## しかし同じ航路で奴隷にされた人々も運ばれ、のちに強国がその支配を争った。
+Edo, the city=都市である江戸は | that later became Tokyo,=のちに東京になった | is often praised=よくほめられる | as a model=手本として | of sustainable living.=持続可能な暮らしの ## のちに東京になった江戸は、持続可能な暮らしの手本としてよくほめられる。
+In other words,=言いかえれば | necessity, rather than ideology,=考え方ではなく必要が | drove their thrift.=彼らの倹約を動かした ## つまり、人々を倹約させたのは考え方ではなく必要だった。
+None of this means that=これは〜という意味ではまったくない | Edo has nothing=江戸には何もない | to teach us today.=今日の私たちに教えるものが ## だからといって、江戸から今学ぶことがないわけではない。
+Events that seemed uncertain=不確かに見えた出来事は | to those=人々にとって | who lived through them=それを生きた | appear, in retrospect,=ふり返ると見える | almost inevitable.=ほとんどさけられなかったように ## その時代を生きた人には先の見えなかった出来事も、ふり返るとほとんど必然に見える。
+The past,=過去は | after all,=結局 | was once=かつては〜だった | an unpredictable present,=予測できない現在 | just like our own.=私たちの現在と同じように ## 何しろ過去も、かつては今の私たちと同じように、先の見えない現在だったのだ。
+What matters more,=もっと大事なのは | it turns out,=実は | is whether the method=方法が〜かどうかだ | suits the content=内容に合う | being taught.=教えられている ## 実は、もっと大事なのは、方法が教える内容に合っているかどうかだ。
+Is it still=それはまだ〜か | the same ship,=同じ船 | or has it become=それとも〜になったか | a new one?=新しいものに ## それはまだ同じ船なのか、それとも新しい船になったのか。
+Philosophers have long used=哲学者は長く使ってきた | this puzzle=このなぞを | to explore=探るために | what makes an object=何が物を〜にさせるか | remain itself=それ自身であり続ける | over time.=時をこえて ## 哲学者は長い間、このなぞを使って、物が時をこえて同じであり続ける理由を探ってきた。
+Neither answer=どちらの答えも | is entirely satisfying,=完全には満足できない | and that is precisely why=そしてまさにそれが理由だ | the puzzle has survived=そのなぞが生き残ってきた | for centuries.=何世紀も ## どちらの答えも満足できず、だからこそこのなぞは何世紀も残ってきた。
+If we remain ourselves=私たちが自分のままでいるなら | despite such change,=そうした変化にもかかわらず | the ship may deserve=その船も受けるに値するかもしれない | the same courtesy.=同じあつかいを ## そうした変化があっても私たちが自分のままなら、船も同じようにあつかわれてよいかもしれない。
+One cynical answer is that=皮肉な答えの1つは | we pay for the name,=私たちは名前にお金を払う | not for the art.=作品にではなく ## 皮肉な答えの1つは、私たちは作品ではなく名前にお金を払っているというものだ。
+Each brushstroke records=筆のひとつひとつが記録している | a decision=決断を | made by a particular person=ある特定の人がした | at a particular moment=ある特定の時に | in history.=歴史の ## 筆の運びのひとつひとつに、歴史のある時、ある人がした決断が残っている。
+Critics, however,=しかし批評家は | warn that=警告する | if every reading=すべての読み方が | is equally valid,=同じように正しいなら | interpretation risks becoming=解釈は〜になるおそれがある | mere self-expression.=ただの自己表現に ## しかし批評家は、どの読み方も同じく正しいなら、解釈はただの自己表現になると警告する。
+At the time,=そのときは | those hours=その時間は | felt unbearably slow.=たえられないほどおそく感じた ## そのときは、その時間がたえられないほど長く感じた。
+Rereading a textbook,=教科書を読み返すことは | for instance,=たとえば | produces a comforting sense=安心する感じを生む | of familiarity.=見慣れた ## たとえば教科書を読み返すと、見慣れていて安心する感じがする。
+The difficulty itself=難しさそのものが | is what makes=〜にするものだ | the learning last.=学びを長持ち ## 難しさそのものが、学びを長続きさせるのだ。
+Why do people willingly watch=なぜ人は進んで見るのか | stories that make them weep?=自分を泣かせる物語を ## なぜ人は、泣いてしまう物語を進んで見るのだろうか。
+A well-crafted tragedy=よくできた悲劇は | transforms chaotic suffering=混乱した苦しみを変える | into a meaningful form=意味のある形に | that we can contemplate.=私たちがじっくり考えられる ## よくできた悲劇は、混乱した苦しみを、じっくり見つめられる意味のある形に変える。
+Readers usually trust=読者はふつう信頼する | the person=人を | telling a story,=物語を語る | assuming that=〜と考えて | events happened=出来事は起きた | as described.=書かれたとおりに ## 読者はふつう語り手を信じ、出来事は書かれたとおりに起きたと考える。
+Such narrators=そうした語り手は | may be lying, mistaken,=うそをついていたり、まちがっていたりする | or simply too young=あるいは単に幼すぎる | to understand=理解するには | what they are witnessing.=自分が見ているものを ## そうした語り手は、うそをついていたり、かんちがいしていたり、幼すぎて見ているものがわからなかったりする。
+Freed from the need=必要から解放されて | to arrive anywhere,=どこかに着く | I notice things=私はものごとに気づく | I would normally ignore.=ふだんなら気にとめない ## どこかに着く必要がないと、ふだんなら見すごすものに気づく。
+Too many options,=多すぎる選択肢は | it seems,=どうやら | can overwhelm us=私たちを圧倒しうる | and make it difficult=そして難しくする | to decide.=決めることを ## どうやら、選択肢が多すぎると圧倒されて、決めにくくなるようだ。
+Instead,=そのかわりに | speakers describe locations=話し手は場所を表す | in terms of directions=方角で | like north and south.=北や南のような ## そのかわりに、話し手は北や南などの方角で場所を表す。
+Such findings do not prove that=そうした発見は証明しない | language completely determines thought.=言語が完全に決めると考えを ## そうした発見は、言語が考えを完全に決めるとまでは証明していない。
+Hardin argued that=ハーディンは主張した | the only solution=唯一の解決策は | lay in regulation=規制にある | or private ownership.=または私有に ## ハーディンは、唯一の解決策は規制か私有にあると主張した。
+This process=この過程は | is usually efficient,=ふつうは効率的だ | but it comes at a price.=でも代償がある ## この過程はふつう効率的だが、代償もある。
+Feeling confident about a memory,=記憶に自信を持つことは | it turns out,=実は | is no guarantee=保証にはならない | of its accuracy.=その正確さの ## 実は、記憶に自信があっても、正確だという保証にはならない。
+Consider a hospital=病院を考えてみよう | that must reduce waiting times=待ち時間を減らさなければならない | in its emergency room.=救急室の ## 救急室の待ち時間を減らさなければならない病院を考えてみよう。
+None of this means that=これは〜という意味ではまったくない | we should stop measuring.=測るのをやめるべきだ ## だからといって、測るのをやめるべきだということではない。
+It might seem obvious that=〜は当たり前に思えるかもしれない | the more reliable=信頼できるほど | a machine becomes,=機械が | the safer we are.=私たちは安全だ ## 機械が信頼できるほど安全になるのは、当たり前に思えるかもしれない。
+As a result,=その結果 | those skills=そうした技能は | gradually deteriorate.=少しずつおとろえる ## その結果、そうした技能は少しずつおとろえる。
+A placebo is a treatment=偽薬とは治療だ | that contains no active ingredient,=有効成分をふくまない | such as a sugar pill.=砂糖の錠剤のような ## 偽薬とは、砂糖の錠剤のように有効成分をふくまない治療だ。
+This effect is thought=この効果は考えられている | to arise from=〜から生じると | the patient's expectations=患者の期待 | and the ritual of treatment itself.=そして治療という儀式そのもの ## この効果は、患者の期待や治療という儀式そのものから生まれると考えられている。
+Outside the laboratory,=実験室の外では | however,=しかし | the effect raises=その効果は投げかける | a difficult ethical question.=難しい倫理の問いを ## しかし実験室の外では、この効果は難しい倫理の問いを投げかける。
+Rather than moving=進むのではなく | toward agreement,=合意へ | both groups emerged=両方のグループは〜になった | more convinced=より確信して | of their original views.=もとの考えを ## 両グループは歩み寄るどころか、もとの考えをいっそう強めた。
+What makes the bias so persistent=その偏りがしつこい理由は | is that it rarely feels=めったに感じられないことだ | like bias=偏りのようには | from the inside.=本人には ## その偏りがなくならないのは、本人には偏りだと感じられないからだ。
+In negotiations,=交渉では | the first offer=最初の提示が | often functions as an anchor=よくいかりとして働く | that shapes everything=すべてを形作る | that follows.=そのあとに続く ## 交渉では、最初の提示がいかりとなって、そのあとのすべてを左右することが多い。
+The first number we hear,=最初に聞く数は | in short,=要するに | deserves far more suspicion=はるかに疑うべきだ | than we usually give it.=ふだん私たちが疑うより ## 要するに、最初に聞いた数は、ふだんよりずっと疑ってかかるべきだ。
+He called this state=彼はこの状態を呼んだ | cognitive dissonance,=認知的不協和と | and argued that=そして主張した | we are strongly motivated=私たちは強く動かされると | to reduce it.=それを減らすよう ## 彼はこの状態を認知的不協和と呼び、私たちはそれを減らそうと強く動かされると主張した。
+Surprisingly,=おどろくことに | it was those=〜したのはその人たちだった | paid only one dollar=1ドルしかもらわなかった | who later rated the tasks=あとで作業を評価した | as more interesting.=もっとおもしろいと ## おどろくことに、あとで作業をおもしろいと答えたのは、1ドルしかもらわなかった人たちだった。
+The same mechanism=同じしくみが | helps explain why=なぜかを説明する | people often value things more=人はよく物をより大事にする | after working hard for them.=それのために苦労したあと ## 同じしくみで、苦労して手に入れた物ほど大事にする理由も説明できる。
+Although the bet=その賭けは〜だが | is favorable on average,=平均すると得だ | most people refuse it.=ほとんどの人は断る ## その賭けは平均すれば得なのに、ほとんどの人は断る。
+They named this asymmetry=彼らはこの不つり合いを名づけた | loss aversion,=損失回避と | and it became a central idea=そしてそれは中心の考えになった | in behavioral economics.=行動経済学の ## 彼らはこの不つり合いを損失回避と名づけ、行動経済学の中心の考えになった。
+Strikingly,=目立つのは | the effect appears=その効果が現れることだ | even with objects=物でさえ | we have owned=持っていた | for only a few minutes.=ほんの数分 ## おどろくことに、その効果は、ほんの数分持っただけの物でも現れる。
+Loss aversion also explains why=損失回避はなぜかも説明する | the way a choice is framed=選択の示し方が | matters so much.=そんなに重要なのか ## 損失回避は、選択肢の示し方がなぜそんなに大事かも説明する。
+Still,=それでも | the case inspired psychologists=その事件は心理学者を動かした | to ask why=なぜかを問うよう | people in groups=集団の人々が | sometimes fail to act.=ときに行動しないのか ## それでもこの事件をきっかけに、心理学者は集団の人々がなぜ行動しないことがあるのかを問うた。
+Those who believed=〜と信じた人は | they were the only listener=自分だけが聞いていると | usually went for help.=たいてい助けを呼びに行った ## 自分だけが聞いていると思った人は、たいてい助けを呼びに行った。
+However,=しかし | those who thought=〜と思った人は | several others=何人かのほかの人も | could also hear=聞こえていると | responded more slowly=反応がおそかった | or not at all.=またはまったく反応しなかった ## しかし、ほかにも聞いている人がいると思った人は、反応がおそいか、まったく動かなかった。
+Follow-up studies suggested that=その後の研究によると | children who waited longer=長く待った子どもは | tended to achieve more=多くを成しとげる傾向があった | later in life.=のちの人生で ## その後の研究では、長く待てた子どもほど、のちの人生で多くを成しとげる傾向があった。
+Later research,=のちの研究は | however,=しかし | has complicated=ややこしくした | this neat story.=このきれいな話を ## しかし、のちの研究で、このきれいな話はややこしくなった。
+Those who performed worst=最も成績の悪かった人は | greatly overestimated=大きく見積もりすぎた | their own ability,=自分の能力を | believing they had done better=信じてよくできたと | than most.=ほとんどの人より ## 成績がいちばん悪かった人は、ほとんどの人よりできたと思いこみ、自分の力を大きく見積もった。
+This automaticity is efficient,=この自動さは効率的だ | since it frees the mind=心を自由にするので | for other tasks.=ほかの作業のために ## この自動さは、ほかのことに頭を使えるので効率的だ。
+Willpower, contrary to popular belief,=意志の力はよく信じられているのとはちがい | is a fairly unreliable tool=かなり当てにならない道具だ | for changing habits.=習慣を変えるには ## よく信じられているのとはちがい、意志の力は習慣を変えるにはあまり当てにならない。
+The armor,=装甲は | he argued,=と彼は主張した | belonged where the returning planes=あるべきだった戻った飛行機が | showed no holes at all.=穴がまったくなかった所に ## 彼は、装甲は戻った飛行機に穴がまったくない所にこそ付けるべきだと主張した。
+Business books,=ビジネス書は | for example,=たとえば | often study successful companies=よく成功した会社を調べる | and list the habits=そして習慣を並べる | they share.=それらに共通する ## たとえばビジネス書は、成功した会社を調べて、共通の習慣を並べることが多い。
+They simply disappeared=それらはただ消えた | before anyone thought=だれかが思いつく前に | to study them.=それを調べようと ## それらの会社は、だれかが調べようと思う前に消えてしまった。
+Many of us pride ourselves=私たちの多くはじまんする | on being able to do=できることを | several things at once.=いくつものことを同時に ## 私たちの多くは、いくつものことを同時にできるのがじまんだ。
+This lingering focus,=この残った注意は | sometimes called attention residue,=注意残余と呼ばれることもある | makes it harder=難しくする | to concentrate=集中するのを | on the next task.=次の作業に ## 注意残余とも呼ばれるこの残った注意のせいで、次の作業に集中しにくくなる。
+Yet in one study,=しかしある研究では | they were worse=彼らはへただった | at ignoring irrelevant information=関係ない情報を無視するのが | than those who rarely multitasked.=めったに同時作業しない人より ## しかしある研究では、彼らは同時作業をしない人より、関係ない情報を無視するのがへただった。
+This does not mean that=これは〜という意味ではない | all multitasking=すべての同時作業が | is harmful=有害だ | for everyone.=だれにとっても ## これは、どんな同時作業もだれにとっても有害だという意味ではない。
+Economists often insist that=経済学者はよく言いはる | nothing is truly free,=本当にただのものはないと | even when no money=お金が〜ないときでも | changes hands.=やりとりされない ## 経済学者は、お金のやりとりがなくても、本当にただのものはないと言う。
+Suppose a student spends an evening=〜としよう学生がひと晩を使う | working at a café=カフェで働いて | for 5,000 yen.=5,000円で ## 学生が、ひと晩カフェで働いて5,000円かせぐとしよう。
+Firms that overlook these costs=こうした代償を見落とす会社は | may keep running projects=計画を続けてしまうかもしれない | that earn less=かせぎが少ない | than alternatives would.=ほかの案より ## こうした代償を見落とす会社は、ほかの案よりもうからない計画を続けてしまうかもしれない。
+Critics, however,=批判する人はしかし | point out that=指摘する | the idea is easier=その考えはより簡単だと | to state=言うのは | than to apply.=使うより ## しかし批判する人は、その考えは言うのは簡単でも使うのは難しいと指摘する。
+In this sense,=この意味で | opportunity cost=機会費用は | is less a formula=公式というより | than a way of thinking.=考え方だ ## この意味で、機会費用は公式というより考え方なのだ。
+Even if one country=1つの国が〜としても | is better at producing everything,=何を作るのもうまい | both countries=両方の国が | can still benefit=それでも得をする | from trade.=貿易から ## 1つの国が何を作るのもうまくても、両国とも貿易で得をする。
+Imagine a skilled lawyer=腕のいい弁護士を想像しよう | who types faster=タイプが速い | than her assistant.=助手より ## 助手よりタイプが速い、腕のいい弁護士を想像しよう。
+Likewise,=同じように | countries that specialize=特化する国は | in what they do relatively best=比べて最も得意なことに | can produce more=より多く作れる | in total.=全体で ## 同じように、比べて最も得意なことに特化した国は、全体でより多く作れる。
+Ricardo's insight explains why=リカードの考えはなぜかを説明する | trade enriches nations=貿易が国を豊かにするのか | without guaranteeing that=保証することなく | it helps everyone.=それがみんなを助けると ## リカードの考えは、貿易が国を豊かにしても、みんなを助けるとは限らない理由を説明する。
+Many people would go anyway,=多くの人はそれでも行くだろう | reasoning that=と考えて | otherwise the money=そうしないとお金が | would be wasted.=むだになる ## 行かないとお金がむだになると考えて、多くの人はそれでも行く。
+Yet the money is gone=しかしお金はもうない | whether they go or not.=行っても行かなくても ## しかし、行っても行かなくても、お金はもう戻らない。
+The same error appears=同じ誤りが現れる | on a far larger scale=はるかに大きな規模で | in business and politics.=ビジネスや政治で ## 同じ誤りは、ビジネスや政治でもっと大きな規模で起きる。
+Psychologists suggest that=心理学者は考える | this tendency stems from=この傾向は〜から生じると | our reluctance=気が進まないことから | to admit that we were wrong.=自分がまちがっていたと認めるのが ## 心理学者は、この傾向はまちがいを認めたくない気持ちから来ると考える。
+On the other hand,=一方 | some argue that=〜と言う人もいる | persistence is sometimes=ねばり強さはときに〜だ | exactly what success demands.=まさに成功に必要なもの ## 一方、ねばり強さこそが成功に必要な場合もあると言う人もいる。
+His starting point was simple:=彼の出発点は単純だった | sellers know far more=売り手ははるかに多くを知っている | about their cars=自分の車について | than buyers do.=買い手より ## 彼の出発点は単純で、売り手は買い手より車のことをずっとよく知っているというものだった。
+As they leave,=彼らが去ると | the average quality=平均の質が | of the cars left declines,=残った車の下がる | and prices fall further.=そして値段はさらに下がる ## よい車の持ち主が去ると、残った車の平均の質が下がり、値段はさらに下がる。
+The same logic applies=同じ理屈が当てはまる | to insurance, lending,=保険貸し付け | and even hiring.=そして採用にさえ ## 同じ理屈は、保険や貸し付け、さらには採用にも当てはまる。
+Some economists,=一部の経済学者は | however,=しかし | warn that=警告する | such tools=そうした手段は | can themselves be manipulated.=それ自体が操作されうると ## しかし、そうした手段そのものが悪用されうると警告する経済学者もいる。
+Fake reviews,=にせの口コミは | for instance,=たとえば | could recreate=再びつくりうる | the very asymmetry=まさにその差を | they were meant to remove.=取りのぞくはずだった ## たとえば、にせの口コミは、なくすはずの情報の差をまた生んでしまう。
+Insurance exists=保険はある | to protect people=人を守るために | from misfortunes=不運から | they cannot control.=自分ではどうにもできない ## 保険は、自分ではどうにもできない不運から人を守るためにある。
+Insurers respond=保険会社は対応する | with tools such as deductibles,=免責額のような手段で | which make customers share=客に分担させる | part of the loss.=損失の一部を ## 保険会社は、損の一部を客に負わせる免責額などで対応する。
+If banks expect=銀行が予想すると | to be saved,=救われると | they may take greater risks=より大きな危険をおかすかもしれない | than they otherwise would.=そうでない場合より ## 銀行は、救われると思えば、ふだんより大きな危険をおかすかもしれない。
+Others argue,=〜と言う人もいる | however,=しかし | that refusing help=助けを断ることは | in a crisis=危機のときに | could harm millions=何百万人を傷つけうると | of ordinary people.=ふつうの人々の ## しかし、危機のときに助けないと、何百万人ものふつうの人が苦しむと言う人もいる。
+Its value grows=その価値は増える | with each new user,=新しい利用者ごとに | since each one adds=1人ずつ足すので | another contact.=連絡先をもう1つ ## 利用者が1人増えるごとに連絡先が増えるので、価値も高まる。
+People join the network=人はそのネットワークに入る | their friends already use,=友だちがもう使っている | which in turn makes it=それがさらにそれを〜にする | even more attractive.=もっと魅力的に ## 人は友だちが使うネットワークに入り、それがさらにその魅力を高める。
+Once a platform=サービスがいったん | becomes dominant,=支配的になると | users find it costly=利用者はたいへんだと感じる | to switch,=乗りかえるのを | even to a better rival.=もっとよいライバルにさえ ## 1つのサービスが大きくなると、もっとよいライバルにさえ乗りかえにくくなる。
+A single messaging app,=1つのメッセージアプリは | after all,=何しろ | is more convenient=より便利だ | than ten incompatible ones.=つながらない10個より ## 何しろ、つながらないアプリが10個あるより、1つのほうが便利だ。
+Yet people willingly exchange=しかし人は進んで交換する | hours of labor=何時間もの労働を | for it.=それと ## それでも人は、何時間も働いた分をそれと進んで交換する。
+Money solved this problem=お金はこの問題を解決した | by serving as a medium=なかだちとなることで | that all would accept.=みんなが受け取る ## お金は、みんなが受け取るなかだちになることで、この問題を解決した。
+Its value,=その価値は | in other words,=言いかえれば | rests on a shared belief=共通の信念にもとづく | rather than on the paper itself.=紙そのものではなく ## つまり、お金の価値は紙そのものではなく、みんなが信じることにもとづいている。
+Others reply that=〜と答える人もいる | gold, too,=金も | is valuable mainly=主に価値がある | because people agree=人々が同意するから | that it is.=そうだと ## 金も、みんながそう認めるから価値がある、と答える人もいる。
+A single worker=1人の労働者が | doing every step=すべての工程をすると | could make=作れた | fewer than twenty pins=20本足らずのピンしか | a day.=1日に ## 1人で全工程をすると、1日20本も作れなかった。
+Specialization allowed=分業は可能にした | each worker=それぞれの労働者が | to develop skill=技を身につけること | and to avoid wasting time.=そして時間をむだにしないこと ## 分業のおかげで、それぞれが技を身につけ、時間のむだもなくなった。
+Smith himself,=スミス自身は | however,=しかし | was aware=気づいていた | of its darker side.=その暗い面に ## しかしスミス自身は、その暗い面にも気づいていた。
+Later thinkers developed=のちの思想家は発展させた | this concern=この心配を | into a broader critique=より広い批判に | of modern work.=現代の仕事への ## のちの思想家は、この心配を現代の仕事への広い批判に発展させた。
+Yet deep expertise=しかし深い専門性は | still requires=今も必要とする | years of focus=何年もの集中を | on a narrow field.=せまい分野への ## しかし深い専門性には、今もせまい分野に何年も打ちこむ必要がある。
+Advances in technology,=技術の進歩は | however,=しかし | have made it possible=可能にした | for many office workers=多くの会社員が | to work from home.=家で働くことを ## しかし技術の進歩で、多くの会社員が家で働けるようになった。
+Some studies have found that=〜とわかった研究もある | home workers=家で働く人は | are at least as productive=少なくとも同じくらい生産的だ | as office workers.=会社で働く人と ## 家で働く人は、会社で働く人と少なくとも同じくらい成果を上げるという研究もある。
+Spontaneous talks=思いがけない会話が | in hallways=ろう下での | often spark new ideas.=よく新しいアイデアを生む ## ろう下での何気ない会話から、新しいアイデアが生まれることが多い。
+Young employees,=若い社員は | in particular,=特に | learn a lot=多くを学ぶ | simply by observing=ただ見ているだけで | experienced coworkers.=経験のある同僚を ## 特に若い社員は、経験のある同僚を見ているだけで多くを学ぶ。
+Companies, too, benefit=会社も得をする | from being able to expand=増やせることで | or shrink their workforce=または人手を減らせることで | almost instantly.=ほとんどすぐに ## 会社も、人手をすぐに増やしたり減らしたりできて得をする。
+Yet this flexibility,=しかしこの自由さには | critics note,=と批判する人は言う | comes at a price.=代償がある ## しかし批判する人は、この自由さには代償があると言う。
+Some governments=一部の政府は | have begun to debate=議論し始めた | whether such workers=そうした働き手が | should be entitled=権利を持つべきか | to basic protections.=基本の保護を受ける ## そうした働き手に基本の保護を受ける権利を認めるべきか、議論を始めた政府もある。
+How do we tell=どうやって見分けるのか | a genuine science=本物の科学を | from a theory=理論から | that merely sounds scientific?=科学っぽく聞こえるだけの ## 本物の科学と、科学っぽく聞こえるだけの理論を、どう見分けるのか。
+Journals tend to publish=学術誌はのせがちだ | striking positive results,=目立つ肯定的な結果を | while studies=一方で研究は | that find nothing=何も見つけなかった | are quietly filed away.=ひっそりしまいこまれる ## 学術誌は目立つ結果をのせがちで、何も見つからなかった研究はひっそりしまいこまれる。
+This pressure encourages researchers=この圧力は研究者をかりたてる | to try many ways=多くの方法をためすよう | of analyzing data=データを分析する | until something appears=何かが見えるまで | statistically significant.=統計的に意味があるように ## この圧力で、研究者は何かが統計的に意味ありと出るまで、いろいろな分析をためしてしまう。
+Some critics argue that=〜と主張する批評家もいる | the crisis shows science=その危機は科学を示すと | to be unreliable.=信頼できないと ## その危機は科学が信頼できないことを示している、と言う批評家もいる。
+A crisis of replication,=再現の危機は | in other words,=言いかえれば | may be evidence=証拠かもしれない | of science correcting itself.=科学が自分を正している ## つまり、再現の危機は、科学が自分の誤りを正している証拠かもしれない。
+In 1962,=1962年に | the historian of science Thomas Kuhn=科学史家トーマス・クーンが | challenged this picture=この見方に異をとなえた | in a highly influential book.=とても影響力のある本で ## 1962年、科学史家クーンは、大きな影響を与えた本でこの見方に異をとなえた。
+Over time,=時がたつと | however,=しかし | anomalies accumulate—=変則が積み重なる | results that the paradigm=その枠組みが〜な結果が | cannot explain.=説明できない ## しかし時がたつと、その枠組みでは説明できない変則的な結果が積み重なっていく。
+The shift=移り変わりは | from Earth-centered astronomy=地球中心の天文学から | to a Sun-centered model=太陽中心の考えへの | is a classic example.=典型的な例だ ## 地球中心の天文学から太陽中心の考えへの移り変わりは、その典型的な例だ。
+In the 1840s,=1840年代に | a young doctor in Vienna=ウィーンの若い医師が | noticed a disturbing pattern.=気がかりなパターンに気づいた ## 1840年代、ウィーンの若い医師が、気がかりなパターンに気づいた。
+After ruling out=除いたあとで | one explanation after another,=説明を次々と | he realized that=彼は気づいた | doctors often came directly=医師がよく直接来ていたことに | from autopsies.=解剖から ## 説明を1つずつ消していき、医師が解剖から直接来ていることが多いと気づいた。
+Remarkably,=おどろくことに | few of his colleagues=同僚のほとんどは | accepted his conclusion.=彼の結論を受け入れなかった ## おどろくことに、彼の結論を受け入れた同僚はほとんどいなかった。
+Lacking such a theory,=そうした理論がないので | he could not persuade them,=彼は彼らを説得できなかった | and his ideas=そして彼の考えは | were largely ignored.=ほとんど無視された ## そうした理論がなかったので説得できず、彼の考えはほとんど無視された。
+Every morning,=毎朝 | a farmer feeds a chicken,=農夫がニワトリにえさをやる | and the chicken comes to expect=そしてニワトリは期待するようになる | breakfast with confidence.=朝ご飯を自信を持って ## 毎朝農夫がえさをやるので、ニワトリは朝ご飯が来ると信じきるようになる。
+We assume that=私たちは思いこむ | the future=未来は | will resemble the past.=過去に似ていると ## 私たちは、未来は過去と似ていると思いこんでいる。
+In other words,=言いかえれば | justifying induction=帰納を正当化することは | by induction=帰納によって | is circular.=循環している ## つまり、帰納を帰納で正しいとするのは、堂々めぐりだ。
+Science itself depends on=科学そのものが〜にたよっている | the expectation that=という期待に | nature's laws=自然の法則が | will not suddenly change.=急に変わらない ## 科学そのものが、自然の法則が急に変わらないという期待にたよっている。
+Unlike the chicken,=ニワトリとちがって | we can at least remember that=少なくとも覚えておける | tomorrow may differ=明日はちがうかもしれないと | from today.=今日と ## ニワトリとちがい、私たちは明日が今日とちがうかもしれないと覚えておける。
+A principle=原則が | named after William of Ockham,=オッカムのウィリアムにちなんで名づけられた | a 14th-century English friar,=14世紀イギリスの修道士 | offers an answer.=答えを示す ## 14世紀イギリスの修道士オッカムのウィリアムにちなむ原則が、答えを示す。
+Known as Occam's razor,=オッカムのかみそりとして知られ | it shaves away=それはそり落とす | unnecessary complications.=いらない複雑さを ## オッカムのかみそりと呼ばれ、いらない複雑さをそり落とす。
+Suppose you hear a door slam=〜としようドアがバタンと閉まる音を聞く | in an empty house.=だれもいない家で ## だれもいない家で、ドアがバタンと閉まる音がしたとしよう。
+Importantly,=大事なのは | the razor=そのかみそりは | is a rule of thumb,=経験則だ | not a law=法則ではなく | that guarantees truth.=真実を保証する ## 大事なのは、このかみそりは経験則で、真実を保証する法則ではないことだ。
+Modern physics,=現代物理学は | for example,=たとえば | describes a world=世界をえがく | far stranger=はるかに奇妙な | than common sense suggests.=常識が示すより ## たとえば現代物理学は、常識よりはるかに奇妙な世界をえがく。
+Known as Clever Hans,=賢いハンスとして知られ | the horse would tap its hoof=その馬はひづめを打った | the correct number of times.=正しい回数だけ ## 賢いハンスと呼ばれたその馬は、正しい回数だけひづめを打った。
+In 1907,=1907年に | however,=しかし | the psychologist Oskar Pfungst=心理学者オスカー・プフングストが | discovered something surprising.=おどろくことを発見した ## しかし1907年、心理学者プフングストがおどろくことを発見した。
+Nobody was cheating;=だれもずるをしていなかった | the questioners themselves=質問者自身が | had no idea that=まったく知らなかった | they were giving signals.=合図を出していることを ## だれもずるはしておらず、質問者自身も合図を出しているとは知らなかった。
+Today,=今日 | careful studies=注意深い研究は | are often designed=よく作られる | so that neither participants=参加者も〜ないように | nor researchers=研究者も | know who receives what.=だれが何を受けるか知る ## 今では、参加者も研究者もだれが何を受けるか知らないように研究を組むことが多い。
+The lesson is that=教訓は〜ということだ | even honest observers=正直な観察者でさえ | see what they expect to see.=見たいと思うものを見る ## 教訓は、正直な観察者でさえ、見たいものを見てしまうということだ。
+It was a stunning triumph=それは見事な勝利だった | for the theory.=その理論にとって ## それは、その理論の見事な勝利だった。
+Naturally,=当然 | he suggested another hidden planet,=彼は別のかくれた惑星を考えた | named Vulcan,=ヴァルカンと名づけた | orbiting close to the Sun.=太陽の近くを回る ## 当然、彼は太陽の近くを回るヴァルカンという、もう1つのかくれた惑星を考えた。
+Yet no such planet=しかしそんな惑星は | ever existed.=一度もなかった ## しかし、そんな惑星はなかった。
+It was Einstein's general relativity,=それはアインシュタインの一般相対性理論だった | published in 1915,=1915年に発表された | that finally explained=ついに説明したのは | Mercury's strange motion.=水星の奇妙な動きを ## 水星の奇妙な動きをついに説明したのは、1915年に発表されたアインシュタインの一般相対性理論だった。
+This pair of cases shows why=この2つの例はなぜかを示す | scientists cannot simply discard=科学者が簡単に捨てられないのか | a theory=理論を | whenever an anomaly appears.=変則が現れるたびに ## この2つの例は、変則が出るたびに理論を捨てられない理由を示している。
+He argued that=彼は主張した | the continents=大陸は | had once formed=かつて作っていた | a single landmass=1つの陸地を | and had slowly drifted apart.=そしてゆっくりはなれていったと ## 彼は、大陸はかつて1つの陸地で、ゆっくりはなれていったと主張した。
+Nevertheless,=それでも | most geologists=ほとんどの地質学者は | rejected his idea,=彼の考えを退けた | partly because=一つには〜なので | he was an outsider=彼がよそ者だった | to their field.=その分野の ## それでも、ほとんどの地質学者は彼の考えを退けた。彼がその分野のよそ者だったせいもある。
+A more serious problem=もっと深刻な問題は | was that he could not explain=彼が説明できなかったことだ | what force=どんな力が | could move entire continents.=大陸全体を動かせるのか ## もっと深刻なのは、どんな力が大陸全体を動かすのか、彼が説明できなかったことだ。
+This discovery supplied=この発見は与えた | the missing mechanism,=足りなかったしくみを | and continental drift=そして大陸移動は | was reborn=生まれ変わった | as plate tectonics.=プレートテクトニクスとして ## この発見で足りなかったしくみがわかり、大陸移動はプレートテクトニクスとして生まれ変わった。
+Yet the skeptics=しかし疑った人々は | were not simply foolish;=ただおろかだったわけではない | demanding a mechanism=しくみを求めることは | is exactly=まさに〜だ | what good science requires.=よい科学が求めること ## しかし疑った人々はおろかではなかった。しくみを求めるのは、まさによい科学に必要なことだ。
+If true,=本当なら | the finding=その発見は | would have overturned=くつがえしていただろう | a cornerstone=土台を | of modern physics.=現代物理学の ## 本当なら、その発見は現代物理学の土台をくつがえしていただろう。
+Remarkably,=おどろくことに | the researchers themselves=研究者自身は | did not claim a revolution.=革命だとは言わなかった ## おどろくことに、研究者自身は革命だと言わなかった。
+Some commentators=一部の評論家は | mocked the team=そのチームをからかった | for the mistake,=失敗について | but this misses the point.=でもそれは的外れだ ## 失敗をからかう評論家もいたが、それは的外れだ。
+What followed=そのあとに起きたことは | has become one=1つになった | of the most celebrated stories=最も有名な話の | in modern ecology.=現代の生態学で ## そのあとのことは、現代の生態学で最も有名な話の1つになった。
+The recovering trees,=回復した木々は | in turn,=今度は | were said=と言われた | to benefit beavers and songbirds.=ビーバーや小鳥の役に立つ ## 回復した木々は、今度はビーバーや小鳥の役に立ったと言われた。
+In recent years,=近年 | however,=しかし | a number of ecologists=何人もの生態学者が | have questioned=疑問を投げかけた | this tidy narrative.=このきれいな話に ## しかし近年、何人もの生態学者が、このきれいな話に疑問を投げかけている。
+Elephants that once lived=かつて住んでいたゾウは | on several Mediterranean islands=地中海のいくつかの島に | shrank to a fraction=小さくなったほんの一部に | of their ancestors' size.=祖先の大きさの ## 地中海の島々に住んでいたゾウは、祖先のほんの一部の大きさにまで小さくなった。
+One common explanation is that=よくある説明は | islands offer limited food,=島は食べ物が限られている | which favors smaller bodies=それは小さい体に有利だ | in large species.=大きな種では ## よくある説明は、島は食べ物が限られていて、大きな種では小さい体が有利だというものだ。
+Bats, birds, and insects=コウモリ、鳥、虫は | all fly,=どれも飛ぶ | yet their wings evolved=でもそのつばさは進化した | independently from very different starting points.=別々にまったくちがう出発点から ## コウモリも鳥も虫も飛ぶが、つばさはまったくちがう出発点から別々に進化した。
+Perhaps the most striking example=おそらく最も目立つ例は | is the eye of the octopus,=タコの目だ | which closely resembles=それはよく似ている | our own.=私たちのものに ## おそらく最も目立つ例は、人の目によく似たタコの目だ。
+Tellingly,=示唆的なことに | the two designs=2つのつくりは | differ=ちがう | in one revealing detail.=1つの物語る細かい点で ## 示唆的なことに、2つのつくりは、ある細かい点でちがっている。
+In vertebrate eyes,=背骨のある動物の目では | the nerve fibers=神経の線維が | lie in front of the retina,=網膜の前にある | creating a blind spot.=盲点を作って ## 背骨のある動物の目では、神経が網膜の前を通り、盲点ができる。
+Some biologists argue that=〜と主張する生物学者もいる | such repeated solutions=そうしたくり返される解決は | show evolution=進化を示すと | to be more predictable=もっと予測できると | than we assume.=私たちが思うより ## くり返し同じ解決が現れることは、進化が思ったより予測できる証拠だと言う生物学者もいる。
+Honeybees, for instance,=ミツバチはたとえば | are not native=もとからいるものではない | to the Americas,=南北アメリカに | yet farmers there=しかしそこの農家は | rely heavily on them.=それに大きくたよっている ## たとえばミツバチはアメリカ大陸にもとからいないが、そこの農家は大きくたよっている。
+Today,=今日 | advances in genetic engineering=遺伝子工学の進歩が | have raised=生み出した | a once unthinkable possibility:=かつて考えられなかった可能性を | bringing such species back.=そうした種を連れ戻すこと ## 今、遺伝子工学の進歩で、そうした種を復活させるという、かつては考えられなかったことが可能になってきた。
+If extinction=絶滅が | no longer seems final,=もう終わりに見えないなら | they ask,=と彼らは問う | why should anyone pay=なぜだれかが払うべきなのか | to prevent it?=それを防ぐために ## 絶滅がもう取り返しのつかないものでないなら、なぜお金をかけて防ぐのか、と彼らは問う。
+At first glance,=ちょっと見ると | this seems like good news,=これはよい知らせに見える | since it slows=おそくするので | the warming of the planet.=地球の温暖化を ## 一見、温暖化をおそくするので、これはよい知らせに見える。
+But when carbon dioxide dissolves=でも二酸化炭素がとけると | in seawater,=海水に | it forms carbonic acid,=炭酸ができる | gradually lowering=少しずつ下げて | the ocean's pH.=海のpHを ## でも二酸化炭素は海水にとけると炭酸になり、海のpHを少しずつ下げる。
+Experiments suggest that=実験によると | some species struggle=育ちにくい種もある | to grow in such conditions,=そうした状況で | while others appear=一方ほかの種は見える | surprisingly tolerant.=意外にたえられるように ## 実験では、そうした状況で育ちにくい種もいれば、意外に平気な種もいる。
+His results confirmed that=彼の結果は確かめた | bird predation=鳥に食べられることが | was the main factor=主な原因だったと | behind the moths' changing colors.=ガの色の変化の ## 彼の結果で、ガの色が変わった主な原因は鳥に食べられることだと確かめられた。
+Today,=今日 | many scientists warn that=多くの科学者が警告する | human activity=人間の活動が | is driving=引き起こしていると | a sixth mass extinction.=6回目の大量絶滅を ## 今、多くの科学者が、人間の活動が6回目の大量絶滅を起こしていると警告している。
+Estimates suggest that=見積もりによると | current extinction rates=今の絶滅の速さは | are many times higher=何倍も高い | than the natural background rate.=自然のふつうの速さより ## 見積もりでは、今の絶滅の速さは、自然のふつうの速さの何倍も高い。
+The extinctions=絶滅は | documented so far=これまで記録された | fall well short=大きく届かない | of that threshold.=その基準に ## これまで記録された絶滅は、その基準に大きく届かない。
+The debate,=その議論は | in other words,=言いかえれば | is less about the present=今についてというより | than about where we are heading.=どこに向かっているかについてだ ## つまり、議論は今のことより、これからどこに向かうかについてなのだ。
+That much,=そこまでは | at least,=少なくとも | is well established.=しっかり確かめられている ## 少なくともそこまでは、しっかり確かめられている。
+Many field studies were small,=多くの野外研究は小さかった | and their results=そしてその結果は | were often overinterpreted=よく読みこみすぎられた | or cited selectively.=または選んで引用された ## 野外研究の多くは小規模で、結果が読みこみすぎられたり、都合よく引用されたりした。
+Calling a word untranslatable,=言葉を翻訳できないと呼ぶことは | therefore,=だから | exaggerates the gap=差を大げさにする | between cultures=文化の間の | while ignoring=無視しながら | how much they share.=どれだけ共有しているかを ## だから、翻訳できないと言うのは、共通点を無視して文化の差を大げさにすることになる。
+In the end,=結局 | what makes translation possible=翻訳を可能にするのは | is not identical vocabulary=同じ語彙ではなく | but shared human experience.=共通の人間の経験だ ## 結局、翻訳を可能にするのは、同じ語彙ではなく、人間に共通する経験なのだ。
+Within a generation or two,=1、2世代のうちに | the ancestral language=祖先の言語は | survives only among the elderly.=残るお年寄りの間だけに ## 1、2世代のうちに、祖先の言語はお年寄りの間にしか残らなくなる。
+Encouragingly,=心強いことに | some communities=いくつかの地域社会は | have revived languages=言語をよみがえらせた | that had nearly fallen silent,=ほとんど話されなくなっていた | as Hebrew and Hawaiian show.=ヘブライ語やハワイ語が示すように ## 心強いことに、ヘブライ語やハワイ語のように、消えかけた言語をよみがえらせた地域もある。
+Plotted on a graph,=グラフにすると | these stages form=これらの段階は作る | what is called a U-curve.=U字曲線と呼ばれるものを ## グラフにすると、これらの段階はU字曲線と呼ばれる形になる。
+The model is intuitively appealing,=その型は直感的に魅力がある | and many people recognize=そして多くの人が見いだす | their own experiences=自分の経験を | in it.=その中に ## その型はわかりやすく、多くの人が自分の経験をそこに見いだす。
+Some sojourners feel miserable=みじめに感じる滞在者もいる | from the start,=最初から | while others never experience=一方まったく経験しない人もいる | any crisis at all.=危機を少しも ## 最初からつらい滞在者もいれば、危機をまったく感じない人もいる。
+The U-curve,=U字曲線は | then,=つまり | oversimplifies a complex process.=単純にしすぎている複雑な過程を ## つまり、U字曲線は複雑な過程を単純にしすぎている。
+In high-context cultures,=高コンテクストの文化では | by contrast,=それに対して | much of the message=伝えることの多くは | lies in tone, relationships,=口調や関係 | and shared assumptions.=そして共通の前提にある ## それに対して高コンテクストの文化では、伝えることの多くが口調や関係、共通の前提にある。
+Problems arise=問題が起きる | when the two styles meet.=2つのやり方が出会うと ## 2つのやり方が出会うと、問題が起きる。
+Neither,=どちらも | of course,=もちろん | is superior=すぐれていない | to the other.=もう一方より ## もちろん、どちらがすぐれているわけでもない。
+Still,=それでも | the framework=その枠組みは | has been criticized=批判されてきた | for turning tendencies=傾向を変えてしまうとして | into stereotypes.=固定観念に ## それでも、この枠組みは傾向を固定観念にしてしまうと批判されてきた。
+The concepts are best used=その考えはいちばんよく使える | as a starting point=出発点として | for curiosity,=好奇心の | not a final judgment.=最終的な判断ではなく ## これらの考えは、最終的な判断ではなく、好奇心の出発点として使うのがいちばんだ。
+Anthropologists and linguists=人類学者と言語学者は | face a peculiar problem.=奇妙な問題に直面する ## 人類学者や言語学者は、奇妙な問題をかかえている。
+Similarly,=同じように | villagers visited by an anthropologist=村人は人類学者に訪ねられた | may present=見せるかもしれない | an idealized version=理想化した姿を | of their customs.=自分たちの習慣の ## 同じように、人類学者が来た村の人は、習慣を理想化して見せるかもしれない。
+To reduce this effect,=この影響を減らすため | researchers have developed=研究者は生み出してきた | various techniques.=さまざまな手法を ## この影響を減らすため、研究者はさまざまな手法を生み出してきた。
+Others ask=たずねる人もいる | about emotional topics=気持ちが動く話題について | that make speakers forget=話し手に忘れさせる | that they are being observed.=見られていることを ## 見られていることを忘れるような、気持ちの動く話題をたずねる研究者もいる。
+Reacting against such ethnocentrism,=そうした自民族中心主義に反発して | later anthropologists insisted that=のちの人類学者は強く求めた | each culture be understood=それぞれの文化が理解されることを | on its own terms.=その文化自身の見方で ## そうした自民族中心の考えに反発し、のちの人類学者は、どの文化もその文化の見方で理解すべきだと主張した。
+It helps us understand others=それは他者を理解する助けになる | without requiring us=私たちに求めずに | to abandon the belief=信念を捨てることを | in universal human rights.=普遍的な人権への ## それは、普遍的な人権を信じることを捨てずに、他者を理解する助けになる。
+Young children acquire=幼い子どもは身につける | their first language=最初の言語を | seemingly effortlessly,=苦労なさそうに | whereas adults struggle=一方大人は苦労する | with a second one.=2つ目の言語に ## 幼い子どもは最初の言語を楽々と身につけるように見えるが、大人は2つ目の言語に苦労する。
+Yet the picture=しかし実態は | is more complicated=もっと複雑だ | than it seems.=見かけより ## しかし実態は、見かけより複雑だ。
+Moreover,=さらに | children enjoy advantages=子どもには有利な点がある | that have little to do=ほとんど関係ない | with the brain.=脳とは ## さらに、子どもには脳とはほとんど関係ない有利な点がある。
+Adults, by contrast,=大人はそれに対して | rarely receive=めったに受けない | such rich input.=そんな豊かな入力を ## それに対して大人は、そんな豊かな入力をめったに受けない。
+Machine translation=機械翻訳は | has improved so dramatically that=とても大きく進歩したので | its output often reads=その出力はよく読める | as fluently=同じくらいなめらかに | as human writing.=人の書いた文と ## 機械翻訳は大きく進歩し、人が書いたのと同じくらいなめらかに読めることも多い。
+Does the machine understand=機械は理解しているのか | what it translates?=自分が訳すものを ## 機械は、訳している内容を理解しているのだろうか。
+They have no experience=それらには経験がない | of the world=世界の | to which the words refer.=言葉が指す ## 機械には、言葉が指している世界の経験がない。
+Others respond that=〜と答える人もいる | human understanding=人間の理解も | may itself be built=それ自体が作られているかもしれない | on patterns=パターンの上に | learned from experience.=経験から学んだ ## 人間の理解も、経験から学んだパターンでできているのかもしれない、と答える人もいる。
+Whichever side is right,=どちらが正しくても | one practical point=実際的な点が1つ | stands out.=目立つ ## どちらが正しくても、実際的な点が1つはっきりしている。
+In medicine,=医療 | law, and diplomacy,=法律、外交では | therefore,=だから | humans must continue=人間は続けなければならない | to supervise the work.=その仕事を見守ることを ## だから医療や法律、外交では、人間が仕事を見守り続けなければならない。
+On colonial plantations,=植民地の農園で | workers who shared=〜を共有しない労働者が | no common language=共通の言語を | developed makeshift systems=間に合わせのしくみを作った | to communicate.=話を通じさせるために ## 植民地の農園では、共通の言語を持たない労働者たちが、間に合わせの言葉を作って話した。
+Something remarkable,=おどろくべきことが | however,=しかし | happened when children grew up=起きた子どもが育ったとき | hearing a pidgin.=ピジンを聞いて ## しかし、ピジンを聞いて育った子どもたちに、おどろくべきことが起きた。
+Such languages,=そうした言語は | known as creoles,=クレオールとして知られる | include Haitian Creole=ハイチ・クレオール語がある | and Tok Pisin.=そしてトク・ピシンが ## クレオールと呼ばれるそうした言語には、ハイチ・クレオール語やトク・ピシンがある。
+Some linguists see=見る言語学者もいる | in this process=この過程に | evidence that=〜という証拠を | humans are born=人間は生まれつき持つ | with a capacity for grammar.=文法の力を ## この過程に、人間は生まれつき文法の力を持つ証拠を見る言語学者もいる。
+Either way,=どちらにしても | creoles remind us that=クレオールは思い出させる | language is not a fixed possession=言語は固定した持ち物ではなく | but a living creation.=生きた創造物だと ## どちらにしても、クレオールは、言語が決まった持ち物ではなく生きた創造物だと教えてくれる。
+Refusing a gift,=おくり物を断ることは | for example,=たとえば | can be taken=受け取られうる | as an insult.=侮辱として ## たとえば、おくり物を断ると、侮辱と受け取られることがある。
+This insight applies=この考えは当てはまる | not only to traditional societies=伝統的な社会だけでなく | but also to our own.=私たち自身の社会にも ## この考えは、伝統的な社会だけでなく、私たちの社会にも当てはまる。
+Some critics conclude that=〜と結論づける批評家もいる | no gift is truly free=本当にただのおくり物はない | and all generosity=そしてすべての気前のよさは | is calculation.=計算だと ## 本当にただのおくり物などなく、気前のよさはすべて計算だと結論づける批評家もいる。
+Obligations are precisely=義務こそがまさに〜だ | what holds a community together=社会をまとめるもの | and keeps strangers=そして知らない人どうしを〜させないもの | from becoming enemies.=敵になる ## 義務こそが社会をまとめ、知らない人どうしが敵になるのを防いでいる。
+Researchers call this gap=研究者はこの差を呼ぶ | between attitude and behavior=考えと行動の | the privacy paradox.=プライバシーのパラドックスと ## 研究者は、この考えと行動の差を、プライバシーのパラドックスと呼ぶ。
+Others, however,=ほかの人はしかし | argue that=主張する | the paradox reflects=そのパラドックスが表すのは | not hypocrisy=偽善ではなく | but a profound imbalance=深い不つり合いだと | of information.=情報の ## しかし、そのパラドックスは偽善ではなく、情報の大きな不つり合いを表していると言う人もいる。
+Faced with such an asymmetry,=そんな不つり合いを前にすると | even a careful person=注意深い人でさえ | may reasonably decide that=〜と考えてもおかしくない | resistance is pointless.=抵抗してもむだだ ## そんな不つり合いを前にすれば、注意深い人でも、抵抗してもむだだと考えて当然だ。
+The idea is intuitively appealing,=その考えは直感的に魅力がある | yet empirical studies=しかし実際の研究は | have produced=出してきた | surprisingly mixed results.=意外にまちまちな結果を ## その考えはわかりやすいが、実際の研究では意外にまちまちな結果が出ている。
+This is partly because=これは一つには〜だからだ | online networks include=ネットのつながりにはふくまれる | casual acquaintances,=ちょっとした知り合いが | whose opinions=その意見は | often differ from our own.=よく私たちとちがう ## これは一つには、ネットのつながりに、意見のちがうちょっとした知り合いもいるからだ。
+Increasingly,=ますます | decisions=決定が | about loans, jobs and even prison sentences=ローン、仕事、さらには刑の長さについての | are made=なされる | with the help of algorithms.=アルゴリズムの助けで ## ローンや仕事、刑の長さまで、アルゴリズムを使って決めることが増えている。
+In this sense,=この意味で | they claim,=と彼らは主張する | an algorithm=アルゴリズムは | is more objective=より客観的だ | than any person could be.=どんな人よりも ## この意味で、アルゴリズムはどんな人よりも客観的だと彼らは言う。
+In the past,=昔は | embarrassing information=はずかしい情報は | about ordinary people=ふつうの人についての | tended to fade=うすれる傾向があった | from public memory=人々の記憶から | over time.=時とともに ## 昔は、ふつうの人のはずかしい情報も、時とともに人々の記憶からうすれていった。
+None of this means that=これは〜という意味ではまったくない | all surveillance is illegitimate;=すべての監視が不当だ | certain investigations=ある種の捜査は | clearly require it.=明らかにそれを必要とする ## だからといって監視がすべて不当なわけではない。ある種の捜査には明らかに必要だ。
+Many of the most popular apps=最も人気のあるアプリの多くは | cost nothing to download,=ダウンロードが無料だ | yet their companies=しかしその会社は | earn enormous profits.=ばく大な利益を上げる ## 人気アプリの多くは無料なのに、その会社はばく大な利益を上げている。
+As self-driving cars=自動運転車が | move closer to reality,=現実に近づくにつれて | an old philosophical puzzle=古い哲学のなぞが | has acquired=得た | unexpected practical importance.=思いがけない実際の重要さを ## 自動運転車が現実に近づき、古い哲学のなぞが思いがけず実際の問題になってきた。
+After all,=何しろ | a car=車は | that might sacrifice=犠牲にするかもしれない | its own passenger=自分の乗客を | is hardly an attractive product.=とても魅力のある商品とは言えない ## 何しろ、乗っている人を犠牲にするかもしれない車は、とても売れる商品ではない。
+Critics point out that=批判する人は指摘する | anonymity allows people=匿名だと人は〜できると | to harass others=他人をいやがらせする | without facing any consequences.=何の報いも受けずに ## 批判する人は、匿名だと何の報いもなく他人に嫌がらせができると指摘する。
+For this reason,=このため | some have proposed=提案した人もいる | requiring users=利用者に求めることを | to register=登録するよう | with their real names.=本名で ## このため、利用者に本名での登録を求めようという案もある。
+Interestingly,=おもしろいことに | research suggests that=研究によると | real-name policies=本名にする方針は | may not reduce abuse=嫌がらせを減らさないかもしれない | as much as expected.=思ったほどには ## おもしろいことに、本名制にしても、嫌がらせは思ったほど減らないかもしれない。
+Many therefore believe that=だから多くの人が考える | social media companies=SNSの会社には | have a duty=義務がある | to remove misleading posts.=誤解をまねく投稿を消す ## だから多くの人は、SNSの会社には誤解をまねく投稿を消す義務があると考える。
+Between outright removal=完全な削除と | and doing nothing,=何もしないことの間に | however,=しかし | lies a range=いろいろある | of intermediate options.=中間の選択肢が ## しかし、完全に消すことと何もしないことの間には、いろいろな中間のやり方がある。
+This view is attractive=この見方は魅力的だ | because it places=置くので | moral responsibility=道徳的な責任を | firmly on human choices.=しっかり人間の選択に ## この見方は、道徳的な責任をはっきり人間の選択に置くので、魅力的だ。
+The proportion of the population=人口の割合は | that must be immune=免疫を持たなければならない | depends on=〜による | how contagious the disease is.=その病気がどれだけうつりやすいか ## 免疫を持つべき人の割合は、その病気のうつりやすさによって決まる。
+Herd immunity,=集団免疫は | then,=つまり | is a shared achievement=みんなで成しとげたものだ | that must be maintained=保たれなければならない | by each new generation.=新しい世代ごとに ## つまり集団免疫は、世代ごとに守り続けなければならない、みんなで成しとげたものなのだ。
+The reason lies=理由はある | not in any failure=失敗にではなく | of the drugs themselves=薬そのものの | but in natural selection.=自然選択に ## その理由は、薬そのものの失敗ではなく、自然選択にある。
+The scientist Alexander Fleming,=科学者アレクサンダー・フレミングは | who discovered penicillin=ペニシリンを発見した | in 1928,=1928年に | foresaw this danger.=この危険を見こしていた ## 1928年にペニシリンを発見したフレミングは、この危険を見こしていた。
+Every unnecessary dose=いらない1回1回の使用は | gives resistant strains=耐性を持つ菌に与える | another opportunity=また機会を | to gain ground.=勢力を広げる ## いらない使用のたびに、耐性菌が勢力を広げる機会を与えてしまう。
+For much of the twentieth century,=20世紀の大半の間 | it was widely assumed that=広く思われていた | the adult brain=大人の脳は | was essentially fixed.=基本的に変わらないと ## 20世紀の大半、大人の脳は基本的に変わらないと広く思われていた。
+Once development was complete,=発達が終わると | neurons could be lost=神経細胞は失われうる | but not reorganized=でも組み直されない | in any meaningful way.=意味のある形では ## 発達が終わると、神経細胞は減ることはあっても、意味のある形で組み直されることはないとされた。
+Moreover,=さらに | the longer a driver had worked,=運転手が長く働いているほど | the larger this region=この部分は大きい | tended to be.=傾向があった ## さらに、運転手の経験が長いほど、この部分が大きい傾向があった。
+The physician John Snow,=医師ジョン・スノウは | however,=しかし | suspected that=〜と疑った | the disease was carried=その病気は運ばれていると | in contaminated water.=汚れた水で ## しかし医師スノウは、その病気は汚れた水で広がっていると疑った。
+Yet the importance=しかし重要さは | of Snow's work=スノウの仕事の | lies less in that single act=その1つの行動というより | than in his method.=彼のやり方にある ## しかしスノウの仕事の大切さは、その1つの行動より、彼のやり方にある。
+Pain is usually regarded=痛みはふつう考えられている | as an enemy=敵として | to be eliminated,=取りのぞくべき | yet it serves=しかしそれは果たす | a vital protective function.=命に関わる守りの役目を ## 痛みはなくすべき敵と思われがちだが、体を守る大事な役目がある。
+Far from being fortunate,=幸運どころか | such people=そうした人は | often suffer serious injuries=よく大けがをする | without noticing them.=気づかずに ## そうした人は幸運どころか、気づかないうちに大けがをすることが多い。
+Yet pain is not=しかし痛みは〜ではない | a simple measure=単純な目安 | of tissue damage;=体の傷の | it is constructed=それは作られる | by the brain.=脳によって ## しかし痛みは傷の大きさをそのまま表すものではなく、脳が作り出すものだ。
+Since genes cannot change=遺伝子は変われないので | that quickly,=そんなに速く | the cause must lie=原因はあるにちがいない | at least partly=少なくとも一部は | in the environment.=環境に ## 遺伝子はそんなに速く変わらないので、原因の少なくとも一部は環境にあるはずだ。
+Without such training,=そうした訓練がないと | the immune system=免疫は | may overreact=反応しすぎるかもしれない | to pollen or food,=花粉や食べ物に | producing allergic symptoms.=アレルギーの症状を起こして ## そうした訓練がないと、免疫が花粉や食べ物に反応しすぎて、アレルギーが出ることがある。
+The challenge is=難しいのは | to understand=理解することだ | which microbial exposures=どの微生物にふれることが | are beneficial,=有益か | rather than simply=単に〜するのではなく | to reject cleanliness.=清潔さを否定する ## 難しいのは、清潔さを否定することではなく、どの微生物にふれるのが体によいかを理解することだ。
+Remarkably,=おどろくことに | the patients seemed largely normal=患者はほとんどふつうに見えた | in everyday life,=ふだんの生活では | yet careful experiments=しかし注意深い実験は | revealed something extraordinary.=とんでもないことを明らかにした ## おどろくことに、患者はふだんほとんどふつうに見えたが、注意深い実験でとんでもないことがわかった。
+This is because,=これは〜だからだ | in most people,=ほとんどの人では | language depends mainly=言葉は主にたよっている | on the left hemisphere.=左の脳に ## ほとんどの人では、言葉は主に左の脳が受け持っているからだ。
+Over the following century,=その後の100年で | however,=しかし | his story was retold=彼の話は語り直された | with increasing exaggeration.=ますます大げさに ## しかしその後の100年で、彼の話はどんどん大げさに語られるようになった。
+Natural selection=自然選択は | is often imagined=よく思われている | as a process=過程として | that steadily removes harmful genes=有害な遺伝子を着実に取りのぞく | from a population.=集団から ## 自然選択は、集団から有害な遺伝子を着実に取りのぞくものだと思われがちだ。
+Crucially,=決定的なのは | such carriers=そうした保因者は | are partly protected=一部守られていることだ | against severe malaria,=重いマラリアから | a parasitic disease=寄生虫の病気 | spread by mosquitoes.=蚊が広める ## 決定的なのは、そうした保因者が、蚊が広める重いマラリアからある程度守られていることだ。
+As a result,=その結果 | the gene was passed on=その遺伝子は受けつがれた | more often=より多く | than its harmful effects alone=有害な影響だけからの | would predict.=予測より ## その結果、その遺伝子は、害だけを考えた予測より多く受けつがれた。
+Individual doctors,=一人ひとりの医者は | by contrast,=それに対して | naturally focus=当然注目する | on the high-risk patients=危険の高い患者に | sitting in front of them.=目の前に座っている ## それに対して一人ひとりの医者は、当然目の前の危険の高い患者に目を向ける。
+The label implied that=その呼び名は〜をにおわせた | Europe had sunk=ヨーロッパはしずんだと | into ignorance and violence,=無知と暴力に | with learning=学問は | all but extinguished.=ほとんど消えて ## その呼び名は、ヨーロッパが無知と暴力にしずみ、学問がほとんど消えたとにおわせた。
+The point,=要点は | rather,=むしろ | is that a single label=1つの呼び名が〜ということだ | can flatten=のっぺりさせてしまう | a thousand years=1000年を | of varied experience.=さまざまな経験の ## むしろ要点は、1つの呼び名が1000年のさまざまな経験をのっぺりさせてしまうということだ。
+Moreover,=さらに | the name itself is modern:=名前そのものが新しい | it was popularized=それは広められた | by a German geographer=ドイツの地理学者によって | in the nineteenth century.=19世紀に ## さらに名前自体が新しく、19世紀にドイツの地理学者が広めたものだ。
+Others counter that,=〜と反論する人もいる | imperfect as it is,=不完全ではあるが | the name usefully captures=その名前はうまくとらえている | how distant cultures=遠い文化がどう | were connected.=つながっていたかを ## 不完全でも、その名前は遠い文化のつながりをうまく表している、と反論する人もいる。
+Perhaps the real lesson is that=おそらく本当の教訓は | globalization is not a modern invention=グローバル化は現代の発明ではなく | but a very old habit.=とても古い習慣だということだ ## 本当の教訓は、グローバル化が現代の発明ではなく、とても古い習慣だということかもしれない。
+Most of the oldest clay tablets=最も古い粘土板のほとんどは | are records=記録だ | of grain, livestock, and labor—=穀物、家畜、労働の | in other words, accounts.=言いかえれば帳簿だ ## 最も古い粘土板のほとんどは、穀物や家畜、労働の記録、つまり帳簿だ。
+Writing, in this view,=文字はこの見方では | was not invented=発明されたのではない | to express ideas=考えを表すために | but to manage obligations.=そうではなく義務を管理するために ## この見方では、文字は考えを表すためでなく、義務を管理するために生まれた。
+Even so,=それでも | the evidence suggests that=証拠は示している | bureaucracy, not inspiration,=役所の仕事がひらめきではなく | gave writing its start.=文字を始めさせたと ## それでも証拠は、文字を生んだのはひらめきではなく役所の仕事だったと示している。
+Yet few people=しかしほとんどの人は〜ない | living at the time=その時代に生きた | seem to have regarded=見なしたようだ | that year=その年を | as a turning point.=転換点として ## しかし、その時代の人のほとんどは、その年を転換点とは思っていなかったようだ。
+Moreover,=さらに | the eastern half of the empire,=帝国の東半分は | centered on Constantinople,=コンスタンティノープルを中心とする | survived for nearly a thousand more years.=生き残ったさらに1000年近く ## さらに、コンスタンティノープルを中心とする帝国の東半分は、さらに1000年近く続いた。
+Some historians,=一部の歴史家は | however,=しかし | warn against=〜しないよう警告する | softening the picture=その姿をやわらげること | too much.=しすぎて ## しかし、その姿をやわらかく見すぎないよう注意する歴史家もいる。
+For the people=人々にとって | who experienced these changes,=この変化を経験した | the decline was anything but=おとろえは決して〜ではなかった | gradual or painless.=ゆるやかでも痛みのないものでも ## この変化を生きた人々にとって、おとろえは決してゆるやかでも楽でもなかった。
+Yet the saying oversimplifies=しかしその言葉は単純にしすぎている | how history=歴史がどう | is actually produced.=実際に作られるかを ## しかし、その言葉は、歴史が実際どう作られるかを単純にしすぎている。
+This version,=この語り方は | spread through textbooks and monuments,=教科書や記念碑で広まった | shaped public memory=人々の記憶を形作った | for generations.=何世代も ## 教科書や記念碑で広まったこの語り方が、何世代も人々の記憶を形作った。
+The question,=問いは | then,=つまり | is not simply who won,=単にだれが勝ったかではなく | but whose voices survived=だれの声が残り | and whose were silenced.=だれの声が消されたかだ ## つまり問題は、だれが勝ったかだけでなく、だれの声が残り、だれの声が消されたかだ。
+Yet abundance alone=しかし豊かさだけでは | does not fully explain why=なぜかを十分に説明しない | cities emerged.=都市が生まれたのか ## しかし、豊かさだけでは、都市が生まれた理由を十分に説明できない。
+The arrival of the railway,=鉄道の登場は | however,=しかし | turned this harmless variety=このたわいないちがいを変えた | into a serious problem.=深刻な問題に ## しかし鉄道が来ると、このたわいないちがいが深刻な問題になった。
+Their protest reveals that=彼らの抗議は明らかにする | time, which seems a natural fact,=時間は自然の事実に見える | is partly a social agreement.=一部は社会の取り決めだと ## 彼らの抗議は、自然の事実に見える時間が、一部は社会の取り決めだと教えてくれる。
+Its secret lay=その秘密はあった | in the monsoon,=季節風に | a seasonal wind=季節の風 | that reverses direction=向きを変える | twice a year.=年に2回 ## その秘密は、年に2回向きが変わる季節風にあった。
+It is tempting=〜したくなる | to see this trade=この交易を見たく | as a peaceful exchange=平和なやりとりとして | among equals.=対等な者どうしの ## この交易を、対等な者どうしの平和なやりとりと見たくなる。
+The monsoon trade=季節風の交易は | thus reminds us that=こうして思い出させる | connection and conflict=つながりと争いが | have often traveled=よくいっしょに運ばれてきたと | on the same winds.=同じ風に乗って ## 季節風の交易は、つながりと争いが同じ風に乗って運ばれてきたことを思い出させる。
+To modern observers=現代の人々には | worried about climate change,=気候変動を心配する | such a system looks=そうしたしくみは見える | admirably ahead of its time.=見事に時代の先を行っているように ## 気候変動を心配する今の人々には、そのしくみは時代の先を行く見事なものに見える。
+Historians, however,=歴史家はしかし | caution against=注意する | reading modern values=今の価値観を読みこむことに | into the past.=過去に ## しかし歴史家は、過去に今の価値観を読みこまないよう注意する。
+Moreover,=さらに | the city's demand=その都市の需要が | for timber and fuel=材木と燃料への | placed heavy pressure=大きな負担をかけた | on surrounding forests.=まわりの森に ## さらに、都市が材木と燃料を求めたので、まわりの森に大きな負担がかかった。
+When we read history,=歴史を読むとき | we know=私たちは知っている | how the story ends,=話がどう終わるかを | and this knowledge=そしてこの知識が | quietly distorts our judgment.=静かに私たちの判断をゆがめる ## 歴史を読むとき、私たちは結末を知っていて、それが判断を静かにゆがめる。
+Only then=そのときはじめて | can we understand why=なぜかを理解できる | people made the choices=人々がその選択をしたのか | they did.=彼らがした ## そうしてはじめて、人々がなぜその選択をしたのか理解できる。
+The idea is intuitively appealing,=その考えは直感的に魅力がある | for it seems to respect=尊重するように見えるので | the individuality=個性を | of each learner.=学ぶ人一人ひとりの ## その考えは、学ぶ人一人ひとりの個性を大事にするように見えるので、魅力がある。
+Critics of the myth=その神話を批判する人は | also point out=指摘もする | a hidden danger.=かくれた危険を ## その神話を批判する人は、かくれた危険も指摘する。
+Eventually,=やがて | not a single original plank=元の板は1枚も | remains in the hull.=船体に残らない ## やがて、元の板は1枚も船に残らなくなる。
+To make matters worse,=さらにややこしいことに | suppose someone collected the old planks=〜としようだれかが古い板を集めた | and rebuilt the original ship=そして元の船を作り直した | from them.=それで ## さらにややこしいことに、だれかが古い板を集めて元の船を作り直したとしよう。
+Now there are two ships,=今は船が2せきある | each with an equally strong claim=どちらも同じくらい強い言い分がある | to be the ship of Theseus.=テセウスの船だという ## すると、どちらもテセウスの船だと同じくらい言える船が2せきになる。
+One answer holds that=ある答えは〜とする | identity depends=同じかどうかは〜による | on the material,=素材に | so the rebuilt ship=だから作り直した船が | is the true original.=本当の元の船だ ## ある答えは、同じかどうかは素材で決まるので、作り直した船が本物だとする。
+Imagine a forgery=にせ物を想像しよう | so skillful that=とても見事で | even experts cannot tell it apart=専門家でも見分けられない | from the original painting.=元の絵と ## 専門家でも本物の絵と見分けられないほど、見事なにせ物を想像しよう。
+Yet there may be=しかし〜があるのかもしれない | a deeper reason=もっと深い理由が | for our attachment=私たちがこだわる | to originals.=本物に ## しかし、私たちが本物にこだわるのには、もっと深い理由があるのかもしれない。
+A forgery,=にせ物は | however perfect,=どれだけ完ぺきでも | records a different act:=ちがう行いを記録している | that of imitation.=まねするという行いを ## にせ物は、どれだけ完ぺきでも、まねるというちがう行いを記録している。
+This idea liberated readers,=この考えは読者を自由にした | encouraging them=彼らをうながして | to find meanings=意味を見つけるよう | the author may never have imagined.=作者が想像もしなかったかもしれない ## この考えは読者を自由にし、作者が思いもしなかった意味を見つけるよう背中をおした。
+A poem about grief=悲しみの詩を | cannot reasonably be read=まともには読めない | as a celebration,=お祝いとして | whatever the reader=読者が何を | happens to feel.=たまたま感じても ## 悲しみの詩を、読者がどう感じようと、お祝いの詩として読むのは無理がある。
+Looking back,=ふり返ると | however,=しかし | I realize=気づく | they were among=それらは〜に入っていたと | the most creative of my life.=人生で最も創造的な時間 ## しかしふり返ると、あれは人生で最も創造的な時間だったと気づく。
+I am not claiming that=〜と言っているのではない | boredom is always pleasant=退屈がいつも楽しい | or that every idle hour=あるいはどのひまな時間も | is productive.=実りがある ## 退屈がいつも楽しいとか、ひまな時間がすべて実りあるとか言っているのではない。
+Most students assume that=ほとんどの生徒は思いこむ | if studying feels easy,=勉強が楽に感じられれば | they must be learning well.=よく学べているにちがいないと ## 多くの生徒は、勉強が楽に感じられれば、よく身についていると思いこむ。
+However,=しかし | research on memory=記憶の研究は | suggests that=示している | this feeling=この感じは | is often misleading.=よく当てにならないと ## しかし記憶の研究によると、この感じは当てにならないことが多い。
+Likewise,=同じように | spacing out study sessions=勉強の間を空けることは | allows some forgetting=少し忘れさせる | to occur,=起きることを | so that each review=だから復習のたびに | requires real effort.=本当の努力が必要になる ## 同じように、勉強の間を空けると少し忘れるので、復習のたびに本気の努力がいる。
+Having never seen anything else,=ほかのものを見たことがないので | the prisoners naturally take=囚人たちは当然受け取る | these shadows=これらの影を | to be reality itself.=現実そのものだと ## ほかを見たことがない囚人たちは、当然、影を現実そのものだと思う。
+Now suppose=では〜としよう | one prisoner=1人の囚人が | is freed=解き放たれる | and dragged up=そして引き上げられる | into the sunlight.=日の光の中へ ## では、1人の囚人が解き放たれ、日の光の中へ引き上げられたとしよう。
+Only gradually=少しずつようやく | would his eyes adjust,=彼の目は慣れるだろう | until at last=ついに〜まで | he could see the sun itself.=太陽そのものが見えるようになる ## 目は少しずつ慣れ、ついには太陽そのものが見えるようになるだろう。
+It also raises=それは投げかけもする | an uncomfortable question=気まずい問いを | about our own lives.=私たち自身の人生について ## それは、私たち自身の人生についての気まずい問いも投げかける。
+Philosophers have called this=哲学者はこれを呼んできた | the paradox of tragedy.=悲劇のパラドックスと ## 哲学者はこれを、悲劇のパラドックスと呼んできた。
+Some writers,=一部の作家は | however,=しかし | deliberately create narrators=わざと語り手を作る | whose accounts=その話が | cannot be fully believed.=完全には信じられない ## しかし、話をまるごとは信じられない語り手を、わざと作る作家もいる。
+In this way,=こうして | the story communicates more=物語はより多くを伝える | than its narrator understands.=語り手が理解しているより ## こうして物語は、語り手がわかっている以上のことを伝える。
+Every evening after work,=毎晩仕事のあと | I take a walk=私は散歩をする | with no particular destination=特に行き先もなく | in mind.=心に ## 毎晩仕事のあと、特に行き先も決めずに散歩をする。
+Yet it is precisely=しかしまさに〜だ | the absence of a goal=目的がないことこそ | that makes these walks=この散歩を〜にする | valuable to me.=私にとって価値あるものに ## しかし、目的がないことこそが、この散歩を大切なものにしている。
+Moreover,=さらに | problems that seemed hopeless=どうしようもなく見えた問題が | at my desk=机では | often resolve themselves=よくひとりでに解ける | somewhere along the way.=道のどこかで ## さらに、机ではお手上げだった問題が、歩いているうちに解けることも多い。
+Many writers and thinkers=多くの作家や思想家が | throughout history=歴史を通じて | have relied on walking=歩くことにたよってきた | in just this way.=まさにこのように ## 歴史上、多くの作家や思想家が、まさにこうして歩くことにたよってきた。
+Perhaps the most useful hour=おそらく最も役に立つ1時間は | of my day=1日の | is the one=その1時間だ | I spend going nowhere at all.=どこにも行かずに過ごす ## 1日でいちばん役に立つのは、どこにも行かずに歩く1時間なのかもしれない。

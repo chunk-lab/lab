@@ -1,0 +1,927 @@
+# 聞き取りエンカウント用 レベル2(チャンクの区切りはメソッド通り。プロジェクト文書「チャンクの区切り方(メソッド)」)
+# 1行1文: 英語=日本語 | 英語=日本語 …  ## 全文の訳
+Many students=多くの生徒は | stay up late=夜ふかしする | to study=勉強するために | or use their smartphones.=またはスマホを使うために ## 多くの生徒が、勉強したりスマホを使ったりするために夜ふかしする。
+In other words,=言いかえれば | sleep helps us=睡眠は私たちを助ける | turn short-term memories=短期の記憶を変えるのを | into long-term ones.=長期のものに ## 言いかえれば、睡眠は短期の記憶を長期の記憶に変えるのを助けてくれる。
+The next day,=次の日 | the students who had slept=眠った学生たちは | remembered far more words=はるかに多くの単語を覚えていた | than the others.=ほかの学生より ## 次の日、眠った学生たちは、ほかの学生よりはるかに多くの単語を覚えていた。
+Japan is said to have=日本は持っていると言われる | one of the highest numbers=最も多い数の1つを | of vending machines=自動販売機の | in the world.=世界で ## 日本は、世界で最も自動販売機が多い国の1つだと言われている。
+One reason is that=1つの理由は | the country is relatively safe,=その国が比較的安全なこと | so the machines=だから機械は | are rarely damaged or stolen.=めったに壊されたり盗まれたりしない ## 理由の1つは国が比較的安全なことで、機械がめったに壊されたり盗まれたりしない。
+When a disaster occurs,=災害が起きると | they provide free drinks=それらは無料の飲み物を出す | to those who need them.=それを必要とする人に ## 災害が起きると、必要な人に無料で飲み物を出す。
+The new office=新しい事務所は | is more spacious=もっと広い | and has=そして持っている | a larger meeting room.=より大きな会議室を ## 新しい事務所はもっと広く、会議室も大きい。
+All employees=全社員は | must pack their belongings=持ち物を荷造りしなければならない | by May 28.=5月28日までに ## 全社員は5月28日までに持ち物を荷造りしなければならない。
+We apologize for=おわびします | any inconvenience=ご不便を | and thank you=そして感謝します | for your cooperation.=ご協力に ## ご不便をおわびするとともに、ご協力に感謝します。
+However,=しかし | working alone=1人で働くことは | can make people=人を〜にすることがある | feel isolated.=孤立していると感じる ## しかし、1人で働くと孤立していると感じることがある。
+Because there is=あるので | no clear boundary=はっきりした境目がない | between work and home,=仕事と家庭の間に | they often check emails=彼らはよくメールを確認する | late at night.=夜おそくに ## 仕事と家庭の境目がはっきりしないので、夜おそくにメールを確認することが多い。
+Every year,=毎年 | supermarkets throw away=スーパーは捨てる | tons of food=大量の食べ物を | that is still edible.=まだ食べられる ## スーパーは毎年、まだ食べられる大量の食べ物を捨てている。
+Others donate it=ほかの店はそれを寄付する | to local charities.=地元の慈善団体に ## 地元の慈善団体に寄付する店もある。
+Small changes like these=このような小さな変化が | can help reduce=減らすのに役立つ | the amount of waste.=ごみの量を ## このような小さな変化が、ごみの量を減らすのに役立つ。
+I called the front desk twice,=私はフロントに2回電話した | but no one came=しかしだれも来なかった | to fix it.=それを直しに ## フロントに2回電話したが、だれも直しに来なかった。
+Our records show that=私たちの記録によると | the maintenance staff=整備係は | were busy with another problem.=別の問題で忙しかった ## 記録によると、整備係は別の問題で手がふさがっていた。
+In a quiet town=静かな町に | in Japan,=日本の | there is a café=カフェがある | run by people over 70.=70歳以上の人が営む ## 日本の静かな町に、70歳以上の人が営むカフェがある。
+One woman=ある女性は | bakes cakes=ケーキを焼く | using her mother's recipes.=母親のレシピを使って ## ある女性は、母親のレシピでケーキを焼く。
+According to the owner,=店主によると | working gives seniors=働くことは高齢者に与える | a sense of purpose=生きがいを | and reduces loneliness.=そして孤独を減らす ## 店主によると、働くことは高齢者に生きがいを与え、孤独を減らす。
+However,=しかし | a library in Oregon=オレゴンのある図書館は | now lends tools=今は道具を貸す | such as drills and tents.=ドリルやテントのような ## しかし、オレゴンのある図書館は今、ドリルやテントなどの道具を貸している。
+Sharing them=それらを共有することは | saves both money and space.=お金と場所の両方を節約する ## それらを共有すれば、お金と場所の両方が節約できる。
+There is no fee,=料金はない | but tools must be returned=しかし道具は返されなければならない | within a week.=1週間以内に ## 料金はかからないが、道具は1週間以内に返さなければならない。
+Would it be possible=できるでしょうか | to move it=それを移すことは | to next Monday?=来週の月曜日に ## それを来週の月曜日に移すことはできますか。
+It was pouring=どしゃ降りだった | when Mika arrived at=ミカが着いたとき | the station.=駅に ## ミカが駅に着いたとき、どしゃ降りだった。
+He smiled=彼はほほえんだ | and held out=そして差し出した | the red one.=赤いのを ## 彼はほほえんで、赤いのを差し出した。
+When a honeybee finds flowers=ミツバチが花を見つけると | with nectar,=みつのある | it returns to the hive and dances.=巣に戻って踊る ## ミツバチはみつのある花を見つけると、巣に戻って踊る。
+The angle of the dance=踊りの角度は | shows the direction=方向を示す | of the food=えさの | compared to the sun.=太陽と比べて ## 踊りの角度は、太陽から見たえさの方向を示す。
+It is amazing that=〜はおどろきだ | such small insects=そんな小さな虫が | can share such detailed information.=そんなにくわしい情報を共有できる ## そんなに小さな虫が、そこまでくわしい情報を共有できるのはおどろきだ。
+Supporters say that=賛成する人は言う | uniforms make everyone equal.=制服はみんなを平等にする ## 賛成する人は、制服はみんなを平等にすると言う。
+They also point out that=彼らはまた指摘する | uniforms are expensive and uncomfortable.=制服は高くて着心地が悪いと ## また、制服は高くて着心地が悪いとも指摘する。
+This way,=こうすれば | everyone can find=だれもが見つけられる | what works best.=いちばん合うものを ## こうすれば、だれもが自分にいちばん合うものを見つけられる。
+We will provide=私たちは用意する | gloves and bags,=手袋と袋を | but please bring=でも持ってきてください | your own water.=自分の水を ## 手袋と袋は用意しますが、水は各自持ってきてください。
+To join,=参加するには | please sign up=申しこんでください | on the city website=市のウェブサイトで | by Thursday.=木曜日までに ## 参加するには、木曜日までに市のウェブサイトで申しこんでください。
+Instead of throwing things away,=物を捨てるかわりに | we should try=私たちはやってみるべきだ | to fix them.=それらを直すことを ## 物を捨てるのではなく、直してみるべきだ。
+Last Sunday,=この前の日曜日 | I cooked dinner=私は夕食を作った | for my family=家族のために | for the first time.=初めて ## この前の日曜日、初めて家族に夕食を作った。
+Chopping the onions=玉ねぎを切ることが | made me cry.=私を泣かせた ## 玉ねぎを切ったら涙が出た。
+Next time,=次は | I want to try=やってみたい | something new.=何か新しいことを ## 次は、何か新しいものに挑戦したい。
+Blue light=青い光は | has a shorter wavelength,=波長が短い | so it scatters=だから散らばる | more easily.=より簡単に ## 青い光は波長が短いので、散らばりやすい。
+In the evening,=夕方には | sunlight travels=日光は進む | through more air.=より多くの空気の中を ## 夕方には、日光はより多くの空気の中を通ってくる。
+For about ten minutes,=約10分間 | every student=どの生徒も | reads a book=本を読む | of their own choice.=自分で選んだ ## 約10分間、どの生徒も自分で選んだ本を読む。
+However,=しかし | many of them=彼らの多くは | now say that=今は言う | it helps them focus=それが集中するのに役立つと | in class.=授業で ## しかし今では、授業に集中しやすくなると言う生徒が多い。
+Reading time=読書の時間は | is short,=短い | but it can become=しかしそれはなりうる | a lifelong habit.=一生の習慣に ## 読書の時間は短いが、一生の習慣になりうる。
+Could you tell me=教えていただけますか | what I need to do=私が何をする必要があるか | and when it is due?=そしていつが締め切りか ## 何をすればよいか、締め切りはいつか教えていただけますか。
+I would be grateful=ありがたいです | if you could explain it=それを説明していただけたら | to me.=私に ## 説明していただけるとありがたいです。
+When he got the baton,=彼がバトンを受け取ったとき | his team=彼のチームは | was in third place.=3位だった ## バトンを受け取ったとき、彼のチームは3位だった。
+He got up=彼は起き上がった | and finished the race,=そしてレースを走りきった | but his team=しかし彼のチームは | came in last.=最下位になった ## 彼は起き上がって走りきったが、チームは最下位だった。
+Today I want to write=今日は書きたい | about our summer contest.=私たちの夏のコンテストについて ## 今日は、夏のコンテストのことを書きたい。
+On the day=その日 | of the contest,=コンテストの | my hands=私の手は | were shaking=ふるえていた | before we went on stage.=舞台に上がる前 ## コンテストの日、舞台に上がる前は手がふるえていた。
+I was a little disappointed=私は少しがっかりした | at first,=最初は | but our teacher said=でも先生は言った | she was proud of us.=私たちをほこりに思うと ## 最初は少しがっかりしたが、先生は私たちをほこりに思うと言ってくれた。
+Group tables=グループ用の机は | are in the back,=奥にある | so please keep your voices down.=だから声を小さくしてください ## グループ用の机は奥にあるので、声を小さくしてください。
+Please do not save seats=席を取っておかないでください | for your friends.=友だちのために ## 友だちのために席を取っておかないでください。
+This month,=今月 | we talked to Ren,=私たちはレンと話した | the captain=キャプテンの | of the soccer club.=サッカー部の ## 今月は、サッカー部のキャプテンのレンに話を聞いた。
+This is not=これは〜ではない | a good idea,=よい考え | because you can't listen carefully=しっかり聞けないので | at the same time.=同時に ## 同時にしっかり聞けないので、これはよい考えではない。
+If something is not clear,=何かがはっきりしなければ | ask a friend=友だちに聞こう | or your teacher.=または先生に ## わからないことがあれば、友だちか先生に聞こう。
+Some people say that=〜と言う人もいる | this rule=この決まりは | is out of date.=時代おくれだ ## この決まりは時代おくれだと言う人もいる。
+On the other hand,=一方 | phones can easily take=スマホは簡単に取ってしまう | students' attention=生徒の注意を | away from lessons.=授業から ## 一方、スマホは生徒の注意を簡単に授業からそらしてしまう。
+For example,=たとえば | students could use them=生徒はそれを使える | only when the teacher says=先生が言うときだけ | it is OK.=いいと ## たとえば、先生がいいと言ったときだけ使えるようにする。
+At first,=最初は | I had no one=だれもいなかった | to eat lunch with,=いっしょに昼食を食べる人が | and I felt lonely.=そしてさびしかった ## 最初は昼食をいっしょに食べる人がいなくて、さびしかった。
+She even showed me=彼女は私に案内までしてくれた | around the city=町を | last weekend.=先週末 ## 先週末には、町を案内までしてくれた。
+Do you like=好きですか | asking questions=質問することが | about the world=世界について | around you?=身のまわりの ## 身のまわりの世界について、疑問をもつのは好きですか。
+Last year,=去年 | we made a small robot=私たちは小さなロボットを作った | and grew crystals.=そして結晶を育てた ## 去年は、小さなロボットを作ったり結晶を育てたりした。
+All you need=必要なのは | is curiosity=好奇心だ | and a love of learning.=そして学ぶことが好きな気持ち ## 必要なのは、好奇心と学ぶことが好きな気持ちだけだ。
+We are sorry=申しわけありません | to tell you that=お伝えするのは | your shipment=お客様の荷物が | has been delayed.=遅れている ## 申しわけありませんが、お客様の荷物の発送が遅れております。
+We sincerely apologize for=心からおわびします | the inconvenience.=ご不便を ## ご不便をおかけしたことを心からおわびします。
+Please contact us=ご連絡ください | by phone or email=電話かメールで | if you have questions.=質問があれば ## ご質問があれば、電話かメールでご連絡ください。
+Starting next Monday,=来週の月曜日から | please follow=守ってください | these three rules.=これらの3つの決まりを ## 来週の月曜日から、次の3つの決まりを守ってください。
+Third,=3つ目に | the fridge=冷蔵庫は | will be emptied=空にされる | every Friday afternoon.=毎週金曜日の午後に ## 3つ目に、冷蔵庫は毎週金曜日の午後に空にします。
+Green Leaf Bakery=グリーンリーフ・ベーカリーが | will open=開店する | on Main Street=大通りに | this Saturday.=今週の土曜日に ## グリーンリーフ・ベーカリーが今週の土曜日、大通りに開店します。
+You can also try=ためすこともできる | free samples=無料の試食を | of our cakes.=私たちのケーキの ## ケーキの無料試食もできます。
+We look forward to=楽しみにしています | seeing you=お会いするのを | at Green Leaf!=グリーンリーフで ## グリーンリーフでお会いできるのを楽しみにしています！
+There,=そこで | you will receive=あなたは受け取る | your ID card=社員証を | and a laptop.=そしてノートパソコンを ## そこで、社員証とノートパソコンを受け取ります。
+If you have any questions,=何か質問があれば | feel free=遠慮なく | to ask your manager.=上司にたずねて ## 質問があれば、遠慮なく上司にたずねてください。
+One reason=1つの理由は | is a shortage=不足だ | of workers.=働き手の ## 理由の1つは、働き手の不足だ。
+Some elderly shoppers=一部の高齢の買い物客は | find the machines=機械を〜と感じる | hard to use.=使いにくい ## 機械が使いにくいと感じる高齢の客もいる。
+I have run=私は営んできた | this small bookshop=この小さな本屋を | for twenty years.=20年間 ## 私はこの小さな本屋を20年間営んできた。
+During these years,=この間に | many customers=多くのお客さんが | have become my friends.=私の友だちになった ## この間に、多くのお客さんが友だちになった。
+Until the last day,=最後の日まで | all books=すべての本は | will be half price.=半額になる ## 最終日まで、すべての本が半額です。
+Also,=また | many people=多くの人が | are not at home=家にいない | when I arrive.=私が着いたとき ## また、着いたときに家にいない人も多い。
+In this job,=この仕事で | I learned how=私は方法を学んだ | to help customers=お客さんを手伝う | find the right items.=合う商品を見つけるのを ## この仕事で、お客さんが合う商品を見つける手伝いの仕方を学んだ。
+I have attached my resume=履歴書を添付しました | to this email.=このメールに ## このメールに履歴書を添付しました。
+Bike Doctor=バイク・ドクターは | comes to you=あなたのところに来る | anywhere in the city!=市内のどこでも ## バイク・ドクターは、市内ならどこでも来てくれます！
+A basic check=基本の点検は | costs only $15,=たった15ドルだ | and there is=そしてある | no extra charge=追加料金はない | for the visit.=出張の ## 基本の点検はたった15ドルで、出張料はかかりません。
+We want every customer=すべてのお客様に〜してほしい | to be happy=満足する | with their purchase.=買ったものに ## すべてのお客様に、買ったものに満足してほしいと考えています。
+Items must be in good condition=商品はよい状態でなければならない | and not used.=そして未使用 ## 商品はよい状態で、未使用でなければなりません。
+For safety reasons,=安全上の理由で | food and underwear=食品と下着は | cannot be returned=返品できない | at all.=まったく ## 安全上の理由で、食品と下着は一切返品できません。
+I had always wanted=私はずっと〜したかった | to sleep while traveling.=旅をしながら眠ること ## 私はずっと、旅をしながら眠ってみたかった。
+We talked=私たちは話した | and watched the scenery=そして景色をながめた | until it got dark.=暗くなるまで ## 暗くなるまで、話したり景色をながめたりした。
+When I woke up,=目が覚めると | we had already crossed=私たちはもう越えていた | into Italy.=イタリアに ## 目が覚めると、もうイタリアに入っていた。
+There are=ある | over 50 bike stations=50以上の自転車置き場が | across the city.=市内のあちこちに ## 市内には50か所以上の自転車置き場がある。
+After that,=そのあとは | you will be charged=料金がかかる | one dollar=1ドル | for every 15 minutes.=15分ごとに ## そのあとは、15分ごとに1ドルかかります。
+We also recommend=おすすめもする | wearing a helmet=ヘルメットをかぶることを | for your safety.=安全のために ## 安全のため、ヘルメットの着用もおすすめします。
+In some places,=ある場所では | streets are so full that=通りがとても混んでいて | residents cannot walk freely.=住民が自由に歩けない ## 通りが混みすぎて、住民が自由に歩けない場所もある。
+Venice, for example,=たとえばベネチアは | now charges a fee=今は料金を取る | to some day visitors.=一部の日帰り客に ## たとえばベネチアは今、一部の日帰り客から料金を取っている。
+I will be traveling=私は旅をする予定だ | with my mother,=母と | and we have=そして私たちは持っている | three large suitcases.=大きなスーツケースを3つ ## 母と旅行する予定で、大きなスーツケースが3つあります。
+I look forward to=楽しみにしています | hearing from you.=お返事を ## お返事をお待ちしています。
+I did not realize this=私はこれに気づかなかった | until I saw the sea.=海を見るまで ## 海を見るまで、このことに気づかなかった。
+She got off with me=彼女は私といっしょに降りた | at the next stop.=次の停留所で ## 彼女は次の停留所で、私といっしょに降りた。
+This is known=これは知られている | as jet lag,=時差ぼけとして | and it is very common.=そしてとてもよくあることだ ## これは時差ぼけと呼ばれ、とてもよくあることだ。
+When we fly=飛行機で移動すると | across several time zones,=いくつかの時間帯を越えて | the clock=時計は | does not change right away.=すぐには変わらない ## いくつもの時間帯を越えて飛ぶと、体内時計はすぐには変わらない。
+Going outside=外に出ることは | in the morning sunlight=朝の日光の中に | can help your clock reset.=体内時計が元に戻るのを助けられる ## 朝の日光の中に出ると、体内時計が元に戻りやすくなる。
+No trains=列車は | will run=走らない | between Park Station=パーク駅の間を | and Lake Station.=そしてレイク駅の ## パーク駅とレイク駅の間は、列車が運休します。
+Please allow=見ておいてください | an extra 30 minutes=30分よけいに | for your trip.=移動に ## 移動には30分よけいに見ておいてください。
+For more information,=くわしくは | please check our website=ウェブサイトを見てください | or ask station staff.=または駅員にたずねて ## くわしくは、ウェブサイトを見るか駅員にたずねてください。
+In my opinion,=私の考えでは | the answer=答えは | is yes.=イエスだ ## 私の考えでは、答えはイエスだ。
+Finally,=最後に | people tend to spend=人は過ごす傾向がある | more time=より多くの時間を | at local shops.=地元の店で ## 最後に、人は地元の店でより長く過ごす傾向がある。
+Escape the busy city=忙しい都会からのがれて | and spend a day=そして1日を過ごそう | on Pine Island!=パイン島で ## 忙しい都会をはなれて、パイン島で1日を過ごそう！
+On the way,=とちゅうで | you may see dolphins=イルカが見られるかもしれない | swimming next to the boat.=船の横を泳いでいる ## とちゅうで、船の横を泳ぐイルカが見られるかもしれません。
+Tickets are $45=チケットは45ドル | for adults=大人は | and $20 for children under 12.=12歳未満の子どもは20ドル ## チケットは大人45ドル、12歳未満の子ども20ドルです。
+Also,=また | visit famous temples=有名なお寺を訪ねよう | early in the morning=朝早く | to avoid the crowds.=人ごみをさけるために ## また、人ごみをさけるため、有名なお寺は朝早く訪ねよう。
+This pigment=この色素は | helps the tree=木を助ける | make food=養分を作るのを | from sunlight.=日光から ## この色素が、木が日光から養分を作るのを助ける。
+Then,=すると | yellow and orange colors=黄色やオレンジ色が | can be seen.=見えるようになる ## すると、黄色やオレンジ色が見えてくる。
+That is why=だから | mountains look so beautiful.=山はとても美しく見える ## だから、山はとても美しく見える。
+Keeping fat in one place=脂肪を1か所にためることは | also helps them=それらを助けもする | stay cool.=涼しくいるのを ## 脂肪を1か所にためることで、体を涼しく保つこともできる。
+Their thick fur=彼らの厚い毛は | protects them=彼らを守る | from the hot sun.=暑い日差しから ## 厚い毛が、暑い日差しから体を守っている。
+It heats the air=それは空気を熱する | around it=そのまわりの | very quickly.=とても速く ## それはまわりの空気を一気に熱する。
+Light travels=光は進む | much faster=ずっと速く | than sound.=音より ## 光は音よりずっと速く進む。
+Count the seconds=秒数を数えよう | between the flash=光の間の | and the sound.=そして音の ## 光ってから音がするまでの秒数を数えよう。
+They make it=彼らはそれを作る | from mud and dry grass.=どろとかれ草から ## それは、どろとかれ草で作られる。
+I asked him to wait=私は彼に待ってくれるよう頼んだ | until the chicks left.=ひなが巣立つまで ## 私は彼に、ひなが巣立つまで待ってくれるよう頼んだ。
+Some people=〜人もいた | even came to the shop=店に来さえした | just to see the birds.=ただ鳥を見るために ## 鳥を見るためだけに店に来る人までいた。
+No other monkeys=ほかのサルはいない | live as far north=これほど北に住む | as they do.=彼らほど ## これほど北に住んでいるサルは、ほかにいない。
+Other monkeys=ほかのサルたちは | soon copied this behavior.=すぐにこの行動をまねした ## ほかのサルたちも、すぐにこの行動をまねした。
+Many tourists=多くの観光客が | come to see them=それらを見に来る | from around the world.=世界中から ## 世界中から多くの観光客が見に来る。
+The water=その水は | then moves up the stem=それから茎をのぼる | through thin tubes.=細い管を通って ## その水は、細い管を通って茎をのぼっていく。
+Leaves have many tiny holes=葉にはたくさんの小さな穴がある | on their surface.=表面に ## 葉の表面には、小さな穴がたくさんある。
+Many birds=多くの鳥が | fly long distances=長い距離を飛ぶ | every year.=毎年 ## 毎年、多くの鳥が長い距離を飛ぶ。
+It is lighter=それはより軽い | than a pigeon,=ハトより | but its journey=しかしその旅は | is amazing.=おどろくべきものだ ## ハトより軽いのに、その旅はおどろくべきものだ。
+When it is winter=冬のとき | in the north,=北が | it is summer=夏だ | in the south.=南は ## 北が冬のとき、南は夏だ。
+Coral reefs=サンゴ礁は | are some of=〜の1つだ | the most colorful places=最も色あざやかな場所 | in the ocean.=海で ## サンゴ礁は、海で最も色あざやかな場所の1つだ。
+When the water=水が | gets too warm,=温かくなりすぎると | the coral=サンゴは | pushes the algae out.=藻を追い出す ## 水が温かくなりすぎると、サンゴは藻を追い出してしまう。
+Rising ocean temperatures=上がっていく海の温度が | are making bleaching=白化をしている | more common.=もっとよくあるものに ## 海水温の上昇で、白化がよく起きるようになっている。
+My grandfather and I=祖父と私は | put away everything=すべてを片づけた | in the yard.=庭の ## 祖父と私は、庭のものをすべて片づけた。
+I was scared,=私はこわかった | but my grandfather=でも祖父は | calmly lit a candle.=落ち着いてろうそくに火をつけた ## 私はこわかったが、祖父は落ち着いてろうそくに火をつけた。
+By morning,=朝までに | the storm had passed,=あらしは過ぎ去っていた | and the sky=そして空は | was bright blue.=真っ青だった ## 朝にはあらしが過ぎ去り、空は真っ青だった。
+If seeds fall=種が落ちると | right under their parent,=親のすぐ下に | they must share=それらは分け合わなければならない | sunlight and water.=日光と水を ## 種が親のすぐ下に落ちると、日光と水を分け合わなければならない。
+Some seeds=一部の種は | have small hooks=小さなかぎがある | and stick to animals' fur.=そして動物の毛にくっつく ## 小さなかぎがあって、動物の毛にくっつく種もある。
+The seeds=種は | pass through the bird's body=鳥の体の中を通る | and are dropped=そして落とされる | far away.=遠くに ## 種は鳥の体の中を通って、遠くに落とされる。
+It is not=〜ではない | because you are sad.=あなたが悲しいから ## 悲しいからではない。
+This chemical=この化学物質は | quickly turns into=すぐに変わる | a gas.=気体に ## この化学物質は、すぐに気体に変わる。
+So, how can you stop=では、どうすれば止められるか | the tears?=涙を ## では、どうすれば涙を止められるのだろうか。
+Three months ago,=3か月前 | I could not run=私は走れなかった | for even five minutes.=5分さえ ## 3か月前は、5分も走れなかった。
+Little by little,=少しずつ | I was able=私はできた | to run longer.=もっと長く走ることが ## 少しずつ、長く走れるようになった。
+Their voices=彼らの声は | gave me energy,=私に元気をくれた | and I never stopped=そして私は一度も止まらなかった | to walk.=歩くために ## みんなの声で元気が出て、一度も歩かなかった。
+When you feel cold,=寒いと感じると | small bumps=小さなぶつぶつが | sometimes appear=ときどき出てくる | on your skin.=はだに ## 寒いと、はだに小さなぶつぶつが出ることがある。
+For animals=動物にとって | with thick fur,=厚い毛のある | this is very useful.=これはとても役に立つ ## 厚い毛のある動物には、これがとても役に立つ。
+Humans have lost=人間は失った | most of their thick body hair.=厚い体毛のほとんどを ## 人間は、厚い体毛をほとんど失ってしまった。
+A junior high school=ある中学校が | in Nagano=長野の | has started using=使い始めた | standing desks.=立って使う机を ## 長野のある中学校が、立って使う机を取り入れた。
+Sitting for many hours=何時間も座ることは | is not good=よくない | for our health.=健康に ## 何時間も座っているのは、健康によくない。
+Now,=今では | most students=ほとんどの生徒が | stand for part=一部の時間は立つ | of every class.=毎回の授業の ## 今では、ほとんどの生徒が毎回の授業の一部を立って受けている。
+When water freezes,=水がこおると | it gets=それはなる | about nine percent larger.=約9パーセント大きく ## 水はこおると、約9パーセント大きくなる。
+This is very important=これはとても大切だ | for fish in cold places.=寒い場所の魚にとって ## これは、寒い場所の魚にとってとても大切だ。
+So fish can stay alive=だから魚は生きていられる | under the ice=氷の下で | until spring.=春まで ## だから魚は、春まで氷の下で生きていられる。
+This happens=これが起きる | because of the spine,=背骨のせいで | the line of bones=骨の列である | in your back.=背中の ## これは、背中の骨の列である背骨のせいで起きる。
+In space,=宇宙では | there is almost no gravity,=重力がほとんどない | so the spine=だから背骨は | stretches out.=のびる ## 宇宙には重力がほとんどないので、背骨がのびる。
+Many of them=彼らの多くは | also have back pain=腰の痛みもある | while in space.=宇宙にいる間 ## 宇宙にいる間、腰が痛くなる人も多い。
+It beats about 100,000 times=それは約10万回打つ | a day.=1日に ## 心臓は1日に約10万回打つ。
+Like other muscles,=ほかの筋肉と同じく | the heart=心臓は | gets stronger=強くなる | with exercise.=運動で ## ほかの筋肉と同じく、心臓も運動で強くなる。
+So go for a walk today=だから今日散歩に行こう | and give your heart=そして心臓に与えよう | some exercise.=少しの運動を ## だから今日は散歩に出て、心臓を少し動かそう。
+The first week=最初の週は | was hard=大変だった | because my feet hurt.=足が痛かったので ## 最初の週は、足が痛くて大変だった。
+I began to notice=私は気づき始めた | small things,=小さなことに | such as flowers and new shops.=花や新しい店のような ## 花や新しい店など、小さなことに気づくようになった。
+But on other days,=でもほかの日は | I plan to keep walking.=歩き続けるつもりだ ## でも、ほかの日は歩き続けるつもりだ。
+Our chairs=私たちのいすは | move so fast that=とても速く動くので | players sometimes crash.=選手はときどきぶつかる ## いすがとても速く動くので、選手どうしがぶつかることもある。
+First,=まず | wash your hands=手を洗おう | and wet them=そしてぬらそう | with a little water.=少しの水で ## まず手を洗い、少しの水でぬらそう。
+Fill the hole=穴をうめよう | with something tasty,=何かおいしいもので | such as salmon=サケのような | or pickled plum.=または梅干しのような ## サケや梅干しなど、おいしいものを穴に入れよう。
+Many people=多くの人が | wrap the seaweed=のりを巻く | just before eating=食べる直前に | to keep it crisp.=パリッとさせておくために ## パリッとさせるため、食べる直前にのりを巻く人が多い。
+It is one of=それは〜の1つだ | the most famous festivals=最も有名な祭り | in Japan.=日本で ## それは、日本で最も有名な祭りの1つだ。
+Dozens of men=何十人もの男たちが | pulled them slowly=それらをゆっくり引いた | through the streets.=通りを ## 何十人もの男たちが、通りをゆっくり引いていった。
+I hope you can come=あなたが来られるといいな | to Japan next summer.=来年の夏に日本に ## 来年の夏、日本に来られるといいね。
+Some people believe=〜と信じる人もいる | it also thanks=それは感謝もしている | the plants and animals themselves.=植物や動物そのものに ## 植物や動物そのものへの感謝でもあると考える人もいる。
+Every year,=毎年 | a small town in Spain=スペインの小さな町が | holds a very messy festival.=とても汚れる祭りを開く ## 毎年、スペインの小さな町で、とても汚れる祭りが開かれる。
+Thousands of visitors=何千人もの観光客が | come from around the world=世界中からやって来る | to join it.=それに参加するために ## 何千人もの人が、参加するために世界中からやって来る。
+Many people=多くの人が | also wear goggles=ゴーグルもつける | to protect their eyes.=目を守るために ## 目を守るために、ゴーグルをつける人も多い。
+When I arrived in Osaka,=大阪に着いたとき | I could not use chopsticks=私ははしを使えなかった | at all.=まったく ## 大阪に着いたとき、私ははしがまったく使えなかった。
+My host brother=ホストブラザーが | taught me=私に教えた | to hold=持つように | the lower stick still.=下のはしを動かさずに ## ホストブラザーが、下のはしは動かさないよう教えてくれた。
+This is done=これはされる | only at funerals,=お葬式でだけ | so it is considered=だからそれは考えられている | bad luck.=縁起が悪いと ## これはお葬式でだけすることなので、縁起が悪いとされる。
+Join our cooking class=料理教室に参加しよう | at Sakura Kitchen=さくらキッチンの | in Asakusa.=浅草の ## 浅草のさくらキッチンの料理教室に参加しよう。
+All ingredients and aprons=材料とエプロンはすべて | are included=含まれている | in the price.=料金に ## 材料とエプロンは、すべて料金に含まれています。
+Book on our website,=ウェブサイトで予約してください | as each class=各教室は〜なので | has only eight seats.=8席しかない ## 各回8席だけなので、ウェブサイトで予約してください。
+Each food=それぞれの料理には | has a special meaning=特別な意味がある | or wish for the new year.=または新年の願いが ## それぞれの料理に、新年への特別な意味や願いがある。
+Shrimp, with their bent backs,=曲がった背中のエビは | stand for a long life.=長生きを表す ## 背中の曲がったエビは、長生きを表す。
+Today,=今では | many families=多くの家庭が | buy osechi at stores=おせちを店で買う | instead of making it.=作るかわりに ## 今では、おせちを作らずに店で買う家庭が多い。
+In India,=インドでは | many people=多くの人が | enjoy chai,=チャイを楽しむ | a sweet tea=甘いお茶の | with milk and spices.=ミルクとスパイス入りの ## インドでは、ミルクとスパイス入りの甘いお茶、チャイが好まれている。
+In Japan,=日本では | green tea called matcha=抹茶という緑茶が | is used=使われる | in the tea ceremony.=茶道で ## 日本では、抹茶という緑茶が茶道で使われる。
+Next time you drink tea,=次にお茶を飲むときは | think about=考えてみよう | the people=人々のことを | who share this habit.=この習慣を共にする ## 次にお茶を飲むときは、同じ習慣をもつ人々のことを考えてみよう。
+Visitors wearing yukata=ゆかたを着た来場者は | will get a free drink=無料の飲み物がもらえる | at the information tent.=案内テントで ## ゆかたで来た人は、案内テントで無料の飲み物がもらえます。
+Please take your trash home=ごみは持ち帰ってください | to keep the park clean.=公園をきれいに保つために ## 公園をきれいに保つため、ごみは持ち帰ってください。
+This keeps the floor clean,=これで床がきれいに保たれる | because shoes bring in dirt=くつはよごれを持ちこむので | from outside.=外から ## くつは外からよごれを持ちこむので、こうすると床がきれいに保てる。
+Tatami is made of=たたみは〜でできている | dried grass=かわいた草 | and can be damaged easily.=そしていたみやすい ## たたみはかわいた草でできていて、いたみやすい。
+Every day,=毎日 | millions of emails=何百万通ものメールが | are sent around the world.=世界中に送られる ## 毎日、何百万通ものメールが世界中に送られている。
+When you mark a message=メッセージに印をつけると | as spam,=迷惑メールとして | the filter=フィルターは | studies its words and patterns.=その言葉やパターンを学ぶ ## 迷惑メールに印をつけると、フィルターはその言葉やパターンを学ぶ。
+That is why=だから | it is wise=かしこい | to check it=それを確認するのが | once in a while.=ときどき ## だから、ときどき確認するのがかしこい。
+To add money,=お金を足すには | use the machine=機械を使ってください | near the entrance=入り口近くの | or the app.=またはアプリを ## チャージするには、入り口近くの機械かアプリを使ってください。
+If you do not have=持っていなければ | a smartphone,=スマホを | please visit the office.=事務所に来てください ## スマホがない人は、事務所に来てください。
+On the first day,=初日は | I kept reaching=私は手をのばし続けた | for my pocket.=ポケットに ## 初日は、ついポケットに手がのびた。
+By the third day, however,=しかし3日目には | things began to change.=物事が変わり始めた ## しかし3日目には、変化が出てきた。
+Now that=今や〜なので | the week is over,=その週が終わった | I use my phone again.=またスマホを使っている ## 1週間が終わったので、またスマホを使っている。
+The bank=銀行は | lends most of it=そのほとんどを貸す | to other people and businesses.=ほかの人や会社に ## 銀行は、そのほとんどをほかの人や会社に貸す。
+The bank also pays you=銀行はあなたにも払う | a little interest,=少しの利子を | but it is less=でもそれは少ない | than what borrowers pay.=借りた人が払う分より ## 銀行は少し利子も払うが、借りた人が払う分よりは少ない。
+Banks keep=銀行はとっておく | only a small part=ほんの一部だけ | of their money=自分のお金の | as cash.=現金として ## 銀行は、お金のほんの一部しか現金で持っていない。
+This is dangerous=これは危ない | because one leak=1つのもれが〜ので | can open=開けてしまう | all your accounts.=すべてのアカウントを ## 1つもれただけで全部のアカウントが開けられてしまうので、危ない。
+So how can you make=では、どうすれば作れるか | a strong one?=強いものを ## では、強いパスワードはどう作ればよいのだろう。
+On social media,=SNSでは | news can spread=ニュースが広まりうる | around the world=世界中に | in minutes.=数分で ## SNSでは、ニュースが数分で世界中に広まる。
+Surprising stories=おどろく話は | make people=人を〜させる | feel strong emotions,=強い感情をいだく | so they share them.=だから人はそれを共有する ## おどろく話は強い感情を呼ぶので、人はそれを広めてしまう。
+Is it from=それは〜からか | a trusted news site,=信頼できるニュースサイト | or from a stranger?=それとも知らない人からか ## それは信頼できるニュースサイトからか、知らない人からか。
+But companies need=でも会社は必要がある | to make money somehow.=なんとかしてお金をかせぐ ## でも、会社はなんとかしてお金をかせがなければならない。
+The companies=その会社は | then sell this data=そしてこのデータを売る | to advertisers.=広告主に ## 会社は、このデータを広告主に売る。
+This is not always=これはいつも〜とは限らない | a bad thing.=悪いこと ## これは、必ずしも悪いことではない。
+Watching a short video=短い動画を見るのに | took several minutes.=数分かかった ## 短い動画を見るのに数分かかった。
+The change=その変化は | has brought=もたらした | many new chances.=多くの新しい機会を ## その変化は、多くの新しい機会をもたらした。
+One of them=そのうちの1人は | runs an online shop=ネットショップを営む | selling local vegetables.=地元の野菜を売る ## そのうちの1人は、地元の野菜を売るネットショップを営んでいる。
+Once a month,=月に1回 | you receive a bill=請求書を受け取る | for everything you bought.=買ったものすべての ## 月に1回、買ったものすべての請求書が届く。
+The unpaid amount=払っていない額は | can grow quickly.=すぐにふくらむことがある ## 払っていない分は、すぐにふくらむことがある。
+Still, it is important=それでも大切だ | to keep track of=記録しておくことは | your spending.=自分の出費を ## それでも、自分の出費を把握しておくことが大切だ。
+One cause=1つの原因は | is when many people=多くの人が〜するときだ | want the same goods.=同じ品物をほしがる ## 原因の1つは、多くの人が同じ品物をほしがることだ。
+When this happens,=こうなると | companies often charge more.=会社はよく値上げする ## こうなると、会社は値段を上げることが多い。
+Many parks=多くの公園が | have removed=取りのぞいた | tall slides and swings=高いすべり台やブランコを | in recent years.=近年 ## 近年、多くの公園が高いすべり台やブランコを撤去した。
+Parks must also pay for=公園は〜の費用も払わなければならない | repairs and safety checks.=修理や安全点検 ## 公園は修理や安全点検の費用も払わなければならない。
+Without such chances,=そうした機会がないと | they may become=彼らはなるかもしれない | less confident.=自信がなくなる ## そうした機会がないと、子どもは自信をなくすかもしれない。
+The goal is=目標は | to keep play=遊びを保つこと | both safe and exciting.=安全でわくわくするものに ## 目標は、遊びを安全でわくわくするものに保つことだ。
+All volunteers=ボランティア全員が | will take=受ける | a one-hour training session=1時間の研修を | before their first day.=初日の前に ## ボランティアは全員、初日の前に1時間の研修を受けます。
+If you are interested,=興味があれば | please fill out=記入してください | an application form=申込書に | at the front desk.=受付で ## 興味があれば、受付で申込書に記入してください。
+We look forward to=楽しみにしています | meeting you soon.=近いうちに会えるのを ## 近いうちにお会いできるのを楽しみにしています。
+The rider=乗っていた人は | didn't ring his bell=ベルを鳴らさなかった | and didn't stop.=そして止まらなかった ## 乗っていた人は、ベルも鳴らさず止まりもしなかった。
+The roads=道路は | are narrow and full of trucks.=せまくてトラックだらけだ ## 道はせまく、トラックだらけだ。
+Until then,=それまでは | please ride slowly=ゆっくり走ってください | and ring your bell.=そしてベルを鳴らして ## それまでは、ゆっくり走ってベルを鳴らしてください。
+In one small town,=ある小さな町で | a group of students=学生のグループが | turned an old house=古い家を変えた | into a café.=カフェに ## ある小さな町で、学生たちが古い家をカフェに作り変えた。
+The students=学生たちは | spent three months=3か月を費やした | repairing the walls and floors.=かべや床を直すのに ## 学生たちは、かべや床を直すのに3か月かけた。
+Other towns=ほかの町も | are planning similar projects.=似た計画を立てている ## ほかの町も、似た計画を立てている。
+Darker skies=暗い空は | also help insects and birds,=虫や鳥も助ける | which can be confused=それらは混乱することがある | by bright light.=明るい光で ## 暗い空は虫や鳥の助けにもなる。明るい光で迷ってしまうからだ。
+Some experts say that=〜と言う専門家もいる | darker streets=暗い通りが | do not always increase crime.=いつも犯罪を増やすとは限らない ## 通りが暗いと必ず犯罪が増えるわけではない、と言う専門家もいる。
+These sensor lights=これらのセンサーライトは | save energy=エネルギーを節約する | and still keep people safe.=それでも人を安全に保つ ## このセンサーライトは、エネルギーを節約しつつ人の安全も守る。
+Plastic containers=プラスチックの容器は | will be collected=回収される | on Wednesdays=水曜日に | instead of Fridays.=金曜日のかわりに ## プラスチック容器は、金曜日ではなく水曜日に回収されます。
+Cans and bottles=缶とびんは | must be put=入れなければならない | in separate bags.=別々の袋に ## 缶とびんは、別々の袋に入れてください。
+You can also check=確認することもできる | the rules=決まりを | on the city's website.=市のウェブサイトの ## 決まりは、市のウェブサイトでも確認できます。
+Many elderly people=多くの高齢者が | could no longer get=もう行けなくなった | to the hospital=病院に | or the supermarket.=またはスーパーに ## 多くの高齢者が、病院やスーパーに行けなくなった。
+The office=事務所は | then finds=それから見つける | a driver who is free.=手の空いている運転手を ## 事務所は、手の空いている運転手を探す。
+However,=しかし | most drivers=ほとんどの運転手は | are over 65,=65歳を超えている | so the town=だから町は | needs younger helpers.=もっと若い手伝いが必要だ ## しかし運転手のほとんどが65歳以上なので、町は若い手伝いを必要としている。
+The school=その学校は | is used as a shelter=避難所として使われる | during emergencies.=緊急時に ## その学校は、緊急時に避難所として使われる。
+Next,=次に | a firefighter=消防士が | showed us=私たちに見せた | what to keep at home.=家に何を置いておくべきか ## 次に、消防士が家に備えておくものを見せてくれた。
+That evening,=その晩 | we made an emergency bag together.=いっしょに非常用の袋を作った ## その晩、いっしょに非常用持ち出し袋を作った。
+The wooden building=その木造の建物は | is over 100 years old=100年以上たっている | and has=そして持っている | a beautiful clock tower.=美しい時計台を ## その木造の建物は100年以上前のもので、美しい時計台がある。
+I understand that=〜はわかっている | repairs would cost=修理には〜かかるだろう | a lot of money.=たくさんのお金が ## 修理にたくさんのお金がかかることはわかっています。
+Some even attract=〜を集めるものさえある | more tourists=より多くの観光客を | than before.=以前より ## 以前より多くの観光客を集めているところもある。
+A green roof=緑の屋根とは | is a roof=屋根だ | that is covered with plants.=植物でおおわれた ## 緑の屋根とは、植物でおおわれた屋根のことだ。
+Plants on roofs=屋根の上の植物は | help to cool=冷やすのに役立つ | the buildings below.=下の建物を ## 屋根の上の植物は、下の建物を冷やすのに役立つ。
+In addition,=さらに | they give birds and bees=それらは鳥やハチに与える | a place to rest.=休む場所を ## さらに、鳥やハチに休む場所を与える。
+Kenji ordered a cake=ケンジはケーキを注文した | for his mother's birthday.=母の誕生日のために ## ケンジは、母の誕生日にケーキを注文した。
+So Kenji nervously carried the cake=そこでケンジはどきどきしながらケーキを運んだ | to the table.=テーブルへ ## そこでケンジは、どきどきしながらケーキをテーブルに運んだ。
+A man named Tom=トムという男性が | had received=受け取っていた | a birthday cake instead.=かわりに誕生日ケーキを ## トムという男性が、かわりに誕生日ケーキを受け取っていた。
+She thought=彼女は思った | her phone was broken.=電話が壊れていると ## 彼女は、電話が壊れたのだと思った。
+There sat a green parrot=そこには緑のオウムがいた | copying her ringtone!=彼女の着信音をまねしている ## そこには、着信音をまねする緑のオウムがいた！
+The bus=バスは | was crowded=混んでいた | that rainy morning.=その雨の朝 ## その雨の朝、バスは混んでいた。
+Aya got off=アヤは降りた | at the next stop=次の停留所で | and forgot about him.=そして彼のことを忘れた ## アヤは次の停留所で降り、彼のことは忘れてしまった。
+It was the man=それはあの男の人だった | from the bus!=バスの ## それは、バスのあの男の人だった！
+He had=彼にはあった | more than fifty packages=50個以上の荷物が | to deliver.=配達する ## 彼には、配達する荷物が50個以上あった。
+The next week,=次の週 | he left a small envelope=彼は小さな封筒を置いていった | at Kota's door.=コウタの戸口に ## 次の週、彼はコウタの家の戸口に小さな封筒を置いていった。
+Every week,=毎週 | one or two socks=1つか2つのくつ下が | went missing.=なくなった ## 毎週、くつ下が1つか2つなくなった。
+She looked inside=彼女は中をのぞいた | the dog's bed=犬のベッドの | and found a pile=そして山を見つけた | of socks.=くつ下の ## 犬のベッドをのぞくと、くつ下の山があった。
+Now the family=今では家族は | keeps their socks=くつ下をしまっている | in a box=箱に | with a lid.=ふたつきの ## 今では、家族はくつ下をふたつきの箱にしまっている。
+When he woke up,=彼が目を覚ますと | the train=電車は | was almost empty.=ほとんど空だった ## 目を覚ますと、電車はほとんど空だった。
+He was in=彼はいた | a small seaside town=小さな海辺の町に | far from home.=家から遠くはなれた ## 彼は、家から遠くはなれた小さな海辺の町にいた。
+It was the best evening=それは最高の夜だった | he'd had in months.=ここ何か月かで ## ここ何か月かで、いちばんの夜だった。
+Mei took it=メイはそれを持っていった | to a photo shop=写真屋に | to have it developed.=現像してもらうために ## メイは、現像してもらうために写真屋に持っていった。
+A month later,=1か月後 | he finally asked her out.=彼はついに彼女をデートにさそった ## 1か月後、彼はついに彼女をデートにさそった。
+That evening,=その晩 | an old woman=おばあさんが | from the next street=となりの通りの | called him.=彼に電話した ## その晩、となりの通りのおばあさんから電話があった。
+No wonder=どうりで | Pepper was so chubby!=ペッパーがあんなに太っていたわけだ ## どうりでペッパーが太っていたわけだ！
+She decided to make=彼女は作ることにした | her grandmother's cookies.=祖母のクッキーを ## 彼女は、祖母のクッキーを作ることにした。
+One judge=1人の審査員が | stopped chewing=かむのをやめた | and looked surprised.=そしておどろいた顔をした ## 審査員の1人がかむのをやめて、おどろいた顔をした。
+Now her grandmother=今では祖母が | uses Sora's new recipe!=ソラの新しいレシピを使っている ## 今では、祖母がソラの新しいレシピを使っている！
+It was written=それは書かれていた | in pencil=えんぴつで | thirty years ago.=30年前に ## それは30年前に、えんぴつで書かれたものだった。
+He never went to space,=彼は宇宙には行かなかった | but he became=でも彼はなった | a science teacher.=理科の先生に ## 彼は宇宙には行かなかったが、理科の先生になった。
+The word comes from=その言葉は〜から来ている | the Earl of Sandwich,=サンドイッチ伯爵 | an English nobleman=イギリスの貴族 | in the 1700s.=1700年代の ## その言葉は、1700年代のイギリスの貴族、サンドイッチ伯爵から来ている。
+This way,=こうすれば | he could eat=彼は食べられた | with one hand=片手で | while he kept playing.=遊び続けながら ## こうすれば、遊びを続けながら片手で食べられた。
+Long ago,=昔は | books were copied=本は写された | by hand.=手で ## 昔、本は手で書き写されていた。
+Around 1450,=1450年ごろ | a German man=ドイツ人の男性が | named Johannes Gutenberg=ヨハネス・グーテンベルクという | built a new kind=新しい種類のものを作った | of printing press.=印刷機の ## 1450年ごろ、ドイツのヨハネス・グーテンベルクが新しい印刷機を作った。
+Books became cheaper=本は安くなった | and easier to find.=そして手に入りやすく ## 本は安くなり、手に入りやすくなった。
+A pencil=えんぴつは | is one of=〜の1つだ | the simplest tools=最も単純な道具 | in the world.=世界で ## えんぴつは、世界で最も単純な道具の1つだ。
+Erasing mistakes, however,=しかし、まちがいを消すことは | was not easy.=簡単ではなかった ## しかし、まちがいを消すのは簡単ではなかった。
+Thanks to him,=彼のおかげで | we can fix mistakes=私たちはまちがいを直せる | without looking for bread.=パンを探さずに ## 彼のおかげで、パンを探さなくてもまちがいを直せる。
+However,=しかし | she decided=彼女は決めた | to become a nurse.=看護師になることを ## しかし、彼女は看護師になると決めた。
+At night,=夜 | she walked through=彼女は歩いて回った | the wards=病棟を | with a lamp=ランプを持って | in her hand.=手に ## 夜、彼女は手にランプを持って病棟を回った。
+After World War II,=第二次世界大戦のあと | he saw long lines=彼は長い列を見た | of hungry people=おなかをすかせた人々の | waiting for ramen.=ラーメンを待つ ## 第二次世界大戦のあと、彼はラーメンを待つおなかをすかせた人々の長い列を見た。
+One day,=ある日 | he watched his wife=彼は妻を見ていた | making tempura.=天ぷらを作っている ## ある日、彼は妻が天ぷらを作るのを見ていた。
+He later invented=彼はのちに発明した | Cup Noodles as well.=カップヌードルも ## 彼はのちに、カップヌードルも発明した。
+Soon after,=その後まもなく | he lost his sight=彼は視力を失った | in both eyes.=両目の ## その後まもなく、彼は両目の視力を失った。
+Reading them=それらを読むのは | was very slow=とても時間がかかった | for the students.=生徒たちにとって ## 生徒たちにとって、それを読むのはとても時間がかかった。
+Each letter=それぞれの文字は | could be felt=さわってわかった | with one fingertip.=1本の指先で ## どの文字も、指先1本でさわってわかるようになっていた。
+The first glasses=最初のめがねは | were made in Italy=イタリアで作られた | in the late 1200s.=1200年代の終わりに ## 最初のめがねは、1200年代の終わりにイタリアで作られた。
+People held them=人々はそれを持った | in their hands=手に | or put them=またはそれを置いた | on their noses.=鼻の上に ## 人々は、それを手に持つか鼻の上にのせて使った。
+Since then,=それ以来 | glasses have changed=めがねは変わってきた | in many ways.=いろいろな点で ## それ以来、めがねはいろいろな点で変わってきた。
+His teacher=彼の先生は | was much younger=ずっと若かった | than he was.=彼より ## 彼の先生は、彼よりずっと若かった。
+He measured distances=彼は距離を測った | by counting his steps=歩数を数えることで | and looking at the stars.=そして星を見ることで ## 彼は歩数を数え、星を見て距離を測った。
+The map=その地図は | was surprisingly accurate=おどろくほど正確だった | for its time.=その時代にしては ## その地図は、当時としてはおどろくほど正確だった。
+It was made of wood=それは木でできていた | and had no pedals.=そしてペダルがなかった ## それは木でできていて、ペダルがなかった。
+In the 1860s,=1860年代に | pedals were added=ペダルが付けられた | to the front wheel=前の車輪に | in France.=フランスで ## 1860年代、フランスで前の車輪にペダルが付けられた。
+The bicycle we ride today=今日私たちが乗る自転車は | is the result=結果だ | of many small ideas.=たくさんの小さなアイデアの ## 今の自転車は、たくさんの小さなアイデアが積み重なったものだ。
+One summer,=ある夏 | he went on holiday=彼は休暇に出かけた | without cleaning his dishes.=皿を洗わずに ## ある夏、彼は皿を洗わずに休暇に出かけた。
+Around the mold,=カビのまわりでは | the bacteria=細菌が | had died.=死んでいた ## カビのまわりでは、細菌が死んでいた。
+In one experiment,=ある実験で | two groups of students=2つのグループの学生が | were asked=求められた | to memorize a list=リストを覚えるよう | of words.=単語の ## ある実験で、2つのグループの学生が単語のリストを覚えるよう求められた。
+This result suggests that=この結果は示している | cutting sleep=睡眠をけずることは | in order to study longer=もっと長く勉強するために | may actually be=実は〜かもしれない | a waste of time.=時間のむだ ## この結果は、長く勉強するために睡眠をけずるのは、実は時間のむだかもしれないことを示している。
+You can find them=それらは見つけられる | not only on busy streets=にぎやかな通りだけでなく | but also in quiet villages.=静かな村にも ## それらは、にぎやかな通りだけでなく静かな村にもある。
+Another reason is that=もう1つの理由は | land is expensive,=土地が高い | and a machine needs=そして機械は必要とする | much less space=ずっと少ない場所を | than a shop.=店より ## もう1つの理由は、土地が高く、機械は店よりずっと場所を取らないことだ。
+In this way,=このように | vending machines=自動販売機は | are not just convenient;=ただ便利なだけではない | they also support=それらはまた支える | local communities.=地域社会を ## このように、自動販売機はただ便利なだけでなく、地域も支えている。
+Please label each box=それぞれの箱に名札を付けてください | with your name and department.=名前と部署を書いて ## それぞれの箱に、名前と部署を書いてください。
+Since 2020,=2020年から | millions of people=何百万人もの人が | have worked from home.=家で働いてきた ## 2020年から、何百万人もの人が在宅で働いている。
+Some employees=一部の社員は | miss chatting with colleagues=同僚とのおしゃべりを恋しく思う | in the office.=職場での ## 職場で同僚とおしゃべりするのを恋しく思う社員もいる。
+As a result,=その結果 | many companies=多くの会社が | now use a hybrid model.=今は混合型を取り入れている ## その結果、多くの会社が今、混合型の働き方を取り入れている。
+Much of it=その多くは | is thrown away=捨てられる | simply because=単に〜という理由で | it is close to=近い | its expiration date.=期限に ## その多くは、期限が近いというだけで捨てられる。
+Customers often avoid=客はよくさける | buying vegetables=野菜を買うことを | that look ugly,=見た目の悪い | even though they taste=味は〜なのに | just as good.=同じくらいおいしい ## 味は同じくらいよいのに、客は見た目の悪い野菜を買うのをさけがちだ。
+I stayed at your hotel=私はそちらのホテルに泊まった | from March 3 to 5.=3月3日から5日まで ## 3月3日から5日まで、そちらのホテルに泊まりました。
+I would like to ask for=お願いしたい | a partial refund.=一部の返金を ## 一部返金をお願いしたいです。
+We hope to welcome you=またお迎えしたい | again soon.=近いうちに ## 近いうちに、またお迎えできればと思います。
+He hired eight local residents,=彼は地元の住民を8人やとった | each with a special skill.=それぞれ特技を持った ## 彼は、それぞれ特技を持つ地元の住民を8人やとった。
+The café=そのカフェには | has many regular customers,=常連客が多い | including young families.=若い家族をふくめて ## そのカフェには、若い家族をふくめて常連客が多い。
+Most people think that=ほとんどの人は思っている | libraries only lend books.=図書館は本を貸すだけだと ## 多くの人は、図書館は本を貸すだけだと思っている。
+Many families=多くの家庭が | own expensive tools=高い道具を持っている | but use them=でもそれを使う | only once a year.=1年に1回だけ ## 多くの家庭は高い道具を持っているが、使うのは年に1回だけだ。
+You only need to register=登録するだけでよい | with your library card.=図書館のカードで ## 図書館のカードで登録するだけでよい。
+Please let me know=教えてください | which day suits you.=どの日が都合がいいか ## どちらの日がよいか教えてください。
+On the platform,=ホームで | an old man=おじいさんが | was standing=立っていた | with two umbrellas.=かさを2本持って ## ホームには、かさを2本持ったおじいさんが立っていた。
+She gave him back=彼女は彼に返した | his umbrella=彼のかさを | along with a cake.=ケーキといっしょに ## 彼女は、ケーキといっしょに彼のかさを返した。
+The bee moves=ハチは動く | in a figure eight=8の字に | while shaking its body.=体をふりながら ## ハチは、体をふりながら8の字に動く。
+Scientists first explained=科学者が初めて説明した | this behavior=この行動を | in the 1940s.=1940年代に ## 科学者がこの行動を初めて説明したのは、1940年代だ。
+On the other hand,=一方 | critics argue that=反対派は主張する | uniforms limit=制服は制限すると | students' individuality.=生徒の個性を ## 一方、反対派は、制服が生徒の個性を制限すると主張する。
+Students can choose=生徒は選べる | either a uniform=制服か | or their own clothes.=自分の服かを ## 生徒は、制服か自分の服かを選べる。
+Last year,=去年 | volunteers collected=ボランティアが集めた | over 300 kilograms of trash.=300キロ以上のごみを ## 去年、ボランティアは300キロ以上のごみを集めた。
+If it rains,=雨なら | the event=行事は | will be canceled.=中止になる ## 雨の場合、行事は中止です。
+Students and retired engineers=学生と引退した技術者が | fix them=それらを直す | for free.=無料で ## 学生と引退した技術者が、無料で直している。
+That kept a lot of waste=それで多くのごみが行かずにすんだ | out of landfills.=ごみの埋め立て地に ## そのおかげで、多くのごみが埋め立てられずにすんだ。
+I followed a recipe=私はレシピに従った | on the internet,=ネットの | but it was harder=でももっと大変だった | than I expected.=思っていたより ## ネットのレシピを見て作ったが、思ったより大変だった。
+When we ate,=食べたとき | my father said=父は言った | it was delicious.=おいしいと ## 食べたとき、父はおいしいと言ってくれた。
+When sunlight enters=日光が入ると | the atmosphere,=大気に | it hits tiny particles=それは小さなつぶに当たる | of air.=空気の ## 日光は大気に入ると、空気の小さなつぶに当たる。
+That is why=だから | the sky looks blue.=空は青く見える ## だから、空は青く見える。
+Many schools in Japan=日本の多くの学校には | have a quiet reading time=静かな読書の時間がある | before classes start.=授業が始まる前に ## 日本の多くの学校には、授業の前に静かな読書の時間がある。
+At first,=最初は | some students=一部の生徒は | found it boring.=それを退屈だと感じた ## 最初は、退屈だと感じる生徒もいた。
+Some teachers also believe that=〜と考える教師もいる | reading every day=毎日読むことが | improves students' writing.=生徒の文章力を上げる ## 毎日読むことで生徒の文章力が上がると考える教師もいる。
+I heard that=〜と聞いた | you gave us an assignment=先生が課題を出した | on Tuesday.=火曜日に ## 火曜日に課題が出されたと聞きました。
+Would it be possible=できますか | to see you=お会いすることは | after school=放課後に | on Friday?=金曜日の ## 金曜日の放課後にお会いできますか。
+He ran=彼は走った | as fast as he could=できるだけ速く | and passed one runner.=そして1人をぬいた ## 彼は全力で走り、1人をぬいた。
+His classmates=クラスメートは | did not stop=やめなかった | cheering for him.=彼を応援するのを ## クラスメートは、彼を応援し続けた。
+My name is Mika,=私の名前はミカ | and I play the trumpet=そしてトランペットを吹いている | in our school brass band.=学校の吹奏楽部で ## 私はミカで、学校の吹奏楽部でトランペットを吹いています。
+It was hard,=大変だった | especially on hot days,=特に暑い日は | but nobody gave up.=でもだれもあきらめなかった ## 特に暑い日は大変だったが、だれもあきらめなかった。
+We won a silver prize,=私たちは銀賞を取った | not gold.=金ではなく ## 私たちは、金ではなく銀賞を取った。
+Students can use it=生徒はそれを使える | to study alone=1人で勉強するために | or in groups.=またはグループで ## 生徒は、1人でもグループでも、そこで勉強できる。
+Food is not allowed,=食べ物は禁止だ | but you may bring=でも持ってきてよい | bottled water.=ペットボトルの水は ## 食べ物は禁止だが、ペットボトルの水は持ってきてよい。
+We hope=願っています | this space helps you=この場所があなたを助けることを | do your best=全力を出すのを | on your exams.=試験で ## この場所が、みなさんが試験で全力を出す助けになることを願っています。
+After class,=授業のあと | read your notes again=ノートを読み直そう | within a day.=1日以内に ## 授業のあと、1日以内にノートを読み直そう。
+Many schools=多くの学校は | do not allow students=生徒に許さない | to use smartphones=スマホを使うことを | during the day.=日中に ## 多くの学校は、日中に生徒がスマホを使うことを認めていない。
+Students can also contact=生徒は連絡することもできる | their families=家族に | in an emergency.=緊急時に ## 生徒は、緊急時に家族に連絡することもできる。
+In my opinion,=私の考えでは | schools should allow phones=学校はスマホを認めるべきだ | but set clear rules=でもはっきりした決まりを作る | for using them.=それを使うための ## 私の考えでは、学校はスマホを認めつつ、使い方のはっきりした決まりを作るべきだ。
+My new school=私の新しい学校は | is much bigger=ずっと大きい | than our old one.=前の学校より ## 新しい学校は、前の学校よりずっと大きい。
+A girl named Saki=サキという女の子が | sits next to me,=私のとなりに座っている | and we often talk about=そして私たちはよく〜について話す | our favorite manga.=好きなまんが ## サキという女の子がとなりの席で、好きなまんがの話をよくする。
+Please come to visit me=遊びに来てね | during summer vacation!=夏休みに ## 夏休みに遊びに来てね！
+We meet=私たちは集まる | every Wednesday=毎週水曜日に | in Room 204=204教室で | after school.=放課後 ## 毎週水曜日の放課後、204教室で集まっています。
+If you are interested,=興味があれば | come and see us=見に来てください | on April 15.=4月15日に ## 興味があれば、4月15日に見学に来てください。
+Thank you for your order=ご注文ありがとうございます | from our online store=当店のネットショップでの | on October 3.=10月3日の ## 10月3日に当店のネットショップでご注文いただき、ありがとうございます。
+Your package=お客様の荷物は | will arrive=届きます | on October 12=10月12日に | instead of October 9.=10月9日ではなく ## お荷物は10月9日ではなく、10月12日に届きます。
+If you prefer=〜したければ | to cancel your order,=注文を取り消す | we will give you=お渡しします | a full refund.=全額の返金を ## 注文を取り消したい場合は、全額返金いたします。
+The fridge=冷蔵庫は | is often full=よくいっぱいだ | of old food,=古い食べ物で | and the sink=そして流しは | is covered with dirty cups.=汚れたカップでおおわれている ## 冷蔵庫はよく古い食べ物でいっぱいで、流しは汚れたカップだらけだ。
+We hope to keep=保ちたいと思う | the kitchen clean together.=いっしょに台所をきれいに ## みんなで台所をきれいに保ちたいと思います。
+On opening day,=開店の日に | the first 50 customers=先着50人のお客様は | will receive=受け取れる | a free loaf of bread.=無料のパン1斤を ## 開店日には、先着50人にパン1斤を無料でさしあげます。
+Bring this ad=この広告を持ってきて | and get 10% off=10%引きにしよう | until the end of May.=5月末まで ## この広告を持ってくると、5月末まで10%引きになります。
+After that,=そのあと | a staff member=職員が | will take you=あなたを連れていく | to your department.=あなたの部署へ ## そのあと、職員が部署まで案内します。
+Lunch is free=昼食は無料だ | at the cafeteria=食堂で | for your first week.=最初の1週間は ## 最初の1週間は、食堂の昼食が無料です。
+With these machines,=これらの機械で | customers scan their own items and pay.=客は自分で商品を読み取って払う ## この機械では、客が自分で商品を読み取って支払う。
+Self-checkout also lets customers=セルフレジは客に〜させもする | avoid long lines.=長い列をさける ## セルフレジなら、長い列にも並ばずにすむ。
+Stores need to find=店は見つける必要がある | a balance between machines and people.=機械と人のバランスを ## 店は、機械と人のバランスを見つける必要がある。
+The shop=その店は | will close for good=閉店する | on March 31.=3月31日に ## 店は3月31日で閉店します。
+Some of them=その中には | now bring their own children=今では自分の子どもを連れてくる人もいる | to the shop.=店に ## その中には、今では自分の子どもを店に連れてくる人もいる。
+Then I load=それから私は積む | about 150 packages=約150個の荷物を | into my van.=自分の車に ## それから、約150個の荷物を車に積む。
+I have worked=私は働いてきた | at a clothing store=洋服店で | for two years.=2年間 ## 私は2年間、洋服店で働いてきました。
+I am available=都合がつきます | for an interview=面接に | on weekday afternoons.=平日の午後なら ## 平日の午後なら、面接に行けます。
+Is your bike broken,=自転車が壊れている | but you have no time=でも時間がない | to take it to a shop?=店に持っていく ## 自転車が壊れているのに、店に持っていく時間がありませんか？
+Most repairs,=ほとんどの修理は | such as flat tires,=パンクのような | take less than 30 minutes.=30分もかからない ## パンクなど、たいていの修理は30分もかかりません。
+Let us keep your bike=あなたの自転車を保たせてください | safe and ready to ride.=安全ですぐ乗れる状態に ## 自転車を、安全ですぐ乗れる状態に保つお手伝いをさせてください。
+Please bring your receipt=レシートを持ってきてください | and keep the item=そして商品を入れたままにして | in its original box.=元の箱に ## レシートをお持ちいただき、商品は元の箱に入れたままにしてください。
+Sale items=セール品は | can be exchanged,=交換できる | but not returned.=でも返品はできない ## セール品は交換はできますが、返品はできません。
+Last summer,=去年の夏 | I took my first night train=私は初めて夜行列車に乗った | in Europe.=ヨーロッパで ## 去年の夏、ヨーロッパで初めて夜行列車に乗った。
+I shared it=私はそれをいっしょに使った | with two students=2人の学生と | from Canada.=カナダから来た ## カナダから来た2人の学生と、同じ部屋だった。
+Flying is faster,=飛行機のほうが速い | but I will never forget=でも私は決して忘れない | that trip.=あの旅を ## 飛行機のほうが速いが、あの旅は決して忘れない。
+To start,=始めるには | download our app=アプリをダウンロードして | and create an account.=アカウントを作ってください ## 始めるには、アプリをダウンロードしてアカウントを作ってください。
+The first 30 minutes=最初の30分は | are free for every ride.=どの利用でも無料だ ## 毎回、最初の30分は無料です。
+If a bike is damaged,=自転車が壊れていたら | please report it=知らせてください | through the app.=アプリで ## 自転車が壊れていたら、アプリで知らせてください。
+As a result,=その結果 | some popular towns=一部の人気の町は | are now too crowded.=今では混みすぎている ## その結果、人気の町の中には混みすぎている所もある。
+To solve this,=これを解決するため | some cities=一部の都市は | have started to limit visitors.=観光客を制限し始めた ## これを解決するため、観光客を制限し始めた都市もある。
+The challenge is=難しいのは | finding a balance=バランスを見つけることだ | between visitors and residents.=観光客と住民の ## 難しいのは、観光客と住民のバランスを取ることだ。
+I will arrive at=着きます | the airport=空港に | on March 3.=3月3日に ## 3月3日に空港に着きます。
+Could you tell me=教えていただけますか | where we should meet=どこで会えばいいか | the driver?=運転手と ## 運転手とどこで会えばいいか教えていただけますか。
+I wanted to visit=私は訪ねたかった | the old castle,=古い城を | but the bus=でもバスは | was going the other way.=反対方向に向かっていた ## 古い城に行きたかったが、バスは反対方向に走っていた。
+I showed her my map,=私は彼女に地図を見せた | and she smiled kindly.=すると彼女は優しくほほえんだ ## 地図を見せると、彼女は優しくほほえんだ。
+I never learned her name,=私は彼女の名前を知らないままだ | but I am still grateful=でも今も感謝している | to her.=彼女に ## 名前は聞けなかったが、今も彼女に感謝している。
+Our bodies=私たちの体には | have a natural clock=自然の時計がある | that follows=〜に従う | about a 24-hour cycle.=約24時間の周期に ## 体には、約24時間の周期で動く自然の時計がある。
+Your body thinks=体は思う | it is night=夜だと | even when the sun is shining.=太陽が照っているときでも ## 太陽が照っていても、体は夜だと思っている。
+Knowing this=これを知っていると | can make your next trip=次の旅を〜にできる | more enjoyable.=もっと楽しく ## これを知っていれば、次の旅がもっと楽しくなる。
+Free shuttle buses=無料の送迎バスが | will replace the trains=列車のかわりに走る | during this time.=この期間中 ## この期間は、無料の送迎バスが列車のかわりに走ります。
+Bicycles are not allowed=自転車は禁止だ | on the shuttle buses.=送迎バスでは ## 送迎バスに自転車は乗せられません。
+Some cities in Europe=ヨーロッパの一部の都市は | have banned cars=車を禁止した | from their centers.=中心部から ## ヨーロッパには、中心部への車の乗り入れを禁止した都市もある。
+Cities should therefore offer=だから都市は用意すべきだ | good public transportation=よい公共交通を | and special permits.=そして特別な許可証を ## だから都市は、よい公共交通と特別な許可証を用意すべきだ。
+Our ferry departs=フェリーは出発する | from Harbor Pier=ハーバー桟橋から | at 9:00 every morning.=毎朝9時に ## フェリーは毎朝9時に、ハーバー桟橋から出ます。
+On the island,=島では | a local guide=地元のガイドが | will show you=案内する | an old lighthouse.=古い灯台を ## 島では、地元のガイドが古い灯台を案内します。
+Book online=ネットで予約しよう | by Friday=金曜日までに | and get 10% off!=そして10%引きに ## 金曜日までにネットで予約すると10%引き！
+In autumn,=秋には | many trees change color.=多くの木が色を変える ## 秋には、多くの木が色を変える。
+As autumn comes,=秋になると | the days get=日々はなる | shorter and cooler.=短く涼しく ## 秋になると、日が短く涼しくなる。
+These colors=これらの色は | were in the leaves=葉の中にあった | all summer,=夏の間ずっと | but they were hidden=でもかくれていた | by the green.=緑で ## これらの色は夏の間ずっと葉の中にあったが、緑にかくれていた。
+When food is hard to find,=食べ物が見つけにくいとき | camels can use the fat=ラクダは脂肪を使える | for energy.=エネルギーとして ## 食べ物が少ないとき、ラクダは脂肪をエネルギーとして使える。
+Camels can also drink=ラクダは飲むこともできる | a large amount of water=大量の水を | at one time.=一度に ## ラクダは、一度に大量の水を飲むこともできる。
+During a storm,=あらしのとき | we often see lightning=私たちはよくいなずまを見る | and then hear thunder.=そしてかみなりの音を聞く ## あらしのとき、いなずまが見えてから、かみなりの音が聞こえることが多い。
+The hot air=熱い空気は | expands so suddenly that=とても急にふくらむので | it makes a loud sound.=大きな音を出す ## 熱い空気が急にふくらむので、大きな音がする。
+That is why=だから | we see the flash=光が見える | before we hear it.=音が聞こえる前に ## だから、音より先に光が見える。
+If it is three seconds,=3秒なら | the storm=あらしは | is about one kilometer away.=約1キロはなれている ## 3秒なら、あらしは約1キロ先だ。
+Last year,=去年 | my father said that=父は言った | the nest was a problem.=その巣は困ると ## 去年、父はその巣が困ると言った。
+So we put a board=だから板を置いた | under the nest=巣の下に | to catch the mess.=ふんを受けるために ## そこで、ふんを受けるために巣の下に板を置いた。
+They are Japanese macaques,=それらはニホンザルだ | often called snow monkeys.=よくスノーモンキーと呼ばれる ## それはニホンザルで、スノーモンキーとも呼ばれる。
+In the 1960s,=1960年代に | a young monkey=若いサルが | went into the hot spring=温泉に入った | to get some food.=食べ物を取るために ## 1960年代、若いサルが食べ物を取ろうと温泉に入った。
+Some scientists believe=〜と考える科学者もいる | the warm water=温かいお湯が | also helps them=彼らを助けもする | feel less stressed.=ストレスを減らすのを ## 温かいお湯でストレスもへると考える科学者もいる。
+But how does water climb=でも水はどうやってのぼるのか | so high in tall trees?=高い木でそんなに高く ## でも、高い木で水はどうやってそんなに高くのぼるのだろう。
+Water escapes=水は出ていく | from these holes=これらの穴から | into the air.=空気中へ ## 水は、これらの穴から空気中へ出ていく。
+This seasonal travel=この季節ごとの移動は | is called migration.=渡りと呼ばれる ## この季節ごとの移動は、渡りと呼ばれる。
+In summer,=夏に | Arctic terns=キョクアジサシは | raise their chicks=ひなを育てる | in the Arctic.=北極で ## 夏、キョクアジサシは北極でひなを育てる。
+So the terns=だからキョクアジサシは | enjoy two summers each year.=毎年2回の夏を楽しむ ## だから、キョクアジサシは毎年2回夏を過ごす。
+Tiny algae=小さな藻が | live inside the coral=サンゴの中に住む | and give it=そしてそれに与える | food and color.=食べ物と色を ## 小さな藻がサンゴの中に住み、食べ物と色を与えている。
+If the water stays warm=水が温かいままだと | for too long,=長すぎる間 | the coral may die.=サンゴは死ぬかもしれない ## 水が長く温かいままだと、サンゴは死ぬことがある。
+Last September,=去年の9月 | a big typhoon=大きな台風が | was coming toward=向かってきていた | our town.=私たちの町に ## 去年の9月、大きな台風が町に近づいていた。
+That night,=その夜 | the wind was so strong that=風がとても強くて | the windows shook.=窓がゆれた ## その夜、風が強くて窓がゆれた。
+Then he told me stories=それから彼は私に話をしてくれた | about typhoons=台風についての | from when he was a boy.=彼が子どものころの ## それから祖父は、子どものころの台風の話をしてくれた。
+I learned that=私は学んだ | being ready=準備ができていることが | is the best way=いちばんの方法だと | to stay calm.=落ち着いているための ## 準備しておくことが、落ち着いていられるいちばんの方法だと学んだ。
+So plants have developed=だから植物は生み出してきた | many clever ways=たくさんのうまい方法を | to send their seeds away.=種を遠くへ送る ## だから植物は、種を遠くへ運ぶうまい方法をたくさん生み出してきた。
+The animals=動物は | carry them=それらを運ぶ | to new places=新しい場所へ | without knowing it.=知らないうちに ## 動物は、知らないうちに種を新しい場所へ運ぶ。
+Coconuts can even float=ココナッツはうかぶことさえできる | across the sea=海をこえて | to reach other islands.=ほかの島に着くために ## ココナッツは、海をただよってほかの島に着くことさえある。
+When you cut it,=それを切ると | the cells break=細胞がこわれる | and release a chemical.=そして化学物質を出す ## 切ると細胞がこわれて、化学物質が出る。
+Your eyes=目は | then produce tears=すると涙を出す | to wash the gas away.=その気体を洗い流すために ## すると目は、その気体を洗い流すために涙を出す。
+Cold makes the chemical=冷たさはその化学物質を〜にする | work slowly,=ゆっくり働く | so you will cry less.=だから涙が少なくなる ## 冷やすと化学物質の働きがおそくなり、涙が出にくくなる。
+It carries food=それは養分を運ぶ | to your cells=細胞へ | and keeps you cool.=そして体を涼しく保つ ## 水は細胞に養分を運び、体を涼しく保つ。
+Last Sunday,=この前の日曜日 | I ran my first 5K race=初めて5キロのレースを走った | in the park.=公園で ## この前の日曜日、公園で初めて5キロのレースを走った。
+At first,=最初は | I ran for one minute=1分走った | and walked for two.=そして2分歩いた ## 最初は、1分走って2分歩いた。
+But when the race started,=でもレースが始まると | people along the road=沿道の人たちが | cheered for us.=私たちを応援してくれた ## でもレースが始まると、沿道の人たちが応援してくれた。
+Raised fur=立った毛は | traps warm air=温かい空気をためる | near the body.=体の近くに ## 立った毛が、体の近くに温かい空気をためる。
+Students can raise or lower=生徒は上げ下げできる | the desks easily.=机を簡単に ## 生徒は、机を簡単に上げ下げできる。
+One student said that=ある生徒は言った | her legs got tired=足がつかれたと | at first.=最初は ## ある生徒は、最初は足がつかれたと言った。
+Most liquids shrink=ほとんどの液体はちぢむ | when they become solid.=固体になると ## ほとんどの液体は、固体になるとちぢむ。
+That is why=だから | ice floats on water.=氷は水にうく ## だから、氷は水にうく。
+The ice=氷は | works like a cover=ふたのように働く | and keeps the water below=そして下の水を保つ | from freezing.=こおらないように ## 氷はふたのように働き、下の水がこおらないようにする。
+Some grow=のびる人もいる | by a few centimeters=数センチ | during their stay.=滞在中に ## 滞在中に数センチのびる人もいる。
+Your heart=心臓は | is about the size=大きさはだいたい | of your fist.=にぎりこぶしくらいだ ## 心臓は、にぎりこぶしくらいの大きさだ。
+Each beat=1回1回の鼓動が | pushes blood=血液をおし出す | around your body.=体じゅうに ## 鼓動のたびに、血液が体じゅうにおし出される。
+A strong heart=強い心臓は | can send more blood=もっと多くの血液を送れる | with each beat.=1回の鼓動で ## 強い心臓は、1回でより多くの血液を送れる。
+Their hearts=その人たちの心臓は | do not need=必要がない | to work as hard.=それほどがんばる ## その人たちの心臓は、それほどがんばって動く必要がない。
+It takes about forty minutes=約40分かかる | each way.=片道 ## 片道40分ほどかかる。
+After that,=そのあと | walking became much easier.=歩くのがずっと楽になった ## そのあと、歩くのがずっと楽になった。
+On rainy days,=雨の日は | I still take the bus.=今もバスに乗る ## 雨の日は、今もバスに乗る。
+Put some salt=塩を付けよう | on your palms=手のひらに | so the rice will not stick.=ご飯がくっつかないように ## ご飯がくっつかないよう、手のひらに塩を付けよう。
+Then cover it=それからそれをおおう | with more rice=さらにご飯で | and press it gently=そしてやさしくおさえる | into a triangle.=三角形に ## それからさらにご飯でおおい、やさしく三角ににぎる。
+Try making your own=自分で作ってみよう | and take it=そしてそれを持っていこう | to school or work.=学校や職場に ## 自分で作って、学校や職場に持っていこう。
+The festival=その祭りは | lasts for the whole month=まるまる1か月続く | of July.=7月の ## その祭りは、7月の1か月間ずっと続く。
+Some of them=その中には | were taller=高いものもあった | than a house.=家より ## 中には家より高いものもあった。
+I am sending you one=1つ送るね | as a souvenir.=おみやげとして ## おみやげに1つ送るね。
+They also thank the farmers=それは農家にも感謝している | who grew it=それを育てた | and the cook=そして料理人に | who made it.=それを作った ## それは、育てた農家や作った料理人への感謝でもある。
+These short words=これらの短い言葉は | are a small but important part=小さいけれど大切な一部だ | of Japanese culture.=日本の文化の ## これらの短い言葉は、日本の文化の小さいけれど大切な一部だ。
+After about an hour,=約1時間後 | the streets=通りは | are covered in red juice.=赤い汁でおおわれる ## 1時間ほどで、通りは赤い汁だらけになる。
+My host family=ホストファミリーは | kindly gave me a fork,=親切にフォークをくれた | but I wanted to try.=でも私はやってみたかった ## ホストファミリーは親切にフォークをくれたが、私ははしをためしたかった。
+He also explained=彼は説明もしてくれた | some rules=いくつかの決まりを | for using them.=それを使うための ## 彼は、はしを使うときの決まりも教えてくれた。
+After one week of practice,=1週間練習して | I can now pick up=今では私はつまめる | a single bean.=豆1つぶを ## 1週間練習して、今では豆1つぶもつまめる。
+Do you want to learn=学びたいですか | how to cook=作り方を | Japanese food?=日本料理の ## 日本料理の作り方を学びたいですか。
+Our teachers=先生たちは | speak English,=英語を話す | so beginners are welcome.=だから初心者も歓迎だ ## 先生は英語を話すので、初心者も大歓迎です。
+Vegetarian menus=ベジタリアン向けの献立は | are available=用意できる | if you ask in advance.=前もって頼めば ## 前もって頼めば、ベジタリアン向けの献立も用意できます。
+For example,=たとえば | black beans are eaten=黒豆は食べられる | for good health.=健康のために ## たとえば、黒豆は健康を願って食べる。
+Most osechi dishes=ほとんどのおせち料理は | are cooked=作られる | before New Year's Day.=元日の前に ## おせち料理のほとんどは、元日の前に作る。
+Tea is one of=お茶は〜の1つだ | the most popular drinks=最も人気のある飲み物 | in the world.=世界で ## お茶は、世界で最も人気のある飲み物の1つだ。
+In Morocco,=モロッコでは | mint tea is poured=ミントティーは注がれる | from high above the glass.=グラスのずっと上から ## モロッコでは、ミントティーをグラスの高い所から注ぐ。
+It is whisked=それはかき混ぜられる | with hot water=お湯と | until it becomes foamy.=あわ立つまで ## それは、あわ立つまでお湯といっしょにかき混ぜる。
+The Minato Summer Festival=みなと夏祭りは | will be held=開かれる | on August 15 and 16.=8月15日と16日に ## みなと夏祭りは、8月15日と16日に開かれます。
+Anyone can take part,=だれでも参加できる | even if=たとえ〜でも | you have never danced before.=これまでおどったことがない ## これまでおどったことがなくても、だれでも参加できます。
+There is no parking,=駐車場はない | so please take the shuttle bus=だから送迎バスに乗ってください | from the station.=駅から ## 駐車場はないので、駅から送迎バスに乗ってください。
+In Japan,=日本では | we take off our shoes=私たちはくつをぬぐ | at the entrance.=玄関で ## 日本では、玄関でくつをぬぐ。
+There are also=〜もある | separate slippers=別のスリッパ | for the bathroom.=トイレ用の ## トイレ用の別のスリッパもある。
+Over time,=時がたつと | it becomes better=それはうまくなる | at spotting suspicious emails.=あやしいメールを見つけるのが ## 時がたつにつれて、あやしいメールを見つけるのがうまくなる。
+Starting next month,=来月から | the school cafeteria=学校の食堂は | will no longer accept cash.=もう現金を受け付けない ## 来月から、学校の食堂では現金が使えなくなります。
+You can check your balance=残高を確認できる | at any time.=いつでも ## 残高はいつでも確認できます。
+Any money=お金は | left on your card=カードに残った | will be returned=返される | when you graduate.=卒業するときに ## カードに残ったお金は、卒業するときに返されます。
+Last month,=先月 | I tried a simple experiment:=私は簡単な実験をした | no smartphone=スマホなし | for a week.=1週間 ## 先月、1週間スマホなしという簡単な実験をした。
+I also felt bored=退屈にも感じた | while waiting for the bus.=バスを待つ間 ## バスを待つ間も、退屈に感じた。
+My mind=私の心は | felt calmer=より落ち着いた | than before.=前より ## 前より心が落ち着いた。
+For example,=たとえば | a family=ある家族が | might borrow money=お金を借りるかもしれない | to buy a house.=家を買うために ## たとえば、家を買うためにお金を借りる家族もいる。
+The difference=ちがいは | between the two=その2つの | is how the bank=銀行がどのように〜かだ | earns money.=お金をかせぐ ## 2つのちがいは、銀行がどうお金をかせぐかだ。
+This is why=だから | governments make rules=政府は決まりを作る | to protect savers.=預ける人を守るために ## だから、政府は預金者を守る決まりを作る。
+One good way=よい方法の1つは | is to join=つなげることだ | several random words.=いくつかの適当な単語を ## よい方法の1つは、適当な単語をいくつかつなげることだ。
+A password manager=パスワード管理アプリは | can remember them all=それを全部覚えられる | for you.=あなたのかわりに ## パスワード管理アプリなら、かわりに全部覚えてくれる。
+One reason is that=1つの理由は | false news=うそのニュースは | is often surprising.=よくおどろくような内容だ ## 理由の1つは、うそのニュースはおどろくような内容が多いことだ。
+Many free apps=多くの無料アプリは | collect information=情報を集める | about their users.=利用者についての ## 多くの無料アプリは、利用者の情報を集めている。
+Advertisers use it=広告主はそれを使う | to show you ads=あなたに広告を見せるために | that match your interests.=あなたの興味に合う ## 広告主はそれを使って、興味に合う広告を見せる。
+Last year, however,=しかし去年 | the village=その村は | laid new cables.=新しい線を引いた ## しかし去年、村に新しい通信の線が引かれた。
+The local clinic=地元の診療所は | can now talk with doctors=今は医者と話せる | in the city=都市の | by video call.=ビデオ通話で ## 地元の診療所は、今では都市の医者とビデオ通話で話せる。
+The village hopes that=村は願っている | more people=もっと多くの人が | will join them.=仲間に加わることを ## 村は、もっと多くの人が移り住むことを願っている。
+In fact,=実は | the company=その会社が | pays for you first.=先にあなたのかわりに払う ## 実は、会社が先に代金を払ってくれている。
+But if you pay=でも払うと | only part of it,=その一部だけ | the company=会社は | adds interest.=利子を加える ## でも一部しか払わないと、会社は利子を加える。
+Credit cards=クレジットカードは | are convenient and safe=便利で安全だ | to carry.=持ち歩くのに ## クレジットカードは便利で、持ち歩いても安全だ。
+If there are not=〜がなければ | enough goods,=十分な品物が | sellers can raise=売り手は上げられる | their prices.=値段を ## 品物が足りなければ、売り手は値段を上げられる。
+A little inflation=少しのインフレは | is normal=ふつうだ | in a growing economy.=成長する経済では ## 成長する経済では、少しのインフレはふつうだ。
+Is this the right choice=これは正しい選択か | for children?=子どもにとって ## これは子どもにとって正しい選択だろうか。
+On the other hand,=一方 | some experts say that=〜と言う専門家もいる | a little risk=少しの危険は | is good.=よいと ## 一方、少しの危険はよいと言う専門家もいる。
+Some cities=一部の都市は | are trying a middle way.=中間の方法をためしている ## 中間の方法をためしている都市もある。
+Green Hill Library=グリーンヒル図書館は | is looking for volunteers=ボランティアを探している | who can read=読み聞かせができる | to young children.=小さな子どもに ## グリーンヒル図書館では、小さな子どもに読み聞かせができるボランティアを探しています。
+You don't need=必要ない | any special experience=特別な経験は | as long as=〜でありさえすれば | you enjoy books.=本が好き ## 本が好きなら、特別な経験はいりません。
+Volunteers should come=ボランティアは来てほしい | at least twice a month.=少なくとも月に2回 ## ボランティアは、少なくとも月に2回来てください。
+I am writing about=〜について書いています | bicycles on the sidewalks=歩道の自転車 | in our town.=私たちの町の ## 町の歩道を走る自転車について書いています。
+Many older people=多くのお年寄りが | now feel afraid=今はこわいと感じる | of walking downtown.=町の中心を歩くのを ## 多くのお年寄りが、町なかを歩くのをこわがっている。
+Riding there=そこを走るのは | is dangerous=危ない | for cyclists, too.=自転車に乗る人にとっても ## そこを走るのは、自転車に乗る人にとっても危ない。
+Sidewalks should be safe=歩道は安全であるべきだ | for everyone.=みんなにとって ## 歩道は、みんなにとって安全であるべきだ。
+The owner=持ち主は | had moved away=引っこしていた | and could not=そしてできなかった | take care of it.=それを手入れする ## 持ち主は引っこしていて、手入れができなかった。
+Now the café=今ではそのカフェは | is a popular place=人気の場所だ | for local people.=地元の人にとって ## 今では、そのカフェは地元の人に人気の場所だ。
+An empty house=空き家は | can become the heart=中心になりうる | of a town.=町の ## 空き家が町の中心になることもある。
+This saves=これは節約する | a lot of electricity and money.=多くの電気とお金を ## これで、電気とお金が大きく節約できる。
+Women walking home alone=1人で歩いて帰る女性は | are especially worried=特に心配している | about crime.=犯罪について ## 1人で歩いて帰る女性は、特に犯罪を心配している。
+Each town=それぞれの町は | must decide=決めなければならない | how to balance=どうつり合わせるか | these two needs.=この2つの必要を ## それぞれの町が、この2つの必要をどうつり合わせるか決めなければならない。
+Please rinse them=それらをすすいでください | and remove the labels=そしてラベルをはがして | before putting them out.=出す前に ## 出す前に、すすいでラベルをはがしてください。
+Bags that do not follow=従っていない袋は | the rules=決まりに | will not be collected.=回収されない ## 決まりを守っていない袋は回収されません。
+Thank you=ありがとう | for helping to keep=保つのを手伝ってくれて | our city clean.=私たちの市をきれいに ## 市をきれいに保つのにご協力いただき、ありがとうございます。
+To solve this problem,=この問題を解決するため | retired residents started=引退した住民が始めた | a volunteer driving service.=ボランティアの送迎を ## この問題を解決するため、引退した住民がボランティアの送迎を始めた。
+The drivers=運転手は | are not paid,=お金をもらわない | but riders share=でも乗る人が分け合う | the cost of fuel.=ガソリン代を ## 運転手は無給だが、乗る人がガソリン代を分け合う。
+The project shows=その計画は示す | how neighbors=近所の人がどう | can support each other.=支え合えるかを ## この取り組みは、近所の人がどう支え合えるかを示している。
+At 9 a.m.,=午前9時に | a siren sounded=サイレンが鳴った | and everyone walked=そしてみんなが歩いた | to the school.=学校へ ## 午前9時にサイレンが鳴り、みんなで学校へ歩いた。
+I hope that=〜だといいと思う | we never need it,=それが必要になることはない | but now I feel ready.=でも今は準備ができた気がする ## 使うことがないといいが、今は備えができた気がする。
+My grandparents met=祖父母は出会った | on its platform=そのホームで | many years ago.=何年も前に ## 祖父母は、何年も前にその駅のホームで出会った。
+The station=その駅は | is also hard to use=使いにくくもある | for people in wheelchairs.=車いすの人にとって ## その駅は、車いすの人には使いにくくもある。
+I ask the city=市にお願いします | to consider this option.=この案を考えてくれるよう ## この案を検討するよう、市にお願いします。
+Such roofs=そうした屋根は | are becoming common=ふつうになってきている | in large cities.=大都市で ## そうした屋根は、大都市で増えてきている。
+As a result,=その結果 | less energy=より少ないエネルギーが | is needed for air conditioning.=冷房に必要になる ## その結果、冷房に使うエネルギーが少なくてすむ。
+Even so,=それでも | many experts believe that=多くの専門家は考えている | the benefits=利点は | are worth it.=それだけの価値がある ## それでも、多くの専門家はそれだけの価値があると考えている。
+His mother read it=母親はそれを読んだ | and burst out laughing.=そしてふき出した ## 母親はそれを読んで、ふき出した。
+For a week,=1週間 | Lucy kept hearing=ルーシーは聞き続けた | her phone ring.=電話が鳴るのを ## 1週間、ルーシーは電話が鳴る音を聞き続けた。
+One afternoon,=ある午後 | she heard the sound=彼女はその音を聞いた | through the open window.=開いた窓から ## ある午後、開いた窓からその音が聞こえた。
+Lucy decided=ルーシーは決めた | to change her ringtone=着信音を変えることに | to a song.=歌に ## ルーシーは、着信音を歌に変えることにした。
+Aya noticed an elderly man=アヤはお年寄りの男性に気づいた | standing near the door.=ドアの近くに立っている ## アヤは、ドアの近くに立っているお年寄りの男性に気づいた。
+That afternoon,=その午後 | her school=彼女の学校は | held a special talk=特別な講演を開いた | in the auditorium.=講堂で ## その午後、学校の講堂で特別な講演があった。
+At that moment,=その瞬間 | Aya's face=アヤの顔は | turned bright red.=真っ赤になった ## その瞬間、アヤの顔は真っ赤になった。
+One snowy day,=ある雪の日 | it was freezing cold.=こごえるほど寒かった ## ある雪の日、こごえるほど寒かった。
+The warm drink=温かい飲み物が | made him feel=彼を〜な気分にした | much better.=ずっとよい ## 温かい飲み物で、彼はずっと元気になった。
+Dad blamed the washing machine,=父は洗濯機のせいにした | and Mom blamed the kids.=そして母は子どもたちのせいにした ## 父は洗濯機のせいにし、母は子どもたちのせいにした。
+Their puppy, Choco,=子犬のチョコが | had been hiding them=それをかくしていた | for weeks.=何週間も ## 子犬のチョコが、何週間もそれをかくしていたのだ。
+After a long week,=長い1週間のあと | Ryo was exhausted.=リョウはくたくただった ## 長い1週間のあと、リョウはくたくただった。
+The announcement said=放送は言った | they had reached=着いたと | the last stop.=終点に ## 放送で、終点に着いたと言った。
+The next train back=帰りの次の電車は | wasn't leaving=出なかった | for two hours.=2時間 ## 帰りの電車は、2時間後まで出なかった。
+While cleaning the attic,=屋根裏をそうじしているとき | Mei found an old camera.=メイは古いカメラを見つけた ## 屋根裏のそうじ中に、メイは古いカメラを見つけた。
+Most of the pictures=写真のほとんどは | were faded and blurry.=色あせてぼやけていた ## 写真のほとんどは、色あせてぼやけていた。
+Mei showed it=メイはそれを見せた | to her grandfather=祖父に | right away.=すぐに ## メイはすぐに、それを祖父に見せた。
+Ben ran over there=ベンはそこへ走っていった | and found Pepper=そしてペッパーを見つけた | asleep on a sofa.=ソファでねている ## ベンが走っていくと、ペッパーがソファでねていた。
+Now the cat=今ではそのねこは | has two homes and two names.=家が2つ、名前も2つある ## 今では、そのねこには家も名前も2つずつある。
+Because she was nervous,=緊張していたので | she mixed up=彼女はまちがえた | the sugar and the salt.=砂糖と塩を ## 緊張していたので、砂糖と塩をまちがえた。
+Sora wanted to hide=ソラはかくれたかった | under the table.=テーブルの下に ## ソラは、テーブルの下にかくれたかった。
+Hana borrowed=ハナは借りた | an old book about space=宇宙についての古い本を | from the school library.=学校の図書館から ## ハナは、学校の図書館で宇宙についての古い本を借りた。
+Her father, Kenji Mori,=彼女の父の森ケンジも | had gone to=通っていた | the same school.=同じ学校に ## 彼女の父、森ケンジも同じ学校に通っていた。
+Almost everyone=ほとんどの人が | has eaten a sandwich=サンドイッチを食べたことがある | at least once.=少なくとも1回は ## ほとんどの人が、一度はサンドイッチを食べたことがある。
+According to a famous legend,=有名な言い伝えによると | he loved playing cards.=彼はトランプが大好きだった ## 有名な言い伝えでは、彼はトランプが大好きだった。
+So he asked for meat=だから彼は肉を頼んだ | between two slices of bread.=2枚のパンにはさんだ ## そこで、2枚のパンに肉をはさんでくれと頼んだ。
+It took months=何か月もかかった | to make just one book.=たった1冊の本を作るのに ## 本を1冊作るのに、何か月もかかった。
+It used small metal letters=それは小さな金属の文字を使った | that could be moved=動かせる | and used again.=そしてまた使える ## それは、動かしてくり返し使える小さな金属の文字を使っていた。
+Ideas and news=考えやニュースが | spread across Europe=ヨーロッパに広まった | faster than ever.=かつてないほど速く ## 考えやニュースが、かつてない速さでヨーロッパに広まった。
+Yet its history=しかしその歴史は | is surprisingly interesting.=意外とおもしろい ## しかし、その歴史は意外とおもしろい。
+For a long time,=長い間 | people used pieces of bread=人々はパンのかけらを使った | to rub out their mistakes.=まちがいを消すために ## 長い間、人々はパンのかけらでまちがいを消していた。
+Florence Nightingale=フローレンス・ナイチンゲールは | was born into a rich family=裕福な家に生まれた | in 1820.=1820年に ## フローレンス・ナイチンゲールは、1820年に裕福な家に生まれた。
+In the 1850s,=1850年代に | she went to=彼女は行った | a military hospital=軍の病院へ | to care for wounded soldiers.=けがをした兵士を看護するために ## 1850年代、彼女はけがをした兵士を看護しに軍の病院へ行った。
+She also used=彼女は〜も使った | numbers and charts=数字や図表を | to show why=なぜかを示すために | the soldiers died.=兵士が死んだのか ## 彼女は、兵士が亡くなった理由を数字や図表でも示した。
+He wanted to make=彼は作りたかった | a food=食べ物を | that anyone could cook=だれでも作れる | at home easily.=家で簡単に ## 彼は、だれでも家で簡単に作れる食べ物を作りたかった。
+This gave him the idea=これで彼は思いついた | of frying noodles=めんを油であげることを | to dry them.=乾かすために ## これを見て、めんを乾かすために油であげることを思いついた。
+Louis Braille=ルイ・ブライユは | was born in a small town=小さな町で生まれた | near Paris.=パリの近くの ## ルイ・ブライユは、パリ近くの小さな町で生まれた。
+At a school=学校では | for blind children,=目の見えない子どものための | the books=本は | were huge and heavy.=大きくて重かった ## 目の見えない子どもの学校では、本は大きくて重かった。
+Before that,=それより前 | people with poor eyesight=視力の悪い人は | had a hard time reading.=読むのに苦労した ## それまで、目の悪い人は読むのに苦労していた。
+Because of this,=このせいで | the glasses=めがねは | often fell off.=よく落ちた ## そのため、めがねはよく落ちた。
+But the basic idea=しかし基本の考えは | has stayed the same.=変わっていない ## しかし、基本の考えは変わっていない。
+At the age of 55,=55歳で | Ino started to measure=伊能は測り始めた | the land of Japan.=日本の土地を ## 55歳で、伊能は日本の土地を測り始めた。
+His life shows that=彼の人生は示す | learning has no age limit.=学ぶことに年齢の限りはないと ## 彼の人生は、学ぶのに年齢は関係ないことを示している。
+Riders pushed the ground=乗る人は地面をけった | with their feet=足で | to move forward.=前に進むために ## 乗る人は、足で地面をけって前に進んだ。
+In 1928,=1928年 | a scientist=科学者が | named Alexander Fleming=アレクサンダー・フレミングという | was studying bacteria=細菌を研究していた | in London.=ロンドンで ## 1928年、フレミングという科学者がロンドンで細菌を研究していた。
+When he came back,=彼がもどると | he noticed something strange.=何か変なことに気づいた ## もどってくると、彼は何か変なことに気づいた。
+The mold=そのカビは | was making a substance=物質を作っていた | that killed bacteria.=細菌を殺す ## そのカビは、細菌を殺す物質を作っていた。
+However,=しかし | scientists have found that=科学者は発見した | sleep plays=睡眠は果たす | an important role=大切な役割を | in learning.=学習で ## しかし科学者は、睡眠が学習で大切な役割を果たすことを発見した。
+While we are sleeping,=私たちがねている間に | our brain organizes=脳は整理する | the information we took in=取り入れた情報を | during the day.=日中に ## ねている間に、脳は日中に取り入れた情報を整理する。
+The first group=1つ目のグループは | slept for eight hours,=8時間ねた | while the second group=一方2つ目のグループは | stayed awake all night.=一晩中起きていた ## 1つ目のグループは8時間ねて、2つ目のグループは一晩中起きていた。
+If you want to improve=よくしたいなら | your grades,=成績を | getting enough sleep=十分ねることが | could be the most effective strategy.=いちばん効く作戦かもしれない ## 成績を上げたいなら、十分ねることがいちばん効く方法かもしれない。
+Why are there=なぜあるのか | so many vending machines=そんなに多くの自動販売機が | in Japan?=日本に ## なぜ日本には、そんなに多くの自動販売機があるのだろうか。
+Recently,=最近 | some machines=一部の機械は | have been designed=作られている | to help people=人を助けるように | in emergencies.=緊急時に ## 最近では、緊急時に人を助けるよう作られた機械もある。
+We are pleased=うれしく思います | to announce that=お知らせできて | our headquarters=本社が | will relocate to=移転します | the Riverside Building=リバーサイドビルに | on June 1.=6月1日に ## 本社が6月1日にリバーサイドビルへ移転することをお知らせします。
+However,=しかし | it is farther=より遠い | from the station.=駅から ## ただし、駅からは遠くなります。
+To make your commute easier,=通勤を楽にするため | the company=会社は | will run a free shuttle bus=無料の送迎バスを出す | every 15 minutes.=15分ごとに ## 通勤を楽にするため、会社は15分ごとに無料の送迎バスを出します。
+The IT team=IT係は | will move all computers=すべてのパソコンを運ぶ | over the weekend.=週末の間に ## IT係が、週末の間にすべてのパソコンを運びます。
+Many workers=多くの働く人は | enjoy flexible hours=自由な勤務時間を楽しむ | and the lack=そしてないことを | of a long commute.=長い通勤が ## 多くの人は、自由な勤務時間と長い通勤がないことを喜んでいる。
+According to a recent survey,=最近の調査によると | more than 60 percent=60パーセント以上が | of respondents=回答者の | said their productivity=生産性が〜と言った | had improved.=上がった ## 最近の調査では、回答者の6割以上が仕事の効率が上がったと答えた。
+Others find it hard=ほかの人は難しいと感じる | to stop working=仕事をやめるのが | at the end of the day.=1日の終わりに ## 1日の終わりに仕事をやめにくいと感じる人もいる。
+This balance=このバランスは | seems to suit=合っているようだ | both employers and staff.=雇う側と社員の両方に ## このバランスは、会社にも社員にも合っているようだ。
+Some stores=一部の店は | now sell such food=今そうした食べ物を売っている | at a large discount.=大きく値引きして ## そうした食べ物を大幅に値引きして売る店も出てきた。
+It sold such products=その店はそうした商品を売った | for 30 percent less,=3割安く | and sales were better=そして売り上げはよかった | than expected.=予想より ## そうした商品を3割安く売ったところ、売り上げは予想を上回った。
+Unfortunately,=残念ながら | the air conditioner=エアコンが | in my room=私の部屋の | did not work.=動かなかった ## 残念ながら、部屋のエアコンが動きませんでした。
+We have refunded=返金しました | one night's charge=1泊分の料金を | and included a voucher=そして割引券を同封しました | for your next stay.=次回の宿泊用の ## 1泊分を返金し、次回の宿泊に使える割引券を同封しました。
+The owner,=店主は | who retired from a bank,=銀行を退職した | wanted to create a place=場所を作りたかった | where seniors could work.=高齢者が働ける ## 銀行を退職した店主は、高齢者が働ける場所を作りたかった。
+A former carpenter=元大工の人が | made all the tables and chairs.=机といすを全部作った ## 元大工の人が、机といすを全部作った。
+Children often ask=子どもたちはよく頼む | the staff=店の人に | to teach them old games.=昔の遊びを教えてと ## 子どもたちは、よく店の人に昔の遊びを教えてとたのむ。
+The café shows=そのカフェは示す | how different generations=ちがう世代がどう | can help each other.=助け合えるかを ## そのカフェは、ちがう世代どうしが助け合えることを示している。
+The idea came from=その考えは〜から生まれた | a librarian=司書 | who noticed something simple.=単純なことに気づいた ## その考えは、単純なことに気づいた司書から生まれた。
+Anyone who lives in town=町に住む人はだれでも | can borrow=借りられる | up to five items=5つまで | at a time.=一度に ## 町に住む人ならだれでも、一度に5つまで借りられる。
+The program=その取り組みは | has become so popular that=とても人気になったので | other towns are copying it.=ほかの町がまねしている ## その取り組みは人気が出て、ほかの町もまねしている。
+If Monday does not work,=月曜日がだめなら | I can also meet=会うこともできる | on Tuesday morning.=火曜日の朝に ## 月曜日が無理なら、火曜日の朝でも大丈夫です。
+She had left her umbrella=彼女はかさを置いてきていた | at home.=家に ## 彼女は家にかさを忘れてきていた。
+A week later,=1週間後 | she saw the same man=彼女は同じ男性を見かけた | at the bakery.=パン屋で ## 1週間後、彼女はパン屋で同じ男性を見かけた。
+This dance tells other bees=この踊りはほかのハチに伝える | where the food is.=えさがどこにあるかを ## この踊りは、えさのある場所をほかのハチに伝える。
+Meanwhile,=一方 | the length of the dance=踊りの長さは | shows how far away=どれだけ遠いかを示す | it is.=それが ## 一方、踊りの長さは、えさまでの距離を表す。
+A longer dance means that=長い踊りは〜を意味する | the flowers=花が | are farther away.=もっと遠くにある ## 踊りが長いほど、花は遠くにある。
+Many schools in Japan=日本の多くの学校は | require students=生徒に求める | to wear uniforms.=制服を着ることを ## 日本の多くの学校では、制服を着る決まりがある。
+However,=しかし | some people=一部の人は | question this rule.=この決まりに疑問を持つ ## しかし、この決まりに疑問を持つ人もいる。
+Students do not have to worry=生徒は心配しなくてよい | about what to wear=何を着るか | every morning.=毎朝 ## 生徒は、毎朝何を着るかなやまなくてすむ。
+Some schools=一部の学校は | have found a compromise.=折り合いを見つけた ## 折り合いをつけた学校もある。
+The city is looking for volunteers=市はボランティアを探している | to clean Green Bay Beach=グリーンベイ海岸をそうじする | this Saturday.=今週の土曜日に ## 市では、今週の土曜日にグリーンベイ海岸をそうじするボランティアを探しています。
+Don't forget=忘れないで | a hat and sunscreen.=ぼうしと日焼け止めを ## ぼうしと日焼け止めを忘れずに。
+People bring broken things=人々は壊れた物を持ってくる | such as toasters and bikes.=トースターや自転車のような ## トースターや自転車など、壊れた物を持ってくる。
+Last year,=去年 | the cafe=そのカフェは | repaired about 500 items.=約500個の品を直した ## 去年、そのカフェでは約500個の品を直した。
+I decided to make curry,=カレーを作ることにした | because it is=〜なので | my father's favorite.=父の大好物 ## 父の大好物なので、カレーを作ることにした。
+Then I almost burned=それから焦がしそうになった | the meat.=肉を ## それから、肉を焦がしそうになった。
+Luckily,=運よく | my mother helped me=母が助けてくれた | just in time.=ぎりぎりで ## 運よく、母がぎりぎりで助けてくれた。
+Sunlight looks white,=日光は白く見える | but it is actually=でも実は〜だ | a mixture of colors.=色が混ざったもの ## 日光は白く見えるが、実はいろいろな色が混ざっている。
+This scattered blue light=この散らばった青い光が | reaches our eyes=私たちの目に届く | from every direction.=あらゆる方向から ## この散らばった青い光が、あらゆる方向から目に届く。
+Most of the blue light=青い光のほとんどは | is scattered away,=散らばってしまう | so red and orange remain.=だから赤やオレンジが残る ## 青い光のほとんどが散ってしまい、赤やオレンジが残る。
+Nobody is allowed=だれも許されない | to talk or use phones=話したりスマホを使ったりすることを | during this time.=この時間は ## この時間は、だれも話したりスマホを使ったりしてはいけない。
+According to one survey,=ある調査によると | students at these schools=こうした学校の生徒は | read more books=より多くの本を読む | than before.=前より ## ある調査では、こうした学校の生徒は前より多くの本を読んでいる。
+My friend Ken=友だちのケンが | showed me his notes,=ノートを見せてくれた | but I couldn't understand=でもわからなかった | one part.=一部が ## 友だちのケンがノートを見せてくれたが、一部がわからなかった。
+On sports day,=運動会で | Yuta was chosen=ユウタは選ばれた | as the last runner=アンカーに | in the class relay.=クラスリレーの ## 運動会で、ユウタはクラスリレーのアンカーに選ばれた。
+He was nervous=彼は緊張していた | because he had never run=走ったことがなかったので | in front of so many people.=そんなに大勢の前で ## 大勢の前で走ったことがなかったので、彼は緊張していた。
+Just before the finish line,=ゴールの直前で | however,=しかし | he tripped and fell down.=彼はつまずいて転んだ ## しかしゴールの直前で、彼はつまずいて転んだ。
+Yuta felt terrible,=ユウタはひどい気持ちになった | but his friends gave him=でも友だちは彼に〜した | a big hug.=大きなハグを ## ユウタは落ちこんだが、友だちがぎゅっとだきしめてくれた。
+We practiced=私たちは練習した | for three hours=3時間 | every day=毎日 | during the summer vacation.=夏休みの間 ## 夏休みの間、毎日3時間練習した。
+But once we started playing,=でもいったん演奏を始めると | I forgot about my nerves.=緊張を忘れた ## でも演奏を始めると、緊張は消えた。
+Next year,=来年は | we will aim for gold!=金をめざす ## 来年は金賞をめざすぞ！
+Teachers will be there=先生がそこにいる | on Tuesday and Thursday=火曜と木曜に | to answer questions.=質問に答えるために ## 火曜と木曜は、先生が質問に答えるためにいます。
+If a seat is empty=席が空いていたら | for more than 30 minutes,=30分以上 | anyone may use it.=だれが使ってもよい ## 30分以上空いている席は、だれが使ってもかまいません。
+Good notes can help you remember=よいノートは覚える助けになる | what you learned in class.=授業で習ったことを ## よいノートは、授業で習ったことを覚える助けになる。
+However,=しかし | many students try=多くの生徒はしようとする | to write down everything=全部を書き写そうと | the teacher says.=先生の言う ## しかし、多くの生徒は先生の言うことを全部書こうとする。
+Instead,=そうではなく | write only the key words=大事な言葉だけを書こう | and main ideas.=そして主な考えを ## そうではなく、大事な言葉と要点だけを書こう。
+You can also use=使うこともできる | arrows and simple drawings=矢印や簡単な絵を | to save time.=時間を節約するために ## 時間を節約するため、矢印や簡単な絵も使える。
+Notes are a tool=ノートは道具だ | for thinking,=考えるための | not just for writing.=書くためだけでなく ## ノートは、書くためだけでなく考えるための道具だ。
+Phones can be useful tools=スマホは役立つ道具になる | for learning,=学ぶための | such as looking up words.=単語を調べるような ## スマホは、単語を調べるなど学習に役立つ道具にもなる。
+Messages and games=メッセージやゲームは | are hard to ignore.=無視しにくい ## メッセージやゲームは、なかなか無視できない。
+Learning to use phones wisely=スマホをかしこく使えるようになることは | is an important skill=大切な力だ | for the future.=将来のための ## スマホをかしこく使えるようになることは、将来に大切な力だ。
+But last month,=でも先月 | I joined the art club,=美術部に入った | and things changed.=そして変わった ## でも先月美術部に入って、変わりました。
+I still miss you=今もあなたが恋しい | and everyone in our old class.=そして前のクラスのみんなが ## 今も、あなたや前のクラスのみんなが恋しいです。
+Then the Science Club=それなら科学部が | is the perfect place=ぴったりの場所だ | for you!=あなたに ## それなら、科学部があなたにぴったりです！
+This year,=今年は | we are planning=計画している | to study the stars=星を観察することを | at night.=夜に ## 今年は、夜の星を観察する計画です。
+You do not need=必要ない | to be good at science.=理科が得意である ## 理科が得意でなくてもかまいません。
+No experience is necessary=経験はいらない | and everyone is welcome!=そしてだれでも歓迎だ ## 経験不要、だれでも大歓迎です！
+Because of heavy snow,=大雪のため | our warehouse=倉庫は | was closed=閉まっていた | for two days.=2日間 ## 大雪のため、倉庫が2日間閉まっていました。
+To thank you for waiting,=お待ちいただいたお礼に | we have added=付けました | a 20% discount=20%引きを | to your next order.=次のご注文に ## お待ちいただいたお礼に、次回のご注文を20%引きにしました。
+Recently,=最近 | many staff members=多くの社員が | have complained about=〜について不満を言っている | the kitchen.=台所 ## 最近、多くの社員から台所について苦情が出ています。
+First,=1つ目に | put a label=名札を付けてください | with your name=名前を書いた | on any food=食べ物に | in the fridge.=冷蔵庫の ## 1つ目に、冷蔵庫の食べ物には名前を書いた名札を付けてください。
+Second,=2つ目に | wash your cup=カップを洗ってください | right after you use it,=使ったらすぐ | or put it=または入れてください | in the dishwasher.=食器洗い機に ## 2つ目に、カップは使ったらすぐ洗うか、食器洗い機に入れてください。
+Any food=食べ物は | without a name=名前のない | will be thrown away=捨てられる | at three o'clock.=3時に ## 名前のない食べ物は、3時に捨てます。
+All our bread=当店のパンはすべて | is baked every morning=毎朝焼かれる | with local flour.=地元の小麦粉で ## パンはすべて、地元の小麦粉で毎朝焼いています。
+Our café corner=カフェコーナーには | has twenty seats,=20席ある | so you can enjoy coffee=だからコーヒーを楽しめる | with your bread.=パンといっしょに ## カフェコーナーは20席あり、パンといっしょにコーヒーを楽しめます。
+Welcome to Tanaka Trading,=田中貿易へようこそ | and congratulations on your new job.=そして入社おめでとう ## 田中貿易へようこそ。入社おめでとうございます。
+This guide explains=この案内は説明する | what to do=何をするかを | on your first day.=初日に ## この案内では、初日にすることを説明します。
+Training starts at 10:30=研修は10時半に始まる | and lasts until noon.=そして正午まで続く ## 研修は10時半から正午までです。
+More and more stores=ますます多くの店が | are using=使っている | self-checkout machines.=セルフレジを ## セルフレジを使う店が増えている。
+Many stores cannot find=多くの店は見つけられない | enough cashiers,=十分なレジ係を | especially at night.=特に夜は ## 多くの店は、特に夜のレジ係が足りない。
+Others miss talking=ほかの人は話すのを恋しく思う | with the cashier.=レジ係と ## レジ係との会話がなくてさびしいと思う人もいる。
+I still remember children=今も子どもたちを覚えている | who came after school=放課後に来た | to read comics.=まんがを読みに ## 放課後にまんがを読みに来た子どもたちを、今も覚えている。
+Thank you so much=本当にありがとう | for your support=ご支援 | over the years.=長年の ## 長い間のご支援、本当にありがとうございました。
+I am writing to apply for=応募したくご連絡しています | the sales assistant position=販売員の職に | advertised on your website.=そちらのサイトで募集している ## そちらのサイトで募集している販売員の職に応募したく、ご連絡しました。
+I also speak=私は〜も話す | English and Korean,=英語と韓国語を | which could be useful=それは役に立つかもしれない | for your store.=そちらの店にとって ## 英語と韓国語も話せるので、お店で役立つかもしれません。
+I enjoy working with people=人と働くのが好きだ | and am good at teamwork.=そしてチームで働くのが得意だ ## 人と働くのが好きで、チームワークが得意です。
+Thank you=ありがとう | for reading my email,=メールを読んでくれて | and I hope=そして願っている | to hear from you soon.=すぐにお返事をもらえることを ## メールを読んでいただき、ありがとうございます。お返事をお待ちしています。
+Our mechanic=整備士が | will visit=訪ねます | your home or office=家か職場を | with all the tools.=道具をすべて持って ## 整備士が道具一式を持って、家か職場にうかがいます。
+First-time customers=初めてのお客様は | get a free bell=無料のベルがもらえる | for their bike!=自転車用の ## 初めての方には、自転車用のベルをプレゼント！
+If you are not satisfied,=満足できなければ | you can return most items=ほとんどの商品を返品できる | within 30 days.=30日以内に ## 満足できなければ、ほとんどの商品は30日以内に返品できます。
+Without a receipt,=レシートがないと | we can only give store credit=店のポイントしか出せない | instead of cash.=現金のかわりに ## レシートがない場合は、現金ではなく店で使えるポイントでのお返しになります。
+Our staff=店員が | will be glad to help you=喜んでお手伝いします | at the service counter.=サービスカウンターで ## サービスカウンターで、店員が喜んでお手伝いします。
+My ticket was=私の切符は〜だった | for a small compartment=小さな個室の | with three bunks.=3段ベッドのある ## 私の切符は、3段ベッドのある小さな個室だった。
+The bed was narrow,=ベッドはせまかった | but it was surprisingly cozy.=でも意外と居心地がよかった ## ベッドはせまかったが、意外と居心地がよかった。
+I fell asleep=私はねむった | to the sound=音を聞きながら | of the wheels.=車輪の ## 車輪の音を聞きながら、ねむりについた。
+Welcome to Green City Bikes,=グリーンシティ自転車へようこそ | the easiest way=いちばん簡単な方法 | to get around town.=町を回る ## 町をいちばん簡単に回れる、グリーンシティ自転車へようこそ。
+Then scan the code=それからコードを読み取ろう | on any bike=どの自転車でも | to unlock it.=かぎを開けるために ## それから、自転車のコードを読み取ってかぎを開けよう。
+Always return your bike=自転車はいつも返してください | to a station,=置き場に | not on the street.=道ではなく ## 自転車は道ではなく、必ず置き場に返してください。
+Travel has become=旅はなった | easier and cheaper=より簡単で安く | than ever.=かつてないほど ## 旅は、かつてないほど手軽で安くなった。
+Rents also rise=家賃も上がる | when homes are turned=家が変えられると | into hotels for visitors.=観光客用の宿に ## 家が観光客用の宿に変わると、家賃も上がる。
+However,=しかし | tourism also brings=観光はもたらしもする | jobs and income=仕事と収入を | to local people.=地元の人に ## しかし観光は、地元の人に仕事と収入ももたらす。
+I would like to use=利用したい | your pickup service.=送迎サービスを ## 送迎サービスを利用したいです。
+Also,=また | please let me know=教えてください | what to do=どうすればよいか | if my flight is delayed.=便が遅れたら ## また、便が遅れた場合はどうすればよいか教えてください。
+On my first day in Lisbon,=リスボンでの初日 | I got on the wrong bus.=私はまちがったバスに乗った ## リスボンの初日、バスを乗りまちがえた。
+I felt nervous=不安だった | because I could not speak Portuguese.=ポルトガル語が話せなかったので ## ポルトガル語が話せず、不安だった。
+Then she walked me=それから彼女は私を連れていった | to the right bus=正しいバスまで | and waved goodbye.=そして手をふった ## それから彼女は正しいバスまで連れていってくれて、手をふった。
+Have you ever felt sleepy=ねむくなったことはあるか | during the day=昼間に | after a long flight?=長い飛行のあと ## 長い飛行機の旅のあと、昼間にねむくなったことはありますか。
+This clock tells us=この時計は私たちに伝える | when to sleep=いつねるか | and when to wake up.=そしていつ起きるか ## この時計が、いつねていつ起きるかを教えてくれる。
+Most people need=ほとんどの人は必要とする | about one day=約1日を | to adjust=慣れるのに | for each time zone.=時間帯1つごとに ## ほとんどの人は、時差1時間ごとに約1日かかって慣れる。
+Due to track repairs,=線路の工事のため | the Blue Line=ブルーラインは | will be closed=運休する | this weekend.=今週末 ## 線路工事のため、今週末はブルーラインが運休します。
+Buses will leave=バスが出る | every 10 minutes=10分ごとに | from the station's north exit.=駅の北口から ## 駅の北口から、10分ごとにバスが出ます。
+Normal service=ふだんの運行は | will start again=再開する | on Monday morning.=月曜日の朝に ## 月曜日の朝から、通常どおり運行します。
+We apologize for=おわびします | any inconvenience=ご不便を | this may cause.=これがかけるかもしれない ## ご不便をおかけしますが、ご了承ください。
+First,=1つ目に | fewer cars mean=車が少ないことは〜を意味する | cleaner air and less noise.=きれいな空気と少ない騒音 ## 1つ目に、車が減れば空気がきれいになり、騒音も減る。
+Second,=2つ目に | streets become safer=通りがより安全になる | for pedestrians,=歩行者にとって | especially children.=特に子ども ## 2つ目に、歩く人、特に子どもにとって通りが安全になる。
+Of course,=もちろん | some people still need cars,=まだ車が必要な人もいる | such as elderly or disabled people.=高齢者や体の不自由な人のような ## もちろん、高齢者や体の不自由な人など、車が必要な人もいる。
+With careful planning,=注意深く計画すれば | a car-free center=車のない中心部は | can benefit everyone.=みんなの役に立てる ## しっかり計画すれば、車のない中心部はみんなのためになる。
+The trip across the bay=湾をわたる旅は | takes about 40 minutes.=約40分かかる ## 湾をわたるのに約40分かかります。
+Lunch at a seaside restaurant=海辺のレストランでの昼食は | is included=含まれている | in the price.=料金に ## 海辺のレストランでの昼食も料金に含まれています。
+They are quiet,=そこは静かだ | and you can see=そして見られる | how people really live.=人々が本当にどう暮らしているか ## そこは静かで、人々のふだんの暮らしが見られる。
+Leaves look green=葉は緑に見える | because they contain a pigment=色素をふくむので | called chlorophyll.=葉緑素という ## 葉が緑に見えるのは、葉緑素という色素をふくむからだ。
+Trees stop making chlorophyll,=木は葉緑素を作るのをやめる | and the green color=そして緑色は | slowly disappears.=ゆっくり消える ## 木が葉緑素を作らなくなると、緑色がゆっくり消えていく。
+Some trees,=一部の木は | such as maples,=カエデのような | also produce=作りもする | bright red pigments=あざやかな赤い色素を | in autumn.=秋に ## カエデなど、秋にあざやかな赤い色素を作る木もある。
+Many people believe that=多くの人は信じている | a camel's hump=ラクダのこぶは | is full of water.=水でいっぱいだと ## 多くの人は、ラクダのこぶには水が入っていると思っている。
+Heat can leave=熱は出ていける | the rest of the body=体のほかの部分から | more easily.=より簡単に ## 体のほかの部分から、熱が逃げやすくなる。
+In these ways,=このように | camels are well suited=ラクダはよく合っている | to desert life.=砂漠の暮らしに ## このように、ラクダは砂漠の暮らしにぴったりなのだ。
+Lightning is a huge spark=いなずまは巨大な火花だ | of electricity.=電気の ## いなずまは、巨大な電気の火花だ。
+This is the sound=これが音だ | that we call thunder.=私たちがかみなりと呼ぶ ## これが、かみなりと呼ばれる音だ。
+You can use this fact=この事実を使える | to guess how far away=どれだけ遠いかを推測するのに | the storm is.=あらしが ## これを使えば、あらしがどれくらい遠いかがわかる。
+Every spring,=毎年春に | swallows build a nest=ツバメが巣を作る | above the door=ドアの上に | of our bakery.=うちのパン屋の ## 毎年春になると、ツバメがうちのパン屋のドアの上に巣を作る。
+The birds=鳥たちは | made the floor dirty,=床を汚した | and some customers complained.=そして文句を言う客もいた ## 鳥が床を汚し、文句を言う客もいた。
+Soon four chicks hatched,=やがて4羽のひながかえった | and customers began=そして客は始めた | to watch them.=それを見守ることを ## やがて4羽のひながかえり、客は見守るようになった。
+In a snowy valley=雪深い谷で | in Nagano,=長野の | wild monkeys=野生のサルが | take hot baths.=温泉に入る ## 長野の雪深い谷では、野生のサルが温泉に入る。
+Winter there is long,=そこの冬は長い | and the temperature=そして気温は | often falls below zero.=よく0度を下回る ## そこの冬は長く、気温はよく0度を下回る。
+Today,=今では | bathing is a normal part=入浴はふつうの一部だ | of their winter life.=彼らの冬の暮らしの ## 今では、温泉に入るのが冬のふつうの暮らしになっている。
+Plants cannot walk=植物は歩けない | to a river=川まで | to drink water.=水を飲みに ## 植物は、水を飲みに川まで歩いていけない。
+Instead,=そのかわりに | they take in water=水を取り入れる | through their roots.=根から ## そのかわりに、根から水を取り入れる。
+The roots spread out=根は広がる | in the soil=土の中に | and collect water.=そして水を集める ## 根は土の中に広がって、水を集める。
+The answer=答えは | can be found=見つけられる | in the leaves.=葉に ## 答えは葉にある。
+As water leaves,=水が出ていくと | it pulls more water up=さらに水を引き上げる | from the roots,=根から | like a straw.=ストローのように ## 水が出ていくと、ストローのように根から水を引き上げる。
+The champion of migration=渡りのチャンピオンは | is a small bird=小さな鳥だ | called the Arctic tern.=キョクアジサシという ## 渡りのチャンピオンは、キョクアジサシという小さな鳥だ。
+Then they fly=それから彼らは飛ぶ | all the way=はるばる | to the Antarctic.=南極まで ## それから、はるばる南極まで飛んでいく。
+They probably see=彼らはおそらく見る | more daylight=より多くの日の光を | than any other animal=ほかのどの動物より | on Earth.=地球上の ## キョクアジサシは、地球上のどの動物よりも長く日の光を浴びているだろう。
+Many people think=多くの人は思う | coral is a plant,=サンゴは植物だと | but it is actually an animal.=でも実は動物だ ## サンゴは植物だと思われがちだが、実は動物だ。
+Without the algae,=藻がないと | the coral turns white.=サンゴは白くなる ## 藻がいなくなると、サンゴは白くなる。
+This is a serious problem=これは深刻な問題だ | because many fish=多くの魚が〜なので | depend on reefs=サンゴ礁にたよっている | for food and shelter.=食べ物とすみかを ## 多くの魚が食べ物とすみかをサンゴ礁にたよっているので、これは深刻な問題だ。
+We also filled bottles=びんにも入れた | with water=水を | and checked the flashlights.=そして懐中電灯を確かめた ## びんに水を入れ、懐中電灯も確かめた。
+Suddenly,=突然 | all the lights went out.=明かりが全部消えた ## 突然、明かりが全部消えた。
+Back then,=当時は | people had=人々には〜があった | no TV news=テレビのニュースがない | to warn them.=注意してくれる ## 当時は、注意をよびかけるテレビのニュースもなかった。
+Plants cannot move,=植物は動けない | but their seeds=でもその種は | can travel far.=遠くまで行ける ## 植物は動けないが、種は遠くまで行ける。
+Dandelion seeds=タンポポの種には | have fluffy parts=ふわふわの部分がある | that catch the wind.=風を受ける ## タンポポの種には、風を受けるふわふわの部分がある。
+Other plants=ほかの植物は | grow sweet fruit=甘い実をつける | that birds love to eat.=鳥が好んで食べる ## 鳥が好んで食べる甘い実をつける植物もある。
+Have you ever cried=泣いたことはあるか | while chopping onions?=玉ねぎを切りながら ## 玉ねぎを切っていて泣いたことはありますか。
+An onion is made of=玉ねぎは〜でできている | many tiny cells.=たくさんの小さな細胞 ## 玉ねぎは、たくさんの小さな細胞でできている。
+When the gas reaches your eyes,=気体が目に届くと | it makes them sting.=目がしみる ## その気体が目に届くと、目がしみる。
+One easy way=簡単な方法の1つは | is to chill the onion=玉ねぎを冷やすことだ | in the fridge=冷蔵庫で | before cutting it.=切る前に ## 簡単な方法の1つは、切る前に玉ねぎを冷蔵庫で冷やすことだ。
+Drink a little water=水を少し飲もう | every hour,=1時間ごとに | especially during sports.=特に運動中は ## 特に運動中は、1時間ごとに水を少し飲もう。
+A friend told me=友だちが私に言った | to start slowly=ゆっくり始めるように | by mixing walking and running.=歩きと走りを混ぜて ## 友だちに、歩きと走りを混ぜてゆっくり始めるよう言われた。
+On race day,=レースの日 | I was so nervous that=とても緊張して | I could not eat breakfast.=朝ご飯が食べられなかった ## レースの日は緊張して、朝ご飯が食べられなかった。
+I finished in 32 minutes,=32分でゴールした | which was not fast.=それは速くはなかった ## 32分でゴールしたが、速くはなかった。
+These are called goosebumps=これらはgoosebumpsと呼ばれる | in English.=英語では ## これは英語でgoosebumps（鳥はだ）と呼ばれる。
+They happen=それは起きる | because tiny muscles pull=小さな筋肉が引っぱるので | the hairs on your skin up.=はだの毛を立てるように ## 小さな筋肉がはだの毛を引っぱって立てるので、起きる。
+It also makes the animal=それは動物を〜にもする | look bigger=大きく見える | when it is scared.=こわいとき ## こわいときに、動物を大きく見せる働きもある。
+However,=しかし | the muscles are still there,=筋肉はまだある | so we still get goosebumps.=だから今も鳥はだが立つ ## しかし筋肉は残っているので、今も鳥はだが立つ。
+Interestingly,=おもしろいことに | some people also get them=それが出る人もいる | when they hear moving music.=感動する音楽を聞くと ## おもしろいことに、感動する音楽で鳥はだが立つ人もいる。
+They can sit or stand=座っても立ってもよい | whenever they like.=好きなときに ## 生徒は、好きなときに座ったり立ったりできる。
+Ito, who started the idea,=その考えを始めた伊藤先生は | says students focus better.=生徒がよく集中すると言う ## この取り組みを始めた伊藤先生は、生徒がよく集中すると言う。
+Not everyone likes=だれもが好きなわけではない | the new desks, though.=でも新しい机を ## でも、だれもが新しい机を気に入っているわけではない。
+The school hopes=学校は願っている | to add more desks=もっと机を増やすことを | next year.=来年 ## 学校は、来年さらに机を増やしたいと考えている。
+This means=これは〜を意味する | ice is lighter=氷はより軽い | than the same volume of water.=同じ体積の水より ## つまり、氷は同じ体積の水より軽い。
+In winter,=冬に | ice forms=氷ができる | on the top of lakes.=湖の表面に ## 冬には、湖の表面に氷がはる。
+Did you know that=知っていたか | astronauts become taller=宇宙飛行士は背が高くなると | in space?=宇宙で ## 宇宙飛行士は宇宙で背がのびるって、知っていましたか。
+There are soft parts=やわらかい部分がある | between the bones,=骨の間に | like small cushions.=小さなクッションのような ## 骨の間には、小さなクッションのようなやわらかい部分がある。
+On Earth,=地球では | gravity always presses=重力がいつもおしつける | these parts together.=これらの部分を ## 地球では、重力がいつもこの部分をおしちぢめている。
+However,=しかし | the extra height=のびた分の背は | does not last.=続かない ## しかし、のびた背はそのままではない。
+After astronauts return to Earth,=宇宙飛行士は地球に戻ると | they go back=戻る | to their normal height.=ふつうの背に ## 地球に戻ると、元の背に戻る。
+But it never stops working,=でもそれは決して休まない | day or night.=昼も夜も ## でも心臓は、昼も夜も休まない。
+Blood carries oxygen=血液は酸素を運ぶ | to every part of you.=体のすみずみに ## 血液は、体のすみずみに酸素を運ぶ。
+That is why=だから | many athletes=多くのスポーツ選手は | have slow heart rates=心拍がゆっくりだ | when they rest.=休んでいるとき ## だから多くのスポーツ選手は、休んでいるときの心拍がゆっくりだ。
+Last month,=先月 | I decided to walk to work=歩いて仕事に行くことにした | instead of taking the bus.=バスに乗るかわりに ## 先月、バスをやめて歩いて仕事に行くことにした。
+So I bought=だから私は買った | a pair of comfortable shoes.=はきやすいくつを1足 ## そこで、はきやすいくつを買った。
+I also slept better=よくねむれるようにもなった | at night.=夜に ## 夜もよくねむれるようになった。
+Pushing the chair=いすをおすことと | and handling the ball=ボールをあつかうこと | at the same time=同時に | was hard.=難しかった ## いすをこぎながらボールをあつかうのは難しかった。
+The basket is the same height=ゴールは同じ高さだ | as in regular games.=ふつうの試合と ## ゴールの高さは、ふつうの試合と同じだ。
+Onigiri, or rice balls,=おにぎりは | are a popular food=人気の食べ物だ | in Japan.=日本で ## おにぎりは、日本で人気の食べ物だ。
+They are easy to make=作りやすい | and convenient to carry.=そして持ち運びに便利だ ## 作りやすくて、持ち運びにも便利だ。
+Next,=次に | take a handful of warm rice=温かいご飯を手に取ろう | and make a hole=そして穴を作ろう | in the middle.=真ん中に ## 次に、温かいご飯を手に取って、真ん中に穴を作ろう。
+Finally,=最後に | wrap it=それを包もう | in a sheet of dried seaweed=乾いた海藻のシートで | called nori.=のりという ## 最後に、のりで包もう。
+Last week,=先週 | I visited Kyoto=京都を訪ねた | to see the Gion Festival.=祇園祭を見に ## 先週、祇園祭を見に京都へ行った。
+The highlight was a parade=いちばんの見どころは行列だった | of huge wooden floats.=巨大な木の山車の ## いちばんの見どころは、巨大な木の山車の行列だった。
+It was very hot and crowded,=とても暑くて混んでいた | so I bought a paper fan.=だからうちわを買った ## とても暑くて混んでいたので、うちわを買った。
+By saying it,=それを言うことで | people show thanks=人々は感謝を示す | for the food they receive.=いただく食べ物への ## それを言うことで、いただく食べ物への感謝を表す。
+This is because=これは〜だからだ | their lives=その命が | became our food.=私たちの食べ物になった ## それは、その命が私たちの食べ物になったからだ。
+It is called La Tomatina,=それはラ・トマティーナと呼ばれる | and people throw tomatoes=そして人々はトマトを投げる | at each other.=おたがいに ## それはラ・トマティーナという祭りで、人々がトマトを投げ合う。
+It takes place=それは行われる | on the last Wednesday=最後の水曜日に | of August.=8月の ## 8月の最後の水曜日に行われる。
+However,=しかし | there are some rules=いくつか決まりがある | to keep everyone safe.=みんなの安全を守るための ## ただし、みんなの安全を守るための決まりがある。
+You must crush each tomato=トマトはつぶさなければならない | before you throw it.=投げる前に ## トマトは、投げる前につぶさなければならない。
+Then fire trucks=それから消防車が | wash the town clean=町を洗ってきれいにする | with water.=水で ## そのあと、消防車が水で町をきれいに洗う。
+At first,=最初は | the food kept slipping=食べ物がすべってばかりいた | and falling on the table.=そしてテーブルに落ちた ## 最初は、食べ物がすべってテーブルに落ちてばかりいた。
+For example,=たとえば | you should never stick them upright=決してまっすぐさしてはいけない | in a bowl of rice.=ご飯の茶わんに ## たとえば、ご飯にはしをまっすぐさしてはいけない。
+My host mother says=ホストマザーは言う | I eat more slowly now,=今は前よりゆっくり食べていると | which is a good thing!=それはよいことだ ## ホストマザーは、今は前よりゆっくり食べているからいいね、と言う！
+During the two-hour class,=2時間の教室で | you will make=作ります | miso soup, tempura, and rice balls.=みそ汁、天ぷら、おにぎりを ## 2時間の教室で、みそ汁、天ぷら、おにぎりを作ります。
+After cooking,=料理のあと | you can enjoy the meal=食事を楽しめる | with other students.=ほかの生徒と ## 料理のあとは、ほかの生徒といっしょに食事を楽しめます。
+In Japan,=日本では | people eat special dishes=人々は特別な料理を食べる | called osechi=おせちという | at New Year.=正月に ## 日本では、正月におせちという特別な料理を食べる。
+They are usually served=ふつう盛りつけられる | in beautiful boxes=美しい箱に | stacked on top=重ねられた | of each other.=おたがいの上に ## ふつうは、重ねた美しい箱に盛りつけられる。
+Fish eggs called kazunoko=数の子という魚の卵は | are a wish=願いだ | for many children.=子だくさんの ## 数の子という魚の卵は、子だくさんを願うものだ。
+They keep well=日持ちする | for days,=何日も | so the cook=だから料理する人は | can rest=休める | during the holidays.=休みの間 ## 何日も日持ちするので、正月の間は料理する人も休める。
+However,=しかし | people drink it=人々はそれを飲む | in very different ways.=とてもちがう方法で ## しかし、飲み方はとてもちがう。
+This makes foam=これがあわを作る | on top=上に | and shows respect=そして敬意を示す | for the guest.=客への ## こうすると上にあわができ、客への敬意を表す。
+In Britain,=イギリスでは | many people like tea=多くの人が紅茶を好む | with milk=ミルク入りの | in the afternoon.=午後に ## イギリスでは、午後にミルクティーを好む人が多い。
+The park=公園は | will be filled=いっぱいになる | with lanterns and food stalls.=ちょうちんと屋台で ## 公園は、ちょうちんと屋台でいっぱいになります。
+You can also rent one=借りることもできる | at the community center=公民館で | for 1,000 yen.=1,000円で ## 公民館で1,000円で借りることもできます。
+Before you come,=来る前に | I want to tell you=伝えたい | about a Japanese home custom.=日本の家の習慣について ## 来る前に、日本の家の習慣について伝えておきたい。
+Inside the house,=家の中では | you can wear slippers=スリッパをはける | that we will give you.=私たちがわたす ## 家の中では、わたすスリッパをはいてね。
+However,=でも | please take them off=ぬいでね | before you walk=歩く前に | on tatami mats.=たたみの上を ## でも、たたみの上を歩く前にはぬいでね。
+Don't worry=心配しないで | if you forget=忘れても | at first.=最初は ## 最初は忘れても、気にしないで。
+Luckily,=運よく | most email services=ほとんどのメールサービスは | use filters=フィルターを使う | to catch them.=それを受け止めるために ## さいわい、ほとんどのメールサービスは、フィルターでそれを受け止めている。
+These filters=これらのフィルターは | do not just follow fixed rules;=決まった規則に従うだけではない | they also learn.=学びもする ## このフィルターは決まった規則に従うだけでなく、学びもする。
+An important email=大事なメールが | from your school=学校からの | might end up=〜になってしまうかもしれない | in the spam folder.=迷惑メールのフォルダに ## 学校からの大事なメールが、迷惑メールのフォルダに入ってしまうかもしれない。
+Students will pay=生徒は払う | with their student ID cards=学生証で | or a smartphone app.=またはスマホのアプリで ## 生徒は学生証かスマホのアプリで払います。
+During the first two weeks,=最初の2週間は | staff members=職員が | will be there=そこにいる | to help you.=手伝うために ## 最初の2週間は、職員が手伝いに来ます。
+We hope=願っています | this makes lunch time=これで昼食の時間が〜になる | faster and easier.=早く楽に ## これで、昼食の時間が早く楽になればと思います。
+It had become a habit=それは習慣になっていた | I did not even notice.=自分でも気づかない ## それは、自分でも気づかない習慣になっていた。
+I read two books=本を2冊読んだ | and talked more=そしてもっと話した | with my family.=家族と ## 本を2冊読み、家族ともっと話した。
+But I have set one rule:=でも1つ決まりを作った | no phone=スマホなし | at the dinner table.=夕食のテーブルでは ## でも、夕食のときはスマホなしという決まりを1つ作った。
+When you put money=お金を入れても | into a bank,=銀行に | it does not just sit=ただ置いてあるわけではない | in a safe.=金庫に ## 銀行に預けたお金は、ただ金庫に置かれているわけではない。
+Borrowers must pay back=借りた人は返さなければならない | the loan=借りたお金を | with interest.=利子をつけて ## 借りた人は、利子をつけて返さなければならない。
+But what happens=でも何が起きるか | if everyone wants=みんながほしがったら | their money back=お金を返してほしいと | at the same time?=同時に ## でも、みんなが同時にお金を引き出そうとしたらどうなるのか。
+Many people use=多くの人が使う | the same password=同じパスワードを | for every website.=すべてのサイトで ## 多くの人が、どのサイトでも同じパスワードを使っている。
+Also,=また | short passwords=短いパスワードは | are easy to guess.=当てられやすい ## また、短いパスワードは当てられやすい。
+Computers can try=コンピュータはためせる | millions of combinations=何百万通りの組み合わせを | in a second.=1秒で ## コンピュータは、1秒で何百万通りもためせる。
+You should also use=使うべきでもある | a different password=ちがうパスワードを | for each account.=アカウントごとに ## アカウントごとに、ちがうパスワードを使うべきだ。
+Unfortunately,=残念ながら | false stories=うその話も | travel just as fast,=同じくらい速く広まる | or even faster.=あるいはもっと速く ## 残念ながら、うその話も同じくらい、あるいはもっと速く広まる。
+Many people also share articles=多くの人は記事を共有もする | after looking only=見ただけで | at the headline.=見出しを ## 見出しだけ見て記事を広める人も多い。
+So,=だから | before you share a story,=話を広める前に | take a moment=少し時間を取ろう | to check its source.=出どころを確かめるために ## だから広める前に、少し立ち止まって出どころを確かめよう。
+A short pause=少し立ち止まることが | can stop false news=うそのニュースを止められる | from spreading.=広まるのを ## 少し立ち止まるだけで、うそのニュースが広まるのを止められる。
+Most of the apps=アプリのほとんどは | on our phones=私たちのスマホの | are free to download.=無料でダウンロードできる ## スマホのアプリのほとんどは、無料でダウンロードできる。
+This includes=これには〜がふくまれる | where you go=どこに行くか | and what you buy.=そして何を買うか ## これには、どこに行き何を買うかもふくまれる。
+In other words,=言いかえれば | you pay=あなたは払っている | with your personal information.=個人の情報で ## つまり、個人の情報で代金を払っているのだ。
+However,=しかし | before you download an app,=アプリをダウンロードする前に | check what it asks for.=何を求めているか確かめよう ## ただし、アプリを入れる前に、何を求めているか確かめよう。
+In the small village=小さな村では | of Kitayama,=北山の | the internet=インターネットは | used to be very slow.=以前はとてもおそかった ## 北山という小さな村では、以前はインターネットがとてもおそかった。
+Now the connection=今は接続が | is as fast=同じくらい速い | as in big cities.=大都市と ## 今では、大都市と同じくらい速くつながる。
+Some young people=一部の若い人が | have moved to the village=その村に引っこしてきた | to work remotely.=リモートで働くために ## リモートで働くために、村に引っこしてきた若い人もいる。
+A credit card lets you=クレジットカードがあれば〜できる | buy things=物を買う | without paying right away.=すぐに払わずに ## クレジットカードなら、すぐに払わなくても物が買える。
+If you pay the whole amount,=全額を払えば | there is=ある | no extra cost.=追加の費用はない ## 全額払えば、追加の費用はかからない。
+Some people end up=〜になってしまう人もいる | with a large debt=大きな借金を | because they forget=忘れるので | how much they spent.=いくら使ったかを ## いくら使ったか忘れて、大きな借金をかかえてしまう人もいる。
+Your grandparents may remember=祖父母は覚えているかもしれない | when a snack=おやつが〜だったころを | cost only ten yen.=たった10円だった ## おじいさんやおばあさんは、おやつが10円だったころを覚えているかもしれない。
+Today,=今では | the same snack=同じおやつが | costs much more.=ずっと高い ## 今では、同じおやつがずっと高い。
+Costs for companies=会社の費用も | can also go up,=上がることがある | such as fuel and wages.=燃料や賃金のような ## 燃料や賃金など、会社の費用が上がることもある。
+But if prices rise=でも値段が上がると | too fast,=速すぎて | your money buys less=お金で買える物が減る | than before.=前より ## でも値上がりが速すぎると、同じお金で前より少ししか買えなくなる。
+Some parents feel relieved=ほっとする親もいる | because fewer children=子どもが少なくなったので | get hurt.=けがをする ## けがをする子どもが減って、ほっとしている親もいる。
+Children learn=子どもは学ぶ | how to judge danger=危険の見分け方を | by trying hard things.=難しいことに挑戦して ## 子どもは、難しいことに挑戦して、危険の見分け方を学ぶ。
+They build play areas=遊び場を作る | with soft ground=やわらかい地面と | and lower equipment.=低い遊具で ## 地面をやわらかくし、遊具を低くした遊び場を作っている。
+Our story time=おはなし会は | is held=開かれる | every Saturday morning=毎週土曜日の朝に | in the children's room.=子ども室で ## おはなし会は、毎週土曜日の朝に子ども室で開かれます。
+During the training,=研修では | you will learn=学びます | how to choose books=本の選び方を | and keep children interested.=そして子どもを楽しませ続ける方法を ## 研修では、本の選び方と、子どもを飽きさせないこつを学びます。
+The deadline=しめ切りは | is the end of this month.=今月末だ ## しめ切りは今月末です。
+Reading together=いっしょに読むことは | helps children grow=子どもが育つのを助ける | into lifelong readers.=一生本を読む人に ## いっしょに読むことで、子どもは一生本を読む人に育つ。
+Last week,=先週 | my mother=母は | was almost hit=もう少しでぶつかられるところだった | by a fast bike.=速い自転車に ## 先週、母はスピードを出した自転車にぶつかりそうになった。
+I suggest that=提案します | the town council=町議会が | create bike lanes=自転車道を作ることを | on main roads.=大通りに ## 町議会が大通りに自転車道を作ることを提案します。
+In many parts of Japan,=日本の多くの地域で | the number of empty houses=空き家の数が | is rising.=増えている ## 日本の多くの地域で、空き家が増えている。
+She agreed to let=彼女は〜させることに同意した | the students use it=学生にそれを使う | for a low rent.=安い家賃で ## 彼女は、安い家賃で学生に使わせることにした。
+Elderly residents come=お年寄りの住民が来る | to chat=おしゃべりしに | while children=子どもが〜する間 | do their homework.=宿題をする ## 子どもが宿題をする横で、お年寄りがおしゃべりに来る。
+Some towns=一部の町は | are dimming their streetlights=街灯を暗くしている | late at night.=夜おそくに ## 夜おそくに街灯を暗くする町もある。
+However,=しかし | many residents=多くの住民は | feel less safe=安心できない | on dark streets.=暗い通りでは ## しかし、暗い通りは不安だと感じる住民も多い。
+But feeling safe=でも安心できることも | is important, too.=大切だ ## でも、安心できることも大切だ。
+One solution=解決策の1つは | is to use lights=明かりを使うことだ | that turn on=つく | when people pass.=人が通ると ## 解決策の1つは、人が通るとつく明かりを使うことだ。
+From April 1,=4月1日から | the city=市は | will change its rules=決まりを変える | for sorting garbage.=ごみの分け方の ## 4月1日から、市はごみの分け方の決まりを変えます。
+Dirty plastic=汚れたプラスチックは | should go into=〜に入れる | burnable garbage.=燃えるごみ ## 汚れたプラスチックは、燃えるごみに出してください。
+A new guide=新しい案内が | will be sent=送られる | to every home=すべての家に | in March.=3月に ## 3月に、新しい案内を全戸に送ります。
+Last year,=去年 | the only bus route=唯一のバス路線が | in a small rural town=小さな田舎町の | was stopped.=止められた ## 去年、小さな田舎町でただ1つのバス路線がなくなった。
+People who need a ride=乗せてもらいたい人は | call the town office=町役場に電話する | a day before.=前の日に ## 送ってほしい人は、前の日に町役場に電話する。
+The service has grown=そのサービスは大きくなった | to 25 drivers=25人の運転手に | since it began.=始まってから ## 始まってから、運転手は25人に増えた。
+Last Sunday,=この前の日曜日 | I joined a disaster drill=防災訓練に参加した | in my neighborhood.=近所の ## この前の日曜日、近所の防災訓練に参加した。
+In the gym,=体育館で | we learned=私たちは学んだ | how to set up=組み立て方を | cardboard beds.=段ボールのベッドの ## 体育館で、段ボールベッドの組み立て方を習った。
+They were stronger=それはじょうぶだった | than I expected.=思っていたより ## 思っていたより、じょうぶだった。
+Water, food, and a radio=水、食べ物、ラジオは | are among the most important.=最も大切なものに入る ## 水、食べ物、ラジオは、特に大切なものだ。
+I realized that=私は気づいた | my family=うちの家族は | had not prepared anything.=何も準備していなかったと ## うちでは何も備えていなかったことに気づいた。
+I was sad to hear that=〜と聞いて悲しかった | the old station=古い駅が | will be torn down.=取りこわされる ## 古い駅が取りこわされると聞いて、悲しくなりました。
+For many people,=多くの人にとって | it is a symbol=それは象徴だ | of our town.=私たちの町の ## 多くの人にとって、あの駅は町の象徴です。
+However,=しかし | other towns=ほかの町は | have kept their old stations=古い駅を残している | while adding elevators.=エレベーターを付けながら ## しかし、エレベーターを付けて古い駅を残した町もあります。
+Once it is gone,=いったんなくなると | we cannot get it back.=取り戻せない ## なくなってしまえば、取り戻せません。
+Cities are often hotter=都市はよりあついことが多い | than the countryside=いなかより | because concrete holds heat.=コンクリートが熱をためるので ## コンクリートが熱をためるので、都市はいなかよりあついことが多い。
+Green roofs=緑の屋根は | also absorb rainwater,=雨水も吸いこむ | which can reduce flooding=それは浸水を減らせる | during heavy rain.=大雨のときの ## 緑の屋根は雨水も吸いこむので、大雨のときの浸水を減らせる。
+However,=しかし | not every building=すべての建物が〜わけではない | can support=支えられる | the weight of soil.=土の重さを ## しかし、すべての建物が土の重さにたえられるわけではない。
+The plants need=植物は必要とする | regular care,=定期的な手入れを | which costs money.=それはお金がかかる ## 植物には定期的な手入れが必要で、お金がかかる。
+When he opened the box=彼が箱を開けたとき | at home=家で | that evening,=その晩 | he couldn't believe his eyes.=自分の目を疑った ## その晩、家で箱を開けると、彼は目を疑った。
+There was no time=時間がなかった | to go back to the shop.=店に戻る ## 店に戻る時間はなかった。
+The next day,=次の日 | the baker=パン屋が | called to apologize.=あやまりの電話をくれた ## 次の日、パン屋からおわびの電話があった。
+But every time=でも〜するたびに | she picked it up,=彼女がそれを取ると | nobody was there.=だれもいなかった ## でも、電話に出るたびに、だれもいなかった。
+It was coming=それは来ていた | from the balcony=ベランダから | next door.=となりの ## その音は、となりのベランダから聞こえていた。
+Two days later,=2日後 | the parrot=オウムは | was singing it perfectly.=それを完ぺきに歌っていた ## 2日後、オウムはその歌を完ぺきに歌っていた。
+She stood up=彼女は立ち上がった | and offered him her seat.=そして彼に席をゆずった ## 彼女は立ち上がって、席をゆずった。
+When the guest speaker=ゲストの話し手が | walked onto the stage,=舞台に上がったとき | Aya recognized him.=アヤは彼だと気づいた ## ゲストが舞台に上がると、アヤはあの人だと気づいた。
+Ito delivered packages=伊藤さんは荷物を配達していた | for a living.=仕事として ## 伊藤さんは、荷物を配達する仕事をしていた。
+At one house,=ある家で | he found a thermos=彼は水筒を見つけた | and a note=そしてメモを | on the doorstep.=玄関先に ## ある家の玄関先で、水筒とメモを見つけた。
+Inside was a toy truck=中にはおもちゃのトラックがあった | and a thank-you card.=そしてお礼のカード ## 中には、おもちゃのトラックとお礼のカードが入っていた。
+In the Mori family,=森家では | socks started disappearing.=くつ下が消え始めた ## 森家では、くつ下が消え始めた。
+One Sunday,=ある日曜日 | Mom heard a strange noise=母は変な音を聞いた | under the stairs.=階段の下で ## ある日曜日、母は階段の下で変な音を聞いた。
+Choco looked proud=チョコはほこらしげだった | of his collection.=自分の集めた物を ## チョコは、自分のコレクションをじまんしているようだった。
+He got on the train home=彼は帰りの電車に乗った | and soon dozed off.=そしてすぐにうとうとした ## 彼は帰りの電車に乗り、すぐにうとうとした。
+Ryo stepped out=リョウは降りた | and smelled the sea air.=そして海の空気をかいだ ## リョウは電車を降りて、海のにおいをかいだ。
+So he walked=だから彼は歩いた | along the beach=浜辺を | and watched the sunset.=そして夕日を見た ## そこで、浜辺を歩いて夕日をながめた。
+It belonged to her grandfather,=それは祖父のものだった | and there was still film inside.=そして中にまだフィルムがあった ## それは祖父のもので、中にはまだフィルムが入っていた。
+But one photo showed=でも1枚の写真には写っていた | a young woman laughing=笑っている若い女性が | at a summer festival.=夏祭りで ## でも1枚には、夏祭りで笑う若い女性が写っていた。
+Ben's cat, Pepper,=ベンのねこのペッパーが | had been missing=いなくなっていた | for three days.=3日間 ## ベンのねこのペッパーが、3日前からいなくなっていた。
+He put up posters=彼はポスターをはった | with Pepper's photo=ペッパーの写真入りの | all around town.=町じゅうに ## 彼は、ペッパーの写真入りのポスターを町じゅうにはった。
+She had been feeding him=彼女は彼にえさをやっていた | every afternoon=毎日午後に | for a year.=1年間 ## 彼女は1年間、毎日午後にえさをあげていたのだ。
+Sora entered=ソラは出場した | a baking contest=お菓子作りのコンテストに | at her school festival.=学校祭の ## ソラは、学校祭のお菓子作りコンテストに出た。
+She didn't notice=彼女は気づかなかった | until the judges tasted them.=審査員が味見するまで ## 審査員が味見するまで、彼女は気づかなかった。
+Her cookies won second prize=彼女のクッキーは2位になった | in the contest.=コンテストで ## 彼女のクッキーは、コンテストで2位になった。
+When she opened it,=それを開くと | a folded note=折りたたんだメモが | fell out.=落ちた ## 本を開くと、折りたたんだメモが落ちてきた。
+That night,=その夜 | she showed him=彼女は彼に見せた | the note.=そのメモを ## その夜、彼女は父にそのメモを見せた。
+But do you know=でも知っているか | where its name came from?=その名前がどこから来たか ## でも、その名前の由来を知っていますか。
+He did not want=彼は〜したくなかった | to stop his game=ゲームをやめる | just to eat.=ただ食べるために ## 彼は、食べるためにゲームを中断したくなかった。
+However,=しかし | some historians say=〜と言う歴史家もいる | the story may not be true.=その話は本当ではないかもしれないと ## しかし、その話は本当ではないかもしれないと言う歴史家もいる。
+He may have been=彼は〜だったのかもしれない | simply busy=単に忙しい | with his work instead.=そうではなく仕事で ## 実は、仕事で忙しかっただけかもしれない。
+As a result,=その結果 | books were very expensive.=本はとても高かった ## そのため、本はとても高価だった。
+With this machine,=この機械で | workers could print=職人は印刷できた | hundreds of pages=何百ページも | a day.=1日に ## この機械で、職人は1日に何百ページも印刷できた。
+Many people say that=多くの人が言う | the press was one of=印刷機は〜の1つだったと | the most important inventions.=最も大切な発明 ## 多くの人が、印刷機は最も大切な発明の1つだと言う。
+In the 1500s,=1500年代に | people in England=イギリスの人々が | found a large amount=大量に見つけた | of graphite.=黒鉛を ## 1500年代、イギリスで大量の黒鉛が見つかった。
+Later,=のちに | people discovered that=人々は発見した | rubber worked much better.=ゴムのほうがずっとよく消えると ## のちに、ゴムのほうがずっとよく消えるとわかった。
+At that time,=当時 | women like her=彼女のような女性は | were not expected=期待されていなかった | to work.=働くことを ## 当時、彼女のような女性は働かないものとされていた。
+The hospital=病院は | was dirty and crowded,=汚くて混んでいた | and many soldiers=そして多くの兵士が | were dying.=死にかけていた ## 病院は汚くて混み合い、多くの兵士が亡くなっていた。
+In 1860,=1860年に | she opened a school=彼女は学校を開いた | for nurses=看護師のための | in London.=ロンドンに ## 1860年、彼女はロンドンに看護学校を開いた。
+Instant noodles were invented=インスタントめんは発明された | in Japan=日本で | by a man=男性によって | named Momofuku Ando.=安藤百福という ## インスタントめんは、日本で安藤百福という人が発明した。
+In a small shed=小さな小屋で | behind his house,=家の裏の | he tried=彼はためした | again and again.=何度も何度も ## 家の裏の小さな小屋で、彼は何度もためした。
+It was a big hit,=それは大ヒットした | and he was already 48=そして彼はもう48歳だった | at the time.=そのとき ## それは大ヒットし、そのとき彼はもう48歳だった。
+When he was three,=3歳のとき | he hurt his eye=彼は目をけがした | in an accident.=事故で ## 3歳のとき、事故で目をけがした。
+Each page had=どのページにもあった | large raised letters.=大きなうき出た文字が ## どのページにも、大きなうき出た文字があった。
+He made the code simpler=彼はその文字をもっと簡単にした | by using only six dots=6つの点だけを使って | when he was only fifteen.=まだ15歳のときに ## 彼はまだ15歳のとき、6つの点だけを使ってその文字を簡単にした。
+Today,=今では | his system is used=彼の方式は使われている | by blind people=目の見えない人に | around the world.=世界中で ## 今では、彼の方式が世界中の目の見えない人に使われている。
+Glasses have=めがねにはある | a very long history.=とても長い歴史が ## めがねには、とても長い歴史がある。
+Early glasses had=初めのめがねにはなかった | no arms=つるが | to hold them on the ears.=耳にかける ## 初めのめがねには、耳にかけるつるがなかった。
+In the 1700s,=1700年代に | a maker in London=ロンドンの職人が | added arms=つるを付けた | that rested on the ears.=耳にかける ## 1700年代、ロンドンの職人が耳にかけるつるを付けた。
+Ino Tadataka=伊能忠敬は | was a successful merchant=成功した商人だった | in the Edo period.=江戸時代の ## 伊能忠敬は、江戸時代に成功した商人だった。
+After he retired,=引退したあと | he moved to Edo=彼は江戸に移った | to study astronomy.=天文学を学ぶために ## 引退後、天文学を学ぶために江戸に移った。
+He and his team=彼と仲間は | walked along the coasts=海岸ぞいを歩いた | for many years.=何年も ## 彼と仲間は、何年も海岸ぞいを歩いた。
+Sadly,=悲しいことに | he died=彼は亡くなった | before the map was finished.=地図ができあがる前に ## 悲しいことに、彼は地図の完成前に亡くなった。
+His students completed it=弟子たちがそれを完成させた | after his death.=彼の死後に ## 彼の死後、弟子たちが地図を完成させた。
+The first bicycle=最初の自転車は | was built in Germany=ドイツで作られた | in 1817.=1817年に ## 最初の自転車は、1817年にドイツで作られた。
+It was faster=それは速かった | than walking,=歩くより | but it was hard=でも難しかった | to control.=あやつるのが ## 歩くより速かったが、あやつるのが難しかった。
+However,=しかし | these bikes=これらの自転車は | were very uncomfortable.=とても乗り心地が悪かった ## しかし、この自転車はとても乗り心地が悪かった。
+Later,=のちに | chains and rubber tires=チェーンやゴムのタイヤが | made bikes=自転車を〜にした | safer and more comfortable.=より安全で快適に ## のちに、チェーンやゴムタイヤで自転車は安全で快適になった。
+His lab=彼の研究室は | was famous=有名だった | for being messy.=散らかっていることで ## 彼の研究室は、散らかっていることで有名だった。
+A mold had grown=カビが生えていた | on one of the dishes=皿の1つに | during his trip.=旅行の間に ## 旅行中に、皿の1つにカビが生えていた。
+However,=しかし | it took more than ten years=10年以上かかった | to turn it into medicine.=それを薬にするのに ## しかし、それを薬にするまで10年以上かかった。
+Today,=今日 | penicillin has saved=ペニシリンは救ってきた | millions of lives=何百万もの命を | all over the world.=世界中で ## 今では、ペニシリンが世界中で何百万もの命を救っている。
