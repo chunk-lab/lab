@@ -4,7 +4,7 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric } from './bldglb.js';
+import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -524,6 +524,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   function shrineHall(x, z) {
     const P4 = M4(x, z, 0);
     addRect(x - 4, x + 4, z - 3.5, z + 3, true, 5);
+    if (newBldg) { placeShrine(scene, x, z - 0.25, 8); return; }   // 新しい見た目: 用意してもらった本殿と賽銭箱
     B.add(rbox(8, 1, 6.5, 0.2), mat(C.stone), 0, 0.5, -0.25, 0, 1, 1, 1, P4);
     B.add(rbox(6, 3, 4.5, 0.15), mat(0xfff4e0), 0, 2.5, -0.5, 0, 1, 1, 1, P4);
     for (const s of [-1, 1]) B.add(cyl(0.2, 0.2, 3, 8), mat(0xf59a8c), s * 2.8, 2.5, 1.8, 0, 1, 1, 1, P4);

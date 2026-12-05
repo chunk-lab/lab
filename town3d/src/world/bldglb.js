@@ -228,6 +228,15 @@ function fitGroup(m, len, rotLong = true) {
 export function placeProp(scene, name, x, z, ry, len) {
   loadModel(name, m => { const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); });
 }
+// 神社(ユーザーが用意したモデル。正面が+Z): 本殿を幅 w で置き、正面の階段の前に賽銭箱を置く
+export function placeShrine(scene, x, z, w) {
+  loadModel('shrine_u', m => {
+    m.updateMatrixWorld(true); let bb = new THREE.Box3().setFromObject(m); const sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const k = w / sz.x, g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); g.position.set(x, 0, z); scene.add(g);
+    const front = z + sz.z * k / 2;
+    loadModel('saisen', s => { const sg = fitGroup(s, 1.6, false); sg.position.set(x, 0, front + 0.7); scene.add(sg); });
+  });
+}
 // 噴水: モデルを置いてから、上から光線を当てて「水槽の底」「皿の底」「皿のふち」「てっぺん」の高さを測り、そこに水を張る
 export function placeFountain(scene, x, z, R, makeWater) {
   loadModel('fountain', m => {
