@@ -104,15 +104,24 @@ function leafCards(pts, center, r) {
   const v = new THREE.Vector3(), d = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
   for (const c of pts) for (let i = 0; i < c.n; i++) {
     v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize().multiplyScalar(c.rad * Math.cbrt(r())).add(c.p);
-    d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize();
+    // ひと塊 = 軸のまわりに45度ずつ回した4枚(上から見ると8方向の羽)+ 軸に直交する1枚(保険)。
+    // 塊ごとに軸の向きをばらばらにし、板も1枚ずつ少し傾け・ずらし・大きさを変えて、ふぞろいな立体にする
+    d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize();   // 塊の軸
     e1.set(0, 1, 0).cross(d); if (e1.lengthSq() < 0.01) e1.set(1, 0, 0); e1.normalize(); e2.copy(d).cross(e1).normalize();
-    const h = c.size / 2;
     nn.copy(v).sub(center).normalize();
-    // 1枚だと真横から見たときペラペラなので、直交する3枚を組み合わせる
-    for (const [A, Bv] of [[e1, e2], [d, e2], [d, e1]]) {
-      const b = P.length / 3;
-      for (const [a1, a2, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(v.x + (A.x * a1 + Bv.x * a2) * h, v.y + (A.y * a1 + Bv.y * a2) * h, v.z + (A.z * a1 + Bv.z * a2) * h); N.push(nn.x, nn.y, nn.z); U.push(uu, vv); }
-      I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    const quad = (o, A, Bv, h) => { const b = P.length / 3; for (const [a1, a2, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(o.x + (A.x * a1 + Bv.x * a2) * h, o.y + (A.y * a1 + Bv.y * a2) * h, o.z + (A.z * a1 + Bv.z * a2) * h); N.push(nn.x, nn.y, nn.z); U.push(uu, vv); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    const sp = r() * Math.PI;
+    for (let k = 0; k < 5; k++) {
+      const jit = () => (r() - 0.5) * 0.35, o = v.clone().addScaledVector(e1, jit() * c.size * 0.5).addScaledVector(e2, jit() * c.size * 0.5).addScaledVector(d, jit() * c.size * 0.4);
+      const h = c.size / 2 * (0.8 + r() * 0.4);
+      if (k < 4) {   // 軸を含む板。45度ずつ回す(少しぶらす)
+        const an = sp + k * Math.PI / 4 + (r() - 0.5) * 0.25, w = e1.clone().multiplyScalar(Math.cos(an)).addScaledVector(e2, Math.sin(an)).normalize();
+        const ax = d.clone().addScaledVector(w.clone().cross(d), (r() - 0.5) * 0.3).normalize();
+        quad(o, w, ax, h);
+      } else {   // 軸に直交する1枚(どこから見ても隙間を埋める)
+        const t1 = e1.clone().addScaledVector(d, (r() - 0.5) * 0.4).normalize(), t2 = e2.clone().addScaledVector(d, (r() - 0.5) * 0.4).normalize();
+        quad(o, t1, t2, h);
+      }
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
@@ -190,7 +199,7 @@ export function placeTrees(scene, list, style = 'A') {
     const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate(); for (const p of cl) { lo.min(p); hi.max(p); }
     const rh = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.3, rv = (hi.y - lo.y) / 2 + 0.4, cc = lo.clone().add(hi).multiplyScalar(0.5);
     const vol = []; for (let i = 0; i < 34; i++) { const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(), f = 0.55 + 0.45 * Math.sqrt(r()); vol.push(new THREE.Vector3(cc.x + d.x * rh * f, cc.y + d.y * rv * f, cc.z + d.z * rh * f)); }
-    const leaf = leafCards([...cl.map(p => ({ p, n: 3, rad: 0.55, size: 1.3 })), ...vol.map(p => ({ p, n: 3, rad: 0.7, size: 1.45 }))], cc, r);
+    const leaf = leafCards([...cl.map(p => ({ p, n: 2, rad: 0.55, size: 1.4 })), ...vol.map(p => ({ p, n: 2, rad: 0.7, size: 1.55 }))], cc, r);
     placeInst(scene, bark, bm, list); placeInst(scene, leaf, leafMat(), list);
   }, undefined, e => console.warn('木のモデルを読めませんでした', e)));
 }
