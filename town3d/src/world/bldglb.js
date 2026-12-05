@@ -106,10 +106,14 @@ function leafCards(pts, center, r) {
     v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize().multiplyScalar(c.rad * Math.cbrt(r())).add(c.p);
     d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize();
     e1.set(0, 1, 0).cross(d); if (e1.lengthSq() < 0.01) e1.set(1, 0, 0); e1.normalize(); e2.copy(d).cross(e1).normalize();
-    const h = c.size / 2, b = P.length / 3;
+    const h = c.size / 2;
     nn.copy(v).sub(center).normalize();
-    for (const [a1, a2, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(v.x + (e1.x * a1 + e2.x * a2) * h, v.y + (e1.y * a1 + e2.y * a2) * h, v.z + (e1.z * a1 + e2.z * a2) * h); N.push(nn.x, nn.y, nn.z); U.push(uu, vv); }
-    I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    // 1枚だと真横から見たときペラペラなので、直交する3枚を組み合わせる
+    for (const [A, Bv] of [[e1, e2], [d, e2], [d, e1]]) {
+      const b = P.length / 3;
+      for (const [a1, a2, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(v.x + (A.x * a1 + Bv.x * a2) * h, v.y + (A.y * a1 + Bv.y * a2) * h, v.z + (A.z * a1 + Bv.z * a2) * h); N.push(nn.x, nn.y, nn.z); U.push(uu, vv); }
+      I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
@@ -186,7 +190,7 @@ export function placeTrees(scene, list, style = 'A') {
     const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate(); for (const p of cl) { lo.min(p); hi.max(p); }
     const rh = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.3, rv = (hi.y - lo.y) / 2 + 0.4, cc = lo.clone().add(hi).multiplyScalar(0.5);
     const vol = []; for (let i = 0; i < 34; i++) { const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(), f = 0.55 + 0.45 * Math.sqrt(r()); vol.push(new THREE.Vector3(cc.x + d.x * rh * f, cc.y + d.y * rv * f, cc.z + d.z * rh * f)); }
-    const leaf = leafCards([...cl.map(p => ({ p, n: 5, rad: 0.55, size: 1.3 })), ...vol.map(p => ({ p, n: 6, rad: 0.7, size: 1.45 }))], cc, r);
+    const leaf = leafCards([...cl.map(p => ({ p, n: 3, rad: 0.55, size: 1.3 })), ...vol.map(p => ({ p, n: 3, rad: 0.7, size: 1.45 }))], cc, r);
     placeInst(scene, bark, bm, list); placeInst(scene, leaf, leafMat(), list);
   }, undefined, e => console.warn('木のモデルを読めませんでした', e)));
 }
