@@ -45,7 +45,7 @@ const VERSION = '0.1.0';
 export function mount(container, opt = {}) {
   const bus = createBus();
   const storage = opt.storage || createStorage(opt.storagePrefix || 'town:');
-  const settings = Object.assign({ quality: matchMedia('(pointer:coarse)').matches ? 'mid' : 'high', timeSpeed: 1, replyLen: 'normal', adult: 0, birth: '', en: 1, enShort: 0, enLevel: 'easy', tips: 1, look: 'mio', name: '', bgm: 0.5, sfx: 0.7 }, storage.get('settings') || {});
+  const settings = Object.assign({ quality: matchMedia('(pointer:coarse)').matches ? 'mid' : 'high', timeSpeed: 1, replyLen: 'normal', adult: 0, birth: '', en: 1, enShort: 0, enLevel: 'easy', tips: 1, look: 'mio', name: '', bldg: 'old', bgm: 0.5, sfx: 0.7 }, storage.get('settings') || {});
   const save = () => storage.set('settings', settings);
   const wallet = opt.wallet || createWallet(storage, bus);   // 組み込み先から共通の財布を渡せる(2Dと3Dで同じコイン)
   const ai = createAI(storage);
@@ -101,7 +101,7 @@ export function mount(container, opt = {}) {
   let curWx = weather.now(); env.setAmbient(curWx, true);   // ふだんの天気(3時間ごと。町と釣りで共通)
   const _d = new Date(), _md = (_d.getMonth() + 1) * 100 + _d.getDate();
   const blossom = opt.blossom ?? (_md >= 325 && _md <= 420);   // 桜は春(3/25〜4/20)だけ
-  const city = buildCity(scene, { quality: settings.quality, blossom });
+  const city = buildCity(scene, { quality: settings.quality, blossom, newBldg: settings.bldg === 'new' });
   setSpotValid((x, z) => { const c = collide(x, z, 1.0); return Math.hypot(c[0] - x, c[1] - z) < 0.01; });   // ひろいものは、池・噴水・建物・柵の中や、近づけない所に置かない
   setAreaName((x, z) => city.areaName(x, z)); loadHuntFile();   // 調べる:場所の名前・運営の宝探し(apps/hunt.json)
   const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom });
@@ -1072,6 +1072,7 @@ export function mount(container, opt = {}) {
     const pn = hud.panel(`<h2>せってい</h2>
       <div class="tw-row">住人との会話${seg('en', [[1, '英語'], [0, '日本語']])}</div>
       <div class="tw-row">画質${seg('quality', [['low', '軽い'], ['mid', 'ふつう'], ['high', 'きれい']])}</div>
+      <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}</div>
       ${opt.openAdmin ? `<div class="tw-row">住人の大きさ<span style="display:flex;gap:8px;align-items:center;width:62%"><input class="tw-sz" data-k="npc" type="range" min="1" max="3" step="0.05" value="${SIZE_NOW.npc}" style="flex:1"><b class="tw-szv" style="width:2.8em;text-align:right">${SIZE_NOW.npc.toFixed(2)}</b></span></div>` : ''}
       ${opt.openAdmin ? `<div class="tw-row">自分の大きさ<span style="display:flex;gap:8px;align-items:center;width:62%"><input class="tw-sz" data-k="player" type="range" min="1" max="3" step="0.05" value="${SIZE_NOW.player}" style="flex:1"><b class="tw-szv" style="width:2.8em;text-align:right">${SIZE_NOW.player.toFixed(2)}</b></span></div>` : ''}
       ${opt.openAdmin ? `<div class="tw-row">チャンクくんの大きさ<span style="display:flex;gap:8px;align-items:center;width:62%"><input class="tw-sz" data-k="mascot" type="range" min="0.5" max="2.5" step="0.05" value="${SIZE_NOW.mascot}" style="flex:1"><b class="tw-szv" style="width:2.8em;text-align:right">${SIZE_NOW.mascot.toFixed(2)}</b></span></div>` : ''}
@@ -1105,6 +1106,7 @@ export function mount(container, opt = {}) {
           if (b.dataset.k === 'en') bus.emit('lang', { on: !!settings.en });
           p.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle('on', x === b));
           if (b.dataset.k === 'quality' || b.dataset.k === 'lite') applyQuality();
+          if (b.dataset.k === 'bldg') setTimeout(() => location.reload(), 200);   // 建物の見た目は、町を作り直して切りかえる
           if (b.dataset.k === 'timeSpeed') env.speed = v / 60;
           if (b.dataset.k === 'sfx') audio.set({ sfx: v });
           bus.emit('audio', audio.get());
@@ -1125,7 +1127,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.act === 'admin') { hud.closePanel(); setTimeout(() => opt.openAdmin(), 30); }
       }, { outside: true });
     {   // 一般 / 運営 のタブ。運営の項目は、運営のときだけ「運営」タブに出る(一般の人には、タブも項目も出ない)
-      const ADM = ['住人の大きさ', '自分の大きさ', '時間の進み', '時刻', 'テスト:', '桜', '流れ星', 'きせつ', '運営(', '宝さがし大会'], isAdm = !!opt.openAdmin || social.admin();
+      const ADM = ['建物(試し)', '住人の大きさ', '自分の大きさ', '時間の進み', '時刻', 'テスト:', '桜', '流れ星', 'きせつ', '運営(', '宝さがし大会'], isAdm = !!opt.openAdmin || social.admin();
       const rows = [...pn.querySelectorAll('.tw-row')]; rows.forEach(r => { const t = (r.firstChild && r.firstChild.nodeType === 3 ? r.firstChild.textContent : '').trim(); if (ADM.some(a => t.startsWith(a))) r.dataset.tab = 'adm'; });
       const show = tab => rows.forEach(r => { if (r.querySelector('[data-act="close"]')) return; r.style.display = (r.dataset.tab === 'adm') === (tab === 'adm') ? '' : 'none'; }), note = pn.querySelector('.tw-note');
       show('gen');
