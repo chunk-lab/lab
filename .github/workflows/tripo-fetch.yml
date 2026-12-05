@@ -11,6 +11,10 @@ on:
       name:
         description: 保存する名前(英小文字・数字・_ と - だけ。例 cafe)
         required: true
+      kind:
+        description: glb(建物のモデル)か image(3Dにするための別の角度の絵)
+        required: false
+        default: glb
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -22,14 +26,22 @@ jobs:
         env:
           URL: ${{ inputs.url }}
           NAME: ${{ inputs.name }}
+          KIND: ${{ inputs.kind }}
         run: |
           echo "::add-mask::$URL"
           case "$URL" in https://tripo-data.rg1.data.tripo3d.com/*|https://tripo-data-public.rg1.data.tripo3d.com/*) ;; *) echo "Tripo のURLではありません"; exit 1;; esac
           echo "$NAME" | grep -Eq '^[a-z0-9_-]{1,40}$' || { echo "名前が使えません"; exit 1; }
-          mkdir -p town3d/assets/buildings
-          OUT="town3d/assets/buildings/$NAME.glb"
-          curl -fsSL --max-filesize 40000000 -o "$OUT" "$URL"
-          head -c 4 "$OUT" | grep -q glTF || { echo "glb ではありません"; rm -f "$OUT"; exit 1; }
+          if [ "$KIND" = image ]; then
+            mkdir -p art/views; OUT="art/views/$NAME.img"
+            curl -fsSL --max-filesize 20000000 -o "$OUT" "$URL"
+            T=$(file -b --mime-type "$OUT"); case "$T" in image/png) E=png;; image/jpeg) E=jpg;; image/webp) E=webp;; *) echo "絵ではありません $T"; rm -f "$OUT"; exit 1;; esac
+            mv "$OUT" "art/views/$NAME.$E"; OUT="art/views/$NAME.$E"
+          else
+            mkdir -p town3d/assets/buildings
+            OUT="town3d/assets/buildings/$NAME.glb"
+            curl -fsSL --max-filesize 40000000 -o "$OUT" "$URL"
+            head -c 4 "$OUT" | grep -q glTF || { echo "glb ではありません"; rm -f "$OUT"; exit 1; }
+          fi
           ls -l "$OUT"
           git config user.name "tripo-fetch"
           git config user.email "actions@users.noreply.github.com"
