@@ -7,10 +7,13 @@ on:
     inputs:
       url:
         description: Tripo の glb のダウンロードURL(短い時間だけ有効)
-        required: true
+        required: false
       name:
         description: 保存する名前(英小文字・数字・_ と - だけ。例 cafe)
-        required: true
+        required: false
+      list:
+        description: まとめて取りこむとき。1行に「名前 URL」(kind は全部同じ)
+        required: false
       kind:
         description: glb(建物のモデル)か image(3Dにするための別の角度の絵)
         required: false
@@ -27,25 +30,33 @@ jobs:
           URL: ${{ inputs.url }}
           NAME: ${{ inputs.name }}
           KIND: ${{ inputs.kind }}
+          LIST: ${{ inputs.list }}
         run: |
           echo "::add-mask::$URL"
-          case "$URL" in https://tripo-data.rg1.data.tripo3d.com/*|https://tripo-data-public.rg1.data.tripo3d.com/*) ;; *) echo "Tripo のURLではありません"; exit 1;; esac
-          echo "$NAME" | grep -Eq '^[a-z0-9_-]{1,40}$' || { echo "名前が使えません"; exit 1; }
-          if [ "$KIND" = image ]; then
-            mkdir -p art/views; OUT="art/views/$NAME.img"
-            curl -fsSL --max-filesize 20000000 -o "$OUT" "$URL"
-            T=$(file -b --mime-type "$OUT"); case "$T" in image/png) E=png;; image/jpeg) E=jpg;; image/webp) E=webp;; *) echo "絵ではありません $T"; rm -f "$OUT"; exit 1;; esac
-            mv "$OUT" "art/views/$NAME.$E"; OUT="art/views/$NAME.$E"
+          one() {
+            local NAME="$1" URL="$2" OUT T E
+            case "$URL" in https://tripo-data.rg1.data.tripo3d.com/*|https://tripo-data-public.rg1.data.tripo3d.com/*) ;; *) echo "Tripo のURLではありません"; return 1;; esac
+            echo "$NAME" | grep -Eq '^[a-z0-9_-]{1,40}$' || { echo "名前が使えません"; return 1; }
+            if [ "$KIND" = image ]; then
+              mkdir -p art/views; OUT="art/views/$NAME.img"
+              curl -fsSL --max-filesize 20000000 -o "$OUT" "$URL" || return 1
+              T=$(file -b --mime-type "$OUT"); case "$T" in image/png) E=png;; image/jpeg) E=jpg;; image/webp) E=webp;; *) echo "絵ではありません $T"; rm -f "$OUT"; return 1;; esac
+              mv "$OUT" "art/views/$NAME.$E"; OUT="art/views/$NAME.$E"
+            else
+              mkdir -p town3d/assets/buildings
+              OUT="town3d/assets/buildings/$NAME.glb"
+              curl -fsSL --max-filesize 40000000 -o "$OUT" "$URL" || return 1
+              head -c 4 "$OUT" | grep -q glTF || { echo "glb ではありません"; rm -f "$OUT"; return 1; }
+            fi
+            ls -l "$OUT"; git add "$OUT"
+          }
+          if [ -n "$LIST" ]; then
+            while read -r n u; do [ -n "$n" ] && { echo "::add-mask::$u"; one "$n" "$u" || exit 1; }; done <<< "$LIST"
           else
-            mkdir -p town3d/assets/buildings
-            OUT="town3d/assets/buildings/$NAME.glb"
-            curl -fsSL --max-filesize 40000000 -o "$OUT" "$URL"
-            head -c 4 "$OUT" | grep -q glTF || { echo "glb ではありません"; rm -f "$OUT"; exit 1; }
+            one "$NAME" "$URL" || exit 1
           fi
-          ls -l "$OUT"
           git config user.name "tripo-fetch"
           git config user.email "actions@users.noreply.github.com"
-          git add "$OUT"
           git diff --cached --quiet && { echo "変化なし"; exit 0; }
-          git commit -m "Tripo のモデルを取りこむ: $NAME"
+          git commit -m "Tripo のモデルを取りこむ: ${NAME:-まとめて}"
           git push
