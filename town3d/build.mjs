@@ -43,6 +43,12 @@ if (fs.existsSync('dist/models')) {
   const ver = {}; for (const f of fs.readdirSync('dist/models_lite')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/models_lite/' + f)).digest('hex').slice(0, 8);
   fs.writeFileSync('dist/models_lite/versions.json', JSON.stringify(ver));
 }
+// 建物のモデルにも同じ版の印(作り直したとき、スマホに古い建物が残らないように)
+if (fs.existsSync('dist/buildings')) {
+  const ver = {};
+  for (const f of fs.readdirSync('dist/buildings')) if (f.endsWith('.glb')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/buildings/' + f)).digest('hex').slice(0, 8);
+  fs.writeFileSync('dist/buildings/versions.json', JSON.stringify(ver));
+}
 // 3Dモデルの版の印(中身が変わると変わる)。古いモデルがスマホに残らないよう、読むときに ?v= を付ける
 if (fs.existsSync('dist/models')) {
   const ver = {};

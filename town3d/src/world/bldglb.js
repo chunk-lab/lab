@@ -26,11 +26,14 @@ const SCRIPT_SRC = (() => { try { return (document.currentScript && document.cur
 const urlOf = u => { try { return SCRIPT_SRC ? new URL(u, SCRIPT_SRC).href : u; } catch (e) { return u; } };
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+// 版の印(組み立てで作る buildings/versions.json)。毎回たしかめるので、作り直した建物がすぐ届く
+let verP = null;
+const bldVersions = () => verP || (verP = fetch(urlOf('buildings/versions.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
 
 // o: 建物の設計(x, z, w, d, face の向き ry)。モデルを建物の外形(w×d)に合わせて、地面に置く
 export function placeBuildingModel(scene, id, o, ry, onDepth) {
   const def = NEW_BLDG[id]; if (!def) return;
-  loader.load(urlOf(def.url), g => {
+  bldVersions().then(v => { const f = def.url.split('/').pop(); loader.load(urlOf(def.url) + (v[f] ? '?v=' + v[f] : ''), g => {
     const m = g.scene;
     m.rotation.y = def.rotY || 0;
     m.updateMatrixWorld(true);
@@ -60,5 +63,5 @@ export function placeBuildingModel(scene, id, o, ry, onDepth) {
     }
     root.position.set(o.x, 0, o.z); root.rotation.y = ry;
     scene.add(root);
-  }, undefined, e => console.warn('建物モデルを読めませんでした', id, e));
+  }, undefined, e => console.warn('建物モデルを読めませんでした', id, e)); });
 }
