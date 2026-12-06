@@ -72,55 +72,62 @@ addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.up
 ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
 
 // ---------- 色違いの調整パネル(運営の確認用) ----------
-// 壁・屋根・ひさしごとに、塗る範囲と新しい色をスライダーで動かす。値はこの端末に保存し、「数字をコピー」で書き出す。
+// 色違いごとに、塗る範囲と新しい色をスライダーで動かす。値はこの端末に保存し、「数字をコピー」で書き出す。
+// 保存: 色違いごとに名前を付けて取っておける。読込(全部)/色以外を当てはめ/削除。
+// 初期値に戻す: 固定(🔒)した値は残して、ほかを最初の数字に戻す。
 {
   const css = document.createElement('style');
   css.textContent = `.tp-btn{position:fixed;top:12px;right:12px;font:bold 15px sans-serif;padding:10px 14px;border:0;border-radius:12px;background:#fff;color:#4a4060;box-shadow:0 2px 6px #0002;z-index:5}
   .tp{position:fixed;left:8px;right:8px;bottom:84px;max-height:42vh;overflow:auto;background:#fffffff2;border-radius:14px;padding:10px 12px;font:13px sans-serif;color:#4a4060;box-shadow:0 2px 10px #0003;z-index:5;display:none}
-  .tp h4{margin:8px 0 4px;font-size:13px}.tp .row{display:flex;align-items:center;gap:6px;margin:3px 0}.tp .row span:first-child{width:92px;flex:none}
-  .tp input[type=range]{flex:1}.tp .val{width:44px;text-align:right;flex:none}.tp .tabs button,.tp .acts button{font:bold 13px sans-serif;padding:7px 10px;border:0;border-radius:10px;background:#eee9f5;color:#4a4060;margin:2px}
-  .tp .tabs button.on{background:#7b5aa6;color:#fff}.tp textarea{width:100%;height:70px;font:11px monospace}.tp .num{width:56px;flex:none;font:12px sans-serif}.tp .lk{flex:none;border:0;background:none;font-size:15px;padding:0 2px}.tp .row span:first-child{width:86px}`;
+  .tp h4{margin:8px 0 4px;font-size:13px}.tp .row{display:flex;align-items:center;gap:6px;margin:3px 0}
+  .tp input[type=range]{flex:1}.tp .tabs button,.tp .acts button,.tp .sv button{font:bold 12px sans-serif;padding:7px 9px;border:0;border-radius:10px;background:#eee9f5;color:#4a4060;margin:2px}
+  .tp .tabs button.on{background:#7b5aa6;color:#fff}.tp textarea{width:100%;height:70px;font:11px monospace}.tp .num{width:56px;flex:none;font:12px sans-serif}.tp .lk{flex:none;border:0;background:none;font-size:15px;padding:0 2px}.tp .row span:first-child{width:86px;flex:none}
+  .tp .sv{border-top:1px solid #0001;padding:4px 0}.tp .sv b{display:block;font-size:12px}.tp .note{font-size:11px}`;
   document.head.appendChild(css);
   const tb = document.createElement('button'); tb.className = 'tp-btn'; tb.textContent = '調整'; document.body.appendChild(tb);
   const tp = document.createElement('div'); tp.className = 'tp'; document.body.appendChild(tp);
   let part = 'wall', dbg = /[?&]mask/.test(location.search);
   const PN = { wall: '壁', roof: '屋根', awn: 'ひさし', wood: '木(塗らない)' };
-  const save = name => { try { localStorage.setItem('recolTune:' + name, JSON.stringify(VARIANTS[name])); } catch (e) { /* 保存できなくても動かせる */ } };
-  // 1行 = スライダー + 数字の入力欄 + 固定(🔒 で動かせなくする。固定はこの端末に保存)
-  let locks = {}; try { locks = JSON.parse(localStorage.getItem('recolLocks') || '{}'); } catch (e) { /* なし */ }
-  const saveLocks = () => { try { localStorage.setItem('recolLocks', JSON.stringify(locks)); } catch (e) { /* なし */ } };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できなくても動かせる */ } } };
+  const saveWork = name => ls.set('recolTune:' + name, VARIANTS[name]);
+  let locks = ls.get('recolLocks', {});
+  // 「色違いの数字」= 選ぶ範囲など(tune)+ 新しい色(col)。道 "wall.pick.0" などで読み書きする
+  const PARTS = ['wall', 'roof', 'awn', 'wood'];
+  const fill = P => { P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; P.f = P.f || [2, 0.03, 0.03, 0.12]; P.g = P.g || [0.02, 0.01]; return P; };
+  const tuneFrom = V => { const t = {}; for (const k of PARTS) if (V[k]) t[k] = fill(clone(V[k]));
+    if (!t.wood) t.wood = fill({ pick: [30, 10, 0.55, 1.01], str: 0 });
+    t.keep = clone(V.keep || []); t.baseTop = V.baseTop ?? 0; t.roofMin = V.roofMin || 0; t.roofUp = !!V.roofUp; return t; };
+  const colOf = to => { const c = {}; for (const k of ['wall', 'roof', 'awn']) if (to && to[k]) c[k] = clone(to[k]); return c; };
+  const getP = (o, path) => path.split('.').reduce((a, k) => a == null ? undefined : a[k], o);
+  const setP = (o, path, v) => { const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a && a[k], o); if (t && v !== undefined) t[last] = v; };
+  const lockKey = (name, vi, path) => name + ':' + vi + ':' + path;
+  const lockedPaths = (name, vi) => Object.keys(locks).filter(k => locks[k] && k.startsWith(name + ':' + vi + ':')).map(k => k.split(':').slice(2).join(':'));
+  const curState = (name, vi) => { const to = VARIANTS[name].list[vi]; if (!to.tune) to.tune = tuneFrom(VARIANTS[name]); return { tune: to.tune, col: colOf(to) }; };
+  const defState = (name, vi) => ({ tune: tuneFrom(DEFAULTS[name]), col: colOf(DEFAULTS[name].list[vi]) });
+  // st を色違いに入れる。固定した値は今の値のまま。withColor=false なら新しい色は変えない
+  function applyState(name, vi, st, withColor) {
+    const now = curState(name, vi), next = clone(st);
+    if (!withColor) next.col = clone(now.col);
+    for (const p of lockedPaths(name, vi)) setP(next, p, getP(now, p));
+    const to = VARIANTS[name].list[vi]; to.tune = next.tune;
+    for (const k in next.col) if (to[k]) for (let j = 0; j < 3; j++) to[k][j] = next.col[k][j];
+    refreshVariants(name); saveWork(name);
+  }
   const slider = (label, get, set, min, max, step, key) => {
     const r = document.createElement('div'); r.className = 'row';
     r.innerHTML = `<span>${label}</span><input type=range min=${min} max=${max} step=${step}><input type=number class=num step=${step}><button class=lk></button>`;
     const inp = r.querySelector('input[type=range]'), num = r.querySelector('.num'), lk = r.querySelector('.lk');
     const fmt = v => (+v).toFixed(step < 1 ? 2 : 0);
-    const show = () => { const v = get(); inp.value = v; num.value = fmt(v); };
+    const show = () => { const v = get() ?? 0; inp.value = v; num.value = fmt(v); };
     const lockOn = () => !!(key && locks[key]);
     const paint = () => { const on = lockOn(); inp.disabled = num.disabled = on; lk.textContent = on ? '🔒' : '🔓'; r.style.opacity = on ? .6 : 1; };
     inp.oninput = () => { if (lockOn()) return; set(+inp.value); num.value = fmt(inp.value); };
     num.onchange = () => { if (lockOn() || num.value === '' || isNaN(+num.value)) return show(); set(+num.value); show(); };
-    lk.onclick = () => { if (!key) return; locks[key] = !locks[key]; saveLocks(); paint(); };
+    lk.onclick = () => { if (!key) return; locks[key] = !locks[key]; ls.set('recolLocks', locks); paint(); };
     if (!key) lk.style.visibility = 'hidden';
     show(); paint(); return r;
   };
-  // 固定のキー("名前:壁:h" など)→ その値の読み書き
-  const PI = { h: ['pick', 0], hw: ['pick', 1], s0: ['pick', 2], s1: ['pick', 3], v0: ['x', 0], v1: ['x', 1], f0: ['f', 0], f1: ['f', 1], f2: ['f', 2], f3: ['f', 3], g0: ['g', 0], g1: ['g', 1] };   // str(木の強さ)は下で別扱い
-  function paramRef(key) {
-    const k = key.split(':');
-    if (k[1] === 'base') return [V => V.baseTop, (V, v) => { V.baseTop = v; }];
-    if (k[1] === 'roofMin') return [V => V.roofMin, (V, v) => { V.roofMin = v; }];
-    if (k.length === 3) {   // 名前:部分:項目
-      const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; V[part].f = V[part].f || [2, 0.03, 0.03, 0.12]; V[part].g = V[part].g || [0.02, 0.01]; };
-      if (it === 'str') return [V => V[part] && V[part].str, (V, v) => { if (V[part]) V[part].str = v; }];
-      if (PI[it]) return [V => (ensure(V), V[part][PI[it][0]][PI[it][1]]), (V, v) => { ensure(V); V[part][PI[it][0]][PI[it][1]] = v; }];
-      if (it[0] === 'c') { const j = +it.slice(1); return [V => (ensure(V), V[part].c[j]), (V, v) => { ensure(V); V[part].c[j] = v; }]; }
-    }
-    if (k.length === 5 && k[3] === 'new') {   // 名前:色違い:部分:new:L/a/b
-      const vi = +k[1], part = k[2], j = { L: 0, a: 1, b: 2 }[k[4]];
-      return [V => V.list[vi] && V.list[vi][part] ? V.list[vi][part][j] : undefined, (V, v) => { if (v !== undefined && V.list[vi] && V.list[vi][part]) V.list[vi][part][j] = v; }];
-    }
-    return null;
-  }
   // 新しい色を「#rrggbb」でも入れられるように(Lab ⇔ sRGB)
   const lab2hex = ([L, a, b]) => { const fy = (L + 16) / 116, f = [fy + a / 500, fy, fy - b / 200].map(t => t > 0.206893 ? t * t * t : (t - 16 / 116) / 7.787), x = f[0] * 0.95047, y = f[1], z = f[2] * 1.08883;
     const l = [3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.2040 * y + 1.0570 * z];
@@ -130,85 +137,84 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; return [Math.round(116 * f(y) - 16), Math.round(500 * (f(x) - f(y))), Math.round(200 * (f(y) - f(z)))]; };
   function draw() {
     const [name, title, , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name];
-    tp.innerHTML = '';
-    const head = document.createElement('div'); head.innerHTML = `<b>${title}</b>`; tp.appendChild(head);
+    tp.innerHTML = `<div><b>${title}</b></div>`;
     if (!V) { tp.insertAdjacentHTML('beforeend', '<div>この建物は色違いがありません。</div>'); return; }
-    const upd = () => { refreshVariants(name); save(name); };
-    const acts = document.createElement('div'); acts.className = 'acts';
-    const bd = document.createElement('button'); bd.textContent = dbg ? '色分け表示: 入' : '色分け表示: 切'; bd.onclick = () => { dbg = !dbg; setRecolDebug(dbg); draw(); };
-    const bc = document.createElement('button'); bc.textContent = '数字をコピー';
-    const br = document.createElement('button'); br.textContent = '元の数字に戻す';
-    br.onclick = () => {   // 固定(🔒)した値はそのまま、ほかだけ元の値に戻す
-      const D = JSON.parse(JSON.stringify(DEFAULTS[name])), cur = VARIANTS[name];
-      for (const key in locks) {
-        if (!locks[key] || !key.startsWith(name + ':')) continue;
-        const ref = paramRef(key);
-        if (ref) { const [get, put] = ref; put(D, get(cur)); }
-      }
-      for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, D);
-      upd(); draw();
-    };
-    acts.append(bd, bc, br); tp.appendChild(acts);
-    const ta = document.createElement('textarea'); ta.style.display = 'none'; tp.appendChild(ta);
-    bc.onclick = () => { const t = `${name}: ` + JSON.stringify(VARIANTS[name]); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); bc.textContent = 'コピーしました'; } catch (e) { bc.textContent = '下の文字をコピーしてください'; } };
-    const tabs = document.createElement('div'); tabs.className = 'tabs';
-    if (!V.wood) V.wood = { pick: [30, 10, 0.55, 1.01], str: 0 };
-    for (const k of ['wall', 'roof', 'awn', 'wood']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
-    tp.appendChild(tabs);
-    if (!V[part]) part = 'wall';
-    setRecolWoodHi(part === 'wood');   // 木のタブの間は、塗らない所を赤で見せる
-    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; P.f = P.f || [2, 0.03, 0.03, 0.12]; P.g = P.g || [0.02, 0.01]; const K = name + ':' + part + ':';
-    tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない。赤く見えている所)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
-    if (part === 'wood') tp.append(slider('強さ', () => P.str ?? 1, v => { P.str = v; upd(); }, 0, 1, 0.01, K + 'str'));
-    tp.append(
-      slider('色相', () => P.pick[0], v => { P.pick[0] = v; upd(); }, 0, 360, 1, K + 'h'),
-      slider('色相の幅', () => P.pick[1], v => { P.pick[1] = v; upd(); }, 0, 60, 1, K + 'hw'),
-      slider('鮮やかさ 下限', () => P.pick[2], v => { P.pick[2] = v; upd(); }, 0, 1, 0.01, K + 's0'),
-      slider('鮮やかさ 上限', () => P.pick[3], v => { P.pick[3] = v; upd(); }, 0, 1.1, 0.01, K + 's1'),
-      slider('明るさ 下限', () => P.x[0], v => { P.x[0] = v; upd(); }, 0, 1.01, 0.01, K + 'v0'),
-      slider('明るさ 上限', () => P.x[1], v => { P.x[1] = v; upd(); }, 0, 1.01, 0.01, K + 'v1'),
-      ...['赤', '緑', '青'].flatMap((nm, j) => [
-        slider(`${nm}の割合 下限`, () => P.c[j * 2], v => { P.c[j * 2] = v; upd(); }, 0, 1, 0.01, K + 'c' + j * 2),
-        slider(`${nm}の割合 上限`, () => P.c[j * 2 + 1], v => { P.c[j * 2 + 1] = v; upd(); }, 0, 1, 0.01, K + 'c' + (j * 2 + 1))]));
-    tp.insertAdjacentHTML('beforeend', '<h4>境目の数値(ぼかし幅・除外の線)</h4>');
-    tp.append(
-      slider('色相のぼかし', () => P.f[0], v => { P.f[0] = v; upd(); }, 0, 30, 1, K + 'f0'),
-      slider('鮮やかさ下限のぼかし', () => P.f[1], v => { P.f[1] = v; upd(); }, 0, 0.3, 0.01, K + 'f1'),
-      slider('鮮やかさ上限のぼかし', () => P.f[2], v => { P.f[2] = v; upd(); }, 0, 0.3, 0.01, K + 'f2'),
-      slider('これより暗い所は除外', () => P.f[3], v => { P.f[3] = v; upd(); }, 0, 1, 0.01, K + 'f3'),
-      slider('明るさのぼかし', () => P.g[0], v => { P.g[0] = v; upd(); }, 0, 0.3, 0.01, K + 'g0'),
-      slider('赤緑青の割合のぼかし', () => P.g[1], v => { P.g[1] = v; upd(); }, 0, 0.2, 0.01, K + 'g1'));
-    tp.insertAdjacentHTML('beforeend', '<div style="font-size:11px">割合は 赤+緑+青=1 としたときの各色の分(ピーチの壁なら 赤0.43前後・緑0.33前後・青0.24前後)</div>');
     const to = V.list[vi];
-    if (part === 'wood') { /* 木には新しい色はない */ } else if (to && to[part]) {
+    if (!to) { tp.insertAdjacentHTML('beforeend', '<div>この見本は元の色です。▶で色違い(色2以降)に切りかえると、色違いごとに調整できます。</div>'); setRecolWoodHi(false); return; }
+    const st = curState(name, vi), T = st.tune;
+    const upd = () => { refreshVariants(name); saveWork(name); };
+    const key = path => lockKey(name, vi, path);
+    // 操作ボタン
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; acts.appendChild(b); return b; };
+    btn(dbg ? '色分け表示: 入' : '色分け表示: 切', () => { dbg = !dbg; setRecolDebug(dbg); draw(); });
+    btn('この色違いを保存', () => {
+      const d = new Date(), label = prompt('保存する名前', `${title} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); if (label === null) return;
+      const saves = ls.get('recolSaves', []); saves.unshift({ id: Date.now(), name, vi, label: label || title, ...clone(curState(name, vi)) }); ls.set('recolSaves', saves); draw();
+    });
+    btn('初期値に戻す', () => { applyState(name, vi, defState(name, vi), true); draw(); });
+    const bc = btn('数字をコピー', () => { const t = `${name} 色${vi + 1}: ` + JSON.stringify(curState(name, vi)); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); bc.textContent = 'コピーしました'; } catch (e) { bc.textContent = '下の文字をコピーしてください'; } });
+    tp.appendChild(acts);
+    const ta = document.createElement('textarea'); ta.style.display = 'none'; tp.appendChild(ta);
+    tp.insertAdjacentHTML('beforeend', '<div class=note>この色違いだけの数字です。「初期値に戻す」でも🔒の値は残ります。</div>');
+    // 保存したもの(同じ建物の分)
+    const saves = ls.get('recolSaves', []).filter(x => x.name === name);
+    if (saves.length) {
+      tp.insertAdjacentHTML('beforeend', '<h4>保存したもの</h4>');
+      for (const sv of saves) {
+        const r = document.createElement('div'); r.className = 'sv';
+        r.innerHTML = `<b>${sv.label}</b>`;
+        const bb = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; r.appendChild(b); };
+        bb('読込(全部)', () => { applyState(name, vi, sv, true); draw(); });
+        bb('色以外を当てはめ', () => { applyState(name, vi, sv, false); draw(); });
+        bb('削除', () => { if (!confirm(`「${sv.label}」を消しますか？`)) return; ls.set('recolSaves', ls.get('recolSaves', []).filter(x => x.id !== sv.id)); draw(); });
+        tp.appendChild(r);
+      }
+    }
+    // 部分のタブ
+    const tabs = document.createElement('div'); tabs.className = 'tabs';
+    for (const k of PARTS) if (T[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
+    tp.appendChild(tabs);
+    if (!T[part]) part = 'wall';
+    setRecolWoodHi(part === 'wood');   // 木のタブの間は、塗らない所を赤で見せる
+    const P = fill(T[part]), pp = part + '.';
+    const S = (label, path, min, max, step) => slider(label, () => getP(T, path), v => { setP(T, path, v); upd(); }, min, max, step, key(path));
+    tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない。赤く見えている所)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
+    if (part === 'wood') tp.append(S('強さ', pp + 'str', 0, 1, 0.01));
+    tp.append(S('色相', pp + 'pick.0', 0, 360, 1), S('色相の幅', pp + 'pick.1', 0, 60, 1), S('鮮やかさ 下限', pp + 'pick.2', 0, 1, 0.01), S('鮮やかさ 上限', pp + 'pick.3', 0, 1.1, 0.01),
+      S('明るさ 下限', pp + 'x.0', 0, 1.01, 0.01), S('明るさ 上限', pp + 'x.1', 0, 1.01, 0.01),
+      ...['赤', '緑', '青'].flatMap((nm, j) => [S(`${nm}の割合 下限`, pp + 'c.' + j * 2, 0, 1, 0.01), S(`${nm}の割合 上限`, pp + 'c.' + (j * 2 + 1), 0, 1, 0.01)]));
+    tp.insertAdjacentHTML('beforeend', '<h4>境目の数値(ぼかし幅・除外の線)</h4>');
+    tp.append(S('色相のぼかし', pp + 'f.0', 0, 30, 1), S('鮮やかさ下限のぼかし', pp + 'f.1', 0, 0.3, 0.01), S('鮮やかさ上限のぼかし', pp + 'f.2', 0, 0.3, 0.01),
+      S('これより暗い所は除外', pp + 'f.3', 0, 1, 0.01), S('明るさのぼかし', pp + 'g.0', 0, 0.3, 0.01), S('赤緑青の割合のぼかし', pp + 'g.1', 0, 0.2, 0.01));
+    tp.insertAdjacentHTML('beforeend', '<div class=note>割合は 赤+緑+青=1 としたときの各色の分(ピーチの壁なら 赤0.43前後・緑0.33前後・青0.24前後)</div>');
+    if (part !== 'wood' && to[part]) {
       tp.insertAdjacentHTML('beforeend', `<h4>この色違いの${PN[part]}の新しい色</h4>`);
-      const c = to[part], KV = name + ':' + vi + ':' + part + ':new:';
+      const c = to[part], cp0 = 'col.' + part + '.';
       const hr = document.createElement('div'); hr.className = 'row';
       hr.innerHTML = '<span>色の数値</span><input type=color><input type=text class=hex maxlength=7 style="width:76px">';
-      const cp = hr.querySelector('input[type=color]'), ht = hr.querySelector('.hex');
-      const lockedNew = () => ['L', 'a', 'b'].some(k => locks[KV + k]);
-      const hx = () => { cp.value = ht.value = lab2hex(c); };
+      const cpk = hr.querySelector('input[type=color]'), ht = hr.querySelector('.hex');
+      const lockedNew = () => [0, 1, 2].some(j => locks[key(cp0 + j)]);
+      const hx = () => { cpk.value = ht.value = lab2hex(c); };
       const fromHex = h => { if (!/^#[0-9a-fA-F]{6}$/.test(h) || lockedNew()) return hx(); const l = hex2lab(h); c[0] = l[0]; c[1] = l[1]; c[2] = l[2]; upd(); draw(); };
-      cp.oninput = () => fromHex(cp.value); ht.onchange = () => fromHex(ht.value.trim().startsWith('#') ? ht.value.trim() : '#' + ht.value.trim());
+      cpk.oninput = () => fromHex(cpk.value); ht.onchange = () => fromHex(ht.value.trim().startsWith('#') ? ht.value.trim() : '#' + ht.value.trim());
       hx(); tp.appendChild(hr);
-      tp.append(slider('明るさ L', () => c[0], v => { c[0] = v; upd(); hx(); }, 0, 100, 1, KV + 'L'),
-        slider('赤み a', () => c[1], v => { c[1] = v; upd(); hx(); }, -60, 60, 1, KV + 'a'),
-        slider('黄み b', () => c[2], v => { c[2] = v; upd(); hx(); }, -60, 60, 1, KV + 'b'));
-    } else tp.insertAdjacentHTML('beforeend', '<div>この見本は元の色です。▶で色違いに切りかえると、塗った結果が見られます。</div>');
-    tp.insertAdjacentHTML('beforeend', '<h4>建物全体</h4>');
-    tp.append(slider('土台の高さ', () => V.baseTop ?? 0, v => { V.baseTop = v; upd(); }, 0, 0.4, 0.01, name + ':base'),
-      slider('屋根の下限の高さ', () => V.roofMin || 0, v => { V.roofMin = v; upd(); }, 0, 1, 0.01, name + ':roofMin'));
+      const C = (label, j, min, max) => slider(label, () => c[j], v => { c[j] = v; upd(); hx(); }, min, max, 1, key(cp0 + j));
+      tp.append(C('明るさ L', 0, 0, 100), C('赤み a', 1, -60, 60), C('黄み b', 2, -60, 60));
+    }
+    tp.insertAdjacentHTML('beforeend', '<h4>建物全体(この色違い)</h4>');
+    tp.append(S('土台の高さ', 'baseTop', 0, 0.4, 0.01), S('屋根の下限の高さ', 'roofMin', 0, 1, 0.01));
     const up = document.createElement('div'); up.className = 'row';
-    up.innerHTML = `<span>屋根は上向きの面だけ</span><input type=checkbox ${V.roofUp ? 'checked' : ''}>`;
-    up.querySelector('input').onchange = e => { V.roofUp = e.target.checked; upd(); }; tp.appendChild(up);
+    up.innerHTML = `<span>屋根は上向きの面だけ</span><input type=checkbox ${T.roofUp ? 'checked' : ''}>`;
+    up.querySelector('input').onchange = e => { T.roofUp = e.target.checked; upd(); }; tp.appendChild(up);
   }
   const frame = open => { if (open) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.28, innerWidth, innerHeight); else cam.clearViewOffset(); };   // パネルを開いたら建物を上へずらして見えるように
   window.addEventListener('spoit', e => {   // スポイトで拾った色を、今のタブに入れる(固定🔒の値は変えない)
-    const [name, , , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name]; if (!V || !V[part]) return;
-    const K = name + ':' + part + ':';
-    if (e.detail.a === 'h' && !locks[K + 'h']) V[part].pick[0] = Math.round(e.detail.h);
-    if (e.detail.a === 'c' && part !== 'wood' && V.list[vi] && V.list[vi][part]) { const KV = name + ':' + vi + ':' + part + ':new:'; ['L', 'a', 'b'].forEach((k, j) => { if (!locks[KV + k]) V.list[vi][part][j] = e.detail.lab[j]; }); }
-    refreshVariants(name); save(name); if (tp.style.display === 'block') draw();
+    const [name, , , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name]; if (!V || !V.list[vi]) return;
+    const T = curState(name, vi).tune, to = V.list[vi]; if (!T[part]) return;
+    if (e.detail.a === 'h' && !locks[lockKey(name, vi, part + '.pick.0')]) T[part].pick[0] = Math.round(e.detail.h);
+    if (e.detail.a === 'c' && part !== 'wood' && to[part]) [0, 1, 2].forEach(j => { if (!locks[lockKey(name, vi, 'col.' + part + '.' + j)]) to[part][j] = e.detail.lab[j]; });
+    refreshVariants(name); saveWork(name); if (tp.style.display === 'block') draw();
   });
   tb.onclick = () => { const open = tp.style.display !== 'block'; tp.style.display = open ? 'block' : 'none'; frame(open); if (open) draw(); else setRecolWoodHi(false); };
   const go0 = go; go = i => { go0(i); if (tp.style.display === 'block') draw(); };   // 切りかえたらパネルも切りかえる

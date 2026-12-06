@@ -313,7 +313,9 @@ let recolWoodHi = false;
 let recolDbg = typeof location !== 'undefined' && /[?&]mask/.test(location.search);
 // 色違いの uniform を、今の VARIANTS の値から作る(調整パネルで値を変えたら呼び直す)
 function fillRecolU(ent) {
-  const { name, vi, geo, u } = ent, V = VARIANTS[name], to = V.list[vi];
+  const { name, vi, geo, u } = ent, V0 = VARIANTS[name], to = V0.list[vi];
+  // 色違いごとの数字(調整パネルで色違いごとに変えたもの)があればそちらを使う
+  const T = to.tune || {}, V = { ...V0, ...T };
   const P = part => new THREE.Vector4(...(part ? [part.pick[0] / 360, part.pick[1], part.pick[2], part.pick[3]] : [0, 0, 0, 0]));
   const g = part => part && part.g ? part.g : [0.02, 0.01];
   const X = part => new THREE.Vector4(...(part && part.x ? part.x : [0, 1.01]), ...g(part));
@@ -322,9 +324,9 @@ function fillRecolU(ent) {
   const B = part => new THREE.Vector3(...(part ? part.base : [0, 0, 0])), D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
   const pw = to.wall && V.wall, pr = to.roof && V.roof, pa = to.awn && V.awn;
   const set = (k, v) => { if (u[k]) u[k].value = v; else u[k] = { value: v }; };
-  set('uWP', P(pw)); set('uWX', X(pw)); set('uWC0', C(pw, 0)); set('uWC1', C(pw, 1)); set('uWF', F(pw)); set('uWB', B(pw)); set('uWD', D(to.wall, V.wall));
-  set('uRP', P(pr)); set('uRX', X(pr)); set('uRC0', C(pr, 0)); set('uRC1', C(pr, 1)); set('uRF', F(pr)); set('uRB', B(pr)); set('uRD', D(to.roof, V.roof));
-  set('uAP', P(pa)); set('uAX', X(pa)); set('uAC0', C(pa, 0)); set('uAC1', C(pa, 1)); set('uAF', F(pa)); set('uAB', B(pa)); set('uAD', D(to.awn, V.awn));
+  set('uWP', P(pw)); set('uWX', X(pw)); set('uWC0', C(pw, 0)); set('uWC1', C(pw, 1)); set('uWF', F(pw)); set('uWB', B(pw)); set('uWD', D(to.wall, pw));
+  set('uRP', P(pr)); set('uRX', X(pr)); set('uRC0', C(pr, 0)); set('uRC1', C(pr, 1)); set('uRF', F(pr)); set('uRB', B(pr)); set('uRD', D(to.roof, pr));
+  set('uAP', P(pa)); set('uAX', X(pa)); set('uAC0', C(pa, 0)); set('uAC1', C(pa, 1)); set('uAF', F(pa)); set('uAB', B(pa)); set('uAD', D(to.awn, pa));
   const pk = V.wood && V.wood.pick ? V.wood : null;
   set('uKP', P(pk)); set('uKX', X(pk)); set('uKC0', C(pk, 0)); set('uKC1', C(pk, 1)); set('uKF', F(pk)); set('uKS', pk ? (pk.str ?? 1) : 0);
   set('uK', [...Array(6)].map((_, i) => V.keep && V.keep[i] ? P({ pick: V.keep[i] }) : new THREE.Vector4()));
