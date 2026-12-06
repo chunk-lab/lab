@@ -105,7 +105,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
         const root = new URL(core.base + 'g/town3d/' + (lite ? 'models_lite/' : 'models/'), location.href).href;
         texTag = lite ? '(キャラの絵: 軽量)' : '(キャラの絵: 高画質)';
         const ver = await fetch(root + 'versions.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
-        const files = Object.keys(ver).filter(f => /\.glb$/.test(f)), cache = 'caches' in window ? await caches.open('town-glb-v1') : null;
+        const files = Object.keys(ver).filter(f => /\.glb$/.test(f) && f !== 'bus.glb'), cache = 'caches' in window ? await caches.open('town-glb-v1') : null;
         // 進み具合は「実際の時間のかかり方」に合わせる: ダウンロードが要るときだけ多めに割り当て、町の組み立てと準備(いちばん長い)を後ろに広くとる
         const miss = cache ? (await Promise.all(files.map(async f => !(await cache.match(root + f + '?v=' + ver[f]))))).filter(Boolean).length : files.length;
         const wFiles = files.length ? 0.35 * miss / files.length : 0, p0 = 0.08, p1 = p0 + wFiles + 0.02;
