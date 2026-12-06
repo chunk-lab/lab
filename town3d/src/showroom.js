@@ -110,7 +110,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     if (k[1] === 'base') return [V => V.baseTop, (V, v) => { V.baseTop = v; }];
     if (k[1] === 'roofMin') return [V => V.roofMin, (V, v) => { V.roofMin = v; }];
     if (k.length === 3) {   // 名前:部分:項目
-      const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; V[part].f = V[part].f || [2, 0.015, 0.08, 0.12]; V[part].g = V[part].g || [0.02, 0.01]; };
+      const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; V[part].f = V[part].f || [2, 0.03, 0.03, 0.12]; V[part].g = V[part].g || [0.02, 0.01]; };
       if (it === 'str') return [V => V[part] && V[part].str, (V, v) => { if (V[part]) V[part].str = v; }];
       if (PI[it]) return [V => (ensure(V), V[part][PI[it][0]][PI[it][1]]), (V, v) => { ensure(V); V[part][PI[it][0]][PI[it][1]] = v; }];
       if (it[0] === 'c') { const j = +it.slice(1); return [V => (ensure(V), V[part].c[j]), (V, v) => { ensure(V); V[part].c[j] = v; }]; }
@@ -157,7 +157,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     tp.appendChild(tabs);
     if (!V[part]) part = 'wall';
     setRecolWoodHi(part === 'wood');   // 木のタブの間は、塗らない所を赤で見せる
-    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; P.f = P.f || [2, 0.015, 0.08, 0.12]; P.g = P.g || [0.02, 0.01]; const K = name + ':' + part + ':';
+    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; P.f = P.f || [2, 0.03, 0.03, 0.12]; P.g = P.g || [0.02, 0.01]; const K = name + ':' + part + ':';
     tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない。赤く見えている所)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
     if (part === 'wood') tp.append(slider('強さ', () => P.str ?? 1, v => { P.str = v; upd(); }, 0, 1, 0.01, K + 'str'));
     tp.append(

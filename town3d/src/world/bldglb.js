@@ -269,9 +269,9 @@ export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届い�
 // keep: 塗らない色 [色相, 幅, 鮮やかさの下限, 上限](同系色かで判定。明るさは見ない)
 // list: 色違い。null=元の色。値は もらった建物の絵の色(Lab)。色味は「新しい色+元の点のずれ」、明るさは「元の点+絵どうしの明るさの差」
 export const VARIANTS = {
-  vhouse: { baseTop: 0.13, wood: { pick: [32, 10, 0.53, 0.95], str: 1 }, wall: { pick: [31, 9, 0.32, 0.52], base: [74, 17, 38], L: 84 }, roof: { pick: [111, 35, 0.10, 1.01], base: [56, -16, 14], L: 69 },
+  vhouse: { baseTop: 0.13, keep: [[39, 5, 0.18, 0.62]], wood: { pick: [32, 10, 0.53, 0.95], str: 0 }, wall: { pick: [28, 6, 0.30, 0.56], base: [74, 17, 38], L: 84 }, roof: { pick: [111, 35, 0.10, 1.01], base: [56, -16, 14], L: 69 },
     list: [null, { wall: [91, -11, 16], roof: [61, 31, 22] }, { wall: [84, 8, -7], roof: [59, 1, -16] }] },   // 元(ghouse3)・ghouse1・ghouse2
-  vshop: { baseTop: 0.07, roofUp: true, roofMin: 0.63, wood: { pick: [26, 10, 0.57, 1.01], str: 1 }, wall: { pick: [31, 9, 0.34, 0.56], base: [78, 14, 33], L: 83 }, roof: { pick: [134, 22, 0.12, 1.01], base: [65, -17, 10], L: 69 }, awn: { pick: [14, 7, 0.45, 1.01], base: [60, 36, 40], L: 76 },
+  vshop: { baseTop: 0.07, roofUp: true, roofMin: 0.63, keep: [[39, 5, 0.18, 0.62]], wood: { pick: [26, 10, 0.57, 1.01], str: 0 }, wall: { pick: [28, 6, 0.36, 0.58], base: [78, 14, 33], L: 83 }, roof: { pick: [134, 22, 0.12, 1.01], base: [65, -17, 10], L: 69 }, awn: { pick: [14, 7, 0.45, 1.01], base: [60, 36, 40], L: 76 },
     list: [null, { wall: [80, -9, 24], roof: [65, 30, 28], awn: [80, -12, 30] }, { wall: [77, 7, -17], roof: [59, 3, -17], awn: [75, 6, -22] }] },   // 元(gshop1)・gshop2・gshop3
   gapt1: { roofMin: 0.8, wall: { pick: [11, 9, 0.28, 0.48], base: [70, 28, 17], L: 74 }, roof: { pick: [160, 28, 0.12, 1.01], base: [55, -25, 4], L: 60 },
     list: [null, { wall: [73, -2, -13], roof: [63, -2, -3] }] },   // 元(gapt1)・gapt2
@@ -286,7 +286,7 @@ vec3 lab2lin_(vec3 l){ float fy=(l.x+16.)/116.; vec3 f=vec3(fy+l.y/500.,fy,fy-l.
   return max(mat3(3.2406,-0.9689,0.0557,-1.5372,1.8758,-0.2040,-0.4986,0.0415,1.0570)*x,0.); }
 // F: 境目のぼかし幅 [色相(度), 鮮やかさ下限側, 鮮やかさ上限側, これより暗い所は除外]  G: [明るさのぼかし, 赤緑青の割合のぼかし]
 float w_(vec3 h, vec4 P){ if (P.y <= 0.) return 0.; float dh=abs(fract(h.x-P.x+.5)-.5)*360.;
-  return (1.-smoothstep(P.y-2.,P.y,dh))*smoothstep(P.z-.015,P.z,h.y)*(1.-smoothstep(P.w,P.w+.08,h.y))*step(.12,h.z); }
+  return (1.-smoothstep(P.y-2.,P.y,dh))*smoothstep(P.z-.03,P.z,h.y)*(1.-smoothstep(P.w,P.w+.03,h.y))*step(.12,h.z); }
 float wf_(vec3 h, vec4 P, vec4 F){ if (P.y <= 0.) return 0.; float dh=abs(fract(h.x-P.x+.5)-.5)*360.;
   return (1.-smoothstep(P.y-max(F.x,1e-3),P.y,dh))*smoothstep(P.z-max(F.y,1e-4),P.z,h.y)*(1.-smoothstep(P.w,P.w+max(F.z,1e-4),h.y))*step(F.w,h.z); }
 // X: [明るさの下限, 上限]  C0/C1: 赤・緑・青の割合(合計1)の下限/上限
@@ -317,7 +317,7 @@ function fillRecolU(ent) {
   const P = part => new THREE.Vector4(...(part ? [part.pick[0] / 360, part.pick[1], part.pick[2], part.pick[3]] : [0, 0, 0, 0]));
   const g = part => part && part.g ? part.g : [0.02, 0.01];
   const X = part => new THREE.Vector4(...(part && part.x ? part.x : [0, 1.01]), ...g(part));
-  const F = part => new THREE.Vector4(...(part && part.f ? part.f : [2, 0.015, 0.08, 0.12]));   // 境目のぼかし幅(パネルで変えられる)
+  const F = part => new THREE.Vector4(...(part && part.f ? part.f : [2, 0.03, 0.03, 0.12]));   // 境目のぼかし幅(パネルで変えられる)
   const C = (part, j) => { const c = part && part.c ? part.c : [0, 1, 0, 1, 0, 1]; return new THREE.Vector3(c[j], c[j + 2], c[j + 4]); };   // [赤下,赤上,緑下,緑上,青下,青上]
   const B = part => new THREE.Vector3(...(part ? part.base : [0, 0, 0])), D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
   const pw = to.wall && V.wall, pr = to.roof && V.roof, pa = to.awn && V.awn;
@@ -347,7 +347,7 @@ export function variantMaterial(mat, name, vi, geo) {
       .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = recol_(diffuseColor.rgb);')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= recol_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
   };
-  m.customProgramCacheKey = () => 'recol19';   // 組み立ては共通。色は uniform で変える
+  m.customProgramCacheKey = () => 'recol20';   // 組み立ては共通。色は uniform で変える
   if (m.userData.bldGlow) glow.bld.push(m);
   varCache.set(key, m); return m;
 }
