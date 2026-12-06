@@ -1,4 +1,5 @@
 import { LOGO } from '../../ui/logos.js';
+import { openLobby } from '../../ui/lobby.js';
 import { portrait } from '../../ui/portraits.js';
 import a_b_en from './art/b_en.webp';
 import a_b_free from './art/b_free.webp';
@@ -304,7 +305,10 @@ export const fishingApp = {
       const onEv = (type, d) => handleEv(type, d);
       const mk = () => createEngine({ seed: vs ? vs.seed : (Math.random() * 1e9) | 0, cond, gear: eq, onEvent: onEv, record: !!vs, easy, sortReel: !!en, winK: en ? 2.2 : 1, holdMiss: !!en });
       E = mk(); if (P.debug) { window.__fzE = E; window.__fzOpp = () => oppE; }
-      if (vs && vs.bot) { oppE = createEngine({ seed: vs.seed, cond, gear: vs.bot === 'hard' ? { rod: 'carbon', reel: 'smooth', line: 'fluoro', bait: pickBotBait(cond), hook: 'm', tana: 0.85 } : { rod: 'bamboo', reel: 'basic', line: 'nylon', bait: 'worm', hook: 'm', tana: 0.5 }, onEvent: (t, d) => { oppE.onBot && oppE.onBot(t, d); oppEvent(t, d); }, easy }); bot = createBot(oppE, vs.bot, vs.seed + 5); }
+      const botGear = lv => lv === 'hard' ? { rod: 'carbon', reel: 'smooth', line: 'fluoro', bait: pickBotBait(cond), hook: 'm', tana: 0.85 } : lv === 'normal' ? { rod: 'carbon', reel: 'basic', line: 'nylon', bait: pickBotBait(cond), hook: 'm', tana: 0.7 } : { rod: 'bamboo', reel: 'basic', line: 'nylon', bait: 'worm', hook: 'm', tana: 0.5 };
+      // みんなで勝負(4人まで): 2人目からのCPUは、画面には出さずに同じ池で釣る(点数だけ上に出す)
+      const X = (vs && vs.extra || []).map((q, i) => { const e = createEngine({ seed: vs.seed + 101 * (i + 1), cond, gear: botGear(q.level), onEvent: (t, d) => { e.onBot && e.onBot(t, d); }, easy }); return { ...q, e, b: createBot(e, q.level === 'hard' ? 'hard' : 'easy', vs.seed + 37 * (i + 1)) }; });
+      if (vs && vs.bot) { oppE = createEngine({ seed: vs.seed, cond, gear: vs.botLv ? botGear(vs.botLv) : vs.bot === 'hard' ? { rod: 'carbon', reel: 'smooth', line: 'fluoro', bait: pickBotBait(cond), hook: 'm', tana: 0.85 } : { rod: 'bamboo', reel: 'basic', line: 'nylon', bait: 'worm', hook: 'm', tana: 0.5 }, onEvent: (t, d) => { oppE.onBot && oppE.onBot(t, d); oppEvent(t, d); }, easy }); bot = createBot(oppE, vs.bot, vs.seed + 5); }
 
       // ---- 画面の部品 ----
       ui.innerHTML = `<div class="bar"><button class="chip" data-b="back">≡</button><span style="flex:1"></span><span class="chip" data-b="info" style="pointer-events:none"></span><button class="chip" data-b="tackle"></button><button class="chip" data-b="tana"></button>${vs ? '<button class="chip" data-b="skip">⏩ 終わる</button>' : '<button class="chip" data-b="ask">💬</button>'}<button class="chip" data-b="help">？</button></div>
@@ -363,7 +367,7 @@ export const fishingApp = {
           if (!vs || ended || countT > 0) return;
           const bt2 = e.target.closest('[data-b]');
           if (!bt2.dataset.arm) { bt2.dataset.arm = 1; bt2.textContent = 'もう一度で 結果へ'; setTimeout(() => { delete bt2.dataset.arm; bt2.textContent = '⏩ 終わる'; }, 3000); return; }
-          if (bot) { const rem = Math.max(0, vs.dur - startT); for (let i = 0, n = Math.ceil(rem * 30); i < n; i++) { bot.update(1 / 30); oppE.update(1 / 30); } }
+          if (bot) { const rem = Math.max(0, vs.dur - startT); for (let i = 0, n = Math.ceil(rem * 30); i < n; i++) { bot.update(1 / 30); oppE.update(1 / 30); X.forEach(x => { x.b.update(1 / 30); x.e.update(1 / 30); }); } }
           startT = vs.dur; finish(); return;
         }
         if (b === 'back') { if (G) G.flush(); if (vs && !ended) { confirmQuit(); return; } const back = en ? goPond : menu; if (!vs && tripShow(back)) return; back(); }
@@ -571,7 +575,7 @@ export const fishingApp = {
         if (!sp) return;
         bubble(`${sp.name}${sp.kind === 'fish' ? ' ' + d.size + 'cm' : ''}!` + (vs.bot ? ' ' + (sp.r >= 3 ? SUNA_SAY.big[0] : SUNA_SAY.catch[Math.floor(Math.random() * 4)]) : ''));
       }
-      function bubble(text) { bubEl?.remove(); bubEl = document.createElement('div'); bubEl.className = 'bub'; bubEl.textContent = (vs.bot ? '潮見さん: ' : vs.name + ': ') + text; root.appendChild(bubEl); const b = bubEl; setTimeout(() => { if (bubEl === b) { b.remove(); bubEl = null; } }, 2200); }
+      function bubble(text) { bubEl?.remove(); bubEl = document.createElement('div'); bubEl.className = 'bub'; bubEl.textContent = (vs.bot ? (vs.botName || '潮見さん') + ': ' : vs.name + ': ') + text; root.appendChild(bubEl); const b = bubEl; setTimeout(() => { if (bubEl === b) { b.remove(); bubEl = null; } }, 2200); }
 
       // ---- 演出 ----
       let hitStop = 0, hitBig = false, leap = null, vign = null;
@@ -656,13 +660,20 @@ export const fishingApp = {
         ended = true; E.lock(true); sfx.play('whistle'); thr = 0; sfx.reel(0); sfx.creak(0);
         if (vs.ghost) oppScore = ghostScore(vs.ghost, vs.dur);
         const me = scoreOf(E.S.score, vs.rule), op = scoreOf(vs.bot ? oppE.S.score : oppScore, vs.rule);
-        const res = me > op ? 'win' : me < op ? 'lose' : 'draw';
+        let res = me > op ? 'win' : me < op ? 'lose' : 'draw', others = null;
+        if (X.length) {   // みんなで: 全員の順位。チームがあるときはチームの合計でくらべる
+          others = [{ name: 'あなた', score: me, team: vs.myTeam }, { name: vs.botName || '潮見さん', score: op, team: vs.botTeam }, ...X.map(x => ({ name: x.name, score: scoreOf(x.e.S.score, vs.rule), team: x.team }))];
+          const key = (q, i) => q.team == null ? 'p' + i : 't' + q.team, tot = {}; others.forEach((q, i) => { tot[key(q, i)] = (tot[key(q, i)] || 0) + q.score; });
+          const mine = tot[key(others[0], 0)], best = Math.max(...Object.values(tot)), tie = Object.values(tot).filter(v => v === best).length > 1;
+          res = mine < best ? 'lose' : tie ? 'draw' : 'win'; others.sort((a, b) => b.score - a.score);
+          others.teams = vs.myTeam != null || X.some(x => x.team != null) ? Object.entries(tot).filter(([k]) => k[0] === 't').map(([k, v]) => `${k === 't0' ? '赤' : '青'}チーム ${v}`).join(' / ') : '';
+        }
         stats[res]++; save();
         const myRec = { v: 1, n: ctx.player?.name || 'ともだち', r: vs.rule, du: vs.dur, sd: vs.seed, h: Math.round(cond.hour * 10) / 10, se: cond.season, rn: cond.rain ? 1 : 0, sp: cond.spot || '', s: E.log.s, e: E.S.catches.map(c => [Math.round(c.t * 10), c.id, c.size, c.pts]), sc: me };
         st.set('ghost', myRec);
         const oppC = bot ? oppE.S.catches.map(c => ({ id: c.id, size: c.size, pts: c.pts })) : (vs.ghost.e || []).filter(c => c[0] / 10 <= vs.dur).map(c => ({ id: c[1], size: c[2], pts: c[3] }));
         myRec.mo = easy ? 1 : 0;
-        setTimeout(() => vsShow({ vs, me, op, res, myRec, catches: E.S.catches.slice(), oppC }), 1400);
+        setTimeout(() => vsShow({ vs, me, op, res, myRec, catches: E.S.catches.slice(), oppC, others }), 1400);
         toast('しゅうりょう!', 1300, 'hit');
       }
 
@@ -705,7 +716,7 @@ export const fishingApp = {
         // 相手
         if (vs) {
           const t = Math.min(startT, vs.dur);
-          if (bot) { if (!(countT > 0) && !ended) { bot.update(dt); oppE.update(dt); } oppView.draw(vsOf(oppE, false), dt); }
+          if (bot) { if (!(countT > 0) && !ended) { bot.update(dt); oppE.update(dt); X.forEach(x => { x.b.update(dt); x.e.update(dt); }); } oppView.draw(vsOf(oppE, false), dt); }
           else if (vs.ghost) {
             const s = replayAt(vs.ghost, t); oppView.draw(vsOfSnap(s), dt);
             if (s && s.ph === 'fight' && lastGhostPh !== 'fight') oppHit(); lastGhostPh = s ? s.ph : null;
@@ -713,7 +724,7 @@ export const fishingApp = {
           }
           const R = RULES[vs.rule], ms = scoreOf(E.S.score, vs.rule), os = scoreOf(bot ? oppE.S.score : oppScore, vs.rule);
           const oph = bot ? oppE.S.ph : (replayAt(vs.ghost, t) || {}).ph;
-          vsBar.querySelector('.on').textContent = `${vs.bot ? '潮見さん' : vs.name} ${os}${R.unit}${oph === 'fight' ? ' 🎣ファイト中!' : ''}`;
+          vsBar.querySelector('.on').textContent = `${vs.bot ? (vs.botName || '潮見さん') : vs.name} ${os}${R.unit}${oph === 'fight' ? ' 🎣ファイト中!' : ''}${X.map(x => ` ・${x.name} ${scoreOf(x.e.S.score, vs.rule)}`).join('')}`;
           vsBar.querySelector('.me').textContent = `あなた ${ms}${R.unit}`;
           vsBar.querySelector('.tm').textContent = countT > 0 ? fmtT(vs.dur) : fmtT(vs.dur - startT);
         } else $('[data-b="info"]').textContent = `🐟${stats.today}`;
@@ -950,6 +961,7 @@ export const fishingApp = {
           <div class="lbl">あいて</div><div class="seg" style="flex-direction:column">
             <button class="tab ${opp === 'easy' ? 'on' : ''}" data-o="easy">🧢 潮見さん(のんびり)</button>
             <button class="tab ${opp === 'hard' ? 'on' : ''}" data-o="hard">🔥 潮見さん(ほんき)</button>
+            <button class="tab ${opp === 'multi' ? 'on' : ''}" data-o="multi">👥 みんなで(4人まで・チームも)</button>
             <button class="tab ${opp === 'code' ? 'on' : ''}" data-o="code">✉️ 友だちの挑戦状をうける</button>
             ${ghost ? `<button class="tab ${opp === 'self' ? 'on' : ''}" data-o="self">👤 前回の自分(${RULES[ghost.r].name}・${ghost.du / 60}分)</button>` : ''}
           </div>
@@ -971,6 +983,17 @@ export const fishingApp = {
           return;
         }
         if (opp === 'self') { s.remove(); startGhost(ghost, '前回の自分'); return; }
+        if (opp === 'multi') {   // 準備画面(町と共通): 自分+CPU最大3人。1人目のCPUを上の画面に出す
+          s.remove();
+          const cpus = [['suna', '潮見さん'], ['hana', 'はな'], ['sora', 'そら'], ['luna', 'るな'], ['choco', 'ちょこ'], ['shiori', 'しおり'], ['koharu', 'こはる'], ['yuzu', 'ゆず']].map(([id, name]) => ({ id, name }));
+          openLobby({ root, title: '🎣 みんなで釣り勝負', sub: `${RULES[rule].name}・${dur / 60}分。同じ時間でいちばん多く釣った人(チーム)の勝ち`, cpus, slots: [{ kind: 'me' }, { kind: 'cpu', who: 'suna' }],
+            validate: out => out.some(q => q.kind === 'cpu') ? null : 'CPUを1人以上入れてね',
+            onCancel: () => vsSetup(), onStart: out => {
+              const me = out.find(q => q.kind === 'me'), c = out.filter(q => q.kind === 'cpu'), m = c[0];
+              play({ vs: { rule, dur, bot: m.level === 'hard' ? 'hard' : 'easy', botLv: m.level, botName: m.name, botTeam: m.team, myTeam: me.team, extra: c.slice(1).map(q => ({ name: q.name, level: q.level, team: q.team })), seed: (Math.random() * 1e9) | 0, cond: baseCond, easy: mode === 'easy', calm: fx === 'calm' } });
+            } });
+          return;
+        }
         s.remove();
         play({ vs: { rule, dur, bot: opp, seed: (Math.random() * 1e9) | 0, cond: baseCond, easy: mode === 'easy', calm: fx === 'calm' } });
       };
@@ -989,7 +1012,7 @@ export const fishingApp = {
       const mb = best(catches), ob = best(oppC), oppLook = vs.bot ? 'suna' : vs.name === '前回の自分' ? ctx.player?.look : 'ren';
       const actor = (look, b, win) => ({ look, pose: win === false ? 'sad' : 'auto', sp: b ? BYID[b.id] : null, size: b ? b.size : 0 });
       const head = res === 'win' ? '🏆 かち!' : res === 'lose' ? 'まけ…' : 'ひきわけ';
-      const R = RULES[vs.rule], oname = vs.bot ? '潮見さん' : vs.name;
+      const R = RULES[vs.rule], oname = vs.bot ? (vs.botName || '潮見さん') : vs.name;
       const r = await showScreen({
         actors: [actor(ctx.player?.look, mb, res === 'lose' ? false : true), actor(oppLook, ob, res === 'win' ? false : true)], bg: null,
         infoHtml: `<div style="font-size:24px;font-weight:900">${head}</div><div style="font-weight:900">あなた ${o.me}${R.unit}　vs　${esc(oname)} ${o.op}${R.unit}</div><div style="font-size:12px;color:#8d7f9e">${R.name}・${vs.dur / 60}分 ${MODE_BADGE(vs.easy ? 'easy' : 'real')}</div>`,
@@ -999,7 +1022,7 @@ export const fishingApp = {
       });
       if (!r) vsResult(o);
     }
-    function vsResult({ vs, me, op, res, myRec, catches }) {
+    function vsResult({ vs, me, op, res, myRec, catches, others }) {
       const R = RULES[vs.rule], coins = giveCoins(res === 'win' ? 60 : res === 'draw' ? 25 : 10, 'fishvs');
       const head = res === 'win' ? '🏆 かち!' : res === 'lose' ? 'まけ…' : 'ひきわけ';
       if (res === 'win') sfx.play('legend'); else sfx.play(res === 'lose' ? 'lost' : 'catch');
@@ -1008,6 +1031,7 @@ export const fishingApp = {
         <div class="sc" style="text-align:center">
           <div style="display:flex;justify-content:center;gap:16px;align-items:center;font-weight:900"><div>あなた<br><span style="font-size:32px">${me}</span>${R.unit}</div><div style="font-size:20px">vs</div><div>${vs.bot ? '潮見さん' : esc(vs.name)}<br><span style="font-size:32px">${op}</span>${R.unit}</div></div>
           <p style="font-size:12px;color:#8d7f9e">${R.name}・${vs.dur / 60}分</p>
+          ${others ? `<div style="background:#fff;border-radius:12px;padding:8px;margin-bottom:8px;font-size:14px;font-weight:800">${others.map((q, i) => `${i + 1}位 ${esc(q.name)} ${q.score}${R.unit}`).join('<br>')}${others.teams ? `<br><small>${others.teams}</small>` : ''}</div>` : ''}
           <div style="background:#fff;border-radius:12px;padding:8px;text-align:left;font-size:13px;line-height:1.7">${list}</div>
           ${coins ? `<p style="font-weight:900">🪙 +${coins}</p>` : ''}
           ${vs.bot ? `<div class="say" style="margin:6px auto">潮見さん「${res === 'win' ? 'You got me. Well done.' : res === 'lose' ? 'Better luck next time.' : 'A tie! Good game.'}」</div>` : ''}
