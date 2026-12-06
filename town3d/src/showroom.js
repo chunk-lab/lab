@@ -33,9 +33,9 @@ function label(text) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); s.scale.set(6, 1.1, 1); return s;
 }
 
-// 調整パネルで変えた値(この端末に保存)を先に反映。元の値は DEFAULTS に取っておく(「元の数字に戻す」用)
+// 元の値は DEFAULTS に取っておく(「初期値に戻す」用)。調整した値は「この色違いを保存」を押した時だけ残る
 const DEFAULTS = JSON.parse(JSON.stringify(VARIANTS));
-for (const n in VARIANTS) { try { const j = localStorage.getItem('recolTune:' + n); if (j) Object.assign(VARIANTS[n], JSON.parse(j)); } catch (e) { /* 保存が使えない時は元の値 */ } }
+for (const n in VARIANTS) { try { localStorage.removeItem('recolTune:' + n); } catch (e) { /* なし */ } }   // 前の版が勝手に書き残した値は使わない(消す)
 const v = await fetch('buildings/versions.json').then(r => r.json()).catch(() => ({}));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const heights = [];
@@ -90,7 +90,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
   const PN = { wall: '壁', roof: '屋根', awn: 'ひさし', wood: '木(塗らない)' };
   const clone = o => JSON.parse(JSON.stringify(o));
   const ls = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できなくても動かせる */ } } };
-  const saveWork = name => ls.set('recolTune:' + name, VARIANTS[name]);
+  const saveWork = () => {};   // 自動では書き残さない(残すのは「この色違いを保存」だけ)
   let locks = ls.get('recolLocks', {});
   // 「色違いの数字」= 選ぶ範囲など(tune)+ 新しい色(col)。道 "wall.pick.0" などで読み書きする
   const PARTS = ['wall', 'roof', 'awn', 'wood'];
