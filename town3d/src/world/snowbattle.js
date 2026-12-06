@@ -7,6 +7,8 @@
 import { rollPose, rollReset } from './character.js';
 import * as THREE from 'three';
 
+// チームの色: 準備画面の 赤=0・青=1。ばらばら戦(ひとりチーム)は 緑・黄・紫・橙
+const TCOL = t => t === 0 ? 0xe0457b : t === 1 ? 0x3b7fc4 : [0x3aa860, 0xd6a400, 0x8a5cd6, 0xe07a2a][(t - 10) % 4];
 const SIZE = t => t < 0.55 ? 1 : t < 1.3 ? 2 : 3;   // 押した秒 → 大きさ
 const RAD = [0, 0.09, 0.14, 0.21], DMG = [0, 1, 2, 3], NAMES = ['', 'S', 'M', 'L'];
 const ROLL_T = 0.55, BUILD_T = 1.1, G = 9.8, AR = 11, MAN_MAX = 3, STOCK = 3;
@@ -54,16 +56,33 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
   const handPos = f => { if (!f.ch.rig || f.ch.rig.fake) return new THREE.Vector3(f.x + Math.sin(f.ry) * 0.45, 0.75, f.z + Math.cos(f.ry) * 0.45); f.ch.root.updateMatrixWorld(true); return f.ch.rig.arms[1].localToWorld(v1.set(0, -0.42, 0.06)).clone(); };
   const headTop = (f, r) => { if (!f.ch.rig || f.ch.rig.fake) return new THREE.Vector3(f.x, 1.2 + r, f.z); f.ch.root.updateMatrixWorld(true); return f.ch.rig.head.localToWorld(v1.set(0, 0.3 + r, 0)).clone(); };
   // ---- はじめる ----
-  function start(opp, lvOpp = 2, home = false) {
+  // slots(準備画面から): [{ kind:'me'|'cpu', who, level, team }] team=null は ひとりチーム(ばらばら戦)
+  const LV = { easy: 1, normal: 2, hard: 3 };
+  function start(opp, lvOpp = 2, home = false, slots = null) {
     if (B) return;
+    if (slots) {
+      const L = slots.map((q, k) => ({ ...q, t: q.team == null ? 10 + k : q.team, r: q.kind === 'cpu' ? residents.list.find(r => r.def.id === q.who) : null })).filter(q => q.kind === 'me' || q.r);
+      L.sort((a, b) => (b.kind === 'me') - (a.kind === 'me'));
+      const myT = L[0].t; opp = (L.find(q => q.t !== myT) || L[1] || L[0]).r || opp;
+      let ox = opp.ch.root.position.x, oz = opp.ch.root.position.z; if (Math.hypot(ox - me.x, oz - me.z) < 3) { ox = me.x + Math.sin(me.ry) * 8; oz = me.z + Math.cos(me.ry) * 8; }
+      const C = new THREE.Vector3((me.x + ox) / 2, 0, (me.z + oz) / 2); let ax = ox - me.x, az = oz - me.z; const Ln = Math.hypot(ax, az) || 1; ax /= Ln; az /= Ln;
+      B = { C, ax, az, F: [], shots: [], men: [], mounds: [], wins: {}, round: 1, phase: 'setup', t: 3, objs: [], hud: hudEl(home), pull: null, preview: null, myT };
+      B.F = L.map(q => q.kind === 'me' ? fighter('me', me.ch, q.t, 'あなた', null, 2) : fighter('npc', q.r.ch, q.t, q.r.def.name, q.r, LV[q.level] || 2));
+      B.T = [...new Set(B.F.map(f => f.t ?? f.team))]; B.T.forEach(t => { B.wins[t] = 0; });
+      return begin();
+    }
     const vis = residents.list.filter(r => r !== opp && !r.hidden && r.ch.rig).sort((a, b) => Math.hypot(a.ch.root.position.x - me.x, a.ch.root.position.z - me.z) - Math.hypot(b.ch.root.position.x - me.x, b.ch.root.position.z - me.z));
     const pool = vis.length >= 2 ? vis : residents.list.filter(r => r !== opp && r.ch.rig);
     const ally = pool[0], partner = pool[1];
     let ox = opp.ch.root.position.x, oz = opp.ch.root.position.z; if (Math.hypot(ox - me.x, oz - me.z) < 3) { ox = me.x + Math.sin(me.ry) * 8; oz = me.z + Math.cos(me.ry) * 8; }
     const C = new THREE.Vector3((me.x + ox) / 2, 0, (me.z + oz) / 2);
     let ax = ox - me.x, az = oz - me.z; const L = Math.hypot(ax, az) || 1; ax /= L; az /= L;
-    B = { C, ax, az, F: [], shots: [], men: [], mounds: [], wins: [0, 0], round: 1, phase: 'setup', t: 3, objs: [], hud: hudEl(home), pull: null, preview: null };
+    B = { C, ax, az, F: [], shots: [], men: [], mounds: [], wins: { 0: 0, 1: 0 }, myT: 0, T: [0, 1], round: 1, phase: 'setup', t: 3, objs: [], hud: hudEl(home), pull: null, preview: null };
     B.F = [fighter('me', me.ch, 0, 'あなた', null, 2), fighter('npc', ally.ch, 0, ally.def.name, ally, 2), fighter('npc', opp.ch, 1, opp.def.name, opp, lvOpp), fighter('npc', partner.ch, 1, partner.def.name, partner, Math.max(1, lvOpp - 1))];
+    return begin();
+  }
+  function begin() {
+    const { C, ax, az } = B;
     B.F.forEach(f => { if (f.r) { f.r.battle = true; f.r.talking = false; f.r.hidden = false; f.ch.root.visible = true; } });
     const ring = new THREE.Mesh(new THREE.RingGeometry(AR - 0.12, AR + 0.12, 64), new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(C.x, 0.05, C.z); scene.add(ring); B.objs.push(ring);
@@ -84,7 +103,10 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
   }
   function spawn() {
     const { C, ax, az } = B, px = -az, pz = ax;
-    B.F.forEach(f => { const i = B.F.filter(o => o.team === f.team).indexOf(f), s = f.team ? 1 : -1, side = i ? 1.8 : -1.8; f.x = C.x + ax * 7 * s + px * side; f.z = C.z + az * 7 * s + pz * side; f.ry = Math.atan2(-ax * s, -az * s); });
+    if (B.T.length > 2) {   // 3チーム以上(ばらばら戦など): 輪のまわりに等間隔
+      const a0 = Math.atan2(-ax, -az); B.F.forEach(f => { const k = B.T.indexOf(f.team), i = B.F.filter(o => o.team === f.team).indexOf(f), a = a0 + k / B.T.length * Math.PI * 2, R = 7, side = i ? 1.6 : 0;
+        f.x = C.x + Math.sin(a) * R + Math.cos(a) * side; f.z = C.z + Math.cos(a) * R - Math.sin(a) * side; f.ry = Math.atan2(C.x - f.x, C.z - f.z); }); return; }
+    B.F.forEach(f => { const i = B.F.filter(o => o.team === f.team).indexOf(f), s = f.team !== B.myT ? 1 : -1, side = B.F.filter(o => o.team === f.team).length < 2 ? 0 : i ? 1.8 : -1.8; f.x = C.x + ax * 7 * s + px * side; f.z = C.z + az * 7 * s + pz * side; f.ry = Math.atan2(-ax * s, -az * s); });
   }
   function resetRound() {
     B.F.forEach(f => { f.hp = B.maxHp; f.down = false; f.stock = []; f.makeT = -1; f.rollT = 0; dropCarry(f, true); f.ch.pose = null; f.ch.rig && (f.ch.rig.body.rotation.x = 0); removeMan(f); f.ai = { t: 0.8 + Math.random(), goal: null, want: 0, need: 2 }; });
@@ -96,12 +118,12 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
   function showTip(t) { if (!B) return; let el = B.hud.querySelector('.sb-tipx'); if (!el) { el = document.createElement('div'); el.className = 'sb-tipx'; B.hud.appendChild(el); } el.textContent = t; clearTimeout(el._t); el._t = setTimeout(() => (el.textContent = ''), 1800); }
   function showMsg(s) { const el = B?.hud.querySelector('.sb-msg'); if (el) el.textContent = s; }
   function end(quit) {
-    const win = !quit && B.wins[0] > B.wins[1];
+    const win = !quit && B.wins[B.myT] >= Math.max(...Object.values(B.wins));
     B.F.forEach(f => { dropCarry(f, true); f.ch.pose = null; f.ch.rig && (f.ch.rig.body.rotation.x = 0); if (f.ball) { scene.remove(f.ball); f.ball = null; } if (f.r) { f.r.battle = false; f.r.goal = { place: null }; f.r.path = []; f.r.ch.root.position.set(f.x, 0, f.z); } });
     B.men.slice().forEach(killMan);
     B.shots.forEach(s => scene.remove(s.m)); B.objs.forEach(o => scene.remove(o)); B.hud.remove(); if (B.preview) scene.remove(B.preview.line, B.preview.ring);
     root.classList.remove('sb-on');
-    const opp = B.F[2]; B = null; onEnd?.({ win, quit, opp: opp.r });
+    const opp = B.F.find(f => f.team !== B.myT && f.r) || B.F.find(f => f.r) || {}; B = null; onEnd?.({ win, quit, opp: opp.r });
   }
   // ---- 操作 ----
   function bindHud() {
@@ -138,7 +160,7 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
     if (!f.carry && !f.stock.length) { showTip('❄️で雪玉をつくってね'); return true; }
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1); ray.setFromCamera(ndc, camera); ray.far = 80;
     let best = null;
-    for (const o of B.F) { if (o.team === 0 || o.down) continue; const h = ray.intersectObject(o.ch.root, true)[0]; if (h && (!best || h.distance < best.d)) best = { p: h.point, d: h.distance }; }
+    for (const o of B.F) { if (o.team === B.myT || o.down) continue; const h = ray.intersectObject(o.ch.root, true)[0]; if (h && (!best || h.distance < best.d)) best = { p: h.point, d: h.distance }; }
     if (!best) { const h = ray.intersectObjects(meshes, false)[0]; if (h) best = { p: h.point, d: h.distance }; }
     if (!best) { const p = ray.ray.intersectPlane(ground, new THREE.Vector3()); if (p) best = { p, d: 0 }; }
     if (!best) return true;
@@ -239,7 +261,7 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
     if (!B) return;
     B.moveDir = moveDir; B.t -= dt;
     if (B.phase === 'count') { if (B.t <= 0) { B.phase = 'play'; showMsg(''); } else if (B.t < 1.6) showMsg(String(Math.ceil(B.t / 0.55))); }
-    if (B.phase === 'roundEnd' && B.t <= 0) { if (Math.max(...B.wins) >= 2) return end(false); B.round++; resetRound(); }
+    if (B.phase === 'roundEnd' && B.t <= 0) { if (Math.max(...Object.values(B.wins)) >= 2) return end(false); B.round++; resetRound(); }
     const { C } = B;
     for (const f of B.F) {
       const isMe = f.kind === 'me';
@@ -279,9 +301,9 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
       if (!hit && s.p.y <= 0.03) { hit = true; if (s.kind !== 'man') splash(s.p, s.lv); }
       if (hit || s.life <= 0) { if (s.kind === 'man') shatter(s); else scene.remove(s.m); B.shots.splice(i, 1); }
     }
-    if (B.phase === 'play') for (const tm of [0, 1]) if (B.F.filter(f => f.team === tm && !f.down).length === 0) {
-      const w = 1 - tm; B.wins[w]++; B.phase = 'roundEnd'; B.t = 2.8; showMsg(w === 0 ? '勝った!' : 'やられた…'); audio?.play?.(w === 0 ? 'coin' : 'close'); break;
-    }
+    if (B.phase === 'play') { const alive = B.T.filter(t => B.F.some(f => f.team === t && !f.down));   // 生きのこったチームが1つ(か0)になったら、そのラウンドおわり
+      if (alive.length <= 1) { const w = alive[0]; if (w != null) B.wins[w]++; const mine = w === B.myT; B.phase = 'roundEnd'; B.t = 2.8;
+        showMsg(mine ? '勝った!' : w == null ? 'あいうち…' : B.F[0].down && B.T.length > 2 ? `${B.F.find(f => f.team === w).name}の勝ち` : 'やられた…'); audio?.play?.(mine ? 'coin' : 'close'); } }
     if (B.pull) { const f = B.F[0], to = pullTarget(), from = f.carry ? f.carry.position : handPos(f); drawPreview(from, to, f.carry ? 0.55 : 0.9, f.carry ? 18 : 16); } else if (B.preview) { B.preview.line.visible = B.preview.ring.visible = false; }
     drawHud();
   }
@@ -326,13 +348,13 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
   }
   function drawHud() {
     for (const f of B.F) {   // 足元のわっか:相手は赤、味方は青(ふだんの住人と見分けるため、雪合戦中だけ)
-      if (!f.mark) { const col = f.team ? 0xff3b3b : 0x3b9bff; f.mark = new THREE.Group(); const r = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })); r.rotation.x = -Math.PI / 2; r.renderOrder = 5; f.mark.add(r);
-        if (f.team) { const a = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 4), new THREE.MeshBasicMaterial({ color: col, depthTest: false })); a.rotation.x = Math.PI; a.position.y = 2.35; a.renderOrder = 5; f.mark.add(a); }
+      if (!f.mark) { const col = TCOL(f.team); f.mark = new THREE.Group(); const r = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false })); r.rotation.x = -Math.PI / 2; r.renderOrder = 5; f.mark.add(r);
+        if (f.team !== B.myT) { const a = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 4), new THREE.MeshBasicMaterial({ color: col, depthTest: false })); a.rotation.x = Math.PI; a.position.y = 2.35; a.renderOrder = 5; f.mark.add(a); }
         scene.add(f.mark); B.objs.push(f.mark); }
       f.mark.position.set(f.x, 0.06, f.z); f.mark.visible = !f.down; }
-    const H = B.hud, row = tm => B.F.filter(f => f.team === tm).map(f => `<span class="sb-p ${f.down ? 'down' : ''}" style="color:${tm ? '#3b7fc4' : '#d4517c'}">${f.name} <b>${'❤️'.repeat(f.hp)}${'🤍'.repeat(B.maxHp - f.hp)}</b></span>`).join('');
-    const key = B.F.map(f => f.hp + (f.down ? 'd' : '')).join() + B.wins.join();
-    if (H.dataset.k !== key) { H.dataset.k = key; H.querySelector('.t0').innerHTML = row(0) + `<span class="sb-p">${B.wins[0]}勝</span>`; H.querySelector('.t1').innerHTML = `<span class="sb-p">${B.wins[1]}勝</span>` + row(1); }
+    const H = B.hud, row = mine => B.F.filter(f => (f.team === B.myT) === mine).map(f => `<span class="sb-p ${f.down ? 'down' : ''}" style="color:#${TCOL(f.team).toString(16).padStart(6, '0')}">${f.name} <b>${'❤️'.repeat(f.hp)}${'🤍'.repeat(B.maxHp - f.hp)}</b></span>`).join('');
+    const key = B.F.map(f => f.hp + (f.down ? 'd' : '')).join() + Object.values(B.wins).join();
+    if (H.dataset.k !== key) { H.dataset.k = key; H.querySelector('.t0').innerHTML = row(true) + `<span class="sb-p">${B.wins[B.myT]}勝</span>`; H.querySelector('.t1').innerHTML = `<span class="sb-p">${Math.max(0, ...B.T.filter(t => t !== B.myT).map(t => B.wins[t]))}勝</span>` + row(false); }
     const f = B.F[0], mk = H.querySelector('.sb-mk');
     const dots = [0, 1, 2].map(i => f.stock[i] ? NAMES[f.stock[i]] : '・').join(' ');
     const lab = f.carry ? '⛄ 引いて投げる' : f.makeT >= 0 ? `${NAMES[SIZE(f.makeT)]}…` : dots;

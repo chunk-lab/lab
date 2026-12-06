@@ -211,6 +211,15 @@ export function mount(container, opt = {}) {
   });
   const actSport = (label) => opt.onEvent?.('app:event', { name: 'act', data: { layer: 'sub', cat: label ? 'sport' : null, label } });   // 季節のスポーツの時間を記録(1日の記録)
   { const b0 = battle.start; battle.start = (...a) => { actSport('雪合戦'); return b0(...a); }; }
+  { const b1 = battle.start; battle.start = (opp, lv = 2, home = false, slots = null) => {   // 雪合戦の準備画面(4人まで。1対1・2対2・ばらばら戦・CPUと組む…を自由に)
+      if (slots) return b1(opp, lv, home, slots);
+      const near = residents.list.filter(r => r !== opp && r.ch && r.ch.rig && !r.hidden && !r.battle).sort((a, b) => Math.hypot(a.ch.root.position.x - me.x, a.ch.root.position.z - me.z) - Math.hypot(b.ch.root.position.x - me.x, b.ch.root.position.z - me.z));
+      const LVN = ['easy', 'easy', 'normal', 'hard'][lv] || 'normal', cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle).map(r => ({ id: r.def.id, name: r.def.name }));
+      const init = [{ kind: 'me', team: 1 }, near[0] ? { kind: 'cpu', who: near[0].def.id, team: 1 } : { kind: 'none' }, { kind: 'cpu', who: opp.def.id, team: 0, level: LVN }, near[1] ? { kind: 'cpu', who: near[1].def.id, team: 0, level: lv > 1 ? 'normal' : 'easy' } : { kind: 'none' }];
+      openLobby({ root, title: '⛄ 雪合戦', sub: `${opp.def.name}からの勝負! 組み合わせは自由に変えられるよ(4人まで)`, cpus, slots: init,
+        validate: out => (new Set(out.map((q, k) => q.team == null ? 'x' + k : q.team)).size < 2 ? 'チームが2つ以上になるようにしてね' : null),
+        onStart: sl => b1(opp, lv, home, sl) });
+    }; }
   { const s0 = sport.start; sport.start = (k, o) => { opt.exprPool?.(); markPlay(k); actSport(o && o.course ? 'ゴルフ場' : k === 'golf' ? 'ミニゴルフ' : 'フリスビー'); return s0(k, o); }; }   // 最後に遊んだ日を記録(しばらく遊んでいないものに、さそう)
   { const s1 = sport.start; sport.start = (k, o = {}) => {   // 始める前に準備画面(だれと回るか。CPU=住人・ゴースト=記録)
       if (o.players) return s1(k, o);
@@ -247,7 +256,18 @@ export function mount(container, opt = {}) {
       places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode, level, mates, opps, court: places.court(), to }); };
     const pts = (mode, level) => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => go(mode, level, n) })) });
     const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => setTimeout(() => pts(mode, 'easy'), 0) }, { label: 'ふつう', fn: () => setTimeout(() => pts(mode, 'normal'), 0) }, { label: 'つよい', fn: () => setTimeout(() => pts(mode, 'hard'), 0) }] });
-    hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ(早めに跳ぶと、トスを押しこむダイレクト!)', choices: [{ label: '2対2(仲間といっしょ)', fn: () => setTimeout(() => lv(2), 0) }, { label: '1対1', fn: () => setTimeout(() => lv(1), 0) }] });
+    hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ(早めに跳ぶと、トスを押しこむダイレクト!)', choices: [{ label: '▶ 組み合わせをえらぶ', fn: () => setTimeout(lobby, 0) }] });
+    // 準備画面: 自分のチーム(青)と相手(赤)。1対1か2対2。CPUは浜にいる水着の住人
+    function lobby() {
+      const cpus = all.map(p => ({ id: p.def.id, name: p.def.name })), pick = all.slice().sort(() => Math.random() - 0.5);
+      const init = [{ kind: 'me', team: 1 }, pick[0] ? { kind: 'cpu', who: pick[0].def.id, team: 1 } : { kind: 'none' }, pick[1] ? { kind: 'cpu', who: pick[1].def.id, team: 0 } : { kind: 'none' }, pick[2] ? { kind: 'cpu', who: pick[2].def.id, team: 0 } : { kind: 'none' }];
+      const side = (out, mine) => { const myT = out.find(q => q.kind === 'me').team; return out.filter(q => (q.team === myT) === mine); };
+      openLobby({ root, title: '🏐 ビーチバレー', sub: '自分と同じチーム=仲間、ちがうチーム=相手(1対1か2対2)', cpus, slots: init,
+        validate: out => { const myT = out.find(q => q.kind === 'me').team; if (myT == null || out.some(q => q.team == null)) return 'みんなのチームを赤か青にしてね'; const a = side(out, true).length, b = side(out, false).length; return a === b && (a === 1 || a === 2) ? null : '1対1か2対2になるようにしてね'; },
+        onStart: out => { const byId = id => all.find(p => p.def.id === id), mates = side(out, true).filter(q => q.kind === 'cpu').map(q => byId(q.who)), oq = side(out, false), opps = oq.map(q => byId(q.who));
+          const level = oq.some(q => q.level === 'hard') ? 'hard' : oq.every(q => q.level === 'easy') ? 'easy' : 'normal';
+          setTimeout(() => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => { places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode: opps.length, level, mates, opps, court: places.court(), to: n }); } })) }), 0); } });
+    }
   }
   let placeBack = null;   // 町にもどる所
   const paidOk = () => { try { if (JSON.parse(localStorage.getItem('cs:core:admin')) === true) return true; } catch (e) { } return !!opt.member?.paid?.() || isBirthMonth(); };
@@ -2615,7 +2635,7 @@ export function mount(container, opt = {}) {
     // 町の中のもの(app の id。例 'omikuji')の前へ飛んで、そちらを向く
     goToApp: id => { const i = city.interact.find(x => x.app === id); if (!i) return false; const x = i.x, z = i.z + 2; me.x = x; me.z = z; me.ry = Math.atan2(i.x - x, i.z - z); me.speed = 0; cam.yaw = me.ry + Math.PI; cam.x = x; cam.z = z; return true; },
     snowState: () => { const B = battle.state; return B && { phase: B.phase, men: B.men.map(m => { const v = new THREE.Vector3(m.x, 0.6, m.z).project(camera); return [m.x, m.z, m.hp, m.g.scale.x, !!m.g.parent, m.g.visible, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3), m.g.children.length, m.g.children[0].visible]; }), me: [me.x, me.z, me.ry], F: B.F.map(f => [f.name, f.x, f.z, f.hp]) }; },
-    rideTest: () => { rideStart('free', false); return !!ride; }, camLag: () => Math.hypot(cam.x - me.x, cam.z - me.z), ridePts: () => { const r = chunkOf(); if (!r) return null; camera.updateMatrixWorld(true); const v = new THREE.Vector3(), P = p => { v.copy(p).project(camera); return [v.x, v.y]; }; let hp = null; me.ch.root.traverse(o => { if (o.name === 'mixamorigHips') hp = o; }); const hw = hp ? hp.getWorldPosition(new THREE.Vector3()) : me.ch.root.position; const cp = r.ch.root.position.clone(); cp.y += 0.6; return { me: P(hw), ch: P(cp), mw: [hw.x, hw.y, hw.z], cw: [cp.x, cp.y, cp.z], cam: camera.position.toArray(), rl: rideLift }; }, rideFloat: () => bus.emit('ui:dodge'), rideOff: () => rideOff(), rideDown: () => bus.emit('ui:down'), rideSt: () => ride ? { alt: +(ride.alt||0).toFixed(1), t: ride.altT, dive: !!ride.dive, bn: !!ride.bn, y: +me.ch.rideY.toFixed(1) } : null, openApp: (id, p) => openApp(id, p || {}), sportStart: k => sport.start(k), sportDbg: () => sport.dbg(), sportCheat: () => sport.cheatHole(), sportShot: (pw, f) => sport.debugShot(pw, f), debugSc: () => +scW.toFixed(2),   // テスト用
+    rideTest: () => { rideStart('free', false); return !!ride; }, camLag: () => Math.hypot(cam.x - me.x, cam.z - me.z), ridePts: () => { const r = chunkOf(); if (!r) return null; camera.updateMatrixWorld(true); const v = new THREE.Vector3(), P = p => { v.copy(p).project(camera); return [v.x, v.y]; }; let hp = null; me.ch.root.traverse(o => { if (o.name === 'mixamorigHips') hp = o; }); const hw = hp ? hp.getWorldPosition(new THREE.Vector3()) : me.ch.root.position; const cp = r.ch.root.position.clone(); cp.y += 0.6; return { me: P(hw), ch: P(cp), mw: [hw.x, hw.y, hw.z], cw: [cp.x, cp.y, cp.z], cam: camera.position.toArray(), rl: rideLift }; }, rideFloat: () => bus.emit('ui:dodge'), rideOff: () => rideOff(), rideDown: () => bus.emit('ui:down'), rideSt: () => ride ? { alt: +(ride.alt||0).toFixed(1), t: ride.altT, dive: !!ride.dive, bn: !!ride.bn, y: +me.ch.rideY.toFixed(1) } : null, openApp: (id, p) => openApp(id, p || {}), volleyMenu: () => volleyMenu(), volleyDbg: () => volley.debug(), sportStart: k => sport.start(k), sportDbg: () => sport.dbg(), sportCheat: () => sport.cheatHole(), sportShot: (pw, f) => sport.debugShot(pw, f), debugSc: () => +scW.toFixed(2),   // テスト用
     npc: id => residents.list.find(x => x.def.id === id),   // テスト用
     finds: () => finds.spots().map(s => ({ key: s.key, x: s.x, z: s.z, kind: s.kind })),   // テスト用
     benchNear: () => { const b = city.interact.filter(i => i.kind === 'bench').sort((a, c) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(c.x - me.x, c.z - me.z))[0]; me.x = b.x + Math.sin(b.ry) * 1.2; me.z = b.z + Math.cos(b.ry) * 1.2; sitOnBench(b); },   // テスト用

@@ -5,7 +5,7 @@ const KINDS = [['me', '自分'], ['cpu', 'CPU'], ['ghost', 'ゴースト'], ['ne
 const LEVELS = [['easy', 'よわい'], ['normal', 'ふつう'], ['hard', 'つよい']];
 const TEAMS = [[null, 'なし'], [0, '赤'], [1, '青']];
 
-export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = true, ghosts = [], cpus = [], canNet = false, slots: init, ranking = null, onStart, onCancel }) {
+export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = true, ghosts = [], cpus = [], canNet = false, slots: init, ranking = null, validate = null, onStart, onCancel }) {
   const el = document.createElement('div'); el.className = 'lb-wrap';
   if (!document.getElementById('lb-css')) {
     const c = document.createElement('style'); c.id = 'lb-css';
@@ -65,6 +65,7 @@ export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = tru
       const out = S.filter(x => x.kind !== 'none').map(x => ({ ...x, name: x.kind === 'cpu' ? cpus.find(c => c.id === x.who)?.name : x.kind === 'ghost' ? ghosts.find(g => g.id === x.who)?.name : x.kind === 'me' ? '自分' : x.name }));
       if (!out.some(x => x.kind === 'me')) { flash('「自分」の席を1つ入れてね'); return; }
       if (out.length < min) { flash(`${min}人以上でえらんでね`); return; }
+      { const m = validate && validate(out); if (m) { flash(m); return; } }
       el.remove(); onStart(out); return;
     }
     render();
