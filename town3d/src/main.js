@@ -211,12 +211,12 @@ export function mount(container, opt = {}) {
   });
   const actSport = (label) => opt.onEvent?.('app:event', { name: 'act', data: { layer: 'sub', cat: label ? 'sport' : null, label } });   // 季節のスポーツの時間を記録(1日の記録)
   { const b0 = battle.start; battle.start = (...a) => { actSport('雪合戦'); return b0(...a); }; }
-  { const b1 = battle.start; battle.start = (opp, lv = 2, home = false, slots = null) => {   // 雪合戦の準備画面(4人まで。1対1・2対2・ばらばら戦・CPUと組む…を自由に)
+  { const b1 = battle.start; battle.start = (opp, lv = 2, home = false, slots = null, preset = null) => {   // 雪合戦の準備画面(4人まで。1対1・2対2・ばらばら戦・CPUと組む…を自由に)
       if (slots) return b1(opp, lv, home, slots);
       const near = residents.list.filter(r => r !== opp && r.ch && r.ch.rig && !r.hidden && !r.battle).sort((a, b) => Math.hypot(a.ch.root.position.x - me.x, a.ch.root.position.z - me.z) - Math.hypot(b.ch.root.position.x - me.x, b.ch.root.position.z - me.z));
       const LVN = ['easy', 'easy', 'normal', 'hard'][lv] || 'normal', cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle).map(r => ({ id: r.def.id, name: r.def.name }));
       const init = [{ kind: 'me', team: 1 }, near[0] ? { kind: 'cpu', who: near[0].def.id, team: 1 } : { kind: 'none' }, { kind: 'cpu', who: opp.def.id, team: 0, level: LVN }, near[1] ? { kind: 'cpu', who: near[1].def.id, team: 0, level: lv > 1 ? 'normal' : 'easy' } : { kind: 'none' }];
-      openLobby({ root, title: '⛄ 雪合戦', sub: `${opp.def.name}からの勝負! 組み合わせは自由に変えられるよ(4人まで)`, cpus, slots: init,
+      openLobby({ root, title: '⛄ 雪合戦', sub: `${opp.def.name}と雪合戦! 組み合わせは自由に変えられるよ(4人まで)`, cpus, ffa: true, slots: preset || init,
         validate: out => (new Set(out.map((q, k) => q.team == null ? 'x' + k : q.team)).size < 2 ? 'チームが2つ以上になるようにしてね' : null),
         onStart: sl => b1(opp, lv, home, sl) });
     }; }
@@ -226,7 +226,7 @@ export function mount(container, opt = {}) {
       const key = sport.recKeyOf(k, o), sc = n => `${n}`;
       const cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle && !r.hidden).map(r => ({ id: r.def.id, name: r.def.name }));
       const ghosts = records.ghosts(key).map(g => ({ id: g.who, name: `${g.name}(${g.score})` }));
-      openLobby({ root, title: k === 'golf' ? (o.course ? `⛳ ${o.course.name || 'ゴルフ場'}` : '⛳ きょうのミニゴルフ') : '🥏 きょうのフリスビー', sub: 'いっしょに回る人をえらんでね(4人まで・順番に打つ)', cpus, ghosts,
+      openLobby({ root, title: k === 'golf' ? (o.course ? `⛳ ${o.course.name || 'ゴルフ場'}` : '⛳ きょうのミニゴルフ') : '🥏 きょうのフリスビー', sub: 'いっしょに回る人をえらんでね(4人まで・順番に打つ)', cpus, ghosts, min: 1, ffa: true, slots: o.preset,
         ranking: () => records.list(key).map(r => ({ name: r.name, label: `${r.score}${r.sub != null ? ` (${r.sub >= 0 ? '+' : ''}${r.sub})` : ''}` })),
         options: [{ key: 'skip', label: 'CPU・ゴーストの番を見ない(結果だけ出す)' }],
         onStart: (players, O) => s1(k, { ...o, players, skipOthers: !!(O && O.skip) }) });
@@ -250,7 +250,7 @@ export function mount(container, opt = {}) {
   const busCar = createBusCar(scene), busState = { on: false, tick: null, cam: null, skip: false, hideMe: false };
   { const prevAll = window.__glbLoadAll; window.__glbLoadAll = () => { try { prevAll && prevAll(); } catch (e) { } busCar.load().catch(() => { }); }; }   // 公開前の点検(全モデルを読む)に、バスも入れる
   const volley = createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
-  function volleyMenu() {
+  function volleyMenu(preset = null) {
     const all = places.swimmers().filter(p => p.ch.glb !== false);
     const go = (mode, level, to = 5) => { const pool = all.slice().sort(() => Math.random() - 0.5); const mates = mode === 2 ? pool.splice(0, 1) : [], opps = pool.splice(0, mode);
       if (opps.length < mode) { hud.toast('相手がたりないみたい…'); return; }
@@ -258,12 +258,13 @@ export function mount(container, opt = {}) {
     const pts = (mode, level) => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => go(mode, level, n) })) });
     const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => setTimeout(() => pts(mode, 'easy'), 0) }, { label: 'ふつう', fn: () => setTimeout(() => pts(mode, 'normal'), 0) }, { label: 'つよい', fn: () => setTimeout(() => pts(mode, 'hard'), 0) }] });
     hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ(早めに跳ぶと、トスを押しこむダイレクト!)', choices: [{ label: '▶ 組み合わせをえらぶ', fn: () => setTimeout(lobby, 0) }] });
+    if (preset) { try { hud.closeDialog?.(); } catch (e) { } setTimeout(lobby, 0); }
     // 準備画面: 自分のチーム(青)と相手(赤)。1対1か2対2。CPUは浜にいる水着の住人
     function lobby() {
       const cpus = all.map(p => ({ id: p.def.id, name: p.def.name })), pick = all.slice().sort(() => Math.random() - 0.5);
       const init = [{ kind: 'me', team: 1 }, pick[0] ? { kind: 'cpu', who: pick[0].def.id, team: 1 } : { kind: 'none' }, pick[1] ? { kind: 'cpu', who: pick[1].def.id, team: 0 } : { kind: 'none' }, pick[2] ? { kind: 'cpu', who: pick[2].def.id, team: 0 } : { kind: 'none' }];
       const side = (out, mine) => { const myT = out.find(q => q.kind === 'me').team; return out.filter(q => (q.team === myT) === mine); };
-      openLobby({ root, title: '🏐 ビーチバレー', sub: '自分と同じチーム=仲間、ちがうチーム=相手(1対1か2対2)', cpus, slots: init,
+      openLobby({ root, title: '🏐 ビーチバレー', sub: '1対1か2対2で遊べるよ', cpus, sideMax: 2, slots: preset || init,
         validate: out => { const myT = out.find(q => q.kind === 'me').team; if (myT == null || out.some(q => q.team == null)) return 'みんなのチームを赤か青にしてね'; const a = side(out, true).length, b = side(out, false).length; return a === b && (a === 1 || a === 2) ? null : '1対1か2対2になるようにしてね'; },
         onStart: out => { const byId = id => all.find(p => p.def.id === id), mates = side(out, true).filter(q => q.kind === 'cpu').map(q => byId(q.who)), oq = side(out, false), opps = oq.map(q => byId(q.who));
           const level = oq.some(q => q.level === 'hard') ? 'hard' : oq.every(q => q.level === 'easy') ? 'easy' : 'normal';
@@ -633,6 +634,7 @@ export function mount(container, opt = {}) {
     items.push(...soc.choices(r));
     if (!r.def.companion && isComp(r)) items.push({ k: 'bond', key: 'follow', label: r.follow ? 'ここでバイバイ' : '手をつないで一緒に歩こう', fn: () => hanaFollow(r, !r.follow) }, { k: 'bond', key: 'invite', label: '家においでよ', fn: () => doAct(r, { act: 'invite' }) });   // デートできるようになった人
     { const other = residents.list.find(o => o !== r && isComp(o) && o.follow); if (other && !r.follow) for (let i = items.length - 1; i >= 0; i--) if (items[i].key === 'follow' || items[i].key === 'invite') items.splice(i, 1); }   // ほかの人と手をつないで歩いている間は、2人目とは つなげない(先に バイバイしてから)
+    items.push({ k: 'play', key: 'invite', label: '🎮 ほかの遊びに誘う', fn: () => inviteMenu(r, items, () => shelf('play')) });
     if (r.def.mascot) items.push({ k: 'play', key: 'ride', label: ride ? '⬇ 降りる' : '☁️ 乗る', fn: () => { try { hud.closeDialog && hud.closeDialog(); } catch (e) { } r.talking = false; talkingTo = null; ride ? rideOff() : rideAsk(r); } });
     const chat = en => () => { r.talking = true; talkingTo = r; if (r.def.id === 'sora') { if (ai.ready) freeChat(r, text); else openAiSetup({ hud, ai, onDone: () => freeChat(r, text) }); return; } if (ai.ready) startChat(r, text, undefined, en); else openAiSetup({ hud, ai, onDone: () => startChat(r, text, undefined, en) }); };
     if (r.def.id === 'sora' && !r.follow) items.push({ k: 'bond', key: 'chat', label: '💬 おしゃべり' + (ai.ready ? '' : '(AIの設定)'), fn: chat(false) });
@@ -669,8 +671,18 @@ export function mount(container, opt = {}) {
     const shelf = kind => {
       r.talking = true; talkingTo = r;
       const K = [].concat(kind), b = K.includes('bond') ? soc.bondTalk(r) : { text: kind === 'study' ? 'なにを勉強する?' : 'なにして遊ぶ?', extra: [] };
-      hud.dialog({ name: r.def.name, role, text: b.text, choices: [...b.extra, ...items.filter(it => K.includes(it.k)), { label: '← もどる', fn: top }] });
+      let ch = [...b.extra, ...items.filter(it => K.includes(it.k))];
+      if (K.includes('bond')) ch = groupBond(ch, () => shelf(kind));   // 仲良くなる: 多いときは「あげる・話す・いっしょに」にまとめる
+      else if (K.includes('play')) { const inv = ch.find(c => c.key === 'invite'); ch = [...ch.filter(c => c !== inv), ...(inv ? [inv] : [])]; }   // 遊び: その人のいつもの遊びが先、ほかの遊びはいちばん下
+      hud.dialog({ name: r.def.name, role, text: b.text, choices: [...ch, { label: '← もどる', fn: top }] });
     };
+    function groupBond(L, back) {
+      const sub = (label, xs) => xs.length > 1 ? [{ label, fn: () => hud.dialog({ name: r.def.name, role, text: label.replace(/^\S+ /, '') + '…', choices: [...xs, { label: '← もどる', fn: back }] }) }] : xs;
+      const st = L.filter(c => /ステータス/.test(c.label)), give = L.filter(c => /🎁|🧩|あげる|プレゼント|渡す/.test(c.label) && !st.includes(c));
+      const talk = L.filter(c => c.key === 'chat' || /おしゃべり/.test(c.label)), tog = L.filter(c => ['follow', 'invite', 'date'].includes(c.key) || /一緒に歩|バイバイ|家においで|お出かけ|デート/.test(c.label));
+      const play = L.filter(c => c.k === 'play'), rest = L.filter(c => ![st, give, talk, tog, play].some(g => g.includes(c)));
+      return [...st, ...sub('🎁 あげる', give), ...sub('💬 話す', talk), ...sub('🚶 いっしょに', tog), ...rest, ...sub('🎮 遊ぶ', play)];
+    }
     if (r.def.id === 'hana' && !ai.ready && !storage.get('hanaAi')) { storage.set('hanaAi', 1); hanaAi(r, top); }   // はな: はじめて話しかけたら、AIの登録の案内から
     else top();
     bus.emit('talk', { npc: r.def.id });
@@ -1585,7 +1597,7 @@ export function mount(container, opt = {}) {
         opp.ch.root.position.set(me.x + Math.sin(me.ry) * 8, 0, me.z + Math.cos(me.ry) * 8);
         battle.start(opp, 2, backHome);
       } else if (what === 'golf' || what === 'frisbee') sport?.start(what, { any: true, home: backHome });
-      else if (what === 'golfcourse') goPlace('golf');
+      else if (what === 'golfcourse') goPlaceNow('golf');   // アミューズメントセンターからは、バスの場面なしで
   };
   offs.push(bus.on('app:event', e => {
     if (e?.name !== 'launch') return;
@@ -1751,16 +1763,49 @@ export function mount(container, opt = {}) {
       if (r) setTimeout(() => { if (started && !hud.busy && !appHost.current && r.ch.root.visible) talkTo(r); }, 120);
     } else hud.toast(`${e.name}のところへ`);
   }
+  // 住人を、外遊び(対戦・協力)に誘う。有料会員はいつでも、無料会員はその季節のものだけ。ビーチバレーは有料会員だけ
+  const INVITE = [
+    { k: 'golf', n: '⛳ ミニゴルフ', season: 'spring' }, { k: 'frisbee', n: '🥏 フリスビー', season: 'autumn' },
+    { k: 'snow', n: '⛄ 雪合戦', season: 'winter' }, { k: 'fish', n: '🎣 釣り勝負', season: 'summer', skip: 'fishing' },
+    { k: 'volley', n: '🏐 ビーチバレー', paid: true },
+  ];
+  const SWIM_IDS = ['hana', 'luna', 'choco', 'shiori', 'mii', 'koharu', 'yuzu', 'hikari'];
+  // 人どうしの通信ができたとき用: 無料会員が有料会員に誘われたら、季節に関係なく1日1回だけ遊べる
+  function inviteOk(g, { byPaid = false } = {}) {
+    if (paidOk()) return true;
+    if (g.paid) return false;
+    if (seasons.season === g.season) return true;
+    if (byPaid) { const d = new Date().toDateString(); if (storage.get('invPaidDay') !== d) { storage.set('invPaidDay', d); return true; } }
+    return false;
+  }
+  function inviteMenu(r, items, back) {
+    const L = INVITE.filter(g => inviteOk(g) && !(g.skip && items.some(it => it.key === g.skip)) && !(g.k === 'volley' && !SWIM_IDS.includes(r.def.id)));
+    if (!L.length) { hud.dialog({ name: r.def.name, text: 'いまの季節は、いっしょにできる遊びがないみたい…', choices: [{ label: '← もどる', fn: back }] }); return; }
+    hud.dialog({ name: r.def.name, text: 'なにして遊ぶ?', choices: [...L.map(g => ({ label: g.n, fn: () => setTimeout(() => side(g), 0) })), { label: '← もどる', fn: back }] });
+    function side(g) {
+      hud.dialog({ name: r.def.name, text: `${g.n.replace(/^\S+ /, '')}、どうする?`, choices: [
+        { label: '🤝 協力(なかまになる)', fn: () => setTimeout(() => go(g, true), 0) }, { label: '⚔️ 対戦(相手になる)', fn: () => setTimeout(() => go(g, false), 0) }, { label: '← もどる', fn: () => setTimeout(() => inviteMenu(r, items, back), 0) }] });
+    }
+    function go(g, coop) {
+      const preset = [{ kind: 'me', team: 1 }, { kind: 'cpu', who: r.def.id, team: coop ? 1 : 0, level: 'normal' }];
+      try { hud.closeDialog?.(); } catch (e) { } r.talking = false; talkingTo = null;
+      if (g.k === 'golf' || g.k === 'frisbee') sport.start(g.k, { preset });
+      else if (g.k === 'snow') battle.start(r, 2, false, null, preset);
+      else if (g.k === 'fish') openApp('fishing', { vs: 'multi', preset });
+      else if (g.k === 'volley') { if (places.cur === 'beach') volleyMenu(preset); else Promise.resolve(goPlaceNow('beach')).then(() => setTimeout(() => { if (places.cur === 'beach') volleyMenu(preset); }, 600)); }
+    }
+  }
   function openFind() {
     if (!started || appHost.current || hud.busy) return;
     input.clear(); audio.unlock(); audio.play('tap');
     if (places.cur) {   // ビーチ・ゴルフ場: 町の地図は使わない。ビーチでは水着の住人だけ呼べる
-      if (places.cur !== 'beach') { hud.toast('ここでは住人を呼べないよ(町にもどると呼べる)'); return; }
+      const home = { label: '🏠 町にもどる', fn: () => leavePlaceNow() };
+      if (places.cur !== 'beach') { hud.dialog({ name: '⛳ ゴルフ場', text: '町にもどりますか?\n(ここでは住人を呼べないよ)', choices: [home, { label: 'やめる', fn: () => { } }] }); return; }
       const L = places.callable();
-      if (!L.length) { hud.toast('いま呼べる人がいないよ'); return; }
-      hud.dialog({ name: '🏖 だれを呼ぶ?', text: 'ビーチにいる人を呼べるよ。\n(ほかの住人は、町にいます)', choices: L.map(c => ({ label: c.name, fn: () => {
+      if (!L.length) { hud.dialog({ name: '🏖 ビーチ', text: 'いま呼べる人がいないよ。町にもどりますか?', choices: [home, { label: 'やめる', fn: () => { } }] }); return; }
+      hud.dialog({ name: '🏖 だれを呼ぶ?', text: 'ビーチにいる人を呼べるよ。\n(ほかの住人は、町にいます)', choices: [...L.map(c => ({ label: c.name, fn: () => {
         const [x, z] = collide(me.x + Math.sin(me.ry) * 1.9, me.z + Math.cos(me.ry) * 1.9);
-        if (places.callTo(c.id, x, z)) { audio.play('wave'); hud.toast(`${c.name}を呼んだよ`); } } })) });
+        if (places.callTo(c.id, x, z)) { audio.play('wave'); hud.toast(`${c.name}を呼んだよ`); } } })), home] });
       return;
     }
     openFinder({ hud, city, areaName: city.areaName, getMe: () => me, getEntities: entities, onJump: jumpTo,

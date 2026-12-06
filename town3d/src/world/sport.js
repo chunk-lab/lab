@@ -663,7 +663,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
         const r = records.add(S.recKey, { who, name: nm, score: sc, sub: sc - parT }); records.saveGhost(S.recKey, { who, name: nm, score: sc, holes: P.rec });
         if (P.kind === 'me') rankTxt = `🏆 このコースの順位: <b>${r.rank}位</b>${r.best ? ' (自己ベスト!)' : ''}<br>`; }
     }
-    const team = mp && S.P.some(P => P.team != null) ? [0, 1].map(t => S.P.filter(P => P.team === t)).filter(L => L.length).map((L, i) => `${L[0].team === 0 ? '赤' : '青'}チーム ${L.reduce((a, P) => a + sum(P), 0)}`).join(' / ') : '';
+    const team = mp && S.P.some(P => P.team != null) ? [0, 1].map(t => S.P.filter(P => P.team === t)).filter(L => L.length).map((L, i) => `${L[0].team === 1 ? 'こっち' : 'あっち'} ${L.reduce((a, P) => a + sum(P), 0)}`).join(' / ') : '';
     const mpTable = mp ? `<table class="mp"><tr><td></td>${S.P.map(P => `<td><b>${P.name}</b></td>`).join('')}</tr>${S.C.holes.map((h, i) => `<tr><td>${h.no || i + 1}</td>${S.P.map(P => `<td>${P.strokes[i] ?? '-'}</td>`).join('')}</tr>`).join('')}<tr><td>計</td>${S.P.map(P => `<td><b>${sum(P)}</b></td>`).join('')}</tr></table>${team ? `<div>${team}</div>` : ''}` : '';
     const tot = S.strokes.reduce((a, b) => a + b, 0), par = S.C.holes.reduce((a, h) => a + h.par, 0), coins = Math.max(10, 60 - Math.max(0, tot - par) * 5);
     wallet?.add?.(coins, S.kind);

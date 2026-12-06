@@ -250,7 +250,7 @@ export const fishingApp = {
       if (P.tab === 'en' && P.story) { P.tab = null; setTimeout(() => { const id = EN.storySet(); wxRefresh(); clear(); screen = 'en'; ctx.setTitle('英語の釣り堀'); baseCond.spot = EN_SPOT[1] || 'pond'; play({ en: id }); }, 0); return; }   // 物語から: 抜き打ちテストもセット選びもなしで、すぐ釣る
       if (P.tab === 'en') { P.tab = null; setTimeout(goPond, 0); return; }
       if (P.tab === 'tank') { P.tab = null; setTimeout(goTank, 0); return; }
-      if (P.vs) { const o = P.vs; P.vs = null; setTimeout(() => spotPick('釣り勝負', () => vsSetup(o === 'hard' ? 'hard' : 'easy')), 0); }   // 外から勝負に来ても、かならず釣り場を選ぶ
+      if (P.vs) { const o = P.vs; P.vs = null; setTimeout(() => spotPick('釣り勝負', () => vsSetup(o === 'hard' ? 'hard' : o === 'multi' ? 'multi' : 'easy', o === 'multi')), 0); }   // 外から勝負に来ても、かならず釣り場を選ぶ
       else if (P.tab === 'shop') { P.tab = null; setTimeout(() => shop(), 0); }
       else if (P.tab === 'ask') { P.tab = null; setTimeout(() => ask(), 0); }
       else if (P.coach) { P.coach = null; setTimeout(() => play({ tut: true }), 0); }   // 住人・はな・そらの「教えて」から: やりながら教える
@@ -666,7 +666,7 @@ export const fishingApp = {
           const key = (q, i) => q.team == null ? 'p' + i : 't' + q.team, tot = {}; others.forEach((q, i) => { tot[key(q, i)] = (tot[key(q, i)] || 0) + q.score; });
           const mine = tot[key(others[0], 0)], best = Math.max(...Object.values(tot)), tie = Object.values(tot).filter(v => v === best).length > 1;
           res = mine < best ? 'lose' : tie ? 'draw' : 'win'; others.sort((a, b) => b.score - a.score);
-          others.teams = vs.myTeam != null || X.some(x => x.team != null) ? Object.entries(tot).filter(([k]) => k[0] === 't').map(([k, v]) => `${k === 't0' ? '赤' : '青'}チーム ${v}`).join(' / ') : '';
+          others.teams = vs.myTeam != null || X.some(x => x.team != null) ? Object.entries(tot).filter(([k]) => k[0] === 't').map(([k, v]) => `${k === 't1' ? 'こっち' : 'あっち'} ${v}`).join(' / ') : '';
         }
         stats[res]++; save();
         const myRec = { v: 1, n: ctx.player?.name || 'ともだち', r: vs.rule, du: vs.dur, sd: vs.seed, h: Math.round(cond.hour * 10) / 10, se: cond.season, rn: cond.rain ? 1 : 0, sp: cond.spot || '', s: E.log.s, e: E.S.catches.map(c => [Math.round(c.t * 10), c.id, c.size, c.pts]), sc: me };
@@ -948,7 +948,7 @@ export const fishingApp = {
     }
 
     // ================= 勝負の準備 =================
-    function vsSetup(prefBot) {
+    function vsSetup(prefBot, direct) {
       let rule = st.get('vsRule') || 'count', dur = st.get('vsDur') || 120, opp = prefBot || 'easy', mode = st.get('mode') || 'real', fx = st.get('fx') || 'high';
       const ghost = st.get('ghost');
       const s = sheet(`<div class="ph"><h2>⚔️ 釣り勝負</h2><span class="chip" style="pointer-events:none">${stats.win}勝 ${stats.lose}敗 ${stats.draw}分</span></div><div class="sc"></div><div style="display:flex;gap:10px;padding:8px 16px 16px;justify-content:center"><button class="btn sub" data-x>もどる</button><button class="btn gold" data-go>はじめる!</button></div>`);
@@ -986,7 +986,7 @@ export const fishingApp = {
         if (opp === 'multi') {   // 準備画面(町と共通): 自分+CPU最大3人。1人目のCPUを上の画面に出す
           s.remove();
           const cpus = [['suna', '潮見さん'], ['hana', 'はな'], ['sora', 'そら'], ['luna', 'るな'], ['choco', 'ちょこ'], ['shiori', 'しおり'], ['koharu', 'こはる'], ['yuzu', 'ゆず']].map(([id, name]) => ({ id, name }));
-          openLobby({ root, title: '🎣 みんなで釣り勝負', sub: `${RULES[rule].name}・${dur / 60}分。同じ時間でいちばん多く釣った人(チーム)の勝ち`, cpus, slots: [{ kind: 'me' }, { kind: 'cpu', who: 'suna' }],
+          openLobby({ root, title: '🎣 みんなで釣り勝負', sub: `${RULES[rule].name}・${dur / 60}分。同じ時間でいちばん多く釣った人(チーム)の勝ち`, cpus, ffa: true, slots: P.preset || [{ kind: 'me' }, { kind: 'cpu', who: 'suna' }],
             validate: out => out.some(q => q.kind === 'cpu') ? null : 'CPUを1人以上入れてね',
             onCancel: () => vsSetup(), onStart: out => {
               const me = out.find(q => q.kind === 'me'), c = out.filter(q => q.kind === 'cpu'), m = c[0];
@@ -997,6 +997,7 @@ export const fishingApp = {
         s.remove();
         play({ vs: { rule, dur, bot: opp, seed: (Math.random() * 1e9) | 0, cond: baseCond, easy: mode === 'easy', calm: fx === 'calm' } });
       };
+      if (direct) s.querySelector('[data-go]').onclick();   // 住人に誘われたとき: そのまま vs画面へ
     }
     function startGhost(g, name) {
       const cond = { hour: g.h ?? 12, season: g.se || 'summer', rain: !!g.rn, spot: g.sp || undefined };
