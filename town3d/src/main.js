@@ -228,7 +228,8 @@ export function mount(container, opt = {}) {
       const ghosts = records.ghosts(key).map(g => ({ id: g.who, name: `${g.name}(${g.score})` }));
       openLobby({ root, title: k === 'golf' ? (o.course ? `⛳ ${o.course.name || 'ゴルフ場'}` : '⛳ きょうのミニゴルフ') : '🥏 きょうのフリスビー', sub: 'いっしょに回る人をえらんでね(4人まで・順番に打つ)', cpus, ghosts,
         ranking: () => records.list(key).map(r => ({ name: r.name, label: `${r.score}${r.sub != null ? ` (${r.sub >= 0 ? '+' : ''}${r.sub})` : ''}` })),
-        onStart: players => s1(k, { ...o, players }) });
+        options: [{ key: 'skip', label: 'CPU・ゴーストの番を見ない(結果だけ出す)' }],
+        onStart: (players, O) => s1(k, { ...o, players, skipOthers: !!(O && O.skip) }) });
     }; }
 
   storage.set('pid', me.id);

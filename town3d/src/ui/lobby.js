@@ -5,7 +5,7 @@ const KINDS = [['me', '自分'], ['cpu', 'CPU'], ['ghost', 'ゴースト'], ['ne
 const LEVELS = [['easy', 'よわい'], ['normal', 'ふつう'], ['hard', 'つよい']];
 const TEAMS = [[null, 'なし'], [0, '赤'], [1, '青']];
 
-export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = true, ghosts = [], cpus = [], canNet = false, slots: init, ranking = null, validate = null, onStart, onCancel }) {
+export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = true, ghosts = [], cpus = [], canNet = false, slots: init, ranking = null, validate = null, options = [], onStart, onCancel }) {
   const el = document.createElement('div'); el.className = 'lb-wrap';
   if (!document.getElementById('lb-css')) {
     const c = document.createElement('style'); c.id = 'lb-css';
@@ -31,7 +31,7 @@ export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = tru
   const usedGh = i => new Set(S.filter((s, j) => j !== i && s.kind === 'ghost').map(s => s.who));
   const nextOf = (list, cur, used) => { const L = list.filter(x => !used.has(x.id)); if (!L.length) return null; const i = L.findIndex(x => x.id === cur); return L[(i + 1) % L.length]; };
   const kindOk = (k, i) => k === 'none' || (k === 'me' ? !S.some((s, j) => j !== i && s.kind === 'me') : k === 'cpu' ? cpus.some(c => !usedCpu(i).has(c.id)) : k === 'ghost' ? ghosts.some(g => !usedGh(i).has(g.id)) : k === 'net' ? canNet : true);
-  let showRank = false;
+  let showRank = false; const O = Object.fromEntries(options.map(o => [o.key, !!o.on]));
   function render() {
     const nm = s => s.kind === 'cpu' ? (cpus.find(c => c.id === s.who)?.name || '') : s.kind === 'ghost' ? (ghosts.find(g => g.id === s.who)?.name || '') : '';
     const rows = S.map((s, i) => `<div class="lb-row${s.kind === 'none' ? ' off' : ''}"><div class="lb-no">${i + 1}</div><div class="lb-bs">
@@ -42,6 +42,7 @@ export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = tru
     </div></div>`).join('');
     const rk = showRank && ranking ? `<table>${ranking().map((r, i) => `<tr><td>${i + 1}</td><td>${r.name}</td><td style="text-align:right"><b>${r.label ?? r.score}</b></td></tr>`).join('') || '<tr><td>まだ記録がないよ</td></tr>'}</table>` : '';
     el.innerHTML = `<div class="lb"><h3>${title}</h3><div class="sub">${sub}</div>${showRank ? rk : rows}
+      ${showRank ? '' : options.map(o => `<button data-a="opt" data-k="${o.key}" style="width:100%;margin-top:4px;text-align:left">${O[o.key] ? '✅' : '⬜'} ${o.label}</button>`).join('')}
       ${showRank ? '' : '<button class="go" data-a="go">▶ スタート</button>'}
       <div class="ft">${ranking ? `<button data-a="rank">${showRank ? '◀ 席にもどる' : '🏆 ランキング'}</button>` : ''}<button data-a="no">やめる</button></div>
       <div class="note">${canNet ? '' : '「人(通信)」は、通信ができるようになったら選べます。'}</div></div>`;
@@ -60,13 +61,14 @@ export function openLobby({ root, title, sub = '', max = 4, min = 1, teams = tru
     else if (a === 'lv') s.level = LEVELS[(LEVELS.findIndex(l => l[0] === s.level) + 1) % LEVELS.length][0];
     else if (a === 'team') s.team = TEAMS[(TEAMS.findIndex(t => t[0] === s.team) + 1) % TEAMS.length][0];
     else if (a === 'rank') showRank = !showRank;
+    else if (a === 'opt') O[b.dataset.k] = !O[b.dataset.k];
     else if (a === 'no') { el.remove(); onCancel?.(); return; }
     else if (a === 'go') {
       const out = S.filter(x => x.kind !== 'none').map(x => ({ ...x, name: x.kind === 'cpu' ? cpus.find(c => c.id === x.who)?.name : x.kind === 'ghost' ? ghosts.find(g => g.id === x.who)?.name : x.kind === 'me' ? '自分' : x.name }));
       if (!out.some(x => x.kind === 'me')) { flash('「自分」の席を1つ入れてね'); return; }
       if (out.length < min) { flash(`${min}人以上でえらんでね`); return; }
       { const m = validate && validate(out); if (m) { flash(m); return; } }
-      el.remove(); onStart(out); return;
+      el.remove(); onStart(out, O); return;
     }
     render();
   });

@@ -27,6 +27,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
 .sp-hud.sp-wait .sp-shot,.sp-hud.sp-wait .sp-clubs,.sp-hud.sp-wait .sp-pad,.sp-hud.sp-wait .sp-hsl,.sp-hud.sp-wait .sp-side,.sp-hud.sp-wait .sp-spin,.sp-hud.sp-wait .sp-aim,.sp-hud.sp-wait .sp-swing,.sp-hud.sp-wait .sp-unp,.sp-hud.sp-wait .sp-mapb,.sp-hud.sp-wait .sp-gauge,.sp-hud.sp-wait .sp-tim{visibility:hidden!important}
 .sp-turn{position:absolute;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top,0px));background:#7a5cc7;color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:900;white-space:nowrap}
 .sp-card table.mp td{text-align:center}
+.sp-skip{position:absolute;right:12px;bottom:calc(120px + env(safe-area-inset-bottom,0px));pointer-events:auto;background:#7a5cc7!important;color:#fff;border-radius:999px;padding:12px 18px;font-size:15px;box-shadow:0 3px 10px #0004}
 .sp-hud button{pointer-events:auto;border:0;font:inherit;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sp-top{position:absolute;left:8px;right:8px;top:calc(52px + env(safe-area-inset-top,0px));background:#fffffff0;border-radius:14px;padding:6px 10px;font-size:12px;font-weight:800;box-shadow:0 2px 8px #0002;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .sp-top b{font-size:14px}
@@ -152,6 +153,9 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     });
     S.me = S.P.find(q => q.kind === 'me') || null; S.strokes = S.me ? S.me.strokes : S.P[0].strokes;
     { const tn = document.createElement('div'); tn.className = 'sp-turn'; tn.hidden = true; S.hud.appendChild(tn); }
+    S.auto = !!opt.skipOthers;   // 準備画面の「CPU・ゴーストの番を見ない」
+    { const sk = document.createElement('button'); sk.className = 'sp-skip'; sk.textContent = '⏩ 飛ばす'; sk.hidden = true; S.hud.appendChild(sk);
+      sk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); skipTurn(); }); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
     S.aimLine = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xffff00, dashSize: 0.4, gapSize: 0.3, transparent: true, opacity: 1.0, linewidth: 4 })); S.aimLine.frustumCulled = false; scene.add(S.aimLine); S.objs.push(S.aimLine); S.aimLine.material.visible = false;
     { // 予定のコース:太い帯(カメラのほうを向く・画面での太さはほぼ一定・点線もよう)。線の点列(aimLine)を毎フレームこの帯に写す
@@ -635,6 +639,16 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     const na = best.a + gn() * (putt ? lv[2] : lv[0]), np = Math.max(0.03, Math.min(1, best.pw * (1 + gn() * (putt ? lv[3] : lv[1]))));
     S.aimOv = [Math.sin(na), Math.cos(na)]; S.power = np; S.dev = 0; fire(); S.aimOv = null;
   }
+  // ほかの人(CPU・ゴースト)の1打を、結果まで一気に進める
+  function skipTurn() {
+    if (!S || !S.cur || S.cur.kind === 'me') return;
+    const P = S.cur;
+    if (S.phase === 'cpu') cpuShot();
+    if (S.phase === 'ghost') { S.gt = 1e9; stepGhost(0); }
+    else if (S.phase === 'fly') { const h = 1 / 60; for (let k = 0; k < 3600 && S && S.phase === 'fly'; k++) { S.pathT += h; if (S.pathT >= 0.1) { S.pathT = 0; S.path.push(S.pos.x, S.pos.y, S.pos.z); } stepFly(h); }
+      if (S && S.phase === 'aim') { endShot(); const H = S.C.holes[S.i]; msg(`${P.name}: ${S.n}${S.kind === 'golf' ? '打' : '投'}目 → のこり ${Math.round(Math.hypot(S.pos.x - H.goal[0], S.pos.z - H.goal[1]))}m`); nextTurn(); } }
+    if (S && S.phase === 'holed' && S.cur && S.cur.kind !== 'me') S.t = Math.max(S.t, 0.9);
+  }
   function recKeyOf(kind, opt = {}) { return opt.course ? `${kind}:${opt.course.name || 'course'}:${opt.course.holes.length}` : `${kind}:${course(kind).key}`; }
   function next() {
     if (S.i + 1 >= S.C.holes.length) { S.phase = 'done'; showCard(); return; }
@@ -701,6 +715,8 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     const gq = S.hud.querySelector('.sp-gauge i'); if (gq) gq.style.height = `${Math.round((S.charging ? S.power : 0) * 100)}%`;
     if (S.phase === 'fly') { S.t += dt; S.pathT += dt; if (S.pathT >= 0.1) { S.pathT = 0; S.path.push(S.pos.x, S.pos.y, S.pos.z); } stepFly(dt); if (S && S.phase === 'aim') { endShot(); nextTurn(); } }
     if (S.phase === 'holed') { S.t += dt; if (S.t > (S.P.every(q => q.done) ? 2.2 : 1.5)) { if (S.P.every(q => q.done)) next(); else nextTurn(); } }
+    { const sk = S.hud.querySelector('.sp-skip'), other = S.cur && S.cur.kind !== 'me' && ['cpu', 'fly', 'ghost'].includes(S.phase); if (sk) sk.hidden = !other || S.auto; if (other && S.auto) skipTurn(); }
+    if (!S) return;
     if (S.phase === 'cpu') { S.t += dt; if (S.t > 1.1) cpuShot(); }
     if (S.phase === 'ghost') stepGhost(dt);
     if (S.phase === 'aim' && S.cur.kind === 'me') { me.ry = Math.atan2(...aimDir()); }
