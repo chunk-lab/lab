@@ -18,12 +18,15 @@ const CLUBS = [   // ゴルフのクラブ:飛ぶ距離(m)・打ち出し角
 const HGTS = [['低め', 0], ['ふつう', 1], ['高め', 2]];   // フリスビーの高さ
 function rng(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-export function createSport({ scene, camera, root, me, city, collide, audio, wallet, getYaw, setYaw, resetView, onEnd, onExpr, onGive, exprPool, toast }) {
+export function createSport({ scene, camera, root, me, city, collide, audio, wallet, getYaw, setYaw, resetView, onEnd, onExpr, onGive, exprPool, toast, records, residents }) {
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
   let S = null;
   const css = document.createElement('style');
   css.textContent = `.sp-on .tw-emotes,.sp-on .tw-snowb,.sp-on .tw-action{display:none!important}
 .sp-hud{position:absolute;inset:0;pointer-events:none;font-family:inherit;color:#5a4a6b;z-index:6}
+.sp-hud.sp-wait .sp-shot,.sp-hud.sp-wait .sp-clubs,.sp-hud.sp-wait .sp-pad,.sp-hud.sp-wait .sp-hsl,.sp-hud.sp-wait .sp-side,.sp-hud.sp-wait .sp-spin,.sp-hud.sp-wait .sp-aim,.sp-hud.sp-wait .sp-swing,.sp-hud.sp-wait .sp-unp,.sp-hud.sp-wait .sp-mapb,.sp-hud.sp-wait .sp-gauge,.sp-hud.sp-wait .sp-tim{visibility:hidden!important}
+.sp-turn{position:absolute;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top,0px));background:#7a5cc7;color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:900;white-space:nowrap}
+.sp-card table.mp td{text-align:center}
 .sp-hud button{pointer-events:auto;border:0;font:inherit;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sp-top{position:absolute;left:8px;right:8px;top:calc(52px + env(safe-area-inset-top,0px));background:#fffffff0;border-radius:14px;padding:6px 10px;font-size:12px;font-weight:800;box-shadow:0 2px 8px #0002;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .sp-top b{font-size:14px}
@@ -127,12 +130,28 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   function start(kind, opt = {}) {
     if (S) return;
     const C = opt.course ? { ...opt.course, custom: true } : course(kind);   // ゴルフ場(町とは別の場所)は、決まったコースを外からもらう
-    S = { kind, C, i: 0, strokes: [], n: 0, club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };
+    S = { kind, C, i: 0, strokes: null, n: 0, recKey: recKeyOf(kind, opt), club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };
     camOffset = { x: 0, z: 0 };
     { const fb = root.querySelector('.tw-find'); if (fb) { S.findTxt = fb.textContent; fb.textContent = '🗺 コース'; } }   // ゴルフ・フリスビーの間は、上の「探す」がコース全体マップになる
     root.classList.add('sp-on'); toast?.(C.custom ? `⛳ ${C.name}(${C.holes.length}ホール)` : kind === 'golf' ? `⛳ きょうのゴルフコース(${HOLES}ホール)` : `🥏 きょうのフリスビーコース(${HOLES}ホール)`);
     const pm = kind === 'golf' ? new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), mat(0xffffff)) : (() => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.025, 24), mat(0xff7aa2)); return d; })();
     pm.castShadow = true; scene.add(pm); S.objs.push(pm); S.mesh = pm;
+    // 参加する人(最大4人)。自分・CPU(住人)・ゴースト(記録の再生)。ボールはひとりに1つ
+    const COLS = [0xffffff, 0xffd84d, 0x7fd6ff, 0xff9fc8], DCOL = [0xff7aa2, 0xffb14d, 0x5aa0ff, 0x9a6cff];
+    const ghosts = records ? records.ghosts(S.recKey) : [];
+    S.P = (opt.players && opt.players.length ? opt.players : [{ kind: 'me', name: '自分' }]).map((q, k) => {
+      const P = { ...q, k, strokes: [], n: 0, done: false, pos: new THREE.Vector3(), rec: [], shots: [] };
+      if (P.kind === 'me') { P.mesh = pm; P.name = '自分'; }
+      else {
+        P.mesh = pm.clone(); P.mesh.material = pm.material.clone(); P.mesh.material.color.set(kind === 'golf' ? COLS[k % 4] : DCOL[k % 4]); scene.add(P.mesh); S.objs.push(P.mesh);
+        if (P.kind === 'ghost') { P.g = ghosts.find(g => g.who === P.who) || null; P.mesh.material.transparent = true; P.mesh.material.opacity = 0.5; P.name = '👻' + (P.g?.name || 'ゴースト'); }
+        if (P.kind === 'cpu') { P.r = residents?.list.find(r => r.def.id === P.who) || null; P.ch = P.r && P.r.ch; P.name = P.name || P.r?.def.name || 'CPU';
+          if (P.r) { P.home = [P.ch.root.position.x, P.ch.root.position.z, P.ch.root.rotation.y, P.ch.root.visible]; P.r.battle = true; P.r.talking = false; P.ch.root.visible = true; } }
+      }
+      return P;
+    });
+    S.me = S.P.find(q => q.kind === 'me') || null; S.strokes = S.me ? S.me.strokes : S.P[0].strokes;
+    { const tn = document.createElement('div'); tn.className = 'sp-turn'; tn.hidden = true; S.hud.appendChild(tn); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
     S.aimLine = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xffff00, dashSize: 0.4, gapSize: 0.3, transparent: true, opacity: 1.0, linewidth: 4 })); S.aimLine.frustumCulled = false; scene.add(S.aimLine); S.objs.push(S.aimLine); S.aimLine.material.visible = false;
     { // 予定のコース:太い帯(カメラのほうを向く・画面での太さはほぼ一定・点線もよう)。線の点列(aimLine)を毎フレームこの帯に写す
@@ -157,17 +176,22 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     S.flag = flagMesh(S.kind); S.flag.position.set(H.goal[0], 0, H.goal[1]); scene.add(S.flag);
     if (S.kind === 'golf') { S.gdef = makeGreen(H, rng(S.C.key + ':g' + i)); S.gMesh = greenMesh(S.gdef); }
     if (S.kind === 'golf' && !S.C.custom) { try { outside(); } catch (e) { } }   // 囲まれた所の地図を先に作っておく(打ったあとに止まらないように)
-    S.pos = new THREE.Vector3(H.tee[0], S.kind === 'golf' ? 0.06 : 1.2, H.tee[1]); S.phase = 'aim'; S.club = 0; S.traj = 0; autoClub();
-    standAt(S.pos); msg(`ホール ${H.no || i + 1}  PAR ${H.par}`); drawHud();
+    for (const P of S.P) { P.pos = new THREE.Vector3(H.tee[0], S.kind === 'golf' ? 0.06 : 1.2, H.tee[1]); P.n = 0; P.done = false; P.shots = []; P.last = P.safe = P.dry = null; P.mesh.visible = true; }
+    S.P.forEach((P, k) => park(P, P.pos, k)); S.cur = null; S.club = 0; S.traj = 0; turn(S.P[0]);
+    msg(`ホール ${H.no || i + 1}  PAR ${H.par}`);
   }
   function standAt(p) {   // ボールのうしろに立って、ゴールの方を向く
     camOffset = { x: 0, z: 0 };
     const H = S.C.holes[S.i], dg = Math.hypot(H.goal[0] - p.x, H.goal[1] - p.z), tg = (H.way || (H.corner ? [H.corner] : [])).find(w => Math.hypot(H.goal[0] - w[0], H.goal[1] - w[1]) < dg - 8) || H.goal, a = Math.atan2(tg[0] - p.x, tg[1] - p.z);   // ドッグレッグは、曲がり角の手前では角のほうを向く
-    me.x = p.x - Math.sin(a) * 0.7 + Math.cos(a) * 0.3; me.z = p.z - Math.cos(a) * 0.7 - Math.sin(a) * 0.3; me.ry = a; setYaw(a + Math.PI);
+    const ax = p.x - Math.sin(a) * 0.7 + Math.cos(a) * 0.3, az = p.z - Math.cos(a) * 0.7 - Math.sin(a) * 0.3;
+    if (S.cur && S.cur.kind === 'cpu' && S.cur.ch) { S.cur.ch.root.position.set(ax, 0, az); S.cur.ch.root.rotation.y = a; }
+    else if (!S.cur || S.cur.kind === 'me') { me.x = ax; me.z = az; me.ry = a; }
+    setYaw(a + Math.PI);
     S.camG = S.camF = false; try { resetView && resetView(); } catch (e) { }   // 打つ前は毎回、自分視点・ゴールに向かった上からの視点にもどす(めりこんで置き直されたときなどの、おかしな視点も直る)
   }
   function end(quit) {
     const total = S.strokes.reduce((a, b) => a + b, 0), par = S.C.holes.slice(0, S.strokes.length).reduce((a, h) => a + h.par, 0), kind = S.kind;
+    for (const P of S.P || []) if (P.r) { P.r.battle = false; if (P.home) { P.ch.root.position.set(P.home[0], 0, P.home[1]); P.ch.root.rotation.y = P.home[2]; P.ch.root.visible = P.home[3]; } }
     const S0c = !!S.C.custom; { const fb = root.querySelector('.tw-find'); if (fb && S.findTxt) fb.textContent = S.findTxt; } S.objs.forEach(o => scene.remove(o)); if (S.flag) scene.remove(S.flag); if (S.gMesh) scene.remove(S.gMesh); S.hud.remove(); root.classList.remove('sp-on');
     S = null;
     onEnd?.({ kind, quit, total, par, custom: S0c });
@@ -232,10 +256,11 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
       : `<span style="pointer-events:none;background:#fffffff0;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:800">高さ</span>` + HGTS.map(([l, v]) => `<button data-c="${v}" class="${S.hgt === v ? 'on' : ''}">${l}</button>`).join('');
   }
   // ---- 打つ・投げる ----
-  function aimDir() { const y = getYaw() + Math.PI; return [Math.sin(y), Math.cos(y)]; }   // カメラの向き=ねらう向き
+  function aimDir() { if (S && S.aimOv) return S.aimOv; const y = getYaw() + Math.PI; return [Math.sin(y), Math.cos(y)]; }   // カメラの向き=ねらう向き
   function fire() {
     camOffset = { x: 0, z: 0 }; S.camG = S.camF = false; const p = Math.max(0.05, S.power); let [dx, dz] = aimDir(); S.n++; S.last = S.pos.clone(); S.safe = S.pos.clone(); S.dry = S.pos.clone(); S.stk = 0; S.anc = null; S.phase = 'fly'; S.t = 0; audio?.play?.('wave');
-    me.ry = Math.atan2(dx, dz);
+    if (!S.cur || S.cur.kind === 'me') me.ry = Math.atan2(dx, dz); else if (S.cur.ch) S.cur.ch.root.rotation.y = Math.atan2(dx, dz);
+    S.path = [S.pos.x, S.pos.y, S.pos.z]; S.pathT = 0;
     if (S.kind === 'golf') {
       const c = CLUBS[S.club], dv = -(S.dev || 0) * (c.loft === 0 ? 0.08 : 0.06 + c.d / 70 * 0.1), cs = Math.cos(dv), sn = Math.sin(dv);   // 左右のずれ(長いクラブほど大きい)
       { const dev = LIES[lieNow()].dev, e = (Math.random() - 0.5) * 2 * dev, c2 = Math.cos(e), s2 = Math.sin(e); [dx, dz] = [dx * c2 + dz * s2, -dx * s2 + dz * c2]; }   // ラフはねらいがぶれる
@@ -538,13 +563,13 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     if (Math.hypot(v.x, v.z) < 0.08 && (S.kind === 'golf' ? p.y <= 0.07 : p.y <= 0.04)) {   // 止まった
       if (S.kind === 'golf' && enclosed(p) && S.safe) p.copy(S.safe);
       S.phase = 'aim'; if (S.kind === 'frisbee') p.y = 1.2; autoClub(); standAt(p); drawHud();
-      if (S.n >= 12) { msg('ギブアップ… つぎのホールへ'); S.strokes.push(S.n + 1); next(); }
+      if (S.n >= 12) { msg(S.cur.kind === 'me' ? 'ギブアップ… つぎのホールへ' : `${S.cur.name}はギブアップ`); S.n++; finishHole(); }
     }
   }
   function holed() {
     const H = S.C.holes[S.i], d = S.n - H.par;
     const nm = S.n === 1 ? 'ホールインワン!!' : d <= -2 ? 'イーグル!' : d === -1 ? 'バーディー!' : d === 0 ? 'パー!' : d === 1 ? 'ボギー' : `${S.n}${S.kind === 'golf' ? '打' : '投'}`;
-    msg(nm); audio?.play?.(d <= 0 ? 'coin' : 'open'); S.strokes.push(S.n); S.phase = 'holed'; S.t = 0; giveExpr();
+    msg(S.cur.kind === 'me' ? nm : `${S.cur.name}: ${nm}`); audio?.play?.(d <= 0 ? 'coin' : 'open'); finishHole(); if (S.cur.kind === 'me') giveExpr();
   }
   // 1ホールごとに英語の表現(句動詞・慣用句)を1つもらう
   function giveExpr() {
@@ -555,15 +580,82 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     S.hud.appendChild(el);
     try { const u = new SpeechSynthesisUtterance(X.en); u.lang = 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { }
   }
+  // ---- 順番(みんなで回る) ----
+  //   ティーショットは席の順。そのあとは、カップから遠い人から打つ。カップに入った人・ギブアップした人はとばす
+  function park(P, q, k) { if (P.kind !== 'cpu' || !P.ch) return; const H = S.C.holes[S.i], a = Math.atan2(H.goal[0] - q.x, H.goal[1] - q.z), sd = 1.4 + k * 0.9; P.ch.root.position.set(q.x + Math.cos(a) * sd, 0, q.z - Math.sin(a) * sd - Math.cos(a) * 0.6); P.ch.root.rotation.y = a; }   // 自分の番でないCPUは、ボールのよこで待つ
+  function saveTurn() { const P = S.cur; if (!P) return; park(P, S.pos, 0); if (P.kind === 'me') P.hgt = S.hgt; P.n = S.n; P.last = S.last; P.safe = S.safe; P.dry = S.dry; }
+  function turn(P) {
+    S.cur = P; S.pos = P.pos; S.n = P.n; S.last = P.last; S.safe = P.safe; S.dry = P.dry; S.mesh = P.mesh; S.mesh.visible = true; S.spin = { x: 0, y: 0 }; S.sw = null; S.charging = false; S.t = 0;
+    const solo = S.P.length === 1, tn = S.hud.querySelector('.sp-turn');
+    S.hud.classList.toggle('sp-wait', P.kind !== 'me');
+    if (tn) { tn.hidden = solo; tn.textContent = P.kind === 'me' ? '⛳ あなたの番' : `${P.name}の番`; if (S.kind === 'frisbee') tn.textContent = tn.textContent.replace('⛳', '🥏'); }
+    if (P.kind === 'ghost') { const gh = P.g && P.g.holes[S.i], sh = gh && gh.shots[P.n]; if (!sh) { S.n = (gh && gh.n) || S.C.holes[S.i].par + 3; P.done = true; P.strokes.push(S.n); S.phase = 'holed'; S.t = 1.2; return; } S.gp = sh; S.gk = 0; S.gt = 0; S.phase = 'ghost'; S.n++; return; }
+    if (P.kind === 'me' && P.hgt != null) S.hgt = P.hgt;
+    S.phase = P.kind === 'cpu' ? 'cpu' : 'aim'; autoClub(); standAt(S.pos); drawHud();
+  }
+  function nextTurn() {
+    saveTurn(); const left = S.P.filter(q => !q.done); if (!left.length) { next(); return; }
+    const H = S.C.holes[S.i], fresh = left.find(q => q.n === 0);
+    const P = fresh || left.slice().sort((a, b) => Math.hypot(b.pos.x - H.goal[0], b.pos.z - H.goal[1]) - Math.hypot(a.pos.x - H.goal[0], a.pos.z - H.goal[1]))[0];
+    turn(P);
+  }
+  function endShot() { if (!S.path) return; S.path.push(S.pos.x, S.pos.y, S.pos.z); S.cur.shots.push(S.path.map(v => Math.round(v * 100) / 100)); S.path = null; }
+  function finishHole() {   // いまの人がホールを終えた(カップイン・ギブアップ)
+    endShot(); const P = S.cur; P.n = S.n; P.done = true; P.strokes.push(S.n); P.rec[S.i] = { n: S.n, shots: P.shots };
+    if (P.kind !== 'me') P.mesh.visible = false; S.phase = 'holed'; S.t = 0;
+  }
+  function stepGhost(dt) {   // ゴースト: 記録した道すじを、そのまま再生する(0.1秒ごとの点)
+    S.gt += dt; const g = S.gp, n = g.length / 3 - 1, f = Math.min(n, S.gt / 0.1), k = Math.floor(f), u = f - k, k2 = Math.min(n, k + 1);
+    S.pos.set(g[k * 3] + (g[k2 * 3] - g[k * 3]) * u, g[k * 3 + 1] + (g[k2 * 3 + 1] - g[k * 3 + 1]) * u, g[k * 3 + 2] + (g[k2 * 3 + 2] - g[k * 3 + 2]) * u);
+    if (f >= n) {
+      const gh = S.cur.g.holes[S.i];
+      if (S.n >= gh.n || S.n >= gh.shots.length) { msg(`${S.cur.name}: ${S.n}${S.kind === 'golf' ? '打' : '投'}`); S.path = null; const P = S.cur; P.n = S.n; P.done = true; P.strokes.push(S.n); P.mesh.visible = false; S.phase = 'holed'; S.t = 0.4; }
+      else { S.phase = 'aim'; nextTurn(); }
+    }
+  }
+  // CPU: いま打てる向きと強さを先読みでいくつも試して、カップにいちばん近づくものをえらぶ → 強さに合わせて ぶれをたす
+  const NOISE = { easy: [0.17, 0.26, 0.09, 0.26], normal: [0.07, 0.12, 0.04, 0.12], hard: [0.03, 0.05, 0.015, 0.05] };   // [向き, 強さ, パットの向き, パットの強さ]
+  function simPutt(dx, dz, pw) { const H = S.C.holes[S.i], c = CLUBS[S.club], p = S.pos.clone(), v0 = Math.sqrt(2 * 1.0 * c.d * pw), v = new THREE.Vector3(dx * v0, 0, dz * v0); p.y = 0.06; for (let k = 0; k < 1500; k++) { golfPhys(p, v, 0.01, H, null, c, false); if (Math.hypot(p.x - H.goal[0], p.z - H.goal[1]) < 0.3 && Math.hypot(v.x, v.z) < 2.6) return p.set(H.goal[0], 0, H.goal[1]); if (Math.hypot(v.x, v.z) < 0.05) break; } return p; }
+  function badAt(q) { if (S.C.custom) { if (S.C.ob(q)) return 40; if (S.kind === 'golf' && S.C.lie(q.x, q.z) === 'water') return 30; return 0; } if (Math.abs(q.x) > 72 || q.z < -80 || q.z > 72) return 40; if (S.kind === 'golf' && enclosed(q)) return 20; return 0; }
+  function cpuShot() {
+    const P = S.cur, H = S.C.holes[S.i], lv = NOISE[P.level] || NOISE.normal, gn = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    const dg = Math.hypot(H.goal[0] - S.pos.x, H.goal[1] - S.pos.z), tg = (H.way || (H.corner ? [H.corner] : [])).find(w => Math.hypot(H.goal[0] - w[0], H.goal[1] - w[1]) < dg - 8 && Math.hypot(w[0] - S.pos.x, w[1] - S.pos.z) > 6) || H.goal;
+    const a0 = Math.atan2(tg[0] - S.pos.x, tg[1] - S.pos.z), aimP = tg === H.goal ? H.goal : tg;
+    const putt = S.kind === 'golf' && !CLUBS[S.club].loft; let best = null;
+    S.spin = { x: 0, y: 0 }; S.traj = 0; S.hgt = 1; S.bend = 0; S.curve = 0;
+    const PW = putt ? Array.from({ length: 24 }, (_, i) => 0.03 + i * 0.04) : [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+    const AN = putt ? [-0.12, -0.08, -0.05, -0.025, 0, 0.025, 0.05, 0.08, 0.12] : [-0.3, -0.2, -0.12, -0.06, 0, 0.06, 0.12, 0.2, 0.3];
+    for (const da of AN) for (const pw of PW) {
+      const dx = Math.sin(a0 + da), dz = Math.cos(a0 + da); let e;
+      if (S.kind === 'golf') e = putt ? simPutt(dx, dz, pw) : (() => { const pts = simGolf(S.pos, dx, dz, pw); return pts[pts.length - 1]; })();
+      else { S.aimOv = [dx, dz]; const pts = simFris(pw, 0, 0); e = pts[pts.length - 1]; }
+      const sc = Math.hypot(e.x - aimP[0], e.z - aimP[1]) + badAt(e) + (tg !== H.goal ? 0.3 * Math.hypot(e.x - H.goal[0], e.z - H.goal[1]) : 0);
+      if (!best || sc < best.sc) best = { sc, a: a0 + da, pw };
+    }
+    const na = best.a + gn() * (putt ? lv[2] : lv[0]), np = Math.max(0.03, Math.min(1, best.pw * (1 + gn() * (putt ? lv[3] : lv[1]))));
+    S.aimOv = [Math.sin(na), Math.cos(na)]; S.power = np; S.dev = 0; fire(); S.aimOv = null;
+  }
+  function recKeyOf(kind, opt = {}) { return opt.course ? `${kind}:${opt.course.name || 'course'}:${opt.course.holes.length}` : `${kind}:${course(kind).key}`; }
   function next() {
     if (S.i + 1 >= S.C.holes.length) { S.phase = 'done'; showCard(); return; }
     hole(S.i + 1);
   }
   function showCard() {
+    const mp = S.P.length > 1, sum = P => P.strokes.reduce((a, b) => a + b, 0);
+    let rankTxt = '';
+    if (records) {   // 記録: 自分と住人(CPU)。最後まで回ったときだけ。ゴーストは いちばん良い回の道すじ
+      const parT = S.C.holes.reduce((a, h) => a + h.par, 0);
+      for (const P of S.P) { if (P.kind !== 'me' && P.kind !== 'cpu') continue; const who = P.kind === 'me' ? 'me' : P.who, nm = P.kind === 'me' ? 'あなた' : P.name, sc = sum(P);
+        const r = records.add(S.recKey, { who, name: nm, score: sc, sub: sc - parT }); records.saveGhost(S.recKey, { who, name: nm, score: sc, holes: P.rec });
+        if (P.kind === 'me') rankTxt = `🏆 このコースの順位: <b>${r.rank}位</b>${r.best ? ' (自己ベスト!)' : ''}<br>`; }
+    }
+    const team = mp && S.P.some(P => P.team != null) ? [0, 1].map(t => S.P.filter(P => P.team === t)).filter(L => L.length).map((L, i) => `${L[0].team === 0 ? '赤' : '青'}チーム ${L.reduce((a, P) => a + sum(P), 0)}`).join(' / ') : '';
+    const mpTable = mp ? `<table class="mp"><tr><td></td>${S.P.map(P => `<td><b>${P.name}</b></td>`).join('')}</tr>${S.C.holes.map((h, i) => `<tr><td>${h.no || i + 1}</td>${S.P.map(P => `<td>${P.strokes[i] ?? '-'}</td>`).join('')}</tr>`).join('')}<tr><td>計</td>${S.P.map(P => `<td><b>${sum(P)}</b></td>`).join('')}</tr></table>${team ? `<div>${team}</div>` : ''}` : '';
     const tot = S.strokes.reduce((a, b) => a + b, 0), par = S.C.holes.reduce((a, h) => a + h.par, 0), coins = Math.max(10, 60 - Math.max(0, tot - par) * 5);
     wallet?.add?.(coins, S.kind);
     const c = document.createElement('div'); c.className = 'sp-card';
-    c.innerHTML = `<b style="font-size:17px">${S.C.custom ? '⛳ ' + S.C.name : S.kind === 'golf' ? '⛳ きょうのゴルフ' : '🥏 きょうのフリスビー'} おわり!</b><table>${S.C.holes.map((h, i) => `<tr><td>ホール${h.no || i + 1}</td><td>PAR ${h.par}</td><td><b>${S.strokes[i] ?? '-'}</b></td></tr>`).join('')}<tr><td>合計</td><td>${par}</td><td><b>${tot}</b> (${tot - par >= 0 ? '+' : ''}${tot - par})</td></tr></table>🪙 +${coins}<br>${(S.got || []).length ? `<div style="margin-top:8px;font-size:12px">🎁 もらった表現(勉強ノートと英ラボに入りました)<br>${S.got.map(x => `<b>${x.en}</b> <small>${x.ja}</small>`).join('<br>')}</div><button class="pr" style="background:#d6f0ff;border-radius:999px;padding:9px 18px;font-size:13px;margin-top:8px">🧠 英ラボで使ってみる</button><br>` : ''}<button class="go">${S.home ? '🏠 家にもどる' : 'おわる'}</button>`;
+    c.innerHTML = `<b style="font-size:17px">${S.C.custom ? '⛳ ' + S.C.name : S.kind === 'golf' ? '⛳ きょうのゴルフ' : '🥏 きょうのフリスビー'} おわり!</b><table>${S.C.holes.map((h, i) => `<tr><td>ホール${h.no || i + 1}</td><td>PAR ${h.par}</td><td><b>${S.strokes[i] ?? '-'}</b></td></tr>`).join('')}<tr><td>合計</td><td>${par}</td><td><b>${tot}</b> (${tot - par >= 0 ? '+' : ''}${tot - par})</td></tr></table>${mpTable}${rankTxt}🪙 +${coins}<br>${(S.got || []).length ? `<div style="margin-top:8px;font-size:12px">🎁 もらった表現(勉強ノートと英ラボに入りました)<br>${S.got.map(x => `<b>${x.en}</b> <small>${x.ja}</small>`).join('<br>')}</div><button class="pr" style="background:#d6f0ff;border-radius:999px;padding:9px 18px;font-size:13px;margin-top:8px">🧠 英ラボで使ってみる</button><br>` : ''}<button class="go">${S.home ? '🏠 家にもどる' : 'おわる'}</button>`;
+    if (mp) c.querySelector('table:not(.mp)')?.remove();
     c.addEventListener('pointerdown', e => e.stopPropagation()); const fin = pr => { const g = S.got || [], kd = S.kind; end(false); try { onExpr?.(g, pr, kd); } catch (e) { console.error(e); } };
     c.querySelector('.go').addEventListener('click', () => fin(false)); c.querySelector('.pr')?.addEventListener('click', () => fin(true));
     S.hud.appendChild(c);
@@ -607,11 +699,15 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     if (S.kind === 'frisbee') { const tm = S.hud.querySelector('.sp-tim'), on = !!S.charging; if (tm.hidden === on) tm.hidden = !on; if (on) { S.needle = Math.sin(S.cT * 2.8); tm.firstChild.style.left = `calc(${50 + S.needle * 48}% - 2px)`; } }
     { const H = S.C.holes[S.i], w = S.hud.querySelector('.sp-wind'); if (w) { const y = getYaw() + Math.PI, fx = Math.sin(y), fz = Math.cos(y), up = H.wind[0] * fx + H.wind[1] * fz, rt = H.wind[0] * -fz + H.wind[1] * fx; w.style.transform = `rotate(${Math.atan2(rt, up) * 180 / Math.PI}deg)`; } }
     const gq = S.hud.querySelector('.sp-gauge i'); if (gq) gq.style.height = `${Math.round((S.charging ? S.power : 0) * 100)}%`;
-    if (S.phase === 'fly') { S.t += dt; stepFly(dt); }
-    if (S.phase === 'holed') { S.t += dt; if (S.t > 2.2) next(); }
-    if (S.phase === 'aim') { me.ry = Math.atan2(...aimDir()); }
+    if (S.phase === 'fly') { S.t += dt; S.pathT += dt; if (S.pathT >= 0.1) { S.pathT = 0; S.path.push(S.pos.x, S.pos.y, S.pos.z); } stepFly(dt); if (S && S.phase === 'aim') { endShot(); nextTurn(); } }
+    if (S.phase === 'holed') { S.t += dt; if (S.t > (S.P.every(q => q.done) ? 2.2 : 1.5)) { if (S.P.every(q => q.done)) next(); else nextTurn(); } }
+    if (S.phase === 'cpu') { S.t += dt; if (S.t > 1.1) cpuShot(); }
+    if (S.phase === 'ghost') stepGhost(dt);
+    if (S.phase === 'aim' && S.cur.kind === 'me') { me.ry = Math.atan2(...aimDir()); }
+    for (const P of S.P) { if (P.kind === 'cpu' && P.ch) { P.ch.root.visible = true; P.ch.update(dt, 0); } if (P !== S.cur) { P.mesh.visible = !P.done; P.mesh.position.set(P.pos.x, S.kind === 'golf' ? P.pos.y : 0.05, P.pos.z); } }
+    if (!S) return;
     // ボール/ディスク
-    if (S.kind === 'frisbee' && S.phase !== 'fly') S.mesh.position.set(me.x + Math.sin(me.ry) * 0.35, 1.1, me.z + Math.cos(me.ry) * 0.35); else S.mesh.position.copy(S.pos);
+    if (S.kind === 'frisbee' && S.phase !== 'fly' && S.phase !== 'ghost') { const A = S.cur.kind === 'cpu' && S.cur.ch ? { x: S.cur.ch.root.position.x, z: S.cur.ch.root.position.z, ry: S.cur.ch.root.rotation.y } : S.cur.kind === 'ghost' ? { x: S.pos.x, z: S.pos.z, ry: 0 } : me; S.mesh.position.set(A.x + Math.sin(A.ry) * 0.35, 1.1, A.z + Math.cos(A.ry) * 0.35); } else S.mesh.position.copy(S.pos);
     if (S.kind === 'frisbee') S.mesh.rotation.y += dt * (S.phase === 'fly' ? 20 : 0);
     if (S.flag?.userData.flag) S.flag.userData.flag.rotation.y = Math.sin(performance.now() / 300) * 0.3;
     if (S.kind === 'golf') { const le = S.hud.querySelector('.sp-lie'); if (le) { const t = S.phase === 'aim' ? lieText() : ''; if (le.textContent !== t) le.textContent = t; } const mp = S.hud.querySelector('.sp-map'); if (mp && !mp.hidden) drawMap(); const mb = S.hud.querySelector('.sp-mapb'); if (mb) mb.style.display = S.phase === 'aim' ? '' : 'none'; }
@@ -668,7 +764,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     P.needsUpdate = U.needsUpdate = true; b.material.color.copy(S.aimLine.material.color);
   }
   // カメラが追う所(飛んでいる間はボール / 2本指でずらしている間は、立っている所+ずらし分)
-  function focus() { if (!S) return null; const fly = S.phase === 'fly'; if (!fly && !camOffset.x && !camOffset.z) return null; const b = fly ? S.pos : me; return { x: b.x + camOffset.x, z: b.z + camOffset.z }; }
+  function focus() { if (!S) return null; const fly = S.phase === 'fly' || S.phase === 'ghost'; if (!fly && S.cur && S.cur.kind !== 'me') { const b = S.cur.ch ? S.cur.ch.root.position : S.pos; return { x: b.x + camOffset.x, z: b.z + camOffset.z }; } if (!fly && !camOffset.x && !camOffset.z) return null; const b = fly ? S.pos : me; return { x: b.x + camOffset.x, z: b.z + camOffset.z }; }
   // 左下のスティックで、見ている向き基準の前後左右にカメラをずらす(歩く時と同じ向きの対応)
   function pan(mx, my, dt) {
     if (!S) return; const mag = Math.min(1, Math.hypot(mx, my)); if (mag < 0.05) return;
@@ -694,5 +790,5 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     }
     return null;
   }
-  return { courseMap, debugHole: i => { if (S && S.C.holes[i]) hole(i); }, get active() { return !!S; }, get busy() { return !!S; }, start, update, focus, camHint, pan, quit: () => S && end(true), debugShot: (pw, force) => { if (S && S.phase === 'aim') { S.power = pw; fire(); if (force) S[S.kind === 'golf' ? 'camG' : 'camF'] = true; return true; } return false; }, cheatHole: () => { if (S && S.phase !== 'done') { S.n = S.n || 3; holed(); } } };   // cheatHole＝テスト用
+  return { dbg: () => S && { i: S.i, ph: S.phase, cur: S.cur && S.cur.name, P: S.P.map(q => [q.name, q.n, q.done, q.strokes.join(','), q.ch ? [Math.round(q.ch.root.position.x), Math.round(q.ch.root.position.z), q.ch.root.visible, !!q.ch.root.parent, q.ch.root.scale.x] : null, Math.round(Math.hypot(q.pos.x - S.C.holes[S.i].goal[0], q.pos.z - S.C.holes[S.i].goal[1]))]) }, recKeyOf, courseMap, debugHole: i => { if (S && S.C.holes[i]) hole(i); }, get active() { return !!S; }, get busy() { return !!S; }, start, update, focus, camHint, pan, quit: () => S && end(true), debugShot: (pw, force) => { if (S && S.phase === 'aim') { S.power = pw; fire(); if (force) S[S.kind === 'golf' ? 'camG' : 'camF'] = true; return true; } return false; }, cheatHole: () => { if (S && S.phase !== 'done') { S.n = S.n || 3; holed(); } } };   // cheatHole＝テスト用
 }
