@@ -226,7 +226,7 @@ function fitGroup(m, len, rotLong = true) {
   return inner;
 }
 export function placeProp(scene, name, x, z, ry, len) {
-  loadModel(name, m => { const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); });
+  loadModel(name, m => { if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); });
 }
 // 神社(ユーザーが用意したモデル。正面が+Z): 本殿を幅 w で置き、正面の階段の前に賽銭箱を置く
 export function placeShrine(scene, x, z, w) {
@@ -253,7 +253,50 @@ export function placeFountain(scene, x, z, R, makeWater) {
 }
 
 // ===== 町並みの建物(店・アパート・家): 種類ごとに数種類のモデルを、同じモデルはまとめて描く =====
-export const GEN = { shop: ['gshop1', 'gshop2', 'gshop3'], apt: ['gapt1', 'gapt2'], house: ['ghouse1', 'ghouse2', 'ghouse3'] };
+export const GEN = { shop: ['vshop'], apt: ['gapt1'], house: ['vhouse'] };
+// モデルの向き(省略は Tripo の向き=正面が+X)。正面が+Zのモデルは 0
+export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed: 0 };
+export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届いたモデルを寝かせる
+
+// 色違い: 1つのモデルの「壁」と「屋根」の色だけを、絵の上で塗り替える(形と絵は1つを使い回す)
+// wall: [元の色相(度), 幅(度), これより明るい所だけ(木の柱は暗いので変わらない)]  roof: [元の色相, 幅]
+// list: 色違い。null=元の色。{ wall: [色相, 鮮やかさの倍率], roof: [...] }
+export const VARIANTS = {
+  vhouse: { wall: [32, 14, 0.74], roof: [140, 60], list: [null, { wall: [265, 0.55], roof: [218, 1.2] }, { wall: [140, 0.6], roof: [8, 1.4] }, { wall: [48, 0.75], roof: [205, 1.2] }] },
+  vshop: { wall: [30, 12, 0.74], roof: [150, 30], list: [null, { wall: [145, 0.8], roof: [350, 1] }, { wall: [205, 0.8], roof: [230, 1] }] },
+  gapt1: { wall: [18, 24, 0.72], roof: [160, 22], list: [null, { wall: [205, 0.9], roof: [225, 0.8] }, { wall: [140, 0.8], roof: [10, 1] }, { wall: [45, 1], roof: [200, 1] }] },
+};
+const RECOL_GLSL = `
+uniform vec3 uWF; uniform vec2 uRF; uniform vec2 uWT; uniform vec2 uRT;
+vec3 rgb2hsv_(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
+vec3 hsv2rgb_(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}
+float hd_(float a,float b){return abs(fract(a-b+.5)-.5);}
+vec3 recol_(vec3 lin){
+  vec3 c=pow(max(lin,0.),vec3(1./2.2)); vec3 h=rgb2hsv_(c);
+  float ww=(1.-smoothstep(uWF.y*.6,uWF.y,hd_(h.x,uWF.x)))*smoothstep(uWF.z-.06,uWF.z,h.z)*smoothstep(.08,.16,h.y);
+  float rw=(1.-smoothstep(uRF.y*.6,uRF.y,hd_(h.x,uRF.x)))*smoothstep(.04,.09,h.y)*(1.-ww);
+  c=mix(c,hsv2rgb_(vec3(uWT.x,clamp(h.y*uWT.y,0.,1.),h.z)),ww);
+  c=mix(c,hsv2rgb_(vec3(uRT.x,clamp(h.y*uRT.y,0.,1.),h.z)),rw);
+  return pow(c,vec3(2.2));
+}`;
+const varCache = new Map();
+export function variantMaterial(mat, name, vi) {
+  const V = VARIANTS[name], to = V && V.list[vi]; if (!to || !mat.map) return mat;
+  const key = name + ':' + vi + ':' + mat.uuid; if (varCache.has(key)) return varCache.get(key);
+  const m = mat.clone(), d = x => x / 360;
+  const u = { uWF: { value: new THREE.Vector3(d(V.wall[0]), d(V.wall[1]), V.wall[2]) }, uRF: { value: new THREE.Vector2(d(V.roof[0]), d(V.roof[1])) },
+    uWT: { value: new THREE.Vector2(d(to.wall[0]), to.wall[1]) }, uRT: { value: new THREE.Vector2(d(to.roof[0]), to.roof[1]) } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RECOL_GLSL)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = recol_(diffuseColor.rgb);')
+      .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= recol_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
+  };
+  m.customProgramCacheKey = () => 'recol';   // 組み立ては共通。色は uniform で変える
+  if (m.userData.bldGlow) glow.bld.push(m);
+  varCache.set(key, m); return m;
+}
+const vIndex = (t, n) => ((Math.floor(t.x * 7.1 + t.z * 3.3) % n) + n) % n;
 // 場所ごとに使うモデルを決める("x,z" → モデル名)
 export const GEN_PIN = {};
 // list: [{kind, x, z, ry, w, d}]  正面の幅を w に合わせ、正面を建物の正面の線にそろえる。onDepth(t, 奥行き) で当たり判定を広げる
@@ -263,19 +306,23 @@ export function placeGeneric(scene, list, onDepth) {
     const mine = list.filter(t => GEN[t.kind] && pick(t) === name);
     if (!mine.length) return;
     loadModel(name, m => {
-      m.rotation.y = -Math.PI / 2; m.updateMatrixWorld(true);
+      m.rotation.y = MODEL_RY[name] ?? -Math.PI / 2; m.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
       const W = bb.max.x - bb.min.x, D = bb.max.z - bb.min.z;
       const meshes = []; m.traverse(o => { if (o.isMesh) meshes.push(o); });
       const M = new THREE.Matrix4(), L = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-      for (const o of meshes) {
-        const im = new THREE.InstancedMesh(o.geometry, o.material, mine.length);
-        mine.forEach((t, i) => {
-          const k = t.w / W;
-          L.makeTranslation(0, 0, t.d / 2).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -bb.max.z)).multiply(o.matrixWorld);
-          q.setFromAxisAngle(up, t.ry); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(L); im.setMatrixAt(i, M);
-        });
-        im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+      const nv = VARIANTS[name] ? VARIANTS[name].list.length : 1;
+      for (let vi = 0; vi < nv; vi++) {
+        const sub = mine.filter(t => vIndex(t, nv) === vi); if (!sub.length) continue;   // 色違いごとに1回で描く
+        for (const o of meshes) {
+          const im = new THREE.InstancedMesh(o.geometry, variantMaterial(o.material, name, vi), sub.length);
+          sub.forEach((t, i) => {
+            const k = t.w / W;
+            L.makeTranslation(0, 0, t.d / 2).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -bb.max.z)).multiply(o.matrixWorld);
+            q.setFromAxisAngle(up, t.ry); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(L); im.setMatrixAt(i, M);
+          });
+          im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+        }
       }
       if (onDepth) for (const t of mine) onDepth(t, D * t.w / W);
     });

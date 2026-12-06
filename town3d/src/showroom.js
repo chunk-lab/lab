@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { variantMaterial } from './world/bldglb.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // [ファイル名, 表示名, 正面の幅(m), 高さで合わせるときの高さ, 向き(省略=Tripo の向き。正面が+Zのモデルは 0)]
 const ITEMS = [
-  ['gshop1', '店1(緑の屋根)', 8], ['gshop2', '店2(赤い屋根)', 8], ['gshop3', '店3(青い屋根)', 8],
-  ['gapt1', 'アパート1(ピンク)', 8], ['gapt2', 'アパート2(青)', 8],
-  ['ghouse1', '家1(赤い屋根)', 7], ['ghouse2', '家2(青い屋根)', 7], ['ghouse3', '家3(緑の屋根)', 7],
-  ['shrine_u', '神社', 8, 0, 0], ['saisen', '賽銭箱', 1.6, 0, 0], ['shrine', '神社(Tripo版)', 8], ['tent', '占いの館', 6], ['clock', '時計台', 0, 6], ['flowerbed', '花壇', 4.6],
+  ...[0, 1, 2, 3].map(v => ['vhouse', `家 色${v + 1}`, 7, 0, 0, 0, v]),
+  ...[0, 1, 2].map(v => ['vshop', `店 色${v + 1}`, 8, 0, 0, 0, v]),
+  ...[0, 1, 2, 3].map(v => ['gapt1', `アパート 色${v + 1}`, 8, 0, undefined, 0, v]),
+  ['shrine_u', '神社', 8, 0, 0], ['saisen', '賽銭箱', 1.6, 0, 0], ['flowerbed', '花壇', 4.6, 0, 0, -Math.PI / 2], ['tent', '占いの館', 6], ['clock', '時計台', 0, 6],
 ];
 const GAP = 24;
 
@@ -35,13 +36,13 @@ function label(text) {
 const v = await fetch('buildings/versions.json').then(r => r.json()).catch(() => ({}));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const heights = [];
-ITEMS.forEach(([name, title, w, h, ry = -Math.PI / 2], i) => {
+ITEMS.forEach(([name, title, w, h, ry = -Math.PI / 2, rx = 0, vi = 0], i) => {
   const x = i * GAP; heights[i] = 6;
   const lb = label(title); lb.position.set(x, 0.8, 6); scene.add(lb);
   if (!v[name + '.glb']) { lb.material.opacity = 0.4; return; }   // まだ作っていない
   loader.load(`buildings/${name}.glb?v=${v[name + '.glb']}`, g => {
-    const m = g.scene; m.rotation.y = ry; m.updateMatrixWorld(true);   // Tripo の正面(+X)を手前(+Z)へ
-    m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.5; } });
+    let m = g.scene; m.rotation.y = ry; if (rx) { const wr = new THREE.Group(); m.rotation.x = rx; wr.add(m); m = wr; } m.updateMatrixWorld(true);   // Tripo の正面(+X)を手前(+Z)へ
+    m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.5; } o.material = variantMaterial(mt, name, vi); });
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const k = h ? h / sz.y : w / sz.x;
     const grp = new THREE.Group(); grp.add(m); m.position.set(-c.x, -bb.min.y, -c.z); grp.scale.setScalar(k); grp.position.x = x; scene.add(grp);
