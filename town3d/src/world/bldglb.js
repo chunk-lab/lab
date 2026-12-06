@@ -258,25 +258,29 @@ export const GEN = { shop: ['vshop'], apt: ['gapt1'], house: ['vhouse'] };
 export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed: 0 };
 export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届いたモデルを寝かせる
 
-// 色違い: 1つのモデルの「壁」と「屋根」の色だけを、絵の上で塗り替える(形と絵は1つを使い回す)
-// wall: [元の色相(度), 幅(度), これより明るい所だけ(木の柱は暗いので変わらない)]  roof: [元の色相, 幅]
-// list: 色違い。null=元の色。{ wall: [色相, 鮮やかさの倍率], roof: [...] }
+// 色違い: 1つのモデルの「壁」「屋根」「ひさし」の色だけを、絵の上で塗り替える(形と絵は1つを使い回す)
+// 色は、もらった建物の絵(art/buildings/ghouse1 など)の壁・屋根の色を測って合わせた。
+// src: 元のモデルの色。[色相(度), 幅(度), これより明るい所だけ, これより鮮やかな所だけ, 元の鮮やかさ, 元の明るさ]
+// list: 色違い。null=元の色。{ wall: [色相, 鮮やかさ, 明るさ], roof: [...], awn: [...] }(絵から測った値)
 export const VARIANTS = {
-  vhouse: { wall: [32, 14, 0.74], roof: [140, 60], list: [null, { wall: [265, 0.55], roof: [218, 1.2] }, { wall: [140, 0.6], roof: [8, 1.4] }, { wall: [48, 0.75], roof: [205, 1.2] }] },
-  vshop: { wall: [30, 12, 0.74], roof: [150, 30], list: [null, { wall: [145, 0.8], roof: [350, 1] }, { wall: [205, 0.8], roof: [230, 1] }] },
-  gapt1: { wall: [18, 24, 0.72], roof: [160, 22], list: [null, { wall: [205, 0.9], roof: [225, 0.8] }, { wall: [140, 0.8], roof: [10, 1] }, { wall: [45, 1], roof: [200, 1] }] },
+  vhouse: { wall: [32, 14, 0.74, 0.08, 0.38, 0.89], roof: [115, 45, 0, 0.06, 0.24, 0.55],
+    list: [null, { wall: [80, 0.15, 0.92], roof: [9, 0.47, 0.82] }, { wall: [265, 0.10, 0.88], roof: [219, 0.25, 0.67] }] },   // 元(ghouse3)・ghouse1・ghouse2
+  vshop: { wall: [30, 12, 0.74, 0.08, 0.45, 0.88], roof: [142, 30, 0, 0.06, 0.24, 0.68], awn: [18, 12, 0.5, 0.6, 0.77, 0.71],
+    list: [null, { wall: [75, 0.25, 0.78], roof: [14, 0.51, 0.87], awn: [67, 0.30, 0.85] }, { wall: [245, 0.16, 0.86], roof: [224, 0.24, 0.70], awn: [231, 0.25, 0.90] }] },   // 元(gshop1)・gshop2・gshop3
+  gapt1: { wall: [18, 24, 0.72, 0.08, 0.37, 0.88], roof: [161, 22, 0, 0.06, 0.44, 0.57],
+    list: [null, { wall: [212, 0.20, 0.80], roof: [205, 0.08, 0.62] }] },   // 元(gapt1)・gapt2
 };
 const RECOL_GLSL = `
-uniform vec3 uWF; uniform vec2 uRF; uniform vec2 uWT; uniform vec2 uRT;
+uniform vec4 uWF; uniform vec2 uWS; uniform vec3 uWT; uniform vec4 uRF; uniform vec2 uRS; uniform vec3 uRT; uniform vec4 uAF; uniform vec2 uAS; uniform vec3 uAT;
 vec3 rgb2hsv_(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
 vec3 hsv2rgb_(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}
-float hd_(float a,float b){return abs(fract(a-b+.5)-.5);}
+float wt_(vec3 h, vec4 F){ if (F.y <= 0.) return 0.; float d=abs(fract(h.x-F.x+.5)-.5);
+  return (1.-smoothstep(F.y*.6,F.y,d))*smoothstep(F.z-.06,F.z,h.z)*smoothstep(F.w,F.w+.06,h.y); }
+vec3 to_(vec3 h, vec2 S, vec3 T){ return hsv2rgb_(vec3(T.x, clamp(h.y*T.y/S.x,0.,1.), clamp(h.z*T.z/S.y,0.,1.))); }
 vec3 recol_(vec3 lin){
   vec3 c=pow(max(lin,0.),vec3(1./2.2)); vec3 h=rgb2hsv_(c);
-  float ww=(1.-smoothstep(uWF.y*.6,uWF.y,hd_(h.x,uWF.x)))*smoothstep(uWF.z-.06,uWF.z,h.z)*smoothstep(.08,.16,h.y);
-  float rw=(1.-smoothstep(uRF.y*.6,uRF.y,hd_(h.x,uRF.x)))*smoothstep(.04,.09,h.y)*(1.-ww);
-  c=mix(c,hsv2rgb_(vec3(uWT.x,clamp(h.y*uWT.y,0.,1.),h.z)),ww);
-  c=mix(c,hsv2rgb_(vec3(uRT.x,clamp(h.y*uRT.y,0.,1.),h.z)),rw);
+  float aw=wt_(h,uAF), ww=wt_(h,uWF)*(1.-aw), rw=wt_(h,uRF)*(1.-ww)*(1.-aw);
+  c=mix(c,to_(h,uAS,uAT),aw); c=mix(c,to_(h,uWS,uWT),ww); c=mix(c,to_(h,uRS,uRT),rw);
   return pow(c,vec3(2.2));
 }`;
 const varCache = new Map();
@@ -284,15 +288,17 @@ export function variantMaterial(mat, name, vi) {
   const V = VARIANTS[name], to = V && V.list[vi]; if (!to || !mat.map) return mat;
   const key = name + ':' + vi + ':' + mat.uuid; if (varCache.has(key)) return varCache.get(key);
   const m = mat.clone(), d = x => x / 360;
-  const u = { uWF: { value: new THREE.Vector3(d(V.wall[0]), d(V.wall[1]), V.wall[2]) }, uRF: { value: new THREE.Vector2(d(V.roof[0]), d(V.roof[1])) },
-    uWT: { value: new THREE.Vector2(d(to.wall[0]), to.wall[1]) }, uRT: { value: new THREE.Vector2(d(to.roof[0]), to.roof[1]) } };
+  const F = r => new THREE.Vector4(r ? d(r[0]) : 0, r ? d(r[1]) : 0, r ? r[2] : 0, r ? r[3] : 0), S = r => new THREE.Vector2(r ? r[4] : 1, r ? r[5] : 1), T = t => new THREE.Vector3(t ? d(t[0]) : 0, t ? t[1] : 0, t ? t[2] : 0);
+  const aw = to.awn ? V.awn : null;
+  const u = { uWF: { value: F(V.wall) }, uWS: { value: S(V.wall) }, uWT: { value: T(to.wall) }, uRF: { value: F(V.roof) }, uRS: { value: S(V.roof) }, uRT: { value: T(to.roof) },
+    uAF: { value: F(aw) }, uAS: { value: S(aw) }, uAT: { value: T(to.awn) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RECOL_GLSL)
       .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = recol_(diffuseColor.rgb);')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= recol_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
   };
-  m.customProgramCacheKey = () => 'recol';   // 組み立ては共通。色は uniform で変える
+  m.customProgramCacheKey = () => 'recol2';   // 組み立ては共通。色は uniform で変える
   if (m.userData.bldGlow) glow.bld.push(m);
   varCache.set(key, m); return m;
 }

@@ -7,9 +7,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // [ファイル名, 表示名, 正面の幅(m), 高さで合わせるときの高さ, 向き(省略=Tripo の向き。正面が+Zのモデルは 0)]
 const ITEMS = [
-  ...[0, 1, 2, 3].map(v => ['vhouse', `家 色${v + 1}`, 7, 0, 0, 0, v]),
+  ...[0, 1, 2].map(v => ['vhouse', `家 色${v + 1}`, 7, 0, 0, 0, v]),
   ...[0, 1, 2].map(v => ['vshop', `店 色${v + 1}`, 8, 0, 0, 0, v]),
-  ...[0, 1, 2, 3].map(v => ['gapt1', `アパート 色${v + 1}`, 8, 0, undefined, 0, v]),
+  ...[0, 1].map(v => ['gapt1', `アパート 色${v + 1}`, 8, 0, undefined, 0, v]),
   ['shrine_u', '神社', 8, 0, 0], ['saisen', '賽銭箱', 1.6, 0, 0], ['flowerbed', '花壇', 4.6, 0, 0, -Math.PI / 2], ['tent', '占いの館', 6], ['clock', '時計台', 0, 6],
 ];
 const GAP = 24;
