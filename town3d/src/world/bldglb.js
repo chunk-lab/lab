@@ -262,56 +262,47 @@ export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届い�
 // やり方: パーツごとに「基本の色」を決め、絵の各点が基本の色からどれだけ離れているかを測る(Lab)。
 //   近い点だけを、そのパーツの点とみなして、同じずれのまま新しい色へ動かす(陰影や汚しはずれとして残る)。
 //   木の茶色や石のクリームは基本の色から離れているので、動かない。
-// base: 元のモデルの絵の基本の色(Lab。明るい所・影など最大3つ)、r: どこまでを同じパーツとみなすか、L: 元の色の建物の絵の明るさ
-// keep: 残す色(木・石・窓枠など)。基本の色より残す色に近い点は塗らない
+// base: 元のモデルの絵の基本の色(Lab)、r: どこまでを同じパーツとみなすか、L: 元の色の建物の絵の明るさ
 // list: 色違い。null=元の色。値は もらった建物の絵の色(Lab)。色味は「新しい色+元の点のずれ」、明るさは「元の点+絵どうしの明るさの差」
 export const VARIANTS = {
-  vhouse: { wall: { base: [[74, 17, 38], [79, 17, 35]], r: 10, L: 84 }, roof: { base: [[56, -16, 14], [69, -14, 16], [45, -13, 11]], r: 11, L: 69 },
-    keep: [[40, 11, 24], [45, 18, 34], [54, 11, 29], [89, 2, 21], [78, 5, 24], [67, 8, 28], [54, -2, 17]],
+  vhouse: { wall: { base: [74, 17, 38], r: 11, L: 84 }, roof: { base: [56, -16, 14], r: 12, L: 69 },
     list: [null, { wall: [91, -11, 16], roof: [61, 31, 22] }, { wall: [84, 8, -7], roof: [59, 1, -16] }] },   // 元(ghouse3)・ghouse1・ghouse2
-  vshop: { wall: { base: [[78, 14, 33]], r: 9, L: 83 }, roof: { base: [[72, -19, 10], [57, -16, 11]], r: 11, L: 69 }, awn: { base: [[70, 35, 39], [50, 38, 43]], r: 11, L: 76 },
-    keep: [[42, 25, 38], [53, 23, 41], [32, 22, 34], [47, 15, 34], [61, 14, 35], [86, 4, 22], [67, 2, 23], [49, 0, 21]],
+  vshop: { wall: { base: [78, 14, 33], r: 10, L: 83 }, roof: { base: [65, -17, 10], r: 12, L: 69 }, awn: { base: [62, 32, 34], r: 14, L: 76 },
     list: [null, { wall: [80, -9, 24], roof: [65, 30, 28], awn: [80, -12, 30] }, { wall: [77, 7, -17], roof: [59, 3, -17], awn: [75, 6, -22] }] },   // 元(gshop1)・gshop2・gshop3
-  gapt1: { wall: { base: [[70, 28, 17], [63, 23, 20]], r: 10, L: 74 }, roof: { base: [[55, -25, 4], [70, -16, 5], [47, -10, 8]], r: 11, L: 60 },
-    keep: [[84, 6, 23], [76, 11, 23], [86, -2, 13], [71, -1, 12], [48, 13, 18], [36, 16, 22], [57, 5, 15]],
+  gapt1: { wall: { base: [70, 28, 17], r: 10, L: 74 }, roof: { base: [55, -25, 4], r: 12, L: 60 },
     list: [null, { wall: [73, -2, -13], roof: [63, -2, -3] }] },   // 元(gapt1)・gapt2
 };
 const RECOL_GLSL = `
-uniform vec3 uWB[3]; uniform vec4 uWD; uniform vec3 uRB[3]; uniform vec4 uRD; uniform vec3 uAB[3]; uniform vec4 uAD; uniform vec3 uK[8]; uniform vec3 uR;
+uniform vec4 uWB; uniform vec4 uWD; uniform vec4 uRB; uniform vec4 uRD; uniform vec4 uAB; uniform vec4 uAD;
 vec3 lin2lab_(vec3 c){ vec3 x=mat3(0.4124,0.2126,0.0193,0.3576,0.7152,0.1192,0.1805,0.0722,0.9505)*c; x/=vec3(0.95047,1.,1.08883);
   vec3 f=mix(x*7.787+16./116.,pow(max(x,1e-6),vec3(1./3.)),step(0.008856,x)); return vec3(116.*f.y-16.,500.*(f.x-f.y),200.*(f.y-f.z)); }
 vec3 lab2lin_(vec3 l){ float fy=(l.x+16.)/116.; vec3 f=vec3(fy+l.y/500.,fy,fy-l.z/200.);
   vec3 x=mix((f-16./116.)/7.787,f*f*f,step(0.206893,f))*vec3(0.95047,1.,1.08883);
   return max(mat3(3.2406,-0.9689,0.0557,-1.5372,1.8758,-0.2040,-0.4986,0.0415,1.0570)*x,0.); }
-float d_(vec3 p, vec3 b){ vec3 d=p-b; d.x*=0.5; return length(d); }
-float w_(vec3 p, vec3 B[3], float r, float dk){ if (r <= 0.) return 0.; float d=min(d_(p,B[0]),min(d_(p,B[1]),d_(p,B[2])));
-  return (1.-smoothstep(r*.7,r,d))*smoothstep(1.,4.,dk-d); }
-vec3 to_(vec3 p, vec3 B, vec4 T){ return vec3(p.x+T.x-T.w, T.y+p.y-B.y, T.z+p.z-B.z); }
+float w_(vec3 p, vec4 B){ if (B.w <= 0.) return 0.; vec3 d=p-B.xyz; d.x*=0.5; return 1.-smoothstep(B.w*.7,B.w,length(d)); }
+vec3 to_(vec3 p, vec4 B, vec4 T){ return vec3(p.x+T.x-T.w, T.y+p.y-B.y, T.z+p.z-B.z); }
 vec3 recol_(vec3 lin){
-  vec3 p=lin2lab_(lin); float dk=1e3; for (int i=0;i<8;i++) dk=min(dk,d_(p,uK[i]));
-  float aw=w_(p,uAB,uR.z,dk), ww=w_(p,uWB,uR.x,dk)*(1.-aw), rw=w_(p,uRB,uR.y,dk)*(1.-ww)*(1.-aw);
+  vec3 p=lin2lab_(lin);
+  float aw=w_(p,uAB), ww=w_(p,uWB)*(1.-aw), rw=w_(p,uRB)*(1.-ww)*(1.-aw);
   if (aw+ww+rw <= 0.) return lin;
-  vec3 q=p; q=mix(q,to_(p,uAB[0],uAD),aw); q=mix(q,to_(p,uWB[0],uWD),ww); q=mix(q,to_(p,uRB[0],uRD),rw);
+  vec3 q=p; q=mix(q,to_(p,uAB,uAD),aw); q=mix(q,to_(p,uWB,uWD),ww); q=mix(q,to_(p,uRB,uRD),rw);
   return lab2lin_(q);
 }`;
 const varCache = new Map();
 export function variantMaterial(mat, name, vi) {
   const V = VARIANTS[name], to = V && V.list[vi]; if (!to || !mat.map) return mat;
   const key = name + ':' + vi + ':' + mat.uuid; if (varCache.has(key)) return varCache.get(key);
-  const m = mat.clone(), far = new THREE.Vector3(999, 999, 999);
-  const B = part => [0, 1, 2].map(i => part && part.base[i] ? new THREE.Vector3(...part.base[i]) : far.clone());
-  const D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
-  const pw = to.wall && V.wall, pr = to.roof && V.roof, pa = to.awn && V.awn;
-  const u = { uWB: { value: B(pw) }, uWD: { value: D(to.wall, V.wall) }, uRB: { value: B(pr) }, uRD: { value: D(to.roof, V.roof) }, uAB: { value: B(pa) }, uAD: { value: D(to.awn, V.awn) },
-    uK: { value: [...Array(8)].map((_, i) => V.keep && V.keep[i] ? new THREE.Vector3(...V.keep[i]) : far.clone()) },
-    uR: { value: new THREE.Vector3(pw ? pw.r : 0, pr ? pr.r : 0, pa ? pa.r : 0) } };
+  const m = mat.clone();
+  const B = part => new THREE.Vector4(...(part ? part.base : [0, 0, 0]), part ? part.r : 0), D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
+  const u = { uWB: { value: B(to.wall && V.wall) }, uWD: { value: D(to.wall, V.wall) }, uRB: { value: B(to.roof && V.roof) }, uRD: { value: D(to.roof, V.roof) },
+    uAB: { value: B(to.awn && V.awn) }, uAD: { value: D(to.awn, V.awn) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RECOL_GLSL)
       .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = recol_(diffuseColor.rgb);')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= recol_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
   };
-  m.customProgramCacheKey = () => 'recol5';   // 組み立ては共通。色は uniform で変える
+  m.customProgramCacheKey = () => 'recol4';   // 組み立ては共通。色は uniform で変える
   if (m.userData.bldGlow) glow.bld.push(m);
   varCache.set(key, m); return m;
 }
