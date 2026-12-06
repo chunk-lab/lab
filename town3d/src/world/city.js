@@ -4,7 +4,7 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel } from './bldglb.js';
+import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -501,7 +501,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
     if (newBldg) placeModel(scene, 'pond', x, z, 0, { len: POND_LEN, sy: POND_SY }, root => {   // 新しい見た目: 自然な池の岸(モデル)
       // 絵から作ったモデルは少しかたむいているので、岸の面に合わせて水平にもどし、穴のふちを地面の高さにそろえる。穴の形をはかって、そこに水を張る
-      root.traverse(n => { if (n.isMesh) n.material.side = THREE.DoubleSide; });
+      root.traverse(n => { if (n.isMesh) { n.material = toneMaterial(n.material); n.material.side = THREE.DoubleSide; } });   // 岸の黄緑を芝生の色に寄せる
       const lv = new THREE.Group(); lv.position.set(x, 0, z); scene.add(lv); root.position.set(0, 0, 0); lv.add(root);
       const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), N = 64;
       const scan = () => { lv.updateMatrixWorld(true); const out = []; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; let r = 0.3, hit = null;

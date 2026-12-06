@@ -324,6 +324,28 @@ vec3 recol_(vec3 lin){
   vec3 p=lab, q=p; q=mix(q,to_(p,uAB,uAD),aw); q=mix(q,to_(p,uWB,uWD),ww); q=mix(q,to_(p,uRB,uRD),rw);
   return lab2lin_(q);
 }`;
+// 池の岸などの明るすぎる黄緑を、芝生の色(色相95°・鮮やかさ0.33・明るさ0.71 くらい)に寄せる
+// from: [色相(度), 幅(度), これより鮮やかな所だけ]  to: [色相(度), 鮮やかさの倍率, 明るさの倍率]
+export function toneMaterial(mat, from = [66, 18, 0.4], to = [95, 0.52, 0.85]) {
+  const m = mat.clone();
+  const G = `uniform vec3 uTF; uniform vec3 uTT;
+vec3 tone_(vec3 lin){ vec3 c=pow(max(lin,0.),vec3(1./2.2));
+  vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);
+  vec3 h=vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);
+  float dh=abs(fract(h.x-uTF.x+.5)-.5)*360., w=(1.-smoothstep(uTF.y*.7,uTF.y,dh))*smoothstep(uTF.z-.08,uTF.z,h.y);
+  vec3 n=vec3(uTT.x,h.y*uTT.y,min(h.z*uTT.z,1.)); vec3 pp=abs(fract(n.xxx+vec3(1.,2./3.,1./3.))*6.-3.); vec3 r=n.z*mix(vec3(1.),clamp(pp-1.,0.,1.),n.y);
+  return pow(mix(c,r,w),vec3(2.2)); }`;
+  const u = { uTF: { value: new THREE.Vector3(from[0] / 360, from[1], from[2]) }, uTT: { value: new THREE.Vector3(to[0] / 360, to[1], to[2]) } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + G)
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = tone_(diffuseColor.rgb);')
+      .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= tone_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
+  };
+  m.customProgramCacheKey = () => 'tone1';
+  if (m.userData.bldGlow) glow.bld.push(m);
+  return m;
+}
 const varCache = new Map(), recolMats = [];
 let recolWoodHi = false;
 let recolDbg = typeof location !== 'undefined' && /[?&]mask/.test(location.search);

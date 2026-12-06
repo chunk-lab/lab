@@ -171,7 +171,7 @@ body:has(.tc) #twToday{display:none!important}
 .tw-dname small{display:none}.tw-dname{white-space:nowrap}
 .tw-dtext{color:#fff;font-weight:700;max-height:min(38vh,300px)}
 .tw-dpic{right:8px;bottom:calc(100% + 2px);height:auto;width:min(26vw,108px);max-width:none;filter:drop-shadow(0 4px 10px #0006)}
-.tw-choices{position:absolute;left:4px;right:calc(min(26vw,108px) + 8px);bottom:calc(100% + 24px);margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;max-height:calc(100vh - var(--tw-top) - var(--tw-bot) - clamp(120px,22vh,180px) - 120px);overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.tw-choices{position:absolute;left:4px;right:calc(min(26vw,108px) + 8px);bottom:calc(100% + 24px);margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:3px}
 .tw-choices .tw-btn{background:#141a36f6;color:#fff;border:3px solid #fff;border-radius:12px;padding:7px 14px;font-size:14px;font-weight:800;text-align:left;box-shadow:0 0 0 3px #141a36;flex:none}
 .tw-choices .tw-btn::before{content:'▶ ';color:#ffd166;font-size:13px}
 .tw-choices .tw-btn.main{background:linear-gradient(#2c3a8a,#1d2766);border-color:#ffd166;color:#fff}
@@ -259,6 +259,10 @@ export function createHud(root, bus) {
       const all = bare ? choices : [...choices, { label: 'とじる', fn: null }];
       all.forEach((c, i) => { const b = h(`<button class="tw-btn${i === 0 && choices.length ? ' main' : ''}"></button>`); b.textContent = c.label; b.onclick = ev => { ev.stopPropagation(); this.closeDialog(); c.fn?.(); }; ch.appendChild(b); });
       ch.style.visibility = 'hidden';
+      // 選択肢が多いときは、窓の上から画面の上までの実際の高さに収めてスクロールさせる(vh だとスマホで画面の外へ突き抜ける)
+      const fitCh = () => { if (!dialog || !ch.isConnected) return; const top = dialog.getBoundingClientRect().top, safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+        ch.style.maxHeight = Math.max(90, top - 24 - 64 - safe) + 'px'; };
+      const onRs = () => fitCh(); addEventListener('resize', onRs); dialog._rs = onRs;
       tx.style.color = charColor(face || name);   // キャラごとの文字色
       const pic = portrait(face || name); if (pic) { const im = document.createElement('img'); im.className = 'tw-dpic'; im.src = pic; im.alt = ''; dialog.appendChild(im); }   // 顔絵
       root.appendChild(dialog); document.body.classList.add('tw-talking');   // 会話中は画面の下の「今日なにする?」を隠す
@@ -267,7 +271,7 @@ export function createHud(root, bus) {
         i++; tx.textContent = chars.slice(0, i).join('');
         if (i % 2) bus.emit('sfx', 'blip');
         if (i >= chars.length) {
-          clearInterval(tick); ch.style.visibility = '';
+          clearInterval(tick); ch.style.visibility = ''; fitCh();
           if (!ch.querySelector('.tw-dexp') && (chars.length > 45 || tx.scrollHeight > tx.clientHeight + 2)) {   // 長いときは、全画面で大きく読めるボタン
             const eb = h('<button class="tw-btn tw-dexp">⤢ ひろげる</button>');
             eb.onclick = ev => {
@@ -292,7 +296,7 @@ export function createHud(root, bus) {
       const fn = e => { if (dialog !== d) { document.removeEventListener('pointerdown', fn, true); return; } if (d.contains(e.target)) return; document.removeEventListener('pointerdown', fn, true); e.stopPropagation(); e.preventDefault(); this.closeDialog(); try { after && after(); } catch (x) { } };
       setTimeout(() => { if (dialog === d) document.addEventListener('pointerdown', fn, true); }, 300);
     },
-    closeDialog() { if (dialog) { dialog._stop(); dialog._full?.remove(); dialog.remove(); dialog = null; document.body.classList.remove('tw-talking'); bus.emit('ui:dialogClosed'); } },
+    closeDialog() { if (dialog) { dialog._stop(); if (dialog._rs) removeEventListener('resize', dialog._rs); dialog._full?.remove(); dialog.remove(); dialog = null; document.body.classList.remove('tw-talking'); bus.emit('ui:dialogClosed'); } },
     // 頭の上の名前と吹き出し
     tag(id, name, me = false) {
       if (tags.has(id)) return;
