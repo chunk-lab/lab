@@ -55,6 +55,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   for (const s of spots) {
     if (!nearMargin(s)) continue; s.placed = true;
     const k = pick(kinds), ry = s.dir === 'ns' ? Math.PI / 2 : 0;
+    continue;   // 歩道の小物(鉢植え・木箱・車止め)は置かない(乱数の順番は変えない)
     if (k === aframe) k(s.x, s.z, s.dir === 'ns' ? s.side > 0 ? -Math.PI / 2 : Math.PI / 2 : s.side > 0 ? Math.PI : 0);
     else if (k === bollards) k(s.x, s.z, s.dir === 'ew');
     else k(s.x, s.z, ry);

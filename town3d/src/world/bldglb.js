@@ -228,6 +228,20 @@ function fitGroup(m, len, rotLong = true) {
 export function placeProp(scene, name, x, z, ry, len) {
   loadModel(name, m => { if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); });
 }
+// 同じモデルを何か所にも置く物(ベンチなど)は、1回だけ読んで写す
+const MCACHE = {};
+function loadOnce(name) { return MCACHE[name] || (MCACHE[name] = new Promise(ok => loadModel(name, ok))); }
+// 置く物: fit = { len: 長い辺(m) } か { h: 高さ(m) }。ry はモデルの向きの補正(MODEL_RY)をたしてから回す
+export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
+  loadOnce(name).then(src => {
+    const m = src.clone(true); let g;
+    if (fit.h != null) { m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = fit.h / sz.y; g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); }
+    else g = fitGroup(m, fit.len, false);
+    if (fit.sy) g.scale.y *= fit.sy;   // 高さだけつぶす(池の岸など)
+    const root = new THREE.Group(); root.add(g); root.position.set(x, fit.y || 0, z); root.rotation.y = ry + (MODEL_RY[name] ?? -Math.PI / 2); scene.add(root);
+    onPlaced && onPlaced(root);
+  });
+}
 // 神社(ユーザーが用意したモデル。正面が+Z): 本殿を幅 w で置き、正面の階段の前に賽銭箱を置く
 export function placeShrine(scene, x, z, w) {
   loadModel('shrine_u', m => {

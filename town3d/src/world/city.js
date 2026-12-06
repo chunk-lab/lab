@@ -4,7 +4,7 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine } from './bldglb.js';
+import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -148,7 +148,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
 
   // 街灯・自販機・電柱
   for (const [x, z, ry] of lampSpots) lamp(x, z, ry);
-  [[-6.6, 33.5, Math.PI / 2], [6.6, 18.2, -Math.PI / 2], [6.6, -33, -Math.PI / 2], [-33, -6.6, 0], [22, 6.6, Math.PI]].forEach(([x, z, ry]) => vending(x, z, ry));
+  // 自動販売機は置かない(使い道がないため)
 
   // 遠くの山なみと町並み(霧に溶けて広さを感じさせる)
   for (let i = 0; i < 26; i++) {
@@ -374,13 +374,14 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   function streetPiano(x, z) {
     const P4 = M4(x, z, 0), body = mat(C.mint), dk = mat(0x6b8f80), wh = mat(0xffffff), bk = mat(0x2b2b33), pk = mat(C.pink), yl = mat(C.butter);
     colliders.push({ cx: x, cz: z - 0.1, r: 0.95, h: 1.5 });
-    B.add(rbox(1.6, 1.25, 0.62, 0.05), body, 0, 0.66, -0.12, 0, 1, 1, 1, P4);
-    B.add(box(1.66, 0.06, 0.7), dk, 0, 1.3, -0.12, 0, 1, 1, 1, P4);
-    B.add(box(1.5, 0.1, 0.34), body, 0, 0.74, 0.3, 0, 1, 1, 1, P4);
-    B.add(box(1.4, 0.04, 0.24), wh, 0, 0.8, 0.33, 0, 1, 1, 1, P4);
-    for (let i = 0; i < 10; i++) if (i % 7 !== 2 && i % 7 !== 6) B.add(box(0.06, 0.04, 0.13), bk, -0.63 + i * 0.14, 0.83, 0.28, 0, 1, 1, 1, P4);
-    for (const sx of [-0.7, 0.7]) B.add(box(0.1, 0.72, 0.1), dk, sx, 0.36, 0.42, 0, 1, 1, 1, P4);
-    for (let i = 0; i < 5; i++) { B.add(sph(0.06, 8), i % 2 ? pk : yl, -0.5 + i * 0.25, 1.05, 0.2, 0, 1, 1, 1, P4); B.add(sph(0.03, 6), wh, -0.5 + i * 0.25, 1.05, 0.25, 0, 1, 1, 1, P4); }   // 前の板の花
+    if (newBldg) placeModel(scene, 'piano', x, z - 0.05, Math.PI / 2, { len: 1.66 });   // 新しい見た目: モデルのピアノ(いすは今までの形)
+    if (!newBldg) B.add(rbox(1.6, 1.25, 0.62, 0.05), body, 0, 0.66, -0.12, 0, 1, 1, 1, P4);
+    if (!newBldg) B.add(box(1.66, 0.06, 0.7), dk, 0, 1.3, -0.12, 0, 1, 1, 1, P4);
+    if (!newBldg) B.add(box(1.5, 0.1, 0.34), body, 0, 0.74, 0.3, 0, 1, 1, 1, P4);
+    if (!newBldg) B.add(box(1.4, 0.04, 0.24), wh, 0, 0.8, 0.33, 0, 1, 1, 1, P4);
+    if (!newBldg) for (let i = 0; i < 10; i++) if (i % 7 !== 2 && i % 7 !== 6) B.add(box(0.06, 0.04, 0.13), bk, -0.63 + i * 0.14, 0.83, 0.28, 0, 1, 1, 1, P4);
+    if (!newBldg) for (const sx of [-0.7, 0.7]) B.add(box(0.1, 0.72, 0.1), dk, sx, 0.36, 0.42, 0, 1, 1, 1, P4);
+    if (!newBldg) for (let i = 0; i < 5; i++) { B.add(sph(0.06, 8), i % 2 ? pk : yl, -0.5 + i * 0.25, 1.05, 0.2, 0, 1, 1, 1, P4); B.add(sph(0.03, 6), wh, -0.5 + i * 0.25, 1.05, 0.25, 0, 1, 1, 1, P4); }   // 前の板の花
     B.add(rbox(0.9, 0.08, 0.38, 0.03), mat(0xc9a28c), 0, 0.46, 0.98, 0, 1, 1, 1, P4);
     for (const sx of [-0.38, 0.38]) B.add(box(0.06, 0.44, 0.3), mat(0x9a7a64), sx, 0.22, 0.98, 0, 1, 1, 1, P4);
     const seat = { x, z: z + 0.98, ry: Math.PI };
@@ -391,6 +392,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const P4 = M4(x, z, ry);
     colliders.push({ cx: x, cz: z, r: 0.8, h: 0.55 });
     interact.push({ kind: 'bench', id: 'bench' + interact.length, x, z, ry, r: 1.8, label: '🪑 座る' });
+    if (newBldg) { placeModel(scene, 'bench', x, z, ry, { len: 1.8 }); return; }   // 新しい見た目: モデルのベンチ
     B.add(rbox(1.8, 0.12, 0.5, 0.04), mat(0xe8c9a8), 0, 0.48, 0, 0, 1, 1, 1, P4);
     for (const s of [-1, 1]) B.add(box(0.1, 0.48, 0.45), mat(0xa99bc0), s * 0.75, 0.24, 0, 0, 1, 1, 1, P4);
   }
@@ -474,6 +476,17 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
 
   function clockPole(x, z) {
     colliders.push({ cx: x, cz: z, r: 0.35, h: 5 });
+    if (newBldg) {   // 新しい見た目: モデルの時計台。文字盤の位置をはかって、針を前と後ろにつける
+      placeModel(scene, 'clock', x, z, Math.PI, { h: 4.9 }, root => {
+        root.updateMatrixWorld(true); const ray = new THREE.Raycaster(), ys = [];
+        for (let y = 2; y < 4.9; y += 0.03) { ray.set(new THREE.Vector3(x + 0.4, y, z + 5), new THREE.Vector3(0, 0, -1)); if (ray.intersectObject(root, true).length) ys.push(y); }
+        if (!ys.length) return; const cy = (Math.min(...ys) + Math.max(...ys)) / 2, rad = (Math.max(...ys) - Math.min(...ys)) / 2;
+        const hitZ = dir => { ray.set(new THREE.Vector3(x, cy, z + dir * 5), new THREE.Vector3(0, 0, -dir)); const h = ray.intersectObject(root, true); return h.length ? h[0].point.z : z + dir * 0.1; };
+        const zf = hitZ(1) + 0.03, zb = hitZ(-1) - 0.03, k = Math.max(0.6, Math.min(1.4, rad / 0.6));
+        animated.hourHands = [0.38, 0.26].map(l => { const h = new THREE.Mesh(box(0.05, l * k, 0.03), mat(C.dark)); h.geometry = h.geometry.clone().translate(0, l * k / 2, 0); h.position.set(x, cy, zf); scene.add(h); const h2 = h.clone(); h2.position.z = zb; scene.add(h2); return [h, h2]; });
+      });
+      return;
+    }
     B.add(cyl(0.12, 0.16, 4, 8), mat(0xb7a8cf), x, 2, z);
     const face = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.2, 24), mat(0xfffaf0));
     face.rotation.x = Math.PI / 2; face.position.set(x, 4.2, z); scene.add(face);
@@ -482,22 +495,46 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     animated.hourHands = hands;
   }
   function pond(x, z, rr) {
+    const POND_LEN = 10, POND_SY = 0.6;
+    let wy = 0.22; const pads = [];   // 水面の高さ(新しい見た目では、岸のモデルに合わせて下げる)
     colliders.push({ cx: x, cz: z, r: rr + 0.2, h: 0.3, g: true });
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
-    B.add(cyl(rr + 0.4, rr + 0.5, 0.25, 28), mat(C.stone), x, 0.08, z);
+    if (newBldg) placeModel(scene, 'pond', x, z, 0, { len: POND_LEN, sy: POND_SY }, root => {   // 新しい見た目: 自然な池の岸(モデル)
+      // 絵から作ったモデルは少しかたむいているので、岸の面に合わせて水平にもどし、穴のふちを地面の高さにそろえる。穴の形をはかって、そこに水を張る
+      root.traverse(n => { if (n.isMesh) n.material.side = THREE.DoubleSide; });
+      const lv = new THREE.Group(); lv.position.set(x, 0, z); scene.add(lv); root.position.set(0, 0, 0); lv.add(root);
+      const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), N = 64;
+      const scan = () => { lv.updateMatrixWorld(true); const out = []; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; let r = 0.3, hit = null;
+        for (; r < POND_LEN / 2 + 0.5; r += 0.08) { ray.set(new THREE.Vector3(x + Math.cos(a) * r, 30, z + Math.sin(a) * r), dn); const h = ray.intersectObject(root, true); if (h.length) { hit = h[0].point; break; } }
+        const far = []; for (let r2 = r; r2 < POND_LEN / 2 + 0.5; r2 += 0.3) { ray.set(new THREE.Vector3(x + Math.cos(a) * r2, 30, z + Math.sin(a) * r2), dn); const h = ray.intersectObject(root, true); if (h.length) far.push(h[0].point); }
+        out.push({ a, r, hit, far }); } return out; };
+      // かたむき: y = A·dx + B·dz + c を、岸の点で当てはめる
+      { const P = scan().flatMap(o => o.far); let sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0, sx = 0, sz = 0, sy = 0; const n = P.length;
+        for (const q of P) { const dx = q.x - x, dz = q.z - z; sx += dx; sz += dz; sy += q.y; } const mx = sx / n, mz = sz / n, my = sy / n;
+        for (const q of P) { const dx = q.x - x - mx, dz = q.z - z - mz, dy = q.y - my; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; sxy += dx * dy; szy += dz * dy; }
+        const det = sxx * szz - sxz * sxz, A = det ? (sxy * szz - szy * sxz) / det : 0, Bz = det ? (szy * sxx - sxy * sxz) / det : 0;
+        lv.rotation.set(Math.atan(Bz), 0, -Math.atan(A)); }
+      let S = scan(); const lip = Math.min(...S.filter(o => o.hit).map(o => o.hit.y)); lv.position.y = -lip; S = scan();
+      wy = 0.04;
+      const sh = new THREE.Shape(); S.forEach((o, k) => { const R = o.r + 0.25; if (k) sh.lineTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); else sh.moveTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); });
+      w.visible = false;
+      const w2 = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: C.water, roughness: 0.1 })); w2.rotation.x = -Math.PI / 2; w2.position.set(x, wy, z); scene.add(w2);
+      pads.forEach(m => { m.position.y = wy + 0.015; });
+    });
+    else B.add(cyl(rr + 0.4, rr + 0.5, 0.25, 28), mat(C.stone), x, 0.08, z);
     const w = new THREE.Mesh(new THREE.CircleGeometry(rr, 28), new THREE.MeshStandardMaterial({ color: C.water, roughness: 0.1 }));
     w.rotation.x = -Math.PI / 2; w.position.set(x, 0.22, z); scene.add(w);
-    for (let i = 0; i < 4; i++) B.add(cyl(0.45, 0.45, 0.03, 10), mat(0x9ed69b), x + Math.cos(i * 1.7) * rr * 0.6, 0.24, z + Math.sin(i * 1.7) * rr * 0.6);
+    for (let i = 0; i < 4; i++) { if (newBldg) { const m = new THREE.Mesh(cyl(0.45, 0.45, 0.03, 10), mat(0x9ed69b)); m.position.set(x + Math.cos(i * 1.7) * rr * 0.5, wy + 0.02, z + Math.sin(i * 1.7) * rr * 0.5); scene.add(m); pads.push(m); } else B.add(cyl(0.45, 0.45, 0.03, 10), mat(0x9ed69b), x + Math.cos(i * 1.7) * rr * 0.6, 0.24, z + Math.sin(i * 1.7) * rr * 0.6); }
     const duck = new THREE.Group();
     const dm = mat(0xfff3c4); const b = new THREE.Mesh(sph(0.3, 10), dm); b.scale.set(1.2, 0.8, 1); duck.add(b);
     const hd = new THREE.Mesh(sph(0.18, 10), dm); hd.position.set(0.28, 0.25, 0); duck.add(hd);
     const bk = new THREE.Mesh(sph(0.07, 6), mat(0xffb38a)); bk.position.set(0.45, 0.22, 0); bk.scale.set(1.6, 0.6, 1); duck.add(bk);
     scene.add(duck);
-    animated.push(t => { const a = t * 0.25; duck.position.set(x + Math.cos(a) * rr * 0.55, 0.3 + Math.sin(t * 2) * 0.02, z + Math.sin(a) * rr * 0.55); duck.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); });
+    animated.push(t => { const a = t * 0.25; duck.position.set(x + Math.cos(a) * rr * 0.55, wy + 0.08 + Math.sin(t * 2) * 0.02, z + Math.sin(a) * rr * 0.55); duck.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); });
     // こがもを2羽(反対まわり・小さめ)
     [[-0.18, 2.1, 0.55, 0.6], [0.31, 4.0, 0.35, 0.5]].forEach(([w, ph, rf, sc]) => {
       const d = duck.clone(); d.scale.setScalar(sc); scene.add(d);
-      animated.push(t => { const a = t * w + ph; d.position.set(x + Math.cos(a) * rr * rf, 0.22 + Math.sin(t * 2 + ph) * 0.02, z + Math.sin(a) * rr * rf); d.rotation.y = Math.atan2(-Math.cos(a) * Math.sign(w), -Math.sin(a) * Math.sign(w)); });
+      animated.push(t => { const a = t * w + ph; d.position.set(x + Math.cos(a) * rr * rf, wy + Math.sin(t * 2 + ph) * 0.02, z + Math.sin(a) * rr * rf); d.rotation.y = Math.atan2(-Math.cos(a) * Math.sign(w), -Math.sin(a) * Math.sign(w)); });
     });
   }
   function slide(x, z) {
