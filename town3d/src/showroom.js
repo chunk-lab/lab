@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { variantMaterial } from './world/bldglb.js';
+import { variantMaterial, VARIANTS, refreshVariants, setRecolDebug } from './world/bldglb.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // [ファイル名, 表示名, 正面の幅(m), 高さで合わせるときの高さ, 向き(省略=Tripo の向き。正面が+Zのモデルは 0)]
@@ -33,6 +33,8 @@ function label(text) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); s.scale.set(6, 1.1, 1); return s;
 }
 
+// 調整パネルで変えた値(この端末に保存)を先に反映
+for (const n in VARIANTS) { try { const j = localStorage.getItem('recolTune:' + n); if (j) Object.assign(VARIANTS[n], JSON.parse(j)); } catch (e) { /* 保存が使えない時は元の値 */ } }
 const v = await fetch('buildings/versions.json').then(r => r.json()).catch(() => ({}));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const heights = [];
@@ -62,7 +64,82 @@ const btn = (t, f) => { const b = document.createElement('button'); b.textConten
 const nm = document.createElement('span'); nm.style.cssText = 'background:#fffd;padding:10px 14px;border-radius:12px;min-width:150px;text-align:center';
 ui.append(btn('◀', () => go(cur - 1)), nm, btn('▶', () => go(cur + 1))); document.body.appendChild(ui);
 window.showroomGo = go;
+window.showroomZoom = (f, dy = 0) => { const t = ctl.target; t.y += dy; const d = cam.position.clone().sub(t).multiplyScalar(f); cam.position.copy(t).add(d); ctl.update(); };   // 確認の撮影用: 近づく
 window.showroomOrbit = a => { const t = ctl.target, d = cam.position.clone().sub(t); d.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); cam.position.copy(t).add(d); ctl.update(); };   // 確認の撮影用: 建物のまわりを回る
 go(0);
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
 ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
+
+// ---------- 色違いの調整パネル(運営の確認用) ----------
+// 壁・屋根・ひさしごとに、塗る範囲と新しい色をスライダーで動かす。値はこの端末に保存し、「数字をコピー」で書き出す。
+{
+  const css = document.createElement('style');
+  css.textContent = `.tp-btn{position:fixed;top:12px;right:12px;font:bold 15px sans-serif;padding:10px 14px;border:0;border-radius:12px;background:#fff;color:#4a4060;box-shadow:0 2px 6px #0002;z-index:5}
+  .tp{position:fixed;left:8px;right:8px;bottom:84px;max-height:42vh;overflow:auto;background:#fffffff2;border-radius:14px;padding:10px 12px;font:13px sans-serif;color:#4a4060;box-shadow:0 2px 10px #0003;z-index:5;display:none}
+  .tp h4{margin:8px 0 4px;font-size:13px}.tp .row{display:flex;align-items:center;gap:6px;margin:3px 0}.tp .row span:first-child{width:92px;flex:none}
+  .tp input[type=range]{flex:1}.tp .val{width:44px;text-align:right;flex:none}.tp .tabs button,.tp .acts button{font:bold 13px sans-serif;padding:7px 10px;border:0;border-radius:10px;background:#eee9f5;color:#4a4060;margin:2px}
+  .tp .tabs button.on{background:#7b5aa6;color:#fff}.tp textarea{width:100%;height:70px;font:11px monospace}`;
+  document.head.appendChild(css);
+  const tb = document.createElement('button'); tb.className = 'tp-btn'; tb.textContent = '調整'; document.body.appendChild(tb);
+  const tp = document.createElement('div'); tp.className = 'tp'; document.body.appendChild(tp);
+  let part = 'wall', dbg = /[?&]mask/.test(location.search);
+  const PN = { wall: '壁', roof: '屋根', awn: 'ひさし' };
+  const save = name => { try { localStorage.setItem('recolTune:' + name, JSON.stringify(VARIANTS[name])); } catch (e) { /* 保存できなくても動かせる */ } };
+  const slider = (label, get, set, min, max, step) => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = `<span>${label}</span><input type=range min=${min} max=${max} step=${step}><span class=val></span>`;
+    const inp = r.querySelector('input'), val = r.querySelector('.val');
+    inp.value = get(); val.textContent = (+inp.value).toFixed(step < 1 ? 2 : 0);
+    inp.oninput = () => { set(+inp.value); val.textContent = (+inp.value).toFixed(step < 1 ? 2 : 0); };
+    return r;
+  };
+  function draw() {
+    const [name, title, , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name];
+    tp.innerHTML = '';
+    const head = document.createElement('div'); head.innerHTML = `<b>${title}</b>`; tp.appendChild(head);
+    if (!V) { tp.insertAdjacentHTML('beforeend', '<div>この建物は色違いがありません。</div>'); return; }
+    const upd = () => { refreshVariants(name); save(name); };
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const bd = document.createElement('button'); bd.textContent = dbg ? '色分け表示: 入' : '色分け表示: 切'; bd.onclick = () => { dbg = !dbg; setRecolDebug(dbg); draw(); };
+    const bc = document.createElement('button'); bc.textContent = '数字をコピー';
+    const br = document.createElement('button'); br.textContent = '元の数字に戻す'; br.onclick = () => { try { localStorage.removeItem('recolTune:' + name); } catch (e) { /* なし */ } location.reload(); };
+    acts.append(bd, bc, br); tp.appendChild(acts);
+    const ta = document.createElement('textarea'); ta.style.display = 'none'; tp.appendChild(ta);
+    bc.onclick = () => { const t = `${name}: ` + JSON.stringify(VARIANTS[name]); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); bc.textContent = 'コピーしました'; } catch (e) { bc.textContent = '下の文字をコピーしてください'; } };
+    const tabs = document.createElement('div'); tabs.className = 'tabs';
+    for (const k of ['wall', 'roof', 'awn']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
+    tp.appendChild(tabs);
+    if (!V[part]) part = 'wall';
+    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1];
+    tp.insertAdjacentHTML('beforeend', `<h4>${PN[part]}として選ぶ範囲</h4>`);
+    tp.append(
+      slider('色相', () => P.pick[0], v => { P.pick[0] = v; upd(); }, 0, 360, 1),
+      slider('色相の幅', () => P.pick[1], v => { P.pick[1] = v; upd(); }, 0, 60, 1),
+      slider('鮮やかさ 下限', () => P.pick[2], v => { P.pick[2] = v; upd(); }, 0, 1, 0.01),
+      slider('鮮やかさ 上限', () => P.pick[3], v => { P.pick[3] = v; upd(); }, 0, 1.1, 0.01),
+      slider('明るさ 下限', () => P.x[0], v => { P.x[0] = v; upd(); }, 0, 1.01, 0.01),
+      slider('明るさ 上限', () => P.x[1], v => { P.x[1] = v; upd(); }, 0, 1.01, 0.01),
+      ...['赤', '緑', '青'].flatMap((nm, j) => [
+        slider(`${nm}の割合 下限`, () => P.c[j * 2], v => { P.c[j * 2] = v; upd(); }, 0, 1, 0.01),
+        slider(`${nm}の割合 上限`, () => P.c[j * 2 + 1], v => { P.c[j * 2 + 1] = v; upd(); }, 0, 1, 0.01)]));
+    tp.insertAdjacentHTML('beforeend', '<div style="font-size:11px">割合は 赤+緑+青=1 としたときの各色の分(ピーチの壁なら 赤0.43前後・緑0.33前後・青0.24前後)</div>');
+    const to = V.list[vi];
+    if (to && to[part]) {
+      tp.insertAdjacentHTML('beforeend', `<h4>この色違いの${PN[part]}の新しい色</h4>`);
+      const c = to[part];
+      tp.append(slider('明るさ L', () => c[0], v => { c[0] = v; upd(); }, 0, 100, 1),
+        slider('赤み a', () => c[1], v => { c[1] = v; upd(); }, -60, 60, 1),
+        slider('黄み b', () => c[2], v => { c[2] = v; upd(); }, -60, 60, 1));
+    } else tp.insertAdjacentHTML('beforeend', '<div>この見本は元の色です。▶で色違いに切りかえると、塗った結果が見られます。</div>');
+    tp.insertAdjacentHTML('beforeend', '<h4>建物全体</h4>');
+    tp.append(slider('土台の高さ', () => V.baseTop ?? 0, v => { V.baseTop = v; upd(); }, 0, 0.4, 0.01),
+      slider('屋根の下限の高さ', () => V.roofMin || 0, v => { V.roofMin = v; upd(); }, 0, 1, 0.01));
+    const up = document.createElement('div'); up.className = 'row';
+    up.innerHTML = `<span>屋根は上向きの面だけ</span><input type=checkbox ${V.roofUp ? 'checked' : ''}>`;
+    up.querySelector('input').onchange = e => { V.roofUp = e.target.checked; upd(); }; tp.appendChild(up);
+  }
+  const frame = open => { if (open) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.28, innerWidth, innerHeight); else cam.clearViewOffset(); };   // パネルを開いたら建物を上へずらして見えるように
+  tb.onclick = () => { const open = tp.style.display !== 'block'; tp.style.display = open ? 'block' : 'none'; frame(open); if (open) draw(); };
+  const go0 = go; go = i => { go0(i); if (tp.style.display === 'block') draw(); };   // 切りかえたらパネルも切りかえる
+  window.showroomGo = go;
+}
