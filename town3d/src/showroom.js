@@ -33,7 +33,8 @@ function label(text) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); s.scale.set(6, 1.1, 1); return s;
 }
 
-// 調整パネルで変えた値(この端末に保存)を先に反映
+// 調整パネルで変えた値(この端末に保存)を先に反映。元の値は DEFAULTS に取っておく(「元の数字に戻す」用)
+const DEFAULTS = JSON.parse(JSON.stringify(VARIANTS));
 for (const n in VARIANTS) { try { const j = localStorage.getItem('recolTune:' + n); if (j) Object.assign(VARIANTS[n], JSON.parse(j)); } catch (e) { /* 保存が使えない時は元の値 */ } }
 const v = await fetch('buildings/versions.json').then(r => r.json()).catch(() => ({}));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -78,21 +79,54 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
   .tp{position:fixed;left:8px;right:8px;bottom:84px;max-height:42vh;overflow:auto;background:#fffffff2;border-radius:14px;padding:10px 12px;font:13px sans-serif;color:#4a4060;box-shadow:0 2px 10px #0003;z-index:5;display:none}
   .tp h4{margin:8px 0 4px;font-size:13px}.tp .row{display:flex;align-items:center;gap:6px;margin:3px 0}.tp .row span:first-child{width:92px;flex:none}
   .tp input[type=range]{flex:1}.tp .val{width:44px;text-align:right;flex:none}.tp .tabs button,.tp .acts button{font:bold 13px sans-serif;padding:7px 10px;border:0;border-radius:10px;background:#eee9f5;color:#4a4060;margin:2px}
-  .tp .tabs button.on{background:#7b5aa6;color:#fff}.tp textarea{width:100%;height:70px;font:11px monospace}`;
+  .tp .tabs button.on{background:#7b5aa6;color:#fff}.tp textarea{width:100%;height:70px;font:11px monospace}.tp .num{width:56px;flex:none;font:12px sans-serif}.tp .lk{flex:none;border:0;background:none;font-size:15px;padding:0 2px}.tp .row span:first-child{width:86px}`;
   document.head.appendChild(css);
   const tb = document.createElement('button'); tb.className = 'tp-btn'; tb.textContent = '調整'; document.body.appendChild(tb);
   const tp = document.createElement('div'); tp.className = 'tp'; document.body.appendChild(tp);
   let part = 'wall', dbg = /[?&]mask/.test(location.search);
   const PN = { wall: '壁', roof: '屋根', awn: 'ひさし' };
   const save = name => { try { localStorage.setItem('recolTune:' + name, JSON.stringify(VARIANTS[name])); } catch (e) { /* 保存できなくても動かせる */ } };
-  const slider = (label, get, set, min, max, step) => {
+  // 1行 = スライダー + 数字の入力欄 + 固定(🔒 で動かせなくする。固定はこの端末に保存)
+  let locks = {}; try { locks = JSON.parse(localStorage.getItem('recolLocks') || '{}'); } catch (e) { /* なし */ }
+  const saveLocks = () => { try { localStorage.setItem('recolLocks', JSON.stringify(locks)); } catch (e) { /* なし */ } };
+  const slider = (label, get, set, min, max, step, key) => {
     const r = document.createElement('div'); r.className = 'row';
-    r.innerHTML = `<span>${label}</span><input type=range min=${min} max=${max} step=${step}><span class=val></span>`;
-    const inp = r.querySelector('input'), val = r.querySelector('.val');
-    inp.value = get(); val.textContent = (+inp.value).toFixed(step < 1 ? 2 : 0);
-    inp.oninput = () => { set(+inp.value); val.textContent = (+inp.value).toFixed(step < 1 ? 2 : 0); };
-    return r;
+    r.innerHTML = `<span>${label}</span><input type=range min=${min} max=${max} step=${step}><input type=number class=num step=${step}><button class=lk></button>`;
+    const inp = r.querySelector('input[type=range]'), num = r.querySelector('.num'), lk = r.querySelector('.lk');
+    const fmt = v => (+v).toFixed(step < 1 ? 2 : 0);
+    const show = () => { const v = get(); inp.value = v; num.value = fmt(v); };
+    const lockOn = () => !!(key && locks[key]);
+    const paint = () => { const on = lockOn(); inp.disabled = num.disabled = on; lk.textContent = on ? '🔒' : '🔓'; r.style.opacity = on ? .6 : 1; };
+    inp.oninput = () => { if (lockOn()) return; set(+inp.value); num.value = fmt(inp.value); };
+    num.onchange = () => { if (lockOn() || num.value === '' || isNaN(+num.value)) return show(); set(+num.value); show(); };
+    lk.onclick = () => { if (!key) return; locks[key] = !locks[key]; saveLocks(); paint(); };
+    if (!key) lk.style.visibility = 'hidden';
+    show(); paint(); return r;
   };
+  // 固定のキー("名前:壁:h" など)→ その値の読み書き
+  const PI = { h: ['pick', 0], hw: ['pick', 1], s0: ['pick', 2], s1: ['pick', 3], v0: ['x', 0], v1: ['x', 1] };
+  function paramRef(key) {
+    const k = key.split(':');
+    if (k[1] === 'base') return [V => V.baseTop, (V, v) => { V.baseTop = v; }];
+    if (k[1] === 'roofMin') return [V => V.roofMin, (V, v) => { V.roofMin = v; }];
+    if (k.length === 3) {   // 名前:部分:項目
+      const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; };
+      if (PI[it]) return [V => (ensure(V), V[part][PI[it][0]][PI[it][1]]), (V, v) => { ensure(V); V[part][PI[it][0]][PI[it][1]] = v; }];
+      if (it[0] === 'c') { const j = +it.slice(1); return [V => (ensure(V), V[part].c[j]), (V, v) => { ensure(V); V[part].c[j] = v; }]; }
+    }
+    if (k.length === 5 && k[3] === 'new') {   // 名前:色違い:部分:new:L/a/b
+      const vi = +k[1], part = k[2], j = { L: 0, a: 1, b: 2 }[k[4]];
+      return [V => V.list[vi] && V.list[vi][part] ? V.list[vi][part][j] : undefined, (V, v) => { if (v !== undefined && V.list[vi] && V.list[vi][part]) V.list[vi][part][j] = v; }];
+    }
+    return null;
+  }
+  // 新しい色を「#rrggbb」でも入れられるように(Lab ⇔ sRGB)
+  const lab2hex = ([L, a, b]) => { const fy = (L + 16) / 116, f = [fy + a / 500, fy, fy - b / 200].map(t => t > 0.206893 ? t * t * t : (t - 16 / 116) / 7.787), x = f[0] * 0.95047, y = f[1], z = f[2] * 1.08883;
+    const l = [3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.2040 * y + 1.0570 * z];
+    return '#' + l.map(c => Math.round(255 * Math.min(1, Math.max(0, c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)))).map(c => c.toString(16).padStart(2, '0')).join(''); };
+  const hex2lab = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    const x = (0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047, y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2], z = (0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; return [Math.round(116 * f(y) - 16), Math.round(500 * (f(x) - f(y))), Math.round(200 * (f(y) - f(z)))]; };
   function draw() {
     const [name, title, , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name];
     tp.innerHTML = '';
@@ -102,7 +136,17 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     const acts = document.createElement('div'); acts.className = 'acts';
     const bd = document.createElement('button'); bd.textContent = dbg ? '色分け表示: 入' : '色分け表示: 切'; bd.onclick = () => { dbg = !dbg; setRecolDebug(dbg); draw(); };
     const bc = document.createElement('button'); bc.textContent = '数字をコピー';
-    const br = document.createElement('button'); br.textContent = '元の数字に戻す'; br.onclick = () => { try { localStorage.removeItem('recolTune:' + name); } catch (e) { /* なし */ } location.reload(); };
+    const br = document.createElement('button'); br.textContent = '元の数字に戻す';
+    br.onclick = () => {   // 固定(🔒)した値はそのまま、ほかだけ元の値に戻す
+      const D = JSON.parse(JSON.stringify(DEFAULTS[name])), cur = VARIANTS[name];
+      for (const key in locks) {
+        if (!locks[key] || !key.startsWith(name + ':')) continue;
+        const ref = paramRef(key);
+        if (ref) { const [get, put] = ref; put(D, get(cur)); }
+      }
+      for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, D);
+      upd(); draw();
+    };
     acts.append(bd, bc, br); tp.appendChild(acts);
     const ta = document.createElement('textarea'); ta.style.display = 'none'; tp.appendChild(ta);
     bc.onclick = () => { const t = `${name}: ` + JSON.stringify(VARIANTS[name]); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); bc.textContent = 'コピーしました'; } catch (e) { bc.textContent = '下の文字をコピーしてください'; } };
@@ -110,30 +154,38 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     for (const k of ['wall', 'roof', 'awn']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
     tp.appendChild(tabs);
     if (!V[part]) part = 'wall';
-    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1];
+    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; const K = name + ':' + part + ':';
     tp.insertAdjacentHTML('beforeend', `<h4>${PN[part]}として選ぶ範囲</h4>`);
     tp.append(
-      slider('色相', () => P.pick[0], v => { P.pick[0] = v; upd(); }, 0, 360, 1),
-      slider('色相の幅', () => P.pick[1], v => { P.pick[1] = v; upd(); }, 0, 60, 1),
-      slider('鮮やかさ 下限', () => P.pick[2], v => { P.pick[2] = v; upd(); }, 0, 1, 0.01),
-      slider('鮮やかさ 上限', () => P.pick[3], v => { P.pick[3] = v; upd(); }, 0, 1.1, 0.01),
-      slider('明るさ 下限', () => P.x[0], v => { P.x[0] = v; upd(); }, 0, 1.01, 0.01),
-      slider('明るさ 上限', () => P.x[1], v => { P.x[1] = v; upd(); }, 0, 1.01, 0.01),
+      slider('色相', () => P.pick[0], v => { P.pick[0] = v; upd(); }, 0, 360, 1, K + 'h'),
+      slider('色相の幅', () => P.pick[1], v => { P.pick[1] = v; upd(); }, 0, 60, 1, K + 'hw'),
+      slider('鮮やかさ 下限', () => P.pick[2], v => { P.pick[2] = v; upd(); }, 0, 1, 0.01, K + 's0'),
+      slider('鮮やかさ 上限', () => P.pick[3], v => { P.pick[3] = v; upd(); }, 0, 1.1, 0.01, K + 's1'),
+      slider('明るさ 下限', () => P.x[0], v => { P.x[0] = v; upd(); }, 0, 1.01, 0.01, K + 'v0'),
+      slider('明るさ 上限', () => P.x[1], v => { P.x[1] = v; upd(); }, 0, 1.01, 0.01, K + 'v1'),
       ...['赤', '緑', '青'].flatMap((nm, j) => [
-        slider(`${nm}の割合 下限`, () => P.c[j * 2], v => { P.c[j * 2] = v; upd(); }, 0, 1, 0.01),
-        slider(`${nm}の割合 上限`, () => P.c[j * 2 + 1], v => { P.c[j * 2 + 1] = v; upd(); }, 0, 1, 0.01)]));
+        slider(`${nm}の割合 下限`, () => P.c[j * 2], v => { P.c[j * 2] = v; upd(); }, 0, 1, 0.01, K + 'c' + j * 2),
+        slider(`${nm}の割合 上限`, () => P.c[j * 2 + 1], v => { P.c[j * 2 + 1] = v; upd(); }, 0, 1, 0.01, K + 'c' + (j * 2 + 1))]));
     tp.insertAdjacentHTML('beforeend', '<div style="font-size:11px">割合は 赤+緑+青=1 としたときの各色の分(ピーチの壁なら 赤0.43前後・緑0.33前後・青0.24前後)</div>');
     const to = V.list[vi];
     if (to && to[part]) {
       tp.insertAdjacentHTML('beforeend', `<h4>この色違いの${PN[part]}の新しい色</h4>`);
-      const c = to[part];
-      tp.append(slider('明るさ L', () => c[0], v => { c[0] = v; upd(); }, 0, 100, 1),
-        slider('赤み a', () => c[1], v => { c[1] = v; upd(); }, -60, 60, 1),
-        slider('黄み b', () => c[2], v => { c[2] = v; upd(); }, -60, 60, 1));
+      const c = to[part], KV = name + ':' + vi + ':' + part + ':new:';
+      const hr = document.createElement('div'); hr.className = 'row';
+      hr.innerHTML = '<span>色の数値</span><input type=color><input type=text class=hex maxlength=7 style="width:76px">';
+      const cp = hr.querySelector('input[type=color]'), ht = hr.querySelector('.hex');
+      const lockedNew = () => ['L', 'a', 'b'].some(k => locks[KV + k]);
+      const hx = () => { cp.value = ht.value = lab2hex(c); };
+      const fromHex = h => { if (!/^#[0-9a-fA-F]{6}$/.test(h) || lockedNew()) return hx(); const l = hex2lab(h); c[0] = l[0]; c[1] = l[1]; c[2] = l[2]; upd(); draw(); };
+      cp.oninput = () => fromHex(cp.value); ht.onchange = () => fromHex(ht.value.trim().startsWith('#') ? ht.value.trim() : '#' + ht.value.trim());
+      hx(); tp.appendChild(hr);
+      tp.append(slider('明るさ L', () => c[0], v => { c[0] = v; upd(); hx(); }, 0, 100, 1, KV + 'L'),
+        slider('赤み a', () => c[1], v => { c[1] = v; upd(); hx(); }, -60, 60, 1, KV + 'a'),
+        slider('黄み b', () => c[2], v => { c[2] = v; upd(); hx(); }, -60, 60, 1, KV + 'b'));
     } else tp.insertAdjacentHTML('beforeend', '<div>この見本は元の色です。▶で色違いに切りかえると、塗った結果が見られます。</div>');
     tp.insertAdjacentHTML('beforeend', '<h4>建物全体</h4>');
-    tp.append(slider('土台の高さ', () => V.baseTop ?? 0, v => { V.baseTop = v; upd(); }, 0, 0.4, 0.01),
-      slider('屋根の下限の高さ', () => V.roofMin || 0, v => { V.roofMin = v; upd(); }, 0, 1, 0.01));
+    tp.append(slider('土台の高さ', () => V.baseTop ?? 0, v => { V.baseTop = v; upd(); }, 0, 0.4, 0.01, name + ':base'),
+      slider('屋根の下限の高さ', () => V.roofMin || 0, v => { V.roofMin = v; upd(); }, 0, 1, 0.01, name + ':roofMin'));
     const up = document.createElement('div'); up.className = 'row';
     up.innerHTML = `<span>屋根は上向きの面だけ</span><input type=checkbox ${V.roofUp ? 'checked' : ''}>`;
     up.querySelector('input').onchange = e => { V.roofUp = e.target.checked; upd(); }; tp.appendChild(up);
