@@ -259,50 +259,67 @@ export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed
 export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届いたモデルを寝かせる
 
 // 色違い: 1つのモデルの「壁」「屋根」「ひさし」の色だけを替える(形と絵は1つを使い回す)
-// やり方: パーツごとに「基本の色」を決め、絵の各点が基本の色からどれだけ離れているかを測る(Lab)。
-//   近い点だけを、そのパーツの点とみなして、同じずれのまま新しい色へ動かす(陰影や汚しはずれとして残る)。
-//   木の茶色や石のクリームは基本の色から離れているので、動かない。
-// base: 元のモデルの絵の基本の色(Lab)、r: どこまでを同じパーツとみなすか、L: 元の色の建物の絵の明るさ
+// どの点がそのパーツかは「同系色か」で決める: 色相が近く、鮮やかさが範囲内。明るさは見ない(陰の濃い所も同じ壁)。
+//   木の茶色は壁と同じオレンジ系なので、鮮やかさ(木のほうが濃い)で分ける。
+// pick: [色相(度), 色相の幅(度), 鮮やかさの下限, 上限]  base: そのパーツの基本の色(Lab)  L: 元の色の建物の絵の明るさ
+// baseTop: 建物の高さのうち下からこの割合までは土台(石)なので壁として塗らない
+// roofUp: 屋根は上を向いた面だけにする(よろい戸など、屋根と同じ色の別の物を塗らない)
+// roofMin: 屋根は建物の高さのこの割合より上だけ(窓など、屋根と同じ色の別の物を塗らない)
+// keep: 塗らない色 [色相, 幅, 鮮やかさの下限, 上限](同系色かで判定。明るさは見ない)
 // list: 色違い。null=元の色。値は もらった建物の絵の色(Lab)。色味は「新しい色+元の点のずれ」、明るさは「元の点+絵どうしの明るさの差」
 export const VARIANTS = {
-  vhouse: { wall: { base: [74, 17, 38], r: 11, L: 84 }, roof: { base: [56, -16, 14], r: 12, L: 69 },
+  vhouse: { baseTop: 0.13, keep: [[39, 5, 0.18, 0.62]], wall: { pick: [28, 6, 0.30, 0.56], base: [74, 17, 38], L: 84 }, roof: { pick: [111, 35, 0.10, 1.01], base: [56, -16, 14], L: 69 },
     list: [null, { wall: [91, -11, 16], roof: [61, 31, 22] }, { wall: [84, 8, -7], roof: [59, 1, -16] }] },   // 元(ghouse3)・ghouse1・ghouse2
-  vshop: { wall: { base: [78, 14, 33], r: 10, L: 83 }, roof: { base: [65, -17, 10], r: 12, L: 69 }, awn: { base: [62, 32, 34], r: 14, L: 76 },
+  vshop: { baseTop: 0.07, roofUp: true, roofMin: 0.63, keep: [[39, 5, 0.18, 0.62]], wall: { pick: [28, 6, 0.36, 0.58], base: [78, 14, 33], L: 83 }, roof: { pick: [134, 22, 0.12, 1.01], base: [65, -17, 10], L: 69 }, awn: { pick: [14, 7, 0.45, 1.01], base: [60, 36, 40], L: 76 },
     list: [null, { wall: [80, -9, 24], roof: [65, 30, 28], awn: [80, -12, 30] }, { wall: [77, 7, -17], roof: [59, 3, -17], awn: [75, 6, -22] }] },   // 元(gshop1)・gshop2・gshop3
-  gapt1: { wall: { base: [70, 28, 17], r: 10, L: 74 }, roof: { base: [55, -25, 4], r: 12, L: 60 },
+  gapt1: { roofMin: 0.8, wall: { pick: [11, 9, 0.28, 0.48], base: [70, 28, 17], L: 74 }, roof: { pick: [160, 28, 0.12, 1.01], base: [55, -25, 4], L: 60 },
     list: [null, { wall: [73, -2, -13], roof: [63, -2, -3] }] },   // 元(gapt1)・gapt2
 };
 const RECOL_GLSL = `
-uniform vec4 uWB; uniform vec4 uWD; uniform vec4 uRB; uniform vec4 uRD; uniform vec4 uAB; uniform vec4 uAD;
+uniform vec4 uWP; uniform vec3 uWB; uniform vec4 uWD; uniform vec4 uRP; uniform vec3 uRB; uniform vec4 uRD; uniform vec4 uAP; uniform vec3 uAB; uniform vec4 uAD; uniform vec4 uK[6]; uniform float uDbg; uniform vec3 uHy; uniform float uUpOnly; uniform float uRoofMin; varying float vHy; varying float vNy;
+vec3 rgb2hsv_(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
 vec3 lin2lab_(vec3 c){ vec3 x=mat3(0.4124,0.2126,0.0193,0.3576,0.7152,0.1192,0.1805,0.0722,0.9505)*c; x/=vec3(0.95047,1.,1.08883);
   vec3 f=mix(x*7.787+16./116.,pow(max(x,1e-6),vec3(1./3.)),step(0.008856,x)); return vec3(116.*f.y-16.,500.*(f.x-f.y),200.*(f.y-f.z)); }
 vec3 lab2lin_(vec3 l){ float fy=(l.x+16.)/116.; vec3 f=vec3(fy+l.y/500.,fy,fy-l.z/200.);
   vec3 x=mix((f-16./116.)/7.787,f*f*f,step(0.206893,f))*vec3(0.95047,1.,1.08883);
   return max(mat3(3.2406,-0.9689,0.0557,-1.5372,1.8758,-0.2040,-0.4986,0.0415,1.0570)*x,0.); }
-float w_(vec3 p, vec4 B){ if (B.w <= 0.) return 0.; vec3 d=p-B.xyz; d.x*=0.5; return 1.-smoothstep(B.w*.7,B.w,length(d)); }
-vec3 to_(vec3 p, vec4 B, vec4 T){ return vec3(p.x+T.x-T.w, T.y+p.y-B.y, T.z+p.z-B.z); }
+float w_(vec3 h, vec4 P){ if (P.y <= 0.) return 0.; float dh=abs(fract(h.x-P.x+.5)-.5)*360.;
+  return (1.-smoothstep(P.y-2.,P.y,dh))*smoothstep(P.z-.03,P.z,h.y)*(1.-smoothstep(P.w,P.w+.03,h.y))*step(.12,h.z); }
+vec3 to_(vec3 p, vec3 B, vec4 T){ return vec3(p.x+T.x-T.w, T.y+p.y-B.y, T.z+p.z-B.z); }
+float roofOK_(){ if (uUpOnly < .5 && uRoofMin <= 0.) return 1.;   // 屋根: 上を向いた面か、軒より上の所
+  float up = uUpOnly > .5 ? smoothstep(.15,.3,abs(vNy)) : 0., hi = uRoofMin > 0. ? smoothstep(uRoofMin-.01,uRoofMin,vHy) : 0.; return max(up,hi); }
 vec3 recol_(vec3 lin){
-  vec3 p=lin2lab_(lin);
-  float aw=w_(p,uAB), ww=w_(p,uWB)*(1.-aw), rw=w_(p,uRB)*(1.-ww)*(1.-aw);
+  vec3 h=rgb2hsv_(pow(max(lin,0.),vec3(1./2.2)));
+  float kw=0.; for (int i=0;i<6;i++) kw=max(kw,w_(h,uK[i]));   // 塗らない色(同系色かで判定)
+  float base=1.-smoothstep(uHy.z,uHy.z+.01,vHy);   // 土台(建物の下の方)は壁として塗らない
+  float aw=w_(h,uAP)*(1.-kw), ww=w_(h,uWP)*(1.-aw)*(1.-kw)*(1.-base), rw=w_(h,uRP)*(1.-ww)*(1.-aw)*(1.-kw)*roofOK_();   // 屋根は上を向いた面だけ(よろい戸などは塗らない)
+  if (uDbg > 0.5) { vec3 o=lin*.35; o=mix(o,vec3(1.,0.,1.),ww); o=mix(o,vec3(0.,.9,1.),rw); o=mix(o,vec3(1.,.9,0.),aw); o=mix(o,vec3(1.,0.,0.),max(kw,base*w_(h,uWP))*.8); return o; }   // 確認用: 壁=ピンク 屋根=水色 ひさし=黄 塗らない=赤
   if (aw+ww+rw <= 0.) return lin;
-  vec3 q=p; q=mix(q,to_(p,uAB,uAD),aw); q=mix(q,to_(p,uWB,uWD),ww); q=mix(q,to_(p,uRB,uRD),rw);
+  vec3 p=lin2lab_(lin), q=p; q=mix(q,to_(p,uAB,uAD),aw); q=mix(q,to_(p,uWB,uWD),ww); q=mix(q,to_(p,uRB,uRD),rw);
   return lab2lin_(q);
 }`;
 const varCache = new Map();
-export function variantMaterial(mat, name, vi) {
+export function variantMaterial(mat, name, vi, geo) {
   const V = VARIANTS[name], to = V && V.list[vi]; if (!to || !mat.map) return mat;
-  const key = name + ':' + vi + ':' + mat.uuid; if (varCache.has(key)) return varCache.get(key);
+  const key = name + ':' + vi + ':' + mat.uuid + ':' + (geo ? geo.uuid : ''); if (varCache.has(key)) return varCache.get(key);
   const m = mat.clone();
-  const B = part => new THREE.Vector4(...(part ? part.base : [0, 0, 0]), part ? part.r : 0), D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
-  const u = { uWB: { value: B(to.wall && V.wall) }, uWD: { value: D(to.wall, V.wall) }, uRB: { value: B(to.roof && V.roof) }, uRD: { value: D(to.roof, V.roof) },
-    uAB: { value: B(to.awn && V.awn) }, uAD: { value: D(to.awn, V.awn) } };
+  const P = part => new THREE.Vector4(...(part ? [part.pick[0] / 360, part.pick[1], part.pick[2], part.pick[3]] : [0, 0, 0, 0]));
+  const B = part => new THREE.Vector3(...(part ? part.base : [0, 0, 0])), D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
+  const pw = to.wall && V.wall, pr = to.roof && V.roof, pa = to.awn && V.awn;
+  const u = { uWP: { value: P(pw) }, uWB: { value: B(pw) }, uWD: { value: D(to.wall, V.wall) }, uRP: { value: P(pr) }, uRB: { value: B(pr) }, uRD: { value: D(to.roof, V.roof) },
+    uAP: { value: P(pa) }, uAB: { value: B(pa) }, uAD: { value: D(to.awn, V.awn) },
+    uK: { value: [...Array(6)].map((_, i) => V.keep && V.keep[i] ? P({ pick: V.keep[i] }) : new THREE.Vector4()) },
+    uHy: { value: (() => { if (!geo) return new THREE.Vector3(0, 1, -1); geo.computeBoundingBox(); const b = geo.boundingBox; return new THREE.Vector3(b.min.y, 1 / (b.max.y - b.min.y), V.baseTop ?? -1); })() },
+    uUpOnly: { value: V.roofUp ? 1 : 0 }, uRoofMin: { value: V.roofMin || 0 },
+    uDbg: { value: typeof location !== 'undefined' && /[?&]mask/.test(location.search) ? 1 : 0 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uHy; varying float vHy; varying float vNy;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHy = (position.y - uHy.x) * uHy.y; vNy = normalize(objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RECOL_GLSL)
       .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = recol_(diffuseColor.rgb);')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= recol_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
   };
-  m.customProgramCacheKey = () => 'recol4';   // 組み立ては共通。色は uniform で変える
+  m.customProgramCacheKey = () => 'recol12';   // 組み立ては共通。色は uniform で変える
   if (m.userData.bldGlow) glow.bld.push(m);
   varCache.set(key, m); return m;
 }
@@ -325,7 +342,7 @@ export function placeGeneric(scene, list, onDepth) {
       for (let vi = 0; vi < nv; vi++) {
         const sub = mine.filter(t => vIndex(t, nv) === vi); if (!sub.length) continue;   // 色違いごとに1回で描く
         for (const o of meshes) {
-          const im = new THREE.InstancedMesh(o.geometry, variantMaterial(o.material, name, vi), sub.length);
+          const im = new THREE.InstancedMesh(o.geometry, variantMaterial(o.material, name, vi, o.geometry), sub.length);
           sub.forEach((t, i) => {
             const k = t.w / W;
             L.makeTranslation(0, 0, t.d / 2).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -bb.max.z)).multiply(o.matrixWorld);

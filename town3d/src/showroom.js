@@ -42,7 +42,7 @@ ITEMS.forEach(([name, title, w, h, ry = -Math.PI / 2, rx = 0, vi = 0], i) => {
   if (!v[name + '.glb']) { lb.material.opacity = 0.4; return; }   // まだ作っていない
   loader.load(`buildings/${name}.glb?v=${v[name + '.glb']}`, g => {
     let m = g.scene; m.rotation.y = ry; if (rx) { const wr = new THREE.Group(); m.rotation.x = rx; wr.add(m); m = wr; } m.updateMatrixWorld(true);   // Tripo の正面(+X)を手前(+Z)へ
-    m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.5; } o.material = variantMaterial(mt, name, vi); });
+    m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.5; } o.material = variantMaterial(mt, name, vi, o.geometry); });
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const k = h ? h / sz.y : w / sz.x;
     const grp = new THREE.Group(); grp.add(m); m.position.set(-c.x, -bb.min.y, -c.z); grp.scale.setScalar(k); grp.position.x = x; scene.add(grp);
