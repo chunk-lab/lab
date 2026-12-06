@@ -277,29 +277,32 @@ export const VARIANTS = {
     list: [null, { wall: [73, -2, -13], roof: [63, -2, -3] }] },   // 元(gapt1)・gapt2
 };
 const RECOL_GLSL = `
-uniform vec4 uWP; uniform vec3 uWB; uniform vec4 uWD; uniform vec4 uRP; uniform vec3 uRB; uniform vec4 uRD; uniform vec4 uAP; uniform vec3 uAB; uniform vec4 uAD; uniform vec4 uWX; uniform vec4 uRX; uniform vec4 uAX; uniform vec3 uWC0; uniform vec3 uWC1; uniform vec3 uRC0; uniform vec3 uRC1; uniform vec3 uAC0; uniform vec3 uAC1; uniform vec4 uKP; uniform vec4 uKX; uniform vec3 uKC0; uniform vec3 uKC1; uniform float uKS; uniform vec4 uK[6]; uniform float uDbg; uniform vec3 uHy; uniform float uUpOnly; uniform float uRoofMin; varying float vHy; varying float vNy;
+uniform vec4 uWP; uniform vec3 uWB; uniform vec4 uWD; uniform vec4 uRP; uniform vec3 uRB; uniform vec4 uRD; uniform vec4 uAP; uniform vec3 uAB; uniform vec4 uAD; uniform vec4 uWX; uniform vec4 uRX; uniform vec4 uAX; uniform vec3 uWC0; uniform vec3 uWC1; uniform vec3 uRC0; uniform vec3 uRC1; uniform vec3 uAC0; uniform vec3 uAC1; uniform vec4 uKP; uniform vec4 uKX; uniform vec3 uKC0; uniform vec3 uKC1; uniform float uKS; uniform vec4 uWF; uniform vec4 uRF; uniform vec4 uAF; uniform vec4 uKF; uniform vec4 uK[6]; uniform float uDbg; uniform vec3 uHy; uniform float uUpOnly; uniform float uRoofMin; varying float vHy; varying float vNy;
 vec3 rgb2hsv_(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
 vec3 lin2lab_(vec3 c){ vec3 x=mat3(0.4124,0.2126,0.0193,0.3576,0.7152,0.1192,0.1805,0.0722,0.9505)*c; x/=vec3(0.95047,1.,1.08883);
   vec3 f=mix(x*7.787+16./116.,pow(max(x,1e-6),vec3(1./3.)),step(0.008856,x)); return vec3(116.*f.y-16.,500.*(f.x-f.y),200.*(f.y-f.z)); }
 vec3 lab2lin_(vec3 l){ float fy=(l.x+16.)/116.; vec3 f=vec3(fy+l.y/500.,fy,fy-l.z/200.);
   vec3 x=mix((f-16./116.)/7.787,f*f*f,step(0.206893,f))*vec3(0.95047,1.,1.08883);
   return max(mat3(3.2406,-0.9689,0.0557,-1.5372,1.8758,-0.2040,-0.4986,0.0415,1.0570)*x,0.); }
+// F: 境目のぼかし幅 [色相(度), 鮮やかさ下限側, 鮮やかさ上限側, これより暗い所は除外]  G: [明るさのぼかし, 赤緑青の割合のぼかし]
 float w_(vec3 h, vec4 P){ if (P.y <= 0.) return 0.; float dh=abs(fract(h.x-P.x+.5)-.5)*360.;
   return (1.-smoothstep(P.y-2.,P.y,dh))*smoothstep(P.z-.015,P.z,h.y)*(1.-smoothstep(P.w,P.w+.08,h.y))*step(.12,h.z); }
+float wf_(vec3 h, vec4 P, vec4 F){ if (P.y <= 0.) return 0.; float dh=abs(fract(h.x-P.x+.5)-.5)*360.;
+  return (1.-smoothstep(P.y-max(F.x,1e-3),P.y,dh))*smoothstep(P.z-max(F.y,1e-4),P.z,h.y)*(1.-smoothstep(P.w,P.w+max(F.z,1e-4),h.y))*step(F.w,h.z); }
 // X: [明るさの下限, 上限]  C0/C1: 赤・緑・青の割合(合計1)の下限/上限
-float x_(vec3 h, vec3 c, vec4 X, vec3 C0, vec3 C1){ vec3 r=c/max(c.r+c.g+c.b,1e-4);
-  vec3 lo=smoothstep(C0-.01,C0,r), hi=1.-smoothstep(C1,C1+.01,r);
-  return smoothstep(X.x-.02,X.x,h.z)*(1.-smoothstep(X.y,X.y+.02,h.z))*lo.r*lo.g*lo.b*hi.r*hi.g*hi.b; }
+float x_(vec3 h, vec3 c, vec4 X, vec3 C0, vec3 C1){ vec3 r=c/max(c.r+c.g+c.b,1e-4); float gx=max(X.z,1e-4), gc=max(X.w,1e-4);
+  vec3 lo=smoothstep(C0-gc,C0,r), hi=1.-smoothstep(C1,C1+gc,r);
+  return smoothstep(X.x-gx,X.x,h.z)*(1.-smoothstep(X.y,X.y+gx,h.z))*lo.r*lo.g*lo.b*hi.r*hi.g*hi.b; }
 vec3 to_(vec3 p, vec3 B, vec4 T){ return vec3(p.x+T.x-T.w, T.y+p.y-B.y, T.z+p.z-B.z); }
 float roofOK_(){ if (uUpOnly < .5 && uRoofMin <= 0.) return 1.;   // 屋根: 上を向いた面か、軒より上の所
   float up = uUpOnly > .5 ? smoothstep(.15,.3,abs(vNy)) : 0., hi = uRoofMin > 0. ? smoothstep(uRoofMin-.01,uRoofMin,vHy) : 0.; return max(up,hi); }
 vec3 recol_(vec3 lin){
   vec3 sc=pow(max(lin,0.),vec3(1./2.2)), h=rgb2hsv_(sc), lab=lin2lab_(lin);
   float kw=0.; for (int i=0;i<6;i++) kw=max(kw,w_(h,uK[i]));   // 塗らない色(同系色かで判定)
-  kw=max(kw,w_(h,uKP)*x_(h,sc,uKX,uKC0,uKC1)*uKS);   // 木(調整パネルの「木」): ここに入った点は塗らない
+  kw=max(kw,wf_(h,uKP,uKF)*x_(h,sc,uKX,uKC0,uKC1)*uKS);   // 木(調整パネルの「木」): ここに入った点は塗らない
   float base=1.-smoothstep(uHy.z,uHy.z+.01,vHy);   // 土台(建物の下の方)は壁として塗らない
-  float aw=w_(h,uAP)*x_(h,sc,uAX,uAC0,uAC1)*(1.-kw), ww=w_(h,uWP)*x_(h,sc,uWX,uWC0,uWC1)*(1.-aw)*(1.-kw)*(1.-base), rw=w_(h,uRP)*x_(h,sc,uRX,uRC0,uRC1)*(1.-ww)*(1.-aw)*(1.-kw)*roofOK_();   // 屋根は上を向いた面だけ(よろい戸などは塗らない)
-  if (uDbg > 0.5) { vec3 o=lin*.35; o=mix(o,vec3(1.,0.,1.),ww); o=mix(o,vec3(0.,.9,1.),rw); o=mix(o,vec3(1.,.9,0.),aw); o=mix(o,vec3(1.,0.,0.),max(kw,base*w_(h,uWP)*x_(h,sc,uWX,uWC0,uWC1))*.8); return o; }   // 確認用: 壁=ピンク 屋根=水色 ひさし=黄 塗らない=赤
+  float aw=wf_(h,uAP,uAF)*x_(h,sc,uAX,uAC0,uAC1)*(1.-kw), ww=wf_(h,uWP,uWF)*x_(h,sc,uWX,uWC0,uWC1)*(1.-aw)*(1.-kw)*(1.-base), rw=wf_(h,uRP,uRF)*x_(h,sc,uRX,uRC0,uRC1)*(1.-ww)*(1.-aw)*(1.-kw)*roofOK_();   // 屋根は上を向いた面だけ(よろい戸などは塗らない)
+  if (uDbg > 0.5) { vec3 o=lin*.35; o=mix(o,vec3(1.,0.,1.),ww); o=mix(o,vec3(0.,.9,1.),rw); o=mix(o,vec3(1.,.9,0.),aw); o=mix(o,vec3(1.,0.,0.),max(kw,base*wf_(h,uWP,uWF)*x_(h,sc,uWX,uWC0,uWC1))*.8); return o; }   // 確認用: 壁=ピンク 屋根=水色 ひさし=黄 塗らない=赤
   if (aw+ww+rw <= 0.) return lin;
   vec3 p=lab, q=p; q=mix(q,to_(p,uAB,uAD),aw); q=mix(q,to_(p,uWB,uWD),ww); q=mix(q,to_(p,uRB,uRD),rw);
   return lab2lin_(q);
@@ -310,16 +313,18 @@ let recolDbg = typeof location !== 'undefined' && /[?&]mask/.test(location.searc
 function fillRecolU(ent) {
   const { name, vi, geo, u } = ent, V = VARIANTS[name], to = V.list[vi];
   const P = part => new THREE.Vector4(...(part ? [part.pick[0] / 360, part.pick[1], part.pick[2], part.pick[3]] : [0, 0, 0, 0]));
-  const X = part => new THREE.Vector4(...(part && part.x ? part.x : [0, 1.01]), 0, 0);
+  const g = part => part && part.g ? part.g : [0.02, 0.01];
+  const X = part => new THREE.Vector4(...(part && part.x ? part.x : [0, 1.01]), ...g(part));
+  const F = part => new THREE.Vector4(...(part && part.f ? part.f : [2, 0.015, 0.08, 0.12]));   // 境目のぼかし幅(パネルで変えられる)
   const C = (part, j) => { const c = part && part.c ? part.c : [0, 1, 0, 1, 0, 1]; return new THREE.Vector3(c[j], c[j + 2], c[j + 4]); };   // [赤下,赤上,緑下,緑上,青下,青上]
   const B = part => new THREE.Vector3(...(part ? part.base : [0, 0, 0])), D = (v, part) => new THREE.Vector4(...(v || [0, 0, 0]), part ? part.L : 0);
   const pw = to.wall && V.wall, pr = to.roof && V.roof, pa = to.awn && V.awn;
   const set = (k, v) => { if (u[k]) u[k].value = v; else u[k] = { value: v }; };
-  set('uWP', P(pw)); set('uWX', X(pw)); set('uWC0', C(pw, 0)); set('uWC1', C(pw, 1)); set('uWB', B(pw)); set('uWD', D(to.wall, V.wall));
-  set('uRP', P(pr)); set('uRX', X(pr)); set('uRC0', C(pr, 0)); set('uRC1', C(pr, 1)); set('uRB', B(pr)); set('uRD', D(to.roof, V.roof));
-  set('uAP', P(pa)); set('uAX', X(pa)); set('uAC0', C(pa, 0)); set('uAC1', C(pa, 1)); set('uAB', B(pa)); set('uAD', D(to.awn, V.awn));
+  set('uWP', P(pw)); set('uWX', X(pw)); set('uWC0', C(pw, 0)); set('uWC1', C(pw, 1)); set('uWF', F(pw)); set('uWB', B(pw)); set('uWD', D(to.wall, V.wall));
+  set('uRP', P(pr)); set('uRX', X(pr)); set('uRC0', C(pr, 0)); set('uRC1', C(pr, 1)); set('uRF', F(pr)); set('uRB', B(pr)); set('uRD', D(to.roof, V.roof));
+  set('uAP', P(pa)); set('uAX', X(pa)); set('uAC0', C(pa, 0)); set('uAC1', C(pa, 1)); set('uAF', F(pa)); set('uAB', B(pa)); set('uAD', D(to.awn, V.awn));
   const pk = V.wood && V.wood.pick ? V.wood : null;
-  set('uKP', P(pk)); set('uKX', X(pk)); set('uKC0', C(pk, 0)); set('uKC1', C(pk, 1)); set('uKS', pk ? (pk.str ?? 1) : 0);
+  set('uKP', P(pk)); set('uKX', X(pk)); set('uKC0', C(pk, 0)); set('uKC1', C(pk, 1)); set('uKF', F(pk)); set('uKS', pk ? (pk.str ?? 1) : 0);
   set('uK', [...Array(6)].map((_, i) => V.keep && V.keep[i] ? P({ pick: V.keep[i] }) : new THREE.Vector4()));
   let hy = new THREE.Vector3(0, 1, -1);
   if (geo) { geo.computeBoundingBox(); const b = geo.boundingBox; hy = new THREE.Vector3(b.min.y, 1 / (b.max.y - b.min.y), V.baseTop ?? -1); }
@@ -339,7 +344,7 @@ export function variantMaterial(mat, name, vi, geo) {
       .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = recol_(diffuseColor.rgb);')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  totalEmissiveRadiance *= recol_(texture2D(emissiveMap, vEmissiveMapUv).rgb);\n#endif');
   };
-  m.customProgramCacheKey = () => 'recol18';   // 組み立ては共通。色は uniform で変える
+  m.customProgramCacheKey = () => 'recol19';   // 組み立ては共通。色は uniform で変える
   if (m.userData.bldGlow) glow.bld.push(m);
   varCache.set(key, m); return m;
 }

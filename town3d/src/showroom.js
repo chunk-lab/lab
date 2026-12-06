@@ -104,13 +104,13 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     show(); paint(); return r;
   };
   // 固定のキー("名前:壁:h" など)→ その値の読み書き
-  const PI = { h: ['pick', 0], hw: ['pick', 1], s0: ['pick', 2], s1: ['pick', 3], v0: ['x', 0], v1: ['x', 1] };   // str(木の強さ)は下で別扱い
+  const PI = { h: ['pick', 0], hw: ['pick', 1], s0: ['pick', 2], s1: ['pick', 3], v0: ['x', 0], v1: ['x', 1], f0: ['f', 0], f1: ['f', 1], f2: ['f', 2], f3: ['f', 3], g0: ['g', 0], g1: ['g', 1] };   // str(木の強さ)は下で別扱い
   function paramRef(key) {
     const k = key.split(':');
     if (k[1] === 'base') return [V => V.baseTop, (V, v) => { V.baseTop = v; }];
     if (k[1] === 'roofMin') return [V => V.roofMin, (V, v) => { V.roofMin = v; }];
     if (k.length === 3) {   // 名前:部分:項目
-      const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; };
+      const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; V[part].f = V[part].f || [2, 0.015, 0.08, 0.12]; V[part].g = V[part].g || [0.02, 0.01]; };
       if (it === 'str') return [V => V[part] && V[part].str, (V, v) => { if (V[part]) V[part].str = v; }];
       if (PI[it]) return [V => (ensure(V), V[part][PI[it][0]][PI[it][1]]), (V, v) => { ensure(V); V[part][PI[it][0]][PI[it][1]] = v; }];
       if (it[0] === 'c') { const j = +it.slice(1); return [V => (ensure(V), V[part].c[j]), (V, v) => { ensure(V); V[part].c[j] = v; }]; }
@@ -156,7 +156,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     for (const k of ['wall', 'roof', 'awn', 'wood']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
     tp.appendChild(tabs);
     if (!V[part]) part = 'wall';
-    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; const K = name + ':' + part + ':';
+    const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; P.f = P.f || [2, 0.015, 0.08, 0.12]; P.g = P.g || [0.02, 0.01]; const K = name + ':' + part + ':';
     tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
     if (part === 'wood') tp.append(slider('強さ', () => P.str ?? 1, v => { P.str = v; upd(); }, 0, 1, 0.01, K + 'str'));
     tp.append(
@@ -169,6 +169,14 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
       ...['赤', '緑', '青'].flatMap((nm, j) => [
         slider(`${nm}の割合 下限`, () => P.c[j * 2], v => { P.c[j * 2] = v; upd(); }, 0, 1, 0.01, K + 'c' + j * 2),
         slider(`${nm}の割合 上限`, () => P.c[j * 2 + 1], v => { P.c[j * 2 + 1] = v; upd(); }, 0, 1, 0.01, K + 'c' + (j * 2 + 1))]));
+    tp.insertAdjacentHTML('beforeend', '<h4>境目の数値(ぼかし幅・除外の線)</h4>');
+    tp.append(
+      slider('色相のぼかし', () => P.f[0], v => { P.f[0] = v; upd(); }, 0, 30, 1, K + 'f0'),
+      slider('鮮やかさ下限のぼかし', () => P.f[1], v => { P.f[1] = v; upd(); }, 0, 0.3, 0.01, K + 'f1'),
+      slider('鮮やかさ上限のぼかし', () => P.f[2], v => { P.f[2] = v; upd(); }, 0, 0.3, 0.01, K + 'f2'),
+      slider('これより暗い所は除外', () => P.f[3], v => { P.f[3] = v; upd(); }, 0, 1, 0.01, K + 'f3'),
+      slider('明るさのぼかし', () => P.g[0], v => { P.g[0] = v; upd(); }, 0, 0.3, 0.01, K + 'g0'),
+      slider('赤緑青の割合のぼかし', () => P.g[1], v => { P.g[1] = v; upd(); }, 0, 0.2, 0.01, K + 'g1'));
     tp.insertAdjacentHTML('beforeend', '<div style="font-size:11px">割合は 赤+緑+青=1 としたときの各色の分(ピーチの壁なら 赤0.43前後・緑0.33前後・青0.24前後)</div>');
     const to = V.list[vi];
     if (part === 'wood') { /* 木には新しい色はない */ } else if (to && to[part]) {
