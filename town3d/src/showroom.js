@@ -202,7 +202,65 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     up.querySelector('input').onchange = e => { V.roofUp = e.target.checked; upd(); }; tp.appendChild(up);
   }
   const frame = open => { if (open) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.28, innerWidth, innerHeight); else cam.clearViewOffset(); };   // パネルを開いたら建物を上へずらして見えるように
+  window.addEventListener('spoit', e => {   // スポイトで拾った色を、今のタブに入れる(固定🔒の値は変えない)
+    const [name, , , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name]; if (!V || !V[part]) return;
+    const K = name + ':' + part + ':';
+    if (e.detail.a === 'h' && !locks[K + 'h']) V[part].pick[0] = Math.round(e.detail.h);
+    if (e.detail.a === 'c' && part !== 'wood' && V.list[vi] && V.list[vi][part]) { const KV = name + ':' + vi + ':' + part + ':new:'; ['L', 'a', 'b'].forEach((k, j) => { if (!locks[KV + k]) V.list[vi][part][j] = e.detail.lab[j]; }); }
+    refreshVariants(name); save(name); if (tp.style.display === 'block') draw();
+  });
   tb.onclick = () => { const open = tp.style.display !== 'block'; tp.style.display = open ? 'block' : 'none'; frame(open); if (open) draw(); };
   const go0 = go; go = i => { go0(i); if (tp.style.display === 'block') draw(); };   // 切りかえたらパネルも切りかえる
   window.showroomGo = go;
+}
+
+// ---------- スポイト(運営の確認用) ----------
+// 「スポイト」を押してから建物をタップすると、その点の元の絵の色(塗り替える前)を出す。
+{
+  const css = document.createElement('style');
+  css.textContent = `.sp-btn{position:fixed;top:12px;right:84px;font:bold 15px sans-serif;padding:10px 14px;border:0;border-radius:12px;background:#fff;color:#4a4060;box-shadow:0 2px 6px #0002;z-index:6}
+  .sp-btn.on{background:#7b5aa6;color:#fff}
+  .sp-out{position:fixed;left:8px;right:8px;top:64px;background:#fffffff2;border-radius:12px;padding:8px 10px;font:12px sans-serif;color:#4a4060;box-shadow:0 2px 8px #0003;z-index:6;display:none}
+  .sp-out .sw{display:inline-block;width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:8px;border:1px solid #0002}
+  .sp-out button{font:bold 12px sans-serif;padding:6px 8px;border:0;border-radius:8px;background:#eee9f5;color:#4a4060;margin:4px 4px 0 0}`;
+  document.head.appendChild(css);
+  const sb = document.createElement('button'); sb.className = 'sp-btn'; sb.textContent = 'スポイト'; document.body.appendChild(sb);
+  const out = document.createElement('div'); out.className = 'sp-out'; document.body.appendChild(out);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff00aa, depthTest: false })); dot.renderOrder = 9; dot.visible = false; scene.add(dot);
+  let on = false; const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), canv = new Map();
+  sb.onclick = () => { on = !on; sb.classList.toggle('on', on); if (!on) { out.style.display = 'none'; dot.visible = false; } };
+  const pixels = img => {   // 絵を1回だけ読み出しておく
+    if (canv.has(img)) return canv.get(img);
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const r = { c, g, w: c.width, h: c.height }; canv.set(img, r); return r;
+  };
+  const toLab = (r, g, b) => { const v = [r, g, b].map(c => c / 255).map(c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    const x = (0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047, y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2], z = (0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))]; };
+  const toHsv = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
+  let down = null; ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  ren.domElement.addEventListener('pointerup', e => {
+    if (!on || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;   // 回すために指を動かした時は拾わない
+    pt.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(pt, cam);
+    const hit = ray.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.uv && h.object.material && h.object.material.map);
+    if (!hit) return;
+    const img = hit.object.material.map.image, P = pixels(img);
+    const u = ((hit.uv.x % 1) + 1) % 1, v = ((hit.uv.y % 1) + 1) % 1;   // glTF の絵は上下そのまま
+    const px = Math.min(P.w - 1, Math.floor(u * P.w)), py = Math.min(P.h - 1, Math.floor(v * P.h));
+    const d = P.g.getImageData(Math.max(0, px - 1), Math.max(0, py - 1), 3, 3).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+    const [h, sv, vv] = toHsv(r, g, b), sum = Math.max(r + g + b, 1), lab = toLab(r, g, b), hex = '#' + [r, g, b].map(c => c.toString(16).padStart(2, '0')).join('');
+    dot.position.copy(hit.point); dot.visible = true;
+    out.style.display = 'block';
+    out.innerHTML = `<span class=sw style="background:${hex}"></span><b>${hex}</b>　色相 ${h.toFixed(0)}°　鮮やかさ ${sv.toFixed(2)}　明るさ ${vv.toFixed(2)}<br>
+      赤の割合 ${(r / sum).toFixed(2)}　緑 ${(g / sum).toFixed(2)}　青 ${(b / sum).toFixed(2)}　(Lab ${lab.map(x => x.toFixed(0)).join(', ')})<br>
+      <button data-a=h>今のタブの色相をこの色に</button><button data-a=c>今のタブの新しい色をこの色に</button><button data-a=x>閉じる</button>`;
+    out.onclick = ev => {
+      const a = ev.target.dataset && ev.target.dataset.a; if (!a) return;
+      if (a === 'x') { out.style.display = 'none'; dot.visible = false; return; }
+      window.dispatchEvent(new CustomEvent('spoit', { detail: { a, h, lab: lab.map(x => Math.round(x)) } }));
+    };
+  });
 }
