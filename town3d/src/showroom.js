@@ -109,7 +109,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
   function applyState(name, vi, st, withColor) {
     const now = curState(name, vi), next = clone(st);
     if (!withColor) next.col = clone(now.col);
-    for (const p of lockedPaths(name, vi)) setP(next, p, getP(now, p));
+    for (const p of lockedPaths(name, vi)) { const sp = p.startsWith('col.') ? p : 'tune.' + p; setP(next, sp, getP(now, sp)); }   // 固定した値は今のまま
     const to = VARIANTS[name].list[vi]; to.tune = next.tune;
     for (const k in next.col) if (to[k]) for (let j = 0; j < 3; j++) to[k][j] = next.col[k][j];
     refreshVariants(name); saveWork(name);
@@ -124,7 +124,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     const paint = () => { const on = lockOn(); inp.disabled = num.disabled = on; lk.textContent = on ? '🔒' : '🔓'; r.style.opacity = on ? .6 : 1; };
     inp.oninput = () => { if (lockOn()) return; set(+inp.value); num.value = fmt(inp.value); };
     num.onchange = () => { if (lockOn() || num.value === '' || isNaN(+num.value)) return show(); set(+num.value); show(); };
-    lk.onclick = () => { if (!key) return; locks[key] = !locks[key]; ls.set('recolLocks', locks); paint(); };
+    lk.onclick = () => { if (!key) return; if (locks[key]) delete locks[key]; else locks[key] = { v: get() }; ls.set('recolLocks', locks); paint(); };   // 固定した時の値も一緒に残す
     if (!key) lk.style.visibility = 'hidden';
     show(); paint(); return r;
   };
@@ -208,6 +208,15 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     up.innerHTML = `<span>屋根は上向きの面だけ</span><input type=checkbox ${T.roofUp ? 'checked' : ''}>`;
     up.querySelector('input').onchange = e => { T.roofUp = e.target.checked; upd(); }; tp.appendChild(up);
   }
+  // 起動時: 固定(🔒)した値を、その色違いの数字に入れる(初期値より優先)
+  for (const k in locks) {
+    const L = locks[k]; if (!L || typeof L !== 'object' || L.v === undefined) continue;
+    const [name, vis, ...rest] = k.split(':'), vi = +vis, path = rest.join(':');
+    const V = VARIANTS[name]; if (!V || !V.list[vi] || isNaN(vi)) continue;
+    if (path.startsWith('col.')) { const [, part, j] = path.split('.'); if (V.list[vi][part]) V.list[vi][part][+j] = L.v; }
+    else { const T = curState(name, vi).tune; setP(T, path, L.v); }
+  }
+  for (const n in VARIANTS) refreshVariants(n);
   const frame = open => { if (open) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.28, innerWidth, innerHeight); else cam.clearViewOffset(); };   // パネルを開いたら建物を上へずらして見えるように
   window.addEventListener('spoit', e => {   // スポイトで拾った色を、今のタブに入れる(固定🔒の値は変えない)
     const [name, , , , , , vi = 0] = ITEMS[cur], V = VARIANTS[name]; if (!V || !V.list[vi]) return;
