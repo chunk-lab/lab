@@ -84,7 +84,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
   const tb = document.createElement('button'); tb.className = 'tp-btn'; tb.textContent = '調整'; document.body.appendChild(tb);
   const tp = document.createElement('div'); tp.className = 'tp'; document.body.appendChild(tp);
   let part = 'wall', dbg = /[?&]mask/.test(location.search);
-  const PN = { wall: '壁', roof: '屋根', awn: 'ひさし' };
+  const PN = { wall: '壁', roof: '屋根', awn: 'ひさし', wood: '木(塗らない)' };
   const save = name => { try { localStorage.setItem('recolTune:' + name, JSON.stringify(VARIANTS[name])); } catch (e) { /* 保存できなくても動かせる */ } };
   // 1行 = スライダー + 数字の入力欄 + 固定(🔒 で動かせなくする。固定はこの端末に保存)
   let locks = {}; try { locks = JSON.parse(localStorage.getItem('recolLocks') || '{}'); } catch (e) { /* なし */ }
@@ -104,13 +104,14 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     show(); paint(); return r;
   };
   // 固定のキー("名前:壁:h" など)→ その値の読み書き
-  const PI = { h: ['pick', 0], hw: ['pick', 1], s0: ['pick', 2], s1: ['pick', 3], v0: ['x', 0], v1: ['x', 1] };
+  const PI = { h: ['pick', 0], hw: ['pick', 1], s0: ['pick', 2], s1: ['pick', 3], v0: ['x', 0], v1: ['x', 1] };   // str(木の強さ)は下で別扱い
   function paramRef(key) {
     const k = key.split(':');
     if (k[1] === 'base') return [V => V.baseTop, (V, v) => { V.baseTop = v; }];
     if (k[1] === 'roofMin') return [V => V.roofMin, (V, v) => { V.roofMin = v; }];
     if (k.length === 3) {   // 名前:部分:項目
       const [, part, it] = k, ensure = V => { V[part].x = V[part].x || [0, 1.01]; V[part].c = V[part].c || [0, 1, 0, 1, 0, 1]; };
+      if (it === 'str') return [V => V[part] && V[part].str, (V, v) => { if (V[part]) V[part].str = v; }];
       if (PI[it]) return [V => (ensure(V), V[part][PI[it][0]][PI[it][1]]), (V, v) => { ensure(V); V[part][PI[it][0]][PI[it][1]] = v; }];
       if (it[0] === 'c') { const j = +it.slice(1); return [V => (ensure(V), V[part].c[j]), (V, v) => { ensure(V); V[part].c[j] = v; }]; }
     }
@@ -151,11 +152,13 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     const ta = document.createElement('textarea'); ta.style.display = 'none'; tp.appendChild(ta);
     bc.onclick = () => { const t = `${name}: ` + JSON.stringify(VARIANTS[name]); ta.value = t; ta.style.display = 'block'; ta.select(); try { navigator.clipboard.writeText(t); bc.textContent = 'コピーしました'; } catch (e) { bc.textContent = '下の文字をコピーしてください'; } };
     const tabs = document.createElement('div'); tabs.className = 'tabs';
-    for (const k of ['wall', 'roof', 'awn']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
+    if (!V.wood) V.wood = { pick: [30, 10, 0.55, 1.01], str: 0 };
+    for (const k of ['wall', 'roof', 'awn', 'wood']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
     tp.appendChild(tabs);
     if (!V[part]) part = 'wall';
     const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; const K = name + ':' + part + ':';
-    tp.insertAdjacentHTML('beforeend', `<h4>${PN[part]}として選ぶ範囲</h4>`);
+    tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
+    if (part === 'wood') tp.append(slider('強さ', () => P.str ?? 1, v => { P.str = v; upd(); }, 0, 1, 0.01, K + 'str'));
     tp.append(
       slider('色相', () => P.pick[0], v => { P.pick[0] = v; upd(); }, 0, 360, 1, K + 'h'),
       slider('色相の幅', () => P.pick[1], v => { P.pick[1] = v; upd(); }, 0, 60, 1, K + 'hw'),
@@ -168,7 +171,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
         slider(`${nm}の割合 上限`, () => P.c[j * 2 + 1], v => { P.c[j * 2 + 1] = v; upd(); }, 0, 1, 0.01, K + 'c' + (j * 2 + 1))]));
     tp.insertAdjacentHTML('beforeend', '<div style="font-size:11px">割合は 赤+緑+青=1 としたときの各色の分(ピーチの壁なら 赤0.43前後・緑0.33前後・青0.24前後)</div>');
     const to = V.list[vi];
-    if (to && to[part]) {
+    if (part === 'wood') { /* 木には新しい色はない */ } else if (to && to[part]) {
       tp.insertAdjacentHTML('beforeend', `<h4>この色違いの${PN[part]}の新しい色</h4>`);
       const c = to[part], KV = name + ':' + vi + ':' + part + ':new:';
       const hr = document.createElement('div'); hr.className = 'row';
