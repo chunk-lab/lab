@@ -1803,9 +1803,11 @@ export function mount(container, opt = {}) {
       if (places.cur !== 'beach') { hud.dialog({ name: '⛳ ゴルフ場', text: '町にもどりますか?\n(ここでは住人を呼べないよ)', choices: [home, { label: 'やめる', fn: () => { } }] }); return; }
       const L = places.callable();
       if (!L.length) { hud.dialog({ name: '🏖 ビーチ', text: 'いま呼べる人がいないよ。町にもどりますか?', choices: [home, { label: 'やめる', fn: () => { } }] }); return; }
-      hud.dialog({ name: '🏖 だれを呼ぶ?', text: 'ビーチにいる人を呼べるよ。\n(ほかの住人は、町にいます)', choices: [...L.map(c => ({ label: c.name, fn: () => {
+      let picked = false;   // だれも選ばずに閉じたら「町にもどりますか?」
+      hud.dialog({ name: '🏖 だれを呼ぶ?', text: 'ビーチにいる人を呼べるよ。\n(ほかの住人は、町にいます)', choices: [...L.map(c => ({ label: c.name, fn: () => { picked = true;
         const [x, z] = collide(me.x + Math.sin(me.ry) * 1.9, me.z + Math.cos(me.ry) * 1.9);
-        if (places.callTo(c.id, x, z)) { audio.play('wave'); hud.toast(`${c.name}を呼んだよ`); } } })), home] });
+        if (places.callTo(c.id, x, z)) { audio.play('wave'); hud.toast(`${c.name}を呼んだよ`); } } }))] });
+      const off = bus.on('ui:dialogClosed', () => { off(); setTimeout(() => { if (!picked && places.cur === 'beach' && !hud.busy) hud.dialog({ name: '🏖 ビーチ', text: '町にもどりますか?', choices: [home, { label: 'もどらない', fn: () => { } }], bare: true }); }, 0); });
       return;
     }
     openFinder({ hud, city, areaName: city.areaName, getMe: () => me, getEntities: entities, onJump: jumpTo,
