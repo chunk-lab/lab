@@ -277,7 +277,7 @@ export const VARIANTS = {
     list: [null, { wall: [73, -2, -13], roof: [63, -2, -3] }] },   // 元(gapt1)・gapt2
 };
 const RECOL_GLSL = `
-uniform vec4 uWP; uniform vec3 uWB; uniform vec4 uWD; uniform vec4 uRP; uniform vec3 uRB; uniform vec4 uRD; uniform vec4 uAP; uniform vec3 uAB; uniform vec4 uAD; uniform vec4 uWX; uniform vec4 uRX; uniform vec4 uAX; uniform vec3 uWC0; uniform vec3 uWC1; uniform vec3 uRC0; uniform vec3 uRC1; uniform vec3 uAC0; uniform vec3 uAC1; uniform vec4 uKP; uniform vec4 uKX; uniform vec3 uKC0; uniform vec3 uKC1; uniform float uKS; uniform vec4 uWF; uniform vec4 uRF; uniform vec4 uAF; uniform vec4 uKF; uniform vec4 uK[6]; uniform float uDbg; uniform vec3 uHy; uniform float uUpOnly; uniform float uRoofMin; varying float vHy; varying float vNy;
+uniform vec4 uWP; uniform vec3 uWB; uniform vec4 uWD; uniform vec4 uRP; uniform vec3 uRB; uniform vec4 uRD; uniform vec4 uAP; uniform vec3 uAB; uniform vec4 uAD; uniform vec4 uWX; uniform vec4 uRX; uniform vec4 uAX; uniform vec3 uWC0; uniform vec3 uWC1; uniform vec3 uRC0; uniform vec3 uRC1; uniform vec3 uAC0; uniform vec3 uAC1; uniform vec4 uKP; uniform vec4 uKX; uniform vec3 uKC0; uniform vec3 uKC1; uniform float uKS; uniform float uKHi; uniform vec4 uWF; uniform vec4 uRF; uniform vec4 uAF; uniform vec4 uKF; uniform vec4 uK[6]; uniform float uDbg; uniform vec3 uHy; uniform float uUpOnly; uniform float uRoofMin; varying float vHy; varying float vNy;
 vec3 rgb2hsv_(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}
 vec3 lin2lab_(vec3 c){ vec3 x=mat3(0.4124,0.2126,0.0193,0.3576,0.7152,0.1192,0.1805,0.0722,0.9505)*c; x/=vec3(0.95047,1.,1.08883);
   vec3 f=mix(x*7.787+16./116.,pow(max(x,1e-6),vec3(1./3.)),step(0.008856,x)); return vec3(116.*f.y-16.,500.*(f.x-f.y),200.*(f.y-f.z)); }
@@ -303,11 +303,13 @@ vec3 recol_(vec3 lin){
   float base=1.-smoothstep(uHy.z,uHy.z+.01,vHy);   // 土台(建物の下の方)は壁として塗らない
   float aw=wf_(h,uAP,uAF)*x_(h,sc,uAX,uAC0,uAC1)*(1.-kw), ww=wf_(h,uWP,uWF)*x_(h,sc,uWX,uWC0,uWC1)*(1.-aw)*(1.-kw)*(1.-base), rw=wf_(h,uRP,uRF)*x_(h,sc,uRX,uRC0,uRC1)*(1.-ww)*(1.-aw)*(1.-kw)*roofOK_();   // 屋根は上を向いた面だけ(よろい戸などは塗らない)
   if (uDbg > 0.5) { vec3 o=lin*.35; o=mix(o,vec3(1.,0.,1.),ww); o=mix(o,vec3(0.,.9,1.),rw); o=mix(o,vec3(1.,.9,0.),aw); o=mix(o,vec3(1.,0.,0.),max(kw,base*wf_(h,uWP,uWF)*x_(h,sc,uWX,uWC0,uWC1))*.8); return o; }   // 確認用: 壁=ピンク 屋根=水色 ひさし=黄 塗らない=赤
+  if (uKHi > 0.5 && kw > 0.) return mix(lin, vec3(1.,0.,0.), kw*.75);   // 「木」タブを開いている間: 塗らない所を赤で見せる
   if (aw+ww+rw <= 0.) return lin;
   vec3 p=lab, q=p; q=mix(q,to_(p,uAB,uAD),aw); q=mix(q,to_(p,uWB,uWD),ww); q=mix(q,to_(p,uRB,uRD),rw);
   return lab2lin_(q);
 }`;
 const varCache = new Map(), recolMats = [];
+let recolWoodHi = false;
 let recolDbg = typeof location !== 'undefined' && /[?&]mask/.test(location.search);
 // 色違いの uniform を、今の VARIANTS の値から作る(調整パネルで値を変えたら呼び直す)
 function fillRecolU(ent) {
@@ -328,9 +330,10 @@ function fillRecolU(ent) {
   set('uK', [...Array(6)].map((_, i) => V.keep && V.keep[i] ? P({ pick: V.keep[i] }) : new THREE.Vector4()));
   let hy = new THREE.Vector3(0, 1, -1);
   if (geo) { geo.computeBoundingBox(); const b = geo.boundingBox; hy = new THREE.Vector3(b.min.y, 1 / (b.max.y - b.min.y), V.baseTop ?? -1); }
-  set('uHy', hy); set('uUpOnly', V.roofUp ? 1 : 0); set('uRoofMin', V.roofMin || 0); set('uDbg', recolDbg ? 1 : 0);
+  set('uHy', hy); set('uKHi', recolWoodHi ? 1 : 0); set('uUpOnly', V.roofUp ? 1 : 0); set('uRoofMin', V.roofMin || 0); set('uDbg', recolDbg ? 1 : 0);
 }
 export function refreshVariants(name) { for (const e of recolMats) if (!name || e.name === name) fillRecolU(e); }   // 調整パネル用
+export function setRecolWoodHi(on) { recolWoodHi = !!on; for (const e of recolMats) e.u.uKHi.value = on ? 1 : 0; }   // 木(塗らない所)を赤で見せる
 export function setRecolDebug(on) { recolDbg = !!on; for (const e of recolMats) e.u.uDbg.value = on ? 1 : 0; }   // 塗る場所の色分け表示
 export function variantMaterial(mat, name, vi, geo) {
   const V = VARIANTS[name], to = V && V.list[vi]; if (!to || !mat.map) return mat;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { variantMaterial, VARIANTS, refreshVariants, setRecolDebug } from './world/bldglb.js';
+import { variantMaterial, VARIANTS, refreshVariants, setRecolDebug, setRecolWoodHi } from './world/bldglb.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // [ファイル名, 表示名, 正面の幅(m), 高さで合わせるときの高さ, 向き(省略=Tripo の向き。正面が+Zのモデルは 0)]
@@ -156,8 +156,9 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     for (const k of ['wall', 'roof', 'awn', 'wood']) if (V[k]) { const b = document.createElement('button'); b.textContent = PN[k]; if (k === part) b.className = 'on'; b.onclick = () => { part = k; draw(); }; tabs.appendChild(b); }
     tp.appendChild(tabs);
     if (!V[part]) part = 'wall';
+    setRecolWoodHi(part === 'wood');   // 木のタブの間は、塗らない所を赤で見せる
     const P = V[part]; P.x = P.x || [0, 1.01]; P.c = P.c || [0, 1, 0, 1, 0, 1]; P.f = P.f || [2, 0.015, 0.08, 0.12]; P.g = P.g || [0.02, 0.01]; const K = name + ':' + part + ':';
-    tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
+    tp.insertAdjacentHTML('beforeend', part === 'wood' ? '<h4>木として判定する範囲(ここに入った点は塗らない。赤く見えている所)</h4>' : `<h4>${PN[part]}として選ぶ範囲</h4>`);
     if (part === 'wood') tp.append(slider('強さ', () => P.str ?? 1, v => { P.str = v; upd(); }, 0, 1, 0.01, K + 'str'));
     tp.append(
       slider('色相', () => P.pick[0], v => { P.pick[0] = v; upd(); }, 0, 360, 1, K + 'h'),
@@ -209,7 +210,7 @@ ren.setAnimationLoop(() => { ctl.update(); ren.render(scene, cam); });
     if (e.detail.a === 'c' && part !== 'wood' && V.list[vi] && V.list[vi][part]) { const KV = name + ':' + vi + ':' + part + ':new:'; ['L', 'a', 'b'].forEach((k, j) => { if (!locks[KV + k]) V.list[vi][part][j] = e.detail.lab[j]; }); }
     refreshVariants(name); save(name); if (tp.style.display === 'block') draw();
   });
-  tb.onclick = () => { const open = tp.style.display !== 'block'; tp.style.display = open ? 'block' : 'none'; frame(open); if (open) draw(); };
+  tb.onclick = () => { const open = tp.style.display !== 'block'; tp.style.display = open ? 'block' : 'none'; frame(open); if (open) draw(); else setRecolWoodHi(false); };
   const go0 = go; go = i => { go0(i); if (tp.style.display === 'block') draw(); };   // 切りかえたらパネルも切りかえる
   window.showroomGo = go;
 }
