@@ -8,7 +8,7 @@ import { textTexture, glow } from './kit.js';
 import { regObj, regInst, keyOf } from './edits.js';
 // 配置モードで出す名前
 export const LABELS = { vhouse: '家', vshop: 'お店', gapt1: 'アパート', cafe: 'カフェ', school: '学校', gamecenter: 'ゲームセンター', shop: 'お店(大)', library: '図書館', home: '家(大)', cinema: '映画館',
-  shrine_u: '神社', saisen: '賽銭箱', tent: '占いの館', clock: '時計台', bench: 'ベンチ', piano: 'ピアノ', flowerbed: '花壇', rock: '石', rockf: '岩', tree: '木', tree1: '木1', tree2: '木2', tree3: '木3', tree_bare: '木(Tripo)', fountain: '噴水',
+  shrine_u: '神社', saisen: '賽銭箱', tent: '占いの館', clock: '時計台', bench: 'ベンチ', piano: 'ピアノ', flowerbed: '花壇', rock: '石', rockf: '岩', tree: '木', flowers: '花', tree1: '木1', tree2: '木2', tree3: '木3', tree_bare: '木(Tripo)', fountain: '噴水',
   'grass1.webp': '草1', 'grass2.webp': '草2', 'grass3.webp': '草3' };
 const lab = n => LABELS[n] || n;
 

@@ -11,7 +11,7 @@ const CAT = {
   建物: [['vhouse', '家 色1', 7, 0], ['vhouse', '家 色2', 7, 1], ['vhouse', '家 色3', 7, 2], ['vshop', 'お店 色1', 7, 0], ['vshop', 'お店 色2', 7, 1], ['vshop', 'お店 色3', 7, 2],
     ['gapt1', 'アパート 色1', 9, 0], ['gapt1', 'アパート 色2', 9, 1], ['cafe', 'カフェ', 10], ['shop', 'お店(大)', 10], ['home', '家(大)', 10], ['library', '図書館', 12], ['cinema', '映画館', 12],
     ['gamecenter', 'ゲームセンター', 12], ['school', '学校', 16], ['shrine_u', '神社', 10], ['tent', '占いの館', 5]],
-  自然: [['tree1', '木1', 4], ['tree2', '木2', 4], ['tree3', '木3', 4], ['tree_bare', '葉のない木', 4], ['rock', '石', 0.8], ['rockf', '岩', 1.9], ['flowerbed', '花壇', 4.6]],
+  自然: [['flowers', '花', 0.7], ['tree1', '木1', 4], ['tree2', '木2', 4], ['tree3', '木3', 4], ['tree_bare', '葉のない木', 4], ['rock', '石', 0.8], ['rockf', '岩', 1.9], ['flowerbed', '花壇', 4.6]],
   草: [['grass1.webp', '草1', 3], ['grass2.webp', '草2', 3], ['grass3.webp', '草3', 3]],
   小物: [['bench', 'ベンチ', 1.8], ['clock', '時計台', { h: 4.9 }], ['piano', 'ピアノ', 1.66], ['saisen', '賽銭箱', 1.6], ['fountain', '噴水', 6]],
 };
@@ -67,7 +67,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
   const live = ch => { Object.assign(sel, ch); for (const p of sel.parts) p.apply(); ring(); measure(); sync(); };   // ドラッグ中(保存は指をはなしたとき)
   // 1つ戻る: 変える前の状態を積んでおく(何回でも戻れる)
   const undo = []; let base = null;
-  const snap = it => ({ x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col ? { ...it.col } : null, del: it.del });
+  const snap = it => ({ x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col ? { ...it.col } : null, del: it.del, lock: !!it.lock, lcol: it.lcol ? { ...it.lcol } : null });
   const pushU = e => { const L = undo[undo.length - 1], now = performance.now(); if (L && e.key && L.key === e.key && L.type === 'state' && now - L.t < 700) { L.t = now; return; } e.t = now; undo.push(e); if (undo.length > 200) undo.shift(); };   // 続けて動かしたスライダーなどは1回分にまとめる
   const setItemU = (it, ch) => {
     const pre = it === sel && base ? base : snap(it), pl = it.key.startsWith('new:') ? PLACED.find(q => 'new:' + q.id === it.key) : null;
@@ -79,6 +79,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
     const e = undo.pop(); if (!e) { toast('これ以上は戻れません'); return; }
     if (e.type === 'state') { const it = REG.get(e.key); if (it) { if (e.pl && !e.pre.del && !PLACED.find(q => q.id === e.pl.id)) PLACED.push(e.pl); setItem(it, e.pre); if (it === sel) base = snap(it); if (e.pre.del && sel === it) sel = null; } }
     else if (e.type === 'place') { const it = REG.get(e.key); if (it) { setItem(it, { del: true }); if (sel === it) sel = null; } }
+    else if (e.type === 'multi') { for (const [k, pre] of e.list) { const it = REG.get(k); if (it) setItem(it, pre); } if (sel) base = snap(sel); }
     else if (e.type === 'kind') { setKindCol(e.kind, e.prev); for (const [k, c] of e.cols) { const it = REG.get(k); if (it && c) setItem(it, { col: c }); } if (sel) base = snap(sel); }
     measure(true); ring(); render(); toast(`1つ戻しました(あと${undo.length}回戻れます)`);
   };
@@ -101,7 +102,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
   const rgbCss = c => `rgb(${c.map(v => Math.round(Math.pow(Math.max(0, v), 1 / 2.2) * 255)).join(',')})`;
   const status = () => flash ? flash : armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
     : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
-    : sel ? `${gapText()}${sel.label}: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)`
+    : sel ? `${gapText()}${sel.lock ? '🔒 ' : ''}${sel.label}: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)`
     : '置く物を一覧から選ぶか、置いてある物をダブルタップ/長押しで選んでください(とじるまで続きます)';
   const render = () => {
     if (!panel) return;
@@ -111,7 +112,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
     panel.innerHTML = `${sheet ? `<div class="r"><button data-a="${showCol ? 'col' : 'num'}">← ${showCol ? '色' : '数値'}を閉じる</button><span class="sp"></span><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>` : `<div class="r"><div class="r sc" style="flex:1;min-width:0">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<button data-a="light">光: ${LIGHTS[light][0]}</button></div><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>`}
 <div class="st"></div>
-${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
+${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="lock">${it.lock ? '🔓 ロック解除' : '🔒 ロック'}</button><button data-a="skind">大きさを同じ種類に全部</button><button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
 ${showNum && it ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
 ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span class="sw" data-sw="src"></span><input type="text" data-hex="src" placeholder="#RRGGBB" style="width:86px"><button data-a="all" class="${c.h < 0 ? 'on' : ''}">物全体</button></div>
 <div class="r sc"><span>変えた後</span><input type="color" data-pk="dst"><input type="text" data-hex="dst" placeholder="#RRGGBB" style="width:86px"></div>
@@ -171,6 +172,8 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     if (a === 'reset') { if (!resetArm) { resetArm = true; render(); return; } resetAll(); location.reload(); return; }
     if (!sel) return;
     if (a === 'num') showNum = !showNum;
+    if (a === 'lock') { setItemU(sel, sel.lock ? { lock: false, lcol: null } : { lock: true, lcol: sel.col || sel.kcol || null }); toast(sel.lock ? `${sel.label} をロックしました(「同じ種類に全部」で変わりません)` : 'ロックを外しました'); }
+    if (a === 'skind') { const kd = sel.kind || sel.newKind; if (kd) { const list = [...REG.values()].filter(i => (i.kind || i.newKind) === kd && i !== sel && !i.lock && !i.del); pushU({ type: 'multi', list: list.map(i => [i.key, snap(i)]) }); for (const i of list) setItem(i, { s: sel.s }); toast(`大きさを同じ種類の${list.length}個に当てはめました(ロック中は除く)`); } }
     if (a === 'level') { const q = v => Math.round(v / (Math.PI / 2)) * (Math.PI / 2); setItemU(sel, { rx: q(sel.rx), rz: q(sel.rz) }); }   // かたむきを90度きざみにそろえる(横の向きはそのまま)
     if (a === 'fit') { const mn = lowestY(sel); if (isFinite(mn)) setItemU(sel, { y: sel.y - mn }); }
     if (a === 'col') { showCol = !showCol; dropper = null; }

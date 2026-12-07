@@ -14,6 +14,8 @@ export const saveEdits = () => { try { localStorage.setItem(LS_E, JSON.stringify
 export const REG = new Map();   // key → item
 const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), B = new THREE.Matrix4();
 const E = new THREE.Euler();
+// 物の色: 自分の色 > (ロック中なら、ロックした時の色) > 種類の色
+const colOf = it => it.col || (it.lock ? it.lcol : it.kcol) || null;
 // 位置(x, 高さy, z)・横の向きry・前後のかたむきrx・左右のかたむきrz・大きさs。足もとの真ん中を中心に回す
 const xf = it => new THREE.Matrix4().makeTranslation(it.x, it.y || 0, it.z).multiply(R.makeRotationFromEuler(E.set(it.rx || 0, it.ry, it.rz || 0, 'YXZ'))).multiply(S.makeScale(it.s, it.s, it.s)).multiply(B.makeTranslation(-it.x0, 0, -it.z0));
 
@@ -34,8 +36,8 @@ function item(key, label, x0, z0, rad) {
 export function regObj(key, label, obj, x0, z0, rad) {
   const it = item(key, label, x0, z0, rad); obj.userData.regKey = key;
   let orig = null;
-  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); applyCol(obj, it.col || it.kcol); };
-  it.parts.push({ apply, hit: obj }); if (it.edited || it.kcol) { apply(); if (it.edited) follow(it); }
+  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); applyCol(obj, colOf(it)); };
+  it.parts.push({ apply, hit: obj }); if (it.edited || colOf(it)) { apply(); if (it.edited) follow(it); }
   return it;
 }
 // まとめて描いている物(InstancedMesh)の i 番
@@ -46,11 +48,11 @@ export function regInst(key, label, im, i, x0, z0, rad) {
   const part = { hit: im, im };
   // 色を変えた物は、まとめ描きから切り離して1つだけの形にする(同じ形のほかの物の色を変えないため)
   part.apply = () => {
-    if (it.col && !part.mesh) {
+    if ((it.col || it.lock) && !part.mesh) {   // ロック中も切り離す(種類の色を変えても、この物は変わらない)
       const mm = new THREE.Mesh(im.geometry, im.material); mm.matrixAutoUpdate = false; mm.castShadow = im.castShadow; mm.receiveShadow = im.receiveShadow; mm.userData.regKey = key;
       im.parent.add(mm); part.mesh = mm; part.hit = mm;
     }
-    if (part.mesh) { im.setMatrixAt(i, zero); part.mesh.matrix.copy(xf(it).multiply(orig)); part.mesh.matrixWorldNeedsUpdate = true; part.mesh.visible = !it.del; applyCol(part.mesh, it.col || it.kcol); }
+    if (part.mesh) { im.setMatrixAt(i, zero); part.mesh.matrix.copy(xf(it).multiply(orig)); part.mesh.matrixWorldNeedsUpdate = true; part.mesh.visible = !it.del; applyCol(part.mesh, colOf(it)); }
     else im.setMatrixAt(i, it.del ? zero : xf(it).multiply(orig));
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
   };
@@ -83,8 +85,8 @@ function follow(it) {
 export function setItem(it, ch) {
   Object.assign(it, ch); it.edited = true;
   for (const p of it.parts) p.apply(); follow(it);
-  if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) { if (it.del) PLACED.splice(PLACED.indexOf(p), 1); else Object.assign(p, { x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col }); } }
-  else EDITS[it.key] = { x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col, del: it.del };
+  if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) { if (it.del) PLACED.splice(PLACED.indexOf(p), 1); else Object.assign(p, { x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col, lock: !!it.lock, lcol: it.lcol || null }); } }
+  else EDITS[it.key] = { x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col, del: it.del, ...(it.lock ? { lock: true, lcol: it.lcol || null } : {}) };
   saveEdits();
 }
 // 元にもどす(すべて)
@@ -116,7 +118,7 @@ export function setKindCol(kind, col) {
   if (col) EDITS['#kind:' + kind] = { col }; else delete EDITS['#kind:' + kind];
   const ims = new Set();
   for (const it of REG.values()) {
-    if ((it.kind || it.newKind) !== kind) continue;
+    if ((it.kind || it.newKind) !== kind || it.lock) continue;   // ロック中は変えない
     it.kcol = col; if (it.col) { it.col = null; if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) p.col = null; } else if (EDITS[it.key]) EDITS[it.key].col = null; }
     for (const p of it.parts) { if (p.im) ims.add(p.im); p.apply(); }
   }
