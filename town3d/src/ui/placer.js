@@ -38,7 +38,12 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
   };
   if (enabled) PLACED.slice().forEach(make);
 
-  let line = null;
+  let line = null, axis = null, bar = null;   // axis: null=自動 / 'x' / 'y' / 'z'
+  const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  // 指の動き(ピクセル)を、軸の向きの動き(m)にする: 軸を画面に写した向きへの成分
+  const axMove = (A, dx, dy) => { const r = canvas.getBoundingClientRect(), p0 = new THREE.Vector3(sel.x, sel.y, sel.z), p1 = p0.clone().add(A);
+    p0.project(camera); p1.project(camera); const sx = (p1.x - p0.x) * r.width / 2, sy = -(p1.y - p0.y) * r.height / 2, l2 = sx * sx + sy * sy;
+    return l2 < 1e-6 ? 0 : (dx * sx + dy * sy) / l2; };
   let open = false, panel = null, armed = null, sel = null, tab = '建物', showNum = false, showCol = false, dropper = null, resetArm = false;
   const ptrs = new Map(); let g = null;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), gp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
@@ -59,6 +64,8 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
 .tw-plc .g{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px}.tw-plc label{display:flex;align-items:center;gap:4px;font-size:12px}
 .tw-plc input[type=number]{width:72px;background:#0d1230;color:#fff;border:1px solid #6b78c9;border-radius:6px;padding:4px;font:inherit}
 .tw-plc input[type=range]{flex:1;min-width:90px}.tw-plc .cl label{display:grid;grid-template-columns:5.5em 1fr 5.5em;gap:6px}.tw-plc .cl span{white-space:nowrap}
+.tw-plc-bar{position:absolute;left:6px;top:calc(50% + 14px);height:200px;width:44px;z-index:61;display:none;flex-direction:column;align-items:center;justify-content:space-between;background:#141a36cc;border:1px solid #6b78c9;border-radius:22px;padding:6px 0;color:#fff;font:11px sans-serif;touch-action:none}
+.tw-plc-bar i{width:30px;height:30px;border-radius:50%;background:#ff5a8a;border:2px solid #fff;display:block}
 .tw-plc-mid{position:absolute;left:0;right:0;top:50%;height:0;border-top:1px dashed #ffffff99;z-index:59;pointer-events:none;display:flex;justify-content:space-between;padding:0 8px;font:11px sans-serif;color:#fff;text-shadow:0 0 3px #000}
 .tw-plc .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tw-plc .sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #fff;vertical-align:middle}`;
@@ -74,7 +81,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
     panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="close">とじる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
 <div class="st"></div>
-${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
+${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
 ${showNum && it ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
 ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
 <div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
@@ -85,6 +92,9 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
   const cset = (k, v) => k === 'ds' || k === 'dv' || k === 'et' ? v / 100 : v;
   function sync() {   // 数字・説明だけ書きかえる(入力中の欄はそのまま)
     if (!panel) return;
+    if (bar) {   // 上下バー: 真ん中の線から、下の操作板の上までに収める(せまいときは出さない)
+      const rr = root.getBoundingClientRect(), top = rr.height / 2 + 14, bottom = panel.getBoundingClientRect().top - rr.top - 8, h = Math.min(200, bottom - top);
+      bar.style.display = sel && h >= 90 ? 'flex' : 'none'; bar.style.height = h + 'px'; }
     const st = panel.querySelector('.st'); if (st) st.textContent = status();
     if (!sel) return;
     panel.querySelectorAll('[data-f]').forEach(el => { if (el !== document.activeElement) { const [, , to] = FIELDS[el.dataset.f]; el.value = +to(sel[el.dataset.f] || 0).toFixed(2); } });
@@ -103,6 +113,7 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
   const onClick = e => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
+    if (b.dataset.ax != null) { axis = b.dataset.ax || null; render(); return; }
     if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; dropper = null; ring(); } render(); return; }
     const a = b.dataset.a; if (a !== 'reset') resetArm = false;
     if (a === 'close') { close(); return; }
@@ -181,7 +192,8 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
       const dx = e.clientX - g.lx, dy = e.clientY - g.ly; g.lx = e.clientX; g.ly = e.clientY;
       if (!g.ax) g.ax = Math.abs(e.clientX - g.sx) >= Math.abs(e.clientY - g.sy) ? 'h' : 'v';   // 1回のドラッグでは、最初に動いた向きの軸だけ
       g.ch = true;
-      if (g.ax === 'h') turn(new THREE.Vector3(0, 1, 0), dx * D);   // 左右: 地面に対して水平に回る
+      if (axis) turn(AX[axis].clone(), (Math.abs(e.clientX - g.sx) >= Math.abs(e.clientY - g.sy) ? dx : dy) * D);   // 軸を選んでいるときは、その軸のまわりだけ
+      else if (g.ax === 'h') turn(new THREE.Vector3(0, 1, 0), dx * D);   // 左右: 地面に対して水平に回る
       else turn(vAxis(), dy * D);   // 上下: 縦に回る
     } else if (g.n === 2 && ptrs.size === 2 && sel) {
       const t = two();
@@ -193,7 +205,8 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
       if (g.kind === 'pinch') live({ s: Math.max(0.05, Math.min(20, sel.s * (t.d / Math.max(1, g.d)))) });
       else {
         const dx = t.cx - g.cx, dy = t.cy - g.cy, k = perPx(), v = view();
-        if (v.top) live({ x: sel.x + (v.r.x * dx - v.fw.x * dy) * k, z: sel.z + (v.r.z * dx - v.fw.z * dy) * k });   // 上から: 上=奥、下=手前、左右=左右
+        if (axis) { const m = axMove(AX[axis], dx, dy); live({ x: sel.x + AX[axis].x * m, y: sel.y + AX[axis].y * m, z: sel.z + AX[axis].z * m }); }   // 軸を選んでいるときは、その向きにだけ
+        else if (v.top) live({ x: sel.x + (v.r.x * dx - v.fw.x * dy) * k, z: sel.z + (v.r.z * dx - v.fw.z * dy) * k });   // 上から: 上=奥、下=手前、左右=左右
         else live({ x: sel.x + v.r.x * dx * k, z: sel.z + v.r.z * dx * k, y: sel.y - dy * k });   // 横から: 上下=鉛直、左右=視点の左右
       }
       Object.assign(g, t); g.ch = true;
@@ -217,7 +230,7 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
   const lowTouch = e => open && (sel || armed) && e.target === canvas && [...e.touches].some(t => t.clientY > mid());
   root.addEventListener('touchstart', e => { if (lowTouch(e)) e.stopPropagation(); }, { capture: true });
   root.addEventListener('touchmove', e => { if (lowTouch(e)) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
-  const close = () => { open = false; armed = null; sel = null; dropper = null; g = up = null; line?.remove(); line = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
+  const close = () => { open = false; armed = null; sel = null; dropper = null; g = up = null; line?.remove(); line = null; bar?.remove(); bar = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
   return {
     open() {
       if (open) return; open = true;
@@ -225,9 +238,16 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
       panel = document.createElement('div'); panel.className = 'tw-plc'; panel.addEventListener('click', onClick);
       panel.addEventListener('input', onInput); panel.addEventListener('change', onInput);
       panel.addEventListener('pointerdown', e => e.stopPropagation()); root.appendChild(panel); render();
+      bar = document.createElement('div'); bar.className = 'tw-plc-bar'; bar.innerHTML = '<span>上</span><i></i><span>下</span>'; root.appendChild(bar);
+      { const knob = bar.querySelector('i'); let by = null, ly = 0;   // 上下バー: つまみを動かした分だけ上下(指を離すと真ん中にもどる)
+        bar.addEventListener('pointerdown', e => { if (!sel) return; e.stopPropagation(); e.preventDefault(); by = ly = e.clientY; try { bar.setPointerCapture(e.pointerId); } catch (er) { } });
+        bar.addEventListener('pointermove', e => { if (by == null || !sel) return; e.stopPropagation(); const d = e.clientY - ly; ly = e.clientY; live({ y: sel.y - d * perPx() }); knob.style.transform = `translateY(${Math.max(-80, Math.min(80, e.clientY - by))}px)`; });
+        const end = e => { if (by == null) return; by = null; knob.style.transform = ''; commit(); render(); };
+        bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end); }
       line = document.createElement('div'); line.className = 'tw-plc-mid'; line.innerHTML = '<span>↑ 視点</span><span>↓ 配置</span>'; root.appendChild(line);
     },
     get isOpen() { return open; },
+    labelAt: (x, y) => itemAt(x, y)?.label || null,   // 点検用
     dbg: () => ({ n: ptrs.size, ids: [...ptrs.keys()], g: g && { n: g.n, kind: g.kind } }),   // 点検用
     screenOf(key) { const it = REG.get(key); if (!it) return null; const v = new THREE.Vector3(it.x, 0.5, it.z).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },   // 点検用
     items: () => [...REG.values()].map(i => [i.key, i.label, +i.x.toFixed(2), +i.z.toFixed(2), +i.ry.toFixed(2), +i.s.toFixed(2), i.del, +i.y.toFixed(2), +i.rx.toFixed(2), +i.rz.toFixed(2), i.col]),   // 点検用

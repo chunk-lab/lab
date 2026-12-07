@@ -528,6 +528,9 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
       w.visible = false;
       const w2 = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: C.water, roughness: 0.1 })); w2.rotation.x = -Math.PI / 2; w2.position.set(x, wy, z); scene.add(w2);
       pads.forEach(m => { m.position.y = wy + 0.015; });
+      // 配置モード: 岸・水・はすは、それぞれ別々に選んで色を変えたり動かしたりできる(まとめない)
+      regObj(keyOf('pond_shore', x, z), '池の岸', lv, x, z, 5.5); regObj(keyOf('pond_water', x, z), '池の水', w2, x, z, 4);
+      pads.forEach(m => regObj(keyOf('pad', m.position.x, m.position.z), 'はす', m, m.position.x, m.position.z, 0.5));
       // 岸の丸い輪郭を、草と石の「かたまり」でくずす(奥の左に大きく・右と左手前に小さく。釣りの場所=右下と、釣り人の立つ南はあける)
       // 草は岸の形に沿わせて曲げ(縁の盛り上がりの上にもかぶる)、石は岸の高さに置く。どちらも影は作らない
       const hy = (px, pz) => { ray.set(new THREE.Vector3(px, 30, pz), dn); const h = ray.intersectObject(lv, true); return h.length ? Math.max(0, h[0].point.y) : 0; };
