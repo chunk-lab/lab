@@ -376,7 +376,10 @@ export function useGlb(ch, id, { height, first } = {}) {
         if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.height / 1.7 * k; }   // ひざが地面につく高さまで
         else { if (!act.sit) { bend(bn.lu, -1.5, 0, 0.06, k); bend(bn.ru, -1.5, 0, -0.06, k); bend(bn.ll, 1.5, 0, 0, k); bend(bn.rl, 1.5, 0, 0, k); const sc = ch.height / 1.7, u = ch.seatH != null ? (ch.seatH - 0.387 * sc) / 1.8 : 0; drop = (0.035 * ch.height - u) * k; }   // seatH=座面の高さ(m): 腰が座面の少し上にくるように下げる量を決める(測定: 腰=0.452×背/1.7+1.8×u)
    // この体は腰がもともと低い(背の0.27倍)ので、いすの高さまで少しだけ下げる
-          if (poseName === 'piano') { bend(bn.la, -1.0, 0, 0, k); bend(bn.ra, -1.0, 0, 0, k); bend(bn.lf, -0.5, 0, 0, k); bend(bn.rf, -0.5, 0, 0, k); } }
+          if (poseName === 'piano') {   // 腕は「キャラから見た向き」で決める(左右の骨の軸のちがいで、左腕だけおかしな方へ曲がっていたため)
+            ch.root.updateMatrixWorld(true); ch.root.getWorldQuaternion(oR);
+            for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], k); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * sx, -0.22, 1], k); }
+          } }
         ch.root.updateMatrixWorld(true);
       }
       if (ch.ovl) ch._ovlApply(); else ch.legDrop = 0;

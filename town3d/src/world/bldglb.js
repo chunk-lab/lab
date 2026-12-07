@@ -28,12 +28,15 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 // 版の印(組み立てで作る buildings/versions.json)。毎回たしかめるので、作り直した建物がすぐ届く
 let verP = null;
+// 建物の絵 2K/1K(運営の切りかえ)。1K は buildings/NAME_1k.glb(元の2Kはそのまま残す)
+export const BLD1K = (() => { try { return JSON.parse(localStorage.getItem('town:settings') || '{}').bldgTex === '1k'; } catch (e) { return false; } })();
+export const bldFile = (f, v) => { const g = BLD1K && v[f.replace('.glb', '_1k.glb')] ? f.replace('.glb', '_1k.glb') : f; return 'buildings/' + g + (v[g] ? '?v=' + v[g] : ''); };
 export const bldVersions = () => verP || (verP = fetch(urlOf('buildings/versions.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})));
 
 // o: 建物の設計(x, z, w, d, face の向き ry)。モデルを建物の外形(w×d)に合わせて、地面に置く
 export function placeBuildingModel(scene, id, o, ry, onDepth) {
   const def = NEW_BLDG[id]; if (!def) return;
-  bldVersions().then(v => { const f = def.url.split('/').pop(); loader.load(urlOf(def.url) + (v[f] ? '?v=' + v[f] : ''), g => {
+  bldVersions().then(v => { const f = def.url.split('/').pop(); loader.load(urlOf(bldFile(f, v)), g => {
     const m = g.scene;
     m.rotation.y = def.rotY || 0;
     m.updateMatrixWorld(true);
@@ -181,7 +184,7 @@ export function placeTrees(scene, list, style = 'A') {
     return;
   }
   // B: Tripo の葉のない木。枝の集まっている所を自動で探して、そこに葉の板を付ける
-  bldVersions().then(v => loader.load(urlOf('buildings/tree_bare.glb') + (v['tree_bare.glb'] ? '?v=' + v['tree_bare.glb'] : ''), g => {
+  bldVersions().then(v => loader.load(urlOf(bldFile('tree_bare.glb', v)), g => {
     g.scene.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g.scene), c = bb.getCenter(new THREE.Vector3()), H = 5.0, k = H / (bb.max.y - bb.min.y);
     const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z));
@@ -211,7 +214,7 @@ export function placeTrees(scene, list, style = 'A') {
 // ===== 小物(花壇など): モデルの長い辺を x にそろえて、長い辺を len(m)にする =====
 export const showroomUrl = () => urlOf('showroom.html');   // 建物の見本(運営の確認用)
 function loadModel(name, cb) {
-  bldVersions().then(v => loader.load(urlOf('buildings/' + name + '.glb') + (v[name + '.glb'] ? '?v=' + v[name + '.glb'] : ''), g => {
+  bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => {
     g.scene.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.material = withGlow(n.material); });
     cb(g.scene);
   }, undefined, e => console.warn('モデルを読めませんでした', name, e)));
@@ -269,7 +272,7 @@ export function placeFountain(scene, x, z, R, makeWater) {
 // ===== 町並みの建物(店・アパート・家): 種類ごとに数種類のモデルを、同じモデルはまとめて描く =====
 export const GEN = { shop: ['vshop'], apt: ['gapt1'], house: ['vhouse'] };
 // モデルの向き(省略は Tripo の向き=正面が+X)。正面が+Zのモデルは 0
-export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed: 0 };
+export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed: 0, bench: 0 };   // bench: 長い向きがもともと横(元のベンチと同じ向き)
 export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届いたモデルを寝かせる
 
 // 色違い: 1つのモデルの「壁」「屋根」「ひさし」の色だけを替える(形と絵は1つを使い回す)

@@ -48,6 +48,7 @@ if (fs.existsSync('dist/models')) {
 }
 // 建物のモデルにも同じ版の印(作り直したとき、スマホに古い建物が残らないように)
 if (fs.existsSync('dist/buildings')) {
+  if (fs.existsSync('assets_gen/bldg_1k')) for (const f of fs.readdirSync('assets_gen/bldg_1k')) if (f.endsWith('.glb') && fs.existsSync('assets/buildings/' + f)) fs.copyFileSync('assets_gen/bldg_1k/' + f, 'dist/buildings/' + f.replace('.glb', '_1k.glb'));   // 建物の絵1K(運営の切りかえ用。作り方は tools/gen_bldg1k.py)
   const ver = {};
   for (const f of fs.readdirSync('dist/buildings')) if (f.endsWith('.glb')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/buildings/' + f)).digest('hex').slice(0, 8);
   fs.writeFileSync('dist/buildings/versions.json', JSON.stringify(ver));

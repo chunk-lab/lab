@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { variantMaterial, VARIANTS, refreshVariants, setRecolDebug, setRecolWoodHi } from './world/bldglb.js';
+import { variantMaterial, VARIANTS, refreshVariants, setRecolDebug, setRecolWoodHi, bldFile } from './world/bldglb.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // [ファイル名, 表示名, 正面の幅(m), 高さで合わせるときの高さ, 向き(省略=Tripo の向き。正面が+Zのモデルは 0)]
@@ -43,7 +43,7 @@ ITEMS.forEach(([name, title, w, h, ry = -Math.PI / 2, rx = 0, vi = 0], i) => {
   const x = i * GAP; heights[i] = 6;
   const lb = label(title); lb.position.set(x, 0.8, 6); scene.add(lb);
   if (!v[name + '.glb']) { lb.material.opacity = 0.4; return; }   // まだ作っていない
-  loader.load(`buildings/${name}.glb?v=${v[name + '.glb']}`, g => {
+  loader.load(bldFile(name + '.glb', v), g => {
     let m = g.scene; m.rotation.y = ry; if (rx) { const wr = new THREE.Group(); m.rotation.x = rx; wr.add(m); m = wr; } m.updateMatrixWorld(true);   // Tripo の正面(+X)を手前(+Z)へ
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.5; } o.material = variantMaterial(mt, name, vi, o.geometry); });
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
