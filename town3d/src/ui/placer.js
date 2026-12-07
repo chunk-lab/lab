@@ -1,9 +1,12 @@
-// 運営の配置モード: 物を選んで地面をタップ=置く。置いてある物(最初からある物も)をタップ=選ぶ、ドラッグ=動かす。回す・大きさ・消す
+// 運営の配置モード: 物を選んで地面をタップ=置く。置いてある物(最初からある物も)をタップ=選ぶ
+// 選んでいるとき: 1本指ドラッグ=動かす(「回す」「高さ」に切りかえるとそちら)。2本指: ピンチ=大きさ、ひねり=左右のかたむき、上下ドラッグ=高さ、左右ドラッグ=横の向き
+// 何もない所をタップ=選ぶのをやめる(やめれば、いつもどおり視点を動かせる)。数値入力・色を変える(スポイト)もここ
 import * as THREE from 'three';
 import { placeModel, groundDecal, variantMaterial, VARIANTS, LABELS } from '../world/bldglb.js';
 import { REG, PLACED, saveEdits, setItem, regObj, itemOfHit, hitTargets, resetAll, exportText } from '../world/edits.js';
+import { COL0, pickColor, hueOf } from '../world/recol.js';
 
-// 種類ごとの一覧: [名前, 表示, 大きさ(長い辺 m。h:高さで合わせる), 色違いの番号]
+// 種類ごとの一覧: [名前, 表示, 大きさ(長い辺 m。{h}は高さで合わせる), 色違いの番号]
 const CAT = {
   建物: [['vhouse', '家 色1', 7, 0], ['vhouse', '家 色2', 7, 1], ['vhouse', '家 色3', 7, 2], ['vshop', 'お店 色1', 7, 0], ['vshop', 'お店 色2', 7, 1], ['vshop', 'お店 色3', 7, 2],
     ['gapt1', 'アパート 色1', 9, 0], ['gapt1', 'アパート 色2', 9, 1], ['cafe', 'カフェ', 10], ['shop', 'お店(大)', 10], ['home', '家(大)', 10], ['library', '図書館', 12], ['cinema', '映画館', 12],
@@ -14,96 +17,178 @@ const CAT = {
 };
 const FLAT = n => n.endsWith('.webp');
 const SOLID = n => !FLAT(n) && n !== 'flowerbed';
+const D = Math.PI / 180;
+const FIELDS = { s: ['大きさ', '%', v => v * 100, v => v / 100], y: ['高さ', 'cm', v => v * 100, v => v / 100], ry: ['向き', '°', v => v / D, v => v * D], rx: ['前後', '°', v => v / D, v => v * D], rz: ['左右', '°', v => v / D, v => v * D], x: ['横(x)', 'm', v => v, v => v], z: ['奥(z)', 'm', v => v, v => v] };
+const CFIELDS = { dh: ['色相', '°', -180, 180, 1], ds: ['彩度', '%', 0, 300, 1], dv: ['明るさ', '%', 0, 300, 1], w: ['範囲', '°', 1, 180, 1], f: ['ぼかし', '°', 0, 90, 1], et: ['塗らない範囲', '', 0, 60, 1] };
 
 export function createPlacer({ root, canvas, camera, scene, colliders, toast, enabled }) {
-  // 端末に保存してある「新しく置いた物」を出す
+  // 新しく置いた物を出す(置いた点を元の位置にして、向き・高さなどは変更として当てる)
   const make = (p) => {
-    p._b = { ry: p.ry || 0, s: p.s || 1 };
     const key = 'new:' + p.id, label = (LABELS[p.name] || p.name) + (p.vi ? ' 色' + (p.vi + 1) : '');
-    if (FLAT(p.name)) { const m = groundDecal(scene, p.name, p.x, p.z, p.len * p.s, p.ry, 0.04, null, true); regObj(key, label, m, p.x, p.z, p.len * p.s / 2); return; }
-    const fit = typeof p.len === 'object' ? { h: p.len.h * p.s, noReg: true } : { len: p.len * p.s, noReg: true };
-    const L = (fit.len || fit.h);
-    if (SOLID(p.name)) colliders.push({ cx: p.x, cz: p.z, r: L * 0.35, h: 2 });
-    placeModel(scene, p.name, p.x, p.z, p.ry, fit, r => {
+    const x0 = p.x0 ?? p.x, z0 = p.z0 ?? p.z;
+    const done = it => setItem(it, { x: p.x, z: p.z, y: p.y || 0, ry: p.ry || 0, rx: p.rx || 0, rz: p.rz || 0, s: p.s || 1, col: p.col || null });
+    if (FLAT(p.name)) { const m = groundDecal(scene, p.name, x0, z0, p.len, 0, 0.04, null, true); done(regObj(key, label, m, x0, z0, p.len / 2)); return; }
+    const fit = typeof p.len === 'object' ? { h: p.len.h, noReg: true } : { len: p.len, noReg: true };
+    const L = fit.len || fit.h;
+    if (SOLID(p.name)) colliders.push({ cx: x0, cz: z0, r: L * 0.35, h: 2 });
+    placeModel(scene, p.name, x0, z0, 0, fit, r => {
       if (VARIANTS[p.name] && p.vi) r.traverse(n => { if (n.isMesh) n.material = variantMaterial(n.material, p.name, p.vi, n.geometry); });
-      const it = regObj(key, label, r, p.x, p.z, L / 2 + 0.5); if (sel === it) ring();
+      done(regObj(key, label, r, x0, z0, L / 2 + 0.5)); if (sel && sel.key === key) { sel = REG.get(key); sync(); }
     });
   };
-  if (enabled) PLACED.forEach(make);
+  if (enabled) PLACED.slice().forEach(make);
 
-  let open = false, panel = null, armed = null, sel = null, tab = '建物', drag = null, down = null, resetArm = false;
+  let open = false, panel = null, armed = null, sel = null, tab = '建物', mode = 'move', showNum = false, showCol = false, dropper = null, resetArm = false;
+  const ptrs = new Map(); let g = null, down = null;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), gp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
-  const setRay = e => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
-  const ground = e => { setRay(e); return ray.ray.intersectPlane(gp, pt) ? pt.clone() : null; };
+  const setRay = (x, y) => { const r = canvas.getBoundingClientRect(); ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
+  const ground = (x, y) => { setRay(x, y); return ray.ray.intersectPlane(gp, pt) ? pt.clone() : null; };
+  const hitAt = (x, y, only) => { setRay(x, y); const ts = only ? only.parts.map(p => p.hit) : hitTargets().filter(o => o.visible !== false); const hs = ray.intersectObjects(ts, true); return hs.length ? hs[0] : null; };
   // 選んでいる物の足もとに輪
   const rg = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: 0xff5a8a, transparent: true, opacity: 0.9, depthTest: false }));
   rg.rotation.x = -Math.PI / 2; rg.renderOrder = 9; rg.visible = false; scene.add(rg);
-  const ring = () => { if (!sel || sel.del) { rg.visible = false; return; } const r = Math.max(0.6, sel.rad * sel.s * 0.8); rg.scale.set(r, r, 1); rg.position.set(sel.x, 0.08, sel.z); rg.visible = open; };
+  const ring = () => { if (!sel || sel.del || !open) { rg.visible = false; return; } const r = Math.max(0.6, sel.rad * sel.s * 0.8); rg.scale.set(r, r, 1); rg.position.set(sel.x, 0.08, sel.z); rg.visible = true; };
+  const live = ch => { Object.assign(sel, ch); for (const p of sel.parts) p.apply(); ring(); sync(); };   // ドラッグ中(保存は指をはなしたとき)
+  const commit = () => { if (sel) setItem(sel, {}); };
 
-  const css = `.tw-plc{position:absolute;left:0;right:0;bottom:0;z-index:60;background:#141a36ee;color:#fff;font:14px/1.3 sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;touch-action:manipulation}
-.tw-plc .r{display:flex;gap:6px;align-items:center}.tw-plc .sc{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  const css = `.tw-plc{position:absolute;left:0;right:0;bottom:0;z-index:60;background:#141a36ee;color:#fff;font:14px/1.3 sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;touch-action:pan-y}
+.tw-plc>*{flex:none}.tw-plc .r{display:flex;gap:6px;align-items:center}.tw-plc .sc{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px;touch-action:pan-x}
 .tw-plc button{flex:none;background:#2a3366;color:#fff;border:1px solid #6b78c9;border-radius:10px;padding:7px 10px;font:inherit}
-.tw-plc button.on{background:#ff5a8a;border-color:#ffd0de}.tw-plc .st{font-size:12px;opacity:.9;min-height:16px}.tw-plc .sp{flex:1}`;
+.tw-plc button.on{background:#ff5a8a;border-color:#ffd0de}.tw-plc .st{font-size:12px;opacity:.9;min-height:16px}.tw-plc .sp{flex:1}
+.tw-plc .g{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px}.tw-plc label{display:flex;align-items:center;gap:4px;font-size:12px}
+.tw-plc input[type=number]{width:72px;background:#0d1230;color:#fff;border:1px solid #6b78c9;border-radius:6px;padding:4px;font:inherit}
+.tw-plc input[type=range]{flex:1;min-width:90px}.tw-plc .cl label{display:grid;grid-template-columns:5.5em 1fr 5.5em;gap:6px}.tw-plc .cl span{white-space:nowrap}
+.tw-plc .sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #fff;vertical-align:middle}`;
+  const col = () => ({ ...COL0, ...(sel.col || {}) });
+  const rgbCss = c => `rgb(${c.map(v => Math.round(Math.pow(Math.max(0, v), 1 / 2.2) * 255)).join(',')})`;
+  const status = () => armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
+    : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
+    : sel ? `えらんでいる物: ${sel.label} ― ${{ move: '1本指で動かす', rot: '左右=向き/上下=前後のかたむき', h: '上下で高さ' }[mode]}・2本指:ピンチ=大きさ/ひねり=かたむき/ドラッグ=高さ・向き`
+    : '置く物を選ぶか、置いてある物をタップしてください';
   const render = () => {
     if (!panel) return;
-    const it = sel;
+    const it = sel, c = it && col();
     panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="close">おわる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
-<div class="st">${armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)` : it ? `えらんでいる物: ${it.label}(ドラッグで動かす)` : '置く物を選ぶか、置いてある物をタップしてください'}</div>
-<div class="r sc">${it ? `<button data-a="l">⟲ 回す</button><button data-a="r">⟳ 回す</button><button data-a="sm">小さく</button><button data-a="bg">大きく</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}<span class="sp"></span><button data-a="exp">書き出し</button><button data-a="reset">${resetArm ? 'もう一度押すと全部元に戻す' : '全部元に戻す'}</button></div>`;
+<div class="st"></div>
+${it ? `<div class="r sc">${[['move', '動かす'], ['rot', '回す'], ['h', '高さ']].map(([m, t]) => `<button data-m="${m}" class="${mode === m ? 'on' : ''}">${t}</button>`).join('')}<button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button></div>
+${showNum ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
+${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
+<div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
+<div class="r"><span class="sp"></span><button data-a="exp">書き出し</button><button data-a="reset">${resetArm ? 'もう一度押すと全部元に戻す' : '全部元に戻す'}</button></div>`;
+    sync();
   };
+  const cval = (k, c) => k === 'ds' || k === 'dv' || k === 'et' ? c[k] * 100 : c[k];
+  const cset = (k, v) => k === 'ds' || k === 'dv' || k === 'et' ? v / 100 : v;
+  function sync() {   // 数字・説明だけ書きかえる(入力中の欄はそのまま)
+    if (!panel) return;
+    const st = panel.querySelector('.st'); if (st) st.textContent = status();
+    if (!sel) return;
+    panel.querySelectorAll('[data-f]').forEach(el => { if (el !== document.activeElement) { const [, , to] = FIELDS[el.dataset.f]; el.value = +to(sel[el.dataset.f] || 0).toFixed(2); } });
+    const c = col();
+    panel.querySelectorAll('[data-c],[data-cn]').forEach(el => { if (el !== document.activeElement) el.value = +cval(el.dataset.c || el.dataset.cn, c).toFixed(1); });
+    const sh = panel.querySelector('[data-sw=h]'); if (sh) sh.style.background = `hsl(${Math.round(c.h * 360)},80%,55%)`;
+    const se = panel.querySelector('[data-sw=ex]'); if (se && c.ex) se.style.background = rgbCss(c.ex);
+  }
+  const setCol = ch => setItem(sel, { col: { ...col(), ...ch } });
+  const onInput = e => {
+    const el = e.target; if (!sel) return;
+    if (el.dataset.f && e.type === 'change') { const v = parseFloat(el.value); if (isFinite(v)) { setItem(sel, { [el.dataset.f]: FIELDS[el.dataset.f][3](v) }); ring(); } }
+    const k = el.dataset.c || el.dataset.cn; if (k) { const v = parseFloat(el.value); if (isFinite(v)) { setCol({ [k]: cset(k, v) }); sync(); } }
+  };
+  const select = it => { sel = it; dropper = null; ring(); render(); };
   const onClick = e => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
-    if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; ring(); } render(); return; }
+    if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; dropper = null; ring(); } render(); return; }
+    if (b.dataset.m) { mode = b.dataset.m; render(); return; }
     const a = b.dataset.a; if (a !== 'reset') resetArm = false;
     if (a === 'close') { close(); return; }
     if (a === 'exp') { const t = exportText(); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('配置をコピーしました'), () => { prompt('この文字をコピーしてください', t); }); return; }
     if (a === 'reset') { if (!resetArm) { resetArm = true; render(); return; } resetAll(); location.reload(); return; }
     if (!sel) return;
-    if (a === 'l') setItem(sel, { ry: sel.ry + Math.PI / 12 });
-    if (a === 'r') setItem(sel, { ry: sel.ry - Math.PI / 12 });
-    if (a === 'sm') setItem(sel, { s: Math.max(0.2, sel.s / 1.1) });
-    if (a === 'bg') setItem(sel, { s: Math.min(5, sel.s * 1.1) });
+    if (a === 'num') showNum = !showNum;
+    if (a === 'col') { showCol = !showCol; dropper = null; }
+    if (a === 'pick' || a === 'ex') dropper = dropper === a ? null : a;
+    if (a === 'all') setCol({ h: -1 });
+    if (a === 'noex') setCol({ ex: null });
+    if (a === 'colreset') setItem(sel, { col: null });
     if (a === 'del') { setItem(sel, { del: true }); toast(sel.label + ' を消しました'); sel = null; }
-    if (a === 'un') setItem(sel, { x: sel.x0, z: sel.z0, ry: 0, s: 1, del: false });
+    if (a === 'un') setItem(sel, { x: sel.x0, z: sel.z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false });
     ring(); render();
   };
-  const stop = e => { e.stopPropagation(); e.preventDefault?.(); };
+  const stop = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+  // 2本指: 距離・角度・真ん中
+  const two = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
   const onDown = e => {
-    if (!open || e.target !== canvas || !e.isPrimary) return;
-    setRay(e);
-    const hs = ray.intersectObjects(hitTargets().filter(o => o.visible !== false), true);
-    const it = hs.length ? itemOfHit(hs[0]) : null;
-    if (it && !armed) { sel = it; const g = ground(e); drag = { it, gx: g ? g.x : it.x, gz: g ? g.z : it.z, x: it.x, z: it.z, moved: false }; ring(); render(); stop(e); return; }
-    if (armed) { down = { x: e.clientX, y: e.clientY }; stop(e); }
+    if (!open || e.target !== canvas) return;
+    if (armed) { if (e.isPrimary) down = { x: e.clientX, y: e.clientY }; stop(e); return; }
+    if (!sel) {   // 選んでいないとき: 物の上なら選んでそのまま動かせる。何もなければ、いつもどおり(視点)
+      if (!e.isPrimary) return;
+      const h = hitAt(e.clientX, e.clientY), it = h && itemOfHit(h); if (!it) return;
+      select(it);
+    }
+    stop(e); try { canvas.setPointerCapture?.(e.pointerId); } catch (er) { }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) { const gr = ground(e.clientX, e.clientY); g = { n: 1, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, gx: gr?.x, gz: gr?.z, ox: sel.x, oz: sel.z, tap: true, ch: false }; }
+    else if (ptrs.size === 2) { g = { n: 2, ...two(), tap: false, ch: g?.ch }; }
   };
   const onMove = e => {
     if (!open) return;
-    if (drag) { const g = ground(e); if (g) { drag.moved = true; drag.it.x = drag.x + g.x - drag.gx; drag.it.z = drag.z + g.z - drag.gz; for (const p of drag.it.parts) p.apply(); ring(); } stop(e); return; }
-    if (down) stop(e);
+    if (down) { stop(e); return; }
+    if (!ptrs.has(e.pointerId)) return;
+    stop(e); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!sel || !g) return;
+    if (g.n === 1 && ptrs.size === 1) {
+      if (Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 6) g.tap = false;
+      if (g.tap || dropper) return;
+      const dx = e.clientX - g.lx, dy = e.clientY - g.ly; g.lx = e.clientX; g.ly = e.clientY; g.ch = true;
+      if (mode === 'move') { const gr = ground(e.clientX, e.clientY); if (gr && g.gx != null) live({ x: g.ox + gr.x - g.gx, z: g.oz + gr.z - g.gz }); }
+      else if (mode === 'rot') live({ ry: sel.ry - dx * D, rx: sel.rx + dy * D });
+      else live({ y: sel.y - dy * 0.01 });
+    } else if (g.n === 2 && ptrs.size === 2) {
+      const t = two(); let da = t.a - g.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      live({ s: Math.max(0.05, Math.min(20, sel.s * (t.d / Math.max(1, g.d)))), rz: sel.rz - da, y: sel.y - (t.cy - g.cy) * 0.01, ry: sel.ry - (t.cx - g.cx) * D });
+      Object.assign(g, t); g.ch = true;
+    }
   };
   const onUp = e => {
     if (!open) return;
-    if (drag) { const d = drag; drag = null; if (d.moved) setItem(d.it, { x: d.it.x, z: d.it.z }); stop(e); return; }
     if (down) { const d = down; down = null; stop(e); if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-      const g = ground(e); if (!g || !armed) return;
-      const p = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: armed[0], len: armed[2], vi: armed[3] || 0, x: +g.x.toFixed(2), z: +g.z.toFixed(2), ry: 0, s: 1 };
-      PLACED.push(p); saveEdits(); make(p); sel = REG.get('new:' + p.id) || null; ring(); render(); }
+      const gr = ground(e.clientX, e.clientY); if (!gr || !armed) return;
+      const x = +gr.x.toFixed(2), z = +gr.z.toFixed(2);
+      const p = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: armed[0], len: armed[2], vi: armed[3] || 0, x0: x, z0: z, x, z, y: 0, ry: 0, rx: 0, rz: 0, s: 1 };
+      PLACED.push(p); saveEdits(); make(p); sel = REG.get('new:' + p.id) || null; ring(); render(); return; }
+    if (!ptrs.has(e.pointerId)) return;
+    stop(e); ptrs.delete(e.pointerId);
+    if (ptrs.size === 1 && g?.n === 2) { const [q] = [...ptrs.values()]; const gr = ground(q.x, q.y); g = { n: 1, sx: q.x, sy: q.y, lx: q.x, ly: q.y, gx: gr?.x, gz: gr?.z, ox: sel?.x, oz: sel?.z, tap: false, ch: true }; return; }
+    if (ptrs.size) return;
+    const gg = g; g = null; if (!gg) return;
+    if (gg.ch) { commit(); render(); return; }
+    if (gg.tap && gg.n === 1) {   // タップ: スポイト / ほかの物を選ぶ / 何もない所なら選ぶのをやめる
+      if (dropper && sel) { const h = hitAt(e.clientX, e.clientY, sel); if (h) { const c = pickColor(h); if (dropper === 'pick') setCol({ h: hueOf(c) }); else setCol({ ex: c }); toast('色を拾いました'); } dropper = null; render(); return; }
+      const h = hitAt(e.clientX, e.clientY), it = h && itemOfHit(h);
+      if (it) select(it); else { sel = null; ring(); render(); }
+    }
   };
   root.addEventListener('pointerdown', onDown, true);
   window.addEventListener('pointermove', onMove, true);
   window.addEventListener('pointerup', onUp, true);
-  const close = () => { open = false; armed = null; sel = null; drag = down = null; rg.visible = false; panel?.remove(); panel = null; };
+  window.addEventListener('pointercancel', onUp, true);
+  // 選んでいるときは、町のほうの拡大・縮小(ピンチ/ホイール)が動かないように。ホイールは大きさ
+  root.addEventListener('wheel', e => { if (open && sel && e.target === canvas) { stop(e); live({ s: Math.max(0.05, sel.s * (e.deltaY < 0 ? 1.03 : 1 / 1.03)) }); clearTimeout(root._plw); root._plw = setTimeout(commit, 300); } }, { capture: true, passive: false });
+  root.addEventListener('touchstart', e => { if (open && sel && e.target === canvas) e.stopPropagation(); }, { capture: true });
+  root.addEventListener('touchmove', e => { if (open && sel && e.target === canvas) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
+  const close = () => { open = false; armed = null; sel = null; dropper = null; g = down = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
   return {
     open() {
       if (open) return; open = true;
       if (!document.getElementById('tw-plc-css')) { const st = document.createElement('style'); st.id = 'tw-plc-css'; st.textContent = css; document.head.appendChild(st); }
       panel = document.createElement('div'); panel.className = 'tw-plc'; panel.addEventListener('click', onClick);
+      panel.addEventListener('input', onInput); panel.addEventListener('change', onInput);
       panel.addEventListener('pointerdown', e => e.stopPropagation()); root.appendChild(panel); render();
     },
     get isOpen() { return open; },
     screenOf(key) { const it = REG.get(key); if (!it) return null; const v = new THREE.Vector3(it.x, 0.5, it.z).project(camera), r = canvas.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },   // 点検用
-    items: () => [...REG.values()].map(i => [i.key, i.label, +i.x.toFixed(2), +i.z.toFixed(2), +i.ry.toFixed(2), +i.s.toFixed(2), i.del]),   // 点検用
+    items: () => [...REG.values()].map(i => [i.key, i.label, +i.x.toFixed(2), +i.z.toFixed(2), +i.ry.toFixed(2), +i.s.toFixed(2), i.del, +i.y.toFixed(2), +i.rx.toFixed(2), +i.rz.toFixed(2), i.col]),   // 点検用
   };
 }

@@ -3,6 +3,7 @@
 // 本番に組みこむときは layout.js の BASE_EDITS / BASE_PLACED に書き出しを貼る
 import * as THREE from 'three';
 import { BASE_EDITS, BASE_PLACED } from './layout.js';
+import { applyCol } from './recol.js';
 
 const LS_E = 'town:edits', LS_P = 'town:placed';
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -12,7 +13,9 @@ export const saveEdits = () => { try { localStorage.setItem(LS_E, JSON.stringify
 
 export const REG = new Map();   // key → item
 const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), B = new THREE.Matrix4();
-const xf = it => new THREE.Matrix4().makeTranslation(it.x, 0, it.z).multiply(R.makeRotationY(it.ry)).multiply(S.makeScale(it.s, it.s, it.s)).multiply(B.makeTranslation(-it.x0, 0, -it.z0));
+const E = new THREE.Euler();
+// 位置(x, 高さy, z)・横の向きry・前後のかたむきrx・左右のかたむきrz・大きさs。足もとの真ん中を中心に回す
+const xf = it => new THREE.Matrix4().makeTranslation(it.x, it.y || 0, it.z).multiply(R.makeRotationFromEuler(E.set(it.rx || 0, it.ry, it.rz || 0, 'YXZ'))).multiply(S.makeScale(it.s, it.s, it.s)).multiply(B.makeTranslation(-it.x0, 0, -it.z0));
 
 let world = null;   // { colliders, interact }: 動かした物といっしょに、当たり判定と「調べる」場所もずらす
 export function setWorld(w) { world = w; for (const it of REG.values()) if (it.edited) follow(it); }
@@ -20,7 +23,7 @@ export function setWorld(w) { world = w; for (const it of REG.values()) if (it.e
 function item(key, label, x0, z0, rad) {
   let it = REG.get(key);
   if (!it) {
-    it = { key, label, x0, z0, x: x0, z: z0, ry: 0, s: 1, del: false, rad: rad || 1, parts: [], edited: false };
+    it = { key, label, x0, z0, x: x0, z: z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false, rad: rad || 1, parts: [], edited: false };
     const e = EDITS[key]; if (e) { Object.assign(it, e); it.edited = true; }
     REG.set(key, it);
   } else if (rad) it.rad = Math.max(it.rad, rad);
@@ -30,7 +33,7 @@ function item(key, label, x0, z0, rad) {
 export function regObj(key, label, obj, x0, z0, rad) {
   const it = item(key, label, x0, z0, rad); obj.userData.regKey = key;
   let orig = null;
-  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); };
+  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); applyCol(obj, it.col); };
   it.parts.push({ apply, hit: obj }); if (it.edited) { apply(); follow(it); }
   return it;
 }
@@ -39,8 +42,19 @@ export function regInst(key, label, im, i, x0, z0, rad) {
   const it = item(key, label, x0, z0, rad); (im.userData.regKeys || (im.userData.regKeys = []))[i] = key;
   const orig = new THREE.Matrix4(); im.getMatrixAt(i, orig);
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const apply = () => { im.setMatrixAt(i, it.del ? zero : xf(it).multiply(orig)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); };
-  it.parts.push({ apply, hit: im }); if (it.edited) { apply(); follow(it); }
+  const part = { hit: im };
+  // 色を変えた物は、まとめ描きから切り離して1つだけの形にする(同じ形のほかの物の色を変えないため)
+  part.apply = () => {
+    if (it.col && !part.mesh) {
+      const mm = new THREE.Mesh(im.geometry, im.material); mm.matrixAutoUpdate = false; mm.castShadow = im.castShadow; mm.receiveShadow = im.receiveShadow; mm.userData.regKey = key;
+      im.parent.add(mm); part.mesh = mm; part.hit = mm;
+    }
+    if (part.mesh) { im.setMatrixAt(i, zero); part.mesh.matrix.copy(xf(it).multiply(orig)); part.mesh.matrixWorldNeedsUpdate = true; part.mesh.visible = !it.del; applyCol(part.mesh, it.col); }
+    else im.setMatrixAt(i, it.del ? zero : xf(it).multiply(orig));
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+  };
+  const apply = part.apply;
+  it.parts.push(part); if (it.edited) { apply(); follow(it); }
   return it;
 }
 export const keyOf = (name, x, z) => name + '@' + x.toFixed(1) + ',' + z.toFixed(1);
@@ -67,8 +81,8 @@ function follow(it) {
 export function setItem(it, ch) {
   Object.assign(it, ch); it.edited = true;
   for (const p of it.parts) p.apply(); follow(it);
-  if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) { const b = p._b || (p._b = { ry: p.ry || 0, s: p.s || 1 }); if (it.del) PLACED.splice(PLACED.indexOf(p), 1); else Object.assign(p, { x: it.x, z: it.z, ry: b.ry + it.ry, s: b.s * it.s }); } }
-  else EDITS[it.key] = { x: it.x, z: it.z, ry: it.ry, s: it.s, del: it.del };
+  if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) { if (it.del) PLACED.splice(PLACED.indexOf(p), 1); else Object.assign(p, { x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col }); } }
+  else EDITS[it.key] = { x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col, del: it.del };
   saveEdits();
 }
 // 元にもどす(すべて)
