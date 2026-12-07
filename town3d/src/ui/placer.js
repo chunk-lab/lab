@@ -3,8 +3,8 @@
 // 何もない所をタップ=選ぶのをやめる(やめれば、いつもどおり視点を動かせる)。数値入力・色を変える(スポイト)もここ
 import * as THREE from 'three';
 import { placeModel, groundDecal, variantMaterial, VARIANTS, LABELS } from '../world/bldglb.js';
-import { REG, PLACED, saveEdits, setItem, regObj, itemOfHit, hitTargets, resetAll, exportText, lowestY } from '../world/edits.js';
-import { COL0, pickColor, hueOf } from '../world/recol.js';
+import { REG, PLACED, EDITS, saveEdits, setItem, regObj, itemOfHit, hitTargets, resetAll, exportText, lowestY, setKindCol } from '../world/edits.js';
+import { COL0, pickColor, hueOf, hexToLin, linToHex, resultOf, deltaTo } from '../world/recol.js';
 
 // 種類ごとの一覧: [名前, 表示, 大きさ(長い辺 m。{h}は高さで合わせる), 色違いの番号]
 const CAT = {
@@ -27,13 +27,13 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
     const key = 'new:' + p.id, label = (LABELS[p.name] || p.name) + (p.vi ? ' 色' + (p.vi + 1) : '');
     const x0 = p.x0 ?? p.x, z0 = p.z0 ?? p.z;
     const done = it => setItem(it, { x: p.x, z: p.z, y: p.y || 0, ry: p.ry || 0, rx: p.rx || 0, rz: p.rz || 0, s: p.s || 1, col: p.col || null });
-    if (FLAT(p.name)) { const m = groundDecal(scene, p.name, x0, z0, p.len, 0, 0.04, null, true); done(regObj(key, label, m, x0, z0, p.len / 2)); return; }
+    if (FLAT(p.name)) { const m = groundDecal(scene, p.name, x0, z0, p.len, 0, 0.04, null, true); const it = regObj(key, label, m, x0, z0, p.len / 2); it.newKind = p.name; it.kcol = EDITS['#kind:' + p.name]?.col || null; done(it); return; }
     const fit = typeof p.len === 'object' ? { h: p.len.h, noReg: true } : { len: p.len, noReg: true };
     const L = fit.len || fit.h;
     if (SOLID(p.name)) colliders.push({ cx: x0, cz: z0, r: L * 0.35, h: 2 });
     placeModel(scene, p.name, x0, z0, 0, fit, r => {
       if (VARIANTS[p.name] && p.vi) r.traverse(n => { if (n.isMesh) n.material = variantMaterial(n.material, p.name, p.vi, n.geometry); });
-      done(regObj(key, label, r, x0, z0, L / 2 + 0.5)); if (sel && sel.key === key) { sel = REG.get(key); sync(); }
+      { const it = regObj(key, label, r, x0, z0, L / 2 + 0.5); it.newKind = p.name; it.kcol = EDITS['#kind:' + p.name]?.col || null; done(it); } if (sel && sel.key === key) { sel = REG.get(key); sync(); }
     });
   };
   if (enabled) PLACED.slice().forEach(make);
@@ -76,7 +76,8 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
 .tw-plc-mid{position:absolute;left:0;right:0;top:50%;height:0;border-top:1px dashed #ffffff99;z-index:59;pointer-events:none;display:flex;justify-content:space-between;padding:0 8px;font:11px sans-serif;color:#fff;text-shadow:0 0 3px #000}
 .tw-plc .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tw-plc .sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #fff;vertical-align:middle}`;
-  const col = () => ({ ...COL0, ...(sel.col || {}) });
+  let colClip = null;   // 色をコピーしたもの
+  const col = () => ({ ...COL0, ...(sel.col || sel.kcol || {}) });
   const rgbCss = c => `rgb(${c.map(v => Math.round(Math.pow(Math.max(0, v), 1 / 2.2) * 255)).join(',')})`;
   const status = () => armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
     : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
@@ -90,7 +91,10 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
 <div class="st"></div>
 ${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
 ${showNum && it ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
-${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
+${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span class="sw" data-sw="src"></span><input type="text" data-hex="src" placeholder="#RRGGBB" style="width:86px"><button data-a="all" class="${c.h < 0 ? 'on' : ''}">物全体</button></div>
+<div class="r sc"><span>変えた後</span><input type="color" data-pk="dst"><input type="text" data-hex="dst" placeholder="#RRGGBB" style="width:86px"></div>
+<div class="r sc"><span>塗らない色</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">スポイト</button><span class="sw" data-sw="ex"></span><input type="text" data-hex="ex" placeholder="#RRGGBB" style="width:86px"><button data-a="noex">やめる</button></div>
+<div class="r sc"><button data-a="ccopy">色をコピー</button><button data-a="cpaste"${colClip ? '' : ' disabled'}>色を貼る</button><button data-a="ckind">同じ種類に全部</button><button data-a="ckindoff">種類の色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
 <div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
 <div class="r"><span class="sp"></span><button data-a="exp">書き出し</button><button data-a="reset">${resetArm ? 'もう一度押すと全部元に戻す' : '全部元に戻す'}</button></div>`;
     sync();
@@ -107,13 +111,21 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
     panel.querySelectorAll('[data-f]').forEach(el => { if (el !== document.activeElement) { const [, , to] = FIELDS[el.dataset.f]; el.value = +to(sel[el.dataset.f] || 0).toFixed(2); } });
     const c = col();
     panel.querySelectorAll('[data-c],[data-cn]').forEach(el => { if (el !== document.activeElement) el.value = +cval(el.dataset.c || el.dataset.cn, c).toFixed(1); });
-    const sh = panel.querySelector('[data-sw=h]'); if (sh) sh.style.background = `hsl(${Math.round(c.h * 360)},80%,55%)`;
-    const se = panel.querySelector('[data-sw=ex]'); if (se && c.ex) se.style.background = rgbCss(c.ex);
+    const setHex = (k, rgb) => { const el = panel.querySelector(`[data-hex=${k}]`); if (el && el !== document.activeElement) el.value = rgb ? linToHex(rgb) : ''; const sw = panel.querySelector(`[data-sw=${k}]`); if (sw) sw.style.background = rgb ? linToHex(rgb) : 'transparent'; };
+    setHex('src', c.src || null); setHex('ex', c.ex || null);
+    const dst = c.src ? resultOf(c.src, c) : null; setHex('dst', dst); const pk = panel.querySelector('[data-pk=dst]'); if (pk && pk !== document.activeElement) pk.value = dst ? linToHex(dst) : '#ffffff';
   }
   const setCol = ch => setItem(sel, { col: { ...col(), ...ch } });
   const onInput = e => {
     const el = e.target; if (!sel) return;
     if (el.dataset.f && e.type === 'change') { const v = parseFloat(el.value); if (isFinite(v)) { setItem(sel, { [el.dataset.f]: FIELDS[el.dataset.f][3](v) }); ring(); measure(true); sync(); } }
+    if ((el.dataset.hex || el.dataset.pk) && (e.type === 'change' || el.dataset.pk)) {   // コード・色選択で指定
+      const which = el.dataset.hex || el.dataset.pk, rgb = hexToLin(el.value); if (!rgb) { toast('#RRGGBB の形で入れてください'); return; }
+      if (which === 'src') setCol({ src: rgb, h: hueOf(rgb) });
+      else if (which === 'ex') setCol({ ex: rgb });
+      else { const c = col(); if (!c.src) { toast('先に「変える色」をスポイトかコードで決めてください'); return; } setCol(deltaTo(c.src, rgb)); }
+      sync(); return;
+    }
     const k = el.dataset.c || el.dataset.cn; if (k) { const v = parseFloat(el.value); if (isFinite(v)) { setCol({ [k]: cset(k, v) }); sync(); } }
   };
   const select = it => { sel = it; dropper = null; ring(); measure(true); render(); };
@@ -137,6 +149,9 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
     if (a === 'all') setCol({ h: -1 });
     if (a === 'noex') setCol({ ex: null });
     if (a === 'colreset') setItem(sel, { col: null });
+    if (a === 'ccopy') { colClip = { ...col() }; toast('色をコピーしました'); }
+    if (a === 'cpaste' && colClip) setItem(sel, { col: { ...colClip } });
+    if (a === 'ckind' || a === 'ckindoff') { const kd = sel.kind || sel.newKind; if (kd) { setKindCol(kd, a === 'ckind' ? { ...col() } : null); toast(a === 'ckind' ? `「${sel.label}」の種類すべてに当てはめました` : '種類の色をやめました'); } }
     if (a === 'del') { setItem(sel, { del: true }); toast(sel.label + ' を消しました'); sel = null; }
     if (a === 'un') setItem(sel, { x: sel.x0, z: sel.z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false });
     measure(true); ring(); render();
@@ -157,12 +172,12 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
   // 回転は1本の軸だけ: 世界の軸で回して、向き(ry,rx,rz)に戻す
   const Q = new THREE.Quaternion(), QA = new THREE.Quaternion(), EU = new THREE.Euler();
   const turn = (axis, ang) => { Q.setFromEuler(EU.set(sel.rx, sel.ry, sel.rz, 'YXZ')); QA.setFromAxisAngle(axis, ang); Q.premultiply(QA); EU.setFromQuaternion(Q, 'YXZ'); live({ rx: EU.x, ry: EU.y, rz: EU.z }); };
-  const vAxis = () => { const { r } = view(); return Math.abs(r.x) >= Math.abs(r.z) ? new THREE.Vector3(Math.sign(r.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign(r.z)); };   // 縦回転の軸=画面の左右に近い世界の軸
+  const vAxis = () => view().r.clone();   // 縦回転の軸=今見ている視点の左右方向(地面と平行)。視点を回せば、好きな向きに倒せる
   const tapAt = (x, y) => {   // 1回のタップ: 置く / スポイト だけ(物を選ぶのは、ダブルタップか長押し)
     if (armed) { const gr = ground(x, y); if (!gr) return; const px = +gr.x.toFixed(2), pz = +gr.z.toFixed(2);
       const p = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: armed[0], len: armed[2], vi: armed[3] || 0, x0: px, z0: pz, x: px, z: pz, y: 0, ry: 0, rx: 0, rz: 0, s: 1 };
       PLACED.push(p); saveEdits(); make(p); return; }
-    if (dropper && sel) { const h = hitAt(x, y, sel); if (h) { const c = pickColor(h); if (dropper === 'pick') setCol({ h: hueOf(c) }); else setCol({ ex: c }); toast('色を拾いました'); dropper = null; render(); } }
+    if (dropper && sel) { const h = hitAt(x, y, sel); if (h) { const c = pickColor(h); if (!c) { toast('そこは透明です。色のある所をタップしてください'); return; } if (dropper === 'pick') setCol({ h: hueOf(c), src: c }); else setCol({ ex: c }); toast('色を拾いました'); dropper = null; render(); } }
   };
   const itemAt = (x, y) => { const h = hitAt(x, y); return h && itemOfHit(h); };
   const pickAt = (x, y, it0) => { const it = it0 || itemAt(x, y); if (it) { select(it); try { navigator.vibrate?.(15); } catch (e) { } } };

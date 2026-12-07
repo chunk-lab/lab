@@ -23,7 +23,8 @@ export function setWorld(w) { world = w; for (const it of REG.values()) if (it.e
 function item(key, label, x0, z0, rad) {
   let it = REG.get(key);
   if (!it) {
-    it = { key, label, x0, z0, x: x0, z: z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false, rad: rad || 1, parts: [], edited: false };
+    const kind = key.startsWith('new:') ? null : key.split('@')[0];
+    it = { key, label, kind, x0, z0, x: x0, z: z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, kcol: kind ? EDITS['#kind:' + kind]?.col || null : null, del: false, rad: rad || 1, parts: [], edited: false };
     const e = EDITS[key]; if (e) { Object.assign(it, e); it.edited = true; }
     REG.set(key, it);
   } else if (rad) it.rad = Math.max(it.rad, rad);
@@ -33,8 +34,8 @@ function item(key, label, x0, z0, rad) {
 export function regObj(key, label, obj, x0, z0, rad) {
   const it = item(key, label, x0, z0, rad); obj.userData.regKey = key;
   let orig = null;
-  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); applyCol(obj, it.col); };
-  it.parts.push({ apply, hit: obj }); if (it.edited) { apply(); follow(it); }
+  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); applyCol(obj, it.col || it.kcol); };
+  it.parts.push({ apply, hit: obj }); if (it.edited || it.kcol) { apply(); if (it.edited) follow(it); }
   return it;
 }
 // まとめて描いている物(InstancedMesh)の i 番
@@ -42,18 +43,19 @@ export function regInst(key, label, im, i, x0, z0, rad) {
   const it = item(key, label, x0, z0, rad); (im.userData.regKeys || (im.userData.regKeys = []))[i] = key;
   const orig = new THREE.Matrix4(); im.getMatrixAt(i, orig);
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const part = { hit: im };
+  const part = { hit: im, im };
   // 色を変えた物は、まとめ描きから切り離して1つだけの形にする(同じ形のほかの物の色を変えないため)
   part.apply = () => {
     if (it.col && !part.mesh) {
       const mm = new THREE.Mesh(im.geometry, im.material); mm.matrixAutoUpdate = false; mm.castShadow = im.castShadow; mm.receiveShadow = im.receiveShadow; mm.userData.regKey = key;
       im.parent.add(mm); part.mesh = mm; part.hit = mm;
     }
-    if (part.mesh) { im.setMatrixAt(i, zero); part.mesh.matrix.copy(xf(it).multiply(orig)); part.mesh.matrixWorldNeedsUpdate = true; part.mesh.visible = !it.del; applyCol(part.mesh, it.col); }
+    if (part.mesh) { im.setMatrixAt(i, zero); part.mesh.matrix.copy(xf(it).multiply(orig)); part.mesh.matrixWorldNeedsUpdate = true; part.mesh.visible = !it.del; applyCol(part.mesh, it.col || it.kcol); }
     else im.setMatrixAt(i, it.del ? zero : xf(it).multiply(orig));
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
   };
   const apply = part.apply;
+  if (it.kcol && !im.userData.kcolOn) { applyCol(im, it.kcol); im.userData.kcolOn = true; }   // 種類の色は、まとめ描きのまま1つの材質で
   it.parts.push(part); if (it.edited) { apply(); follow(it); }
   return it;
 }
@@ -107,4 +109,17 @@ export function lowestY(it) {
     } else { o.updateMatrixWorld(true); b.setFromObject(o, true); if (!b.isEmpty() && b.min.y < mn) mn = b.min.y; }
   }
   return mn;
+}
+
+// 同じ種類に全部: 種類の色(まとめ描きは分けずに、元の材質1つを入れかえる)。一つずつの色は消して、種類の色にそろえる
+export function setKindCol(kind, col) {
+  if (col) EDITS['#kind:' + kind] = { col }; else delete EDITS['#kind:' + kind];
+  const ims = new Set();
+  for (const it of REG.values()) {
+    if ((it.kind || it.newKind) !== kind) continue;
+    it.kcol = col; if (it.col) { it.col = null; if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) p.col = null; } else if (EDITS[it.key]) EDITS[it.key].col = null; }
+    for (const p of it.parts) { if (p.im) ims.add(p.im); p.apply(); }
+  }
+  for (const im of ims) if (im) { applyCol(im, col); im.userData.kcolOn = !!col; }
+  saveEdits();
 }

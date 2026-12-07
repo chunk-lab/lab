@@ -50,8 +50,9 @@ export function pickColor(hit) {
     try {
       if (cvImg !== img) { cv.width = img.width; cv.height = img.height; cx.drawImage(img, 0, 0); cvImg = img; }
       const uv = hit.uv.clone(); m.map.transformUv(uv);
-      const d = cx.getImageData(Math.min(img.width - 1, Math.floor(uv.x * img.width)), Math.min(img.height - 1, Math.floor(uv.y * img.height)), 1, 1).data;
+      const d = cx.getImageData(Math.min(img.width - 1, Math.floor(uv.x * img.width)), Math.min(img.height - 1, Math.floor((m.map.flipY ? 1 - uv.y : uv.y) * img.height)), 1, 1).data;
       const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      if (d[3] < 90) return null;   // 透明なところ(草の絵のすき間など)は拾わない
       const cs = m.map.colorSpace === THREE.SRGBColorSpace;
       return [0, 1, 2].map(k => (cs ? lin(d[k]) : d[k] / 255) * base[k]);
     } catch (e) { }
@@ -59,3 +60,14 @@ export function pickColor(hit) {
   return base;
 }
 export function hueOf([r, g, b]) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 1e-6) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; return h < 0 ? h + 1 : h; }
+// コード指定用: #RRGGBB ⇔ 0〜1の色(シェーダーと同じ「直線」の色)、色相・彩度・明るさ
+const toLin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+const toSrgb = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+export const hexToLin = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!m) return null; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => toLin(v / 255)); };
+export const linToHex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, toSrgb(Math.max(0, v)))) * 255).toString(16).padStart(2, '0')).join('');
+export const rgb2hsv = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; return [hueOf([r, g, b]), mx > 0 ? d / mx : 0, mx]; };
+export const hsv2rgb = ([h, s, v]) => { const f = n => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; };
+// 変える色(src)に、今の色相・彩度・明るさの変更を当てた色
+export const resultOf = (src, c) => { const [h, s, v] = rgb2hsv(src); return hsv2rgb([((h + c.dh / 360) % 1 + 1) % 1, Math.min(1, s * c.ds), Math.min(1, v * c.dv)]); };
+// 変える色 → 変えた後の色 になる、色相・彩度・明るさの変更
+export const deltaTo = (src, dst) => { const a = rgb2hsv(src), b = rgb2hsv(dst); let dh = (b[0] - a[0]) * 360; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return { dh, ds: a[1] > 1e-4 ? b[1] / a[1] : 1, dv: a[2] > 1e-4 ? b[2] / a[2] : 1 }; };
