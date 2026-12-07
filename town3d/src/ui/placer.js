@@ -65,7 +65,24 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
     rg.material.color.setHex(gap == null ? 0xff5a8a : Math.abs(gap) < 0.02 ? 0x37d67a : gap > 0 ? 0xffa94d : 0xff4d4d); };
   const gapText = () => gap == null ? '' : Math.abs(gap) < 0.02 ? '接地 ' : gap > 0 ? `浮いている +${Math.round(gap * 100)}cm ` : `めりこみ ${Math.round(gap * 100)}cm `;
   const live = ch => { Object.assign(sel, ch); for (const p of sel.parts) p.apply(); ring(); measure(); sync(); };   // ドラッグ中(保存は指をはなしたとき)
-  const commit = () => { if (sel) { setItem(sel, {}); measure(true); } };
+  // 1つ戻る: 変える前の状態を積んでおく(何回でも戻れる)
+  const undo = []; let base = null;
+  const snap = it => ({ x: it.x, z: it.z, y: it.y, ry: it.ry, rx: it.rx, rz: it.rz, s: it.s, col: it.col ? { ...it.col } : null, del: it.del });
+  const pushU = e => { const L = undo[undo.length - 1], now = performance.now(); if (L && e.key && L.key === e.key && L.type === 'state' && now - L.t < 700) { L.t = now; return; } e.t = now; undo.push(e); if (undo.length > 200) undo.shift(); };   // 続けて動かしたスライダーなどは1回分にまとめる
+  const setItemU = (it, ch) => {
+    const pre = it === sel && base ? base : snap(it), pl = it.key.startsWith('new:') ? PLACED.find(q => 'new:' + q.id === it.key) : null;
+    const n0 = undo.length; pushU({ type: 'state', key: it.key, pre, pl: pl ? { ...pl } : null });
+    setItem(it, ch); if (it === sel) base = snap(sel);
+    if (undo.length > n0 && JSON.stringify(pre) === JSON.stringify(snap(it))) undo.pop();   // 何も変わらなかった操作は積まない
+  };
+  const doUndo = () => {
+    const e = undo.pop(); if (!e) { toast('これ以上は戻れません'); return; }
+    if (e.type === 'state') { const it = REG.get(e.key); if (it) { if (e.pl && !e.pre.del && !PLACED.find(q => q.id === e.pl.id)) PLACED.push(e.pl); setItem(it, e.pre); if (it === sel) base = snap(it); if (e.pre.del && sel === it) sel = null; } }
+    else if (e.type === 'place') { const it = REG.get(e.key); if (it) { setItem(it, { del: true }); if (sel === it) sel = null; } }
+    else if (e.type === 'kind') { setKindCol(e.kind, e.prev); for (const [k, c] of e.cols) { const it = REG.get(k); if (it && c) setItem(it, { col: c }); } if (sel) base = snap(sel); }
+    measure(true); ring(); render(); toast(`1つ戻しました(あと${undo.length}回戻れます)`);
+  };
+  const commit = () => { if (sel) { setItemU(sel, {}); measure(true); } };
 
   const css = `.tw-plc{position:absolute;left:0;right:0;bottom:0;z-index:60;background:#141a36ee;color:#fff;font:14px/1.3 sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:46vh;overscroll-behavior:contain;overflow-y:auto;touch-action:pan-y}
 .tw-plc>*{flex:none}.tw-plc.sheet{max-height:62vh}.tw-plc .r{display:flex;gap:6px;align-items:center}.tw-plc .sc{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px;touch-action:pan-x pan-y}
@@ -91,7 +108,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
     const it = sel, c = it && col();
     const sheet = !!(it && (showNum || showCol));   // 色・数値を開いているときは、タブと一覧を隠して、その中身だけ見せる
     panel.classList.toggle('sheet', sheet);
-    panel.innerHTML = `${sheet ? `<div class="r"><button data-a="${showCol ? 'col' : 'num'}">← ${showCol ? '色' : '数値'}を閉じる</button><span class="sp"></span><button data-a="close">とじる</button></div>` : `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="light">光: ${LIGHTS[light][0]}</button><button data-a="close">とじる</button></div>
+    panel.innerHTML = `${sheet ? `<div class="r"><button data-a="${showCol ? 'col' : 'num'}">← ${showCol ? '色' : '数値'}を閉じる</button><span class="sp"></span><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>` : `<div class="r"><div class="r sc" style="flex:1;min-width:0">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<button data-a="light">光: ${LIGHTS[light][0]}</button></div><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>`}
 <div class="st"></div>
 ${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
@@ -120,10 +137,10 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     setHex('src', c.src || null); setHex('ex', c.ex || null);
     const dst = c.src ? resultOf(c.src, c) : null; setHex('dst', dst); const pk = panel.querySelector('[data-pk=dst]'); if (pk && pk !== document.activeElement) pk.value = dst ? linToHex(dst) : '#ffffff';
   }
-  const setCol = ch => setItem(sel, { col: { ...col(), ...ch } });
+  const setCol = ch => setItemU(sel, { col: { ...col(), ...ch } });
   const onInput = e => {
     const el = e.target; if (!sel) return;
-    if (el.dataset.f && e.type === 'change') { const v = parseFloat(el.value); if (isFinite(v)) { setItem(sel, { [el.dataset.f]: FIELDS[el.dataset.f][3](v) }); ring(); measure(true); sync(); } }
+    if (el.dataset.f && e.type === 'change') { const v = parseFloat(el.value); if (isFinite(v)) { setItemU(sel, { [el.dataset.f]: FIELDS[el.dataset.f][3](v) }); ring(); measure(true); sync(); } }
     if ((el.dataset.hex || el.dataset.pk) && (e.type === 'change' || el.dataset.pk)) {   // コード・色選択で指定
       const which = el.dataset.hex || el.dataset.pk, rgb = hexToLin(el.value); if (!rgb) { toast('#RRGGBB の形で入れてください'); return; }
       if (which === 'src') setCol({ src: rgb, h: hueOf(rgb) });
@@ -133,7 +150,7 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     }
     const k = el.dataset.c || el.dataset.cn; if (k) { const v = parseFloat(el.value); if (isFinite(v)) { setCol({ [k]: cset(k, v) }); sync(); } }
   };
-  const select = it => { sel = it; dropper = null; ring(); measure(true); render(); };
+  const select = it => { sel = it; base = snap(it); dropper = null; ring(); measure(true); render(); };
   const onClick = e => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
@@ -141,6 +158,7 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; dropper = null; ring(); } render(); return; }
     const a = b.dataset.a; if (a !== 'reset') resetArm = false;
     if (a === 'close') { close(); return; }
+    if (a === 'undo') { doUndo(); return; }
     if (a === 'light') { light = (light + 1) % LIGHTS.length; setLight(); render(); return; }   // 光: 固定 → 朝 → 昼 → 夕方 → 夜 → 固定
     if (a === 'end') { sel = null; armed = null; dropper = null; ring(); render(); return; }   // おわる: 選んでいる物だけ終わる(配置モードは続く)
     if (a === 'key') { const t = prompt('GitHubの鍵(このリポジトリに書きこめるトークン)を貼ってください。空にすると消します', ghToken.get()); if (t != null) { ghToken.set(t.trim()); toast(t.trim() ? '鍵を入れました' : '鍵を消しました'); } return; }
@@ -153,18 +171,18 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     if (a === 'reset') { if (!resetArm) { resetArm = true; render(); return; } resetAll(); location.reload(); return; }
     if (!sel) return;
     if (a === 'num') showNum = !showNum;
-    if (a === 'level') { const q = v => Math.round(v / (Math.PI / 2)) * (Math.PI / 2); setItem(sel, { rx: q(sel.rx), rz: q(sel.rz) }); }   // かたむきを90度きざみにそろえる(横の向きはそのまま)
-    if (a === 'fit') { const mn = lowestY(sel); if (isFinite(mn)) setItem(sel, { y: sel.y - mn }); }
+    if (a === 'level') { const q = v => Math.round(v / (Math.PI / 2)) * (Math.PI / 2); setItemU(sel, { rx: q(sel.rx), rz: q(sel.rz) }); }   // かたむきを90度きざみにそろえる(横の向きはそのまま)
+    if (a === 'fit') { const mn = lowestY(sel); if (isFinite(mn)) setItemU(sel, { y: sel.y - mn }); }
     if (a === 'col') { showCol = !showCol; dropper = null; }
     if (a === 'pick' || a === 'ex') dropper = dropper === a ? null : a;
     if (a === 'all') setCol({ h: -1 });
     if (a === 'noex') setCol({ ex: null });
-    if (a === 'colreset') setItem(sel, { col: null });
+    if (a === 'colreset') setItemU(sel, { col: null });
     if (a === 'ccopy') { colClip = { ...col() }; toast('色をコピーしました'); }
-    if (a === 'cpaste' && colClip) setItem(sel, { col: { ...colClip } });
-    if (a === 'ckind' || a === 'ckindoff') { const kd = sel.kind || sel.newKind; if (kd) { setKindCol(kd, a === 'ckind' ? { ...col() } : null); toast(a === 'ckind' ? `「${sel.label}」の種類すべてに当てはめました` : '種類の色をやめました'); } }
-    if (a === 'del') { setItem(sel, { del: true }); toast(sel.label + ' を消しました'); sel = null; }
-    if (a === 'un') setItem(sel, { x: sel.x0, z: sel.z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false });
+    if (a === 'cpaste' && colClip) setItemU(sel, { col: { ...colClip } });
+    if (a === 'ckind' || a === 'ckindoff') { const kd = sel.kind || sel.newKind; if (kd) { pushU({ type: 'kind', kind: kd, prev: EDITS['#kind:' + kd]?.col || null, cols: [...REG.values()].filter(i => (i.kind || i.newKind) === kd).map(i => [i.key, i.col ? { ...i.col } : null]) }); setKindCol(kd, a === 'ckind' ? { ...col() } : null); toast(a === 'ckind' ? `「${sel.label}」の種類すべてに当てはめました` : '種類の色をやめました'); } }
+    if (a === 'del') { setItemU(sel, { del: true }); toast(sel.label + ' を消しました'); sel = null; }
+    if (a === 'un') setItemU(sel, { x: sel.x0, z: sel.z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false });
     measure(true); ring(); render();
   };
   const stop = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
@@ -187,7 +205,7 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
   const tapAt = (x, y) => {   // 1回のタップ: 置く / スポイト だけ(物を選ぶのは、ダブルタップか長押し)
     if (armed) { const gr = ground(x, y); if (!gr) return; const px = +gr.x.toFixed(2), pz = +gr.z.toFixed(2);
       const p = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: armed[0], len: armed[2], vi: armed[3] || 0, x0: px, z0: pz, x: px, z: pz, y: 0, ry: 0, rx: 0, rz: 0, s: 1 };
-      PLACED.push(p); saveEdits(); make(p); return; }
+      PLACED.push(p); saveEdits(); make(p); pushU({ type: 'place', key: 'new:' + p.id }); return; }
     if (dropper && sel) { const h = hitAt(x, y, sel); if (h) { const c = pickColor(h); if (!c) { toast('そこは透明です。色のある所をタップしてください'); return; } if (dropper === 'pick') setCol({ h: hueOf(c), src: c }); else setCol({ ex: c }); toast('色を拾いました'); dropper = null; render(); } }
   };
   const itemAt = (x, y) => { const h = hitAt(x, y); return h && itemOfHit(h); };
