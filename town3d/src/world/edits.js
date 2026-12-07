@@ -123,3 +123,38 @@ export function setKindCol(kind, col) {
   for (const im of ims) if (im) { applyCol(im, col); im.userData.kcolOn = !!col; }
   saveEdits();
 }
+// 本番に保存: GitHub の layout.json を直接書きかえる(運営の端末に入れた鍵で)。公開の流れで全員の町に反映される
+const GH = { repo: 'chunk-lab/lab', branch: 'polish', path: 'town3d/src/world/layout.json' };
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const clean = p => { const { _b, ...q } = p; return q; };
+// 端末で変えた分だけ(本番の元と違うもの)
+function localChanges(onlyKey) {
+  const e = {}, put = [], gone = [];
+  for (const [k, v] of Object.entries(EDITS)) if (!same(v, BASE_EDITS[k])) e[k] = v;
+  for (const k of Object.keys(BASE_EDITS)) if (!(k in EDITS)) e[k] = null;   // 本番にあって消えた
+  for (const p of PLACED) { const b = BASE_PLACED.find(q => q.id === p.id); if (!b || !same(clean(p), clean(b))) put.push(clean(p)); }
+  for (const b of BASE_PLACED) if (!PLACED.find(q => q.id === b.id)) gone.push(b.id);
+  if (!onlyKey) return { e, put, gone };
+  const it = REG.get(onlyKey), kk = it && (it.kind || it.newKind) ? '#kind:' + (it.kind || it.newKind) : null, id = onlyKey.startsWith('new:') ? onlyKey.slice(4) : null;
+  return { e: Object.fromEntries(Object.entries(e).filter(([k]) => k === onlyKey || k === kk)), put: put.filter(p => p.id === id), gone: gone.filter(g => g === id) };
+}
+export const ghToken = { get: () => { try { return localStorage.getItem('town:ghToken') || ''; } catch (e) { return ''; } }, set: t => { try { t ? localStorage.setItem('town:ghToken', t) : localStorage.removeItem('town:ghToken'); } catch (e) { } } };
+export async function saveToProd(onlyKey) {
+  const tok = ghToken.get(); if (!tok) throw new Error('no-token');
+  const ch = localChanges(onlyKey);
+  if (!Object.keys(ch.e).length && !ch.put.length && !ch.gone.length) return { n: 0 };
+  const H = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' };
+  const url = `https://api.github.com/repos/${GH.repo}/contents/${GH.path}`;
+  for (let tries = 0; tries < 3; tries++) {
+    const r = await fetch(url + '?ref=' + GH.branch, { headers: H, cache: 'no-store' }); if (!r.ok) throw new Error('read ' + r.status);
+    const j = await r.json(), cur = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g, ''))))), ed = { ...(cur.edits || {}) };
+    for (const [k, v] of Object.entries(ch.e)) { if (v == null) delete ed[k]; else ed[k] = v; }
+    let pl = (cur.placed || []).filter(p => !ch.gone.includes(p.id));
+    for (const p of ch.put) { const i = pl.findIndex(q => q.id === p.id); if (i >= 0) pl[i] = p; else pl.push(p); }
+    const body = JSON.stringify({ edits: ed, placed: pl }, null, 1) + '\n';
+    const w = await fetch(url, { method: 'PUT', headers: H, body: JSON.stringify({ message: '配置モードから本番に保存' + (onlyKey ? '(1つ)' : '(全部)'), content: btoa(unescape(encodeURIComponent(body))), sha: j.sha, branch: GH.branch }) });
+    if (w.ok) return { n: Object.keys(ch.e).length + ch.put.length + ch.gone.length };
+    if (w.status !== 409) throw new Error('write ' + w.status);   // 409=ほかの保存とぶつかった → 読み直してもう一度
+  }
+  throw new Error('conflict');
+}

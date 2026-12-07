@@ -3,7 +3,7 @@
 // 何もない所をタップ=選ぶのをやめる(やめれば、いつもどおり視点を動かせる)。数値入力・色を変える(スポイト)もここ
 import * as THREE from 'three';
 import { placeModel, groundDecal, variantMaterial, VARIANTS, LABELS } from '../world/bldglb.js';
-import { REG, PLACED, EDITS, saveEdits, setItem, regObj, itemOfHit, hitTargets, resetAll, exportText, lowestY, setKindCol } from '../world/edits.js';
+import { REG, PLACED, EDITS, saveEdits, setItem, regObj, itemOfHit, hitTargets, resetAll, exportText, lowestY, setKindCol, saveToProd, ghToken } from '../world/edits.js';
 import { COL0, pickColor, hueOf, hexToLin, linToHex, resultOf, deltaTo } from '../world/recol.js';
 
 // 種類ごとの一覧: [名前, 表示, 大きさ(長い辺 m。{h}は高さで合わせる), 色違いの番号]
@@ -21,7 +21,10 @@ const D = Math.PI / 180;
 const FIELDS = { s: ['大きさ', '%', v => v * 100, v => v / 100], y: ['高さ', 'cm', v => v * 100, v => v / 100], ry: ['向き', '°', v => v / D, v => v * D], rx: ['前後', '°', v => v / D, v => v * D], rz: ['左右', '°', v => v / D, v => v * D], x: ['横(x)', 'm', v => v, v => v], z: ['奥(z)', 'm', v => v, v => v] };
 const CFIELDS = { dh: ['色相', '°', -180, 180, 1], ds: ['彩度', '%', 0, 300, 1], dv: ['明るさ', '%', 0, 300, 1], w: ['範囲', '°', 1, 180, 1], f: ['ぼかし', '°', 0, 90, 1], et: ['塗らない範囲', '', 0, 60, 1] };
 
-export function createPlacer({ root, canvas, camera, scene, colliders, env, toast, enabled }) {
+export function createPlacer({ root, canvas, camera, scene, colliders, env, toast: toast0, enabled }) {
+  // 知らせは、操作板の説明の行にも4秒出す(町の知らせが操作板の裏に隠れても見えるように)
+  let flash = null, flashT = 0;
+  const toast = m => { flash = m; clearTimeout(flashT); flashT = setTimeout(() => { flash = null; sync(); }, 4000); sync(); try { toast0(m); } catch (e) { } };
   // 新しく置いた物を出す(置いた点を元の位置にして、向き・高さなどは変更として当てる)
   const make = (p) => {
     const key = 'new:' + p.id, label = (LABELS[p.name] || p.name) + (p.vi ? ' 色' + (p.vi + 1) : '');
@@ -79,7 +82,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
   let colClip = null;   // 色をコピーしたもの
   const col = () => ({ ...COL0, ...(sel.col || sel.kcol || {}) });
   const rgbCss = c => `rgb(${c.map(v => Math.round(Math.pow(Math.max(0, v), 1 / 2.2) * 255)).join(',')})`;
-  const status = () => armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
+  const status = () => flash ? flash : armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
     : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
     : sel ? `${gapText()}${sel.label}: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)`
     : '置く物を一覧から選ぶか、置いてある物をダブルタップ/長押しで選んでください(とじるまで続きます)';
@@ -96,7 +99,7 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
 <div class="r sc"><span>塗らない色</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">スポイト</button><span class="sw" data-sw="ex"></span><input type="text" data-hex="ex" placeholder="#RRGGBB" style="width:86px"><button data-a="noex">やめる</button></div>
 <div class="r sc"><button data-a="ccopy">色をコピー</button><button data-a="cpaste"${colClip ? '' : ' disabled'}>色を貼る</button><button data-a="ckind">同じ種類に全部</button><button data-a="ckindoff">種類の色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
 <div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
-<div class="r"><span class="sp"></span><button data-a="exp">書き出し</button><button data-a="reset">${resetArm ? 'もう一度押すと全部元に戻す' : '全部元に戻す'}</button></div>`;
+<div class="r sc"><button data-a="saveall">本番に全部保存</button>${it ? '<button data-a="saveone">今のだけ本番に保存</button>' : ''}<span class="sp"></span><button data-a="key">鍵</button><button data-a="exp">書き出し</button><button data-a="reset">${resetArm ? 'もう一度押すと全部元に戻す' : '全部元に戻す'}</button></div>`;
     sync();
   };
   const cval = (k, c) => k === 'ds' || k === 'dv' || k === 'et' ? c[k] * 100 : c[k];
@@ -138,6 +141,12 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     if (a === 'close') { close(); return; }
     if (a === 'light') { light = (light + 1) % LIGHTS.length; setLight(); render(); return; }   // 光: 固定 → 朝 → 昼 → 夕方 → 夜 → 固定
     if (a === 'end') { sel = null; armed = null; dropper = null; ring(); render(); return; }   // おわる: 選んでいる物だけ終わる(配置モードは続く)
+    if (a === 'key') { const t = prompt('GitHubの鍵(このリポジトリに書きこめるトークン)を貼ってください。空にすると消します', ghToken.get()); if (t != null) { ghToken.set(t.trim()); toast(t.trim() ? '鍵を入れました' : '鍵を消しました'); } return; }
+    if (a === 'saveall' || a === 'saveone') {
+      if (!ghToken.get()) { toast('先に「鍵」を入れてください'); return; }
+      const one = a === 'saveone' && sel ? sel.key : null; b.disabled = true; b.textContent = '保存中…';
+      saveToProd(one).then(r => { toast(r.n ? `本番に保存しました(${r.n}件)。15分ほどで全員の町に出ます` : '本番と同じなので、保存する変更はありません'); }, er => { toast(er.message === 'no-token' ? '先に「鍵」を入れてください' : /40[13]/.test(er.message) ? '鍵が正しくないか、期限切れです' : '保存できませんでした(' + er.message + ')'); }).finally(() => render());
+      return; }
     if (a === 'exp') { const t = exportText(); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('配置をコピーしました'), () => { prompt('この文字をコピーしてください', t); }); return; }
     if (a === 'reset') { if (!resetArm) { resetArm = true; render(); return; } resetAll(); location.reload(); return; }
     if (!sel) return;
