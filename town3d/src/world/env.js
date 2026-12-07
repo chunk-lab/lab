@@ -181,7 +181,7 @@ export function createEnv(scene, { shadows = true } = {}) {
     meteorNow() { startMeteor(this.camera); },
     setShadows(on, size = 2048) { sun.castShadow = on; if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; } },
     update(dt, focus) {
-      this.hour = (this.hour + dt * this.speed) % 24;
+      this.hour = (this.hour + dt * (this.edit ? 0 : this.speed)) % 24;   // 配置モードの間は時間を止める
       const s = sample(this.hour);
       const E = this.eclipse; let ecl = 0;
       if (E) {
@@ -220,6 +220,11 @@ export function createEnv(scene, { shadows = true } = {}) {
       hemi.groundColor.setHex(0xb39fe0).lerp(s.bottom, 0.25);
       hemi.intensity = s.hemiI;
       sun.color.copy(s.sun); sun.intensity = s.sunI;
+      if (this.edit) {   // 配置モード: 色を見る用の光(白・均一・影なし)。「町の光で見る」のときは、その時刻のふつうの光
+        if (this.edit.fixed) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0xe6e6e6); hemi.intensity = 1.5; sun.color.setHex(0xffffff); sun.intensity = 0.9; }
+        if (this.edit.prevShadow == null) this.edit.prevShadow = sun.castShadow;
+        sun.castShadow = this.edit.fixed ? false : this.edit.prevShadow;
+      } else if (this._editShadow != null) { sun.castShadow = this._editShadow; this._editShadow = null; }
       // 太陽(夜は月)の向き。真上にならないよう傾けて影を長めに
       const day = this.hour >= 6 && this.hour < 18.5;
       const t = day ? (this.hour - 6) / 12.5 : ((this.hour + 24 - 18.5) % 24) / 11.5;

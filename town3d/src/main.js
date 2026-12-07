@@ -142,7 +142,7 @@ export function mount(container, opt = {}) {
   const blossom = opt.blossom ?? (_md >= 325 && _md <= 420);   // 桜は春(3/25〜4/20)だけ
   const city = buildCity(scene, { quality: settings.quality, blossom, newBldg: settings.bldg === 'new', treeStyle: settings.treeStyle || 'B' });
   setWorld({ colliders: city.colliders, interact: city.interact });   // 配置モードで動かした物に、当たり判定などをついて行かせる
-  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, toast: m => hud.toast(m), enabled: settings.bldg === 'new' });
+  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, env, toast: m => hud.toast(m), enabled: settings.bldg === 'new' });
   setSpotValid((x, z) => { const c = townCollide(x, z, 1.0); return Math.hypot(c[0] - x, c[1] - z) < 0.01; });   // ひろいものは、池・噴水・建物・柵の中や、近づけない所に置かない
   setAreaName((x, z) => city.areaName(x, z)); loadHuntFile();   // 調べる:場所の名前・運営の宝探し(apps/hunt.json)
   const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom });
@@ -2396,7 +2396,8 @@ export function mount(container, opt = {}) {
     }
     if (talkingTo && !hud.busy) { talkingTo.talking = false; talkingTo = null; }   // 会話が終わっているのに止まったままの住人を放す
     for (const r of residents.list) if (r.talking && r !== talkingTo) r.talking = false;
-    if (!cut.on) { tipUpdate(dt); hanaUpdate(dt); birthdayUpdate(dt); visitUpdate(dt); }
+    const editing = placer.isOpen;   // 配置モードの間は、住人を止め、話しかけに来るできごとも起こさない
+    if (!cut.on && !editing) { tipUpdate(dt); hanaUpdate(dt); birthdayUpdate(dt); visitUpdate(dt); }
     env.camera = camera; env.update(dt, me.ch.root.position); places.fog(scene.fog); places.update(dt, env.hour);
     seasons.update(dt, camera.position, env.night || 0); seasons.holdAt(me.x, me.z, me.ry);
     if (fw.busy) fw.update(dt, camera, renderer.domElement.clientHeight || 600);
@@ -2416,7 +2417,7 @@ export function mount(container, opt = {}) {
       if (!sportHid) { sportHid = new Map(); for (const r of residents.list) { sportHid.set(r.ch.root, r.ch.root.visible); r.ch.root.visible = false; } for (const [, q] of peers) { sportHid.set(q.ch.root, q.ch.root.visible); q.ch.root.visible = false; } }
     } else {
       if (sportHid) { for (const [o, v] of sportHid) o.visible = v; sportHid = null; }
-      residents.update(dt, env.hour, me); stepBoy(dt);
+      if (!editing) { residents.update(dt, env.hour, me); stepBoy(dt); }
     }
     { const ap = !!appHost.current; if (_wasApp && !ap) { try { residents.prepare(env.hour, 4); } catch (e) { } } _wasApp = ap; }   // 画面からもどったとき、もう一度先読み
 

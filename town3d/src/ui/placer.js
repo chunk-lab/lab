@@ -21,7 +21,7 @@ const D = Math.PI / 180;
 const FIELDS = { s: ['大きさ', '%', v => v * 100, v => v / 100], y: ['高さ', 'cm', v => v * 100, v => v / 100], ry: ['向き', '°', v => v / D, v => v * D], rx: ['前後', '°', v => v / D, v => v * D], rz: ['左右', '°', v => v / D, v => v * D], x: ['横(x)', 'm', v => v, v => v], z: ['奥(z)', 'm', v => v, v => v] };
 const CFIELDS = { dh: ['色相', '°', -180, 180, 1], ds: ['彩度', '%', 0, 300, 1], dv: ['明るさ', '%', 0, 300, 1], w: ['範囲', '°', 1, 180, 1], f: ['ぼかし', '°', 0, 90, 1], et: ['塗らない範囲', '', 0, 60, 1] };
 
-export function createPlacer({ root, canvas, camera, scene, colliders, toast, enabled }) {
+export function createPlacer({ root, canvas, camera, scene, colliders, env, toast, enabled }) {
   // 新しく置いた物を出す(置いた点を元の位置にして、向き・高さなどは変更として当てる)
   const make = (p) => {
     const key = 'new:' + p.id, label = (LABELS[p.name] || p.name) + (p.vi ? ' 色' + (p.vi + 1) : '');
@@ -38,7 +38,9 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
   };
   if (enabled) PLACED.slice().forEach(make);
 
-  let line = null, axis = null, bar = null;   // axis: null=自動 / 'x' / 'y' / 'z'
+  let line = null, axis = null, bar = null, light = 0, hour0 = null;   // light: 0=色を見る用の固定の光 / 1〜4=町の光(朝・昼・夕方・夜)
+  const LIGHTS = [['固定', null], ['朝', 8], ['昼', 12], ['夕方', 17], ['夜', 21]];
+  const setLight = () => { if (!env) return; const [, h] = LIGHTS[light]; env.edit = { fixed: h == null, prevShadow: env.edit?.prevShadow }; env.hour = h ?? hour0; };   // axis: null=自動 / 'x' / 'y' / 'z'
   const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
   // 指の動き(ピクセル)を、軸の向きの動き(m)にする: 軸を画面に写した向きへの成分
   const axMove = (A, dx, dy) => { const r = canvas.getBoundingClientRect(), p0 = new THREE.Vector3(sel.x, sel.y, sel.z), p1 = p0.clone().add(A);
@@ -54,8 +56,13 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
   const rg = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: 0xff5a8a, transparent: true, opacity: 0.9, depthTest: false }));
   rg.rotation.x = -Math.PI / 2; rg.renderOrder = 9; rg.visible = false; scene.add(rg);
   const ring = () => { if (!sel || sel.del || !open) { rg.visible = false; return; } const r = Math.max(0.6, sel.rad * sel.s * 0.8); rg.scale.set(r, r, 1); rg.position.set(sel.x, 0.08, sel.z); rg.visible = true; };
-  const live = ch => { Object.assign(sel, ch); for (const p of sel.parts) p.apply(); ring(); sync(); };   // ドラッグ中(保存は指をはなしたとき)
-  const commit = () => { if (sel) setItem(sel, {}); };
+  // 地面からのすき間(一番下の点): 説明の行と輪の色で見せる。重いので、動かしている間は0.1秒に1回だけ測る
+  let gap = null, gapT = 0;
+  const measure = (force) => { if (!sel) { gap = null; return; } const now = performance.now(); if (!force && now - gapT < 100) return; gapT = now; const mn = lowestY(sel); gap = isFinite(mn) ? mn : null;
+    rg.material.color.setHex(gap == null ? 0xff5a8a : Math.abs(gap) < 0.02 ? 0x37d67a : gap > 0 ? 0xffa94d : 0xff4d4d); };
+  const gapText = () => gap == null ? '' : Math.abs(gap) < 0.02 ? '接地 ' : gap > 0 ? `浮いている +${Math.round(gap * 100)}cm ` : `めりこみ ${Math.round(gap * 100)}cm `;
+  const live = ch => { Object.assign(sel, ch); for (const p of sel.parts) p.apply(); ring(); measure(); sync(); };   // ドラッグ中(保存は指をはなしたとき)
+  const commit = () => { if (sel) { setItem(sel, {}); measure(true); } };
 
   const css = `.tw-plc{position:absolute;left:0;right:0;bottom:0;z-index:60;background:#141a36ee;color:#fff;font:14px/1.3 sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;touch-action:pan-y}
 .tw-plc>*{flex:none}.tw-plc .r{display:flex;gap:6px;align-items:center}.tw-plc .sc{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px;touch-action:pan-x}
@@ -73,15 +80,15 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
   const rgbCss = c => `rgb(${c.map(v => Math.round(Math.pow(Math.max(0, v), 1 / 2.2) * 255)).join(',')})`;
   const status = () => armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
     : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
-    : sel ? `${sel.label}: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)`
+    : sel ? `${gapText()}${sel.label}: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)`
     : '置く物を一覧から選ぶか、置いてある物をダブルタップ/長押しで選んでください(とじるまで続きます)';
   const render = () => {
     if (!panel) return;
     const it = sel, c = it && col();
-    panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="close">とじる</button></div>
+    panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="light">光: ${LIGHTS[light][0]}</button><button data-a="close">とじる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
 <div class="st"></div>
-${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
+${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
 ${showNum && it ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
 ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
 <div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
@@ -106,10 +113,10 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
   const setCol = ch => setItem(sel, { col: { ...col(), ...ch } });
   const onInput = e => {
     const el = e.target; if (!sel) return;
-    if (el.dataset.f && e.type === 'change') { const v = parseFloat(el.value); if (isFinite(v)) { setItem(sel, { [el.dataset.f]: FIELDS[el.dataset.f][3](v) }); ring(); } }
+    if (el.dataset.f && e.type === 'change') { const v = parseFloat(el.value); if (isFinite(v)) { setItem(sel, { [el.dataset.f]: FIELDS[el.dataset.f][3](v) }); ring(); measure(true); sync(); } }
     const k = el.dataset.c || el.dataset.cn; if (k) { const v = parseFloat(el.value); if (isFinite(v)) { setCol({ [k]: cset(k, v) }); sync(); } }
   };
-  const select = it => { sel = it; dropper = null; ring(); render(); };
+  const select = it => { sel = it; dropper = null; ring(); measure(true); render(); };
   const onClick = e => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
@@ -117,11 +124,13 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
     if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; dropper = null; ring(); } render(); return; }
     const a = b.dataset.a; if (a !== 'reset') resetArm = false;
     if (a === 'close') { close(); return; }
+    if (a === 'light') { light = (light + 1) % LIGHTS.length; setLight(); render(); return; }   // 光: 固定 → 朝 → 昼 → 夕方 → 夜 → 固定
     if (a === 'end') { sel = null; armed = null; dropper = null; ring(); render(); return; }   // おわる: 選んでいる物だけ終わる(配置モードは続く)
     if (a === 'exp') { const t = exportText(); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('配置をコピーしました'), () => { prompt('この文字をコピーしてください', t); }); return; }
     if (a === 'reset') { if (!resetArm) { resetArm = true; render(); return; } resetAll(); location.reload(); return; }
     if (!sel) return;
     if (a === 'num') showNum = !showNum;
+    if (a === 'level') { const q = v => Math.round(v / (Math.PI / 2)) * (Math.PI / 2); setItem(sel, { rx: q(sel.rx), rz: q(sel.rz) }); }   // かたむきを90度きざみにそろえる(横の向きはそのまま)
     if (a === 'fit') { const mn = lowestY(sel); if (isFinite(mn)) setItem(sel, { y: sel.y - mn }); }
     if (a === 'col') { showCol = !showCol; dropper = null; }
     if (a === 'pick' || a === 'ex') dropper = dropper === a ? null : a;
@@ -130,7 +139,7 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
     if (a === 'colreset') setItem(sel, { col: null });
     if (a === 'del') { setItem(sel, { del: true }); toast(sel.label + ' を消しました'); sel = null; }
     if (a === 'un') setItem(sel, { x: sel.x0, z: sel.z0, y: 0, ry: 0, rx: 0, rz: 0, s: 1, col: null, del: false });
-    ring(); render();
+    measure(true); ring(); render();
   };
   const stop = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
   // 2本指: 距離・角度・真ん中
@@ -230,10 +239,11 @@ ${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 
   const lowTouch = e => open && (sel || armed) && e.target === canvas && [...e.touches].some(t => t.clientY > mid());
   root.addEventListener('touchstart', e => { if (lowTouch(e)) e.stopPropagation(); }, { capture: true });
   root.addEventListener('touchmove', e => { if (lowTouch(e)) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
-  const close = () => { open = false; armed = null; sel = null; dropper = null; g = up = null; line?.remove(); line = null; bar?.remove(); bar = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
+  const close = () => { if (env && env.edit) { env._editShadow = env.edit.prevShadow; env.edit = null; if (hour0 != null) env.hour = hour0; } hour0 = null; open = false; armed = null; sel = null; dropper = null; g = up = null; line?.remove(); line = null; bar?.remove(); bar = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
   return {
     open() {
       if (open) return; open = true;
+      if (env) { hour0 = env.hour; light = 0; setLight(); }   // 時間を止めて、色を見る用の光にする
       if (!document.getElementById('tw-plc-css')) { const st = document.createElement('style'); st.id = 'tw-plc-css'; st.textContent = css; document.head.appendChild(st); }
       panel = document.createElement('div'); panel.className = 'tw-plc'; panel.addEventListener('click', onClick);
       panel.addEventListener('input', onInput); panel.addEventListener('change', onInput);
