@@ -67,8 +67,8 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
   const live = ch => { Object.assign(sel, ch); for (const p of sel.parts) p.apply(); ring(); measure(); sync(); };   // ドラッグ中(保存は指をはなしたとき)
   const commit = () => { if (sel) { setItem(sel, {}); measure(true); } };
 
-  const css = `.tw-plc{position:absolute;left:0;right:0;bottom:0;z-index:60;background:#141a36ee;color:#fff;font:14px/1.3 sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;touch-action:pan-y}
-.tw-plc>*{flex:none}.tw-plc .r{display:flex;gap:6px;align-items:center}.tw-plc .sc{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px;touch-action:pan-x}
+  const css = `.tw-plc{position:absolute;left:0;right:0;bottom:0;z-index:60;background:#141a36ee;color:#fff;font:14px/1.3 sans-serif;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:46vh;overscroll-behavior:contain;overflow-y:auto;touch-action:pan-y}
+.tw-plc>*{flex:none}.tw-plc.sheet{max-height:62vh}.tw-plc .r{display:flex;gap:6px;align-items:center}.tw-plc .sc{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:2px;touch-action:pan-x pan-y}
 .tw-plc button{flex:none;background:#2a3366;color:#fff;border:1px solid #6b78c9;border-radius:10px;padding:7px 10px;font:inherit}
 .tw-plc button.on{background:#ff5a8a;border-color:#ffd0de}.tw-plc .st{font-size:12px;opacity:.9;min-height:16px}.tw-plc .sp{flex:1}
 .tw-plc .g{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px}.tw-plc label{display:flex;align-items:center;gap:4px;font-size:12px}
@@ -89,8 +89,10 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
   const render = () => {
     if (!panel) return;
     const it = sel, c = it && col();
-    panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="light">光: ${LIGHTS[light][0]}</button><button data-a="close">とじる</button></div>
-<div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
+    const sheet = !!(it && (showNum || showCol));   // 色・数値を開いているときは、タブと一覧を隠して、その中身だけ見せる
+    panel.classList.toggle('sheet', sheet);
+    panel.innerHTML = `${sheet ? `<div class="r"><button data-a="${showCol ? 'col' : 'num'}">← ${showCol ? '色' : '数値'}を閉じる</button><span class="sp"></span><button data-a="close">とじる</button></div>` : `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="light">光: ${LIGHTS[light][0]}</button><button data-a="close">とじる</button></div>
+<div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>`}
 <div class="st"></div>
 ${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
 ${showNum && it ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
