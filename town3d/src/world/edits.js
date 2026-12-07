@@ -95,3 +95,16 @@ export function itemOfHit(h) {
   return null;
 }
 export const hitTargets = () => { const s = new Set(); for (const it of REG.values()) if (!it.del) for (const p of it.parts) s.add(p.hit); return [...s]; };
+// 地面にフィット用: 今の形での一番下の高さ(世界の座標)
+export function lowestY(it) {
+  let mn = Infinity; const v = new THREE.Vector3(), M = new THREE.Matrix4(), b = new THREE.Box3();
+  for (const p of it.parts) {
+    const o = p.hit;
+    if (o.isInstancedMesh) {   // まとめ描きのまま: その番の形だけ
+      const i = (o.userData.regKeys || []).indexOf(it.key); if (i < 0) continue;
+      o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); const pos = o.geometry.attributes.position;
+      for (let k = 0; k < pos.count; k += 3) { v.fromBufferAttribute(pos, k).applyMatrix4(M); if (v.y < mn) mn = v.y; }
+    } else { o.updateMatrixWorld(true); b.setFromObject(o, true); if (!b.isEmpty() && b.min.y < mn) mn = b.min.y; }
+  }
+  return mn;
+}
