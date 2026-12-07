@@ -67,16 +67,16 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
   const status = () => armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
     : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
     : sel ? `${sel.label}: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)`
-    : '置く物を選ぶか、置いてある物をタップしてください';
+    : '置く物を一覧から選ぶか、置いてある物をダブルタップ/長押しで選んでください(とじるまで続きます)';
   const render = () => {
     if (!panel) return;
     const it = sel, c = it && col();
-    panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="close">おわる</button></div>
+    panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="close">とじる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
 <div class="st"></div>
-${it ? `<div class="r sc"><button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button></div>
-${showNum ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
-${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
+${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
+${showNum && it ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
+${showCol && it ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
 <div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
 <div class="r"><span class="sp"></span><button data-a="exp">書き出し</button><button data-a="reset">${resetArm ? 'もう一度押すと全部元に戻す' : '全部元に戻す'}</button></div>`;
     sync();
@@ -106,6 +106,7 @@ ${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick'
     if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; dropper = null; ring(); } render(); return; }
     const a = b.dataset.a; if (a !== 'reset') resetArm = false;
     if (a === 'close') { close(); return; }
+    if (a === 'end') { sel = null; armed = null; dropper = null; ring(); render(); return; }   // おわる: 選んでいる物だけ終わる(配置モードは続く)
     if (a === 'exp') { const t = exportText(); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('配置をコピーしました'), () => { prompt('この文字をコピーしてください', t); }); return; }
     if (a === 'reset') { if (!resetArm) { resetArm = true; render(); return; } resetAll(); location.reload(); return; }
     if (!sel) return;
@@ -137,30 +138,41 @@ ${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick'
   const Q = new THREE.Quaternion(), QA = new THREE.Quaternion(), EU = new THREE.Euler();
   const turn = (axis, ang) => { Q.setFromEuler(EU.set(sel.rx, sel.ry, sel.rz, 'YXZ')); QA.setFromAxisAngle(axis, ang); Q.premultiply(QA); EU.setFromQuaternion(Q, 'YXZ'); live({ rx: EU.x, ry: EU.y, rz: EU.z }); };
   const vAxis = () => { const { r } = view(); return Math.abs(r.x) >= Math.abs(r.z) ? new THREE.Vector3(Math.sign(r.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign(r.z)); };   // 縦回転の軸=画面の左右に近い世界の軸
-  const tapAt = (x, y, upper) => {   // タップ: 置く / スポイト / 選ぶ / (下半分で何もなければ)選ぶのをやめる
+  const tapAt = (x, y) => {   // 1回のタップ: 置く / スポイト だけ(物を選ぶのは、ダブルタップか長押し)
     if (armed) { const gr = ground(x, y); if (!gr) return; const px = +gr.x.toFixed(2), pz = +gr.z.toFixed(2);
       const p = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e3), name: armed[0], len: armed[2], vi: armed[3] || 0, x0: px, z0: pz, x: px, z: pz, y: 0, ry: 0, rx: 0, rz: 0, s: 1 };
-      PLACED.push(p); saveEdits(); make(p); sel = REG.get('new:' + p.id) || null; ring(); render(); return; }
-    if (dropper && sel) { const h = hitAt(x, y, sel); if (h) { const c = pickColor(h); if (dropper === 'pick') setCol({ h: hueOf(c) }); else setCol({ ex: c }); toast('色を拾いました'); dropper = null; render(); } return; }
-    const h = hitAt(x, y), it = h && itemOfHit(h);
-    if (it) select(it); else if (!upper && sel) { sel = null; ring(); render(); }
+      PLACED.push(p); saveEdits(); make(p); return; }
+    if (dropper && sel) { const h = hitAt(x, y, sel); if (h) { const c = pickColor(h); if (dropper === 'pick') setCol({ h: hueOf(c) }); else setCol({ ex: c }); toast('色を拾いました'); dropper = null; render(); } }
   };
-  let up = null;   // 上半分のタップ(視点の操作はそのまま通す)
+  const itemAt = (x, y) => { const h = hitAt(x, y); return h && itemOfHit(h); };
+  const pickAt = (x, y, it0) => { const it = it0 || itemAt(x, y); if (it) { select(it); try { navigator.vibrate?.(15); } catch (e) { } } };
+  // ダブルタップ・長押しを見る(視点の操作のじゃまはしない)
+  let pr = null, lastTap = null;
+  const press = e => { clearTimeout(pr?.tm); pr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), done: false };
+    if (!armed && !dropper) { const q = pr; q.it = itemAt(q.x, q.y);   // 押した時点で指の下にある物(長押しの間に視点が動いても、その物を選ぶ)
+      q.tm = setTimeout(() => { if (pr === q && !q.moved && q.it) { q.done = true; pickAt(q.x, q.y, q.it); } }, 500); } };
+  const pressMove = e => { if (pr && e.pointerId === pr.id && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) > 8) { pr.moved = true; clearTimeout(pr.tm); } };
+  const release = e => {
+    const q = pr; if (!q || e.pointerId !== q.id) return; pr = null; clearTimeout(q.tm);
+    if (q.done || q.moved || [...ptrs.keys()].some(k => k !== e.pointerId)) return;
+    if (armed || dropper) { tapAt(e.clientX, e.clientY); return; }   // 置く・スポイトは、ゆっくりのタップでもよい
+    const now = performance.now(); if (now - q.t > 350) return;
+    if (lastTap && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; pickAt(e.clientX, e.clientY, q.it); return; }
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+  };
   const onDown = e => {
     if (!open || e.target !== canvas) return;
-    if (e.clientY < mid() && !ptrs.size) { if (e.isPrimary) up = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; return; }
-    if (!sel && !armed && !dropper) {   // 選んでいないとき: 物の上なら選ぶ。何もなければ、いつもどおり(視点)
-      if (!e.isPrimary) return;
-      const h = hitAt(e.clientX, e.clientY), it = h && itemOfHit(h); if (!it) return;
-      select(it);
-    }
+    if (e.isPrimary) press(e);
+    // 上半分、または何も選んでいないとき(置く・スポイト以外)は、視点の操作にそのまま通す
+    if ((e.clientY < mid() && !ptrs.size) || (!sel && !armed && !dropper)) return;
     stop(e); try { canvas.setPointerCapture?.(e.pointerId); } catch (er) { }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
     if (ptrs.size === 1) g = { n: 1, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, tap: true, ch: false, ax: null };
-    else if (ptrs.size === 2) { for (const q of ptrs.values()) { q.sx = q.x; q.sy = q.y; } g = { n: 2, kind: null, ...two(), tap: false, ch: g?.ch }; }
+    else if (ptrs.size === 2) { if (pr) { pr.moved = true; clearTimeout(pr.tm); } for (const q of ptrs.values()) { q.sx = q.x; q.sy = q.y; } g = { n: 2, kind: null, ...two(), tap: false, ch: g?.ch }; }
   };
   const onMove = e => {
     if (!open) return;
+    pressMove(e);
     if (!ptrs.has(e.pointerId)) return;
     stop(e); const q = ptrs.get(e.pointerId); q.x = e.clientX; q.y = e.clientY; if (!g) return;
     if (g.n === 1 && ptrs.size === 1) {
@@ -189,14 +201,12 @@ ${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick'
   };
   const onUp = e => {
     if (!open) return;
-    if (up && e.pointerId === up.id) { const u = up; up = null; if (Math.hypot(e.clientX - u.x, e.clientY - u.y) < 8 && performance.now() - u.t < 500) tapAt(e.clientX, e.clientY, true); return; }
+    release(e);
     if (!ptrs.has(e.pointerId)) return;
     stop(e); ptrs.delete(e.pointerId);
     if (ptrs.size === 1 && g?.n === 2) { const [q] = [...ptrs.values()]; g = { n: 1, sx: q.x, sy: q.y, lx: q.x, ly: q.y, tap: false, ch: true, ax: null }; return; }
     if (ptrs.size) return;
-    const gg = g; g = null; if (!gg) return;
-    if (gg.ch) { commit(); render(); return; }
-    if (gg.tap && gg.n === 1) tapAt(e.clientX, e.clientY, false);
+    const gg = g; g = null; if (gg?.ch) { commit(); render(); }
   };
   root.addEventListener('pointerdown', onDown, true);
   window.addEventListener('pointermove', onMove, true);
