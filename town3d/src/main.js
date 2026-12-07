@@ -1568,7 +1568,13 @@ export function mount(container, opt = {}) {
     appHost.open(id, params);
   }
   offs.push(bus.on('ui:action', doAction));
-  offs.push(bus.on('ui:dialogClosed', () => { if (talkingTo) talkingTo.talking = false; talkingTo = null; }));
+  // 会話の窓が閉じても、すぐには相手を放さない。選択肢から次の窓が開く(窓の入れかえ)あいだも、その場にいてもらう。
+  // (以前は窓が閉じるたびに放していたので、話の続きを足すたびに「話の途中で歩いていく」がくり返し起きていた。ここ1か所で止める)
+  offs.push(bus.on('ui:dialogClosed', () => {
+    const r = talkingTo; if (!r) return;
+    const chk = () => { if (talkingTo !== r) { if (!r.talking || talkingTo) { if (talkingTo !== r) r.talking = false; } return; } if (hud.busy || appHost.current) { setTimeout(chk, 500); return; } r.talking = false; talkingTo = null; };
+    setTimeout(chk, 700);
+  }));
   offs.push(bus.on('ui:panelClosed', () => { if (talkingTo) talkingTo.talking = false; talkingTo = null; }));
   // 勉強を続けたメダル:もらったら持ち物に入れて知らせる(家の壁にかざれる)
   const medalCheck = () => { try { const nw = furn.grantMedals(opt.medals?.()); if (nw.length) opt.onEvent?.('app:event', { name: 'bonus', data: { kind: 'medal', n: nw.length } }); if (nw.length && started) hud.toast(`🏅 ${nw.map(i => i.name).join('・')}をもらった! 家の壁にかざれるよ`); } catch (e) { } };
@@ -2644,6 +2650,8 @@ export function mount(container, opt = {}) {
     closeApp: () => appHost.close(),
     registerApp: def => appHost.register(def),
     setHour: h => { env.hour = h; },
+    npcWhere: id => { const r = residents.list.find(x => x.def.id === id); return r ? [+r.ch.root.position.x.toFixed(2), +r.ch.root.position.z.toFixed(2), !!r.talking, hud.busy] : null; },   // 点検用
+    dlgTest: n => hud.dialog({ name: 'テスト', text: '選択肢がたくさんのとき', choices: Array.from({ length: n }, (_, i) => ({ label: '選択肢 ' + (i + 1), fn() { } })) }),   // 点検用
     // 物語の芝居(3D)を演じる。終わったら、時刻と自分の位置をもとにもどす。最後まで見たら true
     playStory: (id, keep) => playStory(id, keep),
     // はじめての導入(タイトルの前)。名前 → 芝居と操作の練習 → ナレーション。おわったら resolve(このあと、組み込み先がタイトルを出す)

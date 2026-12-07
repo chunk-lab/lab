@@ -272,7 +272,7 @@ export function placeFountain(scene, x, z, R, makeWater) {
 // ===== 町並みの建物(店・アパート・家): 種類ごとに数種類のモデルを、同じモデルはまとめて描く =====
 export const GEN = { shop: ['vshop'], apt: ['gapt1'], house: ['vhouse'] };
 // モデルの向き(省略は Tripo の向き=正面が+X)。正面が+Zのモデルは 0
-export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed: 0, bench: 0 };   // bench: 長い向きがもともと横(元のベンチと同じ向き)
+export const MODEL_RY = { vhouse: 0, vshop: 0, shrine_u: 0, saisen: 0, flowerbed: 0, bench: 0, clock: 0 };   // bench: 長い向きがもともと横(元のベンチと同じ向き)
 export const MODEL_RX = { flowerbed: -Math.PI / 2 };   // 立てた形で届いたモデルを寝かせる
 
 // 色違い: 1つのモデルの「壁」「屋根」「ひさし」の色だけを替える(形と絵は1つを使い回す)

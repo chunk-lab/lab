@@ -171,7 +171,10 @@ body:has(.tc) #twToday{display:none!important}
 .tw-dname small{display:none}.tw-dname{white-space:nowrap}
 .tw-dtext{color:#fff;font-weight:700;max-height:min(38vh,300px)}
 .tw-dpic{right:8px;bottom:calc(100% + 2px);height:auto;width:min(26vw,108px);max-width:none;filter:drop-shadow(0 4px 10px #0006)}
-.tw-choices{position:absolute;left:4px;right:calc(min(26vw,108px) + 8px);bottom:calc(100% + 24px);margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:3px}
+.tw-choices{position:absolute;left:4px;right:calc(min(26vw,108px) + 8px);bottom:calc(100% + 24px);margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:8px;max-height:40vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:3px}
+.tw-choices.tw-more-dn{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.tw-choices.tw-more-up{-webkit-mask-image:linear-gradient(transparent,#000 18%);mask-image:linear-gradient(transparent,#000 18%)}
+.tw-choices.tw-more-up.tw-more-dn{-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .tw-choices .tw-btn{background:#141a36f6;color:#fff;border:3px solid #fff;border-radius:12px;padding:7px 14px;font-size:14px;font-weight:800;text-align:left;box-shadow:0 0 0 3px #141a36;flex:none}
 .tw-choices .tw-btn::before{content:'▶ ';color:#ffd166;font-size:13px}
 .tw-choices .tw-btn.main{background:linear-gradient(#2c3a8a,#1d2766);border-color:#ffd166;color:#fff}
@@ -261,7 +264,9 @@ export function createHud(root, bus) {
       ch.style.visibility = 'hidden';
       // 選択肢が多いときは、窓の上から画面の上までの実際の高さに収めてスクロールさせる(vh だとスマホで画面の外へ突き抜ける)
       const fitCh = () => { if (!dialog || !ch.isConnected) return; const top = dialog.getBoundingClientRect().top, safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-        ch.style.maxHeight = Math.max(90, top - 24 - 64 - safe) + 'px'; };
+        ch.style.maxHeight = Math.max(90, top - 24 - 64 - safe) + 'px'; moreCh(); };
+      const moreCh = () => { const o = ch.scrollHeight > ch.clientHeight + 2; ch.classList.toggle('tw-more-up', o && ch.scrollTop > 2); ch.classList.toggle('tw-more-dn', o && ch.scrollTop + ch.clientHeight < ch.scrollHeight - 2); };   // 選択肢が多いときは、上下をうすくして「スライドできる」と分かるように
+      ch.addEventListener('scroll', moreCh, { passive: true });
       const onRs = () => fitCh(); addEventListener('resize', onRs); dialog._rs = onRs;
       tx.style.color = charColor(face || name);   // キャラごとの文字色
       const pic = portrait(face || name); if (pic) { const im = document.createElement('img'); im.className = 'tw-dpic'; im.src = pic; im.alt = ''; dialog.appendChild(im); }   // 顔絵

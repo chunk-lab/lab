@@ -495,13 +495,13 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     animated.hourHands = hands;
   }
   function pond(x, z, rr) {
-    const POND_LEN = 10, POND_SY = 0.6;
+    const POND_LEN = 10, POND_SY = 0.38, POND_DROP = 0;   // 岸を低くして、地面から浮いて見えないように(地面より下には沈められない)
     let wy = 0.22; const pads = [];   // 水面の高さ(新しい見た目では、岸のモデルに合わせて下げる)
     colliders.push({ cx: x, cz: z, r: rr + 0.2, h: 0.3, g: true });
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
     if (newBldg) placeModel(scene, 'pond', x, z, 0, { len: POND_LEN, sy: POND_SY }, root => {   // 新しい見た目: 自然な池の岸(モデル)
       // 絵から作ったモデルは少しかたむいているので、岸の面に合わせて水平にもどし、穴のふちを地面の高さにそろえる。穴の形をはかって、そこに水を張る
-      root.traverse(n => { if (n.isMesh) { n.material = toneMaterial(n.material); n.material.side = THREE.DoubleSide; } });   // 岸の黄緑を芝生の色に寄せる
+      root.traverse(n => { if (n.isMesh) { n.material = toneMaterial(n.material); n.material.side = THREE.DoubleSide; n.castShadow = false; n.receiveShadow = false; } });   // 池の縁は影を作らない   // 岸の黄緑を芝生の色に寄せる
       const lv = new THREE.Group(); lv.position.set(x, 0, z); scene.add(lv); root.position.set(0, 0, 0); lv.add(root);
       const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), N = 64;
       const scan = () => { lv.updateMatrixWorld(true); const out = []; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; let r = 0.3, hit = null;
@@ -514,9 +514,9 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
         for (const q of P) { const dx = q.x - x - mx, dz = q.z - z - mz, dy = q.y - my; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; sxy += dx * dy; szy += dz * dy; }
         const det = sxx * szz - sxz * sxz, A = det ? (sxy * szz - szy * sxz) / det : 0, Bz = det ? (szy * sxx - sxy * sxz) / det : 0;
         lv.rotation.set(Math.atan(Bz), 0, -Math.atan(A)); }
-      let S = scan(); const lip = Math.min(...S.filter(o => o.hit).map(o => o.hit.y)); lv.position.y = -lip; S = scan();
-      wy = 0.04;
-      const sh = new THREE.Shape(); S.forEach((o, k) => { const R = o.r + 0.25; if (k) sh.lineTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); else sh.moveTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); });
+      let S = scan(); const lip = Math.min(...S.filter(o => o.hit).map(o => o.hit.y)); lv.position.y = -lip - POND_DROP; S = scan();
+      wy = 0.04 - POND_DROP;   // 水面も岸といっしょに下げる
+      const sh = new THREE.Shape(); S.forEach((o, k) => { const R = o.r + 0.06; if (k) sh.lineTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); else sh.moveTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); });
       w.visible = false;
       const w2 = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: C.water, roughness: 0.1 })); w2.rotation.x = -Math.PI / 2; w2.position.set(x, wy, z); scene.add(w2);
       pads.forEach(m => { m.position.y = wy + 0.015; });
