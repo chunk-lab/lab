@@ -215,14 +215,19 @@ export function placeTrees(scene, list, style = 'A') {
 export const showroomUrl = () => urlOf('showroom.html');
 // 地面に貼る絵(草のかたまりなど)。透明なところは抜く。同じ絵は1回だけ読む
 const decalTex = {};
-export function groundDecal(scene, file, x, z, w, ry, y = 0.03) {
-  const t = decalTex[file] || (decalTex[file] = new THREE.TextureLoader().load(urlOf('buildings/' + file), tx => { tx.colorSpace = THREE.SRGBColorSpace; m.userData.r && m.userData.r(); }));
+export function groundDecal(scene, file, x, z, w, ry, y = 0.03, hAt = null) {   // hAt(x,z): その場所の地面の高さ。あれば絵を地面の形に沿わせて曲げる
+  const t = decalTex[file] || (decalTex[file] = new THREE.TextureLoader().load(urlOf('buildings/' + file)));
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, depthWrite: false, roughness: 1 }));
-  const fit = () => { const im = t.image; if (im && im.width) m.scale.set(w, w * im.height / im.width, 1); };
-  m.userData.r = fit; fit(); if (!t.image) t.addEventListener && 0;
-  const iv = setInterval(() => { if (t.image && t.image.width) { fit(); clearInterval(iv); } }, 300);
-  m.rotation.set(-Math.PI / 2, 0, ry, 'YXZ'); m.position.set(x, y, z); m.receiveShadow = true; m.renderOrder = 1; scene.add(m); return m;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 16), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, depthWrite: false, roughness: 1 }));
+  m.renderOrder = 1; scene.add(m);
+  const build = asp => {   // 縦横比が分かってから、世界の座標で形を作る
+    const g = m.geometry, P = g.attributes.position, c = Math.cos(ry), s = Math.sin(ry);
+    for (let k = 0; k < P.count; k++) { const u = P.getX(k) * w, v = -P.getY(k) * w * asp, wx = x + u * c + v * s, wz = z - u * s + v * c;
+      P.setXYZ(k, wx, (hAt ? hAt(wx, wz) : 0) + y, wz); }
+    P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); };
+  const go = () => { const im = t.image; if (im && im.width) { build(im.height / im.width); return true; } };
+  if (!go()) { const iv = setInterval(() => { if (go()) clearInterval(iv); }, 200); }
+  return m;
 }
    // 建物の見本(運営の確認用)
 function loadModel(name, cb) {

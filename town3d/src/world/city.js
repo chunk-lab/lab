@@ -498,12 +498,6 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const POND_LEN = 10, POND_SY = 0.38, POND_DROP = 0;   // 岸を低くして、地面から浮いて見えないように(地面より下には沈められない)
     let wy = 0.22; const pads = [];   // 水面の高さ(新しい見た目では、岸のモデルに合わせて下げる)
     colliders.push({ cx: x, cz: z, r: rr + 0.2, h: 0.3, g: true });
-    if (newBldg) {   // 岸の丸い輪郭を、草のかたまりと石でくずす(釣りの場所=右下と、釣り人の立つ南は石を置かない)
-      [[200, 4.9, 3.6, 1], [255, 5.0, 3.2, 2], [310, 4.8, 3.8, 3], [10, 5.0, 3.0, 1], [130, 5.1, 3.2, 2], [165, 4.7, 2.6, 3], [70, 5.2, 2.4, 3], [345, 5.2, 2.2, 2], [40, 5.1, 2.8, 2], [100, 5.0, 2.8, 1], [228, 5.1, 2.8, 3], [283, 5.1, 2.6, 1]].forEach(([deg, r, w, k], i) => {
-        const a = deg * Math.PI / 180; groundDecal(scene, 'grass' + k + '.webp', x + Math.cos(a) * r, z + Math.sin(a) * r, w, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.4), 0.03 + i * 0.002); });
-      placeModel(scene, 'rockf', x + Math.cos(3.6) * 4.5, z + Math.sin(3.6) * 4.5, 0.8, { len: 1.9 });
-      [[1.95, 4.6, 0.9, 0.3], [2.55, 4.9, 0.6, 2.0], [4.4, 4.7, 1.1, 1.2], [5.25, 4.8, 0.7, 4.0], [0.2, 4.9, 0.55, 5.1]].forEach(([a, r, len, ry]) => placeModel(scene, 'rock', x + Math.cos(a) * r, z + Math.sin(a) * r, ry, { len }));
-    }
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
     if (newBldg) placeModel(scene, 'pond', x, z, 0, { len: POND_LEN, sy: POND_SY }, root => {   // 新しい見た目: 自然な池の岸(モデル)
       // 絵から作ったモデルは少しかたむいているので、岸の面に合わせて水平にもどし、穴のふちを地面の高さにそろえる。穴の形をはかって、そこに水を張る
@@ -526,6 +520,13 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
       w.visible = false;
       const w2 = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: C.water, roughness: 0.1 })); w2.rotation.x = -Math.PI / 2; w2.position.set(x, wy, z); scene.add(w2);
       pads.forEach(m => { m.position.y = wy + 0.015; });
+      // 岸の丸い輪郭を、草と石の「かたまり」でくずす(奥の左に大きく・右と左手前に小さく。釣りの場所=右下と、釣り人の立つ南はあける)
+      // 草は岸の形に沿わせて曲げ(縁の盛り上がりの上にもかぶる)、石は岸の高さに置く。どちらも影は作らない
+      const hy = (px, pz) => { ray.set(new THREE.Vector3(px, 30, pz), dn); const h = ray.intersectObject(lv, true); return h.length ? Math.max(0, h[0].point.y) : 0; };
+      [[200, 5.0, 3.4, 1], [218, 4.8, 3.0, 3], [236, 5.0, 3.2, 2], [208, 5.6, 2.6, 2], [345, 5.0, 2.8, 2], [5, 5.2, 2.4, 3], [135, 5.1, 2.6, 1]].forEach(([deg, r, w, k], i) => {
+        const a = deg * Math.PI / 180; groundDecal(scene, 'grass' + k + '.webp', x + Math.cos(a) * r, z + Math.sin(a) * r, w, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.4), 0.03 + i * 0.003, hy); });
+      const rockAt = (name, a, r, ry, len) => { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; placeModel(scene, name, px, pz, ry, { len, y: hy(px, pz) - 0.06 }, rt => rt.traverse(n => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; } })); };
+      rockAt('rockf', 3.75, 4.7, 0.8, 1.9); rockAt('rock', 3.45, 5.0, 0.3, 0.8); rockAt('rock', 4.1, 4.6, 2.0, 0.6); rockAt('rock', 6.05, 4.9, 1.2, 0.6);
     });
     else B.add(cyl(rr + 0.4, rr + 0.5, 0.25, 28), mat(C.stone), x, 0.08, z);
     const w = new THREE.Mesh(new THREE.CircleGeometry(rr, 28), new THREE.MeshStandardMaterial({ color: C.water, roughness: 0.1 }));
