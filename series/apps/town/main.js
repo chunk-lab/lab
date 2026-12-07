@@ -11,6 +11,8 @@ import './tour.css';
 import { PHRASES } from './phrases.js';
 import { createStore } from '../../core/store.js';
 import { createMode } from './mode.js';
+import { watchUpdate } from './update.js';
+watchUpdate();   // 新しい版が公開されていたら、開いたときに読み直す
 
 const core = createCore(window.__APP__);
 core.openGame = (g, o) => { if (!GAMES[g]) { core.ui.toast('このアプリには「' + g + '」が入っていません'); return; } Promise.resolve(core.host.open(GAMES[g], o || {})).catch(e => { console.error(e); core.ui.toast('開けませんでした:' + String(e && e.message || e).slice(0, 80)); }); };

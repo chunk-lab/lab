@@ -14,6 +14,7 @@ const lab = n => LABELS[n] || n;
 
 // 明るさ: Tripo の絵は光と影を取りのぞくので、もとの絵より暗い。キャラと同じく、絵の色を自分で光らせてパステルの明るさにもどす
 export const BLDG_LOOK = { glow: 0.5 };
+const NO_GLOW = new Set(['rock', 'rockf']);
 
 // 建物の id → モデル。rotY: モデルの正面を建物の正面(+z)に合わせる回転(ラジアン)
 // doorX: ドアの中心の位置(正面の幅に対する割合。中央が0、右が+)。書かなければ今の建物と同じ位置
@@ -266,6 +267,7 @@ export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
     else g = fitGroup(m, fit.len, false);
     if (fit.sy) g.scale.y *= fit.sy;   // 高さだけつぶす(池の岸など)
     const root = new THREE.Group(); root.add(g); root.position.set(x, fit.y || 0, z); root.rotation.y = ry + (MODEL_RY[name] ?? -Math.PI / 2); scene.add(root);
+    if (NO_GLOW.has(name)) root.traverse(n => { if (n.isMesh && n.material) { n.material.userData.day = 0; n.material.emissiveIntensity = 0; } });   // 石などは自分で光らせない(夜・雨で地面と同じように暗くなる)
     if (!fit.noReg && name !== 'pond') regObj(keyOf(name, x, z), lab(name), root, x, z, (fit.len || fit.h || 2) / 2 + 0.5);
     onPlaced && onPlaced(root);
   });
