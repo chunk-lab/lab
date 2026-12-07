@@ -1,5 +1,5 @@
 // 運営の配置モード: 物を選んで地面をタップ=置く。置いてある物(最初からある物も)をタップ=選ぶ
-// 選んでいるとき: 1本指ドラッグ=動かす(「回す」「高さ」に切りかえるとそちら)。2本指: ピンチ=大きさ、ひねり=左右のかたむき、上下ドラッグ=高さ、左右ドラッグ=横の向き
+// 選んでいるとき: 1本指ドラッグ=動かす(「回す」=地面に立ったまま横に回す・「高さ」・「かたむける」に切りかえるとそちら)。2本指: ピンチ=大きさ、ひねり=横に回す、上下ドラッグ=高さ
 // 何もない所をタップ=選ぶのをやめる(やめれば、いつもどおり視点を動かせる)。数値入力・色を変える(スポイト)もここ
 import * as THREE from 'three';
 import { placeModel, groundDecal, variantMaterial, VARIANTS, LABELS } from '../world/bldglb.js';
@@ -63,7 +63,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
   const rgbCss = c => `rgb(${c.map(v => Math.round(Math.pow(Math.max(0, v), 1 / 2.2) * 255)).join(',')})`;
   const status = () => armed ? `「${armed[1]}」: 地面をタップすると置けます(もう一度押すとやめる)`
     : dropper ? (dropper === 'pick' ? '変えたい色の所を、物の上でタップしてください' : '塗りたくない色の所を、物の上でタップしてください')
-    : sel ? `えらんでいる物: ${sel.label} ― ${{ move: '1本指で動かす', rot: '左右=向き/上下=前後のかたむき', h: '上下で高さ' }[mode]}・2本指:ピンチ=大きさ/ひねり=かたむき/ドラッグ=高さ・向き`
+    : sel ? `えらんでいる物: ${sel.label} ― ${{ move: '1本指で動かす', rot: '左右で回す(地面に立ったまま)', h: '上下で高さ', tilt: '上下=前後/左右=左右にかたむける' }[mode]}・2本指:ピンチ=大きさ/ひねり=回す/上下=高さ`
     : '置く物を選ぶか、置いてある物をタップしてください';
   const render = () => {
     if (!panel) return;
@@ -71,7 +71,7 @@ export function createPlacer({ root, canvas, camera, scene, colliders, toast, en
     panel.innerHTML = `<div class="r">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<span class="sp"></span><button data-a="close">おわる</button></div>
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
 <div class="st"></div>
-${it ? `<div class="r sc">${[['move', '動かす'], ['rot', '回す'], ['h', '高さ']].map(([m, t]) => `<button data-m="${m}" class="${mode === m ? 'on' : ''}">${t}</button>`).join('')}<button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button></div>
+${it ? `<div class="r sc">${[['move', '動かす'], ['rot', '回す'], ['h', '高さ'], ['tilt', 'かたむける']].map(([m, t]) => `<button data-m="${m}" class="${mode === m ? 'on' : ''}">${t}</button>`).join('')}<button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button></div>
 ${showNum ? `<div class="g">${Object.entries(FIELDS).map(([k, [t, u]]) => `<label>${t}<input type="number" step="any" data-f="${k}">${u}</label>`).join('')}</div>` : ''}
 ${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick' ? 'on' : ''}">スポイト</button><span>${c.h >= 0 ? `<span class="sw" data-sw="h"></span>` : '物全体'}</span><button data-a="ex" class="${dropper === 'ex' ? 'on' : ''}">塗らない色</button><span>${c.ex ? `<span class="sw" data-sw="ex"></span>` : 'なし'}</span><button data-a="all">全体に</button><button data-a="noex">塗らない色をやめる</button><button data-a="colreset">色を元に戻す</button></div>
 <div class="cl">${Object.entries(CFIELDS).map(([k, [t, u, a, b, st]]) => `<label>${t}<input type="range" min="${a}" max="${b}" step="${st}" data-c="${k}"><span><input type="number" step="any" data-cn="${k}" style="width:52px">${u}</span></label>`).join('')}</div>` : ''}` : ''}
@@ -143,11 +143,12 @@ ${showCol ? `<div class="r sc"><button data-a="pick" class="${dropper === 'pick'
       if (g.tap || dropper) return;
       const dx = e.clientX - g.lx, dy = e.clientY - g.ly; g.lx = e.clientX; g.ly = e.clientY; g.ch = true;
       if (mode === 'move') { const gr = ground(e.clientX, e.clientY); if (gr && g.gx != null) live({ x: g.ox + gr.x - g.gx, z: g.oz + gr.z - g.gz }); }
-      else if (mode === 'rot') live({ ry: sel.ry - dx * D, rx: sel.rx + dy * D });
+      else if (mode === 'rot') live({ ry: sel.ry - dx * D });   // 地面に立ったまま横に回すだけ
+      else if (mode === 'tilt') live({ rx: sel.rx + dy * D, rz: sel.rz - dx * D });
       else live({ y: sel.y - dy * 0.01 });
     } else if (g.n === 2 && ptrs.size === 2) {
       const t = two(); let da = t.a - g.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-      live({ s: Math.max(0.05, Math.min(20, sel.s * (t.d / Math.max(1, g.d)))), rz: sel.rz - da, y: sel.y - (t.cy - g.cy) * 0.01, ry: sel.ry - (t.cx - g.cx) * D });
+      live({ s: Math.max(0.05, Math.min(20, sel.s * (t.d / Math.max(1, g.d)))), ry: sel.ry - da, y: sel.y - (t.cy - g.cy) * 0.01 });   // ひねり=地面に立ったまま回す
       Object.assign(g, t); g.ch = true;
     }
   };
