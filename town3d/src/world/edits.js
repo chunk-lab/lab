@@ -1,0 +1,83 @@
+// 運営の配置モード: 町に置いた物を登録しておき、動かす・回す・大きさ・消すを当てる
+// 変更は「元の位置からの差」として端末に保存(town:edits)。新しく置いた物は town:placed。
+// 本番に組みこむときは layout.js の BASE_EDITS / BASE_PLACED に書き出しを貼る
+import * as THREE from 'three';
+import { BASE_EDITS, BASE_PLACED } from './layout.js';
+
+const LS_E = 'town:edits', LS_P = 'town:placed';
+const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+export const EDITS = { ...BASE_EDITS, ...rd(LS_E, {}) };
+export const PLACED = rd(LS_P, null) ?? BASE_PLACED.map(p => ({ ...p }));
+export const saveEdits = () => { try { localStorage.setItem(LS_E, JSON.stringify(EDITS)); localStorage.setItem(LS_P, JSON.stringify(PLACED)); } catch (e) { } };
+
+export const REG = new Map();   // key → item
+const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), B = new THREE.Matrix4();
+const xf = it => new THREE.Matrix4().makeTranslation(it.x, 0, it.z).multiply(R.makeRotationY(it.ry)).multiply(S.makeScale(it.s, it.s, it.s)).multiply(B.makeTranslation(-it.x0, 0, -it.z0));
+
+let world = null;   // { colliders, interact }: 動かした物といっしょに、当たり判定と「調べる」場所もずらす
+export function setWorld(w) { world = w; for (const it of REG.values()) if (it.edited) follow(it); }
+
+function item(key, label, x0, z0, rad) {
+  let it = REG.get(key);
+  if (!it) {
+    it = { key, label, x0, z0, x: x0, z: z0, ry: 0, s: 1, del: false, rad: rad || 1, parts: [], edited: false };
+    const e = EDITS[key]; if (e) { Object.assign(it, e); it.edited = true; }
+    REG.set(key, it);
+  } else if (rad) it.rad = Math.max(it.rad, rad);
+  return it;
+}
+// 1つにまとまった物(Group)
+export function regObj(key, label, obj, x0, z0, rad) {
+  const it = item(key, label, x0, z0, rad); obj.userData.regKey = key;
+  let orig = null;
+  const apply = () => { if (!orig) { obj.updateMatrix(); orig = obj.matrix.clone(); obj.matrixAutoUpdate = false; } obj.matrix.copy(xf(it).multiply(orig)); obj.visible = !it.del; obj.updateMatrixWorld(true); };
+  it.parts.push({ apply, hit: obj }); if (it.edited) { apply(); follow(it); }
+  return it;
+}
+// まとめて描いている物(InstancedMesh)の i 番
+export function regInst(key, label, im, i, x0, z0, rad) {
+  const it = item(key, label, x0, z0, rad); (im.userData.regKeys || (im.userData.regKeys = []))[i] = key;
+  const orig = new THREE.Matrix4(); im.getMatrixAt(i, orig);
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const apply = () => { im.setMatrixAt(i, it.del ? zero : xf(it).multiply(orig)); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); };
+  it.parts.push({ apply, hit: im }); if (it.edited) { apply(); follow(it); }
+  return it;
+}
+export const keyOf = (name, x, z) => name + '@' + x.toFixed(1) + ',' + z.toFixed(1);
+
+// 当たり判定・調べる場所: はじめて動かしたとき、元の位置の近くにある物をこの物の持ち物にする(元の形をおぼえて、毎回そこから計算)
+function follow(it) {
+  if (!world) return;
+  if (!it.own) {
+    it.own = [];
+    const near = (x, z, f = 0.75) => Math.hypot(x - it.x0, z - it.z0) < it.rad * f;
+    for (const c of world.colliders) { if (c._own) continue; const cx = c.cx ?? (c.x0 + c.x1) / 2, cz = c.cz ?? (c.z0 + c.z1) / 2; if (near(cx, cz)) { c._own = it.key; it.own.push({ c, o: { ...c } }); } }
+    for (const c of world.interact) { if (c._own || c.x == null) continue; if (near(c.x, c.z, 1.4)) { c._own = it.key; it.own.push({ c, o: { ...c, seat: c.seat && { ...c.seat } } }); } }
+  }
+  const M = xf(it), v = new THREE.Vector3();
+  for (const { c, o } of it.own) {
+    if (o.cx != null) { v.set(o.cx, 0, o.cz).applyMatrix4(M); c.cx = it.del ? 1e5 : v.x; c.cz = v.z; if (o.r != null) c.r = o.r * it.s; }
+    else if (o.x0 != null) { const hx = (o.x1 - o.x0) / 2 * it.s, hz = (o.z1 - o.z0) / 2 * it.s, sw = Math.abs(Math.sin(it.ry)) > 0.7; v.set((o.x0 + o.x1) / 2, 0, (o.z0 + o.z1) / 2).applyMatrix4(M);
+      const ax = sw ? hz : hx, az = sw ? hx : hz; c.x0 = v.x - ax + (it.del ? 1e5 : 0); c.x1 = v.x + ax + (it.del ? 1e5 : 0); c.z0 = v.z - az; c.z1 = v.z + az; }
+    else if (o.x != null) { v.set(o.x, 0, o.z).applyMatrix4(M); c.x = it.del ? 1e5 : v.x; c.z = v.z; if (o.ry != null) c.ry = o.ry + it.ry; }
+    if (o.seat) { v.set(o.seat.x, 0, o.seat.z).applyMatrix4(M); Object.assign(c.seat, { x: v.x, z: v.z, ry: (o.seat.ry || 0) + it.ry }); }
+  }
+}
+// 配置モードから: 位置などを変えて、見た目・当たり判定に当て、保存
+export function setItem(it, ch) {
+  Object.assign(it, ch); it.edited = true;
+  for (const p of it.parts) p.apply(); follow(it);
+  if (it.key.startsWith('new:')) { const p = PLACED.find(q => 'new:' + q.id === it.key); if (p) { const b = p._b || (p._b = { ry: p.ry || 0, s: p.s || 1 }); if (it.del) PLACED.splice(PLACED.indexOf(p), 1); else Object.assign(p, { x: it.x, z: it.z, ry: b.ry + it.ry, s: b.s * it.s }); } }
+  else EDITS[it.key] = { x: it.x, z: it.z, ry: it.ry, s: it.s, del: it.del };
+  saveEdits();
+}
+// 元にもどす(すべて)
+export function resetAll() { try { localStorage.removeItem(LS_E); localStorage.removeItem(LS_P); } catch (e) { } }
+export const exportText = () => JSON.stringify({ edits: Object.fromEntries(Object.entries(EDITS)), placed: PLACED });
+// 光線が当たった物 → 登録した物
+export function itemOfHit(h) {
+  if (h.object.isInstancedMesh && h.instanceId != null) { const k = h.object.userData.regKeys?.[h.instanceId]; if (k) return REG.get(k); }
+  for (let o = h.object; o; o = o.parent) if (o.userData.regKey) return REG.get(o.userData.regKey);
+  return null;
+}
+export const hitTargets = () => { const s = new Set(); for (const it of REG.values()) if (!it.del) for (const p of it.parts) s.add(p.hit); return [...s]; };

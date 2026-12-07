@@ -5,6 +5,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { textTexture, glow } from './kit.js';
+import { regObj, regInst, keyOf } from './edits.js';
+// 配置モードで出す名前
+export const LABELS = { vhouse: '家', vshop: 'お店', gapt1: 'アパート', cafe: 'カフェ', school: '学校', gamecenter: 'ゲームセンター', shop: 'お店(大)', library: '図書館', home: '家(大)', cinema: '映画館',
+  shrine_u: '神社', saisen: '賽銭箱', tent: '占いの館', clock: '時計台', bench: 'ベンチ', piano: 'ピアノ', flowerbed: '花壇', rock: '石', rockf: '岩', tree: '木', tree1: '木1', tree2: '木2', tree3: '木3', tree_bare: '木(Tripo)', fountain: '噴水',
+  'grass1.webp': '草1', 'grass2.webp': '草2', 'grass3.webp': '草3' };
+const lab = n => LABELS[n] || n;
 
 // 明るさ: Tripo の絵は光と影を取りのぞくので、もとの絵より暗い。キャラと同じく、絵の色を自分で光らせてパステルの明るさにもどす
 export const BLDG_LOOK = { glow: 0.5 };
@@ -65,7 +71,7 @@ export function placeBuildingModel(scene, id, o, ry, onDepth) {
       pl.position.set(sx, sy, fz + 0.06); root.add(pl);
     }
     root.position.set(o.x, 0, o.z); root.rotation.y = ry;
-    scene.add(root);
+    scene.add(root); regObj(keyOf(id, o.x, o.z), lab(id), root, o.x, o.z, Math.hypot(o.w, o.d || o.w) / 2);
   }, undefined, e => console.warn('建物モデルを読めませんでした', id, e)); });
 }
 
@@ -165,11 +171,12 @@ function makeTreeA(seed, kind) {
   const bark = new THREE.BufferGeometry(); bark.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bark.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); bark.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); bark.setIndex(I);
   return { bark, leaf: leafCards(tips.map(p => ({ p, n: 13, rad: 0.85, size: 1.5 })), center, r) };
 }
-const placeInst = (scene, geo, mat, mine) => {
+const placeInst = (scene, geo, mat, mine, name = 'tree') => {
   if (!mine.length) return;
   const im = new THREE.InstancedMesh(geo, mat, mine.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)); im.setMatrixAt(i, M); });
   im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+  mine.forEach((t, i) => regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, 1.6 * (t.s || 1)));
 };
 // list: [{x, z, s}]  s=大きさ。種類は場所で決まる(毎回同じ木が同じ場所に立つ)
 export function placeTrees(scene, list, style = 'A') {
@@ -215,11 +222,11 @@ export function placeTrees(scene, list, style = 'A') {
 export const showroomUrl = () => urlOf('showroom.html');
 // 地面に貼る絵(草のかたまりなど)。透明なところは抜く。同じ絵は1回だけ読む
 const decalTex = {};
-export function groundDecal(scene, file, x, z, w, ry, y = 0.03, hAt = null) {   // hAt(x,z): その場所の地面の高さ。あれば絵を地面の形に沿わせて曲げる
+export function groundDecal(scene, file, x, z, w, ry, y = 0.03, hAt = null, noReg = false) {   // hAt(x,z): その場所の地面の高さ。あれば絵を地面の形に沿わせて曲げる
   const t = decalTex[file] || (decalTex[file] = new THREE.TextureLoader().load(urlOf('buildings/' + file)));
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 16), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, depthWrite: false, roughness: 1 }));
-  m.renderOrder = 1; scene.add(m);
+  m.renderOrder = 1; scene.add(m); if (!noReg) regObj(keyOf(file, x, z), lab(file), m, x, z, w / 2);
   const build = asp => {   // 縦横比が分かってから、世界の座標で形を作る
     const g = m.geometry, P = g.attributes.position, c = Math.cos(ry), s = Math.sin(ry);
     for (let k = 0; k < P.count; k++) { const u = P.getX(k) * w, v = -P.getY(k) * w * asp, wx = x + u * c + v * s, wz = z - u * s + v * c;
@@ -246,7 +253,7 @@ function fitGroup(m, len, rotLong = true) {
   return inner;
 }
 export function placeProp(scene, name, x, z, ry, len) {
-  loadModel(name, m => { if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); });
+  loadModel(name, m => { if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len)); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); regObj(keyOf(name, x, z), lab(name), root, x, z, len / 2 + 0.5); });
 }
 // 同じモデルを何か所にも置く物(ベンチなど)は、1回だけ読んで写す
 const MCACHE = {};
@@ -259,6 +266,7 @@ export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
     else g = fitGroup(m, fit.len, false);
     if (fit.sy) g.scale.y *= fit.sy;   // 高さだけつぶす(池の岸など)
     const root = new THREE.Group(); root.add(g); root.position.set(x, fit.y || 0, z); root.rotation.y = ry + (MODEL_RY[name] ?? -Math.PI / 2); scene.add(root);
+    if (!fit.noReg && name !== 'pond') regObj(keyOf(name, x, z), lab(name), root, x, z, (fit.len || fit.h || 2) / 2 + 0.5);
     onPlaced && onPlaced(root);
   });
 }
@@ -266,9 +274,9 @@ export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
 export function placeShrine(scene, x, z, w) {
   loadModel('shrine_u', m => {
     m.updateMatrixWorld(true); let bb = new THREE.Box3().setFromObject(m); const sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
-    const k = w / sz.x, g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); g.position.set(x, 0, z); scene.add(g);
+    const k = w / sz.x, g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); g.position.set(x, 0, z); scene.add(g); regObj(keyOf('shrine_u', x, z), lab('shrine_u'), g, x, z, w / 2 + 1);
     const front = z + sz.z * k / 2;
-    loadModel('saisen', s => { const sg = fitGroup(s, 1.6, false); sg.position.set(x, 0, front + 0.7); scene.add(sg); });
+    loadModel('saisen', s => { const sg = fitGroup(s, 1.6, false); sg.position.set(x, 0, front + 0.7); scene.add(sg); regObj(keyOf('saisen', x, front + 0.7), lab('saisen'), sg, x, front + 0.7, 1.2); });
   });
 }
 // 噴水: モデルを置いてから、上から光線を当てて「水槽の底」「皿の底」「皿のふち」「てっぺん」の高さを測り、そこに水を張る
@@ -437,6 +445,7 @@ export function placeGeneric(scene, list, onDepth) {
             q.setFromAxisAngle(up, t.ry); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(L); im.setMatrixAt(i, M);
           });
           im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+          sub.forEach((t, i) => regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, Math.hypot(t.w, t.d) / 2));
         }
       }
       if (onDepth) for (const t of mine) onDepth(t, D * t.w / W);

@@ -20,6 +20,8 @@ import { openOgiri } from './ui/ogiri.js';
 import { createEnv } from './world/env.js';
 import { buildCity } from './world/city.js';
 import { setTreeSeason, showroomUrl } from './world/bldglb.js';
+import { setWorld } from './world/edits.js';
+import { createPlacer } from './ui/placer.js';
 import { buildAmbient } from './world/ambient.js';
 import { rollPose, rollReset, makeCharacter, LOOKS, LOOK_IDS, setCharOutline } from './world/character.js';
 import { useGlb, glbStat, glbPreload, glbWarm, setGlbConc, setGlbSize, SIZE_NOW , urlModels } from './world/glbchar.js';
@@ -139,6 +141,8 @@ export function mount(container, opt = {}) {
   const _d = new Date(), _md = (_d.getMonth() + 1) * 100 + _d.getDate();
   const blossom = opt.blossom ?? (_md >= 325 && _md <= 420);   // 桜は春(3/25〜4/20)だけ
   const city = buildCity(scene, { quality: settings.quality, blossom, newBldg: settings.bldg === 'new', treeStyle: settings.treeStyle || 'B' });
+  setWorld({ colliders: city.colliders, interact: city.interact });   // 配置モードで動かした物に、当たり判定などをついて行かせる
+  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, toast: m => hud.toast(m), enabled: settings.bldg === 'new' });
   setSpotValid((x, z) => { const c = townCollide(x, z, 1.0); return Math.hypot(c[0] - x, c[1] - z) < 0.01; });   // ひろいものは、池・噴水・建物・柵の中や、近づけない所に置かない
   setAreaName((x, z) => city.areaName(x, z)); loadHuntFile();   // 調べる:場所の名前・運営の宝探し(apps/hunt.json)
   const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom });
@@ -1848,6 +1852,7 @@ export function mount(container, opt = {}) {
       <div class="tw-row">住人との会話${seg('en', [[1, '英語'], [0, '日本語']])}</div>
       <div class="tw-row">画質${seg('quality', [['low', '軽い'], ['mid', 'ふつう'], ['high', 'きれい']])}</div>
       <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}<div class="tw-seg"><button class="tw-btn" data-showroom>見本</button></div></div>
+      <div class="tw-row">配置モード<button class="tw-btn" data-act="placer" style="padding:6px 14px">${settings.bldg === 'new' ? 'ひらく' : '新しい見た目で使えます'}</button></div>
       <div class="tw-row">建物の絵${seg('bldgTex', [['2k', '2K'], ['1k', '1K']])}</div>
       <div class="tw-row">キャラの絵${seg('charTex', [['auto', '自動'], ['hi', '高画質'], ['lite', '軽量']])}</div>
       <div class="tw-note">自動: スマホは軽量、パソコンは高画質。切りかえは、次に町を開いたときから(軽量は読みこみが半分ほど)。</div>
@@ -1897,6 +1902,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.hour) { env.hour = +b.dataset.hour; const r = p.querySelector('.tw-t-hour'); if (r) r.value = env.hour; }
         if (b.dataset.bl) { setBlossom(b.dataset.bl === '1'); p.querySelectorAll('[data-bl]').forEach(x => x.classList.toggle('on', x === b)); }
         if (b.dataset.act === 'meteor') env.meteorNow();
+        if (b.dataset.act === 'placer') { if (settings.bldg === 'new') { hud.closePanel(); placer.open(); } return; }
         if (b.dataset.act === 'adult') { hud.closePanel(); setTimeout(openAdultSetup, 30); }
         if (b.dataset.act === 'notes') { hud.closePanel(); setTimeout(openNoteBook, 30); }
         if (b.dataset.act === 'today') { applyDate(new Date()); const di = p.querySelector('.tw-t-date'); const d = testDate; di.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; p.querySelectorAll('[data-bl]').forEach(x => x.classList.toggle('on', (x.dataset.bl === '1') === blossomOn)); }
@@ -1911,7 +1917,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.act === 'admin') { hud.closePanel(); setTimeout(() => opt.openAdmin(), 30); }
       }, { outside: true });
     {   // 一般 / 運営 のタブ。運営の項目は、運営のときだけ「運営」タブに出る(一般の人には、タブも項目も出ない)
-      const ADM = ['建物(試し)', '建物の絵', '住人の大きさ', '自分の大きさ', '時間の進み', '時刻', 'テスト:', '桜', '流れ星', 'きせつ', '運営(', '宝さがし大会'], isAdm = !!opt.openAdmin || social.admin();
+      const ADM = ['建物(試し)', '配置モード', '建物の絵', '住人の大きさ', '自分の大きさ', '時間の進み', '時刻', 'テスト:', '桜', '流れ星', 'きせつ', '運営(', '宝さがし大会'], isAdm = !!opt.openAdmin || social.admin();
       const rows = [...pn.querySelectorAll('.tw-row')]; rows.forEach(r => { const t = (r.firstChild && r.firstChild.nodeType === 3 ? r.firstChild.textContent : '').trim(); if (ADM.some(a => t.startsWith(a))) r.dataset.tab = 'adm'; });
       const show = tab => rows.forEach(r => { if (r.querySelector('[data-act="close"]')) return; r.style.display = (r.dataset.tab === 'adm') === (tab === 'adm') ? '' : 'none'; }), notes = pn.querySelectorAll('.tw-note');
       show('gen');
@@ -2651,6 +2657,8 @@ export function mount(container, opt = {}) {
     registerApp: def => appHost.register(def),
     setHour: h => { env.hour = h; },
     npcWhere: id => { const r = residents.list.find(x => x.def.id === id); return r ? [+r.ch.root.position.x.toFixed(2), +r.ch.root.position.z.toFixed(2), !!r.talking, hud.busy] : null; },   // 点検用
+    placer: () => placer,   // 点検用
+    pianoSit: () => { sitAtPiano(); return [me.x, me.z, me.ry]; },   // 点検用
     dlgTest: n => hud.dialog({ name: 'テスト', text: '選択肢がたくさんのとき', choices: Array.from({ length: n }, (_, i) => ({ label: '選択肢 ' + (i + 1), fn() { } })) }),   // 点検用
     // 物語の芝居(3D)を演じる。終わったら、時刻と自分の位置をもとにもどす。最後まで見たら true
     playStory: (id, keep) => playStory(id, keep),
