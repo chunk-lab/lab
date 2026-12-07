@@ -2406,7 +2406,7 @@ export function mount(container, opt = {}) {
     if (evt) { if (evt.wx ? !env.weather : evt.fw ? !fw.busy : !env.eclipse) endEvent(); }
     // 物語の芝居の間は、町の裏の動き(きらきら・噴水・人通り・鳩・雪合戦・スポーツ・ほかの人)を止める。終わったら元どおり動く
     if (!cut.on) sparkles.update(dt, me);
-    if ((schedT -= dt) <= 0) { schedT = 3; sched.check(); curWx = weather.now(); env.setAmbient(cut.on && cut.wx ? cut.wx : curWx); autoShower(); }
+    if ((schedT -= dt) <= 0) { schedT = 3; sched.check(); curWx = weather.now(); env.setAmbient(placer.isOpen ? 'clear' : cut.on && cut.wx ? cut.wx : curWx); if (!placer.isOpen) autoShower(); }   // 配置モードの間は晴れのまま(とじると元の天気にもどる)
     if (!cut.on) { city.update(t, env.hour); ambient.update(dt, t, me.ch.root.position, env.night, me.speed); }
     hud.setFeed(started && !hud.busy && ambient.pigeonsNear(me.ch.root.position, 10));
     { const sn = seasons.carrying() ? null : seasons.nearest(me.x, me.z, 2.4);

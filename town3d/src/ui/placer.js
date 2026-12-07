@@ -269,7 +269,7 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
   return {
     open() {
       if (open) return; open = true;
-      if (env) { hour0 = env.hour; light = 0; setLight(); }   // 時間を止めて、色を見る用の光にする
+      if (env) { hour0 = env.hour; light = 0; setLight(); try { env.setAmbient('clear', true); } catch (e) { } }   // 雨・曇りもすぐ晴れに   // 時間を止めて、色を見る用の光にする
       if (!document.getElementById('tw-plc-css')) { const st = document.createElement('style'); st.id = 'tw-plc-css'; st.textContent = css; document.head.appendChild(st); }
       panel = document.createElement('div'); panel.className = 'tw-plc'; panel.addEventListener('click', onClick);
       panel.addEventListener('input', onInput); panel.addEventListener('change', onInput);
