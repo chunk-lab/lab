@@ -2,16 +2,16 @@
 const P = Math.PI;
 export async function sunaStory(d, ctx = {}) {
   const S = 'suna', me = (ctx.name && ctx.name()) || 'あなた';
-  const pondCam = () => d.cam(55, 3.0, 25.5, 46.8, 1.0, 23.2);
+  const pondCam = () => d.cam(51.6, 3.0, 25.1, 43.4, 1.0, 22.8);
   await d.fade(true, 0.01);
   d.only(['suna']);
   d.hour(10); d.wx('sun', 'snap');
-  d.place(S, 46, 22.6, P); d.place('me', -60, 40, 0);
+  d.place(S, 42.6, 22.2, P); d.place('me', -60, 40, 0);
   d.shot(S, null, { yaw: 2.4, dist: 7, h: 2.4, look: 1.0 });
   await d.title('潮見さん', '釣れなくてもいいのさ');
   await d.fade(false, 1.2);
   await d.say('narr', '池のほとり。\n潮見さんが、アヒルをながめながら 釣り糸をたれている。');
-  d.place('me', 48.2, 24.6, -P * 0.75); d.face('me', S); d.face(S, 'me');
+  d.place('me', 44.8, 24.2, -P * 0.75); d.face('me', S); d.face(S, 'me');
   pondCam();
   await d.say('me', '「はじめまして」');
   await d.say(S, '「やあ。ここは、のんびりするには いい場所さ」');
@@ -47,7 +47,7 @@ export async function sunaStory(d, ctx = {}) {
   // ---- 次の日 ----
   d.hideBox(); await d.fade(true, 0.6);
   d.hour(10); d.caption('次の日');
-  d.place(S, 46, 22.6, P); d.place('me', 48.2, 24.6, -P * 0.75); d.face('me', S);
+  d.place(S, 42.6, 22.2, P); d.place('me', 44.8, 24.2, -P * 0.75); d.face('me', S);
   pondCam();
   await d.fade(false, 0.9);
   d.caption('');

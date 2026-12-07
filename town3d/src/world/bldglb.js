@@ -212,7 +212,19 @@ export function placeTrees(scene, list, style = 'A') {
 }
 
 // ===== 小物(花壇など): モデルの長い辺を x にそろえて、長い辺を len(m)にする =====
-export const showroomUrl = () => urlOf('showroom.html');   // 建物の見本(運営の確認用)
+export const showroomUrl = () => urlOf('showroom.html');
+// 地面に貼る絵(草のかたまりなど)。透明なところは抜く。同じ絵は1回だけ読む
+const decalTex = {};
+export function groundDecal(scene, file, x, z, w, ry, y = 0.03) {
+  const t = decalTex[file] || (decalTex[file] = new THREE.TextureLoader().load(urlOf('buildings/' + file), tx => { tx.colorSpace = THREE.SRGBColorSpace; m.userData.r && m.userData.r(); }));
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, depthWrite: false, roughness: 1 }));
+  const fit = () => { const im = t.image; if (im && im.width) m.scale.set(w, w * im.height / im.width, 1); };
+  m.userData.r = fit; fit(); if (!t.image) t.addEventListener && 0;
+  const iv = setInterval(() => { if (t.image && t.image.width) { fit(); clearInterval(iv); } }, 300);
+  m.rotation.set(-Math.PI / 2, 0, ry, 'YXZ'); m.position.set(x, y, z); m.receiveShadow = true; m.renderOrder = 1; scene.add(m); return m;
+}
+   // 建物の見本(運営の確認用)
 function loadModel(name, cb) {
   bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => {
     g.scene.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.material = withGlow(n.material); });

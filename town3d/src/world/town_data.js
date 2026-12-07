@@ -50,7 +50,7 @@ function chain(...ids) { for (let i = 1; i < ids.length; i++) { N[ids[i - 1]].li
 [-16, -25, -36, -45, -58].forEach(x => node('ew' + x, x, 0));
 [-30, -18, 18, 30].forEach(x => { node('nc' + x, x, -36); node('sc' + x, x, 36); });
 for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; node('p' + i, Math.sin(a) * 9.5, -Math.cos(a) * 9.5); }
-node('pk1', 40, 11); node('pk2', 30, 19); node('pk3', 41, 26); node('pk4', 53, 20); node('pk5', 53, 10); node('pd1', 46, 22.5);
+node('pk1', 40, 11); node('pk2', 30, 19); node('pk3', 41, 26); node('pk4', 53, 20); node('pk5', 53, 10); node('pd1', 42.6, 22.1);
 node('sh1', -45, -9); node('sh2', -45, -18); node('ft1', -40.5, -18.2);
 chain('ns-60', 'ns-48', 'ns-36', 'ns-25', 'ns-16', 'p0');
 chain('p4', 'ns16', 'ns25', 'ns36', 'ns47', 'ns60');

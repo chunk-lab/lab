@@ -4,7 +4,7 @@ import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, t
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial } from './bldglb.js';
+import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial, groundDecal } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -96,7 +96,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0), (() => { const lt = ground.material.map.clone(); lt.needsUpdate = true; lt.repeat.set((P.x1 - P.x0) / 4, (P.z1 - P.z0) / 4); const m = new THREE.MeshStandardMaterial({ color: 0xa9dc9a, roughness: 1, map: lt }); m.onBeforeCompile = grassPatch; return m; })());
   lawn.rotation.x = -Math.PI / 2; lawn.position.set((P.x0 + P.x1) / 2, 0.015, (P.z0 + P.z1) / 2); lawn.receiveShadow = true; scene.add(lawn);
   path([[40, 4], [40, 11], [30, 19], [41, 26], [53, 20], [53, 10], [40, 11]], 2.2);
-  pond(46, 18, 3.8);
+  pond(42.6, 17.6, 3.8);   // 公園の通路の輪の真ん中
   [[24, 10], [24, 28], [34, 29], [58, 9], [58, 29], [47, 29], [33, 11], [28, 24]].forEach(([x, z], i) => tree(x, z, i % 3 ? 'green' : 'pink', 0.9 + r() * 0.5));
   bench(36, 21, Math.PI * 0.75); bench(50, 25, -Math.PI * 0.6); bench(44, 10.5, Math.PI);
   hedge(P.x0, P.x1, P.z1 + 0.5, true);
@@ -498,6 +498,12 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const POND_LEN = 10, POND_SY = 0.38, POND_DROP = 0;   // 岸を低くして、地面から浮いて見えないように(地面より下には沈められない)
     let wy = 0.22; const pads = [];   // 水面の高さ(新しい見た目では、岸のモデルに合わせて下げる)
     colliders.push({ cx: x, cz: z, r: rr + 0.2, h: 0.3, g: true });
+    if (newBldg) {   // 岸の丸い輪郭を、草のかたまりと石でくずす(釣りの場所=右下と、釣り人の立つ南は石を置かない)
+      [[200, 4.9, 3.6, 1], [255, 5.0, 3.2, 2], [310, 4.8, 3.8, 3], [10, 5.0, 3.0, 1], [130, 5.1, 3.2, 2], [165, 4.7, 2.6, 3], [70, 5.2, 2.4, 3], [345, 5.2, 2.2, 2], [40, 5.1, 2.8, 2], [100, 5.0, 2.8, 1], [228, 5.1, 2.8, 3], [283, 5.1, 2.6, 1]].forEach(([deg, r, w, k], i) => {
+        const a = deg * Math.PI / 180; groundDecal(scene, 'grass' + k + '.webp', x + Math.cos(a) * r, z + Math.sin(a) * r, w, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.4), 0.03 + i * 0.002); });
+      placeModel(scene, 'rockf', x + Math.cos(3.6) * 4.5, z + Math.sin(3.6) * 4.5, 0.8, { len: 1.9 });
+      [[1.95, 4.6, 0.9, 0.3], [2.55, 4.9, 0.6, 2.0], [4.4, 4.7, 1.1, 1.2], [5.25, 4.8, 0.7, 4.0], [0.2, 4.9, 0.55, 5.1]].forEach(([a, r, len, ry]) => placeModel(scene, 'rock', x + Math.cos(a) * r, z + Math.sin(a) * r, ry, { len }));
+    }
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
     if (newBldg) placeModel(scene, 'pond', x, z, 0, { len: POND_LEN, sy: POND_SY }, root => {   // 新しい見た目: 自然な池の岸(モデル)
       // 絵から作ったモデルは少しかたむいているので、岸の面に合わせて水平にもどし、穴のふちを地面の高さにそろえる。穴の形をはかって、そこに水を張る
