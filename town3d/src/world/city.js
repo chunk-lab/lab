@@ -11,6 +11,32 @@ const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] 
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
 
 export function buildCity(scene, { quality = 'high', blossom = false, newBldg = false, treeStyle = 'A' } = {}) {
+  // 池の岸の高さの表: 岸の形の点から、25cmのます目ごとに一番高い所を1回だけ数えておく(歩くたびに計算しない)
+  // 岸を配置モードで動かしたときだけ作り直す
+  let shoreLv = null, HG = null;
+  const CELL = 0.4;
+  // 表は少しずつ作る(1回の描画で数列ずつ)。作っている間と岸の外は0(=今までどおり)
+  let hgBusy = null;
+  function buildHG() {
+    shoreLv.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(shoreLv); if (box.isEmpty()) return;
+    const x0 = box.min.x - 0.5, z0 = box.min.z - 0.5, nx = Math.ceil((box.max.x + 0.5 - x0) / CELL) + 1, nz = Math.ceil((box.max.z + 0.5 - z0) / CELL) + 1;
+    const g = { x0, z0, nx, nz, h: new Float32Array(nx * nz), m: shoreLv.matrixWorld.elements.slice() }, rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0), top = box.max.y + 1;
+    let iz = 0; const tok = hgBusy = {};
+    const step = () => { if (hgBusy !== tok) return; const end = Math.min(nz, iz + 3);
+      for (; iz < end; iz++) for (let ix = 0; ix < nx; ix++) { o.set(x0 + ix * CELL, top, z0 + iz * CELL); rc.set(o, dn); const hit = rc.intersectObject(shoreLv, true); g.h[iz * nx + ix] = hit.length ? Math.max(0, hit[0].point.y) : 0; }
+      if (iz < nz) setTimeout(step, 16); else { HG = g; hgBusy = null; } };
+    step();
+  }
+  function groundH(x, z) {
+    if (!shoreLv) return 0;
+    const e = shoreLv.matrixWorld.elements, want = !HG || HG.m.some((v, i) => v !== e[i]);
+    if (want && !hgBusy) buildHG();
+    if (!HG) return 0;
+    const fx = (x - HG.x0) / CELL, fz = (z - HG.z0) / CELL; if (fx < 0 || fz < 0 || fx >= HG.nx - 1 || fz >= HG.nz - 1) return 0;
+    const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, H = HG.h, n = HG.nx, a = H[iz * n + ix], b = H[iz * n + ix + 1], c = H[(iz + 1) * n + ix], d = H[(iz + 1) * n + ix + 1];
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+  }
   const r = rng(20261021);
   const B = new Batcher();
   const colliders = [];
@@ -176,6 +202,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   for (const m of meshes) { const sn = m.material.userData.season; if (sn === 'blossom') m.visible = blossom; else if (sn === 'nonblossom') m.visible = !blossom; }
 
   return {
+    groundH,   // 池の岸の上での地面の高さ(それ以外は0)。キャラの足を岸に乗せる
     colliders, solids, interact, buildings, animated, graph: GRAPH, piano, groundMats: [ground.material, lawn.material], trees,
     setLite(on) { animated.fountainLite?.(on); },
     areaName(x, z) {
@@ -523,6 +550,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
         const det = sxx * szz - sxz * sxz, A = det ? (sxy * szz - szy * sxz) / det : 0, Bz = det ? (szy * sxx - sxy * sxz) / det : 0;
         lv.rotation.set(Math.atan(Bz), 0, -Math.atan(A)); }
       let S = scan(); const lip = Math.min(...S.filter(o => o.hit).map(o => o.hit.y)); lv.position.y = -lip - POND_DROP; S = scan();
+      shoreLv = lv;   // キャラの足の高さ用(groundH)
       wy = 0.04 - POND_DROP;   // 水面も岸といっしょに下げる
       const sh = new THREE.Shape(); S.forEach((o, k) => { const R = o.r + 0.06; if (k) sh.lineTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); else sh.moveTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); });
       w.visible = false;

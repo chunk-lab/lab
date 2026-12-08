@@ -2419,6 +2419,10 @@ export function mount(container, opt = {}) {
       if (sportHid) { for (const [o, v] of sportHid) o.visible = v; sportHid = null; }
       if (!editing) { residents.update(dt, env.hour, me); stepBoy(dt); }
     }
+    // 池の岸の上では、足を岸の高さに乗せる(なめらかに上がり下がり)。岸の外は何もしない
+    if (city.groundH) { const k = Math.min(1, dt * 10), lift = (root, base) => { const p = root.position, h = city.groundH(p.x, p.z); if (h <= 0 && !root.userData.gh) return; root.userData.gh = (root.userData.gh || 0) + (h - (root.userData.gh || 0)) * k; if (Math.abs(root.userData.gh) < 1e-3 && h <= 0) root.userData.gh = 0; p.y = base + root.userData.gh; };
+      for (const r of residents.list) if (r.ch && !r.hidden) lift(r.ch.root, r.pin ? (r.pin.y || 0) : 0);
+      if (me.ch) lift(me.ch.root, me.ch.root.position.y); }   // 自分は毎回 0(座るときは少し下)に戻してあるので、その上に足す
     { const ap = !!appHost.current; if (_wasApp && !ap) { try { residents.prepare(env.hour, 4); } catch (e) { } } _wasApp = ap; }   // 画面からもどったとき、もう一度先読み
 
     // ほかのプレイヤー(なめらかに追いかける)
@@ -2659,6 +2663,7 @@ export function mount(container, opt = {}) {
     setHour: h => { env.hour = h; },
     npcWhere: id => { const r = residents.list.find(x => x.def.id === id); return r ? [+r.ch.root.position.x.toFixed(2), +r.ch.root.position.z.toFixed(2), !!r.talking, hud.busy] : null; },   // 点検用
     placer: () => placer,   // 点検用
+    footY: id => { const r = id ? residents.list.find(x => x.def.id === id) : null, o = r ? r.ch.root : me.ch.root; return [+o.position.y.toFixed(3), +city.groundH(o.position.x, o.position.z).toFixed(3), o.visible]; },   // 点検用
     pianoSit: () => { sitAtPiano(); return [me.x, me.z, me.ry]; },   // 点検用
     dlgTest: n => hud.dialog({ name: 'テスト', text: '選択肢がたくさんのとき', choices: Array.from({ length: n }, (_, i) => ({ label: '選択肢 ' + (i + 1), fn() { } })) }),   // 点検用
     // 物語の芝居(3D)を演じる。終わったら、時刻と自分の位置をもとにもどす。最後まで見たら true
