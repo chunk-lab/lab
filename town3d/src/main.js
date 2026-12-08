@@ -142,7 +142,7 @@ export function mount(container, opt = {}) {
   const blossom = opt.blossom ?? (_md >= 325 && _md <= 420);   // 桜は春(3/25〜4/20)だけ
   const city = buildCity(scene, { quality: settings.quality, blossom, newBldg: settings.bldg === 'new', treeStyle: settings.treeStyle || 'B' });
   setWorld({ colliders: city.colliders, interact: city.interact });   // 配置モードで動かした物に、当たり判定などをついて行かせる
-  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, env, toast: m => hud.toast(m), enabled: settings.bldg === 'new' });
+  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, env, groundMats: city.groundMats, toast: m => hud.toast(m), enabled: settings.bldg === 'new' });
   setSpotValid((x, z) => { const c = townCollide(x, z, 1.0); return Math.hypot(c[0] - x, c[1] - z) < 0.01; });   // ひろいものは、池・噴水・建物・柵の中や、近づけない所に置かない
   setAreaName((x, z) => city.areaName(x, z)); loadHuntFile();   // 調べる:場所の名前・運営の宝探し(apps/hunt.json)
   const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom });

@@ -16,9 +16,9 @@ function setU(u, col) {
 export function recolMat(m0, col) {
   const m = m0.clone(); const u = { rcH: { value: -1 }, rcW: { value: 0 }, rcF: { value: 0.01 }, rcDH: { value: 0 }, rcDS: { value: 1 }, rcDV: { value: 1 }, rcEx: { value: new THREE.Vector3() }, rcEt: { value: -1 } };
   setU(u, col); m.userData.rc = u;
-  const prev = m0.onBeforeCompile;
+  (m0.userData.rcClones || (m0.userData.rcClones = [])).push(m);   // 元の材質に後から手が入ったら(冬の雪など)、こちらも作り直す
   m.onBeforeCompile = (sh, r) => {
-    if (prev) prev.call(m0, sh, r);
+    if (m0.onBeforeCompile) m0.onBeforeCompile.call(m0, sh, r);   // 元の材質の仕掛けは、その時点のものを使う
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = 'uniform float rcH,rcW,rcF,rcDH,rcDS,rcDV,rcEt; uniform vec3 rcEx;\n' + GLSL + sh.fragmentShader.replace('#include <alphamap_fragment>', `  { vec3 hv = rc_hsv(diffuseColor.rgb); float wt = 1.0;
     if (rcH >= 0.0) { float dd = abs(hv.x - rcH); dd = min(dd, 1.0 - dd); wt = 1.0 - smoothstep(rcW, rcW + rcF, dd); wt *= smoothstep(0.03, 0.10, hv.y); }

@@ -21,7 +21,8 @@ const D = Math.PI / 180;
 const FIELDS = { s: ['大きさ', '%', v => v * 100, v => v / 100], y: ['高さ', 'cm', v => v * 100, v => v / 100], ry: ['向き', '°', v => v / D, v => v * D], rx: ['前後', '°', v => v / D, v => v * D], rz: ['左右', '°', v => v / D, v => v * D], x: ['横(x)', 'm', v => v, v => v], z: ['奥(z)', 'm', v => v, v => v] };
 const CFIELDS = { dh: ['色相', '°', -180, 180, 1], ds: ['彩度', '%', 0, 300, 1], dv: ['明るさ', '%', 0, 300, 1], w: ['範囲', '°', 1, 180, 1], f: ['ぼかし', '°', 0, 90, 1], et: ['塗らない範囲', '', 0, 60, 1] };
 
-export function createPlacer({ root, canvas, camera, scene, colliders, env, toast: toast0, enabled }) {
+export function createPlacer({ root, canvas, camera, scene, colliders, env, groundMats, toast: toast0, enabled }) {
+  const toGround = (m, flag) => { if (!groundMats || !m) return; m.userData[flag] = true; (groundMats.add || (q => groundMats.push(q)))(m); };   // 季節の色合わせ(草の絵=冬は雪、石=冬は少し白く)
   // 知らせは、操作板の説明の行にも4秒出す(町の知らせが操作板の裏に隠れても見えるように)
   let flash = null, flashT = 0;
   const toast = m => { flash = m; clearTimeout(flashT); flashT = setTimeout(() => { flash = null; sync(); }, 4000); sync(); try { toast0(m); } catch (e) { } };
@@ -30,11 +31,12 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, toas
     const key = 'new:' + p.id, label = (LABELS[p.name] || p.name) + (p.vi ? ' 色' + (p.vi + 1) : '');
     const x0 = p.x0 ?? p.x, z0 = p.z0 ?? p.z;
     const done = it => setItem(it, { x: p.x, z: p.z, y: p.y || 0, ry: p.ry || 0, rx: p.rx || 0, rz: p.rz || 0, s: p.s || 1, col: p.col || null });
-    if (FLAT(p.name)) { const m = groundDecal(scene, p.name, x0, z0, p.len, 0, 0.04, null, true); const it = regObj(key, label, m, x0, z0, p.len / 2); it.newKind = p.name; it.kcol = EDITS['#kind:' + p.name]?.col || null; done(it); return; }
+    if (FLAT(p.name)) { const m = groundDecal(scene, p.name, x0, z0, p.len, 0, 0.04, null, true); toGround(m.material, 'texGreen'); const it = regObj(key, label, m, x0, z0, p.len / 2); it.newKind = p.name; it.kcol = EDITS['#kind:' + p.name]?.col || null; done(it); return; }
     const fit = typeof p.len === 'object' ? { h: p.len.h, noReg: true } : { len: p.len, noReg: true };
     const L = fit.len || fit.h;
     if (SOLID(p.name)) colliders.push({ cx: x0, cz: z0, r: L * 0.35, h: 2 });
     placeModel(scene, p.name, x0, z0, 0, fit, r => {
+      if (p.name === 'rock' || p.name === 'rockf') r.traverse(n => { if (n.isMesh) toGround(n.material, 'rock'); });
       if (VARIANTS[p.name] && p.vi) r.traverse(n => { if (n.isMesh) n.material = variantMaterial(n.material, p.name, p.vi, n.geometry); });
       { const it = regObj(key, label, r, x0, z0, L / 2 + 0.5); it.newKind = p.name; it.kcol = EDITS['#kind:' + p.name]?.col || null; done(it); } if (sel && sel.key === key) { sel = REG.get(key); sync(); }
     });
