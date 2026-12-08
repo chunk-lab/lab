@@ -1484,6 +1484,14 @@ export function mount(container, opt = {}) {
     if (!o || !sg) return;
     o.r.visit = { t: 0 }; o.r.visitSg = { ...sg, label: 'やってみる!' }; visiting = o.r; visitCool = 240 + Math.random() * 240;   // つぎの訪問まで、4〜8分あける
   }
+  function testStudyInvite() {   // (運営) 句動詞の誘いを今すぐ出す: 条件・確率を無視して、近くの住人が誘いに来る
+    const L = residents.list.filter(r => r.ch.root.visible && !r.hidden && !r.pin && !r.follow && !r.talking && !r.def.mascot && !r.def.free && PREFS[r.def.id]).map(r => ({ r, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z) })).filter(o => o.d > 2).sort((a, b) => a.d - b.d);
+    if (!L.length) { hud.toast('近くに住人がいないよ'); return; }
+    let t = null; try { t = (opt.studyInfo?.() || []).find(x => x.id === 'eigo.prac'); } catch (e) { } t = t || { id: 'eigo.prac', n: '熟語・句動詞' };
+    const o = L[0], or = o.r, nm = settings.name || 'あなた';
+    o.r.visit = { t: 0 }; o.r.visitSg = { say: `${nm}、さいきん「${t.n}」、やってないよね? いっしょにやってみない?`, label: 'やってみる!', fn: () => (studyAsk(or, t.id), opt.onEvent?.('app:event', { name: 'play', data: { id: t.id } })) }; visiting = o.r;
+    hud.toast(`🧪 ${o.r.def.name}が 誘いに来るよ`);
+  }
   function birthdayUpdate(dt) {
     if (bdayShot) {
       const b = bdayShot; b.t += dt;
@@ -1870,6 +1878,7 @@ export function mount(container, opt = {}) {
       <div class="tw-row">画質${seg('quality', [['low', '軽い'], ['mid', 'ふつう'], ['high', 'きれい']])}</div>
       <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}<div class="tw-seg"><button class="tw-btn" data-showroom>見本</button></div></div>
       <div class="tw-row">配置モード<button class="tw-btn" data-act="placer" style="padding:6px 14px">${settings.bldg === 'new' ? 'ひらく' : '新しい見た目で使えます'}</button></div>
+      <div class="tw-row">テスト: 句動詞の誘い<button class="tw-btn" data-act="studyinv" style="padding:6px 14px">今すぐ出す</button></div>
       <div class="tw-row">建物の絵${seg('bldgTex', [['2k', '2K'], ['1k', '1K']])}</div>
       <div class="tw-row">キャラの絵${seg('charTex', [['auto', '自動'], ['hi', '高画質'], ['lite', '軽量']])}</div>
       <div class="tw-note">自動: スマホは軽量、パソコンは高画質。切りかえは、次に町を開いたときから(軽量は読みこみが半分ほど)。</div>
@@ -1919,6 +1928,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.hour) { env.hour = +b.dataset.hour; const r = p.querySelector('.tw-t-hour'); if (r) r.value = env.hour; }
         if (b.dataset.bl) { setBlossom(b.dataset.bl === '1'); p.querySelectorAll('[data-bl]').forEach(x => x.classList.toggle('on', x === b)); }
         if (b.dataset.act === 'meteor') env.meteorNow();
+        if (b.dataset.act === 'studyinv') { hud.closePanel(); setTimeout(testStudyInvite, 300); return; }
         if (b.dataset.act === 'placer') { if (settings.bldg === 'new') { hud.closePanel(); placer.open(); } return; }
         if (b.dataset.act === 'adult') { hud.closePanel(); setTimeout(openAdultSetup, 30); }
         if (b.dataset.act === 'notes') { hud.closePanel(); setTimeout(openNoteBook, 30); }
