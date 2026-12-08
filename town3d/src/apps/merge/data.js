@@ -42,7 +42,7 @@ export const RECIPES = [
   { a: ['cafeA', 8], b: ['cafeA', 4], out: ['cafeA', 9] },   // パフェ + プリン → プリンアラモード
   { a: ['cafeB', 8], b: ['cafeA', 7], out: ['cafeB', 9] },   // ワイン + いちごタルト → 豪華なカフェセット
 ];
-export const NPCS = ['sora', 'hana', 'mii', 'baron', 'gon', 'koharu', 'shiori', 'maru', 'yuzu', 'choco', 'tetsu', 'suna', 'luna'];
+export const NPCS = ['sora', 'hana', 'mii', 'baron', 'gon', 'koharu', 'shiori', 'maru', 'yuzu', 'choco', 'tetsu', 'suna', 'luna', 'hikari'];
 // 4択が外から来ないとき(町だけで動かすとき)の予備
 export const QUIZ_FB = [['coffee', 'コーヒー'], ['chair', 'いす'], ['shell', '貝がら'], ['dress', 'ドレス'], ['candle', 'ろうそく'], ['cake', 'ケーキ'], ['lamp', 'ランプ'], ['sock', 'くつ下'], ['crown', '王冠'], ['castle', '城'], ['juice', 'ジュース'], ['shirt', 'シャツ'], ['wood', '木材'], ['ribbon', 'リボン'], ['piano', 'ピアノ'], ['fossil', '化石']];
 
@@ -64,6 +64,7 @@ export const TEND = {
   baron: { fav: ['cafeB', 'toolA'], lv: 1 }, gon: { fav: ['toolA', 'toolB'], lv: -1 }, koharu: { fav: ['cafeB', 'sewA'], lv: 0 },
   shiori: { fav: ['toolB', 'sewB'], lv: 0 }, maru: { fav: ['seaA', 'toolA'], lv: 0 }, yuzu: { fav: ['sewB', 'seaB'], lv: 0 },
   choco: { fav: ['cafeA', 'sewA'], lv: -1 }, tetsu: { fav: ['toolA', 'seaB'], lv: 1 }, suna: { fav: ['seaA', 'seaB'], lv: 0 }, luna: { fav: ['seaB', 'sewB'], lv: 1 },
+  hikari: { fav: ['cafeA', 'sewB'], lv: 0 },   // アイドル: スイーツと女性ファッション
 };
 // 2つの注文の組み合わせ(やさしい=e / ふつう=m / むずかしい=h)
 export const PATTERNS = [['e', 'h', 20], ['m', 'm', 16], ['e', 'e', 12], ['x', 'm', 16], ['x', 'e', 10], ['h', 'h', 4], ['m', 'h', 14], ['x', 'h', 8]];

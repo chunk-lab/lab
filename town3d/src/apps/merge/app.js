@@ -172,6 +172,7 @@ export function createMergeApp(env0 = {}) {
       const shuf = a => a.sort(() => Math.random() - 0.5);
       try { S = ctx.storage.get('s'); } catch (e) { }
       if (!S || S.v !== 2 || !Array.isArray(S.cells) || S.cells.length !== N) S = fresh();
+      try { NPCS.forEach(id => { if (!S.queue.includes(id) && !(S.act || []).some(x => x && x.id === id)) S.queue.push(id); }); } catch (e) { }   // あとから増えた住人(ヒカリなど)を、今の順番待ちにも入れる
       S.cells.forEach((o, i) => { if (o) { o.b = i; o.s = null; } }); S.store.forEach((o, i) => { if (o) { o.s = i; o.b = null; } });
       let saveT = 0; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { ctx.storage.set('s', S); } catch (e) { } }, 300); };
       function fresh() {
