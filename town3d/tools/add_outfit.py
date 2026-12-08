@@ -47,6 +47,7 @@ new = json.load(open(mc))
 def qd(a, b): return min(max(abs(x - y) for x, y in zip(a, b)), max(abs(x + y) for x, y in zip(a, b)))
 for k, tr in old['rot'].items():
     for bn, e in tr.items():
+        if not bn.startswith('mixamorig'): continue   # mixamo 以外の骨(前の Tripo の骨の体の分)は比べない
         f = new['rot'].get(k, {}).get(bn)
         if not f or len(f['v']) != len(e['v']) or max(qd(e['v'][i:i + 4], f['v'][i:i + 4]) for i in range(0, len(e['v']), 4)) > 1e-4:
             shutil.copy('/tmp/motion_clips.before.json', mc); stop(f'今ある動きの数値が変わった({k} {bn})。元にもどした')

@@ -31,7 +31,7 @@ export const GLB_MODELS = {
   hana: { url: 'models/hana.glb', rotY: 0 },
   hikari: { url: 'models/hikari.glb', rotY: 0, animFrom: 'hana' },
   // ---- 着がえ(浴衣・水着)。キャラを見る・ビーチ・動きのデータ作り(tools)は、すべてここだけを見る(別の場所に書かない) ----
-  'paid:yk_choco': { url: 'paid/choco_yk.glb', rotY: 0, sex: 'm', animFrom: 'sora' },
+  'paid:yk_choco': { url: 'paid/choco_yk.glb', rotY: 0, sex: 'm', animFrom: 'sora', dance: 'paid/dance.json' },
   'paid:yk_hana': { url: 'paid/hana_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
   'paid:yk_mii': { url: 'paid/mii_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
   'paid:yk_shiori': { url: 'paid/shiori_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
