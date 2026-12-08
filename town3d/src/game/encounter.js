@@ -45,6 +45,15 @@ body.eb-on .tw-root>*:not(.tw-toast):not(.tw-canvas){visibility:hidden}/* 戦闘
 .eb-me .eb-bar{flex:1}.eb-me span{font-size:13px;font-weight:800;min-width:56px;text-align:right}
 .eb-built{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;margin:6px 0 0}.eb-built:empty{display:none}.eb-built span{background:#000a;border:2px solid #ffd166;border-radius:8px;padding:2px 7px;font-size:14px;font-weight:800;line-height:1.3;text-align:center}.eb-built span small{display:block;font-size:11px;color:#ffd9a0}.eb-built span.ng{border-color:#e5533d}.eb-built span.q{border-style:dashed;border-color:#fff8;color:#fff8}
 .eb-tl{display:flex;gap:8px;justify-content:center;margin:0 0 8px}.eb-tl button{border:2px solid #fff;border-radius:999px;background:#000a;color:#fff;font:800 14px inherit;padding:7px 14px}.eb-tl button.on{background:#ffd166;color:#1b1340}
+.eb-say{position:absolute;left:10px;right:10px;top:16%;bottom:10px;z-index:5;background:#141a36;border:3px solid #fff;border-radius:16px;padding:14px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;color:#fff;overflow-y:auto}
+.eb-say .h{font-size:15px;color:#ffd166;font-weight:800;text-align:center}
+.eb-say .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.eb-say .chips span{padding:4px 9px;border-radius:9px;border:2px solid #ffffff44;opacity:.45;font-size:14px}
+.eb-say .chips span.on{opacity:1;border-color:#ffd166;background:#ffd16633;font-weight:800}.eb-say .chips span.done{opacity:.85}.eb-say .chips span.done::after{content:' ✓';color:#7ee787}
+.eb-say .big{font-size:30px;font-weight:900;text-align:center;line-height:1.3;word-break:break-word;margin-top:8px}.eb-say .big.jp{font-size:26px}
+.eb-say .ja{font-size:17px;text-align:center;opacity:.9;line-height:1.4}.eb-say .dots{text-align:center;font-size:22px;letter-spacing:8px;color:#ffd166}
+.eb-say .peek{font-size:18px;text-align:center;color:#bcd3ff}
+.eb-say .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.eb-say button{border:3px solid #fff;border-radius:10px;background:#000c;color:#fff;font-size:16px;font-weight:800;padding:12px 6px;min-height:52px;font-family:inherit}
+.eb-say button.ok{background:#2c8a46}.eb-say button.sk{background:none;border:none;min-height:0;padding:4px;font-size:13px;opacity:.8;text-decoration:underline}
 .eb-end{display:flex;justify-content:center;margin-top:6px}.eb-end button{padding:12px 36px}
 .eb.flash{animation:ebflash .35s}
 @keyframes ebshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
@@ -166,24 +175,56 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       pop(`-${Math.max(0, E)}`, true); E = 0; draw(); act('hit');
       await say(`✨ ${me}は 文ぜんぶを じゅもんにして となえた!\n「${S0.en}」\n<small>${esc(S0.ja)}</small>`);
       await sp; if (!alive) return;
-      let bonus = 0;   // 文を声に出して言う(お手本→自分で言う→「言った!」)を ENC.sayN 回まで。1回ごとに加点
-      for (let n = 1; n <= ENC.sayN && alive; n++) {
-        await say(`🎤 こえに だして いってみよう! (${n}/${ENC.sayN})\n「${S0.en}」\n<small>${esc(S0.ja)}</small>`, true);
-        const sp2 = speak(S0.en, 1200);
-        const a = await new Promise(res => {
-          chEl.innerHTML = '<button data-t="ok">🎤 言った! (+' + ENC.say + ')</button><button data-t="re">🔊 おてほん</button><button data-t="skip">今日は声を出せない</button>';
-          chEl.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.t === 're') { try { env.opt.speak && env.opt.speak(S0.en); } catch (er) { } } else res(b.dataset.t); });
-        });
-        if (a === 'skip') break;
-        bonus += ENC.say; pop(`+${ENC.say}`, false);
-      }
+      const bonus = await sayPractice(qs, S0, { ov, msgEl, chEl, builtEl, speak, alive: () => alive });   // 声に出す練習(まとまりごと→つなげる→気持ちを込めて)
       if (!alive) return;
       return finish(true, nOk, bonus);
     }
     finish(E <= 0, nOk);
   }
 
+  // 声に出す練習(練習中だけ、大きなカードで見せる)
+  //   ① まとまりごとに3回ずつ(①を3回 → ②を3回 → …)
+  //   ② 積み上げ: ① → ①② → …… → 1文
+  //   ③ 最後に気持ちを込めて: お手本は英語を見ながら聞き、自分が言うときは日本語だけを見て言う(「英語を見る」で英語も出せる)
+  //   ✓をつけた区切りごとに好感度 +ENC.say(まとまり・積み上げ・最後の3回で、前と同じ最大 +3回ぶん)
+  async function sayPractice(qs, S0, ctx) {
+    const { ov, msgEl, chEl, builtEl, speak, alive } = ctx;
+    const C = qs.map(q => ({ en: q.w.en, ja: q.ans })), N = C.length, steps = [];
+    C.forEach((c, i) => { for (let n = 1; n <= 3; n++) steps.push({ k: 'chunk', a: i, b: i, n }); });
+    for (let k = 1; k <= N; k++) steps.push({ k: 'build', a: 0, b: k - 1, n: k });
+    steps.push({ k: 'feel', a: 0, b: N - 1 });
+    const card = document.createElement('div'); card.className = 'eb-say'; ov.appendChild(card);
+    msgEl.style.visibility = 'hidden'; if (builtEl) builtEl.style.visibility = 'hidden'; chEl.innerHTML = '';
+    let bonus = 0;
+    const btn = () => new Promise(res => card.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const t = b.dataset.t;
+      if (t === 're') { try { env.opt.speak && env.opt.speak(b.dataset.say || ''); } catch (e) { } }
+      else if (t === 'peek') { const p = card.querySelector('.peek'); if (p) p.style.visibility = 'visible'; b.remove(); }
+      else res(t);
+    }));
+    for (let si = 0; si < steps.length && alive(); si++) {
+      const s = steps[si], part = C.slice(s.a, s.b + 1), text = part.map(c => c.en).join(' '), whole = s.a === 0 && s.b === N - 1;
+      const ja = whole ? S0.ja : part.map(c => c.ja).join(' ／ ');
+      const head = s.k === 'chunk' ? `${s.a + 1}つめの まとまりを 言ってみよう` : s.k === 'build' ? `つなげて 言ってみよう(${s.n}/${N})` : '最後に 気持ちを込めて 言ってみよう!';
+      const chips = C.map((c, j) => `<span class="${j >= s.a && j <= s.b ? 'on' : s.k === 'chunk' && j < s.a ? 'done' : ''}">${esc(c.en)}</span>`).join('');
+      const dots = s.k === 'chunk' ? `<div class="dots">${'●'.repeat(s.n)}${'○'.repeat(3 - s.n)}</div>` : '';
+      const btns = `<div class="bt"><button class="ok" data-t="ok">🎤 言った!</button><button data-t="re" data-say="${esc(text)}">🔊 もう一度聞く</button></div><button class="sk" data-t="skip">今日は声を出せない</button>`;
+      // お手本(英語を見ながら聞く)
+      card.innerHTML = `<div class="h">${head}</div><div class="chips">${chips}</div><div class="big">${esc(text)}</div><div class="ja">${esc(ja)}</div>${dots}${s.k === 'feel' ? '<div class="h" style="color:#fff">まずは お手本を 聞いてね</div>' : btns}`;
+      if (s.k === 'feel') {
+        await speak(text, Math.min(6500, Math.max(1500, text.length * 60))); if (!alive()) break;
+        // 自分が言う番: 日本語だけを大きく(英語は「英語を見る」で)
+        card.innerHTML = `<div class="h">${head}</div><div class="big jp">${esc(S0.ja)}</div><div class="peek" style="visibility:hidden">${esc(text)}</div><button data-t="peek">英語を見る</button>${btns}`;
+      } else speak(text, 0);
+      const a = await btn(); if (a === 'skip' || !alive()) break;
+      if ((s.k === 'chunk' && s.a === N - 1 && s.n === 3) || (s.k === 'build' && s.n === N) || s.k === 'feel') bonus += ENC.say;
+    }
+    card.remove(); msgEl.style.visibility = ''; if (builtEl) builtEl.style.visibility = '';
+    return bonus;
+  }
+
   return {
+    testNoHurt: () => { ENC.hurt = 0; },   // 点検用
     get active() { return active; },
     ready: () => true,   // 問題は、住人が近づいてくる間に読む(起動のときは読まない)
     warm: () => { loadListen(); refill(); },

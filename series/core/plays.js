@@ -15,7 +15,7 @@ export const PLAYS = [
   { id: 'note.practice', n: 'まちがえた言葉のやり直し', want: 'word', mood: 'study', time: [5, 15, 30], place: 'home', go: { to: 'note' } },
   { id: 'test', n: '単語力テスト', want: 'word', mood: 'study', time: [5, 15], place: 'school', go: { to: 'test' } },
   { id: 'role.test', n: '役割さがし(主役・どうしてる？をえらぶ)', want: 'make', mood: 'study', time: [5, 15], place: 'school', go: { to: 'role' } },
-  { id: 'eigo.prac', n: '熟語・句動詞のれんしゅう(英ラボ)', want: 'word', mood: 'study', time: [15, 30], place: 'school', go: { game: 'eigonou' } },
+  { id: 'eigo.prac', n: '熟語・句動詞のれんしゅう(英ラボ)', want: 'word', mood: 'study', time: [15, 30], place: 'school', go: { game: 'eigonou', opts: { view: 'prac', pmode: 'pv' } } },   // 英ラボのトップではなく、句動詞の練習をすぐ始める
   { id: 'lib.weekly', n: '課題図書を読む', want: 'read', mood: 'study', time: [15, 30], place: 'library', go: { game: 'library', opts: { tab: 'weekly' } } },
   { id: 'stream.read', n: '長文をストミンで読む', want: 'read', mood: 'both', time: [5, 15], place: 'library', go: { game: 'library', opts: { tab: 'level' } } },
   { id: 'cc.read', n: 'リーディング(読む・解く)', want: 'read', mood: 'study', time: [15, 30], place: 'library', go: { game: 'library', opts: { tab: 'featured' } } },

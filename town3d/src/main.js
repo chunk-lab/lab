@@ -1141,6 +1141,13 @@ export function mount(container, opt = {}) {
     return PLAYSPOTS.filter(p => (!p.season || p.season === seasons.season) && daysSince(p.k) >= 3 && p.where()).sort((a, b) => daysSince(b.k) - daysSince(a.k));
   }
   // 勉強(組み込み先の記録から):しばらくしていないもの
+  // 勉強の誘い: 聞き取りのエンカウントを「なし」にしている人には来ない。イベント中・配置中・勝負中は来ない。1日2回まで
+  const studyInviteOk = () => {
+    if ((settings.enc || 'mid') === 'off' || placer.isOpen || cut.on || battle.active || places.cur || date) return false;
+    const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), c = storage.get('studyInv') || {};
+    return !(c.d === d && c.n >= 2);
+  };
+  const countStudyInvite = () => { const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), c = storage.get('studyInv') || {}; storage.set('studyInv', { d, n: c.d === d ? (c.n || 0) + 1 : 1 }); };
   function studyNeglected() {
     let L = []; try { L = opt.studyInfo?.() || []; } catch (e) { }
     return L.filter(x => x.days >= 3).sort((a, b) => b.days - a.days);
@@ -1352,9 +1359,9 @@ export function mount(container, opt = {}) {
     r.hintT = 50 + Math.random() * 50;
     // ときどき、しばらくしていない遊び(そら君は勉強も)にさそう
     const so = r.def.id === 'sora';
-    if (so && Math.random() < 0.4) {
+    if (so && Math.random() < 0.4 && studyInviteOk()) {
       const st = studyNeglected()[0];
-      if (st) { hud.dialog({ name: r.def.name, role: r.def.role, text: `そういえば、最近「${st.n}」やってないじゃん。ちょっとやってみない?`, choices: [{ label: 'やる', fn: () => { hanaFollow(r, false, true); opt.onEvent?.('app:event', { name: 'play', data: { id: st.id } }); } }, { label: 'また今度', fn: () => {} }] }); return; }
+      if (st) { countStudyInvite(); hud.dialog({ name: r.def.name, role: r.def.role, text: `そういえば、最近「${st.n}」やってないじゃん。ちょっとやってみない?`, choices: [{ label: 'やる', fn: () => { hanaFollow(r, false, true); opt.onEvent?.('app:event', { name: 'play', data: { id: st.id } }); } }, { label: 'また今度', fn: () => {} }] }); return; }
     }
     if (Math.random() < 0.45) {
       const p = neglected()[0];
@@ -1457,8 +1464,8 @@ export function mount(container, opt = {}) {
     if (!near.length) return;
     const who = o => o.r.def.id, pickR = a => a[Math.floor(Math.random() * a.length)];
     let o = null, sg = null; const nm = settings.name || 'あなた';
-    const neg = studyNeglected();
-    if (neg.length && Math.random() < 0.6) { const t = neg[0]; o = near.find(x => ['koharu', 'sora', 'shiori'].includes(who(x))) || pickR(near); sg = { say: `${nm}、さいきん「${t.n}」、やってないよね? いっしょにやってみない?`, fn: () => opt.onEvent?.('app:event', { name: 'play', data: { id: t.id } }) }; }
+    const neg = studyInviteOk() ? studyNeglected() : [];
+    if (neg.length && Math.random() < 0.6) { countStudyInvite(); const t = neg[0]; o = near.find(x => ['koharu', 'sora', 'shiori'].includes(who(x))) || pickR(near); sg = { say: `${nm}、さいきん「${t.n}」、やってないよね? いっしょにやってみない?`, fn: () => opt.onEvent?.('app:event', { name: 'play', data: { id: t.id } }) }; }
     if (!sg && Math.random() < 0.5) {   // まだやっていないこと
       const used = storage.get('menuUsed') || {}, TRY = [['school', '学校で英語の練習'], ['library', '図書館で長い英文を読むこと'], ['omikuji', 'おみくじ'], ['fortune', '占い'], ['fishing', '釣り'], ['shop', 'お店めぐり']].filter(t => !used[t[0]] && !(t[0] === 'fortune' && residents.list.find(x => x.def.id === 'luna' && !x.ch.root.visible)));
       if (TRY.length) { const t = pickR(TRY); o = pickR(near); sg = { say: `${t[1]}、まだ一回もしてないよね? 行ってみない?`, fn: () => openApp(t[0]) }; }
@@ -2663,6 +2670,7 @@ export function mount(container, opt = {}) {
     setHour: h => { env.hour = h; },
     npcWhere: id => { const r = residents.list.find(x => x.def.id === id); return r ? [+r.ch.root.position.x.toFixed(2), +r.ch.root.position.z.toFixed(2), !!r.talking, hud.busy] : null; },   // 点検用
     placer: () => placer,   // 点検用
+    encAsk: id => { enc.testNoHurt(); enc.ask(residents.list.find(r => r.def.id === id) || residents.list[1]); },   // 点検用
     footY: id => { const r = id ? residents.list.find(x => x.def.id === id) : null, o = r ? r.ch.root : me.ch.root; return [+o.position.y.toFixed(3), +city.groundH(o.position.x, o.position.z).toFixed(3), o.visible]; },   // 点検用
     pianoSit: () => { sitAtPiano(); return [me.x, me.z, me.ry]; },   // 点検用
     dlgTest: n => hud.dialog({ name: 'テスト', text: '選択肢がたくさんのとき', choices: Array.from({ length: n }, (_, i) => ({ label: '選択肢 ' + (i + 1), fn() { } })) }),   // 点検用

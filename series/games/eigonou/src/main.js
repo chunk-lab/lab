@@ -1,6 +1,8 @@
 /* 英語脳アプリの入口。ファイルの順番どおりに init_◯◯() を動かす（もとの1つのスクリプトと同じ順番） */
 import './eigo.css';
 import { ENV, attach, detach } from './env.js';
+import { PR } from './prac.js';
+import { go } from './play.js';
 import { init_i18n } from './i18n.js';
 import { init_vocab } from './vocab.js';
 import { init_vocab_a1 } from './vocab_a1.js';
@@ -59,6 +61,8 @@ window.__EIGONOU = {
         mk('eg-try-b', '✨ 使ってみる', () => openTry()); mk('eg-memo-b', '💾 記憶', () => saveMemo()); mk('eg-pl', '📚 記憶した文', () => showPlays());
       }
     } catch (e) { }
+    // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
+    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; go('prac'); } } catch (e) { }
     setTimeout(() => { try { drainInbox(); } catch (e) { } }, 400);   // ほかのアプリから送られた言葉・表現・文を、マイことばに入れる
   },
   stop() { detach(); try { announceInbox(); } catch (e) { } }
