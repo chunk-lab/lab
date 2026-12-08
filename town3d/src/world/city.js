@@ -121,6 +121,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   const P = AREAS.park;
   reserved.push({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1 });
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0), (() => { const lt = ground.material.map.clone(); lt.needsUpdate = true; lt.repeat.set((P.x1 - P.x0) / 4, (P.z1 - P.z0) / 4); const m = new THREE.MeshStandardMaterial({ color: 0xa9dc9a, roughness: 1, map: lt }); m.onBeforeCompile = grassPatch; return m; })());
+  const groundMats = [ground.material, lawn.material];   // 季節で色を合わせる地面の材質(池の岸・草の絵もあとから入る)
   lawn.rotation.x = -Math.PI / 2; lawn.position.set((P.x0 + P.x1) / 2, 0.015, (P.z0 + P.z1) / 2); lawn.receiveShadow = true; scene.add(lawn);
   path([[40, 4], [40, 11], [30, 19], [41, 26], [53, 20], [53, 10], [40, 11]], 2.2);
   pond(42.6, 17.6, 3.8);   // 公園の通路の輪の真ん中
@@ -203,7 +204,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
 
   return {
     groundH,   // 池の岸の上での地面の高さ(それ以外は0)。キャラの足を岸に乗せる
-    colliders, solids, interact, buildings, animated, graph: GRAPH, piano, groundMats: [ground.material, lawn.material], trees,
+    colliders, solids, interact, buildings, animated, graph: GRAPH, piano, groundMats, trees,
     setLite(on) { animated.fountainLite?.(on); },
     areaName(x, z) {
       if (Math.hypot(x, z) < PLAZA_R + 1) return 'ほし広場';
@@ -536,7 +537,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
     if (newBldg) placeModel(scene, 'pond', x, z, 0, { len: POND_LEN, sy: POND_SY }, root => {   // 新しい見た目: 自然な池の岸(モデル)
       // 絵から作ったモデルは少しかたむいているので、岸の面に合わせて水平にもどし、穴のふちを地面の高さにそろえる。穴の形をはかって、そこに水を張る
-      root.traverse(n => { if (n.isMesh) { n.material = toneMaterial(n.material); n.material.side = THREE.DoubleSide; n.castShadow = false; n.receiveShadow = false; n.material.userData.day = 0; n.material.emissiveIntensity = 0; } });   // 池の岸は自分で光らせない(夜・雨でほかの地面と同じように暗くなる)   // 池の縁は影を作らない   // 岸の黄緑を芝生の色に寄せる
+      root.traverse(n => { if (n.isMesh) { n.material = toneMaterial(n.material); n.material.side = THREE.DoubleSide; n.castShadow = false; n.receiveShadow = true; n.material.userData.day = 0; n.material.emissiveIntensity = 0; n.material.metalness = 0; n.material.roughness = 1; groundMats.push(n.material); } });   // 影は落とさないが、木や建物の影は芝生と同じように受ける。季節の色合わせも芝生と同じ   // 池の岸は自分で光らせない(夜・雨でほかの地面と同じように暗くなる)   // 池の縁は影を作らない   // 岸の黄緑を芝生の色に寄せる
       const lv = new THREE.Group(); lv.position.set(x, 0, z); scene.add(lv); root.position.set(0, 0, 0); lv.add(root);
       const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), N = 64;
       const scan = () => { lv.updateMatrixWorld(true); const out = []; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2; let r = 0.3, hit = null;
@@ -563,8 +564,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
       // 草は岸の形に沿わせて曲げ(縁の盛り上がりの上にもかぶる)、石は岸の高さに置く。どちらも影は作らない
       const hy = (px, pz) => { ray.set(new THREE.Vector3(px, 30, pz), dn); const h = ray.intersectObject(lv, true); return h.length ? Math.max(0, h[0].point.y) : 0; };
       [[200, 5.0, 3.4, 1], [218, 4.8, 3.0, 3], [236, 5.0, 3.2, 2], [208, 5.6, 2.6, 2], [345, 5.0, 2.8, 2], [5, 5.2, 2.4, 3], [135, 5.1, 2.6, 1]].forEach(([deg, r, w, k], i) => {
-        const a = deg * Math.PI / 180; groundDecal(scene, 'grass' + k + '.webp', x + Math.cos(a) * r, z + Math.sin(a) * r, w, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.4), 0.03 + i * 0.003, hy); });
-      const rockAt = (name, a, r, ry, len) => { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; placeModel(scene, name, px, pz, ry, { len, y: hy(px, pz) - 0.06 }, rt => rt.traverse(n => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; } })); };
+        const a = deg * Math.PI / 180; groundMats.push(groundDecal(scene, 'grass' + k + '.webp', x + Math.cos(a) * r, z + Math.sin(a) * r, w, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.4), 0.03 + i * 0.003, hy).material); });   // 草の絵も季節の色合わせを芝生と同じに
+      const rockAt = (name, a, r, ry, len) => { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; placeModel(scene, name, px, pz, ry, { len, y: hy(px, pz) - 0.06 }, rt => rt.traverse(n => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; } })); };
       rockAt('rockf', 3.75, 4.7, 0.8, 1.9); rockAt('rock', 3.45, 5.0, 0.3, 0.8); rockAt('rock', 4.1, 4.6, 2.0, 0.6); rockAt('rock', 6.05, 4.9, 1.2, 0.6);
     });
     else B.add(cyl(rr + 0.4, rr + 0.5, 0.25, 28), mat(C.stone), x, 0.08, z);

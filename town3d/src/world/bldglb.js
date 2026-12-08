@@ -227,7 +227,7 @@ export function groundDecal(scene, file, x, z, w, ry, y = 0.03, hAt = null, noRe
   const t = decalTex[file] || (decalTex[file] = new THREE.TextureLoader().load(urlOf('buildings/' + file)));
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 16), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, depthWrite: false, roughness: 1 }));
-  m.renderOrder = 1; scene.add(m); if (!noReg) regObj(keyOf(file, x, z), lab(file), m, x, z, w / 2);
+  m.receiveShadow = true; m.renderOrder = 1; scene.add(m); if (!noReg) regObj(keyOf(file, x, z), lab(file), m, x, z, w / 2);
   const build = asp => {   // 縦横比が分かってから、世界の座標で形を作る
     const g = m.geometry, P = g.attributes.position, c = Math.cos(ry), s = Math.sin(ry);
     for (let k = 0; k < P.count; k++) { const u = P.getX(k) * w, v = -P.getY(k) * w * asp, wx = x + u * c + v * s, wz = z - u * s + v * c;
