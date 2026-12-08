@@ -839,6 +839,7 @@ export function createMergeApp(env0 = {}) {
       setTimeout(() => coach.say('open', 'まずは、盤面の「生成機」をタップしてみ。ものが出てくるで'), 600);
       layout(); goalDraw(); S.cells.forEach(o => o && mk(o)); S.store.forEach((o, i) => { if (o) { if (i >= S.slots) { S.store[i] = null; S.inbox.push({ t: o.t, ln: o.ln, g: o.g, lv: o.lv }); } else mk(o); } });
       if (S.first) S.cells.forEach(o => { if (o && o.t === 'gen' && genOpen(o.g)) els.get(o.u).classList.add('first'); });
+      try { const GF = JSON.parse(localStorage.getItem('town:mergeGift') || '[]'); if (GF.length) { localStorage.removeItem('town:mergeGift'); GF.forEach(g => S.inbox.push(g)); save(); setTimeout(() => toast(`🎁 町でもらった物が ${GF.length}こ とどいたよ(🎁とどいた から出せるよ)`), 700); } } catch (e) { }   // 町(聞き取りの発音練習など)でもらった物
       sig = ''; enTick(); refresh(); checkRecov();
       if (SOLO) {   // 依頼のごほうび(ダイヤ・生成機のパーツ)を受け取る / 部屋から「家具をつくる」で来たときは、家具づくりを開く
         const P = soloReq.takePending(); let pt = 0; P.forEach(x => { if (x.part) { const gk = Object.keys(GENS); S.inbox.push({ t: 'part', g: gk[rnd(gk.length)], lv: 1 }); pt++; } });

@@ -1147,6 +1147,16 @@ export function mount(container, opt = {}) {
     const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), c = storage.get('studyInv') || {};
     return !(c.d === d && c.n >= 2);
   };
+  const studyAsk = (r, id) => { countStudyInvite(); let n = 0; try { n = opt.studyFin?.(id)?.n || 0; } catch (e) { } storage.set('studyAsk', { rid: r.def.id, id, n, t: Date.now() }); };   // 「やる」を選んだとき: 回数に数えて、やり終えたか見張る
+  let askT = 0;
+  const studyAskCheck = () => {   // 誘われた勉強を最後までやったら、誘った住人の好感度アップ
+    const a = storage.get('studyAsk'); if (!a) return;
+    if (Date.now() - a.t > 3 * 36e5) { storage.set('studyAsk', null); return; }
+    let n = 0; try { n = opt.studyFin?.(a.id)?.n || 0; } catch (e) { } if (n <= a.n) return;
+    storage.set('studyAsk', null); const r = residents.list.find(x => x.def.id === a.rid); if (!r) return;
+    const res = social.addAff(r.def.id, 3);
+    setTimeout(() => { if (!hud.busy) hud.dialog({ name: r.def.name, role: r.def.role, text: `いっしょに やってくれて ありがとう! たのしかったね。\n💗 なかよし +3${res && res.lvUp ? '  ⤴ Lvアップ!' : ''}`, choices: [{ label: 'うん!', fn: () => { } }] }); else hud.toast?.(`💗 ${r.def.name}と なかよし +3`); }, 800);
+  };
   const countStudyInvite = () => { const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), c = storage.get('studyInv') || {}; storage.set('studyInv', { d, n: c.d === d ? (c.n || 0) + 1 : 1 }); };
   function studyNeglected() {
     let L = []; try { L = opt.studyInfo?.() || []; } catch (e) { }
@@ -1206,7 +1216,7 @@ export function mount(container, opt = {}) {
   let ride = null, rideUIel = null, rideLift = 0; let camDistS = null;
   const chunkOf = () => residents.list.find(x => x.def.mascot);
   const encStage = createStage(renderer, scene);
-  const enc = createEncounter({ hud, opt, stage: encStage, name: () => settings.name, music: on => audio.battle(on), hold: r => { r.talking = true; talkingTo = r; }, release: r => { r.talking = false; if (talkingTo === r) talkingTo = null; } });   // エンカウント英語クイズ(住人が近づいて聞いてくる)
+  const enc = createEncounter({ hud, opt, stage: encStage, openMerge: () => openApp('merge'), name: () => settings.name, music: on => audio.battle(on), hold: r => { r.talking = true; talkingTo = r; }, release: r => { r.talking = false; if (talkingTo === r) talkingTo = null; } });   // エンカウント英語クイズ(住人が近づいて聞いてくる)
   const rideRay = new THREE.Raycaster(), rideDown = new THREE.Vector3(0, -1, 0), rideV = new THREE.Vector3();
   const cloudTop = (root, x, z, fb, y0 = 0) => { try { rideRay.set(rideV.set(x, y0 + 30, z), rideDown); rideRay.far = 40; const h = rideRay.intersectObject(root, true).find(q => q.object.visible); return h ? h.point.y : fb; } catch (e) { return fb; } };   // 雲の上の面の高さ(ふくらみに合わせて動く)
   function rideDrillOn() { ride.stop = rideDrill(rideUIel.querySelector('[data-r=drill]')); if (ride.paused && ride.stop && ride.stop.pause) ride.stop.pause(true); }
@@ -1361,7 +1371,7 @@ export function mount(container, opt = {}) {
     const so = r.def.id === 'sora';
     if (so && Math.random() < 0.4 && studyInviteOk()) {
       const st = studyNeglected()[0];
-      if (st) { countStudyInvite(); hud.dialog({ name: r.def.name, role: r.def.role, text: `そういえば、最近「${st.n}」やってないじゃん。ちょっとやってみない?`, choices: [{ label: 'やる', fn: () => { hanaFollow(r, false, true); opt.onEvent?.('app:event', { name: 'play', data: { id: st.id } }); } }, { label: 'また今度', fn: () => {} }] }); return; }
+      if (st) { hud.dialog({ name: r.def.name, role: r.def.role, text: `そういえば、最近「${st.n}」やってないじゃん。ちょっとやってみない?`, choices: [{ label: 'やる', fn: () => { studyAsk(r, st.id); hanaFollow(r, false, true); opt.onEvent?.('app:event', { name: 'play', data: { id: st.id } }); } }, { label: 'また今度', fn: () => {} }] }); return; }
     }
     if (Math.random() < 0.45) {
       const p = neglected()[0];
@@ -1465,7 +1475,7 @@ export function mount(container, opt = {}) {
     const who = o => o.r.def.id, pickR = a => a[Math.floor(Math.random() * a.length)];
     let o = null, sg = null; const nm = settings.name || 'あなた';
     const neg = studyInviteOk() ? studyNeglected() : [];
-    if (neg.length && Math.random() < 0.6) { countStudyInvite(); const t = neg[0]; o = near.find(x => ['koharu', 'sora', 'shiori'].includes(who(x))) || pickR(near); sg = { say: `${nm}、さいきん「${t.n}」、やってないよね? いっしょにやってみない?`, fn: () => opt.onEvent?.('app:event', { name: 'play', data: { id: t.id } }) }; }
+    if (neg.length && Math.random() < 0.6) { const t = neg[0]; o = near.find(x => ['koharu', 'sora', 'shiori'].includes(who(x))) || pickR(near); const or = o.r; sg = { say: `${nm}、さいきん「${t.n}」、やってないよね? いっしょにやってみない?`, fn: () => (studyAsk(or, t.id), opt.onEvent?.('app:event', { name: 'play', data: { id: t.id } })) }; }
     if (!sg && Math.random() < 0.5) {   // まだやっていないこと
       const used = storage.get('menuUsed') || {}, TRY = [['school', '学校で英語の練習'], ['library', '図書館で長い英文を読むこと'], ['omikuji', 'おみくじ'], ['fortune', '占い'], ['fishing', '釣り'], ['shop', 'お店めぐり']].filter(t => !used[t[0]] && !(t[0] === 'fortune' && residents.list.find(x => x.def.id === 'luna' && !x.ch.root.visible)));
       if (TRY.length) { const t = pickR(TRY); o = pickR(near); sg = { say: `${t[1]}、まだ一回もしてないよね? 行ってみない?`, fn: () => openApp(t[0]) }; }
@@ -2520,7 +2530,7 @@ export function mount(container, opt = {}) {
   on(cv, 'webglcontextlost', e => { e.preventDefault(); });
   on(cv, 'webglcontextrestored', () => { reviveTex(); });
   bus.on('app:close', reviveTex);
-  const vis = () => { if (document.hidden) { paused = true; audio.suspend(); } else { paused = false; timer.update(); reviveTex(); if (!held) audio.resume(); } };
+  const vis = () => { if (document.hidden) { paused = true; audio.suspend(); } else { paused = false; setTimeout(studyAskCheck, 600); timer.update(); reviveTex(); if (!held) audio.resume(); } };
   on(document, 'visibilitychange', vis);
   on(root, 'pointerdown', () => audio.unlock(), { once: true });
 
@@ -2736,7 +2746,7 @@ export function mount(container, opt = {}) {
     // 組み込み先がゲームを開いている間は止める(描画も音も)
     audioState: () => audio.state(),
     pause() { held = true; input.clear(); audio.suspend(); },
-    resume() { held = false; timer.update(); input.clear(); audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
+    resume() { held = false; setTimeout(studyAskCheck, 600); timer.update(); input.clear(); audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };

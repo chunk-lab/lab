@@ -44,6 +44,7 @@ import { openTry, saveMemo, showPlays } from './playsent.js';
 import { startEpisodePractice } from './episode-practice.js';
 const INITS = [init_i18n, init_vocab, init_vocab_a1, init_vocab_a2, init_cefr_map, init_engine, init_pv_user, init_idioms, init_vcomp, init_loc, init_of, init_emoji_fix, init_common, init_noto_map, init_pack, init_addword, init_play, init_motion, init_reel, init_fuku, init_embed, init_big, init_bigdict, init_objrank, init_qbar, init_qfw, init_qsp, init_qfr, init_qfx, init_coord, init_prac_data, init_prac, init_drill, init_geo, init_slot];
 let started = false;
+let pracSess = null;   // 町から「練習」を直接ひらいたとき: 5問以上やってから閉じたら「やった」と知らせる(誘った住人の好感度が上がる)
 window.__EIGONOU = {
   practice: startEpisodePractice,
   async start(root, ctx) {
@@ -62,8 +63,8 @@ window.__EIGONOU = {
       }
     } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
-    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; go('prac'); } } catch (e) { }
+    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } } catch (e) { }
     setTimeout(() => { try { drainInbox(); } catch (e) { } }, 400);   // ほかのアプリから送られた言葉・表現・文を、マイことばに入れる
   },
-  stop() { detach(); try { announceInbox(); } catch (e) { } }
+  stop() { try { if (pracSess && (PR.sessN || 0) >= 5) ENV.ctx.report('done', { play: pracSess.play, min: Math.round((Date.now() - pracSess.t0) / 6e3) / 10, words: PR.sessN, finished: true }); } catch (e) { } pracSess = null; detach(); try { announceInbox(); } catch (e) { } }
 };

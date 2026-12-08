@@ -4,6 +4,8 @@
    例文がない単語は、単語そのものを唱える。例文は core/dict/ex.js に足せば、そのまま使われる。
    戦闘中は町(3D)を止める(enc.active を main の frame が見る)。曲は戦闘が始まってから、終わったら街の曲にもどす。 */
 import { social } from './social.js';
+import { LINES } from '../apps/merge/data.js';
+const MG_TOOLS = [['cut', '✂️', 'ハサミ'], ['up', '⬆️', 'アップグレード'], ['swap', '🔄', 'しゅるい変換'], ['sup', '🌟', '特別な星']];   // マージのお助けアイテム
 import { portrait } from '../ui/portraits.js';
 import { listenQs, listenRecord, listenText, loadListen } from './listen.js';
 
@@ -46,6 +48,7 @@ body.eb-on .tw-root>*:not(.tw-toast):not(.tw-canvas){visibility:hidden}/* 戦闘
 .eb-built{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;margin:6px 0 0}.eb-built:empty{display:none}.eb-built span{background:#000a;border:2px solid #ffd166;border-radius:8px;padding:2px 7px;font-size:14px;font-weight:800;line-height:1.3;text-align:center}.eb-built span small{display:block;font-size:11px;color:#ffd9a0}.eb-built span.ng{border-color:#e5533d}.eb-built span.q{border-style:dashed;border-color:#fff8;color:#fff8}
 .eb-tl{display:flex;gap:8px;justify-content:center;margin:0 0 8px}.eb-tl button{border:2px solid #fff;border-radius:999px;background:#000a;color:#fff;font:800 14px inherit;padding:7px 14px}.eb-tl button.on{background:#ffd166;color:#1b1340}
 .eb-say{position:absolute;left:10px;right:10px;top:16%;bottom:10px;z-index:5;background:#141a36;border:3px solid #fff;border-radius:16px;padding:14px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;color:#fff;overflow-y:auto}
+.eb-pop{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:8;font:900 34px sans-serif;color:#ff6b9a;text-shadow:0 2px 0 #fff,0 0 12px #fff;pointer-events:none;animation:ebpop 1.1s ease-out forwards}@keyframes ebpop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}.eb-ban{position:absolute;inset:0;z-index:9;background:#0d1230ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;animation:ebban .4s ease-out}.eb-ban div{font:900 34px/1.35 sans-serif;color:#ffd166;text-shadow:0 3px 0 #b5651d}.eb-ban small{font:800 20px sans-serif;color:#ff9ec0}.eb-ban em{font-style:normal;font-size:13px;opacity:.7;margin-top:18px}@keyframes ebban{from{opacity:0;transform:scale(1.2)}to{opacity:1;transform:none}}.eb-say .gift{display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0}.eb-say .gi{font-size:72px}
 .eb-say .h{font-size:15px;color:#ffd166;font-weight:800;text-align:center}
 .eb-say .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.eb-say .chips span{padding:4px 9px;border-radius:9px;border:2px solid #ffffff44;opacity:.45;font-size:14px}
 .eb-say .chips span.on{opacity:1;border-color:#ffd166;background:#ffd16633;font-weight:800}.eb-say .chips span.done{opacity:.85}.eb-say .chips span.done::after{content:' ✓';color:#7ee787}
@@ -115,13 +118,13 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       alive = false; clearInterval(typeT); try { env.opt.speakStop && env.opt.speakStop(); } catch (e) { }
       ov.remove(); document.body.classList.remove('tw-talking', 'eb-on'); if (d3) try { env.stage.end(); } catch (e) { } active = false; env.music(false); env.release(r);
     };
-    const finish = async (win, nOk, bonus = 0) => {
+    const finish = async (win, nOk, bonus = 0, goMerge = false) => {
       let line;
       if (win) { const g = ENC.win + (nOk >= qs.length && P >= PH ? ENC.perfect : 0) + bonus; const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
       else line = `${me}は やられてしまった…\nでも ぜんぶ きろくに のこったよ。またちょうせんしてね!`;
       act(win ? 'bow' : 'cheer');
       chEl.innerHTML = ''; await say(`${win ? '🎉 しょうり!' : '💦 まけてしまった…'}\n${line}\n<small>せいかい ${nOk} / ${qs.length}</small>`);
-      if (!alive) return; const b = document.createElement('div'); b.className = 'eb-end'; b.innerHTML = '<button>もどる</button>'; chEl.replaceWith(b); b.firstChild.onclick = close;
+      if (!alive) return; const b = document.createElement('div'); b.className = 'eb-end'; b.innerHTML = goMerge ? '<button>🧩 マージへ行く</button>' : '<button>もどる</button>'; chEl.replaceWith(b); b.firstChild.onclick = () => { close(); if (goMerge) try { env.openMerge && env.openMerge(); } catch (e) { } };
     };
     draw();
     await say(`${r.def.name}が あらわれた!\n<small>聞き取りで しょうぶ!</small>`); await wait(900);
@@ -175,9 +178,9 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       pop(`-${Math.max(0, E)}`, true); E = 0; draw(); act('hit');
       await say(`✨ ${me}は 文ぜんぶを じゅもんにして となえた!\n「${S0.en}」\n<small>${esc(S0.ja)}</small>`);
       await sp; if (!alive) return;
-      const bonus = await sayPractice(qs, S0, { ov, msgEl, chEl, builtEl, speak, alive: () => alive });   // 声に出す練習(まとまりごと→つなげる→気持ちを込めて)
+      const { bonus, goMerge } = await sayPractice(qs, S0, { ov, msgEl, chEl, builtEl, speak, alive: () => alive });   // 声に出す練習(まとまりごと→つなげる→気持ちを込めて)
       if (!alive) return;
-      return finish(true, nOk, bonus);
+      return finish(true, nOk, bonus, goMerge);
     }
     finish(E <= 0, nOk);
   }
@@ -186,7 +189,18 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
   //   ① まとまりごとに3回ずつ(①を3回 → ②を3回 → …)
   //   ② 積み上げ: ① → ①② → …… → 1文
   //   ③ 最後に気持ちを込めて: お手本は英語を見ながら聞き、自分が言うときは日本語だけを見て言う(「英語を見る」で英語も出せる)
-  //   ✓をつけた区切りごとに好感度 +ENC.say(まとまり・積み上げ・最後の3回で、前と同じ最大 +3回ぶん)
+  //   区切りごとに好感度 +ENC.say(まとまり1つを3回言うたび・積み上げ1段ごと・最後の1回)。最後はマージのアイテムも1つ
+  // 特別ボーナス: お助けアイテム か Lv3以上のマージ品を1つ。マージを開いたときに「🎁とどいた」へ入る
+  function giveGift() {
+    let g;
+    if (Math.random() < 0.5) { const k = MG_TOOLS[Math.floor(Math.random() * MG_TOOLS.length)]; g = { item: { t: 'tool', k: k[0] }, icon: k[1], name: k[2] }; }
+    else {
+      const lk = Object.keys(LINES), ln = lk[Math.floor(Math.random() * lk.length)], items = LINES[ln].items, lv = Math.min(items.length, 3 + Math.floor(Math.random() * 2)), it = items[lv - 1];
+      g = { item: { t: 'it', ln, lv }, icon: it[1], name: `${it[0]}(Lv${lv})` };
+    }
+    try { const a = JSON.parse(localStorage.getItem('town:mergeGift') || '[]'); a.push(g.item); localStorage.setItem('town:mergeGift', JSON.stringify(a)); } catch (e) { }
+    return g;
+  }
   async function sayPractice(qs, S0, ctx) {
     const { ov, msgEl, chEl, builtEl, speak, alive } = ctx;
     const C = qs.map(q => ({ en: q.w.en, ja: q.ans })), N = C.length, steps = [];
@@ -195,7 +209,12 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     steps.push({ k: 'feel', a: 0, b: N - 1 });
     const card = document.createElement('div'); card.className = 'eb-say'; ov.appendChild(card);
     msgEl.style.visibility = 'hidden'; if (builtEl) builtEl.style.visibility = 'hidden'; chEl.innerHTML = '';
-    let bonus = 0;
+    let bonus = 0, gift = null, goMerge = false;
+    const pop = (t) => { const e = document.createElement('div'); e.className = 'eb-pop'; e.textContent = t; ov.appendChild(e); setTimeout(() => e.remove(), 1100); };
+    const banner = () => new Promise(res => {
+      const b = document.createElement('div'); b.className = 'eb-ban'; b.innerHTML = '<div>最後に<br>気持ちを込めて<br>言ってみよう!</div><small>(特別ボーナスあり)</small><em>タップで はじめる</em>';
+      ov.appendChild(b); let done = false; const go = () => { if (done) return; done = true; b.remove(); res(); }; b.onclick = go; setTimeout(go, 3500);
+    });
     const btn = () => new Promise(res => card.querySelectorAll('button').forEach(b => b.onclick = () => {
       const t = b.dataset.t;
       if (t === 're') { try { env.opt.speak && env.opt.speak(b.dataset.say || ''); } catch (e) { } }
@@ -205,7 +224,7 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     for (let si = 0; si < steps.length && alive(); si++) {
       const s = steps[si], part = C.slice(s.a, s.b + 1), text = part.map(c => c.en).join(' '), whole = s.a === 0 && s.b === N - 1;
       const ja = whole ? S0.ja : part.map(c => c.ja).join(' ／ ');
-      const head = s.k === 'chunk' ? `${s.a + 1}つめの まとまりを 言ってみよう` : s.k === 'build' ? `つなげて 言ってみよう(${s.n}/${N})` : '最後に 気持ちを込めて 言ってみよう!';
+      const head = s.k === 'chunk' ? `${s.a + 1}つめの まとまりを 言ってみよう` : s.k === 'build' ? `つなげて 言ってみよう(${s.n}/${N})` : '最後に 気持ちを込めて 言ってみよう!(特別ボーナスあり)';
       const chips = C.map((c, j) => `<span class="${j >= s.a && j <= s.b ? 'on' : s.k === 'chunk' && j < s.a ? 'done' : ''}">${esc(c.en)}</span>`).join('');
       const dots = s.k === 'chunk' ? `<div class="dots">${'●'.repeat(s.n)}${'○'.repeat(3 - s.n)}</div>` : '';
       const btns = `<div class="bt"><button class="ok" data-t="ok">🎤 言った!</button><button data-t="re" data-say="${esc(text)}">🔊 もう一度聞く</button></div><button class="sk" data-t="skip">今日は声を出せない</button>`;
@@ -217,10 +236,17 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
         card.innerHTML = `<div class="h">${head}</div><div class="big jp">${esc(S0.ja)}</div><div class="peek" style="visibility:hidden">${esc(text)}</div><button data-t="peek">英語を見る</button>${btns}`;
       } else speak(text, 0);
       const a = await btn(); if (a === 'skip' || !alive()) break;
-      if ((s.k === 'chunk' && s.a === N - 1 && s.n === 3) || (s.k === 'build' && s.n === N) || s.k === 'feel') bonus += ENC.say;
+      if ((s.k === 'chunk' && s.n === 3) || s.k === 'build' || s.k === 'feel') { bonus += ENC.say; pop(s.k === 'feel' ? `❤+${ENC.say} ✨` : `❤+${ENC.say}`); }
+      if (s.k === 'feel') gift = giveGift();
+      // つぎが「最後に気持ちを込めて」なら、いったん真ん中に大きく出して区切る
+      if (steps[si + 1] && steps[si + 1].k === 'feel' && alive()) await banner();
+    }
+    if (gift && alive()) {   // 特別ボーナス: マージのアイテム
+      card.innerHTML = `<div class="gift"><div class="gi">${gift.icon}</div><div class="h">🎁 特別ボーナス!</div><div class="big" style="font-size:24px">${esc(gift.name)}</div><div class="ja">マージの「🎁とどいた」に 入れておいたよ</div></div><div class="bt"><button class="ok" data-t="merge">🧩 マージへ行く</button><button data-t="later">あとで</button></div>`;
+      const a = await btn(); goMerge = a === 'merge';
     }
     card.remove(); msgEl.style.visibility = ''; if (builtEl) builtEl.style.visibility = '';
-    return bonus;
+    return { bonus, goMerge };
   }
 
   return {

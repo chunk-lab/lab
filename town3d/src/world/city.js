@@ -347,12 +347,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
       bld.cafe = { face: [nx, nz], tables: [-1, 1].map(sg => { const v = new THREE.Vector3(sg * 2.2 + 0.5, 0, front + 2.4).applyMatrix4(P4); return { x: v.x, z: v.z }; }) };   // デートで座るテラス席
       for (const s of [-1, 1]) { B.add(cyl(0.45, 0.45, 0.06, 14), whiteM, s * 2.2 + 0.5, 0.75, front + 2.4, 0, 1, 1, 1, P4); B.add(cyl(0.05, 0.05, 0.75, 6), mat(C.metal), s * 2.2 + 0.5, 0.37, front + 2.4, 0, 1, 1, 1, P4); B.add(geo('para', () => new THREE.ConeGeometry(1.3, 0.6, 10)), mat(s < 0 ? C.coral : C.mint), s * 2.2 + 0.5, 2.3, front + 2.4, 0, 1, 1, 1, P4); B.add(cyl(0.03, 0.03, 2, 6), whiteM, s * 2.2 + 0.5, 1.2, front + 2.4, 0, 1, 1, 1, P4); }
     }
-    if (o.kind === 'house') {
-      B.add(box(0.5, 0.5, 0.5), mat(C.coral), doorLX + 1.3, 0.25, front + 0.6, 0, 1, 1, 1, P4);
-      B.add(sph(0.35, 8), mat(C.leaf), doorLX + 1.3, 0.7, front + 0.6, 0, 1, 1, 1, P4);
-    }
-    // 店先のプランター
-    if (o.kind === 'shop' && r() < 0.6) flowerBox(P4, -w / 2 + 1, front + 0.5);
+    // 家の前の鉢植え・店先のプランター(古い飾り)は置かない。乱数の順番だけ残す
+    if (o.kind === 'shop') r();
     if (o.landmark || o.app) {
       const mdx = useModel && NEW_BLDG[o.id].doorX != null ? NEW_BLDG[o.id].doorX * w : doorLX;   // モデルのときは、モデルのドアの位置に入口を合わせる
       const dp = new THREE.Vector3(mdx, 0, d / 2 + 1.1).applyMatrix4(P4);

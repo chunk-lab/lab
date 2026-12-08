@@ -26,7 +26,7 @@ export function prPick(){
  if(fresh.length){ const top=Math.max(...fresh.map(p=>p.s)); const f2=fresh.filter(p=>p.s===top); return f2[Math.floor(Math.random()*f2.length)]; }
  const rest=pool.filter(p=>p.w!==(PR.cur&&PR.cur.w)); return rest[Math.floor(Math.random()*rest.length)]||pool[0];
 }
-export function prRecord(ok){ const st=pracStore()[PR.mode]; const w=PR.cur.w; const r=st[w]||{ok:0,miss:0,streak:0,next:0}; if(ok){ r.ok++; r.streak++; r.next=PR.round+[3,6,12,25][Math.min(3,r.streak-1)]; } else { r.miss++; r.streak=0; r.next=PR.round+2; } st[w]=r; save(); }
+export function prRecord(ok){ PR.sessN=(PR.sessN||0)+1; const st=pracStore()[PR.mode]; const w=PR.cur.w; const r=st[w]||{ok:0,miss:0,streak:0,next:0}; if(ok){ r.ok++; r.streak++; r.next=PR.round+[3,6,12,25][Math.min(3,r.streak-1)]; } else { r.miss++; r.streak=0; r.next=PR.round+2; } st[w]=r; save(); }
 export function verbForms(b){ const B=Object.assign({},(typeof PVBASE!=='undefined'&&PVBASE[b])||{}); const f=new Set([b,b+'s',b+'es',b+'ed',b+'d',b+'ing',b.replace(/e$/,'')+'ing',b+b.slice(-1)+'ing',b+b.slice(-1)+'ed',b.replace(/y$/,'ies'),b.replace(/y$/,'ied')]); if(B.past) f.add(B.past); if(B.pp) f.add(B.pp); if(B.s3) f.add(B.s3); return f; }
 export function blankPhrase(sentence, base, part){
  const toks=sentence.split(/\s+/); const clean=t=>t.toLowerCase().replace(/[^a-z'’-]/g,''); const forms=verbForms(base); const pw=part.split(' ');
