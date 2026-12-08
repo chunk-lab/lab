@@ -29,7 +29,7 @@ const r5 = a => Array.from(a, x => Math.round(x * 1e5) / 1e5);
   for (const [file, sex] of BODIES) {
     const g = await L.loadAsync(window.__BASE + file); const model = g.scene;
     const S = makeSeatClips(model, sex, 0);
-    const got = { [sex === 'm' ? 'sitM' : 'sitW']: S.sit, [sex === 'm' ? 'lay' : 'flutter']: S.lay, sleep: S.sleep, rideF: S.rideF, rideB: S.rideB, bowl: bowlClip(model, bodyFrames(model)) };
+    const got = { [sex === 'm' ? 'sitM' : 'sitW']: S.sit, [sex === 'm' ? 'lay' : 'flutter']: S.lay, sleep: S.sleep, rideF: S.rideF, rideB: S.rideB, roll: S.roll, bowl: bowlClip(model, bodyFrames(model)) };
     // 男女で使わない方も作っておく(同じ体で、もう片方の性別のぶん)
     const S2 = makeSeatClips(model, sex === 'm' ? 'w' : 'm', 0);
     got[sex === 'm' ? 'sitW' : 'sitM'] = S2.sit; got[sex === 'm' ? 'flutter' : 'lay'] = S2.lay;

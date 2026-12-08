@@ -210,6 +210,7 @@ export function useGlb(ch, id, { height, first } = {}) {
     const mf = spec.url.split('/').pop(), bset = new Set(), male = spec.sex === 'm'; model.traverse(o => { if (o.isBone) bset.add(o.name); });
     const SC = { ok: bset.has('mixamorigHips'), sit: mcClip('Sit', male ? 'sitM' : 'sitW', mf, bset), lay: mcClip('Lay', male ? 'lay' : 'flutter', mf, bset), sleep: mcClip('Sleep', 'sleep', mf, bset), rideF: mcClip('RideF', 'rideF', mf, bset), rideB: mcClip('RideB', 'rideB', mf, bset), layLoop: !male }; if (SC.ok) { if (SC.sit) act.sit = mixer.clipAction(SC.sit); if (SC.lay) { act.lay = mixer.clipAction(SC.lay); if (SC.layLoop) act.lay.setLoop(THREE.LoopRepeat, Infinity); else { act.lay.setLoop(THREE.LoopOnce, 1); act.lay.clampWhenFinished = true; } } for (const k2 of ['rideF', 'rideB']) if (SC[k2]) act[k2] = mixer.clipAction(SC[k2]).setLoop(THREE.LoopRepeat, Infinity);   // チャンクくんに乗る(前むき・後ろむき)
     if (SC.sleep) { act.sleep = mixer.clipAction(SC.sleep); act.sleep.setLoop(THREE.LoopOnce, 1); act.sleep.clampWhenFinished = true; } }
+    try { if (!SC.ok) throw 0; const c = mcClip('Roll', 'roll', mf, bset); if (c) { act.roll = mixer.clipAction(c); act.roll.setLoop(THREE.LoopOnce, 1); act.roll.clampWhenFinished = true; } } catch (e) { }   // よける(Mixamo「Falling To Roll」をその場で)
     try { if (!SC.ok) throw 0; const c = mcClip('bowl', 'bowl', mf, bset); act.bowl = mixer.clipAction(c); act.bowl.setLoop(THREE.LoopOnce, 1); act.bowl.clampWhenFinished = true; } catch (e) { }   // 投球の動き(ボウリング)
     for (const k2 of ['bow', 'wave']) if (act[k2]) { act[k2].setLoop(THREE.LoopOnce, 1); act[k2].clampWhenFinished = true; }
     // 大きさと足元は「待機の姿勢で骨を動かした形」で測る(骨を動かす前の形で測ると、足が地面に埋まる)
@@ -235,6 +236,7 @@ export function useGlb(ch, id, { height, first } = {}) {
       for (let i = 0; i <= 14; i++) { a.time = dur * i / 14; mixer.update(0); m = Math.min(m, posedBox(holder).min.y); }
       a.stop(); holder.position.y = prev; footOf.set(a, -m);
     }
+    if (act.roll && act.idle) footOf.set(act.roll, footOf.get(act.idle));   // よける(前転): 腰の上下は動きのデータどおり。いちばん低い姿勢に合わせて体ごと持ち上げると、うくので、立ち姿と同じ足元にする
     }
     mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = footOf.get(act.idle); }
     if (Object.keys(OCA).every(b => model.getObjectByName(b))) act.oca = mixer.clipAction(ocaClip());
@@ -411,6 +413,8 @@ export function useGlb(ch, id, { height, first } = {}) {
     };
     (window.__hipsL = window.__hipsL || []).push({ id, f: () => { ch.root.updateMatrixWorld(true); const hb = model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'); const w = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld), r = new THREE.Vector3().setFromMatrixPosition(ch.root.matrixWorld); return [+(w.x - r.x).toFixed(3), +(w.y - r.y).toFixed(3), +(w.z - r.z).toFixed(3), +holder.position.x.toFixed(3), +holder.position.z.toFixed(3), +(-sitDX).toFixed(3), String(ch.pose), +baseX.toFixed(3)]; } });
     ch.wave = () => { if (act.wave) { play('wave', 0.2); lock = 3.2; } };
+    ch._dbg = () => ({ cur: cur && cur.getClip().name, t: cur && +cur.time.toFixed(3), ts: cur && cur.timeScale, w: cur && +cur.getEffectiveWeight().toFixed(2), lock: +lock.toFixed(2) });   // テスト用
+    ch.roll = (dur = 0.9) => { const a = act.roll; if (!a) return false; if (cur === a) cur = null; play('roll', 0.06); a.timeScale = (MC.dur.roll || 1.8) / dur; lock = dur; return true; };   // よける: 前転を dur 秒で
     ch.bow = () => { if (act.bow) { play('bow', 0.2); lock = 2.2; } };
     // ボウリング: hold=投球の動きを from 秒めから流して、さいごの姿勢で止める / free=止めた姿勢から、ゆっくり元にもどる
     ch.hand = () => model.getObjectByName('mixamorigRightHand');

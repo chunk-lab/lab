@@ -207,7 +207,7 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
   }
   function roll(f, dir) {
     if (f.rollCd > 0 || f.carry) return; let dx = dir ? dir.x : Math.sin(f.ry), dz = dir ? dir.z : Math.cos(f.ry); const L = Math.hypot(dx, dz) || 1;   // ふつうは向いている方へ
-    f.rdx = dx / L; f.rdz = dz / L; f.rollT = ROLL_T; f.rollCd = 1.4; f.makeT = -1; audio?.play?.('wave');
+    f.rdx = dx / L; f.rdz = dz / L; f.rollT = ROLL_T; f.rollClip = !!(f.ch.roll && f.ch.roll(ROLL_T * 1.4)); f.rollCd = 1.4; f.makeT = -1; audio?.play?.('wave');
   }
   function hitF(f, dmg) {
     if (f.down || f.rollT > 0) return false; f.hp -= dmg; f.makeT = -1; audio?.play?.('close');
@@ -326,7 +326,7 @@ export function createSnowBattle({ scene, camera, root, me, residents, meshes, c
     if (!f.ball) { f.ball = new THREE.Mesh(ballGeo, mat); f.ball.castShadow = true; scene.add(f.ball); }
     const b = f.ball;
     if (f.down) { b.visible = false; return; }
-    if (f.rollT > 0) { rollPose(f.ch.rig, 1 - f.rollT / ROLL_T); b.visible = false; f.rolled = true; return; }
+    if (f.rollT > 0) { if (!f.rollClip && f.ch.rig) rollPose(f.ch.rig, 1 - f.rollT / ROLL_T); b.visible = false; f.rolled = true; return; }
     if (f.rolled) { rollReset(f.ch.rig); f.rolled = false; }
     body.rotation.x = 0; if (f.ch.pose === 'kneel') f.ch.pose = null;
     if (f.carry) {   // 雪だるまを頭の上で両手で
