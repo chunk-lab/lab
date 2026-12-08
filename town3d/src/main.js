@@ -568,7 +568,7 @@ export function mount(container, opt = {}) {
     const b = { x: b0.x, z: b0.z, ry: back ? b0.ry + Math.PI : b0.ry };
     const c = Math.cos(b.ry), s = Math.sin(b.ry), dx = me.x - b.x, dz = me.z - b.z;
     const hana = residents.list.find(x => isComp(x) && x.follow && !x.pin);
-    let lx = Math.max(-0.55, Math.min(0.55, dx * c - dz * s)); const lz = -0.02;
+    let lx = Math.max(-0.55, Math.min(0.55, dx * c - dz * s)); const lz = 0.28;   // 前後: 座面のまん中だと足が座面にめりこむので、ひざ下が前のふちから出るところまで前へ(横から見て合わせた)
     if (hana) lx = -0.36;   // はなちゃんと2人で:はなちゃんは左どなり
     me.x = b.x + lx * c + lz * s; me.z = b.z - lx * s + lz * c; me.ry = b.ry; me.speed = 0;
     seat = { b }; me.ch.pose = 'sit'; me.ch.seatH = 0.54; input.clear();
@@ -2737,6 +2737,8 @@ export function mount(container, opt = {}) {
     rideTest: () => { rideStart('free', false); return !!ride; }, camLag: () => Math.hypot(cam.x - me.x, cam.z - me.z), ridePts: () => { const r = chunkOf(); if (!r) return null; camera.updateMatrixWorld(true); const v = new THREE.Vector3(), P = p => { v.copy(p).project(camera); return [v.x, v.y]; }; let hp = null; me.ch.root.traverse(o => { if (o.name === 'mixamorigHips') hp = o; }); const hw = hp ? hp.getWorldPosition(new THREE.Vector3()) : me.ch.root.position; const cp = r.ch.root.position.clone(); cp.y += 0.6; return { me: P(hw), ch: P(cp), mw: [hw.x, hw.y, hw.z], cw: [cp.x, cp.y, cp.z], cam: camera.position.toArray(), rl: rideLift }; }, rideFloat: () => bus.emit('ui:dodge'), rideOff: () => rideOff(), rideDown: () => bus.emit('ui:down'), rideSt: () => ride ? { alt: +(ride.alt||0).toFixed(1), t: ride.altT, dive: !!ride.dive, bn: !!ride.bn, y: +me.ch.rideY.toFixed(1) } : null, openApp: (id, p) => openApp(id, p || {}), volleyMenu: () => volleyMenu(), volleyDbg: () => volley.debug(), sportStart: k => sport.start(k), sportDbg: () => sport.dbg(), sportCheat: () => sport.cheatHole(), sportShot: (pw, f) => sport.debugShot(pw, f), debugSc: () => +scW.toFixed(2),   // テスト用
     npc: id => residents.list.find(x => x.def.id === id),   // テスト用
     finds: () => finds.spots().map(s => ({ key: s.key, x: s.x, z: s.z, kind: s.kind })),   // テスト用
+    benchGhost: () => { const B3 = new THREE.Box3(), c = new THREE.Vector3(); let n = 0; scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; let p = o; while (p) { if (p === me.ch.root) return; p = p.parent; } B3.setFromObject(o); B3.getCenter(c); if (Math.hypot(c.x - me.x, c.z - me.z) < 1.4 && B3.max.y < 1.2 && B3.max.y > 0.2) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.material.depthWrite = false; n++; } }); return n; },   // テスト用: 座っているベンチを半透明に
+    benchAt: i => { const L = city.interact.filter(q => q.kind === 'bench'), b = L[i]; if (!b) return L.length; if (seat) standFromSeat(); me.x = b.x + Math.sin(b.ry) * 1.2; me.z = b.z + Math.cos(b.ry) * 1.2; sitOnBench(b); return [b.x, b.z, b.ry]; },   // テスト用
     benchNear: () => { const b = city.interact.filter(i => i.kind === 'bench').sort((a, c) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(c.x - me.x, c.z - me.z))[0]; me.x = b.x + Math.sin(b.ry) * 1.2; me.z = b.z + Math.cos(b.ry) * 1.2; sitOnBench(b); },   // テスト用
     npcAct: (id, act) => { const r = residents.list.find(x => x.def.id === id); if (!r) return false; const p = r.ch.root.position; me.x = p.x + 1.2; me.z = p.z; if (act) doAct(r, { act }); else talkTo(r); return true; },   // テスト用
     snowBattle: id => battle.start(residents.list.find(r => r.def.id === id) || residents.list[0], 2),   // テスト用
