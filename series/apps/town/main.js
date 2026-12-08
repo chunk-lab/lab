@@ -104,6 +104,22 @@ core.to3D = () => mode.to3D();
 // 今日なにする?（2Dでも3Dでも、画面の下のまん中）と、おしゃべり（住人がいる3Dの町へ）
 document.body.insertAdjacentHTML('beforeend', '<div class="tw-dock"><button class="tw-today" id="twToday">今日なにする?</button><button class="tw-chat" id="twChat" aria-label="住人とおしゃべり">💬</button></div>');
 $('twToday').onclick = () => core.guide ? core.guide.today() : core.today.open({ has: g => !!GAMES[g] });   // そらが聞いてくれる
+// 3Dの町: 「今日なにする?」は、歩く・さわる・会話・メニューなど何かしている間は出さない。
+// 何もしていない状態が4秒「ずっと」続いたときだけ出す(タイマーは使わず、毎回いまの状態を見るので、変なタイミングでは出ない)
+(() => {
+  const IDLE_MS = 4000; let last = 0, was3d = false;
+  const poke = e => { if (e && e.target && e.target.closest && e.target.closest('.tw-dock')) return; last = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(k => addEventListener(k, poke, { capture: true, passive: true }));
+  addEventListener('pointermove', e => { if (e.buttons) poke(e); }, { capture: true, passive: true });
+  setInterval(() => {
+    const b = document.body, on = b.classList.contains('md-3d-on');
+    if (!on) { was3d = false; b.classList.remove('td-hide'); return; }
+    if (!was3d) { was3d = true; last = 0; }   // 町に入った直後は、何もしていなければすぐ出す
+    let ok = false, quiet = true; try { const t = window.town3d; ok = !!(t && t.idle && t.idle()) && !document.querySelector('.gd-ov, .cs-ov, .am-ov'); quiet = !t.sinceAct || t.sinceAct() >= IDLE_MS; } catch (e) { }
+    if (!ok) last = Date.now();
+    b.classList.toggle('td-hide', !(ok && quiet && Date.now() - last >= IDLE_MS));
+  }, 200);
+})();
 $('twChat').setAttribute('aria-label', 'アミューズメント'); $('twChat').textContent = '🎮';
 // アミューズメント：チャンクボックスのゲーム＋街の外遊び(旬のものは無料、季節外は有料会員のとくてん)
 const SEASON_OF = { golf: 3, frisbee: 9, snow3d: 12 };   // はじまりの月

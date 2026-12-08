@@ -2758,6 +2758,10 @@ export function mount(container, opt = {}) {
     // 組み込み先がゲームを開いている間は止める(描画も音も)
     audioState: () => audio.state(),
     pause() { held = true; input.clear(); audio.suspend(); },
+    // 「今日なにする?」ボタンを出してよいか(外の画面が見る): 何もしていない・止まっている
+    idleWhy: () => JSON.stringify({ started, held, paused, busy: hud.busy, app: !!appHost.current, seat: !!seat, bat: battle.active, spa: SPA(), place: places.cur, plc: placer.isOpen, cut: cut.on, enc: enc.active, ride: !!ride, guide: !!guide, goTo: !!goTo, snow: snow.holding, cam: camMode, sp: me.speed }),   // テスト用
+    sinceAct: () => performance.now() - lastAct,   // 最後にさわってからの時間(ms)
+    idle() { try { return started && !held && !paused && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && !places.cur && !placer.isOpen && !cut.on && !enc.active && !ride && !guide && !goTo && !snow.holding && camMode === 'follow' && Math.abs(me.speed || 0) < 0.05 && !document.body.classList.contains('tw-talking') && !document.body.classList.contains('eb-on'); } catch (e) { return false; } },
     resume() { held = false; setTimeout(studyAskCheck, 600); timer.update(); input.clear(); audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
