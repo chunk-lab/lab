@@ -26,10 +26,10 @@ const BODIES = window.__BODIES;   // [file, sex]
 const r5 = a => Array.from(a, x => Math.round(x * 1e5) / 1e5);
 (async () => {
   const L = new GLTFLoader(), rot = {}, dur = {}, hips = {}, diff = {}, log = [];
-  for (const [file, sex] of BODIES) {
-    const g = await L.loadAsync(window.__BASE + file); const model = g.scene;
+  for (const [file, sex, path] of BODIES) {
+    const g = await L.loadAsync(window.__BASE + (path || 'models/' + file)); const model = g.scene;
     const S = makeSeatClips(model, sex, 0);
-    const got = { [sex === 'm' ? 'sitM' : 'sitW']: S.sit, [sex === 'm' ? 'lay' : 'flutter']: S.lay, sleep: S.sleep, rideF: S.rideF, rideB: S.rideB, roll: S.roll, bowl: bowlClip(model, bodyFrames(model)) };
+    const got = { [sex === 'm' ? 'sitM' : 'sitW']: S.sit, [sex === 'm' ? 'lay' : 'flutter']: S.lay, sleep: S.sleep, rideF: S.rideF, rideB: S.rideB, roll: S.roll, throwin: S.throwin, bowl: bowlClip(model, bodyFrames(model)) };
     // 男女で使わない方も作っておく(同じ体で、もう片方の性別のぶん)
     const S2 = makeSeatClips(model, sex === 'm' ? 'w' : 'm', 0);
     got[sex === 'm' ? 'sitW' : 'sitM'] = S2.sit; got[sex === 'm' ? 'flutter' : 'lay'] = S2.lay;
@@ -38,10 +38,12 @@ const r5 = a => Array.from(a, x => Math.round(x * 1e5) / 1e5);
       if (!c) continue; dur[key] = c.duration;
       for (const t of c.tracks) {
         if (t.name.endsWith('.position')) { hips[file][key] = { t: r5(t.times), v: r5(t.values) }; continue; }
+        if ((window.__NOROT || []).includes(file)) continue;   // 骨の初期の数値がそろっていない体(水着): 回転は共通のを使うので、比べない・書かない(腰の高さだけ作る)
         const b = t.name.replace('.quaternion', ''); rot[key] = rot[key] || {};
         const e = rot[key][b];
         if (!e) { rot[key][b] = { t: r5(t.times), v: r5(t.values) }; continue; }
-        let m = 0; for (let i = 0; i < t.values.length; i++) m = Math.max(m, Math.abs(t.values[i] - e.v[i]));   // 全員同じになっているか(ちがえば止める)
+        let m = 0; for (let i = 0; i < t.values.length; i += 4) { let d1 = 0, d2 = 0; for (let j = 0; j < 4; j++) { d1 = Math.max(d1, Math.abs(t.values[i + j] - e.v[i + j])); d2 = Math.max(d2, Math.abs(t.values[i + j] + e.v[i + j])); } m = Math.max(m, Math.min(d1, d2)); }   // 全員同じになっているか(q と -q は同じ向き。ちがえば止める)
+        if (m > 1e-3) (window.__BAD = window.__BAD || []).push(file + ':' + key + ':' + b);
         diff[key] = Math.max(diff[key] || 0, m);
       }
     }

@@ -13,14 +13,15 @@ const ids = await p.evaluate(() => window.__glbMeasureAll());
 await p.waitForFunction(n => Object.values(window.__glbMeasured).filter(m => !m.pre).length >= n, ids.length, { timeout: 600000 });
 const out = await p.evaluate(async ids => {
   const base = new URL('g/town3d/models/', location.href).href, v = await fetch(base + 'versions.json', { cache: 'no-cache' }).then(r => r.json());
-  return { v, m: Object.fromEntries(ids.map(id => [id, window.__glbMeasured[id]])) };
+  const pv = await fetch(new URL('g/town3d/paid/', location.href).href + 'versions.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));   // 浴衣・水着(paid/)の版
+  return { v, pv, m: Object.fromEntries(ids.map(id => [id, window.__glbMeasured[id]])) };
 }, ids);
 const models = fs.readFileSync(new URL('../src/world/glbchar.js', import.meta.url), 'utf8');
 const res = {};
 for (const [id, m] of Object.entries(out.m)) {
   const re = new RegExp(`['"]?${id.replace(/[:]/g, '\\:')}['"]?: (\\{[^}]*\\})`), mm = models.match(re); if (!mm) { console.log('?', id); continue; }
-  const file = mm[1].match(/url: 'models\/([^']+)'/)[1], af = (mm[1].match(/animFrom: '([^']+)'/) || [])[1], afFile = af ? models.match(new RegExp(`\\b${af}: \\{ url: 'models/([^']+)'`))[1] : null;
-  const { pre, ...data } = m; res[id] = { ...data, mv: out.v[file], ...(afFile ? { av: out.v[afFile] } : {}) };
+  const um = mm[1].match(/url: '(models|paid)\/([^']+)'/), file = um[2], vers = um[1] === 'paid' ? out.pv : out.v, af = (mm[1].match(/animFrom: '([^']+)'/) || [])[1], afFile = af ? models.match(new RegExp(`\\b${af}: \\{ url: 'models/([^']+)'`))[1] : null;
+  const { pre, live, ...data } = m; res[id] = { ...data, mv: vers[file], ...(afFile ? { av: out.v[afFile] } : {}) };
 }
 fs.writeFileSync(new URL('../assets_gen/measure.json', import.meta.url), JSON.stringify(res));
 console.log('measured', Object.keys(res).length, 'errs', errs.slice(0, 2)); await b.close();

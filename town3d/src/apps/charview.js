@@ -22,9 +22,9 @@ function roster(player) {
   const list = [{ key: 'me', name: '自分', glb: myLook === 'ren' ? 'self:ren' : 'self:mio', look: LOOKS[myLook] }];
   list.push({ key: 'pm', name: '他の人(女)', glb: 'player:mio', look: LOOKS.mio }, { key: 'pr', name: '他の人(男)', glb: 'player:ren', look: LOOKS.ren });
   for (const r of RESIDENTS) if (GLB_MODELS[r.id]) list.push({ key: r.id, name: r.name || r.id, glb: r.id, look: r.look });
-  for (const [id, name] of YUKATA) { const k = 'paid:yk_' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = id === 'choco' ? { url: 'paid/choco_yk.glb', rotY: 0, sex: 'm' } : { url: `paid/${id}_yk.glb`, rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' }; list.push({ key: k, name: name + ' 浴衣', glb: k, look: id === 'choco' ? LOOKS.ren : LOOKS.mio }); }
-  if (isAdmin()) for (const [id, name] of PAID) { const k = 'paid:' + id; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: `paid/${id === 'mii' ? 'mie' : id}_mz.glb`, rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: name + ' MZ版', glb: k, look: LOOKS.mio }); }
-  if (isAdmin()) { const k = 'paid:idol_hikari'; if (!GLB_MODELS[k]) GLB_MODELS[k] = { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana' }; list.push({ key: k, name: 'ヒカリ アイドル', glb: k, look: LOOKS.mio }); const kb = 'paid:boy_hikari'; list.push({ key: kb, name: 'ヒカリ 男の格好', glb: kb, look: LOOKS.mio }); }   // アイドル衣装(使い道は未定。運営のときだけ)
+  for (const [id, name] of YUKATA) { const k = 'paid:yk_' + id; list.push({ key: k, name: name + ' 浴衣', glb: k, look: id === 'choco' ? LOOKS.ren : LOOKS.mio }); }
+  if (isAdmin()) for (const [id, name] of PAID) { const k = 'paid:' + id; list.push({ key: k, name: name + ' MZ版', glb: k, look: LOOKS.mio }); }
+  if (isAdmin()) { const k = 'paid:idol_hikari'; list.push({ key: k, name: 'ヒカリ アイドル', glb: k, look: LOOKS.mio }); const kb = 'paid:boy_hikari'; list.push({ key: kb, name: 'ヒカリ 男の格好', glb: kb, look: LOOKS.mio }); }   // アイドル衣装(使い道は未定。運営のときだけ)
   const mk = RESIDENTS.find(r => r.mascot); if (mk) list.push({ key: 'chunkkun', name: mk.name || 'チャンクくん', mascot: true });
   return list;
 }
@@ -68,8 +68,8 @@ export function openCharView(host, ctx = {}, onClose) {
     [...ls.children].forEach(b => { b.style.cssText = chip(b.dataset.k === c.key); });
   }
   // 1回で終わる動き: くり返す間(秒)
-  const REP = { roll: 1.6, throw: 1.8, bowl: 2.8 }; let rep = 0, repT = 0, mPrev = 'idle';
-  const once = m => { if (!ch) return; if (m === 'roll' && ch.roll) ch.roll(0.9); else if (m === 'throw' && ch.throwGo) ch.throwGo(); else if (m === 'bowl' && ch.hold) { ch.hold('bowl', 0); } };
+  const REP = { roll: 1.6, throw: 2.4, bowl: 2.8 }; let rep = 0, repT = 0, mPrev = 'idle';
+  const once = m => { if (!ch) return; if (m === 'roll' && ch.roll) ch.roll(0.9); else if (m === 'throw' && ch.throwGo) ch.throwGo(0); else if (m === 'bowl' && ch.hold) { ch.hold('bowl', 0); } };
   // 主人公(自分・他の人)を選んだときだけ、2段目に「ぜんぶの動き」を出す
   const isHero = c => c && ['me', 'pm', 'pr'].includes(c.key);
   let allD = null;
@@ -93,7 +93,7 @@ export function openCharView(host, ctx = {}, onClose) {
     [...mo.children].forEach(b => { b.style.cssText = chip(b.dataset.m === m) + (b.dataset.m === 'dance' && !(ch && ch.canDance) ? ';display:none' : ''); });
     mo.querySelector(`[data-m="${m}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // 選んだ動きが端に隠れないように
   }
-  mo.innerHTML = [['idle', 'たつ'], ['walk', 'あるく'], ['wave', '手をふる'], ['bow', 'おじぎ'], ['sit', 'すわる'], ['lie', 'ねる'], ['goro', 'ゴロゴロ'], ['dance', 'おどる'], ['run', 'はしる'], ['roll', 'よける(前転)'], ['throw', 'なげる'], ['bowl', 'ボウリング']].map(([m, t]) => `<button data-m="${m}" style="${chip(false)}">${t}</button>`).join('');
+  mo.innerHTML = [['idle', 'たつ'], ['walk', 'あるく'], ['wave', '手をふる'], ['bow', 'おじぎ'], ['sit', 'すわる'], ['lie', 'ねる'], ['goro', 'ゴロゴロ'], ['dance', 'おどる'], ['run', 'はしる'], ['roll', 'よける(前転)'], ['throw', 'なげる(スローイン)'], ['bowl', 'ボウリング']].map(([m, t]) => `<button data-m="${m}" style="${chip(false)}">${t}</button>`).join('');
   ls.innerHTML = list.map(c => `<button data-k="${c.key}" style="${chip(false)}">${c.name}</button>`).join('');
   mo.onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m) setMotion(m); };
   ls.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; const c = list.find(x => x.key === k); if (c) show(c); };

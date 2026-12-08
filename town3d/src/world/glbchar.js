@@ -1,6 +1,5 @@
 // Mixamoリグ入りのGLB(ちびキャラ)を、makeCharacter と同じ使い方(root/height/update/wave)で動かす。
 // 読み込み中・失敗時は、元のコード製キャラのまま動く(落ちない)。
-import { THROWIN } from './throw_clip.js';
 import * as THREE from 'three';
 import SUPINE_FOOT from './supine_foot.json';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -8,40 +7,7 @@ import OCA from './oca_pose.json';
 import MC from './motion_clips.json';
 // 骨の向き(関節→次の関節)だけを写す動き。骨のねじれ方は体ごとに違うので、向きを体の向き(腰→背骨・左右の脚)基準で合わせる
 // data: { ch: 骨→次の関節, frames: [{ t, d: 骨→[右,上,前] }] }。オカリナのポーズ(ユーザーさん作 mio)・投げる動き(Throw In)
-// 動かす前(読みこんだまま)の骨の形を写しておく(安い)。動きを作るのは、使うときに初めて(重いので、読みこみの時にはしない)
-function restSnap(model) { const L = []; model.traverse(o => { if (o.isBone) L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return L; }
-function dirClip(model, snap, data, name, upBone = 'Spine') {
-  model.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), tv = new THREE.Vector3(), ts = new THREE.Vector3();
-  const bones = snap.map(x => x[0]), LQ = new Map(snap.map(x => [x[0], x[2]])), RM = new Map();
-  for (const [b, p, q, sc] of snap) { const local = new THREE.Matrix4().compose(p, q, sc), pm = RM.get(b.parent) || new THREE.Matrix4().multiplyMatrices(inv, b.parent.matrixWorld); RM.set(b, pm.clone().multiply(local)); }
-  const by = new Map(bones.map(b => [b.name.replace(':', '').replace(/^mixamorig/, ''), b])), g = n => by.get(n);
-  if (!g('Hips') || !g(upBone) || !g('LeftUpLeg') || !g('RightUpLeg')) return null;
-  const wp = b => new THREE.Vector3().setFromMatrixPosition(RM.get(b)), wq = b => { const q = new THREE.Quaternion(); RM.get(b).decompose(tv, q, ts); return q; };
-  const up = wp(g(upBone)).sub(wp(g('Hips'))).normalize(), rt = wp(g('RightUpLeg')).sub(wp(g('LeftUpLeg')));
-  rt.addScaledVector(up, -rt.dot(up)).normalize(); const fw = new THREE.Vector3().crossVectors(rt, up);
-  const RP = new Map(bones.map(b => [b, wp(b)])), RQ = new Map(bones.map(b => [b, wq(b)]));
-  const P0 = new Map(bones.map(b => { if (!b.parent || b.parent.isBone) return [b, null]; const q = new THREE.Quaternion(); new THREE.Matrix4().multiplyMatrices(inv, b.parent.matrixWorld).decompose(tv, q, ts); return [b, q]; }));
-  const out = new Map(), times = data.frames.map(f => f.t);
-  data.frames.forEach((fr, i) => {
-    const W = new Map();
-    for (const b of bones) {
-      const pW = W.get(b.parent) || P0.get(b) || new THREE.Quaternion();
-      let Wb = pW.clone().multiply(LQ.get(b));
-      const key = b.name.replace(':', '').replace(/^mixamorig/, ''), d = fr.d[key], c = d && g(data.ch[key]);
-      if (c) {
-        const v = RP.get(c).clone().sub(RP.get(b)).applyQuaternion(Wb.clone().multiply(RQ.get(b).clone().invert())).normalize();
-        const want = new THREE.Vector3().addScaledVector(rt, d[0]).addScaledVector(up, d[1]).addScaledVector(fw, d[2]).normalize();
-        Wb = new THREE.Quaternion().setFromUnitVectors(v, want).multiply(Wb);
-        const L = pW.clone().invert().multiply(Wb).normalize();
-        if (!out.has(b.name)) out.set(b.name, new Float32Array(times.length * 4));
-        out.get(b.name).set([L.x, L.y, L.z, L.w], i * 4);
-      }
-      W.set(b, Wb);
-    }
-  });
-  return new THREE.AnimationClip(name, times[times.length - 1], [...out].map(([n, v]) => new THREE.QuaternionKeyframeTrack(n + '.quaternion', times, v)));
-}
+// (スローインを読み込みのときに計算していた restSnap・dirClip は、前もって作ったデータに替えたので消した)
 
 // 住人id → モデル。全員の骨の初期の数値は self_mio と同じ(tools/unify_bones.py)。正面も全員 +z(rotY は 0)
 export const GLB_MODELS = {
@@ -64,6 +30,23 @@ export const GLB_MODELS = {
   sora: { url: 'models/sora.glb', rotY: 0, sex: 'm' },
   hana: { url: 'models/hana.glb', rotY: 0 },
   hikari: { url: 'models/hikari.glb', rotY: 0, animFrom: 'hana' },
+  // ---- 着がえ(浴衣・水着)。キャラを見る・ビーチ・動きのデータ作り(tools)は、すべてここだけを見る(別の場所に書かない) ----
+  'paid:yk_choco': { url: 'paid/choco_yk.glb', rotY: 0, sex: 'm', animFrom: 'sora' },
+  'paid:yk_hana': { url: 'paid/hana_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:yk_mii': { url: 'paid/mii_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:yk_shiori': { url: 'paid/shiori_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:yk_luna': { url: 'paid/luna_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:yk_koharu': { url: 'paid/koharu_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:yk_yuzu': { url: 'paid/yuzu_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:yk_hikari': { url: 'paid/hikari_yk.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },
+  'paid:choco': { url: 'paid/choco_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:hana': { url: 'paid/hana_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:mii': { url: 'paid/mie_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:shiori': { url: 'paid/shiori_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:luna': { url: 'paid/luna_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:koharu': { url: 'paid/koharu_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:yuzu': { url: 'paid/yuzu_mz.glb', rotY: 0, animFrom: 'hana' },
+  'paid:hikari': { url: 'paid/hikari_mz.glb', rotY: 0, animFrom: 'hana' },
   'paid:boy_hikari': { url: 'paid/hikari_boy.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },   // ヒカリ(男の格好。町の外へ出かけるとき用。使い道はこれから)。ふだんは読まない
   'paid:idol_hikari': { url: 'paid/hikari_idol.glb', rotY: 0, animFrom: 'hana', dance: 'paid/dance.json' },   // ヒカリ(アイドル衣装)。ビーチのライブで踊る。ふだんは読まない
 };
@@ -211,8 +194,9 @@ export function useGlb(ch, id, { height, first } = {}) {
     if (!act.idle && act.dance) act.idle = act.dance;   // 標準の動きがない体(チョコの浴衣=骨の名前がちがう)は、これまでどおり立ち=ダンス   // ダンス: 前もって作った骨の数値の表(tools/gen_dance.py)をそのまま入れるだけ。この体は、ずっとこの動き
     // 座る・寝転ぶ: ミクサモの本物の動き(体に合わせて補正)
     // オカリナ・かかえて投げる動きは、使うときに初めて作る(読みこみを重くしない)
-    const snap = restSnap(model), lazy = {
-      throwin: () => { const tc = dirClip(model, snap, THROWIN, 'throwin'); if (!tc) return; act.throwin = mixer.clipAction(tc); act.throwin.setLoop(THREE.LoopOnce, 1); act.throwin.clampWhenFinished = true;
+    const lazy = {
+      // スローイン(頭の上にかかえて投げる): 前もって作った動きのデータ(motion_clips.json の throwin)をそのまま使う。読み込みで計算しない
+      throwin: () => { if (!SC.ok) return; const tc = mcClip('throwin', 'throwin', mf, bset); if (!tc) return; act.throwin = mixer.clipAction(tc); act.throwin.setLoop(THREE.LoopOnce, 1); act.throwin.clampWhenFinished = true; footOf.set(act.throwin, footOf.get(act.idle));
         act.carryUp = mixer.clipAction(new THREE.AnimationClip('carryUp', tc.duration, tc.tracks.filter(t => !/(Hips|Leg|Foot|Toe)/.test(t.name)))); },   // かかえている間: 上半身だけ(足は歩き・立ちのまま)
     };
     ch._lazy = k => { const f = lazy[k]; if (!f) return; lazy[k] = null; try { f(); } catch (e) { console.warn(k, e); } };
@@ -431,7 +415,7 @@ export function useGlb(ch, id, { height, first } = {}) {
     ch.bow = () => { if (act.bow) { play('bow', 0.2); lock = 2.2; } };
     // ボウリング: hold=投球の動きを from 秒めから流して、さいごの姿勢で止める / free=止めた姿勢から、ゆっくり元にもどる
     ch.hand = () => model.getObjectByName('mixamorigRightHand');
-    ch.throwGo = () => { if (!act.throwin) ch._lazy('throwin'); const a = act.throwin; if (!a) return false; if (ch.pose === 'carry') ch.pose = null; cur = null; play('throwin', 0.05); a.time = 0.2; a.paused = false; lock = 0.8; return true; };   // かかえた物を投げる
+    ch.throwGo = (from = 0.2) => { if (!act.throwin) ch._lazy('throwin'); const a = act.throwin; if (!a) return false; if (ch.pose === 'carry') ch.pose = null; if (cur === a) cur = null; play('throwin', 0.05); a.time = from; a.paused = false; lock = from > 0.1 ? 0.8 : a.getClip().duration; return true; };   // かかえた物を投げる(from=0 で最初からまるごと)   // かかえた物を投げる
     ch.hold = (name, from = 0, fade = 0.15) => { const a = act[name]; if (!a) return false; if (cur === a) { cur = null; } play(name, fade); a.time = from; a.paused = false; lock = 1e9; return true; };
     ch.free = (fade = 0.5) => { lock = 0; if (act.idle) { cur === act.idle ? 0 : play('idle', fade); } };
     void base;
@@ -508,7 +492,7 @@ export function useChunkkunGlb(ch) {
 // 表を作るとき用(tools/gen_measure.mjs): 全員を、その場で測って glbMeasured に入れる
 if (typeof window !== 'undefined') { window.__glbMeasured = glbMeasured; window.__glbLoadAll = () => Object.keys(GLB_MODELS).filter(id => !id.startsWith('paid:')).forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id));   // 点検用: 町では出番の人だけ読むので、点検のときは全員を読む
   window.__glbLive = (all) => all ? Object.keys(glbMeasured) : Object.keys(glbMeasured).filter(k => glbMeasured[k].live);   // 確認用: 表を使わず、その場で測った体(ふだんは空)
-  window.__glbMeasureAll = want => { window.__glbNoPre = true; const ids = want || Object.keys(GLB_MODELS).filter(id => !id.startsWith('paid:')); ids.forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id)); return ids; }; }
+  window.__glbMeasureAll = want => { window.__glbNoPre = true; const ids = want || Object.keys(GLB_MODELS); /* 浴衣・水着も前もって測る(町では測らない) */ ids.forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id)); return ids; }; }
 export function glbPreload(ids) { for (const id of ids) { const m = GLB_MODELS[id]; if (m) load(m.url, false).catch(() => { }); } }
 // 画面に出す準備(絵をGPUに送る・光り方を作る)を、1体ずつ間をあけて済ませる。町に入ってからのカクつきをなくす
 export async function glbWarm(renderer, camera) {

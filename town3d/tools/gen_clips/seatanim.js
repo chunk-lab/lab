@@ -43,5 +43,5 @@ export function makeSeatClips(model, sex, rotY = 0) {
     return new THREE.AnimationClip(name, c.d, tracks);
   };
   // lay=ゴロゴロ(男の子: 横向き寝のポーズ / 女の子: 足パタパタ) sleep=ねる(男女とも、あおむけ)
-  return { ok: true, sit: build('Sit', sex === 'm' ? 'sitM' : 'sitW'), lay: build('Lay', sex === 'm' ? 'lay' : 'flutter'), sleep: build('Sleep', 'sleep'), rideF: build('RideF', 'rideF'), rideB: build('RideB', 'rideB'), roll: build('Roll', 'roll'), layLoop: sex !== 'm' };
+  return { ok: true, sit: build('Sit', sex === 'm' ? 'sitM' : 'sitW'), lay: build('Lay', sex === 'm' ? 'lay' : 'flutter'), sleep: build('Sleep', 'sleep'), rideF: build('RideF', 'rideF'), rideB: build('RideB', 'rideB'), roll: build('Roll', 'roll'), throwin: build('throwin', 'throwin'), layLoop: sex !== 'm' };
 }
