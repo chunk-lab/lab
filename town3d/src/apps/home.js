@@ -205,6 +205,7 @@ export const homeApp = {
     const toMerge = (o = {}) => { try { ctx.open('merge', { solo: true, ...o }); } catch (e) { ctx.close && ctx.close(); } };
     const houseData = MODEL ? MODEL.houseData : SOLO ? SOLO.houseData : HOUSE, furn = MODEL ? MODEL.furn : SOLO ? SOLO.furn : FURN;
     const root = document.createElement('div');
+    if (ctx.params && ctx.params.chars) setTimeout(() => { try { openCharView(root, ctx); } catch (e) { } }, 600);   // 「キャラを見る」を直接ひらく(確認用・ほかの画面から来たとき)
     root.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;font-family:inherit;color:${ink};background:linear-gradient(#fdf0f3,#eaf4ff)`;
     root.innerHTML = `<div class="plan" style="display:flex;align-items:center;gap:8px;padding:8px 10px 2px"></div>
       <div class="cv" style="flex:1;position:relative;min-height:0;touch-action:none"><div class="zm" style="position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:3"></div></div>

@@ -65,16 +65,22 @@ export function openCharView(host, ctx = {}, onClose) {
     nm.textContent = c.name;
     [...ls.children].forEach(b => { b.style.cssText = chip(b.dataset.k === c.key); });
   }
+  // 1回で終わる動き: くり返す間(秒)
+  const REP = { roll: 1.6, throw: 1.8, bowl: 2.8 }; let rep = 0, repT = 0, mPrev = 'idle';
+  const once = m => { if (!ch) return; if (m === 'roll' && ch.roll) ch.roll(0.9); else if (m === 'throw' && ch.throwGo) ch.throwGo(); else if (m === 'bowl' && ch.hold) { ch.hold('bowl', 0); } };
   function setMotion(m) {
     motion = m; if (!ch) return;
     ch.dancing = m === 'dance';
     ch.pose = m === 'sit' ? 'sit' : (m === 'lie' || m === 'goro') ? 'lie' : null; ch.lieKind = m === 'goro' ? 'goro' : 'sleep'; ch.seatH = m === 'sit' ? 0.45 : null; stool.visible = m === 'sit';
     if (m === 'wave' && ch.wave) { ch.wave(); waveT = 3.2; }
     if (m === 'bow' && ch.bow) { ch.bow(); waveT = 2.4; }
+    if (ch.free && (m === 'bowl' || mPrev === 'bowl')) ch.free(0.2);
+    rep = REP[m] || 0; repT = 0.01;   // よける・投げる・ボウリングは、くり返して見せる
+    mPrev = m;
     [...mo.children].forEach(b => { b.style.cssText = chip(b.dataset.m === m) + (b.dataset.m === 'dance' && !(ch && ch.canDance) ? ';display:none' : ''); });
     mo.querySelector(`[data-m="${m}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // 選んだ動きが端に隠れないように
   }
-  mo.innerHTML = [['idle', 'たつ'], ['walk', 'あるく'], ['wave', '手をふる'], ['bow', 'おじぎ'], ['sit', 'すわる'], ['lie', 'ねる'], ['goro', 'ゴロゴロ'], ['dance', 'おどる']].map(([m, t]) => `<button data-m="${m}" style="${chip(false)}">${t}</button>`).join('');
+  mo.innerHTML = [['idle', 'たつ'], ['walk', 'あるく'], ['wave', '手をふる'], ['bow', 'おじぎ'], ['sit', 'すわる'], ['lie', 'ねる'], ['goro', 'ゴロゴロ'], ['dance', 'おどる'], ['run', 'はしる'], ['roll', 'よける(前転)'], ['throw', 'なげる'], ['bowl', 'ボウリング']].map(([m, t]) => `<button data-m="${m}" style="${chip(false)}">${t}</button>`).join('');
   ls.innerHTML = list.map(c => `<button data-k="${c.key}" style="${chip(false)}">${c.name}</button>`).join('');
   mo.onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m) setMotion(m); };
   ls.onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; const c = list.find(x => x.key === k); if (c) show(c); };
@@ -101,7 +107,8 @@ export function openCharView(host, ctx = {}, onClose) {
     if (ch) {
       if (!framed && (ch.glb || cur.mascot)) { framed = true; h = cur.mascot ? 1.0 : (ch.height || 1.5); }
       if (waveT > 0) { waveT -= dt; if (waveT <= 0 && (motion === 'wave' || motion === 'bow')) setMotion('idle'); }
-      ch.update(dt, motion === 'walk' ? 1.6 : 0);
+      if (rep > 0) { repT -= dt; if (repT <= 0) { repT = rep; once(motion); } }
+      ch.update(dt, motion === 'walk' ? 1.6 : motion === 'run' ? 5 : 0);
     }
     if (spin) yaw += dt * 0.6;
     const R = h * 3.0 / zoom, ty = h * (motion === 'sit' ? 0.5 : (motion === 'lie' || motion === 'goro') ? 0.2 : 0.52);
