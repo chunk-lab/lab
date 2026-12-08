@@ -8,3 +8,4 @@
 - fbx.py / fbx2clip.py: `python3 fbx2clip.py "Falling To Roll.fbx" out.json` で、FBXの動きを seat_anims.json の形(clip と rest)にする
 - 足したら tools/gen_clips の seatanim.js・entry.js に名前を足して `node tools/gen_clips/run.mjs`(src/world/motion_clips.json を作り直す)
 - 使っているもの: roll(よける)= Falling To Roll(腰の前後左右は止めて、その場で転がる)
+- 主人公の「ぜんぶの動き」(キャラを見る): tools/gen_clips/all30.json(30個を変換したもの)→ `node tools/gen_clips/run_all.mjs` → assets/models/motions_all.json(主人公4体ぶん・15コマ/秒)。キャラを見るで主人公を選んだときだけ読む。足元は立ち姿と同じ決まった値(その場で測らない)

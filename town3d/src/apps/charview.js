@@ -2,7 +2,9 @@
 // いずれ「着替え」もここに足す(服の選択を、下のならびに追加する)。
 import * as THREE from 'three';
 import { makeCharacter, makeChunkkun, LOOKS } from '../world/character.js';
-import { useGlb, GLB_MODELS, useChunkkunGlb } from '../world/glbchar.js';
+import { useGlb, GLB_MODELS, useChunkkunGlb, loadAllMotions } from '../world/glbchar.js';
+// 渡された動き30個の日本語名(主人公だけ、ぜんぶ選べる)
+const ALL_JP = { 'Breathing Idle': '息をする', 'Falling To Roll': '倒れて前転', 'Female Laying Pose': '寝ている(女)', 'Female Walk': '歩く(女)', 'Frisbee Throw': 'フリスビー投げ', 'Golf Drive': 'ゴルフ ドライバー', 'Golf Putt': 'ゴルフ パット', 'HandRaiseGreeting': '手を上げてあいさつ', 'Idle': '立ちポーズ', 'Jump': 'ジャンプ', 'Laying Hand Gesture': '寝て手ぶり', 'MaleSittingTalking': '座って話す(男)', 'ManLaying Pose (1)': '寝ている(男)', 'ManSitting Idle': '座って待つ(男)', 'ManTalking': '話す(男)', 'OneHandWaving': '片手で手をふる', 'Picking Up': '拾う', 'Quick Formal Bow': 'おじぎ', 'Running': '走る', 'Seating': '座る', 'Stand Up': '立ち上がる', 'Standard Run': '走る(標準)', 'Standard Walk': '歩く(標準)', 'Throw In': 'スローイン', 'Throw Object': '物を投げる', 'Waving': '手をふる', 'WomanRunning': '走る(女)', 'WomanSitting Idle': '座って待つ(女)', 'WomanSitting Talking': '座って話す(女)', 'WomanTalking': '話す(女)' };
 import { RESIDENTS } from '../game/npc.js';
 
 const ink = '#5a4a6b';
@@ -35,9 +37,9 @@ export function openCharView(host, ctx = {}, onClose) {
     <div class="cv" style="flex:1;position:relative;min-height:0"><div class="ld" style="position:absolute;left:0;right:0;top:45%;text-align:center;font-weight:800;font-size:15px;color:#8d7f9e;z-index:1;pointer-events:none;display:none"></div></div>
     <div style="text-align:center;font-size:11px;color:#8d7f9e;padding:2px">ドラッグでまわす(上下は真上・真下まで)・ピンチで大きさ</div>
     <div class="mo" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:4px 12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 22px),transparent)"></div>
-    <style>.cvw .mo>button,.cvw .ls>button{flex:0 0 auto;white-space:nowrap}.cvw .mo::-webkit-scrollbar{display:none}</style><div class="ls" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;padding:6px 12px calc(14px + env(safe-area-inset-bottom,0px))"></div>`;
+    <div class="ma" style="display:none;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px 12px"></div><style>.cvw .ma>button{flex:0 0 auto;white-space:nowrap;font-size:12px!important;padding:5px 10px!important}.cvw .mo>button,.cvw .ls>button{flex:0 0 auto;white-space:nowrap}.cvw .mo::-webkit-scrollbar{display:none}</style><div class="ls" style="display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;padding:6px 12px calc(14px + env(safe-area-inset-bottom,0px))"></div>`;
   root.className = 'cvw'; host.appendChild(root);
-  const cv = root.querySelector('.cv'), ld = root.querySelector('.ld'), nm = root.querySelector('.nm'), mo = root.querySelector('.mo'), ls = root.querySelector('.ls'), spinB = root.querySelector('[data-x=spin]');
+  const cv = root.querySelector('.cv'), ld = root.querySelector('.ld'), nm = root.querySelector('.nm'), mo = root.querySelector('.mo'), ma = root.querySelector('.ma'), ls = root.querySelector('.ls'), spinB = root.querySelector('[data-x=spin]');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -62,14 +64,25 @@ export function openCharView(host, ctx = {}, onClose) {
     Promise.resolve(ch.glbReady).then(() => { if (ch !== c0) return; ch.root.visible = true; ld.style.display = 'none';
       if (ch.glbFailed) { ld.textContent = '読み込めませんでした。もう一度えらぶと読み直します'; ld.style.display = ''; ch.root.visible = false; }
       setMotion(motion === 'dance' && !ch.canDance ? 'idle' : motion); });
-    nm.textContent = c.name;
+    nm.textContent = c.name; showAll();
     [...ls.children].forEach(b => { b.style.cssText = chip(b.dataset.k === c.key); });
   }
   // 1回で終わる動き: くり返す間(秒)
   const REP = { roll: 1.6, throw: 1.8, bowl: 2.8 }; let rep = 0, repT = 0, mPrev = 'idle';
   const once = m => { if (!ch) return; if (m === 'roll' && ch.roll) ch.roll(0.9); else if (m === 'throw' && ch.throwGo) ch.throwGo(); else if (m === 'bowl' && ch.hold) { ch.hold('bowl', 0); } };
+  // 主人公(自分・他の人)を選んだときだけ、2段目に「ぜんぶの動き」を出す
+  const isHero = c => c && ['me', 'pm', 'pr'].includes(c.key);
+  let allD = null;
+  const showAll = () => {
+    if (!isHero(cur)) { ma.style.display = 'none'; return; }
+    loadAllMotions().then(D => { if (!D || !isHero(cur)) return; allD = D; const c0 = ch; Promise.resolve(c0 && c0.glbReady).then(() => { if (ch !== c0 || !ch.addMotions) return; ch.addMotions(D);
+      ma.innerHTML = '<span style="flex:0 0 auto;font-size:11px;color:#8d7f9e;align-self:center">ぜんぶの動き:</span>' + Object.keys(D.rot).sort((a, b) => (ALL_JP[a] || a).localeCompare(ALL_JP[b] || b, 'ja')).map(k => `<button data-mm="${k.replace(/"/g, '&quot;')}" style="${chip(false)}">${ALL_JP[k] || k}</button>`).join(''); ma.style.display = 'flex'; }); });
+  };
+  ma.onclick = e => { const k = e.target.closest('[data-mm]')?.dataset.mm; if (k) setMotion('mm:' + k); };
   function setMotion(m) {
     motion = m; if (!ch) return;
+    if (m.startsWith('mm:')) { ch.dancing = false; ch.pose = null; stool.visible = false; rep = 0; ch.playMotion && ch.playMotion(m.slice(3), true); [...mo.children].forEach(b => { b.style.cssText = chip(false); }); [...ma.querySelectorAll('[data-mm]')].forEach(b => { b.style.cssText = chip(b.dataset.mm === m.slice(3)); }); return; }
+    if (ch.stopMotion) ch.stopMotion(); [...ma.querySelectorAll('[data-mm]')].forEach(b => { b.style.cssText = chip(false); });
     ch.dancing = m === 'dance';
     ch.pose = m === 'sit' ? 'sit' : (m === 'lie' || m === 'goro') ? 'lie' : null; ch.lieKind = m === 'goro' ? 'goro' : 'sleep'; ch.seatH = m === 'sit' ? 0.45 : null; stool.visible = m === 'sit';
     if (m === 'wave' && ch.wave) { ch.wave(); waveT = 3.2; }

@@ -161,6 +161,15 @@ const ocaClip = () => ocaC || (ocaC = new THREE.AnimationClip('oca', 1, Object.e
 // 骨の初期の数値は全員同じなので、回転は全員共通。腰の位置(体の大きさで変わる)だけ体ごとの表を使う
 const mcRot = {};
 const mcTracks = key => mcRot[key] || (mcRot[key] = Object.entries(MC.rot[key] || {}).map(([b, e]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', e.t, e.v)));
+// 主人公の「ぜんぶの動き」(assets/models/motions_all.json・キャラを見るで使う)。データをそのまま入れるだけ
+let allMotP = null;
+export const loadAllMotions = () => allMotP || (allMotP = fetch(urlOf('models/motions_all.json')).then(r => (r.ok ? r.json() : null)).catch(() => { allMotP = null; return null; }));   // キャラを見るを開いたときだけ読む
+function dataClip(D, key, file, bones) {
+  const R0 = D.rot[key]; if (!R0) return null; const h = D.hips[file] && D.hips[file][key];
+  const tr = Object.entries(R0).filter(([b]) => bones.has(b)).map(([b, e]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', e.t, e.v));
+  if (h) tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
+  return new THREE.AnimationClip(key, D.dur[key], tr);
+}
 function mcClip(name, key, file, bones) {
   if (!MC.rot[key]) return null; const h = MC.hips[file] && MC.hips[file][key];
   const tr = mcTracks(key).filter(t => bones.has(t.name.slice(0, -11))); if (h) tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
@@ -414,6 +423,10 @@ export function useGlb(ch, id, { height, first } = {}) {
     (window.__hipsL = window.__hipsL || []).push({ id, f: () => { ch.root.updateMatrixWorld(true); const hb = model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'); const w = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld), r = new THREE.Vector3().setFromMatrixPosition(ch.root.matrixWorld); return [+(w.x - r.x).toFixed(3), +(w.y - r.y).toFixed(3), +(w.z - r.z).toFixed(3), +holder.position.x.toFixed(3), +holder.position.z.toFixed(3), +(-sitDX).toFixed(3), String(ch.pose), +baseX.toFixed(3)]; } });
     ch.wave = () => { if (act.wave) { play('wave', 0.2); lock = 3.2; } };
     ch._dbg = () => ({ cur: cur && cur.getClip().name, t: cur && +cur.time.toFixed(3), ts: cur && cur.timeScale, w: cur && +cur.getEffectiveWeight().toFixed(2), lock: +lock.toFixed(2) });   // テスト用
+    // ぜんぶの動き(主人公): 足元は立ち姿と同じ決まった値(腰の上下は動きのデータどおり)。その場では測らない
+    ch.addMotions = D => { if (!D || !D.hips || !D.hips[mf]) return 0; let n = 0; for (const key of Object.keys(D.rot)) { const k = 'm:' + key; if (act[k]) { n++; continue; } const c = dataClip(D, key, mf, bset); if (!c) continue; act[k] = mixer.clipAction(c); footOf.set(act[k], footOf.get(act.idle)); n++; } return n; };
+    ch.playMotion = (key, loop = true) => { const k = 'm:' + key, a = act[k]; if (!a) return false; a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; if (cur === a) cur = null; play(k, 0.2); lock = 1e9; return true; };
+    ch.stopMotion = () => { lock = 0; };
     ch.roll = (dur = 0.9) => { const a = act.roll; if (!a) return false; if (cur === a) cur = null; play('roll', 0.06); a.timeScale = (MC.dur.roll || 1.8) / dur; lock = dur; return true; };   // よける: 前転を dur 秒で
     ch.bow = () => { if (act.bow) { play('bow', 0.2); lock = 2.2; } };
     // ボウリング: hold=投球の動きを from 秒めから流して、さいごの姿勢で止める / free=止めた姿勢から、ゆっくり元にもどる
