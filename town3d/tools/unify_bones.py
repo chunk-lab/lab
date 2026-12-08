@@ -91,12 +91,17 @@ REFP = {RJ['nodes'][i].get('name'): RJ['nodes'][Rpar[i]].get('name') for i in Rp
 _rh = [i for i, n in enumerate(RJ['nodes']) if n.get('name') == 'mixamorig:Hips'][0]
 REF_HP = rnorm(RW[Rpar[_rh]])   # 腰の親(Armature)の向きも同じにする(腰の初期の数値をそろえるため)
 
-files = [a for a in sys.argv[1:] if not a.startswith('--')] or sorted(os.path.basename(f) for f in glob.glob(f'{ROOT}/assets/models/*.glb'))
+files = [a for a in sys.argv[1:] if not a.startswith('--')] or sorted(os.path.basename(f) for f in glob.glob(f'{ROOT}/{DIR}/*.glb'))
 ok_all = True
 for f in files:
     if f in SKIP: continue
     p = f'{ROOT}/{DIR}/{f}'; J, B = rd(p); par = tree(J); N = J['nodes']
+    if not any(n.get('name') == 'mixamorig:Hips' for n in N): print(f.ljust(16), 'NG mixamo の骨(mixamorig:Hips)がない。骨の作りがちがうので、そろえられない(書いていない)'); ok_all = False; continue
     L0 = {i: trs(n) for i, n in enumerate(N)}
+    _same0 = [nm for i, n in enumerate(N) if (nm := n.get('name') or '') in REFL and i in par and REFP.get(nm) == N[par[i]].get('name')]
+    lerr0 = max((2 * np.degrees(np.arccos(min(1, abs(float(np.dot(m2q(rnorm(L0[i])), REFL[N[i]['name']])))))) for i, n in enumerate(N) if n.get('name') in _same0), default=0)
+    if lerr0 < 0.01 and f not in FACE and len(_same0) == len(REFL): print(f.ljust(16), 'そろっている(さわらない)'); continue
+    print(f.ljust(16), f'そろっていない(初期の数値のずれ {lerr0:.2f}度)→ そろえる')
     IB0 = [acc(J, B, s['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1) for s in J['skins']]
     before = [skinmats(J, L0, par, IB0)] + [skinmats(J, anim_locals(J, B, L0, an, t), par, IB0) for an in J.get('animations', []) for t in (0.0, 0.37, 0.81)]
     # 1) 正面を +z に(いちばん上のノードに回転を足す)

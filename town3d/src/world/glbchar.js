@@ -492,6 +492,7 @@ export function useChunkkunGlb(ch) {
 // 表を作るとき用(tools/gen_measure.mjs): 全員を、その場で測って glbMeasured に入れる
 if (typeof window !== 'undefined') { window.__glbMeasured = glbMeasured; window.__glbLoadAll = () => Object.keys(GLB_MODELS).filter(id => !id.startsWith('paid:')).forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id));   // 点検用: 町では出番の人だけ読むので、点検のときは全員を読む
   window.__glbLive = (all) => all ? Object.keys(glbMeasured) : Object.keys(glbMeasured).filter(k => glbMeasured[k].live);   // 確認用: 表を使わず、その場で測った体(ふだんは空)
+  window.__glbLoadAll = () => Object.keys(GLB_MODELS).forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id));   // 確認用(tools/check_live.mjs): ふだんと同じ読み方で全員読む
   window.__glbMeasureAll = want => { window.__glbNoPre = true; const ids = want || Object.keys(GLB_MODELS); /* 浴衣・水着も前もって測る(町では測らない) */ ids.forEach(id => useGlb({ root: new THREE.Group(), update() { } }, id)); return ids; }; }
 export function glbPreload(ids) { for (const id of ids) { const m = GLB_MODELS[id]; if (m) load(m.url, false).catch(() => { }); } }
 // 画面に出す準備(絵をGPUに送る・光り方を作る)を、1体ずつ間をあけて済ませる。町に入ってからのカクつきをなくす
