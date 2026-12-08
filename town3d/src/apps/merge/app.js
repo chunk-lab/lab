@@ -517,7 +517,7 @@ export function createMergeApp(env0 = {}) {
           const to = rel(slot); burst(to.x, to.y, 12, ['#ff6f91', '#ffc400', '#fff']);
           const n = CFG.affOf(w.lv); let up = null; try { up = social.addAff(id, n); social.mergeNote(id, d.name, d.icon, w.lv); } catch (e) { } try { env.speak && d.en && env.speak(d.en); } catch (e) { }
           sfx('heart'); try { if (w.lv >= 5) social.addCredit(id, 1); } catch (e) { } S.gave++; coach.say('give', 'なかよし、上がったやろ？ 13人みんなに とどけたら、チャンクくんが何か配ってくれるらしいで');
-          ftext(to.x, to.y - 10, `💗 好感度 +${n}`, '#e8366a', true);
+          ftext(to.x, to.y - 10, `💗 なかよし +${up && up.gained != null ? up.gained : n}`, '#e8366a', true);
           ['💗', '💕', '💗'].forEach((h, i) => setTimeout(() => ftext(to.x + (i - 1) * 22, to.y + 14, h), 120 + i * 120));
           const gf = card.querySelector('.mg-hr b'); if (gf) { const g = gaugeOf(id); gf.style.width = g.pct + '%'; }
           card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 320 });

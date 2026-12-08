@@ -734,7 +734,7 @@ export function mount(container, opt = {}) {
         <div class="rpg-nm">${E(settings.name || 'あなた')}</div><div class="rpg-role">かまってチャンクTOWNの住人</div>
         <div class="rpg-lv"><span>Lv</span><b>${L + 1}</b><em>英語の経験値</em></div>
         <div class="rpg-bar"><i style="width:${pct}%"></i></div>
-        <div class="rpg-exp">EXP ${exp}${hi != null ? ` <small>つぎのLvまで あと${hi - exp}</small>` : ' <small>さいこうLv!</small>'}</div></div></div>
+        <div class="rpg-exp">英語EXP ${exp}${hi != null ? ` <small>つぎのLvまで あと${hi - exp}</small>` : ' <small>さいこうLv!</small>'}</div></div></div>
       <div class="rpg-num"><div><small>📝 覚えた単語</small><b>${words}</b></div><div><small>💬 フレーズ・文</small><b>${phr}</b></div><div><small>✨ 使えた</small><b>${usedN}</b></div></div>
       <div class="rpg-num"><div><small>👀 出会った単語</small><b>${metN}</b></div><div><small>🤝 なかよし</small><b>${fr.length}</b></div><div><small>🪙 コイン</small><b>${wallet.get()}</b></div></div>
       <h4>🤝 なかよしの住人</h4>${fr.length ? `<div class="rpg-chips">${fr.slice(0, 12).map(x => `<span class="ok">${E(NPC_NAME[x.r.def.id] || x.r.def.name)}<small>Lv${x.g.lv} ${E(LV_NAME[x.lv])}</small></span>`).join('')}</div>` : '<p class="rpg-no">まだ いない(話しかけたり、プレゼントしたりしてみよう)</p>'}
@@ -769,7 +769,18 @@ export function mount(container, opt = {}) {
   const sparkles = createSparkles(scene, finds);
   social.onInfo = finds.onChange = () => opt.onEvent?.('app:event', { name: 'snap', data: townSnap() });   // 勉強ノートの「町のひみつ」を、ふえるたびに最新にする
   setTimeout(() => social.onInfo(), 3000);
-  const soc = createSocialUI({ openMerge: () => openApp('merge'), hud, wallet, audio, addNote,
+  // ---- ハートの倍率: 今日クリアしたメインゲームの種類・有料会員・なかよしウィーク(・特別な人は social の中) ----
+  const BOND_WEEKS = [];   // なかよしウィーク(全員):{ from: '2027-01-10', to: '2027-01-16' } のように足す(日本時間の日付)
+  const bondWeek = () => { try { const t = JSON.parse(localStorage.getItem('town:bondWeek') || '0'); if (t && t > Date.now()) return true; } catch (e) { } const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); return BOND_WEEKS.some(w => d >= w.from && d <= w.to); };
+  const paidReal = () => { try { return !!opt.member?.paid?.(); } catch (e) { return false; } };
+  social.setBoost({ variety: () => { try { return opt.variety?.() || 1; } catch (e) { return 1; } }, paid: paidReal, week: bondWeek });
+  let lastVar = social.varietyMult(), weekSaid = false; try { social.refreshBoost(); } catch (e) { }
+  const boostCheck = () => {   // ゲームから戻ったとき: 種類がふえていたら、今日の分をさかのぼって上げる
+    try { const v = social.varietyMult(), add = social.refreshBoost(), tot = Object.values(add).reduce((a, b) => a + b, 0);
+      if (bondWeek() && !weekSaid) { weekSaid = true; setTimeout(() => hud.toast('💗 なかよしウィーク開催中! ハートが ×2'), 2500); }
+      if (v > lastVar) hud.toast(`💗 今日のハート ×${v}!${v < 4 ? `(あと${4 - v}種類で ×4)` : '(最大!)'}${tot ? ` みんなとのなかよし +${tot}` : ''}`); lastVar = v; } catch (e) { }
+  };
+  const soc = createSocialUI({ openMerge: () => openApp('merge'), hud, wallet, audio, addNote, paid: paidReal, bondWeek,
     onAllFound: () => {   // きょうのかくしもの、ぜんぶ見つけた! → 見つけた言葉を英ラボで使ってみるか聞く(断れる)
       const list = finds.dailyFound().filter(s => ['word', 'phrase', 'proverb', 'passage'].includes(s.kind)).map(s => ({ en: s.c[0], ja: s.c[1], sen: s.kind === 'passage' || s.kind === 'proverb' || /[.!?]$/.test(s.c[0]) }));
       if (!list.length) return;
@@ -881,7 +892,7 @@ export function mount(container, opt = {}) {
       getEn: () => ({ on: enS(), level: settings.enLevel }),
       setEn: v => { if (v.on) { settings.en = 1; settings.enShort = 1; } else settings.en = 0; settings.enLevel = v.level; save(); bus.emit('lang', { on: !!settings.en }); },
       translate: text => ai.translate(text),
-      saveNote: it => addNote({ ...it, npc: r.def.name }),
+      saveNote: it => addNote({ ...it, npc: r.def.name }), bond: n => social.addAff(r.def.id, n),
       onSeen: seenLine, onUsed: usedWords, onMet: metWords,
       ask: async (t, onPart) => {
         hist.push({ role: 'user', text: t.slice(0, 80) });
@@ -1082,7 +1093,7 @@ export function mount(container, opt = {}) {
       getEn: () => ({ on: !!settings.en, level: settings.enLevel }),
       setEn: v => { settings.en = v.on ? 1 : 0; settings.enLevel = v.level; save(); bus.emit('lang', { on: !!settings.en }); },
       translate: text => ai.translate(text),
-      saveNote: it => addNote({ ...it, npc: r.def.name }),
+      saveNote: it => addNote({ ...it, npc: r.def.name }), bond: n => social.addAff(r.def.id, n),
       ask: async (t, onPart) => {
         hist.push({ role: 'user', text: t });
         const H = Math.floor(env.hour), M = Math.floor((env.hour % 1) * 60), place = city.areaName(me.x, me.z);
@@ -1155,7 +1166,7 @@ export function mount(container, opt = {}) {
     let n = 0; try { n = opt.studyFin?.(a.id)?.n || 0; } catch (e) { } if (n <= a.n) return;
     storage.set('studyAsk', null); const r = residents.list.find(x => x.def.id === a.rid); if (!r) return;
     const res = social.addAff(r.def.id, 3);
-    setTimeout(() => { if (!hud.busy) hud.dialog({ name: r.def.name, role: r.def.role, text: `いっしょに やってくれて ありがとう! たのしかったね。\n💗 なかよし +3${res && res.lvUp ? '  ⤴ Lvアップ!' : ''}`, choices: [{ label: 'うん!', fn: () => { } }] }); else hud.toast?.(`💗 ${r.def.name}と なかよし +3`); }, 800);
+    setTimeout(() => { if (!hud.busy) hud.dialog({ name: r.def.name, role: r.def.role, text: `いっしょに やってくれて ありがとう! たのしかったね。\n💗 なかよし +${res && res.gained != null ? res.gained : 3}${res && res.lvUp ? '  ⤴ Lvアップ!' : ''}`, choices: [{ label: 'うん!', fn: () => { } }] }); else hud.toast?.(`💗 ${r.def.name}と なかよし +${res && res.gained != null ? res.gained : 3}`); }, 800);
   };
   const countStudyInvite = () => { const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), c = storage.get('studyInv') || {}; storage.set('studyInv', { d, n: c.d === d ? (c.n || 0) + 1 : 1 }); };
   function studyNeglected() {
@@ -1441,6 +1452,7 @@ export function mount(container, opt = {}) {
   const ENC_MULT = { off: 0, low: 0.5, mid: 1, high: 2 };   // 設定(なし/すくなめ/ふつう/おおめ)ごとの、たまる速さ
   let encG = 0.2 + Math.random() * 0.3, encPX = null, encPZ = 0, encArea = '', encAreaT = 0, encHour = env.hour, encDay = '';
   const encBoost = () => { encG = Math.max(encG, 0.93); };   // 場所・日時が変わった: すぐに話しかけに来る(7〜20秒ほど)
+  bus.on('app:close', () => setTimeout(boostCheck, 600)); setTimeout(boostCheck, 8000);   // 町の釣り堀などから戻ったとき
   bus.on('app:close', encBoost);   // 家・カフェ・お店・ゲームなどから出たとき
   function encTick(dt) {
     const m = ENC_MULT[settings.enc || 'mid'] ?? 1;
@@ -1879,6 +1891,7 @@ export function mount(container, opt = {}) {
       <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}<div class="tw-seg"><button class="tw-btn" data-showroom>見本</button></div></div>
       <div class="tw-row">配置モード<button class="tw-btn" data-act="placer" style="padding:6px 14px">${settings.bldg === 'new' ? 'ひらく' : '新しい見た目で使えます'}</button></div>
       <div class="tw-row">テスト: 句動詞の誘い<button class="tw-btn" data-act="studyinv" style="padding:6px 14px">今すぐ出す</button></div>
+      <div class="tw-row">テスト: なかよしウィーク(この端末だけ)<button class="tw-btn" data-act="bondweek" style="padding:6px 14px">${bondWeek() ? 'やめる' : '1時間ためす'}</button></div>
       <div class="tw-row">建物の絵${seg('bldgTex', [['2k', '2K'], ['1k', '1K']])}</div>
       <div class="tw-row">キャラの絵${seg('charTex', [['auto', '自動'], ['hi', '高画質'], ['lite', '軽量']])}</div>
       <div class="tw-note">自動: スマホは軽量、パソコンは高画質。切りかえは、次に町を開いたときから(軽量は読みこみが半分ほど)。</div>
@@ -1928,6 +1941,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.hour) { env.hour = +b.dataset.hour; const r = p.querySelector('.tw-t-hour'); if (r) r.value = env.hour; }
         if (b.dataset.bl) { setBlossom(b.dataset.bl === '1'); p.querySelectorAll('[data-bl]').forEach(x => x.classList.toggle('on', x === b)); }
         if (b.dataset.act === 'meteor') env.meteorNow();
+        if (b.dataset.act === 'bondweek') { const on = bondWeek(); try { localStorage.setItem('town:bondWeek', JSON.stringify(on ? 0 : Date.now() + 36e5)); } catch (e) { } b.textContent = on ? '1時間ためす' : 'やめる'; try { social.refreshBoost(); } catch (e) { } hud.toast(on ? 'なかよしウィークのテストを やめた' : '💗 なかよしウィーク(テスト)開始! 1時間 ハート×2'); return; }
         if (b.dataset.act === 'studyinv') { hud.closePanel(); setTimeout(testStudyInvite, 300); return; }
         if (b.dataset.act === 'placer') { if (settings.bldg === 'new') { hud.closePanel(); placer.open(); } return; }
         if (b.dataset.act === 'adult') { hud.closePanel(); setTimeout(openAdultSetup, 30); }
@@ -2540,7 +2554,7 @@ export function mount(container, opt = {}) {
   on(cv, 'webglcontextlost', e => { e.preventDefault(); });
   on(cv, 'webglcontextrestored', () => { reviveTex(); });
   bus.on('app:close', reviveTex);
-  const vis = () => { if (document.hidden) { paused = true; audio.suspend(); } else { paused = false; setTimeout(studyAskCheck, 600); timer.update(); reviveTex(); if (!held) audio.resume(); } };
+  const vis = () => { if (document.hidden) { paused = true; audio.suspend(); } else { paused = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); reviveTex(); if (!held) audio.resume(); } };
   on(document, 'visibilitychange', vis);
   on(root, 'pointerdown', () => audio.unlock(), { once: true });
 
@@ -2762,7 +2776,7 @@ export function mount(container, opt = {}) {
     idleWhy: () => JSON.stringify({ started, held, paused, busy: hud.busy, app: !!appHost.current, seat: !!seat, bat: battle.active, spa: SPA(), place: places.cur, plc: placer.isOpen, cut: cut.on, enc: enc.active, ride: !!ride, guide: !!guide, goTo: !!goTo, snow: snow.holding, cam: camMode, sp: me.speed }),   // テスト用
     sinceAct: () => performance.now() - lastAct,   // 最後にさわってからの時間(ms)
     idle() { try { return started && !held && !paused && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && !places.cur && !placer.isOpen && !cut.on && !enc.active && !ride && !guide && !goTo && !snow.holding && camMode === 'follow' && Math.abs(me.speed || 0) < 0.05 && !document.body.classList.contains('tw-talking') && !document.body.classList.contains('eb-on'); } catch (e) { return false; } },
-    resume() { held = false; setTimeout(studyAskCheck, 600); timer.update(); input.clear(); audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
+    resume() { held = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); input.clear(); audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };

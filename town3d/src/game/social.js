@@ -49,15 +49,21 @@ export const NPC_NAME = { sora: 'そら君', hana: 'はなちゃん', mii: 'ミ�
 const KIDS = ['sora', 'chunkkun'];   // デートの代わりに、お礼のプレゼント
 // いちばん好きなものは+12 / 好き+6 / ふつう+3 / にがて-3。1人に1日1回。その日はじめて話すと+1
 export const PTS = { love: 12, like: 6, normal: 3, no: -3, talk: 1 };
-// なかよし度は RPG の経験値と同じ。Lv1〜99、Lv n になるのに必要な合計 = 10×n×n(Lv99 で 98,010)。
+// なかよし度は RPG の経験値と同じ。Lv1〜99、Lv n になるのに必要な合計 = 15×n×n(Lv99 で 147,015)。
+//   有料会員(×4)が、メインゲーム4種類を毎日やる(×4)と、だいすき(Lv40=24,000)まで約1か月。特別な人なら約2週間
 //   段階(しりあい→だいすき)は Lv で決まり、遊び・頼みごと・デートなどは段階で開く(UNLOCKS の lv は段階の番号 0〜4)。
 export const LV_MAX = 99;
-export const expOf = n => 10 * n * n;                       // Lv n に必要な合計
+export const expOf = n => 15 * n * n;                       // Lv n に必要な合計
 export const lvOf = a => Math.max(1, Math.min(LV_MAX, Math.floor(Math.sqrt(Math.max(0, a) / 10))));
 export const STAGE_LV = [1, 3, 10, 20, 40];                 // 段階0〜4 になる Lv
-export const LV = STAGE_LV.map((l, i) => (i ? expOf(l) : 0));   // 段階ごとの合計(0 / 90 / 1,000 / 4,000 / 16,000)
+export const LV = STAGE_LV.map((l, i) => (i ? expOf(l) : 0));   // 段階ごとの合計(0 / 135 / 1,500 / 6,000 / 24,000)
 export const LV_NAME = ['しりあい', 'なかよし', 'ともだち', 'しんゆう', 'だいすき'];
 const AFF_MAX = expOf(LV_MAX);
+// ---- ハートの倍率(その日にもらったハートに、まとめてかける) ----
+//   今日クリアしたメインゲームの種類 ×1〜4 / 有料会員 ×4 / なかよしウィーク ×2 / 特別な人 ×2(ほかの人は ×0.5)
+//   倍率が上がったら、その日にもらった分もさかのぼって上がる(下がっても、もらった分はへらさない)
+export const BOOST = { variety: () => 1, paid: () => false, week: () => false };
+export const OSHI_DAYS = 7;   // 特別な人を変えられるのは7日に1回
 // 好感度の数字ひとまとめ(ステータス・マージのゲージ・話しかけの♥で同じものを使う)
 export function gaugeOfAff(a) {
   const lv = lvOf(a), lo = expOf(lv), hi = lv >= LV_MAX ? null : expOf(lv + 1);
@@ -127,7 +133,25 @@ export const social = {
   next(id) { const l = this.level(id); return LV[l + 1] != null ? LV[l + 1] - this.aff(id) : 0; },
   rank(id) { return lvOf(this.aff(id)); },   // Lv1〜99(level は段階 0〜4)
   gauge(id) { return gaugeOfAff(this.aff(id)); },
+  setBoost(o) { Object.assign(BOOST, o); },
+  oshi() { return get('oshi', null); },   // { id, at }(id=null は「えらばない」)
+  oshiWait() { const o = this.oshi(); return o && o.at ? Math.max(0, o.at + OSHI_DAYS * 864e5 - Date.now()) : 0; },   // 次に変えられるまで(ms)
+  setOshi(id) { if (this.oshiWait() > 0) return false; st.set('oshi', { id: id || null, at: Date.now() }); return true; },
+  varietyMult() { return Math.max(1, Math.min(4, Math.round(+BOOST.variety() || 0))); },
+  mult(id) { const o = this.oshi(), om = o && o.id ? (o.id === id ? 2 : 0.5) : 1; let p = false, w = false; try { p = !!BOOST.paid(); } catch (e) { } try { w = !!BOOST.week(); } catch (e) { } return this.varietyMult() * (p ? 4 : 1) * (w ? 2 : 1) * om; },
+  _day() { let D = get('dayAff', null); if (!D || D.d !== dayKey()) D = { d: dayKey(), base: {}, got: {} }; return D; },
+  // 倍率が上がったときに、今日の分をさかのぼって足す。足した量 { id: n } を返す
+  refreshBoost() {
+    const D = this._day(), A = get('aff', {}), out = {};
+    for (const id of Object.keys(D.base)) { const t = Math.round(D.base[id] * this.mult(id)), add = t - (D.got[id] || 0); if (add > 0) { D.got[id] = t; A[id] = Math.min(AFF_MAX, (A[id] || 0) + add); out[id] = add; } }
+    st.set('dayAff', D); st.set('aff', A); return out;
+  },
   addAff(id, n) {
+    if (n > 0) {   // ふえるときだけ倍率をかける(へるときは、そのまま)
+      const D = this._day(); D.base[id] = (D.base[id] || 0) + n; const t = Math.round(D.base[id] * this.mult(id)), add = Math.max(0, t - (D.got[id] || 0)); D.got[id] = (D.got[id] || 0) + add; st.set('dayAff', D);
+      const A = get('aff', {}), before = this.level(id), lvB = this.rank(id); A[id] = Math.min(AFF_MAX, (A[id] || 0) + add); st.set('aff', A);
+      const after = this.level(id), lvA = this.rank(id); return { before, after, up: after > before, lvBefore: lvB, lvAfter: lvA, lvUp: lvA > lvB, gained: add, base: n };
+    }
     const A = get('aff', {}), before = this.level(id), lvB = this.rank(id); A[id] = Math.max(0, Math.min(AFF_MAX, (A[id] || 0) + n)); st.set('aff', A);
     const after = this.level(id), lvA = this.rank(id); return { before, after, up: after > before, lvBefore: lvB, lvAfter: lvA, lvUp: lvA > lvB, gained: n };
   },

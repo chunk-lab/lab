@@ -612,6 +612,7 @@ export const fishingApp = {
       }
       function onCatch(d) {
         const info = record(d), sp = info.sp;
+        try { ctx.emit('clear', { play: 'fish' }); } catch (e) { }   // 今日のメインゲームを1回クリア(住人のハートの倍率)
         endFightFx();
         sfx.play(sp.r >= 5 ? 'legend' : 'catch', sp.r >= 3);
         // 水からとび出す(スロー)→カード

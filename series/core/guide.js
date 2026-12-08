@@ -52,9 +52,13 @@ export function createGuide(core, deps = {}) {
     const box = q('.gd-box'); q('.gd-text').textContent = text; box.classList.add('done'); ov.classList.add('asking');
     const ch = q('.gd-ch'); ch.innerHTML = opts.map((o, i) => `<button type="button" data-i="${i}" class="${o.off ? 'off' : ''}${o.main ? ' main' : ''}">${o.mark ? `<i>${esc(o.mark)}</i>` : ''}<span>${esc(o.t)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`).join('');
     ch.scrollTop = 0;
+    // 下にまだ続きがあるときだけ「▼ まだあるよ」(ちょうど画面の切れ目で区切れて、気づかないことがあるので)
+    let more = ov.querySelector('.gd-down'); if (!more) { more = document.createElement('div'); more.className = 'gd-down'; more.textContent = '▼ 下に まだあるよ'; ov.appendChild(more); }
+    const upd = () => { const r = ch.getBoundingClientRect(); more.style.top = (r.bottom - 30) + 'px'; more.classList.toggle('on', ov.classList.contains('asking') && ch.scrollHeight - ch.scrollTop - ch.clientHeight > 8); };
+    ch.onscroll = upd; requestAnimationFrame(upd); setTimeout(upd, 300);
     return new Promise((res, rej) => {
       pend = { rej, tap: null };
-      ch.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; pend = null; ch.innerHTML = ''; ov.classList.remove('asking'); res(+b.dataset.i); };
+      ch.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; pend = null; ch.innerHTML = ''; ov.classList.remove('asking'); more.classList.remove('on'); res(+b.dataset.i); };
     });
   }
   // 会話を1つ始める(前の会話は閉じる)。とじる✕で止めたときは、なにもしない

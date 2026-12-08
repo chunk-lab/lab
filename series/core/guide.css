@@ -23,3 +23,5 @@
 .gd-ch button.main{background:linear-gradient(#2c3a8a,#1d2766);border-color:#ffd166;box-shadow:0 0 0 3px #141a36,0 0 14px #ffd16688}
 .gd-ch button.off{opacity:.55}
 .gd-ch button:active{transform:scale(.98)}
+
+.gd-down{position:fixed;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;background:#ffd166;color:#3a2a10;font:800 13px sans-serif;padding:5px 14px;border-radius:999px;box-shadow:0 2px 8px #0006;opacity:0;transition:opacity .2s}.gd-down.on{opacity:1;animation:gdmore 1.2s ease-in-out infinite}@keyframes gdmore{50%{transform:translate(-50%,4px)}}

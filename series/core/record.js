@@ -11,7 +11,10 @@ export function createRecord(events, notebook) {
   const R = Object.assign({ days: {}, last: null, goal: { min: 15 } }, st.get('record') || {});
   const save = () => { st.set('record', R); subs.forEach(f => { try { f(); } catch (e) { } }); };
   const today = () => (R.days[day()] = R.days[day()] || { min: {}, plays: {}, words: 0, done: 0 });
+  // メインの4つ(今スラ・Storyミング・英文組み立てラボ・イングフィッシュ)を、その日に1回クリアしたか(住人のハートの倍率に使う)
+  const MAIN = (game, play) => { const p = String(play || ''); if (game === 'chunkchunk' || p.startsWith('cc.')) return 'cc'; if (game === 'stream' || p.startsWith('stream')) return 'stream'; if (game === 'eigonou' || p.startsWith('eigo')) return 'eigo'; if (game === 'fish' || p.startsWith('fish')) return 'fish'; return null; };
   events.on((game, name, d = {}) => {
+    if (name === 'done' || name === 'clear' || name === 'stage_done') { const k = MAIN(game, d.play); if (k) { const t = today(); t.games = t.games || {}; if (!t.games[k]) { t.games[k] = 1; save(); } } }
     if (name === 'done') {
       const p = playOf(d.play) || { want: 'chill' }, t = today(), m = Math.max(0, Math.min(180, +d.min || 0));
       t.min[p.want] = Math.round(((t.min[p.want] || 0) + m) * 10) / 10;
@@ -46,6 +49,7 @@ export function createRecord(events, notebook) {
       if (ch) save(); return Object.keys(R.medals).map(Number);
     },
     daysSince(id) { const ks = Object.keys(R.days).filter(k => (R.days[k].plays || {})[id]).sort(); if (!ks.length) return 999; return Math.floor((new Date(day()) - new Date(ks[ks.length - 1])) / 864e5); },   // その遊びを最後にした日から何日
+    variety() { return Object.keys(today().games || {}).length; },   // 今日クリアしたメインゲームの種類(0〜4)
     finOf(id) { const f = (R.fin || {})[id]; return { n: f ? f.n : 0, min: f ? f.min : 0 }; },
     playsOf(id) { return Object.values(R.days).reduce((n, d) => n + ((d.plays || {})[id] || 0), 0); },   // その遊びの合計回数
     clearLast() { R.last = null; save(); },

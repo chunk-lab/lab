@@ -120,7 +120,7 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     };
     const finish = async (win, nOk, bonus = 0, goMerge = false) => {
       let line;
-      if (win) { const g = ENC.win + (nOk >= qs.length && P >= PH ? ENC.perfect : 0) + bonus; const res = heart(r, g), G = social.gauge(r.def.id); line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${g}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
+      if (win) { const g = ENC.win + (nOk >= qs.length && P >= PH ? ENC.perfect : 0) + bonus; const res = heart(r, g), G = social.gauge(r.def.id), gg = (res && res.gained != null) ? res.gained : g; line = `${r.def.name}は ${me}の えいごに かんしんした!\n💗 なかよし +${gg}${gg !== g ? `<small>(${g}×倍率)</small>` : ''}${res.lvUp ? `  ⤴ Lv${G.lv} になった!` : ''}\n<small>Lv${G.lv}(${G.stName})  つぎのLvまで あと${G.toNext.toLocaleString()}</small>`; }
       else line = `${me}は やられてしまった…\nでも ぜんぶ きろくに のこったよ。またちょうせんしてね!`;
       act(win ? 'bow' : 'cheer');
       chEl.innerHTML = ''; await say(`${win ? '🎉 しょうり!' : '💦 まけてしまった…'}\n${line}\n<small>せいかい ${nOk} / ${qs.length}</small>`);

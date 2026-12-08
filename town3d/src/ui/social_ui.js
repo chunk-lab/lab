@@ -17,7 +17,7 @@ const REACT = {
   no: ['あ…ありがとう。…じつは、ちょっとにがてなんだ。', 'う、うん…。気持ちだけ、もらっておくね。'],
 };
 
-export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFound, startDate, invite, setRain, areaName, getMe, canAct, ai = null, player = () => 'あなた' }) {
+export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFound, startDate, invite, setRain, areaName, getMe, canAct, ai = null, player = () => 'あなた', paid: paidFn = () => false, bondWeek: weekFn = () => false }) {
   if (!document.getElementById('tw-soc-css')) { const st = document.createElement('style'); st.id = 'tw-soc-css'; st.textContent = '.tw-in{border:1px solid #d9cfe8;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#5a4a6b;box-sizing:border-box;min-width:0}'; document.head.appendChild(st); }
   const name = r => (r && r.def && r.def.name) || '';
   const heart = id => { const g = social.gauge(id); return `♥ Lv${g.lv} ${g.stName}`; };
@@ -139,7 +139,9 @@ export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFo
         <div class="rpg-nm">${E(name(r))}</div><div class="rpg-role">${E(r.def.role || '')}</div>
         <div class="rpg-lv"><span>Lv</span><b>${G.lv}</b><small class="rpg-max">/ 99</small><em>${E(G.stName)}</em></div>
         <div class="rpg-bar"><i style="width:${G.pct}%"></i></div>
-        <div class="rpg-exp">${G.hi != null ? `EXP ${N(G.aff - G.lo)} / ${N(G.hi - G.lo)} <small>つぎのLvまで あと <b>${N(G.toNext)}</b></small>` : 'Lv99 <small>いちばん なかよし!</small>'}</div></div></div>
+        <div class="rpg-exp">${G.hi != null ? `なかよしEXP ${N(G.aff - G.lo)} / ${N(G.hi - G.lo)} <small>つぎのLvまで あと <b>${N(G.toNext)}</b></small>` : 'Lv99 <small>いちばん なかよし!</small>'}</div></div></div>
+      ${(() => { const o = social.oshi(), me1 = !!(o && o.id === id), wait = social.oshiWait(), M = social.mult(id), parts = [`遊んだ種類 ×${social.varietyMult()}`]; try { if (paidFn()) parts.push('有料会員 ×4'); } catch (e) { } try { if (weekFn()) parts.push('なかよしウィーク ×2'); } catch (e) { } if (o && o.id) parts.push(me1 ? '特別な人 ×2' : '特別な人ではない ×0.5');
+        return `<div class="rpg-boost">💗 今日のハート <b>×${+M.toFixed(2)}</b><small>${parts.join(' ・ ')}</small></div><div class="rpg-oshi"><button data-oshi>${me1 ? '💗 特別な人をやめる' : '💗 特別な人にする'}</button><small>${wait > 0 ? `変えられるのは あと${Math.ceil(wait / 864e5)}日` : '選んだ1人は ×2、ほかの人は ×0.5(7日に1回 変えられる)'}</small></div>`; })()}
       <div class="rpg-steps">${LV_NAME.map((n, i) => `<div class="${i < L ? 'done' : i === L ? 'now' : ''}"><i>♥</i><b>${E(n)}</b><small>Lv${STAGE_LV[i]}</small></div>`).join('')}</div>
       ${G.nextSt ? `<p class="rpg-next">つぎは「<b>${E(G.nextSt.name)}</b>」(Lv${G.nextSt.lv})まで あと <b>${N(G.nextSt.left)}</b> EXP${nextU && nextU.lv === G.nextSt.st ? `<br>🔓 なると:${E(nextU.label)}` : ''}</p>` : '<p class="rpg-next">いちばん上の段階「だいすき」です</p>'}
       <div class="rpg-num"><div><small>🧩 わたした品</small><b>${mg.n || 0}</b></div><div><small>🎁 とっておき</small><b>${social.credit(id) || 0}</b></div><div><small>🍰 わかった好み</small><b>${prefs.length}</b></div></div>
@@ -149,7 +151,14 @@ export function createSocialUI({ openMerge, hud, wallet, audio, addNote, onAllFo
       <h4>📖 プロフィール</h4><p class="rpg-txt">${E(String(r.def.persona || r.def.role).split('。')[0])}。</p>
       <h4>💗 EXPのもと</h4><div class="rpg-src"><span>👋 その日はじめて話す<b>+${PTS.talk}</b></span><span>⚔ 聞き取りしょうぶに勝つ<b>+5</b><small>ノーミス+8</small></span><span>🧩 マージでほしい品をわたす<b>+1〜3</b></span><span>📖 物語を見る<b>+5</b><small>1話1回</small></span></div>
       <p class="rpg-tip">${mg.n ? '' : '🧩 マージゲームで、ほしい品を作ってわたすと、好感度が上がるよ。'}${social.credit(id) ? '' : ' 🎁 Lv5以上の品をわたすと、デートなど特別なことができるよ。'}</p>
-      <button class="rpg-x" data-x>とじる</button></div>`, (e) => { if (e.target.closest('[data-x]')) hud.closePanel(); });
+      <button class="rpg-x" data-x>とじる</button></div>`, (e) => {
+        if (e.target.closest('[data-x]')) hud.closePanel();
+        else if (e.target.closest('[data-oshi]')) {
+          const o = social.oshi(), me1 = !!(o && o.id === id), wait = social.oshiWait();
+          if (wait > 0) { hud.toast(`特別な人を変えられるのは、あと${Math.ceil(wait / 864e5)}日だよ`); return; }
+          hud.dialog({ name: '💗 特別な人', text: me1 ? `${name(r)}を「特別な人」からはずす?\n(つぎに変えられるのは7日後)` : `${name(r)}を「特別な人」にする?\n${name(r)}のハートは ×2、ほかの人は ×0.5 になるよ。\n(つぎに変えられるのは7日後)`, choices: [{ label: me1 ? 'はずす' : '特別な人にする', fn: () => { social.setOshi(me1 ? null : id); hud.toast(me1 ? '特別な人を はずしたよ' : `💗 ${name(r)}が 特別な人になった!`); setTimeout(() => statusPanel(r), 50); } }, { label: 'やめておく', fn: () => setTimeout(() => statusPanel(r), 50) }] });
+        }
+      });
   }
   // ---- ゴンのひろいもの: 何もしなくても1日1つ。たのむともう1つ。仲良しほど多く ----
   function gonGive(n) {
@@ -309,6 +318,7 @@ export const RPG_CSS = `.tw-card:has(.rpg){background:transparent;box-shadow:non
 .rpg-role{font-size:12px;color:#c9d2ff;margin:1px 0 4px}
 .rpg-lv{display:flex;align-items:baseline;gap:6px}.rpg-lv span{font-size:12px;color:#ffd166}.rpg-lv b{font-size:24px;color:#ffd166;line-height:1}.rpg-lv em{font-style:normal;font-size:13px;background:#ffd16622;border:1px solid #ffd166;color:#ffd166;border-radius:6px;padding:0 8px}
 .rpg-bar{height:10px;border-radius:6px;background:#0b0f24;border:2px solid #fff;margin:6px 0 3px;overflow:hidden}.rpg-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7eb3,#ffd166)}
+.rpg-boost{margin:8px 0 2px;font-size:13px;color:#ffb3d1}.rpg-boost b{font-size:16px;color:#fff;margin:0 4px}.rpg-boost small{display:block;color:#c9d2ff;font-size:11px}.rpg-oshi{display:flex;align-items:center;gap:8px;margin:4px 0 8px;flex-wrap:wrap}.rpg-oshi button{background:#ff6f9a;color:#fff;border:0;border-radius:999px;padding:6px 12px;font-weight:800}.rpg-oshi small{color:#c9d2ff;font-size:11px}
 .rpg-exp{font-size:14px;color:#ff9cc8}.rpg-exp small{color:#c9d2ff;font-size:12px;margin-left:4px}
 .rpg-max{font-size:12px;color:#c9d2ff}.rpg-exp b{color:#fff;font-size:14px}
 .rpg-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0 4px}.rpg-steps div{text-align:center;background:#0b0f24;border:2px solid #3a4170;border-radius:8px;padding:4px 0;color:#6a7199}.rpg-steps i{display:block;font-style:normal;font-size:16px}.rpg-steps b{display:block;font-size:11px}.rpg-steps small{font-size:10px}

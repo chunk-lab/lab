@@ -155,6 +155,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
       member: { paid: () => core.member.isPaid() },   // チャンクボックス(有料会員はゲーム機が無料)
       dictUrl: core.base + 'core/dict/data.js',   // 英語対戦ゲームの辞書
       tooEasy: en => { try { if (!lvLoaded) { lvLoaded = true; core.level.load().catch(() => { }); } return core.level.tooEasy(en); } catch (e) { return false; } },
+      variety: () => { try { return core.record.variety(); } catch (e) { return 0; } },   // 今日クリアしたメインゲームの種類(住人のハートの倍率)
       studyFin: id => { try { return core.record.finOf(id); } catch (e) { return { n: 0, min: 0 }; } },   // その勉強を「最後までやった」回数と分
       studyPlays: id => { try { return core.record.playsOf(id); } catch (e) { return 0; } },
       studySec: () => { try { return core.daylog.totalSummary().by.study || 0; } catch (e) { return 0; } },   // マージゲーム: ほかの勉強の合計秒数(生成機のロック解除)
@@ -211,6 +212,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
         else if (name === 'talk') core.events.report('town3d', 'talk', { id: d?.id });
         else if (name === 'app:open') { document.body.classList.add('md-app-open'); if (!d?.solo) { core.events.report('town3d', 'app', { id: d?.id }); core.daylog.act('app', catOfApp(d?.id)); } if (d?.id === 'omikuji') core.review && core.review.mark('omikuji'); }   // 家・ショップなどを開いている間は「今日なにする?」を隠す
         else if (name === 'app:close') { document.body.classList.remove('md-app-open'); core.daylog.act('app', null); core.daylog.act('sub', null); core.daylog.act('chat', null); }
+        else if (name === 'app:event' && d?.name === 'clear') core.events.report('fish', 'clear', { play: (d.data && d.data.play) || 'fish' });   // 町の釣り堀で1匹釣った
         else if (name === 'app:event' && d?.name === 'snap') { if (d.data) createStore('core').set('townInfo', d.data); }
         else if (name === 'app:event' && d?.name === 'study') { const x = d.data || {}; openStudy(x.tab ? { tab: x.tab, sec: x.sec || 'words' } : {}); }   // 町のノートボタン→勉強ノート(町のひみつの記録もいっしょに渡す)
         else if (name === 'app:event' && d?.name === 'act') core.daylog.act(d.data?.layer || 'sub', d.data?.cat ? { cat: d.data.cat, label: d.data.label } : null);   // 1日の記録:いま何をしているか
