@@ -1,10 +1,13 @@
 // 町を組み立てる。town_data.js の設計図から、道・建物・小物を作り、当たり判定と調べられる場所を返す
+import CLOCKFACE from './clockface.json';
 import * as THREE from 'three';
 import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, texPane, texShop, box, rbox, cyl, sph, geo, geoKeys, Batcher, textTexture, signMat } from './kit.js';
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
-import { regObj, keyOf } from './edits.js';
+import { regObj, keyOf, EDITS } from './edits.js';
+// 簡易表示(古い見た目)にも、きれいな方の配置モードで決めた位置・向き・大きさ・消すをそのまま使う(同じ表 EDITS。計算はしない)
+const oldEd = (name, x, z) => EDITS[keyOf(name, x, z)];
 import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial, groundDecal } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
@@ -371,6 +374,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     });
   }
   function tree(x, z, kind = 'green', s = 1) {
+    if (!newBldg) { const e = oldEd('tree', x, z); if (e) { x = e.x ?? x; z = e.z ?? z; s *= e.s || 1; } }   // 消す(del)は木では使わない(乱数の順番を変えないため)
     const pinkTree = kind === 'pink';
     const useModel = newBldg;   // 新しい見た目では、全部モデルの木(桜は春に葉が桜色になる)。乱数の使い方は同じにして、町の並びを変えない
     const add = useModel ? () => {} : (...a) => B.add(...a);
@@ -397,6 +401,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     B.add(cyl(0.34, 0.2, 0.15, 10), mat(0xa99bc0), 0, 4.05, 0.85, 0, 1, 1, 1, P4);
   }
   function streetPiano(x, z) {
+    if (!newBldg) { const e = oldEd('piano', x, z - 0.05); if (e) { x = e.x ?? x; z = (e.z ?? z - 0.05) + 0.05; } }
     const P4 = M4(x, z, 0), body = mat(C.mint), dk = mat(0x6b8f80), wh = mat(0xffffff), bk = mat(0x2b2b33), pk = mat(C.pink), yl = mat(C.butter);
     colliders.push({ cx: x, cz: z - 0.1, r: 0.95, h: 1.5 });
     if (newBldg) placeModel(scene, 'piano', x, z - 0.05, Math.PI / 2, { len: 1.66 });   // 新しい見た目: モデルのピアノ(いすは今までの形)
@@ -420,6 +425,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     return { x, z, seat };
   }
   function bench(x, z, ry) {
+    if (!newBldg) { const e = oldEd('bench', x, z); if (e) { if (e.del) return; x = e.x ?? x; z = e.z ?? z; ry += e.ry || 0; } }
     const P4 = M4(x, z, ry);
     colliders.push({ cx: x, cz: z, r: 0.8, h: 0.55 });
     interact.push({ kind: 'bench', id: 'bench' + interact.length, x, z, ry, r: 1.8, label: '🪑 座る' });
@@ -445,6 +451,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     face.position.set(x + Math.sin(ry) * 0.07, 1.55, z + Math.cos(ry) * 0.07); face.rotation.y = ry; scene.add(face);
   }
   function flowerBed(x, z, ry) {
+    if (!newBldg) { const e = oldEd('flowerbed', x, z); if (e) { if (e.del) return; x = e.x ?? x; z = e.z ?? z; ry += e.ry || 0; } }
     if (newBldg) { placeProp(scene, 'flowerbed', x, z, ry, 4.6); return; }   // 新しい見た目: 真ん中に木を植えられる花壇のモデル
     const P4 = M4(x, z, ry);
     B.add(rbox(2.6, 0.45, 1.3, 0.15), mat(C.stone), 0, 0.22, 0, 0, 1, 1, 1, P4);
@@ -506,16 +513,12 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   }
 
   function clockPole(x, z) {
+    if (!newBldg) { const e = oldEd('clock', x, z); if (e) { if (e.del) return; x = e.x ?? x; z = e.z ?? z; } }
     colliders.push({ cx: x, cz: z, r: 0.35, h: 5 });
-    if (newBldg) {   // 新しい見た目: モデルの時計台。文字盤の位置をはかって、針を前と後ろにつける
+    if (newBldg) {   // 新しい見た目: モデルの時計台。文字盤の位置は前もって測った数値(clockface.json・tools/gen_clockface)。針は時計台の中に入れるので、配置モードで動かしてもいっしょに動く
       placeModel(scene, 'clock', x, z, Math.PI, { h: 4.9 }, root => {
-        root.updateMatrixWorld(true); const ray = new THREE.Raycaster(), ys = [];
-        for (let y = 2; y < 4.9; y += 0.03) { ray.set(new THREE.Vector3(x + 0.4, y, z + 5), new THREE.Vector3(0, 0, -1)); if (ray.intersectObject(root, true).length) ys.push(y); }
-        if (!ys.length) return; const cy = (Math.min(...ys) + Math.max(...ys)) / 2, rad = (Math.max(...ys) - Math.min(...ys)) / 2;
-        const hitZ = dir => { ray.set(new THREE.Vector3(x, cy, z + dir * 5), new THREE.Vector3(0, 0, -dir)); const h = ray.intersectObject(root, true); return h.length ? h[0].point.z : z + dir * 0.1; };
-        const zf = hitZ(1) + 0.03, zb = hitZ(-1) - 0.03, k = Math.max(0.6, Math.min(1.4, rad / 0.6));
-        const hg = new THREE.Group(); scene.add(hg); regObj(keyOf('clock', x, z), '時計台', hg, x, z, 2.95);   // 針も時計台といっしょに動かす(配置モード)
-        animated.hourHands = [0.38, 0.26].map(l => { const h = new THREE.Mesh(box(0.05, l * k, 0.03), mat(C.dark)); h.geometry = h.geometry.clone().translate(0, l * k / 2, 0); h.position.set(x, cy, zf); hg.add(h); const h2 = h.clone(); h2.position.z = zb; hg.add(h2); return [h, h2]; });
+        const F = CLOCKFACE, k = F.k;
+        animated.hourHands = [0.38, 0.26].map(l => { const mk = zz => { const h = new THREE.Mesh(box(0.05, l * k, 0.03), mat(C.dark)); h.geometry = h.geometry.clone().translate(0, l * k / 2, 0); h.position.set(0, F.cy, zz); root.add(h); return h; }; return [mk(F.zB), mk(F.zA)]; });   // [うしろ, 前](時計台は y で半回転している)
       });
       return;
     }
