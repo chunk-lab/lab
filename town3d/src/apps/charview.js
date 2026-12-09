@@ -50,6 +50,10 @@ export function openCharView(host, ctx = {}, onClose) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; scene.add(floor);
   const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.45, 16), new THREE.MeshLambertMaterial({ color: 0xc9a28c })); stool.position.set(0, 0.225, 0); stool.visible = false; scene.add(stool);
 
+  // 確認用(テストだけ): 体のいちばん低い点(皮膚の頂点・世界の高さ)を測る
+  window.__cvCh = () => ch;   // テスト用
+    window.__cvHips = () => { if (!ch) return null; ch.root.updateMatrixWorld(true); let h = null; ch.root.traverse(o => { if (!h && /^mixamorig:?Hips$/.test(o.name)) h = o; }); if (!h) return null; const v = new THREE.Vector3().setFromMatrixPosition(h.matrixWorld), r = new THREE.Vector3().setFromMatrixPosition(ch.root.matrixWorld); return [+(v.x - r.x).toFixed(3), +(v.z - r.z).toFixed(3)]; };   // テスト用: 腰の左右・前後のずれ
+    window.__cvMinY = () => { if (!ch) return null; ch.root.updateMatrixWorld(true); let m = Infinity; const v = new THREE.Vector3(); ch.root.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (v.y < m) m = v.y; } }); return +m.toFixed(3); };
   let ch = null, cur = list[0], motion = 'idle', spin = true, yaw = 0.35, pitch = 0.12, zoom = 1, framed = false, h = 1.5, alive = true, last = performance.now(), waveT = 0;
 
   const built = new Map();   // 一度出したキャラは、この画面を閉じるまで捨てずに残す(もう一度見るときの組み直しをなくす)

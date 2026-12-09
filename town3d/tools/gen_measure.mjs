@@ -10,7 +10,10 @@ const p = await b.newPage({ viewport: { width: 800, height: 700 } }); const errs
 await p.addInitScript(() => { try { localStorage.setItem('hoshimiya:chartex', 'hi'); } catch (e) { } });
 await p.goto(url); await p.waitForFunction(() => window.__glbMeasureAll, null, { timeout: 200000 });
 const ids = await p.evaluate(() => window.__glbMeasureAll());
-await p.waitForFunction(n => Object.values(window.__glbMeasured).filter(m => !m.pre).length >= n, ids.length, { timeout: 600000 });
+await p.waitForFunction(n => Object.values(window.__glbMeasured).filter(m => !m.pre).length >= n, ids.length, { timeout: 2400000 });
+// 使うときに作る動き(スローイン)と、主人公の「ぜんぶの動き」も、表に入れる
+const nAll = await p.evaluate(async ids => { const D = await window.__glbAllMotions(); let n = 0; for (const id of ids) { const c = window.__glbChar[id]; if (!c) continue; c._lazy && c._lazy('throwin'); if (D && c.addMotions) n += c.addMotions(D); } return n; }, ids);
+console.log('全部の動き', nAll);
 const out = await p.evaluate(async ids => {
   const base = new URL('g/town3d/models/', location.href).href, v = await fetch(base + 'versions.json', { cache: 'no-cache' }).then(r => r.json());
   const pv = await fetch(new URL('g/town3d/paid/', location.href).href + 'versions.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));   // 浴衣・水着(paid/)の版
