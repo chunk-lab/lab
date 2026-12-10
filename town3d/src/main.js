@@ -143,7 +143,16 @@ export function mount(container, opt = {}) {
   const blossom = opt.blossom ?? (_md >= 325 && _md <= 420);   // 桜は春(3/25〜4/20)だけ
   const city = buildCity(scene, { quality: settings.quality, blossom, newBldg: settings.bldg === 'new', treeStyle: settings.treeStyle || 'B' });
   setWorld({ colliders: city.colliders, interact: city.interact });   // 配置モードで動かした物に、当たり判定などをついて行かせる
-  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, env, groundMats: city.groundMats, toast: m => hud.toast(m), enabled: settings.bldg === 'new' });
+  const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, env, groundMats: city.groundMats, toast: m => hud.toast(m), enabled: settings.bldg === 'new' ,
+    // 配置モードの「町の外」: 上空から見下ろす視点(歩ける所の外の物も選んで動かせる)。▲▼◀▶で見る場所を動かす
+    far: {
+      on: () => { placerFar = { x: me.x, z: me.z, dist: cam.dist, pitch: cam.pitch, fog: scene.fog && scene.fog.far }; cam.dist = 120; cam.pitch = 0.75; if (scene.fog) scene.fog.far = 900; },   // 遠くまで見えるように、霧を遠くへ
+      off: () => { if (!placerFar) return; cam.dist = placerFar.dist; cam.pitch = placerFar.pitch; if (scene.fog && placerFar.fog) scene.fog.far = placerFar.fog; placerFar = null; },
+      pan: (rx, fz) => { if (!placerFar) return; const y = cam.yaw, k = Math.max(6, cam.dist * 0.18); placerFar.x += (Math.cos(y) * rx - Math.sin(y) * fz) * k; placerFar.z += (-Math.sin(y) * rx - Math.cos(y) * fz) * k; },
+      zoom: f => { cam.dist = clamp(cam.dist * f, 6, 260); },
+      to: (x, z) => { if (placerFar) { placerFar.x = x; placerFar.z = z; } },
+    } });
+  let placerFar = null;
   setSpotValid((x, z) => { const c = townCollide(x, z, 1.0); return Math.hypot(c[0] - x, c[1] - z) < 0.01; });   // ひろいものは、池・噴水・建物・柵の中や、近づけない所に置かない
   setAreaName((x, z) => city.areaName(x, z)); loadHuntFile();   // 調べる:場所の名前・運営の宝探し(apps/hunt.json)
   const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom });
@@ -2261,7 +2270,7 @@ export function mount(container, opt = {}) {
       if (lookAtR && (Math.abs(inp.camDX) > 0.5 || Math.abs(inp.camDY) > 0.5)) lookManual = lookAtR;   // 相手を見ている間に手で向きを変えたら、その相手には自動で向き直さない
       if (fpOn()) { fpPitch = clamp(fpPitch - inp.camDY * 0.007, -1.1, 1.1); me.ch.root.visible = false; }   // 自分視点:自分は消す(上下ドラッグで見上げる・見下ろす)
       else { cam.pitch = clamp(cam.pitch + inp.camDY * 0.007, -1.5, 1.5);
-      cam.dist = clamp(cam.dist + inp.zoom * (1.2 + cam.dist * 0.12), 1.6, 60);   // ピンチで寄る・引く(寄りすぎたら自分は消える)
+      cam.dist = clamp(cam.dist + inp.zoom * (1.2 + cam.dist * 0.12), 1.6, placerFar ? 260 : 60);   // ピンチで寄る・引く(寄りすぎたら自分は消える。配置モードの町の外は遠くまで)
       me.ch.root.visible = true; } }   // 寄っても自分は消さない(低い位置から接写で見上げる写真を撮れるように)
     } else if (camMode === 'free') {   // カメラだけ動かす(自分はその場)
       fcam.yaw -= inp.camDX * 0.006; fcam.pitch = clamp(fcam.pitch + inp.camDY * 0.004, -1.5, 1.5);
@@ -2347,7 +2356,7 @@ export function mount(container, opt = {}) {
 
     // カメラ:後ろから少し見下ろす。建物にめり込むときは手前に寄せる
     if (mag > 0.05 || battle.active) { const dk = Math.max(0, 1 - dt * 4); panOff.x *= dk; panOff.z *= dk; }   // 歩きだしたら、もとの位置へもどる
-    const ft0 = (date && date.focus) || sport.focus() || me, ft = { x: ft0.x + panOff.x, z: ft0.z + panOff.z };   // ゴルフ・フリスビーで飛んでいる間は、ボールを追う
+    const ft0 = placerFar || (date && date.focus) || sport.focus() || me, ft = { x: ft0.x + panOff.x, z: ft0.z + panOff.z };   // ゴルフ・フリスビーで飛んでいる間は、ボールを追う
     const ck = ride ? 1 : Math.min(1, dt * 8);   // 乗っている間は、カメラを自分にぴったり付ける(おくれて追うと、速いのでコマの長さのばらつきがそのまま前後のぶれになる)
     cam.x += (ft.x - cam.x) * ck; cam.z += (ft.z - cam.z) * ck;
     if (camMode === 'free') { camera.position.set(fcam.x, fcam.y, fcam.z); const cp = Math.cos(fcam.pitch); camera.lookAt(fcam.x - Math.sin(fcam.yaw) * cp, fcam.y - Math.sin(fcam.pitch), fcam.z - Math.cos(fcam.yaw) * cp); }
@@ -2358,9 +2367,9 @@ export function mount(container, opt = {}) {
     let dist = cam.dist;
     ray.set(look, off); ray.far = dist;
     const hit = ray.intersectObjects(city.meshes, false)[0];
-    if (hit) dist = Math.max(1.4, hit.distance - 1.0);
+    if (hit && !placerFar) dist = Math.max(1.4, hit.distance - 1.0);   // 配置モードの町の外(上空)は、建物で手前に寄せない
     // 建物(ひさし含む)の中にカメラが入らないよう、手前に引き寄せる
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < (placerFar ? 0 : 14); k++) {
       const px = look.x + off.x * dist, pz = look.z + off.z * dist;
       if (!city.colliders.some(c => c.x0 !== undefined && px > c.x0 - 1.4 && px < c.x1 + 1.4 && pz > c.z0 - 1.4 && pz < c.z1 + 1.4 && !(look.x > c.x0 - 1.4 && look.x < c.x1 + 1.4 && look.z > c.z0 - 1.4 && look.z < c.z1 + 1.4))) break;
       dist = Math.max(1.4, dist - 0.5);
@@ -2767,6 +2776,7 @@ export function mount(container, opt = {}) {
     npcAct: (id, act) => { const r = residents.list.find(x => x.def.id === id); if (!r) return false; const p = r.ch.root.position; me.x = p.x + 1.2; me.z = p.z; if (act) doAct(r, { act }); else talkTo(r); return true; },   // テスト用
     snowBattle: id => battle.start(residents.list.find(r => r.def.id === id) || residents.list[0], 2),   // テスト用
     premeasBus: () => premeasBus(),   // 表を作るとき用
+    placerOpen: () => placer.open(),   // 確認用
     talk: id => { const r = residents.list.find(x => x.def.id === id); if (r) talkTo(r); },   // 点検用
     hideNpc: id => { const r = residents.list.find(x => x.def.id === id); if (r) { r.hidden = true; r.ch.root.visible = false; } },   // 点検用: 休み中の状態を作る
     debugPose: (pose, d) => { me.ch.pose = pose; if (d) { cam.dist = d; cam.pitch = 0.15; cam.yaw = me.ry + Math.PI / 2; } },   // 点検用

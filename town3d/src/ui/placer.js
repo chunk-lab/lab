@@ -21,7 +21,8 @@ const D = Math.PI / 180;
 const FIELDS = { s: ['大きさ', '%', v => v * 100, v => v / 100], y: ['高さ', 'cm', v => v * 100, v => v / 100], ry: ['向き', '°', v => v / D, v => v * D], rx: ['前後', '°', v => v / D, v => v * D], rz: ['左右', '°', v => v / D, v => v * D], x: ['横(x)', 'm', v => v, v => v], z: ['奥(z)', 'm', v => v, v => v] };
 const CFIELDS = { dh: ['色相', '°', -180, 180, 1], ds: ['彩度', '%', 0, 300, 1], dv: ['明るさ', '%', 0, 300, 1], w: ['範囲', '°', 1, 180, 1], f: ['ぼかし', '°', 0, 90, 1], et: ['塗らない範囲', '', 0, 60, 1] };
 
-export function createPlacer({ root, canvas, camera, scene, colliders, env, groundMats, toast: toast0, enabled }) {
+export function createPlacer({ root, canvas, camera, scene, colliders, env, groundMats, toast: toast0, enabled, far: farCam }) {   // far: 町の外を見る視点(上空から。main.js が渡す)
+  let farOn = false;
   const toGround = (m, flag) => { if (!groundMats || !m) return; m.userData[flag] = true; (groundMats.add || (q => groundMats.push(q)))(m); };   // 季節の色合わせ(草の絵=冬は雪、石=冬は少し白く)
   // 知らせは、操作板の説明の行にも4秒出す(町の知らせが操作板の裏に隠れても見えるように)
   let flash = null, flashT = 0;
@@ -111,7 +112,8 @@ export function createPlacer({ root, canvas, camera, scene, colliders, env, grou
     const it = sel, c = it && col();
     const sheet = !!(it && (showNum || showCol));   // 色・数値を開いているときは、タブと一覧を隠して、その中身だけ見せる
     panel.classList.toggle('sheet', sheet);
-    panel.innerHTML = `${sheet ? `<div class="r"><button data-a="${showCol ? 'col' : 'num'}">← ${showCol ? '色' : '数値'}を閉じる</button><span class="sp"></span><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>` : `<div class="r"><div class="r sc" style="flex:1;min-width:0">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<button data-a="light">光: ${LIGHTS[light][0]}</button></div><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>
+    panel.innerHTML = `${sheet ? `<div class="r"><button data-a="${showCol ? 'col' : 'num'}">← ${showCol ? '色' : '数値'}を閉じる</button><span class="sp"></span><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>` : `<div class="r"><div class="r sc" style="flex:1;min-width:0">${Object.keys(CAT).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}<button data-a="light">光: ${LIGHTS[light][0]}</button>${farCam ? `<button data-a="far" class="${farOn ? 'on' : ''}">町の外</button>` : ''}</div><button data-a="undo">↩ 戻る</button><button data-a="close">とじる</button></div>
+${farOn ? `<div class="r sc"><span>視点</span><button data-fv="l">◀</button><button data-fv="f">▲</button><button data-fv="b">▼</button><button data-fv="r">▶</button><button data-fv="in">寄る</button><button data-fv="out">引く</button><button data-fv="sel"${sel ? '' : ' disabled'}>選んだ物へ</button></div>` : ''}
 <div class="r sc">${CAT[tab].map((c, i) => `<button data-i="${i}" class="${armed && armed[0] === c[0] && armed[1] === c[1] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>`}
 <div class="st"></div>
 ${it || armed ? `<div class="r sc"><button data-a="end">おわる</button>${it ? `<button data-a="lock">${it.lock ? '🔓 ロック解除' : '🔒 ロック'}</button><button data-a="skind">大きさを同じ種類に全部</button><button data-a="level">平行にそろえる</button>${[[null, '自動'], ['x', '横(X)'], ['y', '上下(Y)'], ['z', '奥(Z)']].map(([k, t]) => `<button data-ax="${k || ''}" class="${axis === k ? 'on' : ''}">${t}</button>`).join('')}<button data-a="fit">地面にフィット</button><button data-a="num" class="${showNum ? 'on' : ''}">数値</button><button data-a="col" class="${showCol ? 'on' : ''}">色</button><button data-a="del">消す</button><button data-a="un">この物を元に戻す</button>` : ''}</div>
@@ -159,7 +161,9 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
     if (b.dataset.ax != null) { axis = b.dataset.ax || null; render(); return; }
     if (b.dataset.i != null) { const c = CAT[tab][+b.dataset.i]; armed = armed && armed[0] === c[0] && armed[1] === c[1] ? null : c; if (armed) { sel = null; dropper = null; ring(); } render(); return; }
+    if (b.dataset.fv && farCam) { const v = b.dataset.fv; if (v === 'sel') { if (sel) farCam.to(sel.x, sel.z); } else if (v === 'in' || v === 'out') farCam.zoom(v === 'in' ? 0.75 : 1.33); else farCam.pan(v === 'l' ? -1 : v === 'r' ? 1 : 0, v === 'f' ? 1 : v === 'b' ? -1 : 0); return; }   // 町の外の視点を動かす
     const a = b.dataset.a; if (a !== 'reset') resetArm = false;
+    if (a === 'far' && farCam) { farOn = !farOn; farOn ? farCam.on() : farCam.off(); toast(farOn ? '町の外: 上空から見ます。▲▼◀▶で視点を動かし、遠くの物もダブルタップで選べます' : 'ふだんの視点にもどしました'); render(); return; }
     if (a === 'close') { close(); return; }
     if (a === 'undo') { doUndo(); return; }
     if (a === 'light') { light = (light + 1) % LIGHTS.length; setLight(); render(); return; }   // 光: 固定 → 朝 → 昼 → 夕方 → 夜 → 固定
@@ -288,7 +292,7 @@ ${showCol && it ? `<div class="r sc"><span>変える色</span><button data-a="pi
   const lowTouch = e => open && (sel || armed) && e.target === canvas && [...e.touches].some(t => t.clientY > mid());
   root.addEventListener('touchstart', e => { if (lowTouch(e)) e.stopPropagation(); }, { capture: true });
   root.addEventListener('touchmove', e => { if (lowTouch(e)) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
-  const close = () => { if (env && env.edit) { env._editShadow = env.edit.prevShadow; env.edit = null; if (hour0 != null) env.hour = hour0; } hour0 = null; open = false; armed = null; sel = null; dropper = null; g = up = null; line?.remove(); line = null; bar?.remove(); bar = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
+  const close = () => { if (farOn && farCam) { farOn = false; farCam.off(); } if (env && env.edit) { env._editShadow = env.edit.prevShadow; env.edit = null; if (hour0 != null) env.hour = hour0; } hour0 = null; open = false; armed = null; sel = null; dropper = null; g = up = null; line?.remove(); line = null; bar?.remove(); bar = null; ptrs.clear(); rg.visible = false; panel?.remove(); panel = null; };
   return {
     open() {
       if (open) return; open = true;
