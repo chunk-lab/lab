@@ -80,7 +80,7 @@ async function pickUrl(url) {
 // 体ごとの「測った値」(背の倍率・足元の高さ・座る位置など)。モデルが同じなら毎回同じなので、前もって測って models/measure.json に入れておく
 // (作り方: tools/gen_measure.mjs)。表の値が古い(モデルや動きを差し替えた・測り方を変えた)ときだけ、その場で測る
 export const MEASURE_VER = 2;   // 2: 動きごとの置き場所の表(fix)
-const FIX_TOL = 0.004, FIX_TIMED = new Set(['sit', 'lay', 'sleep', 'roll']), FIX_AIR = new Set(['run', 'dance', 'm:Jump', 'm:Running', 'm:Standard Run', 'm:WomanRunning']);   // TIMED=左右・前後も時刻ごと。AIR=宙にうく動き(高さは1つの数。ほかの動きは、どの時刻も体のいちばん低い所が地面)   // 測り方(足元・座る位置の計算)を変えたら 1 増やす → 古い表は使われず、その場で測る
+const FIX_TOL = 0.004, FIX_TIMED = new Set(['sit', 'lay', 'sleep', 'roll']), FIX_LIE = new Set(['lay', 'sleep']), FIX_AIR = new Set(['run', 'dance', 'm:Jump', 'm:Running', 'm:Standard Run', 'm:WomanRunning']);   // TIMED=左右・前後も時刻ごと。AIR=宙にうく動き(高さは1つの数。ほかの動きは、どの時刻も体のいちばん低い所が地面)   // 測り方(足元・座る位置の計算)を変えたら 1 増やす → 古い表は使われず、その場で測る
 export const glbMeasured = {};   // その場で使った値(表を作るとき用)
 let measP = null;
 const measures = () => measP || (measP = Promise.all([fetch(urlOf('models/measure.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({})), versions('models'), versions('paid')]).then(([m, v, pv]) => ({ m, v, pv })));   // 水着(paid)のモデルの版は paid/versions.json
@@ -197,7 +197,7 @@ export function useGlb(ch, id, { height, first } = {}) {
     // オカリナ・かかえて投げる動きは、使うときに初めて作る(読みこみを重くしない)
     const lazy = {
       // スローイン(頭の上にかかえて投げる): 前もって作った動きのデータ(motion_clips.json の throwin)をそのまま使う。読み込みで計算しない
-      throwin: () => { if (!SC.ok) return; const tc = mcClip('throwin', 'throwin', mf, bset); if (!tc) return; act.throwin = mixer.clipAction(tc); act.throwin.setLoop(THREE.LoopOnce, 1); act.throwin.clampWhenFinished = true; fixInit('throwin');
+      throwin: () => { if (!SC.ok) return; const tc = mcClip('throwin', 'throwin', mf, bset); if (!tc) return; act.throwin = mixer.clipAction(tc); act.throwin.setLoop(THREE.LoopOnce, 1); act.throwin.clampWhenFinished = true; fixInit('throwin'); actL = Object.values(act);
         act.carryUp = mixer.clipAction(new THREE.AnimationClip('carryUp', tc.duration, tc.tracks.filter(t => !/(Hips|Leg|Foot|Toe)/.test(t.name)))); },   // かかえている間: 上半身だけ(足は歩き・立ちのまま)
     };
     ch._lazy = k => { const f = lazy[k]; if (!f) return; lazy[k] = null; try { f(); } catch (e) { console.warn(k, e); } };
@@ -249,7 +249,7 @@ export function useGlb(ch, id, { height, first } = {}) {
       mixer.stopAllAction(); a.reset().play(); a.setEffectiveWeight(1); const R = name === 'roll' || name === 'm:Falling To Roll' ? 60 : 30, dur = a.getClip().duration, n = Math.max(1, Math.ceil(dur * R)); const ys = [], xs = [], zs = [];
       for (let i = 0; i <= n; i++) {
         a.time = Math.min(dur, i / R); mixer.update(0); holder.position.set(baseX, 0, baseZ); holder.updateMatrixWorld(true);
-        ys.push(-posedBox(holder).min.y);
+        ys.push(-(FIX_LIE.has(name) ? bodyMinY(holder) : posedBox(holder).min.y));
         if (hb) { inv.copy(holder.parent ? holder.parent.matrixWorld : new THREE.Matrix4()).invert(); hp.setFromMatrixPosition(hb.matrixWorld).applyMatrix4(inv); xs.push(baseX - hp.x); zs.push(baseZ - hp.z); }
       }
       a.stop(); mixer.stopAllAction(); holder.position.set(x0, y0, z0);
@@ -276,7 +276,8 @@ export function useGlb(ch, id, { height, first } = {}) {
         const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); holder.position.y = y0;
         mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; } }
     }   // オカリナ(足元の測りの後で足す。骨が全部ある体だけ)
-    let cur = null; for (const n of Object.keys(act)) if (n !== 'carryUp') fixInit(n);   // 全部の動きの置き場所(表の数字を入れるだけ)
+    let cur = null; for (const n of Object.keys(act)) if (n !== 'carryUp') fixInit(n);
+    let actL = Object.values(act);   // 切りかえ中にまざっている動きを見るための一覧(動きを足したら入れなおす)   // 全部の動きの置き場所(表の数字を入れるだけ)
     mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; const f = fixOf.get(act.idle); if (f) { holder.position.x = at(f.x, act.idle); holder.position.z = at(f.z, act.idle); } }
     const wrap = new THREE.Group(); wrap.add(holder); wrap.scale.setScalar(height);
     // 座った動きの腰の高さ(背に対する割合)。座面に合わせるときの基準
@@ -379,7 +380,8 @@ export function useGlb(ch, id, { height, first } = {}) {
       if (rideK) play(rideN, 0.35); else if (sitK) play('sit', 0.4); else if (act.oca && ch.pose === 'harp') play('oca', 0.4);
       else if (layK) play(lieClip, 0.4);
       else if (lock > 0) lock -= dt;
-      else play(act.run && (cur === act.run ? speed > 3.0 : speed > 4.2) ? 'run' : speed > 0.05 ? 'walk' : (ch.dancing && act.dance ? 'dance' : 'idle'));   // 歩き⇔走りは少し幅をもたせる(行ったり来たりしない)
+      else { const brake = speed < (ch._sp || 0) - 8 * dt, accel = speed > (ch._sp || 0) + 1e-4; ch._sp = speed;   // 止まりかけ(1秒に8より速く遅くなっている)は、歩きをはさまずに立ち姿へ。立ち姿からは、速くなっているときだけ歩き出す(走り→歩き→立つ→歩き と続けて切りかわって、足がカクッとしないように)
+        play(act.run && (cur === act.run ? speed > 3.0 : speed > 4.2) && !brake ? 'run' : speed > 0.05 && !(brake && speed < 2.0) && (cur !== act.idle || accel) ? 'walk' : (ch.dancing && act.dance ? 'dance' : 'idle')); }   // 歩き⇔走りは少し幅をもたせる(行ったり来たりしない)
       if (act.carryUp) { const on = ch.pose === 'carry' && cur !== act.throwin;   // 頭の上にかかえる(上半身だけ重ねる)
         if (on && !ch._carryOn) { ch._carryOn = true; const a = act.carryUp; a.reset(); a.setEffectiveWeight(8); a.play(); a.time = 0.1; a.paused = true; }
         else if (!on && ch._carryOn) { ch._carryOn = false; act.carryUp.stop(); } }
@@ -407,7 +409,7 @@ export function useGlb(ch, id, { height, first } = {}) {
       }
       if (ch.ovl) ch._ovlApply(); else ch.legDrop = 0;
       if (fadeT > 0) fadeT -= dt;
-      const wc = fadeT > 0 && prev && fixOf.get(prev) && cur ? cur.getEffectiveWeight() : 1, mixV = q => wc < 1 ? at(fixOf.get(cur)[q], cur) * wc + at(fixOf.get(prev)[q], prev) * (1 - wc) : at(fixOf.get(cur)[q], cur);   // 切りかえ中は、2つの動きの表の数字を、まざっている割合どおりに合わせる
+      const mixV = q => { let sw = 0, sv = 0; for (const a of actL) { if (!a.isRunning()) continue; const f = fixOf.get(a), w = f ? a.getEffectiveWeight() : 0; if (w > 0) { sw += w; sv += at(f[q], a) * w; } } return sw > 0 ? sv / sw : at(fixOf.get(cur)[q], cur); };   // 切りかえ中は、いま まざっている動き(3つ以上でも)の表の数字を、まざっている割合どおりに合わせる
       let ty = -drop + (cur && fixOf.get(cur) ? mixV('y') : -Infinity); if (sitK) ty = (ch.seatH != null ? ch.seatH : 0.45) / ch.height - sitContN;   // お尻の下を、座面に合わせる
       if (rideK) ty = (ch.rideY || 0) / ch.height - rideM[rideN].cont;
       const fy = !sitK && !rideK && cur && fixOf.get(cur); if (ty > -Infinity) holder.position.y += (ty - holder.position.y) * ((rideK && ch.rideSnap) || fy ? 1 : Math.min(1, dt * 8));   // 表の数字をそのまま(座る・乗るの切りかえだけ、なめらかに)   // うかんで上下する間は、乗っている人をおくれずに合わせる
@@ -431,13 +433,13 @@ export function useGlb(ch, id, { height, first } = {}) {
             b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkU, yA * wy).multiply(lkW2.setFromAxisAngle(lkS, -pA * wp));
             b.quaternion.copy(lkP).invert().multiply(lkW).multiply(lkP).multiply(b._base); if (b._out) b.quaternion.copy(b._out.slerp(b.quaternion, Math.min(1, dt * 10))); (b._out || (b._out = new THREE.Quaternion())).copy(b.quaternion); /* 出す角度もなめらかに(動きの切りかわり目で首がガクンとはねないように) */ b._mod = true; b.updateMatrixWorld(true); }
         } }
-      { const f = cur && fixOf.get(cur), wc = fadeT > 0 && prev && fixOf.get(prev) && f ? cur.getEffectiveWeight() : 1, pf = wc < 1 && fixOf.get(prev), tx = rideK ? -rideM[rideN].dx : f ? (pf ? at(f.x, cur) * wc + at(pf.x, prev) * (1 - wc) : at(f.x, cur)) : baseX, tz = rideK ? -rideM[rideN].dz : f ? (pf ? at(f.z, cur) * wc + at(pf.z, prev) * (1 - wc) : at(f.z, cur)) : baseZ, kk = f && !rideK ? 1 : Math.min(1, dt * 8); holder.position.x += (tx - holder.position.x) * kk; holder.position.z += (tz - holder.position.z) * kk; }   // 置き場所(左右・前後): 表の数字。コマごとの表の動きは、そのコマの数字をそのまま
+      { const f = cur && fixOf.get(cur), tx = rideK ? -rideM[rideN].dx : f ? mixV('x') : baseX, tz = rideK ? -rideM[rideN].dz : f ? mixV('z') : baseZ, kk = f && !rideK ? 1 : Math.min(1, dt * 8); holder.position.x += (tx - holder.position.x) * kk; holder.position.z += (tz - holder.position.z) * kk; }   // 置き場所(左右・前後): 表の数字。コマごとの表の動きは、そのコマの数字をそのまま
     };
     (window.__hipsL = window.__hipsL || []).push({ id, f: () => { ch.root.updateMatrixWorld(true); const hb = model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'); const w = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld), r = new THREE.Vector3().setFromMatrixPosition(ch.root.matrixWorld); return [+(w.x - r.x).toFixed(3), +(w.y - r.y).toFixed(3), +(w.z - r.z).toFixed(3), +holder.position.x.toFixed(3), +holder.position.z.toFixed(3), +(-sitDX).toFixed(3), String(ch.pose), +baseX.toFixed(3)]; } });
     ch.wave = () => { if (act.wave) { play('wave', 0.2); lock = 3.2; } };
     ch._dbg = () => ({ cur: cur && cur.getClip().name, t: cur && +cur.time.toFixed(3), ts: cur && cur.timeScale, w: cur && +cur.getEffectiveWeight().toFixed(2), lock: +lock.toFixed(2), hy: +holder.position.y.toFixed(4), fy: cur && fixY(cur) != null ? +fixY(cur).toFixed(4) : null, prev: prev && prev.getClip().name, fade: +fadeT.toFixed(2) });   // テスト用
     // ぜんぶの動き(主人公): 足元は立ち姿と同じ決まった値(腰の上下は動きのデータどおり)。その場では測らない
-    ch.addMotions = D => { if (!D || !D.hips || !D.hips[mf]) return 0; let n = 0; for (const key of Object.keys(D.rot)) { const k = 'm:' + key; if (act[k]) { n++; continue; } const c = dataClip(D, key, mf, bset); if (!c) continue; act[k] = mixer.clipAction(c); fixInit(k); n++; } return n; };
+    ch.addMotions = D => { if (!D || !D.hips || !D.hips[mf]) return 0; let n = 0; for (const key of Object.keys(D.rot)) { const k = 'm:' + key; if (act[k]) { n++; continue; } const c = dataClip(D, key, mf, bset); if (!c) continue; act[k] = mixer.clipAction(c); fixInit(k); actL = Object.values(act); n++; } return n; };
     ch.playMotion = (key, loop = true) => { const k = 'm:' + key, a = act[k]; if (!a) return false; a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; if (cur === a) cur = null; play(k, 0.2); lock = 1e9; return true; };
     ch.stopMotion = () => { lock = 0; };
     ch.roll = (dur = 0.9) => { const a = act.roll; if (!a) return false; if (cur === a) cur = null; play('roll', 0.06); a.timeScale = (MC.dur.roll || 1.8) / dur; lock = dur; return true; };   // よける: 前転を dur 秒で
@@ -453,6 +455,22 @@ export function useGlb(ch, id, { height, first } = {}) {
 }
 
 // 骨を動かしたあとの形の箱(base を基準の座標で)。base を省くと holder の親の座標
+// 寝る・ゴロゴロを測るときだけ(表を作るとき): 頭(Head)に半分より多くついている点(頭・髪)を除いた、体の表面のいちばん低い所
+//   頭の大きいキャラは、頭のうしろが地面につくと体が宙にうくので、背中・おしり・足を地面にのせる(頭は少し地面にしずむ)
+function bodyMinY(holder) {
+  holder.updateMatrixWorld(true);
+  const inv = holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4(), v = new THREE.Vector3(); let m = Infinity;
+  holder.traverse(o => {
+    if (!o.isSkinnedMesh || !o.visible) return; o.skeleton.update();
+    const hi = new Set(o.skeleton.bones.map((b, i) => (/Head/.test(b.name) ? i : -1)).filter(i => i >= 0)), P = o.geometry.attributes.position, SI = o.geometry.attributes.skinIndex, SW = o.geometry.attributes.skinWeight;
+    for (let i = 0; i < P.count; i++) {
+      let h = 0; for (let c = 0; c < 4; c++) if (hi.has(SI.getComponent(i, c))) h += SW.getComponent(i, c);
+      if (h > 0.5) continue;
+      v.fromBufferAttribute(P, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (v.y < m) m = v.y;
+    }
+  });
+  return m;
+}
 function posedBox(holder, base) {
   holder.updateMatrixWorld(true);
   const inv = base ? new THREE.Matrix4().copy(base.matrixWorld).invert() : (holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4());
