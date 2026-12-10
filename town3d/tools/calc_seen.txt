@@ -58,6 +58,7 @@ src/world/glbchar.js	動きを進めて測る	act.sit.stop(); mixer.stopAllActio
 src/world/glbchar.js	動きを進めて測る	const idleQ = new Map(); if (act.idle) { mixer.stopAllAction(); act.idle.reset().play(); mixer.update(0); for (const n of ['Neck', 'Head']) { const b = model.ge
 src/world/glbchar.js	動きを進めて測る	const y0 = holder.position.y, x0 = holder.position.x, z0 = holder.position.z; mixer.stopAllAction(); a.reset().play(); a.time = 0; mixer.update(0); holder.posit
 src/world/glbchar.js	動きを進めて測る	const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); holder.position.y = y0;
+src/world/glbchar.js	動きを進めて測る	if (act.sit) { mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); ch.root.updateMatrixWorld(true);
 src/world/glbchar.js	動きを進めて測る	if (cur && act.idle) { act.idle.reset().play(); mixer.update(0); }
 src/world/glbchar.js	動きを進めて測る	let eyeN = pre && pre.eye; if (!eyeN) { try { mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } holder.position.set(baseX, base
 src/world/glbchar.js	動きを進めて測る	let sitHipN = 0; const sitHipOf = () => { mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); holde
@@ -66,6 +67,7 @@ src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); act.sit.res
 src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; }
 src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; } }
 src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } holder.position.set(baseX, baseY, baseZ);
+src/world/glbchar.js	動きを進めて測る	out.pose.piano = Q; act.sit.stop(); mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } }
 src/world/glbchar.js	外形の箱を測る	(window.__glbFeet = window.__glbFeet || {})[id] = () => { if (ch.pose === 'sit' || ch.pose === 'piano' || ch.pose === 'lie' || ch.pose === 'ride' || fadeT > 0 |
 src/world/glbchar.js	外形の箱を測る	else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox); }
 src/world/glbchar.js	外形の箱を測る	for (let i = 0; i <= 4; i++) { act.idle.time = dur * i / 4; mixer.update(0); all.union(posedBox(holder)); }
@@ -77,10 +79,12 @@ src/world/glbchar.js	外形の箱を測る	ys.push(-(FIX_LIE.has(name) ? bodyMin
 src/world/glbchar.js	姿勢をその場で作る・補正する	b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkU, yA * wy).multiply(lkW2.setFromAxisAngle(lkS, -pA * wp));
 src/world/glbchar.js	姿勢をその場で作る・補正する	const ovRot = (b, axis, ang) => { if (!b || !ang) return; oD.set(...axis).applyQuaternion(oR); oW.setFromAxisAngle(oD, ang); b.getWorldQuaternion(oP); oP.premul
 src/world/glbchar.js	姿勢をその場で作る・補正する	const turn = (b, axis, ang) => { b.parent.getWorldQuaternion(P); R.setFromAxisAngle(axis, ang); return P.clone().invert().multiply(R).multiply(P).multiply(bindQ
+src/world/glbchar.js	姿勢をその場で作る・補正する	else if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.
 src/world/glbchar.js	姿勢をその場で作る・補正する	else { if (!act.sit) { bend(bn.lu, -1.5, 0, 0.06, k); bend(bn.ru, -1.5, 0, -0.06, k); bend(bn.ll, 1.5, 0, 0, k); bend(bn.rl, 1.5, 0, 0, k); const sc = ch.height
+src/world/glbchar.js	姿勢をその場で作る・補正する	for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], 1); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * 
 src/world/glbchar.js	姿勢をその場で作る・補正する	for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], k); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * 
 src/world/glbchar.js	姿勢をその場で作る・補正する	for (const sd of ['L', 'R']) { const P = O[sd]; if (!P) continue; for (const part of ['thigh', 'shin', 'foot', 'arm', 'fore']) if (P[part]) ovAim(OV[sd][part][0
-src/world/glbchar.js	姿勢をその場で作る・補正する	if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.heigh
+src/world/glbchar.js	姿勢をその場で作る・補正する	{ const Q = {}; for (const [b, x] of [[bn.lu, -1.2], [bn.ll, 1.25], [bn.ru, 0.2], [bn.rl, 1.9]]) { if (!b) continue; bend(b, x, 0, 0, 1); Q[nmOf(b)] = b.quatern
 src/world/glbchar.js	皮膚の点を動かして測る	for (let i = 0; i < P.count; i++) { let h = 0; for (let c = 0; c < 4; c++) if (hb.has(SI.getComponent(i, c))) h += SW.getComponent(i, c); if (h < 0.5) continue;
 src/world/glbchar.js	皮膚の点を動かして測る	v.fromBufferAttribute(P, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (v.y < m) m = v.y;
 src/world/golfsolids.js	外形の箱を測る	if (!g.boundingBox) g.computeBoundingBox();
