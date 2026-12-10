@@ -233,7 +233,7 @@ export function useGlb(ch, id, { height, first } = {}) {
     };
     const at = (v, a) => { if (!Array.isArray(v)) return v; const t = a.time; if (t <= v[0]) return v[1]; for (let i = 2; i < v.length; i += 2) if (t <= v[i]) return v[i - 1] + (v[i + 1] - v[i - 1]) * (t - v[i - 2]) / (v[i] - v[i - 2]); return v[v.length - 1]; }, fixY = a => { const f = a && fixOf.get(a); return f ? at(f.y, a) : undefined; };
     // 表を作るとき(と、表が古いときの予備)だけ: 動きを1秒30コマ(速い前転は60コマ)で進めて、体の表面のいちばん低い所が地面(0)にくる高さと、腰が真ん中(0)にくる左右・前後を測る
-    //   高さ: どの動きもコマごと(いつも体のいちばん低い所が地面)。宙にうく動き(走る・おどる・ジャンプ)だけ1つの数(動きの中でいちばん低い所が地面)
+    //   高さ: 動きごとに1つの数(動きの中でいちばん低い所が地面)。動きのデータの上下はそのまま。前転だけは時刻ごと(体が回って地面につく所が大きく変わるため)
     //   左右・前後: 座る・寝る・ゴロゴロ・前転はコマごと(腰が真ん中)。ほかは立ち姿と同じ
     const hipsOf = () => model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'), r4 = v => Math.round(v * 1e3) / 1e3;   // 1mm 単位
     // 立ち姿の腰が真ん中(0)にくる左右・前後(体の箱の真ん中ではなく腰。髪やすそが片方に出ていても、立つ・座る・寝るで体が横にずれない)
@@ -254,7 +254,7 @@ export function useGlb(ch, id, { height, first } = {}) {
       }
       a.stop(); mixer.stopAllAction(); holder.position.set(x0, y0, z0);
       const ts = ys.map((_, i) => Math.min(dur, i / R)), keys = vs => keyOf(ts, vs);
-      const c = hipC(), f = { y: FIX_AIR.has(name) ? r4(Math.max(...ys)) : keys(ys), x: per && xs.length ? keys(xs) : c.x, z: per && name !== 'roll' && zs.length ? keys(zs) : c.z };   // 前転は、前に進む分は動きのデータどおり(前後はそろえない)
+      const c = hipC(), f = { y: name === 'roll' || name === 'm:Falling To Roll' ? keys(ys) : r4(Math.max(...ys)), x: per && xs.length ? keys(xs) : c.x, z: per && name !== 'roll' && zs.length ? keys(zs) : c.z };   // 前転は、前に進む分は動きのデータどおり(前後はそろえない)
       fixOf.set(a, f); if (glbMeasured[id]) glbMeasured[id].fix[name] = f;
       if (cur && act.idle) { act.idle.reset().play(); mixer.update(0); }
     };
