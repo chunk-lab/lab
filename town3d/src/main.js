@@ -2505,7 +2505,7 @@ export function mount(container, opt = {}) {
       const eye = lookEye.set(me.x, (me.ch.glb ? me.ch.height * (me.ch.eyeN || 0.75) : 1.4), me.z);   // 自分の顔(目)の高さ(体ごとに前もって測った値)
       for (const r of [...residents.list, ...places.npcs(), ...(boy ? [boy] : [])]) { const ch = r.ch; if (!ch.glb || !ch.root.visible || cut.on || (r === boy && hbScene)) { ch.lookAt = null; continue; }   // バス停の男の子(ヒカリ)も、顔だけこちらへ
         const d = Math.hypot(ch.root.position.x - me.x, ch.root.position.z - me.z);
-        if (r.follow && r.hold && !r.talking) { ch.lookAt = null; continue; }   // 手をつないで歩いているときは、顔を見ない(前を見て歩く)
+        if (r.follow && !r.talking) { ch.lookAt = null; continue; }   // 一緒に行動しているとき(歩く・ついてくる・並んで座る)は、顔を見ない。話しかけたときだけ見る
         ch.lookAt = d < 6 || ((r === lookAtR || r === talkingTo || (approach && approach.r === r)) && d < 30) ? eye : null; } }
     if (focus && focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn')) focus = { ...focus, label: seasons.season === 'spring' ? '📋⛳ 掲示板(きょうのゴルフ)' : '📋🥏 掲示板(きょうのフリスビー)' };
     if (focus && focus.kind === 'npc') { const n = nearNpcs().length; if (n >= 2) focus.label = `ちかくの人と話す(${n}人)`; }
