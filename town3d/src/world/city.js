@@ -104,6 +104,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   scene.add(plaza);
   B.add(geo('ring', () => new THREE.TorusGeometry(PLAZA_R, 0.14, 6, 64)), curbM, 0, 0.05, 0, 0, 1, 1, 1, null, Math.PI / 2);
   fountain(0, 0);
+  // いすとピアノの間(ピアノの中心から、いすの中心まで)。座ると手首が鍵盤の手前、指が鍵盤の上に来る近さ(前は0.98で、手が鍵盤の30cm手前に浮いていた)
+  const PIANO_SEAT_Z = 0.70;
   const piano = streetPiano(-4.2, 6.9);   // 噴水の前のストリートピアノ
   for (let i = 0; i < 8; i++) {
     const a = (i + 0.5) / 8 * Math.PI * 2;
@@ -416,14 +418,14 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     if (!newBldg) for (const sx of [-0.7, 0.7]) B.add(box(0.1, 0.72, 0.1), dk, sx, 0.36, 0.42, 0, 1, 1, 1, P4);
     if (!newBldg) for (let i = 0; i < 5; i++) { B.add(sph(0.06, 8), i % 2 ? pk : yl, -0.5 + i * 0.25, 1.05, 0.2, 0, 1, 1, 1, P4); B.add(sph(0.03, 6), wh, -0.5 + i * 0.25, 1.05, 0.25, 0, 1, 1, 1, P4); }   // 前の板の花
     if (newBldg) {   // いすは別の形にして、配置モードでピアノといっしょに動かす
-      const st = new THREE.Group(), sm = new THREE.Mesh(rbox(0.9, 0.08, 0.38, 0.03), mat(0xc9a28c)); sm.position.set(x, 0.46, z + 0.98); st.add(sm);
-      for (const sx of [-0.38, 0.38]) { const l = new THREE.Mesh(box(0.06, 0.44, 0.3), mat(0x9a7a64)); l.position.set(x + sx, 0.22, z + 0.98); st.add(l); }
+      const st = new THREE.Group(), sm = new THREE.Mesh(rbox(0.9, 0.08, 0.38, 0.03), mat(0xc9a28c)); sm.position.set(x, 0.46, z + PIANO_SEAT_Z); st.add(sm);
+      for (const sx of [-0.38, 0.38]) { const l = new THREE.Mesh(box(0.06, 0.44, 0.3), mat(0x9a7a64)); l.position.set(x + sx, 0.22, z + PIANO_SEAT_Z); st.add(l); }
       st.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } }); scene.add(st); regObj(keyOf('piano', x, z - 0.05), 'ピアノ', st, x, z - 0.05, 1.33);
     } else {
-      B.add(rbox(0.9, 0.08, 0.38, 0.03), mat(0xc9a28c), 0, 0.46, 0.98, 0, 1, 1, 1, P4);
-      for (const sx of [-0.38, 0.38]) B.add(box(0.06, 0.44, 0.3), mat(0x9a7a64), sx, 0.22, 0.98, 0, 1, 1, 1, P4);
+      B.add(rbox(0.9, 0.08, 0.38, 0.03), mat(0xc9a28c), 0, 0.46, PIANO_SEAT_Z, 0, 1, 1, 1, P4);
+      for (const sx of [-0.38, 0.38]) B.add(box(0.06, 0.44, 0.3), mat(0x9a7a64), sx, 0.22, PIANO_SEAT_Z, 0, 1, 1, 1, P4);
     }
-    const seat = { x, z: z + 0.98, ry: Math.PI };
+    const seat = { x, z: z + PIANO_SEAT_Z, ry: Math.PI };
     interact.push({ kind: 'piano', id: 'spiano', x, z: z + 1.7, r: 1.9, label: '🎹 ピアノをひく', seat });
     return { x, z, seat };
   }
