@@ -24,6 +24,7 @@ import { setWorld } from './world/edits.js';
 import { createPlacer } from './ui/placer.js';
 import { buildAmbient } from './world/ambient.js';
 import { rollPose, rollReset, makeCharacter, LOOKS, LOOK_IDS, setCharOutline } from './world/character.js';
+import { pm } from './world/premeas.js';
 import { useGlb, glbStat, glbPreload, glbWarm, setGlbConc, setGlbSize, SIZE_NOW , urlModels } from './world/glbchar.js';
 // プレイヤーの背(3Dモデル)。確認用: URL に ?playersize=1.8 で変えられる
 const PLAYER_H = (() => { try { return parseFloat(new URLSearchParams(location.search).get('playersize')) || 1.6; } catch (e) { return 1.6; } })();
@@ -307,7 +308,9 @@ export function mount(container, opt = {}) {
   function busGeo(x, z, th) { const fx = Math.cos(th), fz = -Math.sin(th), dx = -Math.sin(th), dz = -Math.cos(th); return { x, z, th, fx, fz, dx, dz }; }   // dx,dz = ドアがわ(外むき)
   const busAt = (g, along) => { busCar.root.position.set(g.x + g.fx * along, 0, g.z + g.fz * along); busCar.root.rotation.y = g.th; };
   // バスの前(sgn=1)・後ろ(-1)に、建物や木があるか(まっすぐ何m走れるか)を、光線でしらべる
-  const busFree = (g, sgn, cap = 90) => { try { const rc = new THREE.Raycaster(), ms = []; scene.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && m.visible && m.geometry) { let q = m, own = false; while (q) { if (q === busCar.root) { own = true; break; } q = q.parent; } if (!own) ms.push(m); } });
+  const busFree = (g, sgn, cap = 90) => (g.x === STOP_X && g.z === STOP_Z && !places.cur ? pm(`busfree:${Math.round(g.x * 100)},${Math.round(g.z * 100)},${Math.round(g.th * 1000)},${sgn},${cap}`, () => busFree0(g, sgn, cap)) : busFree0(g, sgn, cap));   // バス停は前もって測った長さ。呼んだ場所(どこでも呼べる)に来るときだけ、その場で光線で調べる
+  const premeasBus = () => [busFree(busGeo(STOP_X, STOP_Z, STOP_TH), -1, 60), busFree(busGeo(STOP_X, STOP_Z, STOP_TH), 1, 30)];   // 表を作るとき用
+  const busFree0 = (g, sgn, cap = 90) => { try { const rc = new THREE.Raycaster(), ms = []; scene.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && m.visible && m.geometry) { let q = m, own = false; while (q) { if (q === busCar.root) { own = true; break; } q = q.parent; } if (!own) ms.push(m); } });
     let best = cap; for (const y of [1, 3.5]) for (const w of [-1.3, 0, 1.3]) { rc.set(new THREE.Vector3(g.x + g.dx * w, y, g.z + g.dz * w), new THREE.Vector3(g.fx * sgn, 0, g.fz * sgn)); rc.far = cap;
       for (const m of ms) { let h; try { h = rc.intersectObject(m, false); } catch (e) { continue; } for (const x of h) if (x.distance > 4.6 && x.distance < best) best = x.distance; } }
     return best; } catch (e) { return cap; } };
@@ -1465,23 +1468,26 @@ export function mount(container, opt = {}) {
     const dy = testDate.toDateString(); if (encDay && dy !== encDay) encBoost(); encDay = dy;   // 日付を変えた
     if (m > 0 && encG < 1) encG = Math.min(encG, 1);
   }
+  // 住人が自分から来てはいけない時(勉強の誘い・ほかの訪問・エンカウント・着いたとき、全部これで見る)
+  //   導入・会話の窓やアプリ・座っている・勝負中・場所の中・カメラ・案内中・雪玉を持っている・乗っている・配置モード・物語(イベント)・デート・だれかと一緒に歩いている・だれかと話している
+  const noVisit = () => introRun || !started || hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow' || guide || snow.holding || ride || placer.isOpen || cut.on || date || talkingTo || residents.list.some(r => r.follow);
   function visitUpdate(dt) {
     if (introRun) return;   // 導入の間は、住人から話しかけに来ない
     encTick(dt);
     if (visiting) {
       const r = visiting;
       if (!r.visit) { visiting = null; return; }
-      if (hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow') { r.visit = null; visiting = null; return; }
+      if (noVisit()) { r.visit = null; visiting = null; return; }   // 来る途中で、来てはいけない時になったら、やめる
       if (r.visit.arrived) { visiting = null; r.visit = null; lookAtR = null; if (r.visitSg && r.visitSg.enc) { r.visitSg = null; input.clear(); audio.play('talk'); enc.ask(r); } else talkTo(r); }
       return;
     }
-    if (encG >= 1 && !ride && !places.cur && started && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && camMode === 'follow' && !guide && !snow.holding && env.hour >= 7 && env.hour < 21 && enc.ready()) {   // エンカウント: 近くの住人が走ってきて、英語クイズで勝負を挑んでくる
+    if (encG >= 1 && !noVisit() && env.hour >= 7 && env.hour < 21 && enc.ready()) {   // エンカウント: 近くの住人が走ってきて、英語クイズで勝負を挑んでくる
       const nr = residents.list.filter(r => r.ch.root.visible && !r.hidden && !r.pin && !r.follow && !r.talking && !r.summonT && !r.def.mascot && !r.def.free && PREFS[r.def.id]).map(r => ({ r, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z) })).filter(o => o.d > 4 && o.d < 22);
       if (nr.length) { const o = nr[Math.floor(Math.random() * nr.length)]; encG = 0; o.r.visit = { t: 0 }; o.r.visitSg = { enc: true, say: '' }; visiting = o.r; visitCool = Math.max(visitCool, 60); enc.warm(); try { audio.battleLoad(); } catch (e) { } return; }
     }
     visitCool -= dt; visitCk -= dt; if (visitCk > 0 || visitCool > 0) return;
     visitCk = 20 + Math.random() * 20;
-    if (!started || hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow' || guide || snow.holding || env.hour < 7 || env.hour >= 21 || Math.random() > 0.3) return;
+    if (noVisit() || env.hour < 7 || env.hour >= 21 || Math.random() > 0.3) return;
     const near = residents.list.filter(r => r.ch.root.visible && !r.hidden && !r.pin && !r.follow && !r.talking && !r.summonT && !r.def.mascot && !r.def.free && PREFS[r.def.id]).map(r => ({ r, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z) })).filter(o => o.d > 5 && o.d < 20);
     if (!near.length) return;
     const who = o => o.r.def.id, pickR = a => a[Math.floor(Math.random() * a.length)];
@@ -2496,7 +2502,7 @@ export function mount(container, opt = {}) {
     }
     if (battle.active || SPA()) focus = null;
     { // 顔をこちらへ: 近く(6m)を通ったとき・タップした相手・話している相手は、首と頭だけこちらを向く(どの場所の住人も同じ)
-      const eye = lookEye.set(me.x, (me.ch.glb ? me.ch.height : 1.6) * 0.92, me.z);
+      const eye = lookEye.set(me.x, (me.ch.glb ? me.ch.height * (me.ch.eyeN || 0.75) : 1.4), me.z);   // 自分の顔(目)の高さ(体ごとに前もって測った値)
       for (const r of [...residents.list, ...places.npcs(), ...(boy ? [boy] : [])]) { const ch = r.ch; if (!ch.glb || !ch.root.visible || cut.on || (r === boy && hbScene)) { ch.lookAt = null; continue; }   // バス停の男の子(ヒカリ)も、顔だけこちらへ
         const d = Math.hypot(ch.root.position.x - me.x, ch.root.position.z - me.z);
         ch.lookAt = d < 6 || ((r === lookAtR || r === talkingTo || (approach && approach.r === r)) && d < 30) ? eye : null; } }
@@ -2759,6 +2765,7 @@ export function mount(container, opt = {}) {
     benchNear: () => { const b = city.interact.filter(i => i.kind === 'bench').sort((a, c) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(c.x - me.x, c.z - me.z))[0]; me.x = b.x + Math.sin(b.ry) * 1.2; me.z = b.z + Math.cos(b.ry) * 1.2; sitOnBench(b); },   // テスト用
     npcAct: (id, act) => { const r = residents.list.find(x => x.def.id === id); if (!r) return false; const p = r.ch.root.position; me.x = p.x + 1.2; me.z = p.z; if (act) doAct(r, { act }); else talkTo(r); return true; },   // テスト用
     snowBattle: id => battle.start(residents.list.find(r => r.def.id === id) || residents.list[0], 2),   // テスト用
+    premeasBus: () => premeasBus(),   // 表を作るとき用
     talk: id => { const r = residents.list.find(x => x.def.id === id); if (r) talkTo(r); },   // 点検用
     hideNpc: id => { const r = residents.list.find(x => x.def.id === id); if (r) { r.hidden = true; r.ch.root.visible = false; } },   // 点検用: 休み中の状態を作る
     debugPose: (pose, d) => { me.ch.pose = pose; if (d) { cam.dist = d; cam.pitch = 0.15; cam.yaw = me.ry + Math.PI / 2; } },   // 点検用

@@ -1,0 +1,94 @@
+src/apps/charview.js	皮膚の点を動かして測る	window.__cvMinY = () => { if (!ch) return null; ch.root.updateMatrixWorld(true); let m = Infinity; const v = new THREE.Vector3(); ch.root.traverse(o => { if (!o
+src/apps/gamebox/games/billiards/view.js	光線を当てる	const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R), hitP = new THREE.Vector3();
+src/apps/gamebox/games/billiards/view.js	姿勢をその場で作る・補正する	const w = Math.hypot(b.wx, b.wy, b.wz); if (w > 1e-3 && dt > 0) { ax.set(b.wx / w, b.wy / w, b.wz / w); dq.setFromAxisAngle(ax, w * dt); m.quaternion.premultipl
+src/apps/gamebox/games/darts.js	光線を当てる	const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), v = new THREE.Vector3();
+src/apps/home.js	光線を当てる	const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), pt = new THREE.Vector3();
+src/apps/home.js	光線を当てる	function hitUid(e) { aim(e); const h = ray.intersectObjects([...meshes.values()], true)[0]; return h?.object.userData.uid || null; }
+src/apps/home.js	外形の箱を測る	const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+src/apps/home.js	外形の箱を測る	const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()), r = cur();
+src/apps/home.js	外形の箱を測る	const g = glowUid && meshes.get(glowUid); if (g) { glow.setFromObject(g); placePin(g); } else { glow.visible = false; pin.visible = false; }
+src/apps/home.js	外形の箱を測る	function setGlow(uid) { if (glowUid && glowUid !== uid) tint(glowUid, false); glowUid = uid; const m = uid && meshes.get(uid); glow.visible = !!m; pin.visible =
+src/apps/home.js	外形の箱を測る	outline.visible = !!m; if (m) { outline.setFromObject(m); outline.material.color.set(bad ? 0xff3030 : 0xff7fa0); }
+src/game/cutscene.js	光線を当てる	const ray = new THREE.Raycaster(), rv = new THREE.Vector3();
+src/game/cutscene.js	光線を当てる	if (!ray.intersectObjects(blockers, false)[0]) { T.p.copy(P); h = null; break; }
+src/game/cutscene.js	光線を当てる	let h = ray.intersectObjects(blockers, false)[0];
+src/game/furniture.js	外形の箱を測る	if (hCache[id] == null) { const g = new THREE.Group(); ITEM[id].build(g); const b = new THREE.Box3().setFromObject(g); hCache[id] = Math.max(0.04, b.max.y); }
+src/main.js	光線を当てる	const busFree0 = (g, sgn, cap = 90) => { try { const rc = new THREE.Raycaster(), ms = []; scene.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && m.visible &&
+src/main.js	光線を当てる	const cloudTop = (root, x, z, fb, y0 = 0) => { try { rideRay.set(rideV.set(x, y0 + 30, z), rideDown); rideRay.far = 40; const h = rideRay.intersectObject(root, 
+src/main.js	光線を当てる	const hit = ray.intersectObjects(city.meshes, false)[0];
+src/main.js	光線を当てる	const mcRay = new THREE.Raycaster();
+src/main.js	光線を当てる	const ray = new THREE.Raycaster();
+src/main.js	光線を当てる	const rideRay = new THREE.Raycaster(), rideDown = new THREE.Vector3(0, -1, 0), rideV = new THREE.Vector3();
+src/main.js	光線を当てる	for (const m of ms) { let h; try { h = rc.intersectObject(m, false); } catch (e) { continue; } for (const x of h) if (x.distance > 4.6 && x.distance < best) bes
+src/main.js	光線を当てる	for (const q of pts) { const w = cp.clone().sub(q), wl = w.length(); ray.set(q, w.normalize()); ray.far = wl; const hit = occ.length ? ray.intersectObjects(occ,
+src/main.js	光線を当てる	mcRay.set(a, d); mcRay.far = L + 0.3; const h = mcRay.intersectObjects(city.meshes, false)[0];
+src/main.js	外形の箱を測る	benchGhost: () => { const B3 = new THREE.Box3(), c = new THREE.Vector3(); let n = 0; scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; let p = o
+src/main.js	外形の箱を測る	busTest: async (x, z, ry) => { await busCar.load(); busCar.root.visible = true; busCar.root.position.set(x, 0, z); busCar.root.rotation.y = ry || 0; busCar.sway
+src/main.js	外形の箱を測る	npcBox: id => { const r = places.npcs().find(q => q.def.id === id); if (!r) return null; r.ch.root.updateMatrixWorld(true); const box = new THREE.Box3(), b = ne
+src/showroom.js	光線を当てる	const hit = ray.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.uv && h.object.material && h.object.material.map);
+src/showroom.js	光線を当てる	let on = false; const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), canv = new Map();
+src/showroom.js	外形の箱を測る	const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+src/ui/placer.js	光線を当てる	const hitAt = (x, y, only) => { setRay(x, y); const ts = only ? only.parts.map(p => p.hit) : hitTargets().filter(o => o.visible !== false); const hs = ray.inter
+src/ui/placer.js	光線を当てる	const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), gp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
+src/ui/placer.js	姿勢をその場で作る・補正する	const turn = (axis, ang) => { Q.setFromEuler(EU.set(sel.rx, sel.ry, sel.rz, 'YXZ')); QA.setFromAxisAngle(axis, ang); Q.premultiply(QA); EU.setFromQuaternion(Q, 
+src/world/bldglb.js	光線を当てる	const fz = pm(`sign:${f}@${v[f] || ''}:${def.rotY || 0}:${o.w}:${o.d}`, () => { const hits = new THREE.Raycaster(new THREE.Vector3(sx, sy, o.d / 2 + 5), new THR
+src/world/bldglb.js	光線を当てる	const hitY = (rx) => { ray.set(new THREE.Vector3(rx, 50, 0), dn); const h = ray.intersectObject(g, true); return h.length ? h[0].point.y : 0; };
+src/world/bldglb.js	光線を当てる	const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+src/world/bldglb.js	外形の箱を測る	P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); };
+src/world/bldglb.js	外形の箱を測る	if (geo) { geo.computeBoundingBox(); const b = geo.boundingBox; hy = new THREE.Vector3(b.min.y, 1 / (b.max.y - b.min.y), V.baseTop ?? -1); }
+src/world/bldglb.js	外形の箱を測る	im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+src/world/bldglb.js	姿勢をその場で作る・補正する	mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s));
+src/world/bldglb.js	姿勢をその場で作る・補正する	q.setFromAxisAngle(up, t.ry); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(1, 1, 1)).multiply(L); im.setMatrixAt(i, M);
+src/world/bus.js	動きを進めて測る	mixer.update(0); ok(g);
+src/world/city.js	光線を当てる	const far = []; for (let r2 = r; r2 < POND_LEN / 2 + 0.5; r2 += 0.3) { ray.set(new THREE.Vector3(x + Math.cos(a) * r2, 30, z + Math.sin(a) * r2), dn); const h =
+src/world/city.js	光線を当てる	const g = { x0, z0, nx, nz, h: new Float32Array(nx * nz), m: shoreLv.matrixWorld.elements.slice() }, rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = n
+src/world/city.js	光線を当てる	const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), N = 64;
+src/world/city.js	光線を当てる	for (; iz < end; iz++) for (let ix = 0; ix < nx; ix++) { o.set(x0 + ix * CELL, top, z0 + iz * CELL); rc.set(o, dn); const hit = rc.intersectObject(shoreLv, true
+src/world/city.js	光線を当てる	for (; r < POND_LEN / 2 + 0.5; r += 0.08) { ray.set(new THREE.Vector3(x + Math.cos(a) * r, 30, z + Math.sin(a) * r), dn); const h = ray.intersectObject(root, tr
+src/world/city.js	外形の箱を測る	const box = new THREE.Box3().setFromObject(shoreLv); if (box.isEmpty()) return;
+src/world/city.js	姿勢をその場で作る・補正する	const M4 = (x, z, ry) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new TH
+src/world/edits.js	外形の箱を測る	im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+src/world/edits.js	外形の箱を測る	} else { o.updateMatrixWorld(true); b.setFromObject(o, true); if (!b.isEmpty() && b.min.y < mn) mn = b.min.y; }
+src/world/glbchar.js	まざり方で合わせる	ch._dbg = () => ({ cur: cur && cur.getClip().name, t: cur && +cur.time.toFixed(3), ts: cur && cur.timeScale, w: cur && +cur.getEffectiveWeight().toFixed(2), loc
+src/world/glbchar.js	まざり方で合わせる	const interp = tr ? tr.createInterpolant() : null;
+src/world/glbchar.js	動きを進めて測る	a.stop(); mixer.stopAllAction(); holder.position.y = y0; if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; }
+src/world/glbchar.js	動きを進めて測る	a.time = Math.min(dur, i / R); mixer.update(0); holder.position.set(baseX, 0, baseZ); holder.updateMatrixWorld(true);
+src/world/glbchar.js	動きを進めて測る	act.idle.time = 0; mixer.update(0); return all;
+src/world/glbchar.js	動きを進めて測る	act.sit.stop(); mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; }
+src/world/glbchar.js	動きを進めて測る	const idleQ = new Map(); if (act.idle) { mixer.stopAllAction(); act.idle.reset().play(); mixer.update(0); for (const n of ['Neck', 'Head']) { const b = model.ge
+src/world/glbchar.js	動きを進めて測る	const y0 = holder.position.y, x0 = holder.position.x, z0 = holder.position.z; mixer.stopAllAction(); a.reset().play(); a.time = 0; mixer.update(0); holder.posit
+src/world/glbchar.js	動きを進めて測る	const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); holder.position.y = y0;
+src/world/glbchar.js	動きを進めて測る	if (cur && act.idle) { act.idle.reset().play(); mixer.update(0); }
+src/world/glbchar.js	動きを進めて測る	let eyeN = pre && pre.eye; if (!eyeN) { try { mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } holder.position.set(baseX, base
+src/world/glbchar.js	動きを進めて測る	let sitHipN = 0; const sitHipOf = () => { mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); holde
+src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); a.reset().play(); a.time = 0; mixer.update(0); holder.position.y = 0; wrap.updateMatrixWorld(true);
+src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); const px = holder.position.x, pz = holder.posit
+src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; }
+src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; } }
+src/world/glbchar.js	動きを進めて測る	mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } holder.position.set(baseX, baseY, baseZ);
+src/world/glbchar.js	外形の箱を測る	(window.__glbFeet = window.__glbFeet || {})[id] = () => { if (ch.pose === 'sit' || ch.pose === 'piano' || ch.pose === 'lie' || ch.pose === 'ride' || fadeT > 0 |
+src/world/glbchar.js	外形の箱を測る	else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox); }
+src/world/glbchar.js	外形の箱を測る	for (let i = 0; i <= 4; i++) { act.idle.time = dur * i / 4; mixer.update(0); all.union(posedBox(holder)); }
+src/world/glbchar.js	外形の箱を測る	function bodyMinY(holder) {
+src/world/glbchar.js	外形の箱を測る	function posedBox(holder, base) {
+src/world/glbchar.js	外形の箱を測る	if (!act.idle) return posedBox(holder);
+src/world/glbchar.js	外形の箱を測る	if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); b.copy(o.boundingBox); }
+src/world/glbchar.js	外形の箱を測る	ys.push(-(FIX_LIE.has(name) ? bodyMinY(holder) : posedBox(holder).min.y));
+src/world/glbchar.js	姿勢をその場で作る・補正する	b.parent.getWorldQuaternion(lkP); lkW.setFromAxisAngle(lkU, yA * wy).multiply(lkW2.setFromAxisAngle(lkS, -pA * wp));
+src/world/glbchar.js	姿勢をその場で作る・補正する	const ovRot = (b, axis, ang) => { if (!b || !ang) return; oD.set(...axis).applyQuaternion(oR); oW.setFromAxisAngle(oD, ang); b.getWorldQuaternion(oP); oP.premul
+src/world/glbchar.js	姿勢をその場で作る・補正する	const turn = (b, axis, ang) => { b.parent.getWorldQuaternion(P); R.setFromAxisAngle(axis, ang); return P.clone().invert().multiply(R).multiply(P).multiply(bindQ
+src/world/glbchar.js	姿勢をその場で作る・補正する	else { if (!act.sit) { bend(bn.lu, -1.5, 0, 0.06, k); bend(bn.ru, -1.5, 0, -0.06, k); bend(bn.ll, 1.5, 0, 0, k); bend(bn.rl, 1.5, 0, 0, k); const sc = ch.height
+src/world/glbchar.js	姿勢をその場で作る・補正する	for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], k); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * 
+src/world/glbchar.js	姿勢をその場で作る・補正する	for (const sd of ['L', 'R']) { const P = O[sd]; if (!P) continue; for (const part of ['thigh', 'shin', 'foot', 'arm', 'fore']) if (P[part]) ovAim(OV[sd][part][0
+src/world/glbchar.js	姿勢をその場で作る・補正する	if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.heigh
+src/world/glbchar.js	皮膚の点を動かして測る	for (let i = 0; i < P.count; i++) { let h = 0; for (let c = 0; c < 4; c++) if (hb.has(SI.getComponent(i, c))) h += SW.getComponent(i, c); if (h < 0.5) continue;
+src/world/glbchar.js	皮膚の点を動かして測る	v.fromBufferAttribute(P, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (v.y < m) m = v.y;
+src/world/golfsolids.js	外形の箱を測る	if (!g.boundingBox) g.computeBoundingBox();
+src/world/premeas.js	外形の箱を測る	const r = pm(key, () => { obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj); return [b.min.toArray(), b.max.toArray()]; });
+src/world/snowballs.js	光線を当てる	const h = ray.intersectObject(r.ch.root, true)[0];
+src/world/snowballs.js	光線を当てる	const h1 = ray.intersectObjects(meshes, false)[0]; if (h1) best = { p: h1.point, n: h1.face ? h1.face.normal.clone().transformDirection(h1.object.matrixWorld) :
+src/world/snowballs.js	光線を当てる	const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), tmp = new THREE.Vector3();
+src/world/snowbattle.js	光線を当てる	const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v1 = new THREE.Vector3(), v2 = new THREE.
+src/world/snowbattle.js	光線を当てる	for (const o of B.F) { if (o.team === B.myT || o.down) continue; const h = ray.intersectObject(o.ch.root, true)[0]; if (h && (!best || h.distance < best.d)) bes
+src/world/snowbattle.js	光線を当てる	if (!best) { const h = ray.intersectObjects(meshes, false)[0]; if (h) best = { p: h.point, d: h.distance }; }
+src/world/volley.js	光線を当てる	const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), gp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();

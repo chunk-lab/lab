@@ -41,7 +41,8 @@ if (fs.existsSync('dist/models')) {
     else { fs.copyFileSync('assets/models/' + f, 'dist/models_lite/' + f); stale.push(f); }
   }
   if (fs.existsSync('assets_gen/storycams.json')) fs.copyFileSync('assets_gen/storycams.json', 'dist/models/storycams.json');   // 物語のカメラの表(tools/gen_storycams.mjs)
-  if (fs.existsSync('assets_gen/measure.json')) fs.copyFileSync('assets_gen/measure.json', 'dist/models/measure.json');   // 体ごとの測った値(tools/gen_measure.mjs)。古い値は、町の側で見分けて使わない
+  if (fs.existsSync('assets_gen/measure.json')) fs.copyFileSync('assets_gen/measure.json', 'dist/models/measure.json');
+  if (fs.existsSync('assets_gen/hips')) fs.cpSync('assets_gen/hips', 'dist/models/hips', { recursive: true });   // 体ごとの腰の位置のデータ(tools/gen_measure.mjs)   // 体ごとの測った値(tools/gen_measure.mjs)。古い値は、町の側で見分けて使わない
   if (stale.length) console.log('⚠ 画質モード用が古いので、元のまま使うモデル:', stale.join(' '), '(python3 tools/gen_models.py で作り直す)');
   const ver = {}; for (const f of fs.readdirSync('dist/models_lite')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/models_lite/' + f)).digest('hex').slice(0, 8);
   fs.writeFileSync('dist/models_lite/versions.json', JSON.stringify(ver));
@@ -56,7 +57,7 @@ if (fs.existsSync('dist/buildings')) {
 // 3Dモデルの版の印(中身が変わると変わる)。古いモデルがスマホに残らないよう、読むときに ?v= を付ける
 if (fs.existsSync('dist/models')) {
   const ver = {};
-  for (const f of fs.readdirSync('dist/models')) ver[f] = createHash('sha1').update(fs.readFileSync('dist/models/' + f)).digest('hex').slice(0, 8);
+  for (const f of fs.readdirSync('dist/models')) if (fs.statSync('dist/models/' + f).isFile()) ver[f] = createHash('sha1').update(fs.readFileSync('dist/models/' + f)).digest('hex').slice(0, 8);
   fs.writeFileSync('dist/models/versions.json', JSON.stringify(ver));
 }
 // 有料モデル(水着)も、町のモデルと同じく 高画質=形を詰めたもの / 軽量=絵も軽くしたもの(dist/paid_lite)。作り方は tools/gen_models.py。元と印がちがえば元のまま

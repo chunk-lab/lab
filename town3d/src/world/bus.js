@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { urlModels } from './glbchar.js';
+import { pmBox } from './premeas.js';   // 前もって測った外形の箱
 
 const LEN = 6.5;   // 車道(片側4m)に収まる幅(約3m)にした
 const _OLD_LEN = 9;   // バスの長さ(m)。モデルは 1 くらいの大きさなので、ここまで拡大する
@@ -12,7 +13,7 @@ export function createBusCar(scene) {
   async function load() {
     if (g) return g; if (loading) return loading;
     loading = new Promise((ok, ng) => new GLTFLoader().load(urlModels('models/bus.glb'), gl => {
-      g = gl.scene; const box = new THREE.Box3().setFromObject(g), sz = box.getSize(new THREE.Vector3()), long = Math.max(sz.x, sz.z), s = LEN / long;
+      g = gl.scene; const box = pmBox('bus.glb', g), sz = box.getSize(new THREE.Vector3()), long = Math.max(sz.x, sz.z), s = LEN / long;
       g.scale.setScalar(s); g.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
       if (sz.z > sz.x) inner.rotation.y = Math.PI / 2;   // 長いほうが Z のとき、前を +X にそろえる
       g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; for (const m of [].concat(o.material)) if (m && !m.transparent) m.side = THREE.FrontSide; } });   // うら向きの面は描かない(看板などが、うらから透けて見えるのをふせぐ)

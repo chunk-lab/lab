@@ -1,5 +1,6 @@
 // 町を組み立てる。town_data.js の設計図から、道・建物・小物を作り、当たり判定と調べられる場所を返す
 import CLOCKFACE from './clockface.json';
+import { pm, pmGet, pmPut } from './premeas.js';   // 前もって測った値(池・岸の高さ)。読み込みでは当てるだけ
 import * as THREE from 'three';
 import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, texPane, texShop, box, rbox, cyl, sph, geo, geoKeys, Batcher, textTexture, signMat } from './kit.js';
 import { makeSolids } from './golfsolids.js';
@@ -8,7 +9,7 @@ import { rng } from '../core/core.js';
 import { regObj, keyOf, EDITS } from './edits.js';
 // 簡易表示(古い見た目)にも、きれいな方の配置モードで決めた位置・向き・大きさ・消すをそのまま使う(同じ表 EDITS。計算はしない)
 const oldEd = (name, x, z) => EDITS[keyOf(name, x, z)];
-import { NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial, groundDecal } from './bldglb.js';
+import { bldVer, NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial, groundDecal } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -22,13 +23,15 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   let hgBusy = null;
   function buildHG() {
     shoreLv.updateMatrixWorld(true);
+    const hk = 'shoreHG@' + bldVer('pond') + ':' + shoreLv.matrixWorld.elements.map(v => Math.round(v * 1e4) / 1e4).join(','), pre = pmGet(hk);   // 岸の置き方(配置モードで動かした分も)ごとに、前もって作った表
+    if (pre) { HG = { ...pre, h: Float32Array.from(pre.h), m: shoreLv.matrixWorld.elements.slice() }; return; }
     const box = new THREE.Box3().setFromObject(shoreLv); if (box.isEmpty()) return;
     const x0 = box.min.x - 0.5, z0 = box.min.z - 0.5, nx = Math.ceil((box.max.x + 0.5 - x0) / CELL) + 1, nz = Math.ceil((box.max.z + 0.5 - z0) / CELL) + 1;
     const g = { x0, z0, nx, nz, h: new Float32Array(nx * nz), m: shoreLv.matrixWorld.elements.slice() }, rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0), top = box.max.y + 1;
     let iz = 0; const tok = hgBusy = {};
     const step = () => { if (hgBusy !== tok) return; const end = Math.min(nz, iz + 3);
       for (; iz < end; iz++) for (let ix = 0; ix < nx; ix++) { o.set(x0 + ix * CELL, top, z0 + iz * CELL); rc.set(o, dn); const hit = rc.intersectObject(shoreLv, true); g.h[iz * nx + ix] = hit.length ? Math.max(0, hit[0].point.y) : 0; }
-      if (iz < nz) setTimeout(step, 16); else { HG = g; hgBusy = null; } };
+      if (iz < nz) setTimeout(step, 16); else { HG = g; hgBusy = null; pmPut(hk, { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, h: Array.from(g.h) }); } };
     step();
   }
   function groundH(x, z) {
@@ -543,6 +546,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
         for (; r < POND_LEN / 2 + 0.5; r += 0.08) { ray.set(new THREE.Vector3(x + Math.cos(a) * r, 30, z + Math.sin(a) * r), dn); const h = ray.intersectObject(root, true); if (h.length) { hit = h[0].point; break; } }
         const far = []; for (let r2 = r; r2 < POND_LEN / 2 + 0.5; r2 += 0.3) { ray.set(new THREE.Vector3(x + Math.cos(a) * r2, 30, z + Math.sin(a) * r2), dn); const h = ray.intersectObject(root, true); if (h.length) far.push(h[0].point); }
         out.push({ a, r, hit, far }); } return out; };
+      // かたむき・高さ・水の形は、前もって測った値(表にないときだけ、ここで測る)
+      const PD = pm(`pond@${bldVer('pond')}:${x},${z}:${POND_LEN}:${POND_DROP}`, () => {
       // かたむき: y = A·dx + B·dz + c を、岸の点で当てはめる
       { const P = scan().flatMap(o => o.far); let sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0, sx = 0, sz = 0, sy = 0; const n = P.length;
         for (const q of P) { const dx = q.x - x, dz = q.z - z; sx += dx; sz += dz; sy += q.y; } const mx = sx / n, mz = sz / n, my = sy / n;
@@ -550,6 +555,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
         const det = sxx * szz - sxz * sxz, A = det ? (sxy * szz - szy * sxz) / det : 0, Bz = det ? (szy * sxx - sxy * sxz) / det : 0;
         lv.rotation.set(Math.atan(Bz), 0, -Math.atan(A)); }
       let S = scan(); const lip = Math.min(...S.filter(o => o.hit).map(o => o.hit.y)); lv.position.y = -lip - POND_DROP; S = scan();
+      return { rx: lv.rotation.x, rz: lv.rotation.z, y: lv.position.y, a: S.map(o => o.a), r: S.map(o => o.r) }; });
+      lv.rotation.set(PD.rx, 0, PD.rz); lv.position.y = PD.y; const S = PD.a.map((a, i) => ({ a, r: PD.r[i] }));
       shoreLv = lv;   // キャラの足の高さ用(groundH)
       wy = 0.04 - POND_DROP;   // 水面も岸といっしょに下げる
       const sh = new THREE.Shape(); S.forEach((o, k) => { const R = o.r + 0.06; if (k) sh.lineTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); else sh.moveTo(Math.cos(o.a) * R, -Math.sin(o.a) * R); });
@@ -561,7 +568,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
       pads.forEach(m => regObj(keyOf('pad', m.position.x, m.position.z), 'はす', m, m.position.x, m.position.z, 0.5));
       // 岸の丸い輪郭を、草と石の「かたまり」でくずす(奥の左に大きく・右と左手前に小さく。釣りの場所=右下と、釣り人の立つ南はあける)
       // 草は岸の形に沿わせて曲げ(縁の盛り上がりの上にもかぶる)、石は岸の高さに置く。どちらも影は作らない
-      const hy = (px, pz) => { ray.set(new THREE.Vector3(px, 30, pz), dn); const h = ray.intersectObject(lv, true); return h.length ? Math.max(0, h[0].point.y) : 0; };
+      lv.updateMatrixWorld(true); const hy = (px, pz) => groundH(px, pz);   // 岸の高さ: 前もって作った岸の高さの表を引く(光線は当てない)
       [[200, 5.0, 3.4, 1], [218, 4.8, 3.0, 3], [236, 5.0, 3.2, 2], [208, 5.6, 2.6, 2], [345, 5.0, 2.8, 2], [5, 5.2, 2.4, 3], [135, 5.1, 2.6, 1]].forEach(([deg, r, w, k], i) => {
         const a = deg * Math.PI / 180; (groundMats.add || (m => groundMats.push(m)))((m => (m.userData.texGreen = true, m))(groundDecal(scene, 'grass' + k + '.webp', x + Math.cos(a) * r, z + Math.sin(a) * r, w, a + Math.PI / 2 + (i % 2 ? 0.5 : -0.4), 0.03 + i * 0.003, hy).material)); });   // 草の絵も季節の色合わせを芝生と同じに
       const rockAt = (name, a, r, ry, len) => { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; placeModel(scene, name, px, pz, ry, { len, y: hy(px, pz) - 0.06 }, rt => rt.traverse(n => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; n.material.userData.rock = true; (groundMats.add || (m => groundMats.push(m)))(n.material); } })); };
