@@ -160,11 +160,12 @@ function mcClip(name, key, file, bones) {
 }
 // 顔をこちらへ向けるときの、姿勢ごとの決まり(1つの姿勢の数字を変えても、ほかの姿勢には効かない)。角度はラジアン。w=[胸,首,頭]それぞれの[左右,上下]の配分
 const LOOK = {
-  stand:  { yaw: 1.2,  up: 0.44, down: -0.44, w: [[0.2, 0.25], [0.35, 0.3], [0.45, 0.45]] },   // 立つ・歩く・すわる: 左右70度・上下25度
+  stand:  { yaw: 1.2,  up: 0,    down: -0.44, w: [[0.2, 0.25], [0.35, 0.3], [0.45, 0.45]] },   // 立つ・歩く: 左右70度・下25度。あごは上げない(相手の顔が少し上でも、まっすぐこちらを見る)
+  sit:    { yaw: 1.2,  up: 0.44, down: -0.44, w: [[0.2, 0.25], [0.35, 0.3], [0.45, 0.45]] },   // すわる・乗る: 左右70度・上下25度(見上げるのが自然)
   prone:  { yaw: 0.79, up: 1.05, down: -0.26, w: [[0.2, 0.25], [0.35, 0.3], [0.45, 0.45]] },   // うつぶせ(足パタパタ): 左右45度・上60度
   supine: { yaw: 0.79, up: 0.79, down: -0.26, w: [[0.2, 0.25], [0.35, 0.3], [0.45, 0.45]] },   // あおむけ: 左右45度・上45度
 };
-const lookKind = ch => (ch.pose === 'lie' ? (ch.lieKind === 'goro' ? 'prone' : 'supine') : 'stand');
+const lookKind = ch => (ch.pose === 'lie' ? (ch.lieKind === 'goro' ? 'prone' : 'supine') : ['sit', 'piano', 'ride', 'kneel'].includes(ch.pose) ? 'sit' : 'stand');
 const lkV = new THREE.Vector3(), lkUp = new THREE.Vector3(), lkRt = new THREE.Vector3(), lkF = new THREE.Vector3(), lkU = new THREE.Vector3(), lkS = new THREE.Vector3(), lkD = new THREE.Vector3(), lkQ = new THREE.Quaternion(), lkP = new THREE.Quaternion(), lkW = new THREE.Quaternion(), lkW2 = new THREE.Quaternion();
 export function useGlb(ch, id, { height, first } = {}) {
   if (!height) height = 1.3;   // 住人のふだんの背(プレイヤーは約1.65)

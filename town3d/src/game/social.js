@@ -122,10 +122,17 @@ export const EPISODES = {
 const get = (k, d) => { const v = st.get(k); return v == null ? d : v; };
 // 2026-11-29: 旧い数字(上限100・段階 0/5/20/45/80)を、段階を下げずに新しい数字へ1回だけ移す
 (() => { try {
-  if (st.get('affv') === 2) return; const A = get('aff', {}), O = [0, 5, 20, 45, 80];
+  if (st.get('affv') >= 2) return; const A = get('aff', {}), O = [0, 5, 20, 45, 80];
   for (const id of Object.keys(A)) { const a = A[id] || 0; let s = 0; O.forEach((t, i) => { if (a >= t) s = i; });
     A[id] = s >= 4 ? LV[4] : Math.round(LV[s] + (a - O[s]) / (O[s + 1] - O[s]) * (LV[s + 1] - LV[s])); }
-  st.set('aff', A); st.set('affv', 2);
+  st.set('aff', A); st.set('affv', 3);   // 今の必要量(LV)で移すので、下の1.5倍はしない
+} catch (e) { } })();
+// 2026-12-10: 必要量を 10×n×n → 15×n×n にしたとき、ためてあった数字をそのままにしていたので、段階が下がって「デートする・家においでよ・手をつなぐ」が消えていた。
+//   ためてあった数字を1回だけ 1.5倍にして、前と同じ Lv・段階にもどす
+(() => { try {
+  if (st.get('affv') !== 2) return; const A = get('aff', {});
+  for (const id of Object.keys(A)) A[id] = Math.min(AFF_MAX, Math.round((A[id] || 0) * 1.5));
+  st.set('aff', A); st.set('affv', 3);
 } catch (e) { } })();
 export const social = {
   aff(id) { return get('aff', {})[id] || 0; },

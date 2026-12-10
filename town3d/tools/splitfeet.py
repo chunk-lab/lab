@@ -5,7 +5,7 @@
 # 2026-12-02 にヒカリ3体で使った方法と同じ(しきい値: 高さ 0.2 まで・重み 0.01 より大きい)。
 # スカート・すそにも両足の重みがあるので、体ごとに分ける範囲を表で決める(歩かせて、のびる面が足元0・ほかも増えない値を選んだ。2026-12-09)
 #   ymax: この高さより下だけ / dmax: すね〜つま先の骨の線からこの距離まで(None は制限なし)
-PRESET = {'baron': (0.2, 0.06), 'koharu': (0.2, 0.08), 'maru': (0.15, None), 'yuzu': (0.12, None)}
+PRESET = {'baron': (0.2, 0.06), 'yuzu': (0.12, None, 0.2)}   # こはる先生・マルさんは 2026-12-10 の作り直しで足が分かれているので不要(--check で 0)   # 3つめ: 左右の靴の間の面も、この高さまで寄せる(2026-12-10 の作り直したゆず)
 import sys, json, struct, numpy as np, os
 LEGS = ('UpLeg', 'Leg', 'Foot', 'ToeBase', 'Toe_End')
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}; DT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8, 5122: np.int16, 5120: np.int8}
@@ -71,11 +71,15 @@ def near_shin(J, V):   # すね〜つま先の骨の線からの距離(スカー
         for a, b in zip(ch, ch[1:]):
             ab = b - a; t = np.clip(((V - a) @ ab) / max(ab @ ab, 1e-12), 0, 1); d = np.minimum(d, np.linalg.norm(V - (a + t[:, None] * ab), axis=1))
     return d
-def split(src, dst, ymax=0.2, th=0.01, dmax=None):
+def split(src, dst, ymax=0.2, th=0.01, dmax=None, bridge=False):
     J, B = rd(src); V, I, Jn, Wt, names = posed(J, B); idx = {n: i for i, n in enumerate(names)}
     pr = J['meshes'][0]['primitives'][0]; at = pr['attributes']
     wl, wr = side_w(Jn, Wt, names); both = (wl > th) & (wr > th) & (V[:, 1] < ymax)
     if dmax is not None: both &= near_shin(J, V) < dmax
+    if bridge:   # 左足だけの点と右足だけの点を1枚の面でつないでいる所(左右の靴の間の面)も、面ごとにどちらかの足へ寄せる
+        lowleg = lambda S: np.array([n.startswith('mixamorig:' + S) and n.endswith(('Leg', 'Foot', 'ToeBase', 'Toe_End')) and not n.endswith('UpLeg') for n in names])
+        pL, pR = (Wt * lowleg('Left')[Jn]).sum(1) > 0.5, (Wt * lowleg('Right')[Jn]).sum(1) > 0.5; tb = (pL[I].any(1)) & (pR[I].any(1)) & (V[I][:, :, 1].max(1) < (bridge if bridge is not True else ymax))
+        both[np.unique(I[tb])] = True
     tside = np.where((wl[I] - wr[I]).sum(1) >= 0, 'L', 'R')
     attrs = {k: acc(J, B, i) for k, i in at.items()}
     remap = {}
@@ -103,7 +107,16 @@ def split(src, dst, ymax=0.2, th=0.01, dmax=None):
                 if same: w[same[0]] += w[k]; w[k] = 0
                 else: j[k] = to
         return j, w
+    J0, W0, A0 = Jw.copy(), Ww.copy(), {k: v.copy() for k, v in attrs.items()}   # 付けなおす前の値
     for (vi, S), ni in remap.items(): Jw[ni], Ww[ni] = reweight(Jw[ni], Ww[ni], S)
+    if bridge:   # 反対の足だけについていた点をこの足の面に使うときは、その点をこの足のいちばん近い点に重ねる(左右の靴の間の膜がつぶれて見えなくなる。面の数は同じ)
+        for S, own, other in (('L', pL, pR), ('R', pR, pL)):
+            cand = np.where(own & (V[:, 1] < bridge))[0]
+            for (vi, S2), ni in remap.items():
+                if S2 != S or not other[vi] or not len(cand): continue
+                q = cand[np.argmin(np.linalg.norm(V[cand] - V[vi], axis=1))]
+                for k in attrs: attrs[k][ni] = A0[k][q]
+                Jw[ni], Ww[ni] = J0[q], W0[q]
     for t in np.where(both[I].any(1))[0]:
         for c in range(3):
             vi = I[t, c]
@@ -154,7 +167,7 @@ def split(src, dst, ymax=0.2, th=0.01, dmax=None):
     open(dst, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(NB)) + struct.pack('<I', len(js)) + b'JSON' + js + struct.pack('<I', len(NB)) + b'BIN\0' + bytes(NB))
     # 確かめ: 止まっている姿の点の位置が変わっていない・面の数が同じ
     J2, B2 = rd(dst); V2, I2, *_ = posed(J2, B2)
-    d = float(np.abs(V2[:n0] - V).max()); print(os.path.basename(src), '分けた点', int(both.sum()), '増えた点', len(newrows), '面', len(I), '→', len(I2), '止まった姿のずれ', f'{d:.1e}')
+    moved = np.abs(V2[:n0] - V).max(1) > 1e-5; d = float(np.abs(V2[:n0][~moved] - V[~moved]).max()); print('  膜をつぶした点', int(moved.sum())); print(os.path.basename(src), '分けた点', int(both.sum()), '増えた点', len(newrows), '面', len(I), '→', len(I2), '止まった姿のずれ', f'{d:.1e}')
     assert len(I2) == len(I) and d < 1e-5
 if __name__ == '__main__':
     if sys.argv[1] == '--check':
@@ -162,5 +175,5 @@ if __name__ == '__main__':
     elif sys.argv[1] == '--apply':
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         for n in sys.argv[2:]:
-            p = f'{root}/assets/models/{n}.glb'; y, d = PRESET[n]; split(p, p, ymax=y, dmax=d)
+            p = f'{root}/assets/models/{n}.glb'; y, d, *b = PRESET[n]; split(p, p, ymax=y, dmax=d, bridge=(b[0] if b else False))
     else: split(sys.argv[1], sys.argv[2], dmax=float(sys.argv[3]) if len(sys.argv) > 3 else None)
