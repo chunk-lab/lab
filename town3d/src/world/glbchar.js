@@ -352,6 +352,7 @@ export function useGlb(ch, id, { height, first } = {}) {
     //   骨の向きを「キャラから見た方向」で決める(左右の骨の軸のちがいを気にしなくてよい)。足を曲げた分の沈みは ch.legDrop(m) に入れる
     const OV = { L: { arm: [Bn('LeftArm'), Bn('LeftForeArm')], fore: [Bn('LeftForeArm'), Bn('LeftHand')], thigh: [Bn('LeftUpLeg'), Bn('LeftLeg')], shin: [Bn('LeftLeg'), Bn('LeftFoot')], foot: [Bn('LeftFoot'), Bn('LeftToeBase')] },
       R: { arm: [Bn('RightArm'), Bn('RightForeArm')], fore: [Bn('RightForeArm'), Bn('RightHand')], thigh: [Bn('RightUpLeg'), Bn('RightLeg')], shin: [Bn('RightLeg'), Bn('RightFoot')], foot: [Bn('RightFoot'), Bn('RightToeBase')] }, spine: Bn('Spine'), spine1: Bn('Spine1') };
+    const poseQ = {}; if (HB && HB.pose) for (const [nm, Q] of Object.entries(HB.pose)) poseQ[nm] = Object.entries(Q).map(([b, q]) => [Bn(b), new THREE.Quaternion(...q)]).filter(([b]) => b);   // ひざをつく・ピアノの姿勢(骨ごとの向き)
     const oA = new THREE.Vector3(), oB = new THREE.Vector3(), oD = new THREE.Vector3(), oQ = new THREE.Quaternion(), oW = new THREE.Quaternion(), oP = new THREE.Quaternion(), oR = new THREE.Quaternion();
     const ovAim = (b, c, d, k) => {
       if (!b || !c || !d) return;
@@ -417,10 +418,12 @@ export function useGlb(ch, id, { height, first } = {}) {
       let drop = 0;
       if (poseK > 0 && poseName) {
         const k = poseK;
-        if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.height / 1.7 * k; }   // ひざが地面につく高さまで
+        const PD = poseQ[poseName];
+        if (PD) { for (const [b, q] of PD) b.quaternion.slerp(q, k); if (poseName === 'kneel') drop = 0.19 * ch.height / 1.7 * k; }   // 前もって作った姿勢(腰の位置のデータといっしょに作る)へ向けるだけ
+        else if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.height / 1.7 * k; }   // ひざが地面につく高さまで
         else { if (!act.sit) { bend(bn.lu, -1.5, 0, 0.06, k); bend(bn.ru, -1.5, 0, -0.06, k); bend(bn.ll, 1.5, 0, 0, k); bend(bn.rl, 1.5, 0, 0, k); const sc = ch.height / 1.7, u = ch.seatH != null ? (ch.seatH - 0.387 * sc) / 1.8 : 0; drop = (0.035 * ch.height - u) * k; }   // seatH=座面の高さ(m): 腰が座面の少し上にくるように下げる量を決める(測定: 腰=0.452×背/1.7+1.8×u)
    // この体は腰がもともと低い(背の0.27倍)ので、いすの高さまで少しだけ下げる
-          if (poseName === 'piano') {   // 腕は「キャラから見た向き」で決める(左右の骨の軸のちがいで、左腕だけおかしな方へ曲がっていたため)
+          if (poseName === 'piano' && !PD) {   // 腕は「キャラから見た向き」で決める(左右の骨の軸のちがいで、左腕だけおかしな方へ曲がっていたため)
             ch.root.updateMatrixWorld(true); ch.root.getWorldQuaternion(oR);
             for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], k); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * sx, -0.22, 1], k); }
           } }
@@ -479,6 +482,12 @@ export function useGlb(ch, id, { height, first } = {}) {
       }
       if (act.sleep) { const sl = {}; for (const t of act.sleep.getClip().tracks) if (/\.quaternion$/.test(t.name)) sl[t.name.slice(0, -11)] = Array.from(t.values.slice(0, 4)).map(R); out.sleep = sl; }
       if (ch._hf) { out.hf = ch._hf.toArray().map(R); out.hu = ch._hu.toArray().map(R); }
+      // ひざをつく(脚4本)・ピアノ(座った姿勢で両腕を鍵盤へ)の、骨ごとの向き
+      out.pose = {}; const nmOf = b => b.name.replace(':', '').replace(/^mixamorig/, '');
+      { const Q = {}; for (const [b, x] of [[bn.lu, -1.2], [bn.ll, 1.25], [bn.ru, 0.2], [bn.rl, 1.9]]) { if (!b) continue; bend(b, x, 0, 0, 1); Q[nmOf(b)] = b.quaternion.toArray().map(R); b.quaternion.copy(rest.get(b)); } out.pose.kneel = Q; }
+      if (act.sit) { mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); ch.root.updateMatrixWorld(true); ch.root.getWorldQuaternion(oR); const Q = {};
+        for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], 1); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * sx, -0.22, 1], 1); for (const b of [OV[sd].arm[0], OV[sd].fore[0]]) if (b) Q[nmOf(b)] = b.quaternion.toArray().map(R); }
+        out.pose.piano = Q; act.sit.stop(); mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } }
       holder.position.set(baseX, baseY, baseZ); return out;
     };
     ch.wave = () => { if (act.wave) { play('wave', 0.2); lock = 3.2; } };

@@ -202,13 +202,16 @@ export function placeTrees(scene, list, style = 'A') {
     g.scene.traverse(n => {
       if (!n.isMesh) return;
       const m4 = base.clone().multiply(n.matrixWorld); bark = n.geometry.clone().applyMatrix4(m4); bm = treeMat(n.material);
-      const pa = bark.getAttribute('position');
-      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i); if (V.y < H * 0.45) continue; const key = Math.floor(V.x / VS) + ',' + Math.floor(V.y / VS) + ',' + Math.floor(V.z / VS); const o = vox.get(key) || { p: new THREE.Vector3(), n: 0 }; o.p.add(V); o.n++; vox.set(key, o); }
     });
     if (!bark) return;
-    let cl = [...vox.values()].filter(o => o.n >= 3).map(o => o.p.multiplyScalar(1 / o.n));
-    const center = cl.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, cl.length));
-    if (cl.length > 25) { cl.sort((a, b) => b.distanceTo(center) - a.distanceTo(center)); cl = cl.slice(0, 25); }
+    // 枝の集まっている所(葉を付ける所): 前もって測った点(表にないときだけ、幹の形から探す)
+    const cl = pm('treecl@' + tv, () => {
+      const pa = bark.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i); if (V.y < H * 0.45) continue; const key = Math.floor(V.x / VS) + ',' + Math.floor(V.y / VS) + ',' + Math.floor(V.z / VS); const o = vox.get(key) || { p: new THREE.Vector3(), n: 0 }; o.p.add(V); o.n++; vox.set(key, o); }
+      let c = [...vox.values()].filter(o => o.n >= 3).map(o => o.p.multiplyScalar(1 / o.n));
+      const center = c.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, c.length));
+      if (c.length > 25) { c.sort((a, b) => b.distanceTo(center) - a.distanceTo(center)); c = c.slice(0, 25); }
+      return c.map(p => p.toArray()); }).map(a => new THREE.Vector3(...a));
     // 葉の茂る丸い空間: 幹が薄くても、横幅と同じ奥行きでふっくら茂らせる
     const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate(); for (const p of cl) { lo.min(p); hi.max(p); }
     const rh = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.3, rv = (hi.y - lo.y) / 2 + 0.4, cc = lo.clone().add(hi).multiplyScalar(0.5);
