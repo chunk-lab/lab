@@ -5,15 +5,16 @@ import { glow } from './kit.js';
 
 // [時, 空の上, 空の下, 太陽の色, 太陽の強さ, 環境光, 夜の明かり(0〜1)]
 const KEYS = [
-  [0, 0x3d3a7e, 0x8a78c4, 0xb4c2ff, 0.7, 0.95, 1],
-  [4.8, 0x4a4890, 0x9d86cc, 0xb4c2ff, 0.7, 0.95, 1],
-  [6, 0x8b93e6, 0xffc2d1, 0xffc9a8, 0.9, 0.85, 0.5],
-  [7.5, 0x9ccbff, 0xffe8e6, 0xfff0d9, 1.7, 1.05, 0],
-  [12, 0x8ec5ff, 0xe8f5ff, 0xfffaf0, 2.4, 0.95, 0],
-  [16.3, 0xa3b8ff, 0xffdcd0, 0xffeedd, 1.7, 1.05, 0],
-  [17.8, 0x9183d9, 0xffb29e, 0xffb38a, 1.1, 0.9, 0.45],
-  [19.2, 0x5d58a8, 0xe59cc0, 0xc7b0ff, 0.75, 0.95, 1],
-  [24, 0x3d3a7e, 0x8a78c4, 0xb4c2ff, 0.7, 0.95, 1],
+  [0, 0x0c1636, 0x293f68, 0x9dbafa, 0.28, 0.39, 1],
+  [4.8, 0x122248, 0x3a5276, 0xa6c8fc, 0.3, 0.41, 1],
+  [6, 0x628ece, 0xffdeb0, 0xffd3a8, 0.9, 0.85, 0.5],
+  [7.5, 0x8fc4fb, 0xe4f2fb, 0xfff0d9, 1.7, 1.05, 0],
+  [12, 0x7fbaff, 0xe1f4ff, 0xfffaf0, 2.4, 0.95, 0],
+  [16.3, 0x89b4ed, 0xffedcf, 0xffeedd, 1.7, 1.05, 0],
+  [17.8, 0x5276ba, 0xffc07f, 0xffb38a, 1.1, 0.86, 0.45],
+  [19.2, 0x192e60, 0x526790, 0xb1c6ff, 0.39, 0.48, 1],
+  [21, 0x0f1b3f, 0x314a77, 0xa2c2ff, 0.31, 0.4, 1],
+  [24, 0x0c1636, 0x293f68, 0x9dbafa, 0.28, 0.39, 1],
 ];
 const ca = new THREE.Color(), cb = new THREE.Color();
 function sample(h) {

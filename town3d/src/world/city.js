@@ -1,4 +1,5 @@
 // 町を組み立てる。town_data.js の設計図から、道・建物・小物を作り、当たり判定と調べられる場所を返す
+import POND_WALK from './pondwalk.json';
 import ROAD_MESH from './streets.json';
 import CLOCKFACE from './clockface.json';
 import { pm, pmGet, pmPut } from './premeas.js';   // 前もって測った値(池・岸の高さ)。読み込みでは当てるだけ
@@ -63,26 +64,31 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   // ---------- 地面と道 ----------
   // 8mごとに同じ縮尺。公園は42×24m。冬の絵も同じ間隔で切り替える。
   const meadow = gardenMap('meadow', 75, 75), snow = gardenMap('snow', 75, 75);
-  const surfaceMat = (green, white) => {
+  const surfaceMat = (green, white, autumn = green) => {
     const m = new THREE.MeshStandardMaterial({ roughness: 1, map: green });
-    m.userData.surfaces = { green, white };
+    m.userData.surfaces = { green, white, autumn };
     return m;
   };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), surfaceMat(meadow, snow));
+  const ochre = gardenMap('ochre', 75, 75);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), surfaceMat(meadow, snow, ochre));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   scene.add(ground);
 
   const paveM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: gardenMap('lane') });
   // STREETSの6本を交差点で重ならないようにまとめた石畳。道幅や区間を変えたらstreets.jsonも更新。
-  const lanes = new THREE.BufferGeometry();
-  lanes.setAttribute('position', new THREE.Float32BufferAttribute(ROAD_MESH.position, 3));
-  lanes.setAttribute('normal', new THREE.Float32BufferAttribute(ROAD_MESH.normal, 3));
-  lanes.setAttribute('uv', new THREE.Float32BufferAttribute(ROAD_MESH.uv, 2));
-  lanes.setIndex(ROAD_MESH.index);
-  lanes.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.02, 0), 65);
-  const road = new THREE.Mesh(lanes, paveM);
-  road.receiveShadow = true;
-  scene.add(road);
+  function paving(data, material, bounds) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(data.position, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(data.normal, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv, 2));
+    if (data.color) g.setAttribute('color', new THREE.Float32BufferAttribute(data.color, 3));
+    g.setIndex(data.index);
+    g.boundingSphere = bounds;
+    const mesh = new THREE.Mesh(g, material);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  paving(ROAD_MESH, paveM, new THREE.Sphere(new THREE.Vector3(0, 0.02, 0), 65));
   const masonry = new THREE.MeshStandardMaterial({ map: gardenMap('rim') });
   const walkM = paveMat(0xfff8f1), curbM = mat(0xe7c9ad), lineM = mat(0xfff9ed);
   for (const [dir, f, a, b] of STREETS) {
@@ -139,15 +145,16 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   // ---------- 公園 ----------
   const P = AREAS.park;
   reserved.push({ x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1 });
-  const grassPark = meadow.clone(), snowPark = snow.clone();
-  grassPark.repeat.set(5.25, 3); snowPark.repeat.set(5.25, 3);
+  const grassPark = meadow.clone(), snowPark = snow.clone(), goldPark = ochre.clone();
+  grassPark.repeat.set(5.25, 3); snowPark.repeat.set(5.25, 3); goldPark.repeat.set(5.25, 3);
   // 西端x=20、南端z=31で町の芝生と模様を合わせる。
-  grassPark.offset.y = snowPark.offset.y = 0.625;
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0), surfaceMat(grassPark, snowPark));
+  grassPark.offset.y = snowPark.offset.y = goldPark.offset.y = 0.625;
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0), surfaceMat(grassPark, snowPark, goldPark));
   const laurel = surfaceMat(gardenMap('laurel'), gardenMap('frost'));
   const groundMats = [ground.material, lawn.material, laurel];   // 季節で色を合わせる地面の材質(池の岸・草の絵もあとから入る)
   lawn.rotation.x = -Math.PI / 2; lawn.position.set((P.x0 + P.x1) / 2, 0.015, (P.z0 + P.z1) / 2); lawn.receiveShadow = true; scene.add(lawn);
-  path([[40, 4], [40, 11], [30, 19], [41, 26], [53, 20], [53, 10], [40, 11]], 2.2);
+  // 歩道の南端(z=6)から池を一周。入口も含めて重なりのない一枚の石畳。
+  paving(POND_WALK, new THREE.MeshStandardMaterial({ map: gardenMap('trail'), vertexColors: true }), new THREE.Sphere(new THREE.Vector3(42, 0.055, 17), 17));
   pond(42.6, 17.6, 3.8);   // 公園の通路の輪の真ん中
   [[24, 10], [24, 28], [34, 29], [58, 9], [58, 29], [47, 29], [33, 11], [28, 24]].forEach(([x, z], i) => tree(x, z, i % 3 ? 'green' : 'pink', 0.9 + r() * 0.5));
   bench(36, 21, Math.PI * 0.75); bench(50, 25, -Math.PI * 0.6); bench(44, 10.5, Math.PI);
@@ -156,7 +163,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   // ---------- 神社 ----------
   const S = AREAS.shrine;
   reserved.push({ x0: S.x0, x1: S.x1, z0: S.z0, z1: S.z1 });
-  path([[-45, -4], [-45, -24]], 2.4, 'sandstone');
+  B.add(box(2.4, 0.04, 21.44), new THREE.MeshStandardMaterial({ map: gardenMap('sandstone', 1, 2) }), -45, 0.035, -14, Math.PI);
   torii(-45, -8);
   shrineHall(-45, -26);
   [[-50, -12], [-40, -12]].forEach(([x, z]) => lantern(x, z));
@@ -495,22 +502,22 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const sheetTex = gardenMap('cascade', 5, 1);
     const sheet = new THREE.Mesh(new THREE.CylinderGeometry(W.sheetR, W.sheetR + 0.05, W.bowlY - W.pool, 40, 1, true), new THREE.MeshBasicMaterial({ map: sheetTex, color: 0xdff4ff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
     sheet.position.set(x, (W.bowlY + W.pool) / 2, z); scene.add(sheet);
-    // 噴き上がる水のしぶき(ひとつの描画でまとめて動かす)
-    const N = 96, drops = new THREE.InstancedMesh(sph(0.075, 6), new THREE.MeshStandardMaterial({ color: 0xb4f4ff, emissive: 0x31768b, transparent: true, opacity: 0.69, roughness: 0.1 }), N);
-    drops.frustumCulled = false; scene.add(drops);
-    const dd = []; for (let i = 0; i < N; i++) { const arm = i % 12; dd.push({ a: arm / 12 * Math.PI * 2 + (Math.random() - 0.5) * 0.15, vr: 0.9 + Math.random() * 1.5, vy: 3.1 + Math.random() * 1.2, ph: Math.random() }); }
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+    // 2段の水の弧は一つのモデル。水のカーテンと同じスクロールで筋を流す。
+    const streaks = gardenMap('jets');
+    streaks.offset = sheetTex.offset;
+    loadScenery('jets', model => {
+      const jet = model.getObjectByName('Jets');
+      jet.renderOrder = 1;
+      jet.material = new THREE.MeshBasicMaterial({ map: streaks, vertexColors: true, transparent: true, depthWrite: false });
+      model.position.set(x, newBldg ? 4.9 : 3.39, z);
+      if (!newBldg) model.scale.y = 0.82;
+      scene.add(model);
+    });
     const rings = []; for (let i = 0; i < 6; i++) { const rg = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(x, W.pool + 0.02, z); scene.add(rg); rings.push(rg); }
-    animated.fountainLite = on => { drops.count = on ? 10 : N; sheet.visible = !on; rings.forEach(rg => { rg.visible = !on; }); };
+    animated.fountainLite = on => { sheet.visible = !on; rings.forEach(rg => { rg.visible = !on; }); };
     animated.push(t => {
       ripple.offset.set(t * 0.012, t * 0.007);
       sheetTex.offset.y = -t * 0.9;
-      for (let i = 0; i < N; i++) {
-        const d = dd[i], tl = 1.15 + d.vy * 0.02, u = ((t * 0.7 + d.ph) % 1) * tl, y = W.spray + d.vy * u - 4.5 * u * u;
-        const r = 0.15 + d.vr * u; if (y < W.pool) { sc.set(0, 0, 0); } else sc.set(1, 1, 1);
-        ps.set(x + Math.cos(d.a) * r, y, z + Math.sin(d.a) * r); m4.compose(ps, q, sc); drops.setMatrixAt(i, m4);
-      }
-      drops.instanceMatrix.needsUpdate = true;
       rings.forEach((rg, i) => { const u = (t * 0.45 + i / 6) % 1, a = i / 6 * Math.PI * 2; rg.position.set(x + Math.cos(a) * (W.sheetR - 0.1 + (i % 3) * 0.35), W.pool + 0.02, z + Math.sin(a) * (W.sheetR - 0.1 + (i % 3) * 0.35)); rg.scale.setScalar(0.2 + u * 1.4); rg.material.opacity = (1 - u) * 0.45; });
     });
     };
@@ -601,14 +608,6 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     B.add(box(1.2, 0.12, 3.2), mat(C.butter), x, 1.3, z + 0.9, 0, 1, 1, 1, null, -0.65);
   }
   function hedge(x0, x1, zc) { for (let x = x0; x < x1; x += 1.6) B.add(rbox(1.7, 0.9, 0.9, 0.35), laurel, x + 0.8, 0.45, zc); }
-  function path(pts, wdt, surface = 'trail') {
-    const m = new THREE.MeshStandardMaterial({ map: gardenMap(surface, 1, surface === 'sandstone' ? 2 : 1) });
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
-      const len = Math.hypot(bx - ax, bz - az);
-      B.add(box(wdt, 0.04, len + wdt * 0.6), m, (ax + bx) / 2, 0.035, (az + bz) / 2, Math.atan2(bx - ax, bz - az));
-    }
-  }
   function torii(x, z) {
     const red = mat(0xe96743);
     for (const s of [-1, 1]) { B.add(cyl(0.22, 0.26, 4.4, 10), red, x + s * 2, 2.2, z); colliders.push({ cx: x + s * 2, cz: z, r: 0.35, h: 4.4 }); B.add(cyl(0.32, 0.32, 0.35, 10), mat(0x6b5a7e), x + s * 2, 0.17, z); }
@@ -629,10 +628,10 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   }
   function lantern(x, z) {
     colliders.push({ cx: x, cz: z, r: 0.45, h: 2.5 });
-    B.add(cyl(0.45, 0.55, 0.3, 8), mat(C.stone), x, 0.15, z);
-    B.add(cyl(0.18, 0.22, 1.1, 8), mat(C.stone), x, 0.85, z);
+    B.add(cyl(0.45, 0.55, 0.3, 8), mat(0xbab3a4), x, 0.15, z);
+    B.add(cyl(0.18, 0.22, 1.1, 8), mat(0xbab3a4), x, 0.85, z);
     B.add(rbox(0.75, 0.6, 0.75, 0.08), glowMat('lamp', 0xfff1d6, 0xffc46b), x, 1.7, z);
-    B.add(geo('lcone', () => new THREE.ConeGeometry(0.7, 0.5, 4)), mat(C.stone), x, 2.25, z, Math.PI / 4);
+    B.add(geo('lcone', () => new THREE.ConeGeometry(0.7, 0.5, 4)), mat(0x3e575b), x, 2.25, z, Math.PI / 4);
   }
   function fortuneTent(x, z) {   // 紫のテント。入口は西(神社の参道)向き
     colliders.push({ cx: x, cz: z, r: 1.95, h: 2.3 });

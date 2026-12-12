@@ -137,8 +137,8 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     g.customProgramCacheKey = () => (key ? key.call(g) : '') + '|snow'; g.needsUpdate = true; (g.userData.rcClones || []).forEach(c => c.needsUpdate = true); return u; };
   const tintGround = g => {
     const surfaces = g.userData.surfaces;
-    if (surfaces) g.map = season === 'winter' ? surfaces.white : surfaces.green;
-    if (g.userData.texGreen) { const u = snowOf(g); u.value = season === 'winter' ? 0.8 : season === 'autumn' ? 0.3 : 0; g.userData.snowC.value.setHex(season === 'autumn' ? 0xc9b86a : 0xedf2fa); }   // 冬=雪の白、秋=枯れ草の黄
+    if (surfaces) g.map = season === 'winter' ? surfaces.white : season === 'autumn' ? surfaces.autumn : surfaces.green;
+    if (g.userData.texGreen) { const u = snowOf(g); u.value = season === 'winter' ? 0.8 : season === 'autumn' ? 0.7 : 0; g.userData.snowC.value.setHex(season === 'autumn' ? 0xdc9a42 : 0xedf2fa); }   // 冬=雪の白、秋=枯れ草の黄
     const b = baseOf(g); g.color.copy(b); if (g.userData.rock) { if (season === 'winter') g.color.lerp(new THREE.Color(0xf6f9ff), 0.45); return; }   // 石は冬に雪の白みを少しだけ
     if (season === 'winter') g.color.lerp(new THREE.Color(0xf6f9ff), 0.88); else if (season === 'autumn') g.color.lerp(new THREE.Color(0xd8c98a), 0.35); else if (season === 'spring') g.color.lerp(new THREE.Color(0xd5eca8), 0.25); }
   groundMats.add = g => { if (!groundMats.includes(g)) groundMats.push(g); tintGround(g); };
