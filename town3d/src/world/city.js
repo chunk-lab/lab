@@ -9,7 +9,7 @@ import { rng } from '../core/core.js';
 import { regObj, keyOf, EDITS } from './edits.js';
 // 簡易表示(古い見た目)にも、きれいな方の配置モードで決めた位置・向き・大きさ・消すをそのまま使う(同じ表 EDITS。計算はしない)
 const oldEd = (name, x, z) => EDITS[keyOf(name, x, z)];
-import { bldVer, NEW_BLDG, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial, groundDecal } from './bldglb.js';
+import { bldVer, NEW_BLDG, placeHorizon, placeBuildingModel, placeTrees, placeProp, placeFountain, GEN, placeGeneric, placeShrine, placeModel, toneMaterial, groundDecal } from './bldglb.js';
 
 const FACE = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], se: [0.707, 0.707] };
 const SHOP_NAMES = ['パン', '花屋', '文房具', 'やおや', '本屋', '古着', 'たい焼き', 'くすり', '雑貨', '写真館', 'ケーキ', 'ラーメン', '喫茶', 'とこや', 'おもちゃ', 'とうふ', 'お茶', '手芸'];
@@ -106,7 +106,6 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   fountain(0, 0);
   // いすとピアノの間(ピアノの中心から、いすの中心まで)。座ると手首が鍵盤の手前、指が鍵盤の上に来る近さ(前は0.98で、手が鍵盤の30cm手前に浮いていた)
   const PIANO_SEAT_Z = 0.70;
-  const FAR_APTS = [[8, 96, 30], [30, 104, 24], [52, 98, 34], [75, 108, 26], [100, 96, 30], [128, 104, 22], [152, 98, 32], [205, 100, 28], [228, 106, 24], [252, 96, 34], [278, 104, 26], [302, 98, 30], [328, 106, 22], [350, 100, 28]];   // バスの来る西(180度)のあたりはあける
   const piano = streetPiano(-4.2, 6.9);   // 噴水の前のストリートピアノ
   for (let i = 0; i < 8; i++) {
     const a = (i + 0.5) / 8 * Math.PI * 2;
@@ -187,14 +186,10 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   for (const [x, z, ry] of lampSpots) lamp(x, z, ry);
   // 自動販売機は置かない(使い道がないため)
 
-  // 遠くの山なみと町並み(霧に溶けて広さを感じさせる)
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2, rr = 150 + r() * 40, s = 30 + r() * 30;
-    B.add(sph(1, 12), mat([0xc8e6c0, 0xd4c8ee, 0xbfdccf][i % 3], { roughness: 1 }), Math.cos(a) * rr, -s * 0.25, Math.sin(a) * rr, 0, s * 1.6, s * 0.55, s);
-  }
+  // 町の外。山と町並みの形・位置は素材に入っている。旧背景と同じ回数だけ乱数を進める。
+  placeHorizon(scene);
+  for (let i = 0; i < 26; i++) { r(); r(); }
   for (let i = 0; i < 40; i++) { r(); r(); r(); r(); r(); }   // 前の「遠くの箱のビル」は置かない(乱数の使い方だけ同じにして、ほかの物の並びを変えない)
-  // 町の外の大きなアパート(遠くに見える町並み): 角度(度)・中心からの距離・高さ(m)。町の中心を向く
-  if (newBldg) for (const [deg, rr, h] of FAR_APTS) { const a = deg * Math.PI / 180, x = Math.cos(a) * rr, z = Math.sin(a) * rr; placeModel(scene, 'gapt1', x, z, Math.atan2(-x, -z), { h }); }
 
   for (const sp of SPOTS) interact.push({ kind: 'spot', ...sp, r: 2.2 });
   for (const sp of SPOTS) if (sp.tent) fortuneTent(sp.x + 2.4, sp.z);   // 占いの館(神社の境内のテント)

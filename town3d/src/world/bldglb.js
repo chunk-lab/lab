@@ -77,6 +77,26 @@ export function placeBuildingModel(scene, id, o, ry, onDepth) {
   }, undefined, e => console.warn('建物モデルを読めませんでした', id, e)); });
 }
 
+// 町の外の家と木は5区画。座標・向き・寸法は GLB に焼き込み済み。西の道は空けてある。
+// 町の当たり判定・影・輪郭には入れない。各区画は同じ窓と木の材質を共有する。
+const HORIZON_NAMES = { East: '東', South: '南', SW: '南西', NW: '北西', North: '北' };
+const HORIZON_GREEN = { spring: 0xd2f6a1, summer: 0x95db9b, autumn: 0xf6be76, winter: 0xe6f2fa };
+let horizonLeaves;
+export function placeHorizon(scene) {
+  bldVersions().then(v => loader.load(urlOf(bldFile('horizon.glb', v)), ({ scene: horizon }) => {
+    const [houses, trees] = horizon.getObjectByName('East').children;
+    glow.window.push(houses.material);
+    horizonLeaves = trees.material;
+    horizonLeaves.color.setHex(HORIZON_GREEN[treeSeason] ?? HORIZON_GREEN.spring);
+    scene.add(horizon);
+    for (const block of horizon.children) {
+      if (block.name === 'Mountains') continue;
+      const { x, z } = block.userData;
+      regObj(keyOf('遠景', x, z), '町並み・' + HORIZON_NAMES[block.name], block, x, z, 1);
+    }
+  }, undefined, e => console.warn('町の遠景を読めませんでした', e)));
+}
+
 // ===== 木(Tripo のモデル)。同じモデルをまとめて描く(InstancedMesh)ので、本数が多くても重くなりにくい =====
 // 季節: 葉(緑の所)だけ色を変える。秋=紅葉、冬=白っぽく(雪)。幹の色はそのまま
 const treeMats = [];
@@ -85,6 +105,7 @@ const TREE_GLOW = 0.32;   // 木は葉の黄緑が強いので、建物より光
 const TREE_TINT = { autumn: [0xf0a040, 0.85], winter: [0xf4f8fb, 0.8], summer: [0x78cf86, 0.15] };
 function tintOf(m) { const u = m.userData.u; if (!u) return; const t = m.userData.pink && treeSeason === 'spring' ? [0xffc4dc, 0.95] : TREE_TINT[treeSeason]; u.uTint.value.set(t ? t[0] : 0xffffff); u.uAmt.value = t ? t[1] : 0; }
 export function setTreeSeason(s) {
+  if (horizonLeaves) horizonLeaves.color.setHex(HORIZON_GREEN[s] ?? HORIZON_GREEN.spring);
   treeSeason = s;
   for (const m of treeMats) tintOf(m);
 }
