@@ -4,7 +4,7 @@ const CELL = 6, tmpV = new THREE.Vector3();
 export function makeSolids(parts, geoKey) {
   const grid = new Map(), out = [], box = new THREE.Box3(), c8 = [];
   for (const [g, m, mat] of parts) {
-    if (mat.userData && mat.userData.vc === 'foliage') continue;   // 葉はすりぬける(幹は当たる)
+    if (mat.userData && (mat.userData.noBall || mat.userData.vc === 'foliage')) continue;   // 葉はすりぬける(幹は当たる)
     const ty = g.type, P = g.parameters || {};
     if (!['BoxGeometry', 'RoundedBoxGeometry', 'CylinderGeometry', 'SphereGeometry', 'ConeGeometry', 'TorusGeometry'].includes(ty)) continue;
     if (ty === 'CylinderGeometry' && P.openEnded && geoKey.get(g) !== 'fwall') continue;   // 屋根のひさしなど(噴水の壁だけ輪っかで判定)

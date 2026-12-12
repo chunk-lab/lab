@@ -1,6 +1,7 @@
 // 町の「住んでる感じ」:小物・路面の飾り・舞う花びら・鳥・ねこ・ほたる・ちょうちょ
 import * as THREE from 'three';
 import { Batcher, C, mat, box, cyl, sph, rbox, geo, gardenMap } from './kit.js';
+import { loadScenery } from './bldglb.js';
 import { STREETS, AREAS } from './town_data.js';
 
 function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -129,44 +130,65 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   const fm = new THREE.PointsMaterial({ color: 0xfff6a8, size: 0.7, map: glowTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   const flies = new THREE.Points(fg, fm); flies.frustumCulled = false; scene.add(flies);
 
-  const wingG = geo('wing', () => new THREE.PlaneGeometry(0.16, 0.22));
   const butter = [];
   for (let i = 0; i < (low ? 3 : 7); i++) {
-    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: pick([0xffd6e8, 0xfff0a8, 0xcfe6ff, 0xe3d1ff]), side: THREE.DoubleSide, roughness: 1 });
-    const wl = new THREE.Mesh(wingG, m), wr = new THREE.Mesh(wingG, m); wl.position.x = -0.09; wr.position.x = 0.09; wl.rotation.x = wr.rotation.x = -Math.PI / 2;
-    const pl = new THREE.Group(), pr = new THREE.Group(); pl.add(wl); pr.add(wr); g.add(pl, pr);
-    butter.push({ g, pl, pr, c: { x: pk.x0 + 4 + R() * (pk.x1 - pk.x0 - 8), z: pk.z0 + 3 + R() * (pk.z1 - pk.z0 - 6) }, p: R() * 6, r: 1.5 + R() * 3 });
+    const g = new THREE.Group(), tint = pick([0xff94ca, 0xffcc52, 0x69d8ff, 0xd5a2ff]);
+    const pl = new THREE.Group(), pr = new THREE.Group(); g.add(pl, pr);
+    butter.push({ g, pl, pr, tint, c: { x: pk.x0 + 4 + R() * (pk.x1 - pk.x0 - 8), z: pk.z0 + 3 + R() * (pk.z1 - pk.z0 - 6) }, p: R() * 6, r: 1.5 + R() * 3 });
     scene.add(g);
   }
 
   // ---- 鳥(空)・はと(広場) ----
-  const bird = () => { const g = new THREE.Group(), body = new THREE.Mesh(sph(0.13, 8), mat(0xffffff)); body.scale.set(1.4, 0.8, 0.8); g.add(body); const wl = new THREE.Group(), wr = new THREE.Group(); const w = new THREE.Mesh(box(0.3, 0.015, 0.14), mat(0xf4eefa)); w.position.x = 0.15; wl.add(w); const w2 = w.clone(); w2.position.x = -0.15; wr.add(w2); g.add(wl, wr); return { g, wl, wr }; };
+  const bird = () => {
+    const g = new THREE.Group(), wl = new THREE.Group(), wr = new THREE.Group();
+    g.add(wl, wr); return { g, wl, wr };
+  };
   const skyBirds = []; for (let i = 0; i < (low ? 3 : 6); i++) { const b = bird(); b.r = 22 + R() * 20; b.h = 22 + R() * 12; b.a = R() * 6.28; b.sp = 0.12 + R() * 0.08; b.p = R() * 6; b.g.scale.setScalar(2.2); scene.add(b.g); skyBirds.push(b); }
   const pigeons = [];
-  const pgBody = mat(0xcfc8dc), pgHead = mat(0x9d93b5), pgWing = mat(0xb9b0cc), pgLeg = mat(0xffb48a);
   for (let i = 0; i < (low ? 3 : 7); i++) {
     const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
-    const b = new THREE.Mesh(sph(0.14, 8), pgBody); b.scale.set(1.3, 0.9, 0.9); b.position.y = 0.2;
-    const h = new THREE.Mesh(sph(0.075, 8), pgHead); h.position.set(0.15, 0.31, 0);
-    const bk = new THREE.Mesh(box(0.05, 0.02, 0.02), pgLeg); bk.position.set(0.23, 0.3, 0); h.userData.bk = bk;
-    const t = new THREE.Mesh(box(0.14, 0.02, 0.07), pgWing); t.position.set(-0.22, 0.22, 0); t.rotation.z = 0.25;
-    const head = new THREE.Group(); head.position.set(0, 0, 0); head.add(h, bk);
-    const wings = [1, -1].map(sd => { const w = new THREE.Group(), m = new THREE.Mesh(box(0.2, 0.012, 0.2), pgWing); m.position.set(-0.02, 0, sd * 0.1); w.add(m); w.position.set(0, 0.27, sd * 0.1); w.userData.sd = sd; return w; });
-    const legs = [-1, 1].map(sd => { const l = new THREE.Mesh(box(0.015, 0.1, 0.015), pgLeg); l.position.set(0, 0.05, sd * 0.05); return l; });
-    inner.add(b, head, t, ...wings, ...legs);
+    const neck = new THREE.Group(), head = new THREE.Group(); neck.position.x = 0.115; neck.add(head);
+    const wings = [1, -1].map(sd => {
+      const w = new THREE.Group(); w.position.set(0, 0.23, sd * 0.066); w.userData.sd = sd; return w;
+    });
+    inner.add(neck, ...wings);
     const a = R() * 6.28, r = 8 + R() * 5; g.position.set(Math.sin(a) * r, 0, -Math.cos(a) * r); g.rotation.y = R() * 6;
     scene.add(g);
-    pigeons.push({ g, inner, head, wings, legs, home: { x: g.position.x, z: g.position.z }, tx: g.position.x, tz: g.position.z, st: 'idle', t: R() * 3, fly: 0, flyT: 0, fx: 0, fz: 0, h0: 0, hMax: 0, p: R() * 6, calm: 0 });
+    pigeons.push({ g, inner, head, wings, home: { x: g.position.x, z: g.position.z }, tx: g.position.x, tz: g.position.z, st: 'idle', t: R() * 3, fly: 0, flyT: 0, fx: 0, fz: 0, h0: 0, hMax: 0, p: R() * 6, calm: 0 });
   }
   const food = { t: 0, spots: [] };   // えさ
 
   // ---- ねこ ----
-  const cat = new THREE.Group(); const fur = mat(0xf2b27a), cream = mat(0xfff0dc);
-  const cb = new THREE.Mesh(rbox(0.5, 0.26, 0.24, 0.1), fur); cb.position.y = 0.26; const ch = new THREE.Mesh(sph(0.15, 10), fur); ch.position.set(0.3, 0.38, 0);
-  const tail = new THREE.Mesh(cyl(0.03, 0.04, 0.4, 6), fur); tail.position.set(-0.3, 0.38, 0); tail.rotation.z = 0.7;
-  cat.add(cb, ch, tail, ...[-1, 1].map(s => { const e = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 4), fur); e.position.set(0.3, 0.53, s * 0.09); return e; }));
-  const legs = [[0.17, 0.08], [0.17, -0.08], [-0.17, 0.08], [-0.17, -0.08]].map(([x, z]) => { const l = new THREE.Mesh(box(0.06, 0.16, 0.06), cream); l.position.set(x, 0.08, z); cat.add(l); return l; });
-  for (const s of [-1, 1]) { const eye = new THREE.Mesh(sph(0.018, 6), mat(C.dark)); eye.position.set(0.44, 0.4, s * 0.06); cat.add(eye); }
+  const cat = new THREE.Group(), cb = new THREE.Group(), tail = new THREE.Group();
+  tail.position.set(-0.235, 0.29, 0);
+  cat.add(cb, tail);
+  // 前後で左右を逆に並べ、対角の足が一緒に出るようにする。
+  const legs = [[0.164, 0.078], [0.164, -0.078], [-0.17, -0.078], [-0.17, 0.078]].map(([x, z]) => {
+    const l = new THREE.Group(); l.position.set(x, 0.23, z); cat.add(l); return l;
+  });
+
+  // 動く部位ごとに作成済み。複製した個体でも形と画像を共有する。
+  loadScenery('wildlife', models => {
+    const part = name => models.getObjectByName(name).clone();
+    cb.add(part('CatBody')); cat.add(part('CatShade'), part('CatFace'), part('CatDetails')); tail.add(part('CatTail'));
+    legs.forEach((l, i) => l.add(part(i < 2 ? 'CatFore' : 'CatHind')));
+    city.ducks.forEach((d, i) => d.add(part(i ? 'Duckling' : 'Duck')));
+    for (const p of pigeons) {
+      p.inner.add(part('DoveBody')); p.head.add(part('DoveHead'));
+      p.wings[0].add(part('SpreadR')); p.wings[1].add(part('SpreadL'));
+    }
+    for (const b of skyBirds) {
+      b.g.add(part('Flight')); b.wl.add(part('FlightR')); b.wr.add(part('FlightL'));
+    }
+    const colors = new Map();
+    for (const b of butter) {
+      const l = part('ButterL'), r = part('ButterR');
+      if (!colors.has(b.tint)) {
+        const m = l.material.clone(); m.color.setHex(b.tint); colors.set(b.tint, m);
+      }
+      l.material = r.material = colors.get(b.tint); b.pl.add(l); b.pr.add(r);
+    }
+  });
   const nodes = Object.values(city.graph.nodes).filter(n => !blocked(n.x, n.z, 0.4));
   const home = nodes.find(n => n.id === 'ew48') || nodes[0];
   cat.position.set(home.x, 0, home.z + 3); scene.add(cat);
@@ -210,7 +232,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
       for (const b of skyBirds) {
         b.g.visible = day > 0.4; if (!b.g.visible) continue;
         b.a += b.sp * dt; b.g.position.set(focus.x + Math.cos(b.a) * b.r, b.h + Math.sin(t + b.p) * 1.5, focus.z + Math.sin(b.a) * b.r);
-        b.g.rotation.y = -b.a - Math.PI / 2 + Math.PI; const f = Math.sin(t * 7 + b.p) * 0.6; b.wl.rotation.z = f; b.wr.rotation.z = -f;
+        b.g.rotation.y = Math.PI - b.a; const f = Math.sin(t * 7 + b.p) * 0.6; b.wl.rotation.z = f; b.wr.rotation.z = -f;
       }
       // はと(歩く・つつく・見まわす・ちいさく飛ぶ・おどろいて飛びたつ・えさに寄る・もとの場所へ飛んでもどる)
       if (food.t > 0) { food.t -= dt; if (food.t <= 0) food.spots.length = 0; }
@@ -311,10 +333,10 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
           } else if (p.eatId) { p.st = 'eat'; p.t = 2 + Math.random() * 3; }
           else { p.st = 'idle'; p.t = 1 + Math.random() * 3; }
         } else if (p.st === 'eat') {        // えさをつつく
-          p.t -= dt; const ph = Math.max(0, Math.sin(t * 12 + p.p)); p.head.position.y = -0.1 * ph; p.head.position.x = 0.05 * ph; p.inner.rotation.z = 0.25 * ph;
+          p.t -= dt; const ph = Math.max(0, Math.sin(t * 12 + p.p)); p.head.position.y = -0.1 * ph; p.head.position.x = 0.05 * ph; p.inner.rotation.z = -0.34 * ph;
           if (p.t <= 0) { if (eating) { const sp = food.spots[(Math.random() * food.spots.length) | 0]; p.tx = sp.x + (Math.random() - 0.5) * 0.6; p.tz = sp.z + (Math.random() - 0.5) * 0.6; p.st = 'walk'; } else { p.st = 'idle'; p.t = 1; } }
         } else if (p.st === 'peck') {       // 地面をつつく
-          p.t -= dt; const ph = Math.max(0, Math.sin(t * 10 + p.p)); p.head.position.y = -0.1 * ph; p.head.position.x = 0.04 * ph; p.inner.rotation.z = 0.2 * ph;
+          p.t -= dt; const ph = Math.max(0, Math.sin(t * 10 + p.p)); p.head.position.y = -0.1 * ph; p.head.position.x = 0.04 * ph; p.inner.rotation.z = -0.32 * ph;
           if (p.t <= 0) { p.st = 'idle'; p.t = 0.5 + Math.random() * 1.5; }
         } else if (p.st === 'look') {       // きょろきょろ
           p.t -= dt; p.head.rotation.y = Math.sin(t * 3 + p.p) * 0.9; p.g.rotation.y += Math.sin(t * 1.3 + p.p) * 0.01;

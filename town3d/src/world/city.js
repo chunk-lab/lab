@@ -52,6 +52,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   const genList = [];   // モデルにする町並みの建物
   const interact = [];      // 入口・調べる場所
   const buildings = [];     // 建物の外形(マップのダブルタップで、入口の前へ案内するため)
+  const ducks = [];
   const animated = [];      // 毎フレーム動かすもの
   const reserved = [];      // 建物を置いてはいけない範囲
   const lampSpots = [];
@@ -150,7 +151,9 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   // 西端x=20、南端z=31で町の芝生と模様を合わせる。
   grassPark.offset.y = snowPark.offset.y = goldPark.offset.y = 0.625;
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0), surfaceMat(grassPark, snowPark, goldPark));
-  const laurel = surfaceMat(gardenMap('laurel'), gardenMap('frost'));
+  const laurel = surfaceMat(gardenMap('laurel'), gardenMap('frost'), gardenMap('amber'));
+  laurel.userData.surfaces.summer = gardenMap('summerleaf');
+  laurel.userData.noBall = true;   // 生け垣は景色専用。歩行・フリスビーのcollidersにも登録しない。
   const groundMats = [ground.material, lawn.material, laurel];   // 季節で色を合わせる地面の材質(池の岸・草の絵もあとから入る)
   lawn.rotation.x = -Math.PI / 2; lawn.position.set((P.x0 + P.x1) / 2, 0.015, (P.z0 + P.z1) / 2); lawn.receiveShadow = true; scene.add(lawn);
   // 歩道の南端(z=6)から池を一周。入口も含めて重なりのない一枚の石畳。
@@ -206,7 +209,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   }
 
   // 街灯・自販機・電柱
-  // 街灯、学校の門、掲示板、バス停、鳥居、灯籠、占いの館の飾りは固定位置でまとめて描く。
+  // 街灯、学校の門、掲示板、バス停、鳥居、灯籠の飾りは固定位置でまとめて描く。
   loadScenery('trim', model => {
     model.getObjectByName('Trim').receiveShadow = true;
     scene.add(model);
@@ -237,7 +240,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
 
   return {
     groundH,   // 池の岸の上での地面の高さ(それ以外は0)。キャラの足を岸に乗せる
-    colliders, solids, interact, buildings, animated, graph: GRAPH, piano, groundMats, trees,
+    colliders, solids, interact, buildings, animated, ducks, graph: GRAPH, piano, groundMats, trees,
     setLite(on) { animated.fountainLite?.(on); },
     areaName(x, z) {
       if (Math.hypot(x, z) < PLAZA_R + 1) return 'ほし広場';
@@ -591,14 +594,12 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     w.rotation.x = -Math.PI / 2; w.position.set(x, 0.22, z); scene.add(w);
     for (let i = 0; i < 4; i++) { if (newBldg) { const m = new THREE.Mesh(cyl(0.45, 0.45, 0.03, 10), pad); m.position.set(x + Math.cos(i * 1.7) * rr * 0.5, wy + 0.02, z + Math.sin(i * 1.7) * rr * 0.5); scene.add(m); pads.push(m); } else B.add(cyl(0.45, 0.45, 0.03, 10), pad, x + Math.cos(i * 1.7) * rr * 0.6, 0.24, z + Math.sin(i * 1.7) * rr * 0.6); }
     const duck = new THREE.Group();
-    const dm = mat(0xfff3c4); const b = new THREE.Mesh(sph(0.3, 10), dm); b.scale.set(1.2, 0.8, 1); duck.add(b);
-    const hd = new THREE.Mesh(sph(0.18, 10), dm); hd.position.set(0.28, 0.25, 0); duck.add(hd);
-    const bk = new THREE.Mesh(sph(0.07, 6), mat(0xffb38a)); bk.position.set(0.45, 0.22, 0); bk.scale.set(1.6, 0.6, 1); duck.add(bk);
+    ducks.push(duck);
     scene.add(duck);
     animated.push(t => { const a = t * 0.25; duck.position.set(x + Math.cos(a) * rr * 0.55, wy + 0.08 + Math.sin(t * 2) * 0.02, z + Math.sin(a) * rr * 0.55); duck.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); });
-    // こがもを2羽(反対まわり・小さめ)
+    // 子アヒルを2羽(反対まわり・小さめ)
     [[-0.18, 2.1, 0.55, 0.6], [0.31, 4.0, 0.35, 0.5]].forEach(([w, ph, rf, sc]) => {
-      const d = duck.clone(); d.scale.setScalar(sc); scene.add(d);
+      const d = new THREE.Group(); ducks.push(d); d.scale.setScalar(sc); scene.add(d);
       animated.push(t => { const a = t * w + ph; d.position.set(x + Math.cos(a) * rr * rf, wy + Math.sin(t * 2 + ph) * 0.02, z + Math.sin(a) * rr * rf); d.rotation.y = Math.atan2(-Math.cos(a) * Math.sign(w), -Math.sin(a) * Math.sign(w)); });
     });
   }
@@ -635,15 +636,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   }
   function fortuneTent(x, z) {   // 紫のテント。入口は西(神社の参道)向き
     colliders.push({ cx: x, cz: z, r: 1.95, h: 2.3 });
-    B.add(cyl(1.7, 1.9, 2.3, 6), mat(0x7b5aa6), x, 1.15, z, Math.PI / 6);
-    B.add(geo('ftcone', () => new THREE.ConeGeometry(2.3, 1.9, 6)), new THREE.MeshStandardMaterial({ map: gardenMap('silk') }), x, 3.25, z, Math.PI / 6);
-    B.add(sph(0.28, 12), mat(0xffd76a, { emissive: 0xffb300, emissiveIntensity: 0.6 }), x, 4.35, z);
-    B.add(box(0.06, 1.7, 1.2), mat(0x2a1a44), x - 1.905, 0.85, z);   // 入口の幕
-    for (const s of [-1, 1]) B.add(cyl(0.05, 0.05, 2.4, 6), mat(0xd9b24a), x - 1.94, 1.2, z + s * 0.75);
-    B.add(signPlate('占いの館', 1.8, 0.45), signMat('占いの館', { bg: '#3a2560', fg: '#ffe7a8' }), x - 2.011, 2.014, z, -Math.PI / 2);
-    B.add(sph(0.22, 12), mat(0xbfe6ff), x - 2.3, 0.95, z - 1.3);   // 水晶玉の台
-    B.add(cyl(0.18, 0.24, 0.8, 8), mat(0x4a2f73), x - 2.3, 0.4, z - 1.3);
-    colliders.push({ cx: x - 2.3, cz: z - 1.3, r: 0.35, h: 1.0 });
+    placeModel(scene, 'tent', x, z, -Math.PI / 2, { len: 5 });
   }
   function busStop(x, z) {
     addRect(x - 1.8, x + 1.8, z - 0.2, z + 1.4, true, 2.5);
