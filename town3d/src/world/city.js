@@ -505,9 +505,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const sheetTex = gardenMap('cascade', 5, 1);
     const sheet = new THREE.Mesh(new THREE.CylinderGeometry(W.sheetR, W.sheetR + 0.05, W.bowlY - W.pool, 40, 1, true), new THREE.MeshBasicMaterial({ map: sheetTex, color: 0xdff4ff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
     sheet.position.set(x, (W.bowlY + W.pool) / 2, z); scene.add(sheet);
-    // 2段の水の弧は一つのモデル。水のカーテンと同じスクロールで筋を流す。
+    // 2段の水の弧は一つのモデル。筋は落ちる向きに流す。
     const streaks = gardenMap('jets');
-    streaks.offset = sheetTex.offset;
     loadScenery('jets', model => {
       const jet = model.getObjectByName('Jets');
       jet.renderOrder = 1;
@@ -520,7 +519,8 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     animated.fountainLite = on => { sheet.visible = !on; rings.forEach(rg => { rg.visible = !on; }); };
     animated.push(t => {
       ripple.offset.set(t * 0.012, t * 0.007);
-      sheetTex.offset.y = -t * 0.9;
+      streaks.offset.y = -t * 0.9;   // 上の弧の筋(落ちていく向き)
+      sheetTex.offset.y = t * 0.9;   // 皿からこぼれる水: 上から下へ流れる向き(円柱の絵は上が1・下が0なので、弧とは逆の符号)
       rings.forEach((rg, i) => { const u = (t * 0.45 + i / 6) % 1, a = i / 6 * Math.PI * 2; rg.position.set(x + Math.cos(a) * (W.sheetR - 0.1 + (i % 3) * 0.35), W.pool + 0.02, z + Math.sin(a) * (W.sheetR - 0.1 + (i % 3) * 0.35)); rg.scale.setScalar(0.2 + u * 1.4); rg.material.opacity = (1 - u) * 0.45; });
     });
     };
