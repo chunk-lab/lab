@@ -113,9 +113,10 @@ function applyCanopySeason() {
   canopyMaps[0].offset.y = green;
   canopyMaps[1].offset.y = pink;
 }
-export function loadScenery(name, ready) {
+export { urlOf as sceneryUrl };
+export function loadScenery(name, ready, failed) {
   bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => ready(g.scene),
-    undefined, e => console.warn('景色のモデルを読めませんでした', name, e)));
+    undefined, e => { console.warn('景色のモデルを読めませんでした', name, e); failed?.(); }));
 }
 export function setTreeSeason(s) {
   if (horizonLeaves) horizonLeaves.color.setHex(HORIZON_GREEN[s] ?? HORIZON_GREEN.spring);

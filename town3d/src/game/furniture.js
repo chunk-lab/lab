@@ -5,6 +5,7 @@
 //   ceil:true     … 天井からつるす(ペンダントライト)
 //   flat:true     … ラグ。いつも一番下に敷く
 // 位置の単位は「半マス」(1マス=U=2)。真ん中にも置ける。
+import heights from './furniture_heights.json' with { type: 'json' };
 import * as THREE from 'three';
 import { createStorage } from '../core/core.js';
 import { SETS, FISH_SPEC, spec, decorOf } from './specimen.js';
@@ -50,9 +51,12 @@ const glassMat = (c = 0xdff4ff, o = 0.28) => new THREE.MeshLambertMaterial({ col
 const hexOf = s => parseInt(String(s || '#888888').slice(1), 16);
 function add(g, geo, c, x, y, z, o) { const m = new THREE.Mesh(geo, o ? glassMat(c, o) : mat(c)); m.position.set(x, y, z); g.add(m); return m; }
 const CAP = { 1: 0xb88a5a, 2: 0xc9ced6, 3: 0xe0b443 };
-function jar(g, lv, h, crack, liquid) {
-  box(g, 0.62, 0.06, 0.62, 0x6b4a32, 0, 0, 0);                  // 木の台
-  box(g, 0.34, 0.07, 0.012, 0xfff6dc, 0, 0.0, 0.312);            // 名札
+function jar(g, lv, h, crack, liquid, stand) {
+  if (stand) g.add(stand);
+  else {
+    box(g, 0.62, 0.06, 0.62, 0x6b4a32, 0, 0, 0);                  // 木の台
+    box(g, 0.34, 0.07, 0.012, 0xfff6dc, 0, 0.0, 0.312);            // 名札
+  }
   if (liquid) add(g, new THREE.CylinderGeometry(0.225, 0.225, h * 0.86, 24), liquid, 0, 0.06 + h * 0.43, 0, 0.18);
   add(g, new THREE.CylinderGeometry(0.24, 0.24, h, 24, 1, true), 0xf4fbff, 0, 0.06 + h / 2, 0, 0.13);   // ガラス(ふちだけ少し白く)
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.008, 6, 32), glassMat(0xffffff, 0.6)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.08; g.add(rim);
@@ -84,9 +88,9 @@ function content(g, L, y) {
   else if (S === 'pearl') { const sh = add(g, new THREE.SphereGeometry(0.12, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0xd8cfc2, 0, y - 0.12, 0); sh.scale.set(1, 0.35, 1); sh.rotation.x = Math.PI; sh.position.y = y - 0.06; ball(g, 0.06, c, 0, y - 0.04, 0); }
   else if (S === 'meteor') { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11), new THREE.MeshLambertMaterial({ color: c, flatShading: true, emissive: 0x220a00 })); m.position.set(0, y - 0.03, 0); g.add(m); }
 }
-function specimenJar(g, s) { jar(g, s.lv, 0.5, spec.cracked(s.id)); const c = new THREE.Group(); content(c, s.look, 0); c.scale.setScalar(1.55); c.position.y = 0.33; g.add(c); }
-function fishJar(g, f) {
-  jar(g, 2, 0.62, false, 0xf6e7a8);
+function specimenJar(g, s, stand) { jar(g, s.lv, 0.5, spec.cracked(s.id), null, stand); const c = new THREE.Group(); content(c, s.look, 0); c.scale.setScalar(1.55); c.position.y = 0.33; g.add(c); }
+function fishJar(g, f, stand) {
+  jar(g, 2, 0.62, false, 0xf6e7a8, stand);
   const a = f.art || {}, b = a.body || ['#888888', '#cccccc'], c1 = hexOf(b[0]), c2 = hexOf(b[1]), eel = a.shape === 'eel', crab = a.shape === 'crab';
   const body = ball(g, 0.1, c1, 0, 0.38, 0); body.scale.set(eel ? 0.5 : 0.55, eel ? 2.4 : 1.5, eel ? 0.5 : 0.45);
   if (crab) { body.scale.set(1.2, 0.6, 0.9); ball(g, 0.04, c2, -0.12, 0.42, 0.04); ball(g, 0.04, c2, 0.12, 0.42, 0.04); return; }
@@ -94,12 +98,15 @@ function fishJar(g, f) {
   const t = add(g, new THREE.ConeGeometry(0.06, 0.1, 4), hexOf(a.fin || b[0]), 0, eel ? 0.1 : 0.2, 0); t.rotation.z = Math.PI;
   ball(g, 0.018, 0x111111, 0.035, eel ? 0.6 : 0.5, 0.04);
 }
-function tank(g) {
-  box(g, 1.86, 0.5, 0.86, 0x4a3a30, 0, 0, 0);                       // 台
-  box(g, 1.78, 0.06, 0.78, 0xe8dcc0, 0, 0.5, 0);                    // 砂
+function tank(g, frame) {
+  if (frame) g.add(frame);
+  else {
+    box(g, 1.86, 0.5, 0.86, 0x4a3a30, 0, 0, 0);                       // 台
+    box(g, 1.78, 0.06, 0.78, 0xe8dcc0, 0, 0.5, 0);                    // 砂
+  }
   add(g, new THREE.BoxGeometry(1.76, 0.66, 0.76), 0x4fb8e8, 0, 0.88, 0, 0.3);   // 水
   add(g, new THREE.BoxGeometry(1.8, 0.74, 0.8), 0xe8f8ff, 0, 0.93, 0, 0.12);    // ガラス
-  for (const [w, d, x, z] of [[1.84, 0.04, 0, 0.4], [1.84, 0.04, 0, -0.4], [0.04, 0.84, 0.9, 0], [0.04, 0.84, -0.9, 0]]) box(g, w, 0.05, d, 0x2b2b30, x, 1.28, z);   // ふちの枠
+  if (!frame) for (const [w, d, x, z] of [[1.84, 0.04, 0, 0.4], [1.84, 0.04, 0, -0.4], [0.04, 0.84, 0.9, 0], [0.04, 0.84, -0.9, 0]]) box(g, w, 0.05, d, 0x2b2b30, x, 1.28, z);   // ふちの枠
   [[-0.7, 0.2], [-0.55, -0.15], [0.68, -0.2]].forEach(([x, z]) => { for (let i = 0; i < 3; i++) { const m = cyl(g, 0.02, 0.32 + i * 0.08, 0x3f9a5a, x + i * 0.04, 0.56, z, 0.008); m.rotation.z = (i - 1) * 0.25; } });
   ball(g, 0.09, 0x8a8a90, 0.4, 0.58, 0.18).scale.set(1.4, 0.7, 1);
   // 混ぜてできた飾り(レアなものほど手前・目立つ)
@@ -254,9 +261,12 @@ export const ITEMS = [
   { id: 'bathtub', sit: 0.12, cat: 'キッチン・おふろ', name: 'バスタブ', price: 900, w: 2, d: 1, build(g) {
     box(g, 1.9, 0.55, 0.9, 0xffffff, 0, 0, 0); box(g, 1.7, 0.02, 0.7, 0x9fd8f0, 0, 0.45, 0);
     for (const x of [-0.85, 0.85]) cyl(g, 0.05, 0.08, 0xd8b04a, x, 0, 0.35); cyl(g, 0.025, 0.3, 0xc9d2d8, -0.85, 0.55, -0.35); } },
-  { id: 'shower', cat: 'キッチン・おふろ', name: 'シャワー', price: 800, w: 1, d: 1, build(g) {
-    box(g, 0.95, 0.08, 0.95, 0xf4f8fa, 0, 0, 0); cyl(g, 0.025, 2.0, 0xc9d2d8, -0.35, 0.08, -0.4);
-    const hd = cyl(g, 0.12, 0.04, 0xc9d2d8, -0.2, 2.0, -0.3); hd.rotation.x = 0.3; box(g, 0.2, 0.03, 0.03, 0xc9d2d8, -0.3, 2.0, -0.38);
+  { id: 'shower', cat: 'キッチン・おふろ', name: 'シャワー', price: 800, w: 1, d: 1, build(g, frame) {
+    if (frame) g.add(frame);
+    else {
+      box(g, 0.95, 0.08, 0.95, 0xf4f8fa, 0, 0, 0); cyl(g, 0.025, 2.0, 0xc9d2d8, -0.35, 0.08, -0.4);
+      const hd = cyl(g, 0.12, 0.04, 0xc9d2d8, -0.2, 2.0, -0.3); hd.rotation.x = 0.3; box(g, 0.2, 0.03, 0.03, 0xc9d2d8, -0.3, 2.0, -0.38);
+    }
     const gl = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.9, 0.02), new THREE.MeshLambertMaterial({ color: 0xcfeefa, transparent: true, opacity: 0.35 })); gl.position.set(0, 1.03, 0.46); g.add(gl);
     const gl2 = gl.clone(); gl2.rotation.y = Math.PI / 2; gl2.position.set(0.46, 1.03, 0); g.add(gl2); } },
   { id: 'washbasin', cat: 'キッチン・おふろ', name: '洗面台', price: 500, w: 1, d: 1, build(g) {
@@ -283,17 +293,13 @@ export const ITEMS = [
     box(g, 0.06, 1.2, 0.04, 0xffffff, 0, 0.1, 0.11); box(g, 1.5, 0.06, 0.04, 0xffffff, 0, 0.7, 0.11); } },
 ];
 // 英語の釣り堀でもらうもの(お店では売らない)。標本はセットの数だけ、魚の標本は魚の数だけ
-ITEMS.push({ id: 'tank', cat: 'かざり', name: '水槽', price: 1200, w: 2, d: 1, build(g) { tank(g); } });
-for (const s of SETS) ITEMS.push({ id: 'sp_' + s.id, cat: 'かざり', noshop: true, spec: s.id, name: `${s.look.name}の標本`, price: 0, w: 1, d: 1, build(g) { specimenJar(g, s); } });
-for (const f of FISH_SPEC) ITEMS.push({ id: 'fs_' + f.id, cat: 'かざり', noshop: true, name: `${f.name}の標本`, price: 0, w: 1, d: 1, build(g) { fishJar(g, f); } });
+ITEMS.push({ id: 'tank', cat: 'かざり', name: '水槽', price: 1200, w: 2, d: 1, build(g, frame) { tank(g, frame); } });
+for (const s of SETS) ITEMS.push({ id: 'sp_' + s.id, cat: 'かざり', noshop: true, spec: s.id, name: `${s.look.name}の標本`, price: 0, w: 1, d: 1, build(g, stand) { specimenJar(g, s, stand); } });
+for (const f of FISH_SPEC) ITEMS.push({ id: 'fs_' + f.id, cat: 'かざり', noshop: true, name: `${f.name}の標本`, price: 0, w: 1, d: 1, build(g, stand) { fishJar(g, f, stand); } });
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 
-// 家具の高さ(上に重ねるときに使う)。見た目から測って覚えておく
-const hCache = {};
-export function heightOf(id) {
-  if (hCache[id] == null) { const g = new THREE.Group(); ITEM[id].build(g); const b = new THREE.Box3().setFromObject(g); hCache[id] = Math.max(0.04, b.max.y); }
-  return hCache[id];
-}
+// 新しい家具の高さは制作時に確定。標本は共通のびんの高さ。
+export const heightOf = id => heights[id] ?? (id.startsWith('fs_') ? 0.81 : 0.69);
 export const kindOf = id => (ITEM[id].wall ? 'wall' : ITEM[id].ceil ? 'ceil' : ITEM[id].flat ? 'flat' : 'floor');
 
 // ---- 家(部屋)：コインで1列・1行ずつ広げる/ダイヤで広げる・部屋ごと増やす ----

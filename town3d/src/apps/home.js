@@ -13,51 +13,44 @@ import { models } from '../game/model_rooms.js';
 import { soloStoreFor, soloReq, soloStore } from '../game/solo.js';
 import { NPC_NAME } from '../game/social.js';
 import { ITEMS, ITEM, CATS, U, WALL_H, MAX_OWN, SIDE_MAX, furn, houseData, size, wallLen, kindOf, heightOf, inside, stackY, findSpot, ROOM_TYPES } from '../game/furniture.js';
+import { loadScenery, sceneryUrl } from '../world/bldglb.js';
+import icons from './furniture_icons.json' with { type: 'json' };
 
 const ink = '#5a4a6b';
+
 const btn = (bg = 'linear-gradient(160deg,#ffd0dc,#ffb3c1)', fg = '#fff') => `border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:800;color:${fg};background:${bg};cursor:pointer;white-space:nowrap`;
 
-// 家具の見た目を1つの Group にする(部屋とサムネイルで共通)
-function makeModel(id) { const g = new THREE.Group(); ITEM[id].build(g); return g; }
+// 家・モデルルームでだけ読み込み、形と画像を共有する。選択色は個別。
+let atelier, pending;
+function loadFurniture() {
+  return pending ||= new Promise(resolve => {
+    loadScenery('atelier', scene => { atelier = scene; resolve(true); }, () => { pending = null; resolve(false); });
+  });
+}
+function makeModel(id) {
+  const g = new THREE.Group();
+  const specimen = id.startsWith('sp_') || id.startsWith('fs_');
+  const part = atelier?.getObjectByName(specimen ? 'plinth' : id)?.clone();
+  if (part) {
+    part.userData.furnitureShared = true;
+    part.material = part.material.clone();
+  }
+  if (!part || specimen || id === 'tank' || id === 'shower') ITEM[id].build(g, part);
+  else g.add(part);
+  return g;
+}
 
-// ショップ用の小さな絵を、1つの描画器でまとめて作る
-const thumbs = new Map(), thumbSubs = new Set();
-let thumbRun = null;
-// 少しずつ(3個ずつ)作って、できたものから表示する。一度に作ると、ショップを開くまで何秒も画面が固まっていた
-function makeThumbs() {
-  if (thumbRun) return thumbRun;
-  return (thumbRun = new Promise(done => {
-    let r, sc, cam, i = 0; const list = ITEMS.filter(it => !thumbs.has(it.id));
-    const fin = () => { try { r && r.dispose(); } catch (e) { } done(); };   // forceContextLoss は重いので使わない
-    try {
-      r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(132, 132, false);
-      sc = new THREE.Scene(); sc.add(new THREE.AmbientLight(0xffffff, 2.1));
-      const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 4); sc.add(dl);
-      cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    } catch (e) { fin(); return; }
-    const step = () => {
-      try {
-        for (let n = 0; n < 3 && i < list.length; n++, i++) {
-          const it = list[i], m = makeModel(it.id); sc.add(m);
-          const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
-          const dist = Math.max(sz.x, sz.y * 1.3, sz.z) * 2.6 + 1.5;
-          cam.position.set(c.x + dist * 0.62, c.y + dist * 0.5, c.z + dist * 0.62); cam.lookAt(c);
-          r.render(sc, cam); const u = r.domElement.toDataURL('image/png'); thumbs.set(it.id, u); sc.remove(m);
-          thumbSubs.forEach(f => { try { f(it.id, u); } catch (e) { } });
-        }
-      } catch (e) { i = list.length; }   // 描画できない環境では、絵なしで表示する
-      if (i < list.length) setTimeout(step, 16); else fin();
-    };
-    setTimeout(step, 0);
-  }));
+// 店頭では事前に撮影した一覧画像だけを使う。
+function thumbnail(id, size) {
+  const icon = icons[id];
+  if (!icon) return '';
+  const [file, pos] = icon;
+  return `<span data-th="${id}" style="display:block;width:${size}px;height:${size}px;background:url('${sceneryUrl(file)}') ${pos}/400% 400% no-repeat"></span>`;
 }
 
 const askName = () => new Promise(res => { const v = prompt('モデルルームの名前(12文字まで)', ''); res(v == null ? null : v.trim().slice(0, 12)); });
 export const shopApp = {
   mount(el, ctx) {
-    setTimeout(makeThumbs, 80);   // 先に画面を出してから、絵を少しずつ作る
-    const onThumb = (id, u) => box.querySelectorAll(`img[data-th="${id}"]`).forEach(im => { im.src = u; });
-    thumbSubs.add(onThumb);
     const box = document.createElement('div');
     box.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;font-family:inherit;color:${ink}`;
     el.appendChild(box);
@@ -133,7 +126,7 @@ export const shopApp = {
       const cart = furn.cart(), total = furn.total(cart), n = Object.values(cart).reduce((a, b) => a + b, 0), coins = ctx.wallet.get();
       if (view === 'cart') {
         const rows = Object.entries(cart).map(([id, q]) => `<div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;margin-bottom:8px;box-shadow:0 2px 8px #0001">
-          <img data-th="${id}" ${thumbs.get(id) ? `src="${thumbs.get(id)}"` : ''} width="48" height="48" alt="">
+          ${thumbnail(id, 48)}
           <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14px">${ITEM[id].name}</div><div style="font-size:12px;color:#8d7f9e">🪙 ${ITEM[id].price} × ${q} = <b style="color:${ink}">${ITEM[id].price * q}</b></div><div style="font-size:12px;color:#8d7f9e">いま ${furn.owned(id)}こ → 買うと ${furn.owned(id) + q}こ</div></div>${stepper(id)}</div>`).join('');
         const short = total - coins;
         box.innerHTML = head('カゴ', msg || 'ここで数を変えて、さいごに まとめて払うよ。')
@@ -149,7 +142,7 @@ export const shopApp = {
         <div class="sc" style="flex:1;overflow:auto;padding:4px 16px 12px"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${ITEMS.filter(it => !it.noshop && (cat === 'すべて' || it.cat === cat)).map(it => {
           const own = furn.owned(it.id);
           return `<div style="background:#fff;border-radius:18px;padding:10px;box-shadow:0 2px 10px #0001;text-align:center">
-            <div style="height:74px;display:flex;align-items:center;justify-content:center"><img data-th="${it.id}" ${thumbs.get(it.id) ? `src="${thumbs.get(it.id)}"` : ''} width="74" height="74" alt=""></div>
+            <div style="height:74px;display:flex;align-items:center;justify-content:center">${thumbnail(it.id, 74)}</div>
             <div style="font-weight:800;font-size:14px">${it.name}</div>
             <div style="font-size:12px;color:#8d7f9e;margin:2px 0 6px">🪙 ${it.price}　もっている: ${own}</div>${own >= MAX_OWN ? '<div style="font-size:12px;color:#8d7f9e;height:34px;line-height:34px">これ以上は もてないよ</div>' : stepper(it.id)}</div>`;
         }).join('')}</div></div>
@@ -191,7 +184,7 @@ export const shopApp = {
       }
     };
     draw();
-    return { unmount() { thumbSubs.delete(onThumb); box.remove(); } };
+    return { unmount() { box.remove(); } };
   },
 };
 
@@ -261,7 +254,7 @@ export const homeApp = {
     const shell = new THREE.Group(); scene.add(shell);
     let walls = null;
     const wallVis = () => { if (!walls) return; walls.n.visible = Math.cos(camYaw) > -0.05; walls.w.visible = Math.sin(camYaw) > -0.05; };   // カメラ側の壁は消す(向こうが見えるように)
-    const dispose = g => g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    const dispose = g => g.traverse(o => { if (o.isMesh) { if (!o.userData.furnitureShared) o.geometry.dispose(); o.material.dispose(); } });
     function buildShell() {
       shell.children.slice().forEach(c => { shell.remove(c); dispose(c); });
       const r = cur(), C = r.cols, R = r.rows; let pal = r.type === 'kitchen' ? [0xeef1f4, 0xfffaf0, 0xf2f7ee] : r.type === 'bath' ? [0xdff0f6, 0xf2fbfd, 0xe6f4fa] : PAL[house.rooms.indexOf(r) % PAL.length];
@@ -361,7 +354,16 @@ export const homeApp = {
       if (it.act === 'out') { ctx.close(); return; }
     }
     function clearMeshes() { for (const m of meshes.values()) { scene.remove(m); dispose(m); } meshes = new Map(); }
+    // 空の部屋ではまだ読まない。通信中や失敗時は従来の家具で操作できる。
+    let requested = false;
     function make(p) {
+      if (!atelier && !requested) {
+        requested = true;
+        loadFurniture().then(loaded => {
+          if (!loaded || !root.isConnected) return;
+          clearMeshes(); relayout(); tint(glowUid, true);
+        });
+      }
       const g = makeModel(p.id), pick = new THREE.Group(); pick.add(g); pick.userData.uid = p.uid;
       g.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
       scene.add(pick); meshes.set(p.uid, pick);
@@ -864,7 +866,6 @@ export const homeApp = {
     menu = createHomeMenu(car, { items: () => HOME_MENU.filter(m => !m.need || m.need(ctx, furn)), startKey: ctx.storage.get('menuK'), onOpen: run,
       onPick: it => { try { ctx.storage.set('menuK', it.k); } catch (e) { } focusItem(it); } });
     ui(); loop();
-    setTimeout(() => { if (!walk) makeThumbs(); }, 2500);   // ショップをすぐ開けるように、ひまなときに先にショップの絵を作っておく
     if (ctx.params && (ctx.params.walk || guest)) enterWalk();   // お客さんがいるときは、はじめから歩く(部屋の中で一緒に)
     if (gch) setTimeout(() => guestSay(GL('enter')), 400);
     function guestBye() {   // お客さんに帰ってもらう(町では、一緒に歩くのもおわり)
