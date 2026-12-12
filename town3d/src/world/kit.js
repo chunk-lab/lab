@@ -167,12 +167,18 @@ export const texRoof = () => TX.roof ||= mk(256, 256, (g, w, h) => {   // うろ
   }
   speckle(g, w, h, 600, 0.05);
 });
-export const texPave = () => TX.pave ||= mk(256, 256, (g, w, h) => {   // 歩道の四角いタイル(1枚 0.6m)
-  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 238 + Math.floor(Math.random() * 17); g.fillStyle = `rgb(${v},${v - 3},${v})`; g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); }
-  g.fillStyle = 'rgba(100,80,120,.28)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 64, 0, 2, h); g.fillRect(0, i * 64, w, 2); }
-  speckle(g, w, h, 1200, 0.08);
-});
+// 町の共通素材。模様はあらかじめ描いたものを使う。統合版では town.js を基準に読む。
+const gardenBase = document.currentScript?.src || document.baseURI;
+const gardenLoader = new THREE.TextureLoader();
+export function gardenMap(name, u = 1, v = 1) {
+  const t = gardenLoader.load(new URL('garden/' + name + '.webp?v=1', gardenBase).href);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(u, v);
+  t.anisotropy = 4;
+  return t;
+}
+const texPave = () => TX.pave ||= gardenMap('walk');
 export const texPane = () => TX.pane ||= mk(128, 128, (g, w, h) => {   // 窓わく(十字)
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#c4b9d2'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7); g.fillRect(0, 0, 7, h); g.fillRect(w - 7, 0, 7, h); g.fillRect(w / 2 - 3, 0, 6, h); g.fillRect(0, h / 2 - 3, w, 6);

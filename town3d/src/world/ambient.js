@@ -1,6 +1,6 @@
 // 町の「住んでる感じ」:小物・路面の飾り・舞う花びら・鳥・ねこ・ほたる・ちょうちょ
 import * as THREE from 'three';
-import { Batcher, C, mat, box, cyl, sph, rbox, geo } from './kit.js';
+import { Batcher, C, mat, box, cyl, sph, rbox, geo, gardenMap } from './kit.js';
 import { STREETS, AREAS } from './town_data.js';
 
 function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -62,26 +62,43 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   }
 
   // ---- 路面の飾り:マンホール・落ち葉・花びら ----
+  const cover = new THREE.MeshStandardMaterial({ map: gardenMap('cover'), roughness: 0.9 });
   for (const [dir, f, a, b] of STREETS) {
     for (let t = a + 10; t < b - 6; t += 16 + R() * 10) {
       const x = dir === 'ns' ? f + (R() - .5) * 3 : t, z = dir === 'ns' ? t : f + (R() - .5) * 3;
       if (blocked(x, z, 0.5) || Math.hypot(x, z) < 17) continue;
-      B.add(cyl(0.42, 0.42, 0.015, 14), mat(0xcbc3d6), x, 0.017, z); B.add(cyl(0.3, 0.3, 0.02, 14), mat(0xbfb6cc), x, 0.02, z);
+      B.add(cyl(0.42, 0.42, 0.015, 14), cover, x, 0.02, z);
     }
   }
+  // 路面に散った花びら。上向きの面だけを使い、先端に切れ込みを入れる。
+  const petal = geo('roadPetal', () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1,0,0, -0.25,0,0.6, 0.65,0,0.7, 1,0,0.34, 0.7,0,0, 1,0,-0.34, 0.65,0,-0.7, -0.25,0,-0.6], 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0], 3));
+    g.setIndex([0,1,4, 1,2,4, 2,3,4, 4,5,6, 4,6,7, 4,7,0]);
+    return g;
+  });
   const petalCols = [C.leafPink, 0xffe0a8, 0xf5b8a8, 0xd9ecb0];
   const nPet = low ? 60 : 160, Bp = new Batcher();
   for (let i = 0; i < nPet; i++) {
     const st = pick(STREETS), [dir, f, a, b] = st, t = a + R() * (b - a), off = (R() - .5) * 11;
     const x = dir === 'ns' ? f + off : t, z = dir === 'ns' ? t : f + off;
     if (Math.hypot(x, z) < 16 || blocked(x, z, 0.3)) continue;
-    Bp.add(sph(0.12 + R() * 0.07, 6), mat(pick(petalCols)), x, 0.02, z, R() * 6, 1, 0.08, 0.7);
+    const radius = 0.12 + R() * 0.07;
+    Bp.add(petal, mat(pick(petalCols)), x, 0.032, z, R() * 6, radius, 1, radius);
   }
   const pk = AREAS.park;
   // ガーランド(旗)をわたす
   const flagC = [C.pink, C.butter, C.mint, C.sky, C.lavender, C.apricot];
-  const flagG = geo('flag', () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.2, 0, 0, 0.2, 0, 0, 0, -0.38, 0, -0.2, 0, 0, 0, -0.38, 0, 0.2, 0, 0], 3)); g.computeVertexNormals(); return g; });
-  const flagMats = flagC.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }));
+  const flagG = geo('flag', () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.2,0,0, 0,-0.38,0, 0.2,0,0], 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0,0,1, 0,0,1, 0,0,1], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0,1, 0.5,0, 1,1], 2));
+    return g;
+  });
+  const pennant = gardenMap('pennant');
+  const flagMats = flagC.map(c => new THREE.MeshStandardMaterial({ color: c, map: pennant, roughness: 0.9, side: THREE.DoubleSide }));
   const swayers = [];
   const bunting = (x0, z0, x1, z1) => {
     const n = 14, grp = new THREE.Group();
