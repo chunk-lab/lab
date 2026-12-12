@@ -2,7 +2,7 @@
 import CLOCKFACE from './clockface.json';
 import { pm, pmGet, pmPut } from './premeas.js';   // 前もって測った値(池・岸の高さ)。読み込みでは当てるだけ
 import * as THREE from 'three';
-import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, foliageMat, paveMat, texPane, texShop, box, rbox, cyl, sph, geo, geoKeys, Batcher, textTexture, signMat } from './kit.js';
+import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, paveMat, texPane, texShop, box, rbox, cyl, sph, geo, geoKeys, Batcher, textTexture, signMat } from './kit.js';
 import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
@@ -47,7 +47,6 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   const B = new Batcher();
   const colliders = [];
   const trees = [];         // 木の位置(秋の落ち葉が落ちてくる所)     // { x0,x1,z0,z1 } か { cx,cz,r }
-  const treeList = [];   // モデルの木を立てる場所
   const genList = [];   // モデルにする町並みの建物
   const interact = [];      // 入口・調べる場所
   const buildings = [];     // 建物の外形(マップのダブルタップで、入口の前へ案内するため)
@@ -195,7 +194,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   for (const sp of SPOTS) if (sp.tent) fortuneTent(sp.x + 2.4, sp.z);   // 占いの館(神社の境内のテント)
   { const bd = SPOTS.find(s => s.id === 'board'); if (bd) noticeBoard(bd.x, bd.z, Math.atan2(-bd.x, -bd.z)); }   // 掲示板(広場のほうを向く)
 
-  if (newBldg) placeTrees(scene, treeList, treeStyle);
+  placeTrees(scene, trees, treeStyle);
   if (newBldg) placeGeneric(scene, genList, (t, depth) => {   // 元より奥が深いモデルは、当たり判定を後ろへ広げる
     if (depth <= t.d + 0.1) return;
     const P4 = M4(t.x, t.z, t.ry), cs = [[-t.w / 2, t.d / 2 - depth], [t.w / 2, t.d / 2 - depth], [-t.w / 2, t.d / 2], [t.w / 2, t.d / 2]].map(([lx, lz]) => new THREE.Vector3(lx, 0, lz).applyMatrix4(P4));
@@ -374,23 +373,13 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     });
   }
   function tree(x, z, kind = 'green', s = 1) {
-    if (!newBldg) { const e = oldEd('tree', x, z); if (e) { x = e.x ?? x; z = e.z ?? z; s *= e.s || 1; } }   // 消す(del)は木では使わない(乱数の順番を変えないため)
     const pinkTree = kind === 'pink';
-    const useModel = newBldg;   // 新しい見た目では、全部モデルの木(桜は春に葉が桜色になる)。乱数の使い方は同じにして、町の並びを変えない
-    const add = useModel ? () => {} : (...a) => B.add(...a);
-    if (useModel) treeList.push({ x, z, s, pink: pinkTree });
     trees.push({ x, z, s, pink: pinkTree });   // pink=桜の木(春の花びらは、この木からだけ落ちる)
-    colliders.push({ cx: x, cz: z, r: 0.35 * s, h: 4 });   // 桜は春だけ(ピンクと緑の葉を両方つくり、季節で切りかえる)
-    const leaf = foliageMat(pinkTree ? C.leafPink : kind === 'deep' ? 0x8cc89a : r() < 0.5 ? C.leaf : C.leaf2, pinkTree ? 'blossom' : '');
-    const leafAlt = pinkTree ? foliageMat(0x8cc89a, 'nonblossom') : null;
-    const tm = mat(C.trunk);
-    add(cyl(0.13 * s, 0.24 * s, 2.4 * s, 10), tm, x, 1.2 * s, z);
-    add(cyl(0.07 * s, 0.11 * s, 1.1 * s, 7), tm, x + 0.3 * s, 2.3 * s, z + 0.05 * s, 0, 1, 1, 1, null, 0, -0.6);
-    add(cyl(0.06 * s, 0.1 * s, 1.0 * s, 7), tm, x - 0.28 * s, 2.35 * s, z - 0.1 * s, 0, 1, 1, 1, null, 0, 0.6);
-    add(cyl(0.3 * s, 0.18 * s, 0.2 * s, 10), tm, x, 0.08 * s, z);   // 根もとのふくらみ
-    const a = r() * 6;
-    const blobs = [[0, 3.0, 0, 1.3], [0.85, 2.55, 0.3, 0.95], [-0.8, 2.65, -0.4, 0.9], [0.1, 3.9, -0.2, 0.8], [-0.35, 3.3, 0.8, 0.75], [0.5, 3.35, -0.8, 0.7], [-1.0, 3.0, 0.5, 0.6], [1.05, 3.1, -0.5, 0.62]];
-    for (const [bx, by, bz, br] of blobs) { const px = x + (bx * Math.cos(a) - bz * Math.sin(a)) * s, pz = z + (bx * Math.sin(a) + bz * Math.cos(a)) * s, ry = r() * 6; add(sph(br * s, 14), leaf, px, by * s, pz, ry); if (leafAlt) add(sph(br * s, 14), leafAlt, px, by * s, pz, ry); }
+    colliders.push({ cx: x, cz: z, r: 0.35 * s, h: 4 });
+    // 木の色・回転・葉8個に使っていた乱数を進め、ほかの物の並びを保つ。
+    if (!pinkTree && kind !== 'deep') r();
+    r();
+    for (let i = 0; i < 8; i++) r();
   }
   function lamp(x, z, ry) {
     colliders.push({ cx: x, cz: z, r: 0.2, h: 4.5 });

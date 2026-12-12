@@ -1,5 +1,6 @@
 // 空・光・時間帯。パステルの影(青紫)と、夜の窓・ネオンの明かりを時刻で切り替える
 import * as THREE from 'three';
+import { loadScenery } from './bldglb.js';
 import { glow } from './kit.js';
 
 // [時, 空の上, 空の下, 太陽の色, 太陽の強さ, 環境光, 夜の明かり(0〜1)]
@@ -87,15 +88,15 @@ export function createEnv(scene, { shadows = true } = {}) {
 
   // 雲(ぽってりした球の集まり)
   const clouds = new THREE.Group();
-  const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.92, fog: false });
-  for (let i = 0; i < 14; i++) {
-    const c = new THREE.Group();
-    for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(6 + Math.random() * 5, 10, 8), cm); s.position.set(j * 7 - 14, Math.random() * 3, Math.random() * 5); s.scale.y = 0.6; c.add(s); }
-    const a = Math.random() * Math.PI * 2, r = 180 + Math.random() * 120;
-    c.position.set(Math.cos(a) * r, 70 + Math.random() * 40, Math.sin(a) * r);
-    c.lookAt(0, c.position.y, 0);
-    clouds.add(c);
-  }
+  // 16個の雲は1枚の絵と1メッシュにまとめてある。色は空の下側と共有する。
+  const cm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false });
+  cm.color = skyU.bottom.value;
+  loadScenery('cumulus', model => {
+    const cloud = model.getObjectByName('Clouds');
+    cm.map = cloud.material.map;
+    cloud.material = cm;
+    clouds.add(model);
+  });
   scene.add(clouds);
 
   // 日食:太陽(ふだんは出さない)と、それをかくす月。ここは日食のあいだだけ見える
@@ -176,7 +177,7 @@ export function createEnv(scene, { shadows = true } = {}) {
     setAmbient(kind, snap = false) { const A = this.amb || (this.amb = { r: 0, c: 0, tr: 0, tc: 0 }); A.tr = kind === 'rain' ? 1 : 0; A.tc = kind === 'cloud' || kind === 'rain' ? 1 : 0; if (snap) { A.r = A.tr; A.c = A.tc; } },
     // 天気:'rain' = 雨→あがって虹。dur=秒(全体)
     startWeather(dur = 120) { this.stopWeather(); this.hold(14); this.weather = { t: 0, dur, rain: 0, bow: 0 }; },
-    stopWeather() { if (!this.weather) return; this.weather = null; rainLines.visible = false; rainMat.opacity = 0; bow.visible = false; scene.fog.near = 75; scene.fog.far = 210; cm.color.setScalar(1); this.rainLevel = 0; this.release(); },
+    stopWeather() { if (!this.weather) return; this.weather = null; rainLines.visible = false; rainMat.opacity = 0; bow.visible = false; scene.fog.near = 75; scene.fog.far = 210; this.rainLevel = 0; this.release(); },
     skyPos(kind) { return kind === 'solar' ? sunDisc.position.clone() : kind === 'rain' ? bow.position.clone().setY(95) : kind === 'lunar' ? moon.position.clone() : null; },
     meteorNow() { startMeteor(this.camera); },
     setShadows(on, size = 2048) { sun.castShadow = on; if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; } },
@@ -212,7 +213,7 @@ export function createEnv(scene, { shadows = true } = {}) {
       { const A = this.amb || (this.amb = { r: 0, c: 0, tr: 0, tc: 0 }), k = Math.min(1, dt * 0.25); A.r += (A.tr - A.r) * k; A.c += (A.tc - A.c) * k; if (!this.weather) this.rainLevel = A.r; }
       { const rn = this.weather ? this.weather.rain : Math.max(this.amb.r, this.amb.c * 0.45), gr = new THREE.Color(0x7a8499), gb = new THREE.Color(0xb0b7c6);
         s.sunI *= 1 - 0.7 * rn; s.hemiI *= 1 - 0.22 * rn; s.top.lerp(gr, 0.85 * rn); s.bottom.lerp(gb, 0.8 * rn);
-        scene.fog.near = 75 - 40 * rn; scene.fog.far = 210 - 95 * rn; cm.color.setScalar(1 - 0.38 * rn);
+        scene.fog.near = 75 - 40 * rn; scene.fog.far = 210 - 95 * rn;
       }
       skyU.top.value.copy(s.top); skyU.bottom.value.copy(s.bottom);
       scene.fog.color.copy(s.bottom).lerp(s.top, 0.25);

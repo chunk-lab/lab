@@ -104,9 +104,23 @@ let treeSeason = null;   // いまの季節(木があとから読みこまれて
 const TREE_GLOW = 0.32;   // 木は葉の黄緑が強いので、建物より光りを弱める
 const TREE_TINT = { autumn: [0xf0a040, 0.85], winter: [0xf4f8fb, 0.8], summer: [0x78cf86, 0.15] };
 function tintOf(m) { const u = m.userData.u; if (!u) return; const t = m.userData.pink && treeSeason === 'spring' ? [0xffc4dc, 0.95] : TREE_TINT[treeSeason]; u.uTint.value.set(t ? t[0] : 0xffffff); u.uAmt.value = t ? t[1] : 0; }
+// 葉の画像は上から緑・桜・紅葉・雪。季節が変わったときだけ参照先を切り替える。
+const ROWS = { spring: [0, 0.25], summer: [0, 0], autumn: [0.5, 0.5], winter: [0.75, 0.75] };
+let canopyMaps;
+function applyCanopySeason() {
+  if (!canopyMaps) return;
+  const [green, pink] = ROWS[treeSeason] || ROWS.summer;
+  canopyMaps[0].offset.y = green;
+  canopyMaps[1].offset.y = pink;
+}
+export function loadScenery(name, ready) {
+  bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => ready(g.scene),
+    undefined, e => console.warn('景色のモデルを読めませんでした', name, e)));
+}
 export function setTreeSeason(s) {
   if (horizonLeaves) horizonLeaves.color.setHex(HORIZON_GREEN[s] ?? HORIZON_GREEN.spring);
   treeSeason = s;
+  applyCanopySeason();
   for (const m of treeMats) tintOf(m);
 }
 function treeMat(src) {
@@ -123,7 +137,7 @@ function treeMat(src) {
   treeMats.push(m);
   return m;
 }
-// ===== 木: 幹と枝(A=コードで作る/B=Tripo の葉のない木) + 葉は「葉っぱの絵を貼った板」をたくさん重ねる =====
+// ===== 木: 幹と枝(A=コードで作る/B=幹と葉を作成済みのモデル) + 葉は「葉っぱの絵を貼った板」をたくさん重ねる =====
 const texL = new THREE.TextureLoader();
 const tex = (u, rep) => { const t = texL.load(urlOf(u)); t.colorSpace = u.includes('_n') ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } t.anisotropy = 4; return t; };
 let leafM = null, leafP = null, barkM = null;
@@ -198,7 +212,10 @@ const placeInst = (scene, geo, mat, mine, name = 'tree') => {
   if (!mine.length) return;
   const im = new THREE.InstancedMesh(geo, mat, mine.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)); im.setMatrixAt(i, M); });
-  im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+  // 町の木はすべてこの範囲内。葉同士の影による縞を防ぎ、地面には影を落とす。
+  im.castShadow = true; im.receiveShadow = !mat.alphaTest;
+  im.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 110);
+  scene.add(im);
   mine.forEach((t, i) => regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, 1.6 * (t.s || 1)));
 };
 // list: [{x, z, s}]  s=大きさ。種類は場所で決まる(毎回同じ木が同じ場所に立つ)
@@ -213,35 +230,18 @@ export function placeTrees(scene, list, style = 'A') {
     for (let k = 0; k < 3; k++) { const mine = list.filter(t => pick(t, 3) === k); if (!mine.length) continue; const T = makeTreeA(101 + k * 17, k); placeInst(scene, T.bark, barkMat(), mine); placeInst(scene, T.leaf, leafMat(), mine); }
     return;
   }
-  // B: Tripo の葉のない木。枝の集まっている所を自動で探して、そこに葉の板を付ける
-  bldVersions().then(v => loader.load(urlOf(bldFile('tree_bare.glb', v)), g => {
-    g.scene.updateMatrixWorld(true);
-    const tv = v['tree_bare.glb'] || '', bb = pmBox('tree_bare@' + tv, g.scene), c = bb.getCenter(new THREE.Vector3()), H = 5.0, k = H / (bb.max.y - bb.min.y);
-    const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z));
-    const r = rng(7), vox = new Map(), V = new THREE.Vector3(), VS = 0.75;
-    let bark = null, bm = null;
-    g.scene.traverse(n => {
-      if (!n.isMesh) return;
-      const m4 = base.clone().multiply(n.matrixWorld); bark = n.geometry.clone().applyMatrix4(m4); bm = treeMat(n.material);
-    });
-    if (!bark) return;
-    // 枝の集まっている所(葉を付ける所): 前もって測った点(表にないときだけ、幹の形から探す)
-    const cl = pm('treecl@' + tv, () => {
-      const pa = bark.getAttribute('position');
-      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i); if (V.y < H * 0.45) continue; const key = Math.floor(V.x / VS) + ',' + Math.floor(V.y / VS) + ',' + Math.floor(V.z / VS); const o = vox.get(key) || { p: new THREE.Vector3(), n: 0 }; o.p.add(V); o.n++; vox.set(key, o); }
-      let c = [...vox.values()].filter(o => o.n >= 3).map(o => o.p.multiplyScalar(1 / o.n));
-      const center = c.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, c.length));
-      if (c.length > 25) { c.sort((a, b) => b.distanceTo(center) - a.distanceTo(center)); c = c.slice(0, 25); }
-      return c.map(p => p.toArray()); }).map(a => new THREE.Vector3(...a));
-    // 葉の茂る丸い空間: 幹が薄くても、横幅と同じ奥行きでふっくら茂らせる
-    const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate(); for (const p of cl) { lo.min(p); hi.max(p); }
-    const rh = Math.max(hi.x - lo.x, hi.z - lo.z) / 2 + 0.3, rv = (hi.y - lo.y) / 2 + 0.4, cc = lo.clone().add(hi).multiplyScalar(0.5);
-    const vol = []; for (let i = 0; i < 34; i++) { const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(), f = 0.55 + 0.45 * Math.sqrt(r()); vol.push(new THREE.Vector3(cc.x + d.x * rh * f, cc.y + d.y * rv * f, cc.z + d.z * rh * f)); }
-    const leaf = leafCards([...cl.map(p => ({ p, n: 2, rad: 0.55, size: 1.4 })), ...vol.map(p => ({ p, n: 2, rad: 0.7, size: 1.55 }))], cc, r);
-    placeInst(scene, bark, bm, list);
-    const nrm = list.filter(t => !t.pink), pk = list.filter(t => t.pink);
-    if (nrm.length) placeInst(scene, leaf, leafMat(), nrm); if (pk.length) placeInst(scene, leaf, leafMatPink(), pk);
-  }, undefined, e => console.warn('木のモデルを読めませんでした', e)));
+  // B: 幹・枝と葉群の位置、形、色、向きはすべてモデルに収録。木の配置キーは共通。
+  loadScenery('canopy', model => {
+    const trunk = model.getObjectByName('Trunk'), crown = model.getObjectByName('Crown');
+    placeInst(scene, trunk.geometry, trunk.material, list);
+    const normal = list.filter(t => !t.pink), pink = list.filter(t => t.pink);
+    const green = crown.material, blossom = green.clone();
+    blossom.map = green.map.clone();
+    canopyMaps = [green.map, blossom.map];
+    applyCanopySeason();
+    placeInst(scene, crown.geometry, green, normal);
+    placeInst(scene, model.getObjectByName('Bloom').geometry, blossom, pink);
+  });
 }
 
 // ===== 小物(花壇など): モデルの長い辺を x にそろえて、長い辺を len(m)にする =====
