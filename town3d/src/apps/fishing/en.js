@@ -346,21 +346,12 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
   //  素材が渦をまいて寄ってきて重なる → 稲妻がはしる → 閃光・衝撃波・火花 → カードがせり出す。ランクが上ほど長く・派手に
   function gacha(icons, c) {
     return new Promise(res => {
-      const special=!!c.keys, dream=c.section===6;
-      let stage, charged=false;
       const rar = Math.min(3, c.rar | 0);
-      const G = dream?'#6affef':special?['#8cfff1','#69cdff','#dea1ff','#ffcf58'][rar]:['#aab4c0', '#4aa8ff', '#c07bff', '#ffc400'][rar], G2 = ['#e8eef5', '#bfe0ff', '#ecd4ff', '#fff2b0'][rar];
+      const G = ['#aab4c0', '#4aa8ff', '#c07bff', '#ffc400'][rar], G2 = ['#e8eef5', '#bfe0ff', '#ecd4ff', '#fff2b0'][rar];
       const tG = [1.4, 1.5, 1.7, 1.9][rar], tC = [0.55, 0.8, 1.1, 1.6][rar], tB = tG + tC;   // 寄る時間 / ため時間 / 爆発の時刻
       const ov = document.createElement('div'); ov.className = 'mixfx'; ov.style.setProperty('--g', G);
       ov.innerHTML = `<canvas class="mxc"></canvas><div class="mxi">${icons.map(ic => `<span class="mxe">${ic}</span>`).join('')}</div><div class="mxt">まざる…!</div>`;
-      if(special){
-        ov.classList.add('transmute');
-        ov.style.setProperty('--wash',dream?'#006c84':['#116067','#124779','#552681','#733856'][rar]);
-        ov.insertAdjacentHTML('afterbegin','<div class="aureole"><i></i><b></b></div><span class="seal">✦　'+(dream?'幻 生':'錬 成')+'　✦</span><span class="skip">タップで早送り</span>');
-        ov.querySelector('.mxt').textContent='素材を呼び寄せています';
-      }
-      (c.host||root).appendChild(ov);
-      if(!special)sfx.play('whoosh');
+      root.appendChild(ov); sfx.play('whoosh');
       const cv = ov.querySelector('canvas'), els = [...ov.querySelectorAll('.mxe')], tx = ov.querySelector('.mxt');
       const W = ov.clientWidth || 390, H = ov.clientHeight || 700, dpr = Math.min(2, devicePixelRatio || 1);
       cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -376,7 +367,6 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       };
       const spark = (x, y, v, col, life, size = 3) => { const a = Math.random() * 6.28, s = v * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, col, size, g: 260 }); };
       const doBurst = () => {
-        if(special){ov.classList.add('fired');sfx.play('splash');}
         burst = true; flash = 1; shake = [5, 9, 15, 24][rar];
         sfx.play(rar >= 2 ? 'legend' : 'coin', rar >= 2);
         for (let i = 0; i < 1 + rar; i++) rings.push({ r: 6, v: 380 + i * 140, life: 0.9 + i * 0.12, max: 0.9 + i * 0.12, col: i % 2 ? G2 : G, delay: i * 0.1 });
@@ -384,93 +374,39 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         for (let i = 0; i < 6 + rar * 6; i++) { const a = Math.random() * 6.28; bolt(cx, cy, cx + Math.cos(a) * W * (0.5 + Math.random() * 0.3), cy + Math.sin(a) * W * (0.5 + Math.random() * 0.3), 0.35, 3 + rar, G2); }
         if (rar >= 3) setTimeout(() => { if (closed) return; flash = 0.8; shake = 16; sfx.play('coin'); for (let i = 0; i < 80; i++) spark(cx, cy, 460, ['#ffd84a', '#fff', '#ff9a3a', '#ff6fb0', '#7fd7ff'][i % 5], 1.3, 3 + Math.random() * 3); rings.push({ r: 6, v: 760, life: 1.1, max: 1.1, col: '#fff', delay: 0 }); }, 380);
         els.forEach(e => { e.style.visibility = 'hidden'; }); tx.style.display = 'none';
-        setTimeout(show, special?660:280);
+        setTimeout(show, 280);
       };
       const show = () => {
         if (shown || closed) return; shown = true;
-        if(special){
-          const card=document.createElement('div');card.className='reveal';
-          card.innerHTML=`<div class="grade">${dream?'✦ 幻想誕生 ✦':RAR[rar]}</div>${stage?'':'<div class="fallback">'+reefIcon(c.shape,210)+'</div>'}<div class="reward"><b>${esc(c.name)}</b><small>${esc(c.en||'幻想生物')}</small><div><button data-x>戻る</button><button data-look>3Dで観察</button></div></div>`;
-          ov.appendChild(card);
-          card.onclick=e=>{
-            if(!e.target.closest('button'))return;
-            closed=true;cancelAnimationFrame(raf);stage?.release();ov.remove();res();
-            if(e.target.closest('[data-look]'))c.look();
-          };
-          return;
-        }
         const card = document.createElement('div'); card.className = 'cd';
         card.innerHTML = `<div class="rays"></div><div class="rn">${RAR[rar]}${rar >= 3 ? '!!' : rar === 2 ? '!' : ''}</div><div class="ic">${c.icon}</div><b>${esc(c.name)}</b><small>${esc(c.en)}</small><div style="margin-top:8px;font-size:12px">${esc(c.line)}</div><button class="btn" data-x>やったー</button>`;
         ov.appendChild(card);
         card.querySelector('[data-x]').onclick = e => { e.stopPropagation(); closed = true; cancelAnimationFrame(raf); ov.remove(); res(); };
       };
       ov.onclick = () => { if (!burst) t0 -= Math.max(0, (tB - (performance.now() - t0) / 1000) * 1000); };   // タップで早送り
-      const seal=ov.querySelector('.aureole');
       const step = now => {
-        if(closed)return;
-        if(!ov.isConnected){closed=true;stage?.release();res();return;}
-        raf = requestAnimationFrame(step);
+        if (closed) return; raf = requestAnimationFrame(step);
         const t = (now - t0) / 1000, dt = Math.min(0.05, (now - lastSp) / 1000 || 0.016); lastSp = now;
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         // 画面のゆれ
         shake = Math.max(0, shake - dt * (rar >= 3 ? 14 : 22)); const sx = (Math.random() - 0.5) * shake * 2, sy = (Math.random() - 0.5) * shake * 2; g.translate(sx, sy); ov.style.setProperty('--sx', sx + 'px'); ov.style.setProperty('--sy', sy + 'px');
         // ためている間の背景の光
         const charge = clamp((t - tG) / tC), pull = clamp(t / tG);
-        if(special && !burst){
-          if(rar===3 && charge>.7) {
-            g.fillStyle='rgba(0,2,16,'+(.97*clamp((charge-.7)*6))+')';
-            g.fillRect(-20,-20,W+40,H+40);
-          }
-          if(!charged&&t>=tG*.78){charged=true;sfx.play('hook');}
-          seal.style.transform='translate(-50%,-50%) scale('+(1-.63*charge*charge)+')';
-          const ring=R0*(.94-.8*charge);
-          g.save();g.translate(cx,cy);g.globalCompositeOperation='lighter';
-          for(let j=0;j<(dream?5:rar+2);j++){
-            g.rotate(1.91+t*.16);g.lineWidth=1.5+charge*2;g.strokeStyle=j%2?G:G2;
-            g.globalAlpha=.5;g.beginPath();g.ellipse(0,0,ring,ring*(.22+.086*j),0,0,6.29);g.stroke();
-          }
-          g.restore();
-        }
         if (!burst) { const rg = g.createRadialGradient(cx, cy, 0, cx, cy, 40 + 260 * (pull * 0.4 + charge)); rg.addColorStop(0, G + 'cc'); rg.addColorStop(1, G + '00'); g.fillStyle = rg; g.fillRect(-20, -20, W + 40, H + 40); }
         // 素材:渦をまいて寄る → 重なる → ふるえる
         els.forEach((e, i) => {
           if (burst) return;
-          const ph = off + i * 6.28 / n, k = special?ease(clamp((pull-.18)/.82)):ease(pull), rad = R0 * (special ? .83 : 1) * (1 - k), ang = ph + (special?t*.9+k*(5+rar):k*(9+rar*2)) + Math.sin(t * 3 + i) * 0.1;
+          const ph = off + i * 6.28 / n, k = ease(pull), rad = R0 * (1 - k), ang = ph + k * (9 + rar * 2) + Math.sin(t * 3 + i) * 0.1;
           let x = cx + Math.cos(ang) * rad, y = cy + Math.sin(ang) * rad * 0.8;
           if (t > tG) { const j = 2 + charge * (5 + rar * 3); x += (Math.random() - 0.5) * j; y += (Math.random() - 0.5) * j; }
           const sc = (1 - 0.25 * k) * (1 + (t > tG ? charge * 0.35 : 0)), rot = (1 - k) * (i % 2 ? 1 : -1) * 0.8;
-          if(stage)stage.move(i,x,y,sc*(1+.18*Math.sin(ang)),Math.sin(ang),rot);
-          else e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${rot}rad) scale(${sc})`; e.style.filter = `drop-shadow(0 0 ${6 + charge * 20}px ${G})`;
+          e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${rot}rad) scale(${sc})`; e.style.filter = `drop-shadow(0 0 ${6 + charge * 20}px ${G})`;
           const tr = trail[i]; tr.push([x, y]); if (tr.length > 14) tr.shift();
           g.lineCap = 'round'; for (let q = 1; q < tr.length; q++) { g.strokeStyle = G; g.globalAlpha = q / tr.length * 0.55; g.lineWidth = 2 + q * 0.5 + rar; g.beginPath(); g.moveTo(tr[q - 1][0], tr[q - 1][1]); g.lineTo(tr[q][0], tr[q][1]); g.stroke(); } g.globalAlpha = 1;
           if (Math.random() < 0.3 + rar * 0.1) spark(x, y, 40, G2, 0.5, 2);
         });
-        // 渦の軌跡の先端どうしを結び、外側から泡の膜を閉じる
-        if(special && !burst && pull>.16){
-          g.save();
-          g.globalAlpha=clamp((pull-.16)*5)*clamp((.86-pull)*4);
-          g.beginPath();
-          for(const tr of trail){
-            const tip=tr[tr.length-1];
-            g.lineTo(tip[0],tip[1]);
-          }
-          if(n>2)g.closePath();
-          g.strokeStyle=G+'66';g.lineWidth=6;g.stroke();
-          g.strokeStyle='#fff';g.lineWidth=1.4;g.stroke();
-          if(pull>.5){
-            const r=R0*(.76-.32*ease(clamp((pull-.5)*2))+.19*charge);
-            g.globalAlpha=clamp((pull-.5)*4);
-            const film=g.createRadialGradient(cx,cy,0,cx,cy,r);
-            film.addColorStop(0,G+'00');film.addColorStop(.72,G+'0a');
-            film.addColorStop(.95,G+'66');film.addColorStop(1,'#ecffffda');
-            g.beginPath();g.arc(cx,cy,r,0,6.29);g.fillStyle=film;g.fill();
-            g.lineWidth=3;g.beginPath();g.arc(cx,cy,r*.9,3.64,4.25);g.stroke();
-            g.lineWidth=1;g.beginPath();g.arc(cx,cy,r*.94,.45,1.6);g.stroke();
-          }
-          g.restore();
-        }
         // ため:稲妻が走る
-        if (!burst && t > tG * 0.75 && !(special && rar===3 && charge>.7)) {
+        if (!burst && t > tG * 0.75) {
           const rate = [0.14, 0.09, 0.055, 0.035][rar] * (1.1 - charge * 0.6);
           if (t > nextBolt) {
             nextBolt = t + rate * (0.6 + Math.random() * 0.8);
@@ -481,54 +417,22 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           }
           if (t > tG && Math.random() < 0.7) spark(cx + (Math.random() - 0.5) * 200, cy + (Math.random() - 0.5) * 200, -80, G2, 0.5, 2);   // 中心へ吸い込まれる火花
           const ch2 = clamp((t - tG) / tC); if (ch2 > 0.02) { const orb = 12 + ch2 * (28 + rar * 18) + Math.sin(t * 40) * 3; const og = g.createRadialGradient(cx, cy, 0, cx, cy, orb); og.addColorStop(0, '#fff'); og.addColorStop(0.5, G2); og.addColorStop(1, G + '00'); g.fillStyle = og; g.beginPath(); g.arc(cx, cy, orb * 1.6, 0, 7); g.fill(); }
-          tx.textContent = special?(t<tG?(dream?'二つの命が共鳴する':'素材が共鳴する'):dream?'目覚めの瞬間':'光がひとつに') : t < tG ? 'まざる…!' : ['', 'ビリビリ…!', 'バリバリ…!!', 'ゴゴゴゴ…!!!'][rar] || 'ビリビリ…!';
+          tx.textContent = t < tG ? 'まざる…!' : ['', 'ビリビリ…!', 'バリバリ…!!', 'ゴゴゴゴ…!!!'][rar] || 'ビリビリ…!';
         }
         if (!burst && t >= tB) doBurst();
-        if(special){
-          stage?.render(t,t-tB);
-          if(burst)seal.style.transform='translate(-50%,-50%)';
-          if(rar===3 && t>tB-.18 && t<tB+.78){
-            const u=clamp((t-tB+.18)/.96);
-            g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.sin(u*Math.PI);
-            const beam=g.createLinearGradient(cx-64,0,cx+64,0);
-            beam.addColorStop(0,G+'00');beam.addColorStop(.5,'#fff');beam.addColorStop(1,G+'00');
-            g.fillStyle=beam;g.fillRect(cx-64,0,128,H);g.restore();
-          }
-        }
         // 描画:稲妻・衝撃波・火花(加算合成)
         g.globalCompositeOperation = 'lighter';
         for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.life -= dt; if (b.life <= 0) { bolts.splice(i, 1); continue; } const a = clamp(b.life / b.max * 1.6);
-          g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = b.col; g.shadowBlur = special ? 9 : 14 + b.w * 3; g.strokeStyle = b.col; g.globalAlpha = a * 0.9; g.lineWidth = b.w * (special ? .94:1.8); g.beginPath(); b.pts.forEach((p, q) => q ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+          g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = b.col; g.shadowBlur = 14 + b.w * 3; g.strokeStyle = b.col; g.globalAlpha = a * 0.9; g.lineWidth = b.w * 1.8; g.beginPath(); b.pts.forEach((p, q) => q ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
           g.shadowBlur = 0; g.strokeStyle = '#fff'; g.globalAlpha = a; g.lineWidth = Math.max(1, b.w * 0.6); g.stroke(); }
         g.globalAlpha = 1; g.shadowBlur = 0;
         for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; if (r.delay > 0) { r.delay -= dt; continue; } r.life -= dt; if (r.life <= 0) { rings.splice(i, 1); continue; } r.r += r.v * dt; const a = clamp(r.life / r.max); g.strokeStyle = r.col; g.globalAlpha = a; g.lineWidth = 3 + 14 * a; g.beginPath(); g.arc(cx, cy, r.r, 0, 6.3); g.stroke(); }
         g.globalAlpha = 1;
         for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt * (p.vx < 0 && !burst ? 0 : 1); p.vx *= 0.985; g.globalAlpha = clamp(p.life / p.max); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.size * (0.5 + p.life / p.max * 0.5), 0, 6.3); g.fill(); }
         g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-        if(special && burst && t-tB<1.15){
-          const k=(t-tB)/1.15;
-          g.save();g.translate(cx,cy);g.strokeStyle='#c9ffff';g.globalAlpha=1-k;
-          for(let i=0;i<19;i++){
-            g.rotate(2.4);
-            const d=R0*(.48+(1-(1-k)**3)*(.45+i%5*.19)),r=2+i%6;
-            g.lineWidth=1;g.beginPath();g.arc(d,0,r,0,6.29);g.stroke();
-            g.lineWidth=2;g.beginPath();g.arc(d,0,r*.66,3.5,4.5);g.stroke();
-          }
-          g.restore();
-        }
-        if (flash > 0) { g.fillStyle = `rgba(255,255,255,${clamp(flash)*(special ? .65 : 1)})`; g.fillRect(-30, -30, W + 60, H + 60); flash = Math.max(0, flash - dt * 2.6); }
+        if (flash > 0) { g.fillStyle = `rgba(255,255,255,${clamp(flash)})`; g.fillRect(-30, -30, W + 60, H + 60); flash = Math.max(0, flash - dt * 2.6); }
       };
-      if(!special)raf=requestAnimationFrame(step);
-      else {
-        const begin=layer=>{
-          if(!ov.isConnected){layer?.release();return;}
-          stage=layer;
-          if(stage)ov.querySelector('.mxi').style.visibility='hidden';
-          t0=performance.now();lastSp=t0;sfx.play('whoosh');raf=requestAnimationFrame(step);
-        };
-        if(c.stage)c.stage.fusion(ov,c.keys,c.shape,W,H).then(begin,()=>begin());
-        else begin();
-      }
+      raf = requestAnimationFrame(step);
     });
   }
 
@@ -597,7 +501,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       spec.show().forEach((k, j) => {
         const [id, r] = k.split(':'), rk = +r, dream = spec.dreams().includes(id);
         const sp = dream ? {size:[40,66]} : FISHBY[id]; if (!sp || (!dream && !spec.coll()[k])) return;
-        const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (id === 'ryugu' ? 1.24 : .77) * FS);
+        const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (id === 'm1' ? 1.55 : id === 'ryugu' ? 1.24 : .77) * FS);
         swim.push({ uid: 'show:' + k, id, rk, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: (H-w*.64) * [.48,.66,.074,.313,.53,.195][j%6], vx: (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14), ph: Math.random() * 6 });
       });
       swim.forEach(s => { const o = old.find(q => q.uid === s.uid); if (o) { s.x = Math.max(4, Math.min(W - s.w - 4, o.x)); s.y = o.y; s.vx = o.vx > 0 ? Math.abs(s.vx) : -Math.abs(s.vx); s.ph = o.ph; s.munch = o.munch || 0; } });
@@ -723,7 +627,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           const mine = fx.pel.filter(p => p.uid === s.uid && p.y > -4); let eating = false;
           if (mine.length) { const dir = s.vx < 0 ? -1 : 1, mx = s.x + (dir > 0 ? s.w * 0.9 : s.w * 0.1), my = s.y + s.h * 0.5; const p = mine.reduce((a, b) => Math.hypot(a.x - mx, a.y - my) < Math.hypot(b.x - mx, b.y - my) ? a : b); const tw = Math.sign(p.x - mx) || dir; s.vx = tw * Math.max(Math.abs(s.vx), 40); s.y += Math.max(-60, Math.min(60, p.y - my)) * dt * 1.6; s.y = Math.max(10, Math.min(H - s.h - 10, s.y)); eating = true; }
           if (!eating && Math.abs(s.vx) > 34) s.vx *= 0.97;
-          s.x += s.vx * dt * (eating ? 1.4 : 1); s.ph += dt * 2; if (s.x < 4 || s.x > W - s.w - 4) { s.vx *= -1; s.x = Math.max(4, Math.min(W - s.w - 4, s.x)); }
+          s.x += s.vx * dt * (eating ? 1.4 : s.id==='m1' ? 1.24+.29*Math.sin(s.ph*1.4) : 1); s.ph += dt * 2; if (s.x < 4 || s.x > W - s.w - 4) { s.vx *= -1; s.x = Math.max(4, Math.min(W - s.w - 4, s.x)); }
           if (s.munch > 0) s.munch -= dt;
           const y = s.y + Math.sin(s.ph) * (eating ? 2 : 8);
           const mk = s.munch > 0 ? Math.sin(s.munch * 30) : 0;
@@ -841,8 +745,20 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         <div class="grid">${ks.map(k => { const ds = kinds[k], d0 = ds[0], it = decorOf(d0), n = ds.filter(d => placedUid.has(d.uid)).length; return `<div class="cell got"><span class="ic" data-observe="${it.shape}" data-label="${esc(it.name)}">${reefIcon(it.shape,52)}</span><b>${esc(it.name)}<span class="rr rr${d0.rar}">${RAR[d0.rar]}</span></b><small>置いた ${n} / ${ds.length}</small><div class="aqcb"><button class="sbtn pri" data-dadd="${k}" ${n >= ds.length ? 'disabled' : ''}>置く</button><button class="sbtn" data-dupk="${k}">➕</button></div></div>`; }).join('')}</div>`;
     }
     const atelier=workshop(sc,{uid:newUid,inspect:observe,toast,
-      animate(b,keys,icons){
-        gacha(icons,{...b,host:sc,keys,stage:reef,look:()=>observe(b.shape,b.name)});
+      animate(b,keys){
+        if(!reef){toast('3D表示を開始できません。合成工房から再生できます');return;}
+        const ov=document.createElement('div'),dream=b.section===6;
+        ov.className='transmute';
+        ov.style.setProperty('--g',dream?'#89ffef':['#b4ffef','#8edaff','#f0c4ff','#ffe898'][b.rar]);
+        ov.style.setProperty('--wash',dream?'#13889fbb':['#0d92a480','#0c86e988','#97459999','#e994537d'][b.rar]);
+        ov.innerHTML=`<div class="ocean"></div><div class="tide-step">準備中</div><div class="skip">タップで早送り</div>
+          <div class="reveal" hidden><div class="grade">${dream?'幻想誕生':RAR[b.rar]}</div>
+          <div class="reward"><b>${esc(b.name)}</b><small>${esc(b.en||'幻想生物')}</small><span>指で回して眺めよう</span>
+          <div><button data-x>戻る</button><button data-look>3Dで観察</button></div></div></div>`;
+        sc.appendChild(ov);
+        reef.fusion(ov,{...b,keys,look:()=>observe(b.shape,b.name)},sfx).catch(error=>{
+          console.warn('合成演出',error);ov.remove();toast('読み込めませんでした。演出を再生からもう一度お試しください');
+        });
       },
       redraw(){drawBody();body.scrollTop=0;drawHead();},
       place(b){

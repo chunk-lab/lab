@@ -21,6 +21,31 @@ export function createSfx(volume = 0.7) {
   }
   const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } };
   const S = {
+    // 合成。水圧の変化・気泡・吸い込み・砕ける波を、分解と再構成の節目で鳴らす。
+    plunge: () => {
+      burst(.79,{f:1900,slide:.084,q:.67,g:.32});
+      tone(208,.7,{slide:.18,g:.17,attack:.074});
+      burst(.56,{f:370,slide:.24,q:.9,g:.56,delay:.11});
+    },
+    foam: () => {
+      burst(.91,{f:2450,slide:.18,q:.4,g:.16});
+      for(const [delay,f] of [[0,483],[.066,1210],[.113,754],[.29,353],[.327,925],[.536,1050],[.562,527],[.77,1175]]){
+        tone(f,.115,{g:.065,slide:2.8,delay});
+        burst(.085,{f:f*1.35,slide:2.5,q:1.8,g:.148,delay});
+      }
+    },
+    undertow: () => {
+      burst(.89,{f:185,slide:7.5,g:.54,q:.69});
+      burst(.74,{f:460,slide:6,g:.24,q:1.2,delay:.27});
+      burst(.5,{f:1130,slide:4,g:.17,q:.8,delay:.58});
+    },
+    breaker: strong => {
+      tone(236,.68,{slide:.12,g:strong ? .24:.16});
+      burst(.86,{f:690,slide:.125,q:.84,g:.72});
+      burst(.92,{f:5200,slide:.32,g:.25,delay:.024});
+      burst(.83,{f:3280,slide:.34,q:.7,g:.15,delay:.16});
+      if(strong)burst(.92,{f:320,slide:.34,q:.56,g:.55,delay:.19});
+    },
     tap: () => tone(880, 0.07, { type: 'triangle', g: 0.12 }),
     whoosh: () => burst(0.35, { f: 600, slide: 4, q: 1.2, g: 0.25 }),
     plop: () => { tone(520, 0.14, { slide: 0.45, g: 0.25 }); burst(0.18, { f: 900, type: 'lowpass', g: 0.18 }); },
