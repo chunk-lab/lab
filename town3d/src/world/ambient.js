@@ -168,7 +168,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
   let dressCat;
   function setCatCoat(value) { catCoat = value; dressCat?.(); }
   // 前後で左右を逆に並べ、対角の足が一緒に出るようにする。
-  const legs = [[0.164, 0.078], [0.164, -0.078], [-0.17, -0.078], [-0.17, 0.078]].map(([x, z]) => {
+  const legs = [[0.164, 0.048], [0.164, -0.048], [-0.17, -0.048], [-0.17, 0.048]].map(([x, z]) => {   // 細身の体に合わせて、脚の付け根を体の内側に
     const l = new THREE.Group(); l.position.set(x, 0.23, z); cat.add(l); return l;
   });
 
