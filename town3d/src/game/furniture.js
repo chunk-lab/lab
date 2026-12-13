@@ -8,6 +8,7 @@
 import heights from './furniture_heights.json' with { type: 'json' };
 import * as THREE from 'three';
 import { createStorage } from '../core/core.js';
+import { reefBase, loadReef, model as reefModel } from '../apps/fishing/reef.js';
 import { SETS, FISH_SPEC, spec, decorOf } from './specimen.js';
 
 export const U = 2;                 // 1マス = 2単位(半マス刻み)
@@ -98,41 +99,55 @@ function fishJar(g, f, stand) {
   const t = add(g, new THREE.ConeGeometry(0.06, 0.1, 4), hexOf(a.fin || b[0]), 0, eel ? 0.1 : 0.2, 0); t.rotation.z = Math.PI;
   ball(g, 0.018, 0x111111, 0.035, eel ? 0.6 : 0.5, 0.04);
 }
-function tank(g, frame) {
+let tankBackdrop;
+function tank(g, frame, ready) {
   if (frame) g.add(frame);
   else {
     box(g, 1.86, 0.5, 0.86, 0x4a3a30, 0, 0, 0);                       // 台
     box(g, 1.78, 0.06, 0.78, 0xe8dcc0, 0, 0.5, 0);                    // 砂
   }
-  add(g, new THREE.BoxGeometry(1.76, 0.66, 0.76), 0x4fb8e8, 0, 0.88, 0, 0.3);   // 水
-  add(g, new THREE.BoxGeometry(1.8, 0.74, 0.8), 0xe8f8ff, 0, 0.93, 0, 0.12);    // ガラス
+  tankBackdrop ||= new THREE.TextureLoader().loadAsync(reefBase+'water.webp').then(map=>{
+    map.colorSpace=THREE.SRGBColorSpace;
+    return map;
+  }).catch(()=>{tankBackdrop=null; return null;});
+  tankBackdrop.then(map=>{
+    if(!map)return;
+    const back=new THREE.Mesh(new THREE.PlaneGeometry(1.754,.691),new THREE.MeshBasicMaterial({map}));
+    back.position.set(0,.9,-.376); back.userData.uid=g.userData.uid; g.add(back); ready?.();
+  });
+  add(g, new THREE.BoxGeometry(1.76, 0.66, 0.76), 0x4fb8e8, 0, 0.88, 0, 0.115);   // 水
+  add(g, new THREE.BoxGeometry(1.8, 0.74, 0.8), 0xe8f8ff, 0, 0.93, 0, 0.075);    // ガラス
   if (!frame) for (const [w, d, x, z] of [[1.84, 0.04, 0, 0.4], [1.84, 0.04, 0, -0.4], [0.04, 0.84, 0.9, 0], [0.04, 0.84, -0.9, 0]]) box(g, w, 0.05, d, 0x2b2b30, x, 1.28, z);   // ふちの枠
-  [[-0.7, 0.2], [-0.55, -0.15], [0.68, -0.2]].forEach(([x, z]) => { for (let i = 0; i < 3; i++) { const m = cyl(g, 0.02, 0.32 + i * 0.08, 0x3f9a5a, x + i * 0.04, 0.56, z, 0.008); m.rotation.z = (i - 1) * 0.25; } });
-  ball(g, 0.09, 0x8a8a90, 0.4, 0.58, 0.18).scale.set(1.4, 0.7, 1);
-  // 混ぜてできた飾り(レアなものほど手前・目立つ)
-  const dmap = Object.fromEntries(spec.decor().map(d => [d.uid, d])), dc = spec.placed().filter(q => dmap[q.uid]).slice(0, 40);   // 水槽の画面で置いた位置(左右=x、下ほど手前)
-  dc.forEach((q, i) => {
-    const d = dmap[q.uid], sh = decorOf(d).shape, x = -0.78 + q.x * 1.56, z = -0.25 + q.y * 0.5, y = 0.56, e = new THREE.Group(); e.position.set(x, y, z); g.add(e);
-    if (sh === 'weed') { for (let k = 0; k < 4; k++) { const m = cyl(e, 0.015, 0.3 + k * 0.06, 0x2f9a58, k * 0.04 - 0.06, 0, 0, 0.008); m.rotation.z = (k - 1.5) * 0.18; } }
-    else if (sh === 'coralrock') { ball(e, 0.1, 0x8a8a92, 0, 0.04, 0).scale.set(1.3, 0.7, 1); [[-0.05, 0.1, 0xff7a9a], [0.04, 0.12, 0xff9ab0], [0.1, 0.07, 0xff6a8a]].forEach(([dx, h, c]) => cyl(e, 0.014, h + 0.08, c, dx, 0.1, 0, 0.01)); }
-    else if (sh === 'castle') { box(e, 0.26, 0.14, 0.18, 0xf2dcc6, 0, 0.07, 0); [-0.12, 0.12].forEach(dx => { cyl(e, 0.05, 0.26, 0xf6e6d6, dx, 0.13, 0, 0.05); add(e, new THREE.ConeGeometry(0.06, 0.1, 8), 0xff8aa8, dx, 0.31, 0); }); box(e, 0.06, 0.1, 0.02, 0x6a4a3a, 0, 0.05, 0.1); }
-    else if (sh === 'pearlshell') { const s2 = add(e, new THREE.SphereGeometry(0.12, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0xf2dcd0, 0, 0.02, 0); s2.scale.set(1, 0.6, 0.9); const pb = ball(e, 0.05, 0xffffff, 0, 0.08, 0); pb.material.emissive = new THREE.Color(0xaaccff); }
-    else if (sh === 'fossil') { ball(e, 0.11, 0x8c8478, 0, 0.05, 0).scale.set(1.2, 0.8, 1); const t = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 18), mat(0xd8cdb0)); t.position.set(0, 0.1, 0.1); e.add(t); }
-    else if (sh === 'cluster') { [[0, 0.3, 0], [-0.07, 0.2, 0.35], [0.07, 0.22, -0.3], [0.02, 0.16, 0.6]].forEach(([dx, h, r]) => { const m = add(e, new THREE.ConeGeometry(0.04, h, 6), 0xb28cff, dx, h / 2, 0, 0.85); m.rotation.z = r; m.material.emissive = new THREE.Color(0x4a2a90); }); }
-    else if (sh === 'pillar') { box(e, 0.16, 0.04, 0.16, 0xe8dcc0, 0, 0.02, 0); cyl(e, 0.05, 0.34, 0xf0e6d0, 0, 0.2, 0, 0.055); box(e, 0.14, 0.04, 0.14, 0xe8dcc0, 0, 0.39, 0); }
-    else if (sh === 'lamp') { box(e, 0.14, 0.04, 0.14, 0x5a4a3a, 0, 0.02, 0); const b2 = ball(e, 0.08, 0xffb347, 0, 0.12, 0); b2.material.emissive = new THREE.Color(0xff8a00); b2.scale.set(1, 1.2, 1); }
-    else if (sh === 'chest' || sh === 'goldchest') { const gold = sh === 'goldchest', c1 = gold ? 0xe0b030 : 0x8a5a30, c2 = gold ? 0xffd54a : 0xa87040; box(e, 0.24, 0.12, 0.16, c1, 0, 0.06, 0); const l = box(e, 0.24, 0.07, 0.16, c2, 0, 0.15, 0); box(e, 0.04, 0.06, 0.02, 0xfff2a0, 0, 0.11, 0.09); if (gold) { const gb = ball(e, 0.04, 0xfff2a0, 0, 0.24, 0); gb.material.emissive = new THREE.Color(0xffc800); } }
-    else if (sh === 'gempile') { [[0, 0.06, 0xe0115f], [-0.07, 0.04, 0x2a5bd7], [0.07, 0.04, 0x1fa463], [0.02, 0.12, 0xbfe6ff]].forEach(([dx, dy, c]) => { const m = add(e, new THREE.OctahedronGeometry(0.06), c, dx, dy, 0, 0.9); m.material.emissive = new THREE.Color(c).multiplyScalar(0.4); }); }
-    else if (sh === 'star') { const m = add(e, new THREE.OctahedronGeometry(0.11), 0xfff2a0, 0, 0.2, 0, 0.95); m.material.emissive = new THREE.Color(0xffd000); m.scale.set(1, 1.6, 1); }
-  });
-  const fish = spec.tank().slice(0, 6);
-  fish.forEach((t, i) => {
-    const f = FISH_SPEC.find(x => x.id === t.id); if (!f) return;
-    const b = (f.art && f.art.body) || ['#888888'], s = (0.07 + 0.05 * Math.min(1, t.g || 0)) * (1 + 0.3 * (t.rk || 0));
-    const x = -0.6 + (i % 3) * 0.6 + (i > 2 ? 0.25 : 0), y = 0.75 + (i > 2 ? 0.25 : 0) + (i % 2) * 0.05, z = (i % 2 ? -0.12 : 0.12);
-    const m = ball(g, s, hexOf(b[0]), x, y, z); m.scale.set(1.8, 0.8, 0.55);
-    const tl = add(g, new THREE.ConeGeometry(s * 0.6, s * 0.9, 4), hexOf((f.art && f.art.fin) || b[0]), x - s * 1.9, y, z); tl.rotation.z = Math.PI / 2;
-  });
+  // 水槽を置いた部屋だけで読み込む。フレームと保存済みの配置は維持する。
+  const items = new Map(spec.decor().map(d => [d.uid,d]));
+  const placed = spec.placed().filter(q => items.has(q.uid)).slice(0,40);
+  const fish = spec.tank(), owned = spec.coll();
+  for (const k of spec.show()) {
+    const [id,rk] = k.split(':');
+    if (owned[k]) fish.push({id,rk:+rk,g:1});
+  }
+  loadReef().then(models => {
+    function put(id,x,y,z,size,angle,rank) {
+      const o = reefModel(models,id,rank);
+      o.position.set(x,y,z); o.scale.setScalar(size); o.rotation.y=angle;
+      o.traverse(node=>{
+        if(node.isMesh){ node.material=node.material.clone(); node.userData.uid=g.userData.uid; }
+      });
+      g.add(o);
+      return o;
+    }
+    const bed=put('garden',0,.55,-.14,1,0);
+    bed.scale.set(1.44,.94,.76);
+    for (const q of placed) {
+      put(decorOf(items.get(q.uid)).shape, -.71+q.x*1.42, .56, -.17+q.y*.36, Math.min(.32,.19*(q.sc||1)), -.32);
+    }
+    fish.slice(0,10).forEach((f,i)=>{
+      const x=[-.42,.05,.47,-.13,-.582,.31,.622,-.33,.17,.004][i];
+      const y=[.92,1.056,.867,.80,1.10,.993,1.04,.70,.725,.92][i];
+      put(f.id,x,y,i%2?.018:.211,(f.g ? .216 : .154)*(1+.14*(f.rk||0)),i%2?-2.85:-.22,f.rk);
+    });
+    ready?.();
+  }).catch(e=>console.warn('家具の水槽',e));
 }
 export const MEDALS = [3, 7, 14, 30, 60, 100, 200, 365];
 // 原点が床の中心、正面は +z。大きさは w×d マス(1マス=1)。壁かけは「壁にふれる面が z=0」「幅の中心が x=0」。
@@ -293,7 +308,7 @@ export const ITEMS = [
     box(g, 0.06, 1.2, 0.04, 0xffffff, 0, 0.1, 0.11); box(g, 1.5, 0.06, 0.04, 0xffffff, 0, 0.7, 0.11); } },
 ];
 // 英語の釣り堀でもらうもの(お店では売らない)。標本はセットの数だけ、魚の標本は魚の数だけ
-ITEMS.push({ id: 'tank', cat: 'かざり', name: '水槽', price: 1200, w: 2, d: 1, build(g, frame) { tank(g, frame); } });
+ITEMS.push({ id: 'tank', cat: 'かざり', name: '水槽', price: 1200, w: 2, d: 1, build(g, frame, ready) { tank(g, frame, ready); } });
 ITEMS.push(
   { id: 'tallwindow', drape: 'tallwindowDrape', cat: 'かべ', wall: true, name: '縦長のまど', price: 800, w: 2, d: 1, y0: 0.3, build(g) {
     box(g, 1.746, 2.8, 0.08, 0xfff4d9, 0, 0, 0.04); box(g, 1.6, 2.64, 0.02, 0xdaf1fa, 0, 0.08, 0.09);

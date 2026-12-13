@@ -29,7 +29,7 @@ function loadFurniture() {
 }
 // 旧データの true は左右ともあり。左=1、右=2。
 const drapeMask = value => value === true ? 3 : value || 0;
-function makeModel(id, draped = false) {
+function makeModel(id, draped = false, ready) {
   const g = new THREE.Group();
   const specimen = id.startsWith('sp_') || id.startsWith('fs_');
   const part = atelier?.getObjectByName(specimen ? 'plinth' : id)?.clone();
@@ -37,7 +37,7 @@ function makeModel(id, draped = false) {
     part.userData.furnitureShared = true;
     part.material = part.material.clone();
   }
-  if (!part || specimen || id === 'tank' || id === 'shower') ITEM[id].build(g, part);
+  if (!part || specimen || id === 'tank' || id === 'shower') ITEM[id].build(g, part, ready);
   else g.add(part);
   if (draped && ITEM[id].drape) {
     for (const [bit, side, x] of [[1, 'L', -0.78], [2, 'R', 0.78]]) {
@@ -380,7 +380,8 @@ export const homeApp = {
           clearMeshes(); relayout(); tint(glowUid, true);
         });
       }
-      const g = makeModel(p.id, p.draped), pick = new THREE.Group(); pick.add(g); pick.userData.uid = p.uid; pick.userData.draped = p.draped;
+      const g = makeModel(p.id, p.draped, draw), pick = new THREE.Group(); pick.add(g); pick.userData.uid = p.uid; pick.userData.draped = p.draped;
+      g.userData.uid = p.uid;
       g.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
       scene.add(pick); meshes.set(p.uid, pick);
     }

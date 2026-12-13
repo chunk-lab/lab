@@ -6,7 +6,7 @@
 import { confirmPay } from '../../ui/pay.js';
 import { SW } from '../gamebox/stream_words.js';
 import { IDIOMS } from './idioms.js';
-import { FIMG } from './fishimg.js';
+import { openReef, reefIcon, reefBase } from './reef.js';
 import { FOOD_TYPES, FOOD_INFO, foodTypeOf, favOf, eatsType, growNeed, minTier, FOOD_VAL, FOOD_NAME, rankNeed, rarOf, SETS, SET, LV_NAME, LV_SUB, TANK_MAX, GROW_NEED, FEED_PER_DAY, FISH_SPEC, spec, condOf, MIX_N, RAR, RAR_PT, DECOR, DECOR_ICON, TANK_RANKS, decorOf, RECIPES, recipeFor, shapeName, FISH_MAX_RANK, RANK_PRE, RANK_MUL } from '../../game/specimen.js';
 import { furn } from '../../game/furniture.js';
 import { vch, VCH } from '../../game/voucher.js';
@@ -30,7 +30,31 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const hexCol = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 
 
-const MIXCSS = `
+const MIXCSS = `.fz .ens.aq{background:linear-gradient(#ecfcff,#acddea)}
+.fz .ens.aq .aqt{background:#0e568c;box-shadow:0 0 0 3px #fff,0 5px 14px #07345648}
+.fz .ens.aq .aqt:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 3px 5px #caffffc9,inset 0 -8px 24px #06346652}
+.fz .ens.aq .aqtt{color:white;background:#12698e;border:0;border-radius:20px;padding:8px 14px;font:bold 13px sans-serif}
+.fz .ens.aq .reef-return{display:none}
+.fz .ens.aq.reef-wide .reef-return{display:block;position:absolute;right:14px;top:14px;z-index:2;border:1px solid #fffc;border-radius:25px;color:#fff;background:#063f6399;padding:10px 14px;font:700 13px sans-serif}
+.fz .ens.aq.reef-wide :is(.aqh,.aqtabs,.aqrk,.aqhint,.aqb){display:none}
+.fz .ens.aq.reef-wide .aqt{display:block;margin:0;border-radius:0;flex:1}
+.fz .ens.aq .aqt:before{content:'';pointer-events:none;position:absolute;inset:0;z-index:1;background:linear-gradient(113deg,transparent 23%,#fff2 31%,transparent 39%,#fffd 42%,transparent 43%,transparent 54%,#fff6 59%,transparent 70%) 0 0/145% 100%;opacity:.14;animation:reefSun 11s alternate infinite ease-in-out}
+@keyframes reefSun{to{background-position:65% 0;opacity:.06}}
+@media(prefers-reduced-motion:reduce){.fz .ens.aq .aqt:before{animation:none}}
+.fz .ens.aq .aqpop{z-index:4}
+.fz .ens.aq .aqtt:active{background:#178aac}
+.fz .ens.aq .aqrk,.fz .ens.aq .aqhint{position:absolute;border-radius:14px;color:white;background:#042e5799;padding:5px 9px;text-shadow:0 1px 2px #13456a}
+.fz .ens.aq .aqhint{left:50%;transform:translateX(-50%);right:auto;white-space:nowrap;bottom:9px}
+.fz .ens.aq .aqrk{top:10px}
+.fz .ens.aq .aqtabs button{background:#fff;color:#11577c;box-shadow:0 2px 3px #14498517}
+.fz .ens.aq .aqtabs button.on{background:#096894;color:white}
+.reef-lens,.reef-wait{position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;flex-direction:column;color:white;background:radial-gradient(ellipse at 50% 20%,#2ab8d8,#155b9d 55%,#102955);gap:8px}
+.reef-lens button{color:white;position:absolute;right:14px;top:14px;border:1px solid #fff9;background:#073e7488;border-radius:50%;width:44px;height:44px;font-size:22px;z-index:1}
+.reef-lens b{font-size:22px}
+.reef-lens small{color:#b5fcff;letter-spacing:1px}
+.reef-orbit{position:relative;width:min(100%,68vh,550px);aspect-ratio:1;touch-action:none;cursor:grab}
+.fz .reef-orbit canvas{position:static;display:block;width:100%;height:100%;pointer-events:none}
+
 .fz .ens.aq{overflow:hidden;padding:0;display:flex;flex-direction:column;touch-action:auto}
 .aq .aqh{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;flex:none}.aq .aqtt{font-size:16px;white-space:nowrap}
 .aq .aqw{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.aq .aqc{background:#fff;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:900;box-shadow:0 1px 4px #0001}
@@ -119,8 +143,8 @@ const CSS = `
 `;
 
 export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast, dex = null, openDex = null }) {
-  // 魚の絵(釣りの本体と同じ絵)を <img> として出す。sil=かげ
-  const fishImg = (id, w = 112, sil = false, rk = 0) => { const u = FIMG[id] && FIMG[id][Math.min(2, rk)]; if (!u) return '🐟'; return `<img src="${u}" style="width:100%;max-width:${w}px;height:${Math.round(w * 0.62)}px;object-fit:contain;display:block;margin:0 auto${sil ? ';filter:brightness(0) opacity(.3)' : ''}" alt="">`; };
+  // 一覧は3Dモデルから書き出したサムネイル。未発見は影だけ。
+  const fishImg = (id,w=112,sil=false,rk=0) => reefIcon(id,Math.min(162,w),sil,rk);
   if (!document.getElementById('fz-en-css')) { const s = document.createElement('style'); s.id = 'fz-en-css'; s.textContent = CSS + MIXCSS; document.head.appendChild(s); }
   const learn = ctx.learn || localLearn();
   const seen = new Set();
@@ -441,11 +465,13 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     const Z = { z: 1, x: 0, y: 0 };
     const fx = { pel: [], coin: [], bub: [] };
     const today = dayKey();
-    sc.innerHTML = `<div class="aqh"><button class="sbtn" data-a="back">← もどる</button><b class="aqtt">🐠 アクアリウム</b><span class="aqw"></span></div>
+    sc.innerHTML = `<div class="aqh"><button class="sbtn" data-a="back">← もどる</button><button class="aqtt" data-wide>鑑賞</button><span class="aqw"></span></div>
       <div class="aqtabs">${[['fish', '🐟 魚'], ['deco', '🪸 飾り'], ['mix', '🧪 合成'], ['dex', '📖 図鑑']].map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}<div class="aqdrop">↩ ここで離すと しまう</div></div>
-      <div class="aqt"><canvas></canvas><div class="aqrk"></div><div class="aqhint">飾りは指で動かせるよ・2本指で大きさ・上のタブまで引っぱって離すと、しまう</div></div>
+      <button class="reef-return" data-wide>メニュー</button><div class="aqt"><canvas></canvas><div class="aqrk"></div><div class="aqhint">タップで観察　・　2本指でズーム</div></div>
       <div class="aqb"></div>`;
     const tankEl = sc.querySelector('.aqt'), cv = tankEl.querySelector('canvas'), body = sc.querySelector('.aqb'), dropEl = sc.querySelector('.aqdrop');
+    let reef;
+    const observe = (key,name,rank=0) => reef?.inspect(sc,key,name,rank);
     const fname = f => { const sp = FISHBY[f.id]; return RANK_PRE[f.rk || 0] + (sp ? sp.name : f.id); };
     const fsize = f => Math.round(f.size * (1 + 0.5 * Math.min(1, f.g / growNeed(f))) * RANK_MUL[f.rk || 0]);
     const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -456,23 +482,24 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     function drawHead() {
       sc.querySelector('.aqw').innerHTML = `<span class="aqc">🍤 ${spec.food()}</span><span class="aqc">🎫 ${vch.total()}</span><span class="aqc">💎 ${vch.dia()}</span>`;
       const pts = spec.pts(), rk = spec.rank(), nx = TANK_RANKS[rk + 1];
+      sc.querySelector('.aqhint').textContent=open && tab==='deco' ? 'ドラッグで移動　・　2本指で拡縮　・　上に戻して収納' : 'タップで観察　・　2本指でズーム';
       sc.querySelector('.aqrk').innerHTML = `🏆 ${esc(TANK_RANKS[rk][1])}<small> ${pts}pt${nx ? ` ・あと${nx[0] - pts}` : ''}</small> ・ 🐟 ${spec.tank().length}/${spec.growSlots()}`;
       sc.querySelectorAll('.aqtabs [data-tab]').forEach(b => b.classList.toggle('on', open && b.dataset.tab === tab)); layout();
     }
 
     // ---------- 水槽(canvas) ----------
     let W = 0, H = 0, dpr = 1;
-    function sizeTank() { W = cv.clientWidth || 320; H = cv.clientHeight || 220; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    function sizeTank() { W = cv.clientWidth || 320; H = cv.clientHeight || 220; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); reef?.size(W,H); }
     // 魚の大きさは水槽の広さに比例させる(幅390×高さ280の水槽を基準)。機種で水槽の広さが違っても、水槽に対する魚の割合を同じにする
     const fishScale = () => Math.max(0.6, Math.min(1.8, Math.min(W / 390, H / 280)));
     function rebuildSwim() {
       const t = spec.tank(), old = swim, FS = fishScale();
-      swim = t.map((f, i) => { const sp = FISHBY[f.id], k = 0.55 + 0.45 * Math.min(1, f.g / growNeed(f)), w = Math.round(Math.min(150, (40 + Math.sqrt(f.size) * 9) * (1 + 0.25 * (f.rk || 0))) * k * (f.id === 'ryugu' ? 1 : 0.5) * FS); return { uid: f.uid, img: sp ? artCanvas(sp, w * 3, Math.round(w * 1.8), { rk: f.rk || 0 }) : null, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: 20 + (i % 3) * (H * 0.18) + Math.random() * 20, vx: (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 18), ph: Math.random() * 6 }; });
+      swim = t.map((f, i) => { const sp = FISHBY[f.id], k = 0.72 + 0.28 * Math.min(1, f.g / growNeed(f)), w = Math.round(Math.min(150, (40 + Math.sqrt(f.size) * 9) * (1 + 0.25 * (f.rk || 0))) * k * (f.id === 'ryugu' ? 1.24 : .83) * FS); return { uid: f.uid, id:f.id, rk:f.rk||0, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: (H-w*.64) * [.36,.148,.582,.241][i%4], vx: (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 18), ph: Math.random() * 6 }; });
       // とうろくして「てんじ」にした魚も、水槽で泳ぐ(えさは食べない)
       spec.show().forEach((k, j) => {
         const [id, r] = k.split(':'), rk = +r, sp = FISHBY[id]; if (!sp || !spec.coll()[k]) return;
-        const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (id === 'ryugu' ? 1 : 0.5) * FS);
-        swim.push({ uid: 'show:' + k, img: artCanvas(sp, w * 3, Math.round(w * 1.8), { rk }), w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: 20 + ((t.length + j) % 3) * (H * 0.18) + Math.random() * 20, vx: (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14), ph: Math.random() * 6 });
+        const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (id === 'ryugu' ? 1.24 : .77) * FS);
+        swim.push({ uid: 'show:' + k, id, rk, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: (H-w*.64) * [.48,.66,.074,.313,.53,.195][j%6], vx: (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14), ph: Math.random() * 6 });
       });
       swim.forEach(s => { const o = old.find(q => q.uid === s.uid); if (o) { s.x = Math.max(4, Math.min(W - s.w - 4, o.x)); s.y = o.y; s.vx = o.vx > 0 ? Math.abs(s.vx) : -Math.abs(s.vx); s.ph = o.ph; s.munch = o.munch || 0; } });
     }
@@ -497,7 +524,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       spec.placeLayers(n.map((o, i) => [o.uid, i])); refreshDecor(); return true;
     }
     const hitDecor = (x, y) => { let hit = null, best = 1e9; PL.forEach(q => { const s = scOf(q), dx = x - q.x * W, dy = y - (q.y * H - 14 * s), d = Math.hypot(dx, dy); if (d < 30 * s && d < best) { best = d; hit = q; } }); return hit; };
-    const hitFish = (x, y) => swim.slice().reverse().find(s => x > s.x - 6 && x < s.x + s.w + 6 && y > s.y - 10 && y < s.y + s.h + 10);
+    const hitFish = (x,y) => swim.slice().reverse().find(s => x>s.x-6 && x<s.x+s.w+6 && Math.abs(y-((s.renderY??s.y)+s.h*.5)) < Math.max(19,s.w*.46));
     const clampZ = () => { Z.z = Math.max(1, Math.min(3, Z.z)); Z.x = Math.max(W * (1 - Z.z), Math.min(0, Z.x)); Z.y = Math.max(H * (1 - Z.z), Math.min(0, Z.y)); };
     { // 指の操作。水槽の中はスクロールしない(touch-action:none)。下のリストだけスクロールする
       const P = new Map(); let drag = null, pinch = null, lastTap = 0;
@@ -507,7 +534,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         if (P.size === 2) { drag = null; dropEl.classList.remove('on', 'hot'); const [a, b] = [...P.values()], sq = selUid && PL.find(r => r.uid === selUid);
           if (sq) { pinch = { item: sq, sc0: scOf(sq), d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, changed: false }; closePop(); return; } /* かざりをえらび中:2本指はその飾りの大きさ */ pinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy) || 1, z: Z.z, cx: ((a.sx + b.sx) / 2 - Z.x) / Z.z, cy: ((a.sy + b.sy) / 2 - Z.y) / Z.z }; return; }
         closePop();
-        const q = hitDecor(p.x, p.y);
+        const q = ((open && tab==='deco') || !hitFish(p.x,p.y)) ? hitDecor(p.x,p.y) : null;
         if (q) { drag = { kind: 'd', q, ox: q.x - p.x / W, oy: q.y - p.y / H, sx: p.sx, sy: p.sy, moved: false, id: e.pointerId }; selUid = q.uid; return; }
         const s = hitFish(p.x, p.y);
         drag = { kind: s ? 'f' : 'pan', s, sx: p.sx, sy: p.sy, lx: p.sx, ly: p.sy, moved: false, id: e.pointerId };
@@ -536,7 +563,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         const d = drag; if (!d || d.id !== e.pointerId) return; drag = null; dropEl.classList.remove('on', 'hot');
         if (d.kind === 'd') {
           if (d.moved && d.out) { spec.placeRemove(d.q.uid); selUid = null; sfx.play('tap'); toast('↩ しまった'); refreshDecor(); drawHead(); if (tab === 'deco') drawBody(); return; }
-          if (d.moved) { spec.placeMove(d.q.uid, d.q.x, d.q.y); return; }
+          if (d.moved) { spec.placeMove(d.q.uid, d.q.x, d.q.y); refreshDecor(); return; }
           openDecorPop(d.q); return;
         }
         if (!d.moved && d.kind === 'f' && d.s) { openFishPop(d.s.uid); return; }
@@ -557,29 +584,36 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       const d = DM[q.uid]; if (!d) return; const k = decorOf(d); sfx.play('tap');
       const lay = layerInfoD(q), lb = (op, t, on) => `<button class="sbtn" data-pa="dlay" data-v="${q.uid}:${op}" ${on ? '' : 'disabled'}>${t}</button>`;
       const lk = `<button class="sbtn ${q.lk ? 'pri' : ''}" data-pa="dlock" data-v="${q.uid}">${q.lk ? '🔓 位置ロックをはずす' : '🔒 位置をロック'}</button>`;
-      popAt(q.x * W, q.y * H - 30, `<b>${k.icon} ${esc(k.name)}</b> <span class="rr rr${d.rar}">${RAR[d.rar]}</span><div class="aqpb"><button class="sbtn" data-pa="dtake" data-v="${q.uid}">↩ しまう</button><button class="sbtn" data-pa="dup" data-v="${d.lv}:${d.rar}">➕ ふやす</button>${lk}${scOf(q) !== 1 ? `<button class="sbtn" data-pa="dsc1" data-v="${q.uid}">もとの大きさ</button>` : ''}</div>${lay.L.length ? `<div class="aqpb">${lb('top', 'いちばん前', lay.up)}${lb('up', '▲1つ前へ', lay.up)}${lb('down', '▼1つ後ろへ', lay.down)}${lb('bot', 'いちばん後ろ', lay.down)}</div>` : ''}<small>2本指で大きさ(${Math.round(scOf(q) * 100)}%)</small>`);
+      popAt(q.x * W, q.y * H - 30, `<b>${esc(k.name)}</b> <span class="rr rr${d.rar}">${RAR[d.rar]}</span><div class="aqpb"><button class="sbtn" data-observe="${k.shape}" data-label="${esc(k.name)}">観察</button><button class="sbtn" data-pa="dtake" data-v="${q.uid}">↩ しまう</button><button class="sbtn" data-pa="dup" data-v="${d.lv}:${d.rar}">➕ ふやす</button>${lk}${scOf(q) !== 1 ? `<button class="sbtn" data-pa="dsc1" data-v="${q.uid}">もとの大きさ</button>` : ''}</div>${lay.L.length ? `<div class="aqpb">${lb('top', 'いちばん前', lay.up)}${lb('up', '▲1つ前へ', lay.up)}${lb('down', '▼1つ後ろへ', lay.down)}${lb('bot', 'いちばん後ろ', lay.down)}</div>` : ''}<small>2本指で大きさ(${Math.round(scOf(q) * 100)}%)</small>`);
     }
     function openFishPop(uid) {
-      if (String(uid).startsWith('show:')) { const [, id, rk] = uid.split(':'); sfx.play('tap'); toast(`🖼 ${fname({ id, rk: +rk })}(とうろく済み・てんじ中)`); return; }
+      if (String(uid).startsWith('show:')) { const [, id, rk] = uid.split(':'); sfx.play('tap'); observe(id,fname({id,rk:+rk}),+rk); return; }
       const f = spec.tank().find(x => x.uid === uid), s = swim.find(x => x.uid === uid); if (!f || !s) return; sfx.play('tap');
       const n = f.day === today ? f.n : 0, full = f.g >= growNeed(f), food = !!pickFood(f, spec.foodStock(), feedT);
-      popAt(s.x + s.w / 2, s.y, `<b>${esc(fname(f))}</b> <small>${fsize(f)}cm</small><div class="gb"><i style="width:${Math.min(1, f.g / growNeed(f)) * 100}%"></i></div><small>${full ? '🎉 育ちきった' : `そだち ${f.g}/${growNeed(f)} ・ きょう ${n}/${FEED_PER_DAY}`}</small>
+      popAt(s.x + s.w / 2, s.y, `<button class="sbtn" data-observe="${s.id}" data-rank="${s.rk}" data-label="${esc(fname(f))}">観察</button> <b>${esc(fname(f))}</b> <small>${fsize(f)}cm</small><div class="gb"><i style="width:${Math.min(1, f.g / growNeed(f)) * 100}%"></i></div><small>${full ? '🎉 育ちきった' : `そだち ${f.g}/${growNeed(f)} ・ きょう ${n}/${FEED_PER_DAY}`}</small>
         <div class="aqpb">${full ? `<button class="sbtn pri" data-pa="reg" data-v="${uid}" ${f.lock ? 'disabled' : ''}>📖 とうろく</button>` : `<button class="sbtn pri" data-pa="feed" data-v="${uid}" ${food && n < FEED_PER_DAY ? '' : 'disabled'}>🍤 あげる${food ? '' : '(えさ0)'}</button>`}<button class="sbtn" data-pa="tobox" data-v="${uid}" ${f.lock ? 'disabled' : ''}>📦 まちへ</button><button class="sbtn" data-pa="flk" data-v="${uid}">${f.lock ? '🔓' : '🔒'}</button><button class="sbtn" data-pa="info" data-v="${f.id}:${f.rk || 0}">ℹ︎</button></div>`);
     }
     function startLoop() {
+      if(!sc.isConnected)return;
+      try { reef = openReef(tankEl,cv); }
+      catch(error){console.warn('水槽3D',error);tankEl.style.background='url('+reefBase+'water.webp) center / 100% 100%';}
       cancelAnimationFrame(raf); sizeTank(); rebuildSwim(); refreshDecor();
       const g = cv.getContext('2d'), bub = Array.from({ length: 10 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 1 + Math.random() * 3 }));
       let last = performance.now();
       const step = ts => {
-        if (!sc.isConnected) return; raf = requestAnimationFrame(step); const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
-        if (cv.clientWidth && (Math.abs(cv.clientWidth - W) > 2 || Math.abs(cv.clientHeight - H) > 2)) { sizeTank(); rebuildSwim(); }
+        if (!sc.isConnected) { reef?.dispose(); return; }
+        raf = requestAnimationFrame(step);
+        if (document.hidden || ts-last<32) return;
+        const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+        if (reef?.inspecting) { reef.paint(ts); return; }
+        if (open && tab !== 'deco') return;
+        if (cv.clientWidth && (Math.abs(cv.clientWidth - W) > 2 || Math.abs(cv.clientHeight - H) > 2)) { sizeTank(); Z.z=1; Z.x=Z.y=0; swim=[]; rebuildSwim(); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         g.setTransform(dpr * Z.z, 0, 0, dpr * Z.z, dpr * Z.x, dpr * Z.y);
-        const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#8fd3ff'); sky.addColorStop(0.72, '#3f9bd6'); sky.addColorStop(0.72, '#e9d9b0'); sky.addColorStop(1, '#d9c28d'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-        g.fillStyle = 'rgba(255,255,255,.55)'; bub.forEach(b => { b.y -= (12 + b.s * 6) * dt; if (b.y < -5) { b.y = H * 0.7; b.x = Math.random() * W; } g.beginPath(); g.arc(b.x, b.y, b.s, 0, 6.3); g.fill(); });
-        g.fillStyle = '#3f9a5a'; for (let i = 0; i < 5; i++) { const x = 20 + i * (W - 40) / 4; g.beginPath(); g.moveTo(x, H * 0.74); g.quadraticCurveTo(x + Math.sin(ts / 700 + i) * 10, H * 0.48, x + 4, H * 0.32); g.lineTo(x + 7, H * 0.74); g.fill(); }
-        g.textAlign = 'center'; g.font = '34px serif';
-        ordDecor().forEach((q, i) => { const d = DM[q.uid]; if (!d) return; const k = decorOf(d), x = q.x * W, y = q.y * H, s = scOf(q); g.font = (34 * s) + 'px serif'; g.save(); if (d.rar >= 2) { g.shadowColor = d.rar === 3 ? '#ffd24a' : '#c07bff'; g.shadowBlur = 10 + 6 * Math.sin(ts / 300 + i); } g.fillText(k.icon, x, y); g.restore();
+        const ordered=ordDecor();
+        ordered.forEach(q=>{
+          const x=q.x*W,y=q.y*H,s=scOf(q);
+          if(!reef) { g.font=34*s+'px serif';g.textAlign='center';g.fillText(decorOf(DM[q.uid]).icon,x,y); }
           if (q.uid === selUid) { g.save(); g.strokeStyle = '#f58aa8'; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.strokeRect(x - 24 * s, y - 38 * s, 48 * s, 46 * s); g.restore(); }
           if (q.lk) { g.save(); g.font = '14px serif'; g.fillText('🔒', x + 18 * s, y - 30 * s); g.restore(); } });
         g.font = '34px serif';
@@ -590,10 +624,21 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           if (!eating && Math.abs(s.vx) > 34) s.vx *= 0.97;
           s.x += s.vx * dt * (eating ? 1.4 : 1); s.ph += dt * 2; if (s.x < 4 || s.x > W - s.w - 4) { s.vx *= -1; s.x = Math.max(4, Math.min(W - s.w - 4, s.x)); }
           if (s.munch > 0) s.munch -= dt;
-          const y = s.y + Math.sin(s.ph) * (eating ? 2 : 6); if (!s.img) return;
-          const mk = s.munch > 0 ? Math.sin(s.munch * 30) : 0, sx = 1 + 0.09 * mk, sy = 1 - 0.14 * mk;
-          g.save(); if (s.vx < 0) { g.translate(s.x + s.w, y + s.h / 2); g.scale(-sx, sy); } else { g.translate(s.x, y + s.h / 2); g.scale(sx, sy); } g.drawImage(s.img, 0, -s.h / 2, s.w, s.h); g.restore();
+          const y = s.y + Math.sin(s.ph) * (eating ? 2 : 8);
+          const mk = s.munch > 0 ? Math.sin(s.munch * 30) : 0;
+          s.renderY=y; s.sx=1+.09*mk; s.sy=1-.14*mk;
+          if(!reef) {
+            s.img ||= artCanvas(FISHBY[s.id],s.w*3,Math.round(s.w*1.8),{rk:s.rk});
+            g.drawImage(s.img,s.x,y,s.w,s.h);
+          }
           s.mouth = [s.vx < 0 ? s.x + s.w * 0.08 : s.x + s.w * 0.92, y + s.h * 0.5];
+        });
+        reef?.paint(ts,Z,swim,ordered,q=>decorOf(DM[q.uid]).shape,PL);
+        bub.forEach(b=>{
+          b.y-=(12+b.s*6)*dt;
+          if(b.y < -5) { b.y=H*.95; b.x=Math.random()*W; }
+          g.beginPath(); g.arc(b.x,b.y,b.s,0,6.3); g.lineWidth=.8; g.strokeStyle='#bcffffa8';g.stroke();
+          g.beginPath();g.arc(b.x-b.s*.32,b.y-b.s*.45,b.s*.29,0,6.3);g.fillStyle='#efffff';g.fill();
         });
         fx.pel.forEach(p => {
           p.t += dt; p.y += p.vy * dt; p.x += Math.sin(p.t * 5 + p.ph) * 10 * dt;
@@ -690,7 +735,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       if (!ks.length) return `<p class="nt">まだ飾りがないよ。標本を3つ<b>🧪 合成</b>で混ぜると、飾りができる。</p><button class="sbtn pri" data-tab="mix">🧪 合成へ</button>`;
       return `<p class="nt">タップで水槽に出る → 水槽の中で指で動かす。しまうときは、水槽の下まで引っぱって離す(または飾りをタップ →「しまう」)。いくつでも置けるよ(同じ種類の2こ目からは水槽ランクのポイントに入らない)。</p>
         <div class="aqrow"><button class="sbtn" data-a="takeall" ${placedUid.size ? '' : 'disabled'}>ぜんぶしまう</button><span style="flex:1"></span><button class="sbtn" data-a="wallet">🎫 金券・💎</button></div>
-        <div class="grid">${ks.map(k => { const ds = kinds[k], d0 = ds[0], it = decorOf(d0), n = ds.filter(d => placedUid.has(d.uid)).length; return `<div class="cell got"><span class="ic">${it.icon}</span><b>${esc(it.name)}<span class="rr rr${d0.rar}">${RAR[d0.rar]}</span></b><small>置いた ${n} / ${ds.length}</small><div class="aqcb"><button class="sbtn pri" data-dadd="${k}" ${n >= ds.length ? 'disabled' : ''}>置く</button><button class="sbtn" data-dupk="${k}">➕</button></div></div>`; }).join('')}</div>`;
+        <div class="grid">${ks.map(k => { const ds = kinds[k], d0 = ds[0], it = decorOf(d0), n = ds.filter(d => placedUid.has(d.uid)).length; return `<div class="cell got"><span class="ic" data-observe="${it.shape}" data-label="${esc(it.name)}">${reefIcon(it.shape,52)}</span><b>${esc(it.name)}<span class="rr rr${d0.rar}">${RAR[d0.rar]}</span></b><small>置いた ${n} / ${ds.length}</small><div class="aqcb"><button class="sbtn pri" data-dadd="${k}" ${n >= ds.length ? 'disabled' : ''}>置く</button><button class="sbtn" data-dupk="${k}">➕</button></div></div>`; }).join('')}</div>`;
     }
     function tabMix() {
       const tabs = `<div class="tabs">${[['d', '🪸 飾りを作る'], ['f', '🐟 魚を強くする']].map(([k, n]) => `<button data-mm="${k}" class="${k === mixMode ? 'on' : ''}">${n}</button>`).join('')}</div>`;
@@ -699,11 +744,11 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       if (mixMode === 'd') {
         const avail = l => Object.entries(spec.own()).filter(([id, o]) => SET[id] && SET[id].lv === l && !o.crack && !o.used).map(([id]) => SET[id]);
         const items = avail(mixLv), rc = spec.recipes().concat(spec.known());
-        if (pick3.length === MIX_N) { const rar = recipeFor(mixLv, pick3.map(id => SET[id].look.shape)); result = rar >= 0 && rc.includes(mixLv + ':' + rar) ? `${decorOf({ lv: mixLv, rar }).icon}<small>${esc(decorOf({ lv: mixLv, rar }).name)}</small>` : '❔<small>やってみよう</small>'; }
+        if (pick3.length === MIX_N) { const rar = recipeFor(mixLv, pick3.map(id => SET[id].look.shape)); result = rar >= 0 && rc.includes(mixLv + ':' + rar) ? `${reefIcon(decorOf({ lv: mixLv, rar }).shape,48)}<small>${esc(decorOf({ lv: mixLv, rar }).name)}</small>` : '❔<small>やってみよう</small>'; }
         note = `<p class="nt">同じレベルの標本を${MIX_N}つ。<b>形の組み合わせ</b>がレシピに合うと飾りができる。合わなければ何も起きず、標本も消えない。</p>
           <div class="tabs">${[1, 2, 3].map(l => `<button data-ml="${l}" class="${l === mixLv ? 'on' : ''}">${LV_NAME[l]} <small>${avail(l).length}</small></button>`).join('')}</div>`;
         list = items.length ? `<div class="grid">${items.map(s => `<button class="cell got ${pick3.includes(s.id) ? 'sel' : ''}" data-p="${s.id}"><span class="ic">${ICON[s.look.shape]}</span><b>${spec.isLocked(s.id) ? '🔒 ' : ''}${esc(s.look.name)}</b><small>${esc(shapeName(mixLv, s.look.shape))}</small></button>`).join('')}</div>` : `<p class="nt">このレベルの標本がまだないよ。英語の釣り堀で、セットの単語をぜんぶ完璧にするともらえる。</p>`;
-        list += `<details class="aqrc"><summary>📜 レシピ帳(${LV_NAME[mixLv]})</summary><div class="rcp">${RECIPES[mixLv].map((r, i) => { const k = decorOf({ lv: mixLv, rar: i }), got = rc.includes(mixLv + ':' + i); return `<div><span class="rr rr${i}">${RAR[i]}</span> ${got ? `${k.icon} <b>${esc(k.name)}</b> = ${r.map(x => esc(shapeName(mixLv, x))).join(' + ')}` : `❔ ??? = <b>${esc(shapeName(mixLv, r[0]))}</b> + ？ + ？`}</div>`; }).join('')}</div></details>`;
+        list += `<details class="aqrc"><summary>📜 レシピ帳(${LV_NAME[mixLv]})</summary><div class="rcp">${RECIPES[mixLv].map((r, i) => { const k = decorOf({ lv: mixLv, rar: i }), got = rc.includes(mixLv + ':' + i); return `<div><span class="rr rr${i}">${RAR[i]}</span> ${got ? `${reefIcon(k.shape,26)} <b>${esc(k.name)}</b> = ${r.map(x => esc(shapeName(mixLv, x))).join(' + ')}` : `❔ ??? = <b>${esc(shapeName(mixLv, r[0]))}</b> + ？ + ？`}</div>`; }).join('')}</div></details>`;
       } else {
         const items = spec.tank().filter(f => f.g >= GROW_NEED && (f.rk || 0) < FISH_MAX_RANK);
         if (pick3.length === MIX_N) { const sel = pick3.map(id => spec.tank().find(f => f.uid === id)).filter(Boolean); if (sel.length === MIX_N && sel.every(f => f.id === sel[0].id && (f.rk || 0) === (sel[0].rk || 0))) result = `${fishImg(sel[0].id, 56, false, (sel[0].rk || 0) + 1)}<small>${esc(RANK_PRE[(sel[0].rk || 0) + 1] + (FISHBY[sel[0].id] || {}).name)}</small>`; else result = '✖<small>同じ種類・同じ強さを3匹</small>'; }
@@ -730,7 +775,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           <div class="grid">${FISH_SPEC.map(f => { const c = D[f.id], g = gr.includes(f.id) || furn.owned('fs_' + f.id), bk = best[f.id] || 0, seen = c || g; return `<div class="cell ${seen ? 'got' : ''}" data-fd="${f.id}">${adm ? `<div class="admf"><button data-admf="${f.id}" data-d="-1">－</button><i>${spec.tank().filter(x => x.id === f.id).length}</i><button data-admf="${f.id}" data-d="1">＋</button></div>` : ''}<span class="ic fa">${fishImg(f.id, 100, !seen, bk)}</span><b>${seen ? esc(f.name) : '？？？'}</b><small>${c ? `🎣${c.best}cm` : ''}${g ? ` 🐠${bk ? esc(RANK_PRE[bk]) : '育てた'}` : ''}${!seen ? '★'.repeat(f.r) + (f.rain ? ' ☔' : '') : ''}</small></div>`; }).join('')}</div>`;
       } else if (dexT === 'd') {
         const dl = spec.decor();
-        h += `<p class="nt">合成でできた飾りの記録。</p><div class="grid">${[1, 2, 3].flatMap(lv => DECOR[lv].map((_, r) => { const n = dl.filter(d => d.lv === lv && d.rar === r).length, k = decorOf({ lv, rar: r }); return `<div class="cell ${n ? 'got' : ''}"><span class="ic">${n ? k.icon : '❔'}</span><b>${n ? esc(k.name) : '？？？'}<span class="rr rr${r}">${RAR[r]}</span></b><small>${n ? esc(k.en) + (n > 1 ? ' ×' + n : '') : LV_NAME[lv]}</small></div>`; })).join('')}</div>`;
+        h += `<p class="nt">合成でできた飾りの記録。</p><div class="grid">${[1, 2, 3].flatMap(lv => DECOR[lv].map((_, r) => { const n = dl.filter(d => d.lv === lv && d.rar === r).length, k = decorOf({ lv, rar: r }); return `<div class="cell ${n ? 'got' : ''}"><span class="ic">${n ? reefIcon(k.shape,52) : '❔'}</span><b>${n ? esc(k.name) : '？？？'}<span class="rr rr${r}">${RAR[r]}</span></b><small>${n ? esc(k.en) + (n > 1 ? ' ×' + n : '') : LV_NAME[lv]}</small></div>`; })).join('')}</div>`;
       } else if (dexT === 'i') {
         h += `<p class="nt">釣りでひろった宝物と、ビンの手紙。</p><button class="sbtn pri" data-a="idex">🎁 宝物・手紙を見る</button>`;
       } else {
@@ -754,7 +799,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         let dupH = '';
         if (k) { const [lv, rar] = k.split(':').map(Number), it = decorOf({ lv, rar }), have = spec.decor().filter(d => d.lv === lv && d.rar === rar).length;
           const opt = (pay, ic, price, cur) => price == null ? '' : `<button class="sbtn ${cur >= price ? 'pri' : ''}" data-pay="${pay}" ${cur >= price ? '' : 'disabled'}>${ic} ${price}</button>`;
-          dupH = `<div class="row" style="flex-wrap:wrap"><div class="fx"><b>${it.icon} ${esc(it.name)}</b> <span class="rr rr${rar}">${RAR[rar]}</span><br><small>もっている ${have}こ ・ 同じものを1つ ふやす</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${opt('v', '🎫', VCH.PRICE_V[rar], vch.total())}${opt('f', '🧩', VCH.PRICE_F[rar], vch.frag())}${opt('d', '💎', VCH.PRICE_D[rar], vch.dia())}</div></div>`; }
+          dupH = `<div class="row" style="flex-wrap:wrap"><div class="fx"><b>${reefIcon(it.shape,26)} ${esc(it.name)}</b> <span class="rr rr${rar}">${RAR[rar]}</span><br><small>もっている ${have}こ ・ 同じものを1つ ふやす</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${opt('v', '🎫', VCH.PRICE_V[rar], vch.total())}${opt('f', '🧩', VCH.PRICE_F[rar], vch.frag())}${opt('d', '💎', VCH.PRICE_D[rar], vch.dia())}</div></div>`; }
         sh.querySelector('.sc').innerHTML = `${dupH}
           <div class="row" style="flex-wrap:wrap"><div class="fx"><b>🎫 金券 ${vch.total()}</b><br><small>コインを換金してためておける(3か月で消える・${exp})。きょうは あと ${vch.todayLeft()} まで</small></div><button class="sbtn pri" data-vx ${vch.todayLeft() > 0 && ctx.wallet.get() > 0 ? '' : 'disabled'}>🪙→🎫 ${Math.min(vch.todayLeft(), ctx.wallet.get())}</button></div>
           <div class="row"><div class="fx"><b>🧩 かけら ${vch.frag()}</b><br><small>単語をはじめて完璧にするともらえる(1日${VCH.FRAG_DAY}まで)</small></div></div>
@@ -779,12 +824,12 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     // ---------- 魚の説明(釣った記録と育てた記録をいっしょに) ----------
     function fishDetail(id, rk0) {
       const f = FISHBY[id]; if (!f) return;
-      const c = (dex || {})[id], gr = spec.grown().includes(id) || furn.owned('fs_' + id), best = spec.fishBest()[id] || 0, rk = Math.min(rk0 === undefined ? best : rk0, FISH_MAX_RANK), seen = gr || c;
+      const c = (dex || {})[id], gr = spec.grown().includes(id) || furn.owned('fs_' + id), best = spec.fishBest()[id] || 0, rk = Math.min(rk0 === undefined ? best : rk0, FISH_MAX_RANK), seen = gr || c || spec.tank().some(item=>item.id===id);
       let ov = sc.querySelector('.fdx'); if (!ov) { ov = document.createElement('div'); ov.className = 'fdx'; sc.appendChild(ov); }
       const AN = { open: 'ひらけた所', weed: '水草', log: 'しずんだ木', lily: 'ハスの葉', rock: '岩場', deep: 'ふかみ' }, TM = { day: '明るいうち', night: '夜', morning: '朝', evening: '夕方', any: 'いつでも' };
       const [lo, hi] = f.size || [10, 20], mul = RANK_MUL[rk];
       const tabs = [0, 1, 2].map(k => `<button class="${k === rk ? 'on' : ''}" data-fr="${k}" ${gr && k <= best ? '' : 'disabled'}>${['ふつう', 'りっぱな', '伝説の'][k]}</button>`).join('');
-      ov.innerHTML = `<div class="fdc"><button class="x" data-fx>✕</button><div class="fpic">${fishImg(id, 320, !seen, rk)}</div>
+      ov.innerHTML = `<div class="fdc"><button class="x" data-fx>✕</button><div class="fpic">${fishImg(id,320,!seen,rk)}</div>${seen?`<button class="sbtn" data-observe="${id}" data-label="${esc(f.name)}" data-rank="${rk}">3Dで観察</button>`:''}
         ${seen ? `<div class="rt">${['N', 'SR', 'SSR'][rk]}</div><h3>${esc(RANK_PRE[rk] + f.name)}</h3><div class="en">${esc(f.en)}　${'★'.repeat(f.r)}</div>
         <div class="tb">${tabs}</div>
         <p class="ds">${esc(f.hint || '')}</p>
@@ -800,7 +845,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
 
     // ---------- 操作 ----------
     async function act(a, v, e) {
-      if (a === 'back') { sfx.play('tap'); cancelAnimationFrame(raf); sc.remove(); onBack(); return; }
+      if (a === 'back') { sfx.play('tap'); cancelAnimationFrame(raf); reef?.dispose(); sc.remove(); onBack(); return; }
       if (a === 'dlock') { const q = PL.find(r => r.uid === v); if (q) { spec.placeSet(q.uid, { lk: q.lk ? 0 : 1 }); refreshDecor(); sfx.play('tap'); toast(q.lk ? '🔓 位置ロックをはずした' : '🔒 位置をロックした(動かない)'); openDecorPop(PL.find(r => r.uid === v) || q); } return; }
       if (a === 'dlay') { const [u, op] = String(v).split(':'), q = PL.find(r => r.uid === u); if (q && moveLayerD(q, op)) { sfx.play('tap'); openDecorPop(PL.find(r => r.uid === u) || q); } return; }
       if (a === 'dsc1') { const q = PL.find(r => r.uid === v); if (q) { q.sc = 1; spec.placeSet(q.uid, { sc: 1 }); refreshDecor(); sfx.play('tap'); closePop(); } return; }
@@ -829,7 +874,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           pick3 = []; used.forEach(x => { spec.use(x.id); furn.take('sp_' + x.id); });
           const d = { uid: newUid(), lv: mixLv, rar, at: Date.now() }; spec.addDecor(d); spec.addRecipe(mixLv + ':' + rar);
           const k = decorOf(d);
-          await gacha(used.map(x => ICON[x.look.shape]), { rar, icon: k.icon, name: k.name, en: k.en, line: '🪸 飾りタブから水槽に置けるよ ・ 水槽ランク: ' + TANK_RANKS[spec.rank()][1] });
+          await gacha(used.map(x => ICON[x.look.shape]), { rar, icon: reefIcon(k.shape,150), name: k.name, en: k.en, line: '🪸 飾りタブから水槽に置けるよ ・ 水槽ランク: ' + TANK_RANKS[spec.rank()][1] });
         } else {
           const t = spec.tank(), sel = pick3.map(id => t.find(f => f.uid === id)).filter(Boolean);
           if (sel.length !== MIX_N || sel.some(f => f.id !== sel[0].id || (f.rk || 0) !== (sel[0].rk || 0))) { toast('同じ種類・同じ強さの魚を選んでね'); sfx.play('early'); return; }
@@ -843,6 +888,11 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     }
     sc.addEventListener('click', async e => {
       const q = (s) => e.target.closest(s);
+      if(q('[data-wide]')){
+        closePop();open=false;selUid=null;sc.classList.toggle('reef-wide');drawHead();return;
+      }
+      const see=q('[data-observe]');
+      if(see){ closePop(); observe(see.dataset.observe,see.dataset.label,+see.dataset.rank||0); return; }
       const tb = q('[data-tab]'); if (tb) { sfx.play('tap'); if (open && tab === tb.dataset.tab && tb.closest('.aqtabs')) { open = false; closePop(); drawHead(); return; } open = true; tab = tb.dataset.tab; ctx.storage.set('aqTab', tab); closePop(); body.scrollTop = 0; drawHead(); drawBody(); return; }
       const a = q('[data-a]'); if (a && a.dataset.a === 'aqclose') { sfx.play('tap'); open = false; closePop(); drawHead(); return; }
       if (a) { act(a.dataset.a); return; }
