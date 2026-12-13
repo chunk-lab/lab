@@ -1482,7 +1482,7 @@ export function mount(container, opt = {}) {
   }
   // 住人が自分から来てはいけない時(勉強の誘い・ほかの訪問・エンカウント・着いたとき、全部これで見る)
   //   導入・会話の窓やアプリ・座っている・勝負中・場所の中・カメラ・案内中・雪玉を持っている・乗っている・配置モード・物語(イベント)・デート・だれかと一緒に歩いている・だれかと話している
-  const noVisit = () => introRun || !started || hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow' || guide || snow.holding || ride || placer.isOpen || cut.on || date || talkingTo || residents.list.some(r => r.follow);
+  const noVisit = () => introRun || !started || hud.busy || appHost.current || seat || battle.active || SPA() || places.cur || camMode !== 'follow' || guide || snow.holding || ride || placer.isOpen || cut.on || date || talkingTo || residents.list.some(r => r.follow) || pianoGame || evt || bdayShot || busState.on || petT > 0;   // 何かしている・イベント中・窓を開いている時は、住人から来ない
   function visitUpdate(dt) {
     if (introRun) return;   // 導入の間は、住人から話しかけに来ない
     encTick(dt);
@@ -1499,7 +1499,7 @@ export function mount(container, opt = {}) {
     }
     visitCool -= dt; visitCk -= dt; if (visitCk > 0 || visitCool > 0) return;
     visitCk = 20 + Math.random() * 20;
-    if (noVisit() || env.hour < 7 || env.hour >= 21 || Math.random() > 0.3) return;
+    if (noVisit() || (settings.enc || 'mid') === 'off' || env.hour < 7 || env.hour >= 21 || Math.random() > 0.3) return;   // 英語の話しかけを切っている人には、ふつうの話しかけも来ない
     const near = residents.list.filter(r => r.ch.root.visible && !r.hidden && !r.pin && !r.follow && !r.talking && !r.summonT && !r.def.mascot && !r.def.free && PREFS[r.def.id]).map(r => ({ r, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z) })).filter(o => o.d > 5 && o.d < 20);
     if (!near.length) return;
     const who = o => o.r.def.id, pickR = a => a[Math.floor(Math.random() * a.length)];
@@ -1510,7 +1510,7 @@ export function mount(container, opt = {}) {
       const used = storage.get('menuUsed') || {}, TRY = [['school', '学校で英語の練習'], ['library', '図書館で長い英文を読むこと'], ['omikuji', 'おみくじ'], ['fortune', '占い'], ['fishing', '釣り'], ['shop', 'お店めぐり']].filter(t => !used[t[0]] && !(t[0] === 'fortune' && residents.list.find(x => x.def.id === 'luna' && !x.ch.root.visible)));
       if (TRY.length) { const t = pickR(TRY); o = pickR(near); sg = { say: `${t[1]}、まだ一回もしてないよね? 行ってみない?`, fn: () => openApp(t[0]) }; }
     }
-    if (!sg) { const fr = near.filter(x => social.level(who(x)) >= 3); if (fr.length && Math.random() < 0.6) { o = pickR(fr); sg = { say: pickR([`あっ、${nm}! ちょうどよかった、ちょっといい?`, `${nm}〜! ひさしぶり、元気だった?`, `見つけた! ちょっとおしゃべりしよう?`]) }; } }
+    // 誘う中身のない「ちょっといい?」だけの話しかけは、しない(遊び・勉強などに誘うときだけ来る)
     if (!o || !sg) return;
     o.r.visit = { t: 0 }; o.r.visitSg = { ...sg, label: 'やってみる!' }; visiting = o.r; visitCool = 240 + Math.random() * 240;   // つぎの訪問まで、4〜8分あける
   }
