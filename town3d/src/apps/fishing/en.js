@@ -8,7 +8,8 @@ import { orbitStyle } from './orbit.js';
 import { confirmPay } from '../../ui/pay.js';
 import { SW } from '../gamebox/stream_words.js';
 import { IDIOMS } from './idioms.js';
-import { openReef, reefIcon, reefBase } from './reef.js';
+import { collection } from './collection.js';
+import { openReef, reefIcon, reefBase, exhibitKey } from './reef.js';
 import { FOOD_TYPES, FOOD_INFO, foodTypeOf, favOf, eatsType, growNeed, minTier, FOOD_VAL, FOOD_NAME, rankNeed, rarOf, SETS, SET, LV_NAME, LV_SUB, TANK_MAX, GROW_NEED, FEED_PER_DAY, FISH_SPEC, spec, condOf, MIX_N, RAR, RAR_PT, TANK_RANKS, decorOf, shapeName, FISH_MAX_RANK, RANK_PRE, RANK_MUL } from '../../game/specimen.js';
 import { furn } from '../../game/furniture.js';
 import { vch, VCH } from '../../game/voucher.js';
@@ -501,9 +502,14 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       spec.show().forEach((k, j) => {
         const [id, r] = k.split(':'), rk = +r, dream = spec.dreams().includes(id);
         const sp = dream ? {size:[40,66]} : FISHBY[id]; if (!sp || (!dream && !spec.coll()[k])) return;
-        const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (id === 'm1' ? 1.55 : id === 'ryugu' ? 1.24 : .77) * FS);
+        const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (['m1','m2','m12','m19'].includes(id) ? 1.55 : id === 'ryugu' ? 1.24 : dream ? 1.04 : .77) * FS);
         swim.push({ uid: 'show:' + k, id, rk, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: (H-w*.64) * [.48,.66,.074,.313,.53,.195][j%6], vx: (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14), ph: Math.random() * 6 });
       });
+      for(const s of swim){
+        const kind=collection[exhibitKey(s.id,s.rk)]?.phase;
+        s.gait=kind;
+        if(kind==='crawl'||kind==='floor')s.y=(H-s.h)*.857;
+      }
       swim.forEach(s => { const o = old.find(q => q.uid === s.uid); if (o) { s.x = Math.max(4, Math.min(W - s.w - 4, o.x)); s.y = o.y; s.vx = o.vx > 0 ? Math.abs(s.vx) : -Math.abs(s.vx); s.ph = o.ph; s.munch = o.munch || 0; } });
     }
     function refreshDecor() { PL = spec.placed(); DM = Object.fromEntries(spec.decor().map(d => [d.uid, d])); }
@@ -590,6 +596,8 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       popAt(q.x * W, q.y * H - 30, `<b>${esc(k.name)}</b> <span class="rr rr${d.rar}">${RAR[d.rar]}</span><div class="aqpb"><button class="sbtn" data-observe="${k.shape}" data-label="${esc(k.name)}">観察</button><button class="sbtn" data-pa="dtake" data-v="${q.uid}">↩ しまう</button><button class="sbtn" data-pa="dup" data-v="${d.lv}:${d.rar}">➕ ふやす</button>${lk}${scOf(q) !== 1 ? `<button class="sbtn" data-pa="dsc1" data-v="${q.uid}">もとの大きさ</button>` : ''}</div>${lay.L.length ? `<div class="aqpb">${lb('top', 'いちばん前', lay.up)}${lb('up', '▲1つ前へ', lay.up)}${lb('down', '▼1つ後ろへ', lay.down)}${lb('bot', 'いちばん後ろ', lay.down)}</div>` : ''}<small>2本指で大きさ(${Math.round(scOf(q) * 100)}%)</small>`);
     }
     function openFishPop(uid) {
+      const tapped=swim.find(q=>q.uid===uid);
+      if(tapped?.gait==='puff')tapped.inflate=1.36;
       if (String(uid).startsWith('show:')) { const [, id, rk] = uid.split(':'); sfx.play('tap'); observe(id,fname({id,rk:+rk}),+rk); return; }
       const f = spec.tank().find(x => x.uid === uid), s = swim.find(x => x.uid === uid); if (!f || !s) return; sfx.play('tap');
       const n = f.day === today ? f.n : 0, full = f.g >= growNeed(f), food = !!pickFood(f, spec.foodStock(), feedT);
@@ -627,11 +635,18 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           const mine = fx.pel.filter(p => p.uid === s.uid && p.y > -4); let eating = false;
           if (mine.length) { const dir = s.vx < 0 ? -1 : 1, mx = s.x + (dir > 0 ? s.w * 0.9 : s.w * 0.1), my = s.y + s.h * 0.5; const p = mine.reduce((a, b) => Math.hypot(a.x - mx, a.y - my) < Math.hypot(b.x - mx, b.y - my) ? a : b); const tw = Math.sign(p.x - mx) || dir; s.vx = tw * Math.max(Math.abs(s.vx), 40); s.y += Math.max(-60, Math.min(60, p.y - my)) * dt * 1.6; s.y = Math.max(10, Math.min(H - s.h - 10, s.y)); eating = true; }
           if (!eating && Math.abs(s.vx) > 34) s.vx *= 0.97;
-          s.x += s.vx * dt * (eating ? 1.4 : s.id==='m1' ? 1.24+.29*Math.sin(s.ph*1.4) : 1); s.ph += dt * 2; if (s.x < 4 || s.x > W - s.w - 4) { s.vx *= -1; s.x = Math.max(4, Math.min(W - s.w - 4, s.x)); }
+          const pulse=s.gait==='float',bottom=s.gait==='crawl'||s.gait==='floor';
+          const speed=pulse ? .46+.18*Math.cos(s.ph):bottom ? .66:s.gait==='whale' ? .83:s.id==='m1'?1.24+.29*Math.sin(s.ph*1.4):s.gait==='swim'?1+.17*Math.cos(s.ph*1.7):1;
+          s.x += s.vx * dt * (eating ? 1.4 : speed); s.ph += dt * 2; if (s.x < 4 || s.x > W - s.w - 4) { s.vx *= -1; s.x = Math.max(4, Math.min(W - s.w - 4, s.x)); }
           if (s.munch > 0) s.munch -= dt;
-          const y = s.y + Math.sin(s.ph) * (eating ? 2 : 8);
+          const y = s.y + Math.sin(s.ph) * (eating ? 2 : pulse ? 15 : bottom ? 3 : 8);
           const mk = s.munch > 0 ? Math.sin(s.munch * 30) : 0;
           s.renderY=y; s.sx=1+.09*mk; s.sy=1-.14*mk;
+          if(s.inflate>0){
+            s.inflate=Math.max(0,s.inflate-dt);
+            const u=Math.sin(s.inflate*2.31);
+            s.sy+=.52*u;s.sx+=.08*u;
+          }
           if(!reef) {
             if(!FISHBY[s.id])return;
             s.img ||= artCanvas(FISHBY[s.id],s.w*3,Math.round(s.w*1.8),{rk:s.rk});

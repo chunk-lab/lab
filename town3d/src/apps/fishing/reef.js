@@ -1,3 +1,4 @@
+import { collection } from './collection.js';
 import { direct,spray } from './birth.js';
 import { displayTank } from './orbit.js';
 // 水槽と家具の共通モデル。テクスチャ、形、動きの差分は制作時に格納済み。
@@ -12,13 +13,26 @@ const stroke = [0,0.098,0.195,0.29,0.383,0.471,0.556,0.634,0.707,0.773,0.831,0.8
 const turn = [-0.2,-0.215,-0.23,-0.27,-0.31,-0.38,-0.45,-0.545,-0.64,-0.75,-0.86,-0.98,-1.1,-1.22,-1.34,-1.455,-1.57,-1.685,-1.8,-1.92,-2.04,-2.16,-2.28,-2.39,-2.5,-2.595,-2.69,-2.76,-2.83,-2.87,-2.91,-2.925,-2.94];   // 1コマに1段(60コマ/秒で約0.55秒)
 // ゆっくりした前後の揺れ: 1コマ(16ms)に1つ進める表(480コマ=約7.7秒で1周)。段にならないよう細かく持つ
 const wave = [0,0.013,0.026,0.039,0.052,0.065,0.078,0.092,0.105,0.118,0.131,0.143,0.156,0.169,0.182,0.195,0.208,0.221,0.233,0.246,0.259,0.271,0.284,0.297,0.309,0.321,0.334,0.346,0.358,0.371,0.383,0.395,0.407,0.419,0.431,0.442,0.454,0.466,0.477,0.489,0.5,0.511,0.522,0.534,0.545,0.556,0.566,0.577,0.588,0.598,0.609,0.619,0.629,0.639,0.649,0.659,0.669,0.679,0.688,0.698,0.707,0.716,0.725,0.734,0.743,0.752,0.76,0.769,0.777,0.785,0.793,0.801,0.809,0.817,0.824,0.831,0.839,0.846,0.853,0.859,0.866,0.872,0.879,0.885,0.891,0.897,0.903,0.908,0.914,0.919,0.924,0.929,0.934,0.938,0.943,0.947,0.951,0.955,0.959,0.962,0.966,0.969,0.972,0.975,0.978,0.981,0.983,0.986,0.988,0.99,0.991,0.993,0.995,0.996,0.997,0.998,0.999,0.999,1,1,1,1,1,0.999,0.999,0.998,0.997,0.996,0.995,0.993,0.991,0.99,0.988,0.986,0.983,0.981,0.978,0.975,0.972,0.969,0.966,0.962,0.959,0.955,0.951,0.947,0.943,0.938,0.934,0.929,0.924,0.919,0.914,0.908,0.903,0.897,0.891,0.885,0.879,0.872,0.866,0.859,0.853,0.846,0.839,0.831,0.824,0.817,0.809,0.801,0.793,0.785,0.777,0.769,0.76,0.752,0.743,0.734,0.725,0.716,0.707,0.698,0.688,0.679,0.669,0.659,0.649,0.639,0.629,0.619,0.609,0.598,0.588,0.577,0.566,0.556,0.545,0.534,0.522,0.511,0.5,0.489,0.477,0.466,0.454,0.442,0.431,0.419,0.407,0.395,0.383,0.371,0.358,0.346,0.334,0.321,0.309,0.297,0.284,0.271,0.259,0.246,0.233,0.221,0.208,0.195,0.182,0.169,0.156,0.143,0.131,0.118,0.105,0.092,0.078,0.065,0.052,0.039,0.026,0.013,0,-0.013,-0.026,-0.039,-0.052,-0.065,-0.078,-0.092,-0.105,-0.118,-0.131,-0.143,-0.156,-0.169,-0.182,-0.195,-0.208,-0.221,-0.233,-0.246,-0.259,-0.271,-0.284,-0.297,-0.309,-0.321,-0.334,-0.346,-0.358,-0.371,-0.383,-0.395,-0.407,-0.419,-0.431,-0.442,-0.454,-0.466,-0.477,-0.489,-0.5,-0.511,-0.522,-0.534,-0.545,-0.556,-0.566,-0.577,-0.588,-0.598,-0.609,-0.619,-0.629,-0.639,-0.649,-0.659,-0.669,-0.679,-0.688,-0.698,-0.707,-0.716,-0.725,-0.734,-0.743,-0.752,-0.76,-0.769,-0.777,-0.785,-0.793,-0.801,-0.809,-0.817,-0.824,-0.831,-0.839,-0.846,-0.853,-0.859,-0.866,-0.872,-0.879,-0.885,-0.891,-0.897,-0.903,-0.908,-0.914,-0.919,-0.924,-0.929,-0.934,-0.938,-0.943,-0.947,-0.951,-0.955,-0.959,-0.962,-0.966,-0.969,-0.972,-0.975,-0.978,-0.981,-0.983,-0.986,-0.988,-0.99,-0.991,-0.993,-0.995,-0.996,-0.997,-0.998,-0.999,-0.999,-1,-1,-1,-1,-1,-0.999,-0.999,-0.998,-0.997,-0.996,-0.995,-0.993,-0.991,-0.99,-0.988,-0.986,-0.983,-0.981,-0.978,-0.975,-0.972,-0.969,-0.966,-0.962,-0.959,-0.955,-0.951,-0.947,-0.943,-0.938,-0.934,-0.929,-0.924,-0.919,-0.914,-0.908,-0.903,-0.897,-0.891,-0.885,-0.879,-0.872,-0.866,-0.859,-0.853,-0.846,-0.839,-0.831,-0.824,-0.817,-0.809,-0.801,-0.793,-0.785,-0.777,-0.769,-0.76,-0.752,-0.743,-0.734,-0.725,-0.716,-0.707,-0.698,-0.688,-0.679,-0.669,-0.659,-0.649,-0.639,-0.629,-0.619,-0.609,-0.598,-0.588,-0.577,-0.566,-0.556,-0.545,-0.534,-0.522,-0.511,-0.5,-0.489,-0.477,-0.466,-0.454,-0.442,-0.431,-0.419,-0.407,-0.395,-0.383,-0.371,-0.358,-0.346,-0.334,-0.321,-0.309,-0.297,-0.284,-0.271,-0.259,-0.246,-0.233,-0.221,-0.208,-0.195,-0.182,-0.169,-0.156,-0.143,-0.131,-0.118,-0.105,-0.092,-0.078,-0.065,-0.052,-0.039,-0.026,-0.013];
+export const exhibitKey=(id,rank)=>rank>0&&collection['rare_'+id]?'rare_'+id:id;
 const heroes=new Set(['m1','d10','d36']);
 // 形の差分は GLB に格納。波の位相と開閉角だけを渡す。
 export function pose(mesh,ts,bank=0){
   const w=mesh?.morphTargetInfluences;
   if(!w)return;
   const t=ts*.001;
-  if(mesh.name==='m1'){
+  const cue=collection[mesh.name];
+  if(cue){
+    const f=t*cue.speed;
+    if(cue.phase==='open'||cue.phase==='chest'){
+      const u=.5-.5*Math.cos(f);
+      const angle=cue.phase==='open' ? .026+1.727*u:.21+1.19*u;
+      w[0]=Math.sin(angle);w[1]=Math.cos(angle)-1;
+    }else{
+      w[0]=Math.sin(f);
+      w[1]=Math.cos(f)-(cue.phase==='spin'||cue.phase==='orbit'?1:0);
+    }
+    if(w.length===3)w[2]=bank;
+  }else if(mesh.name==='m1'){
     const phase=t*3.45+.24*Math.sin(1.6*t);
     w[0]=Math.sin(phase);w[1]=Math.cos(phase);w[2]=bank;
   }else if(mesh.name==='d10'){
@@ -34,11 +48,16 @@ const packs = new Map();
 export async function loadReef(keys=[]) {
   const m=await loadBase();
   const files=new Set();
-  for(const k of keys)if(!m.has(k)&&/^[dmp]\d+$/.test(k))files.add(heroes.has(k)?4:k[0]==='p'?3:k[0]==='m'?2:+k.slice(1)<30?0:1);
+  for(const k of keys){
+    if(m.has(k))continue;
+    if(collection[k])files.add(collection[k].file);
+    else if(heroes.has(k))files.add('tide');
+    else if(/^[dmp]\d+$/.test(k))files.add(k[0]==='p'?'forge3':k[0]==='m'?'forge2':+k.slice(1)<30?'forge0':'forge1');
+  }
   await Promise.all([...files].map(i=>{
     if(!packs.has(i))packs.set(i,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-      .loadAsync(reefBase+(i===4?'tide':'forge'+i)+'.glb').then(({scene})=>{
-        for(const item of scene.children){if(i!==4&&heroes.has(item.name))continue;item.userData.furnitureShared=true;m.set(item.name,item);}
+      .loadAsync(reefBase+i+'.glb').then(({scene})=>{
+        for(const item of scene.children){if((heroes.has(item.name)&&i!=='tide')||(collection[item.name]&&collection[item.name].file!==i))continue;item.userData.furnitureShared=true;m.set(item.name,item);}
       }).catch(error=>{packs.delete(i);throw error;}));
     return packs.get(i);
   }));
@@ -49,6 +68,7 @@ function loadBase() {
     .loadAsync(reefBase + 'lagoon.glb').then(({ scene }) => {
       const models = new Map();
       for (const item of scene.children) {
+        if(collection[item.name])continue;
         item.userData.furnitureShared = true;
         models.set(item.name, item);
       }
@@ -58,6 +78,12 @@ function loadBase() {
 }
 
 export function reefIcon(id, size = 42, hidden = false, rank = 0) {
+  const badge = rank && !hidden ? '<b style="position:absolute;right:1%;top:0;color:#ffad26;text-shadow:0 1px #994522;font-size:12px">' + (rank === 2 ? '♛' : '✦') + '</b>' : '';
+  const entry=collection[exhibitKey(id,rank)];
+  if(entry){
+    const i=entry.tile;
+    return `<span aria-hidden="true" style="display:inline-block;position:relative;width:${size}px;max-width:100%;aspect-ratio:1;vertical-align:middle;background:url('${reefBase}folio${Math.floor(i/16)}.webp') ${i%4*100/3}% ${Math.floor(i%16/4)*100/3}% / 400% 400% no-repeat;${hidden?'filter:brightness(0) opacity(.3)':''}">${badge}</span>`;
+  }
   if(heroes.has(id)){
     const offset=id==='m1'?0:id==='d10'?50:100;
     return `<span aria-hidden="true" style="display:inline-block;width:${size}px;max-width:100%;aspect-ratio:1;vertical-align:middle;background:url('${reefBase}tide.webp') ${offset}% 50% / 300% 100% no-repeat"></span>`;
@@ -68,7 +94,6 @@ export function reefIcon(id, size = 42, hidden = false, rank = 0) {
     const n=+id.slice(1)+(id[0]==='m'?60:0);
     return `<span aria-hidden="true" style="display:inline-block;width:${size}px;max-width:100%;aspect-ratio:1;vertical-align:middle;background:url('${reefBase}new${Math.floor(n/20)}.webp') no-repeat;background-size:504%;background-position:${n%5*100/4.04}% ${Math.floor(n%20/5)*100/3.04}%"></span>`;
   }
-  const badge = rank && !hidden ? '<b style="position:absolute;right:1%;top:0;color:#ffad26;text-shadow:0 1px #994522;font-size:12px">' + (rank === 2 ? '♛' : '✦') + '</b>' : '';
   return `<span aria-hidden="true" style="position:relative;display:inline-block;width:${size}px;max-width:100%;aspect-ratio:1;vertical-align:middle;background:url('${reefBase}icons${i<25?0:1}.webp') no-repeat;background-size:504%;background-position:${i%5*100/4.04}% ${Math.floor(i%25/5)*100/4.04}%;${hidden?'filter:brightness(0) opacity(.3)':''}">${badge}</span>`;
 }
 
@@ -125,13 +150,74 @@ function accents(kind){
   fx.onBeforeRender=renderer=>{mat.uniforms.px.value=renderer.domElement.height*.5;};
   return fx;
 }
+// 粒は固定した発生位置からシェーダーで移動。配置操作や当たり判定の対象にしない。
+const sources={
+  stars:[-.32,.4,.1,-.17,.48,.02,0,.55,.12,.18,.49,-.08,.31,.38,.04],
+  amber:[-.025,.32,.062,.028,.29,.03,0,.345,.084],
+  sand:[0,.64,.024,0,.72,.04,0,.82,.021],
+  fire:[-.09,.491,0,.091,.476,0,.032,.5,.06],
+  ghost:[-.247,.365,.131,.016,.317,.115,.264,.363,.108],
+  runes:[-.291,.586,.287,-.194,.586,.287,-.097,.586,.287,0,.586,.287,.097,.586,.287,.194,.586,.287,.291,.586,.287],
+  gold:[-.329,.033,.032,-.347,.012,.056,-.392,-.041,0],
+  comet:[-.321,.071,.071,-.32,-.032,-.06,-.403,.012,.02]
+};
+function sparkle(style){
+  const origins=sources[style],mode=Object.keys(sources).indexOf(style);
+  const attr=new THREE.BufferAttribute(new Float32Array(style==='runes'?origins:[...origins,...origins,...origins]),3);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',attr);
+  const mat=new THREE.ShaderMaterial({
+    uniforms:{typeId:{value:mode},clock:{value:0},px:{value:340}},
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`
+      uniform float clock,px,typeId;
+      varying vec3 tint;
+      varying float power;
+      void main(){
+        float i=float(gl_VertexID),t=fract(clock*.48+i*.382);
+        vec3 p=position;
+        float size=.085;
+        power=sin(t*3.14159);
+        tint=vec3(1.,.79,.32);
+        if(typeId==5.){
+          power=.12+.88*pow(max(0.,cos(clock*3.-i*.72)),6.);
+          tint=vec3(.26,.91,1.);
+        }else if(typeId>=6.){
+          p.x-=.54*t;p.y+=.074*sin(i*3.+t*6.);
+          if(typeId>6.)tint=vec3(.56,1.,1.);
+        }else{
+          p.y+=(typeId==2.?-.46:.317)*t;
+          p.x+=(typeId==1.||typeId==2.?.013:.057)*sin(t*5.+i);
+          if(typeId==3.)tint=vec3(1.,.25,.06);
+          if(typeId==4.)tint=vec3(.19,.98,.69);
+          if(typeId==1.||typeId==2.)size=.045;
+        }
+        vec4 mv=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=clamp(px*size*projectionMatrix[1][1]*length(modelViewMatrix[0].xyz)/max(.1,gl_Position.w),2.,44.);
+      }`,
+    fragmentShader:`
+      varying vec3 tint;
+      varying float power;
+      void main(){
+        vec2 p=abs(gl_PointCoord*2.-1.);
+        float v=max(0.,1.-length(p));
+        gl_FragColor=vec4(tint,power*(v*v+.97*v*exp(-29.*p.x*p.y)));
+      }`
+  });
+  const particles=new THREE.Points(geo,mat);
+  particles.raycast=()=>{};particles.frustumCulled=false;particles.renderOrder=3;
+  particles.onBeforeRender=r=>{mat.uniforms.px.value=r.domElement.height*.5;};
+  return particles;
+}
+
 function breathe(group,ts,bank=0){
   const mesh=group.children[0];
   pose(mesh,ts,bank);
   const fx=group.shine;
   if(fx){
     fx.material.uniforms.clock.value=ts*.001;
-    fx.material.uniforms.rise.value=mesh.morphTargetInfluences[2]||0;
+    if(fx.material.uniforms.rise)fx.material.uniforms.rise.value=mesh.morphTargetInfluences[2]||0;
   }
 }
 function clearAccents(group){
@@ -141,19 +227,23 @@ function clearAccents(group){
 
 export function model(models, key, rank = 0) {
   const group = new THREE.Group();
+  key=exhibitKey(key,rank);
   const part = models.get(key);
   if (!part) return group;
   const mesh = part.clone();
   group.add(mesh);
-  if(heroes.has(key)){
-    group.shine=accents(key);
+  const effect=collection[key]?.fx || ({rare_kingoi:'gold',m16:'comet',m19:'comet'})[key];
+  if(collection[key])breathe(group,2310);
+  if(heroes.has(key)||effect){
+    group.shine=effect?sparkle(effect):accents(key);
     group.add(group.shine);
     breathe(group,2360);
   }
   if (rank === 2) {
     const crown = new THREE.Group();
     crown.add(models.get('crown').clone());
-    crown.position.set(.145, ['tako','kurage','tatsu'].includes(key) ? .42 : ['unagi','ryugu'].includes(key) ? .09 : .18, 0);
+    const [x,y]=collection[key]?.head||[.145,.18];
+    crown.position.set(x,y,0);
     crown.scale.setScalar(.72);
     group.add(crown);
   }
@@ -224,6 +314,7 @@ export function openReef(element, overlay) {
   }
   load();
   async function inspect(sc,key,title,rank) {
+    key=exhibitKey(key,rank);
     try{await loadReef([key]);}catch{return;}
     if(dead||!sc.isConnected)return;
     if(!models || !models.has(key) || focus)return;
@@ -262,7 +353,7 @@ export function openReef(element, overlay) {
       let g=map.get(row.uid);
       if(g && g.userData.rank===row.rk && g.userData.loaded)continue;
       if(g){clearAccents(g);sea.remove(g);}
-      const name=key(row);
+      const name=exhibitKey(key(row),row.rk);
       if(!models.has(name)){
         loadReef([name]).then(()=>{fishList=null;decorList=null;}).catch(e=>console.warn('水槽モデル',e));
       }
@@ -360,14 +451,16 @@ export function openReef(element, overlay) {
     fish.forEach((s,i)=>{
       const g=swimmers.get(s.uid),mesh=g.children[0];
       const v=stroke[((ts/17|0)+i*17)%64];
-      const dragon=s.id==='m1';
+      const cue=collection[mesh?.name];
+      const dragon=s.id==='m1'||!!cue;
       if(!dragon&&mesh?.morphTargetInfluences)mesh.morphTargetInfluences[0]=v;
       g.position.set(s.x+s.w*.5,-s.renderY-s.h*.5,(placed.length+i+1)*200);
       if(dragon){
         // 頭が先に向きを変え、尾を残して弧を描く。端末のコマ数から独立。
         const state=g.userData,dt=Math.min(100,ts-(state.at??ts));
         state.at=ts;
-        state.turn=Math.max(0,Math.min(32,state.turn+(s.vx>0?-1:1)*dt*.033));
+        const floating=cue?.phase==='float',crab=cue?.phase==='crawl',whale=cue?.phase==='whale';
+        state.turn=Math.max(0,Math.min(32,state.turn+(s.vx>0?-1:1)*dt*(whale ? .024:.033)));
         const u=state.turn/32,bank=Math.sin(u*Math.PI);
         const beat=1+.24*bank+.19*Math.sin(s.ph*1.4);
         state.clock=(state.clock||0)+dt*beat;
@@ -375,6 +468,11 @@ export function openReef(element, overlay) {
         g.rotation.y=-.14-2.86*u*u*(3-2*u);
         g.rotation.z=.085*Math.cos(s.ph)+.12*bank;
         g.rotation.x=bank*.29;
+        if(floating||crab){
+          g.rotation.y=(u-.5)*.53+.16*Math.sin(s.ph*.56);
+          g.rotation.z=(crab ? .026:.093)*Math.sin(s.ph);
+          g.rotation.x=.067*Math.cos(s.ph*.71);
+        }else if(whale)g.rotation.z*=.62;
       }else{
       if(s.vx>0 && g.userData.turn>0)g.userData.turn--;   // 向きの表は33段
       if(s.vx<0 && g.userData.turn<32)g.userData.turn++;

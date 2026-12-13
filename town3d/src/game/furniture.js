@@ -8,7 +8,7 @@
 import heights from './furniture_heights.json' with { type: 'json' };
 import * as THREE from 'three';
 import { createStorage } from '../core/core.js';
-import { reefBase, loadReef, model as reefModel } from '../apps/fishing/reef.js';
+import { reefBase, loadReef, exhibitKey, model as reefModel } from '../apps/fishing/reef.js';
 import { SETS, FISH_SPEC, spec, decorOf } from './specimen.js';
 
 export const U = 2;                 // 1マス = 2単位(半マス刻み)
@@ -126,7 +126,7 @@ function tank(g, frame, ready) {
     const [id,rk] = k.split(':');
     if (owned[k] || spec.dreams().includes(id)) fish.push({id,rk:+rk,g:1});
   }
-  loadReef([...placed.map(q=>decorOf(items.get(q.uid)).shape),...fish.map(f=>f.id)]).then(models => {
+  loadReef([...placed.map(q=>decorOf(items.get(q.uid)).shape),...fish.map(f=>exhibitKey(f.id,f.rk))]).then(models => {
     function put(id,x,y,z,size,angle,rank) {
       const o = reefModel(models,id,rank);
       o.position.set(x,y,z); o.scale.setScalar(size); o.rotation.y=angle;
