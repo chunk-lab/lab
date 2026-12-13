@@ -19,6 +19,6 @@ function banner(b) {
 }
 export function watchUpdate() {
   if (!cur() || location.protocol === 'file:') return;
-  latest().then(b => { if (newer(b)) reload(b); });
+  // 開いたときの確認は index.html で、何も読む前にすませている(ここでは、戻ってきたときだけ見る)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') latest().then(b => { if (newer(b)) banner(b); }); });
 }
