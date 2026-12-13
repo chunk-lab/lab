@@ -1,6 +1,5 @@
-// カフェ(おみやげを買う)と、占いの館(住人の好物・飾りのレシピ・かくれもののありかなどを教えてくれる)
+// カフェ(おみやげを買う)と、占いの館(住人の好物・かくれもののありかなどを教えてくれる)
 import { social, ITEMS, CAFE_MENU, PREFS, NPC_NAME } from '../game/social.js';
-import { spec, SET, LV_NAME, RAR, DECOR, decorOf, RECIPES, shapeName } from '../game/specimen.js';
 import { finds } from '../game/finds.js';
 import { confirmPay } from '../ui/pay.js';
 import { weather, WX_INFO } from '../game/weather.js';
@@ -117,7 +116,7 @@ export const fortuneApp = {
         h += `<button class="opt" data-v="tarot" style="border:1px solid #ffd76a;background:linear-gradient(135deg,rgba(255,215,106,.28),rgba(255,255,255,.08))"><span class="ic">🃏</span><span><b>タロット占い</b><small>78枚のカードで、本格的に占う(かんたん・じっくり)</small></span><span class="c">🪙${social.has('luna', 'discount') ? TAROT_PRICE.coin / 2 : TAROT_PRICE.coin}〜</span></button>`;
         { const areas = finds.hintedAreas(); if (areas.length) h += `<div class="res" style="font-size:15px;line-height:1.7"><b>📍 きょう教えたかくしもの(まだ見つけていない ${areas.length}こ)</b><br>${areas.map(x => '・' + esc(x) + ' のあたり').join('<br>')}<br><small>近くで「🔍 調べる」を押してね</small></div>`; }
         h += say(result ? 'ほかにも、知りたいことはあるかしら?' : 'ようこそ、星の館へ…。ひとつ ' + price() + 'コインで、なんでも占ってあげる。わかったことは、ことばノートの「情報」に書いておきなさいね');
-        h += [['pref', '💝', 'だれかの好きなもの', '住人の好物・にがてなものを1つ'], ['recipe', '🪸', '飾りのレシピ', 'まだ知らない飾りの材料(合成のレシピ帳に入る)'], ['show', '🐚', '標本を見せる', '見せた標本が、どの飾りの材料になるか'], ['hide', '🔍', 'かくしもののありか(1つ)', '町に隠れているものが、どのあたりにあるか'], ['hideAll', '🔍', 'かくしもののありか(まとめて)', 'まだ聞いていないものを、ぜんぶ'], ['sky', '☀️', '天気を占う', 'この先1日の天気']]
+        h += [['pref', '💝', 'だれかの好きなもの', '住人の好物・にがてなものを1つ'], ['hide', '🔍', 'かくしもののありか(1つ)', '町に隠れているものが、どのあたりにあるか'], ['hideAll', '🔍', 'かくしもののありか(まとめて)', 'まだ聞いていないものを、ぜんぶ'], ['sky', '☀️', '天気を占う', 'この先1日の天気']]
           .map(([v, ic, t, s]) => {
             const hn = finds.hintable().length, rem = finds.remaining();
             let dis = false, sub = s, cost = v === 'hideAll' ? 100 : price();
@@ -131,14 +130,6 @@ export const fortuneApp = {
         h += say('だれのことを知りたいの?');
         const K = social.knownPrefs();
         h += `<div class="chips">${ASK_NPCS.map(id => { const p = PREFS[id], all = [...p.love, ...p.like, ...p.no], left = all.filter(it => !K[id + ':' + it]).length; return `<button data-np="${id}" ${left ? '' : 'disabled'}>${esc(NPC_NAME[id])}${left ? '' : ' ✓'}</button>`; }).join('')}</div>`;
-      } else if (view === 'recipe') {
-        h += say('どの飾りの秘密を知りたいの?');
-        const known = new Set(spec.recipes().concat(spec.known()));
-        h += [1, 2, 3].map(lv => `<p class="nt" style="margin-bottom:2px">${LV_NAME[lv]}</p><div class="chips">${DECOR[lv].map((_, r) => { const k = lv + ':' + r, kn = known.has(k), d = decorOf({ lv, rar: r }); return `<button data-rk="${k}" ${kn ? 'disabled' : ''}>${kn ? d.icon + ' ' + esc(d.name) + ' ✓' : `？？？ ${RAR[r]}`}</button>`; }).join('')}</div>`).join('');
-      } else if (view === 'show') {
-        h += say('見せてごらん。どの標本?');
-        const own = spec.own(), ids = Object.keys(own).filter(id => SET[id] && !own[id].used);
-        h += ids.length ? `<div class="chips">${ids.map(id => `<button data-sp="${id}">${esc(SET[id].look.name)}</button>`).join('')}</div>` : `<p class="nt">見せられる標本がないわ。英語の釣り堀で、セットの単語をぜんぶ完璧にするともらえるのよ。</p>`;
       }
       box.innerHTML = h;
     };
@@ -160,18 +151,6 @@ export const fortuneApp = {
         if (!order.length) return; if (!(await pay('だれかの好きなもの(' + NPC_NAME[id] + ')'))) return;
         const [it, r] = order[0]; social.learnPref(id, it, r);
         result = `💝 ${esc(NPC_NAME[id])}は… ${ITEMS[it].icon} <b>${esc(ITEMS[it].name)}</b> が ${{ love: '<b>大好物</b>', like: '好き', no: 'にがて' }[r]} みたいね`; view = 'top'; draw(); return;
-      }
-      const rk = e.target.closest('[data-rk]'); if (rk) {
-        if (!(await pay('飾りのレシピ'))) return; const [lv, r] = rk.dataset.rk.split(':').map(Number), d = decorOf({ lv, rar: r }), parts = RECIPES[lv][r].map(x => shapeName(lv, x));
-        spec.knowRecipe(lv + ':' + r); rec('レシピ', `${d.icon}${d.name}(${LV_NAME[lv]} ${RAR[r]})= ${parts.join(' + ')}`, 'rcp:' + lv + ':' + r);
-        result = `🪸 ${d.icon} <b>${esc(d.name)}</b> は… ${parts.map(esc).join(' + ')} を混ぜるとできるわ。<br><small>アクアリウムの合成のレシピ帳にも書いておいたわよ</small>`; view = 'top'; draw(); return;
-      }
-      const sp = e.target.closest('[data-sp]'); if (sp) {
-        if (!(await pay('標本を見せる'))) return; const s = SET[sp.dataset.sp], lv = s.lv, sh = s.look.shape;
-        const uses = RECIPES[lv].map((rr, i) => rr.includes(sh) ? i : -1).filter(i => i >= 0);
-        const txt = uses.length ? uses.map(i => { const d = decorOf({ lv, rar: i }); return `${d.icon}${d.name}(${RAR[i]})`; }).join('、') : 'どの飾りにも使わない';
-        rec('レシピ', `${s.look.name}(${shapeName(lv, sh)})→ ${txt}`, 'use:' + lv + ':' + sh);
-        result = `🐚 ${esc(s.look.name)}(${esc(shapeName(lv, sh))})は… ${uses.length ? `<b>${esc(txt)}</b> の材料になるわ` : 'いまのところ、どの飾りにも使わないみたい'}`; view = 'top'; draw(); return;
       }
     };
     draw();

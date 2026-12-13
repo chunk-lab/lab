@@ -1,3 +1,5 @@
+import { workshop, forgeStyle, blueprints } from './forge.js';
+import { orbitStyle } from './orbit.js';
 // 英語の釣り堀:英語に答えて釣る・水槽で育てる・標本を集める・抜き打ちテスト。
 //   釣り堀 = 単語ストリームの単語練習と同じセット(問題はそのセットの単語だけ)
 //   出るところ:投げる(熟語・正解でよく寄る) / アタリ(英→日・まちがえると逃げる) / あばれる(熟語・まちがえると外れる) / 取りこむ(日→英・まちがえると逃げる)
@@ -7,7 +9,7 @@ import { confirmPay } from '../../ui/pay.js';
 import { SW } from '../gamebox/stream_words.js';
 import { IDIOMS } from './idioms.js';
 import { openReef, reefIcon, reefBase } from './reef.js';
-import { FOOD_TYPES, FOOD_INFO, foodTypeOf, favOf, eatsType, growNeed, minTier, FOOD_VAL, FOOD_NAME, rankNeed, rarOf, SETS, SET, LV_NAME, LV_SUB, TANK_MAX, GROW_NEED, FEED_PER_DAY, FISH_SPEC, spec, condOf, MIX_N, RAR, RAR_PT, DECOR, DECOR_ICON, TANK_RANKS, decorOf, RECIPES, recipeFor, shapeName, FISH_MAX_RANK, RANK_PRE, RANK_MUL } from '../../game/specimen.js';
+import { FOOD_TYPES, FOOD_INFO, foodTypeOf, favOf, eatsType, growNeed, minTier, FOOD_VAL, FOOD_NAME, rankNeed, rarOf, SETS, SET, LV_NAME, LV_SUB, TANK_MAX, GROW_NEED, FEED_PER_DAY, FISH_SPEC, spec, condOf, MIX_N, RAR, RAR_PT, TANK_RANKS, decorOf, shapeName, FISH_MAX_RANK, RANK_PRE, RANK_MUL } from '../../game/specimen.js';
 import { furn } from '../../game/furniture.js';
 import { vch, VCH } from '../../game/voucher.js';
 import { wxStrip } from '../../game/weather.js';
@@ -30,7 +32,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const hexCol = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 
 
-const MIXCSS = `.fz .ens.aq{background:linear-gradient(#ecfcff,#acddea)}
+const MIXCSS = forgeStyle+orbitStyle+`.fz .ens.aq{background:linear-gradient(#ecfcff,#acddea)}
 .fz .ens.aq .aqt{background:#0e568c;box-shadow:0 0 0 3px #fff,0 5px 14px #07345648}
 .fz .ens.aq .aqt:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 3px 5px #caffffc9,inset 0 -8px 24px #06346652}
 .fz .ens.aq .aqtt{color:white;background:#12698e;border:0;border-radius:20px;padding:8px 14px;font:bold 13px sans-serif}
@@ -460,7 +462,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     let open = !!coach;   // タブの中身を広げているか(閉じている間は、水槽を大きく見せる)
     const layout = () => { sc.classList.toggle('aqop', open); sc.classList.toggle('aqdk', open && tab === 'deco'); };
     let dexT = ctx.storage.get('aqDex') || 'f';
-    let lockMode = false, mixMode = coach ? 'f' : 'd', mixLv = +(ctx.storage.get('mixLv') || 1), pick3 = [];
+    let lockMode = false, mixMode = coach ? 'f' : 'd', pick3 = [];
     let raf = 0, swim = [], PL = [], DM = {}, selUid = null, pop = null;
     const Z = { z: 1, x: 0, y: 0 };
     const fx = { pel: [], coin: [], bub: [] };
@@ -471,8 +473,8 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       <div class="aqb"></div>`;
     const tankEl = sc.querySelector('.aqt'), cv = tankEl.querySelector('canvas'), body = sc.querySelector('.aqb'), dropEl = sc.querySelector('.aqdrop');
     let reef;
-    const observe = (key,name,rank=0) => reef?.inspect(sc,key,name,rank);
-    const fname = f => { const sp = FISHBY[f.id]; return RANK_PRE[f.rk || 0] + (sp ? sp.name : f.id); };
+    const observe = (key,name,rank=0,birth) => reef?.inspect(sc,key,name,rank,birth);
+    const fname = f => { const sp = FISHBY[f.id] || blueprints.find(b=>b.shape===f.id); return RANK_PRE[f.rk || 0] + (sp ? sp.name : f.id); };
     const fsize = f => Math.round(f.size * (1 + 0.5 * Math.min(1, f.g / growNeed(f))) * RANK_MUL[f.rk || 0]);
     const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const kindsOf = () => { const kinds = {}; spec.decor().forEach(d => { const k = d.lv + ':' + d.rar; (kinds[k] = kinds[k] || []).push(d); }); return kinds; };
@@ -497,7 +499,8 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       swim = t.map((f, i) => { const sp = FISHBY[f.id], k = 0.72 + 0.28 * Math.min(1, f.g / growNeed(f)), w = Math.round(Math.min(150, (40 + Math.sqrt(f.size) * 9) * (1 + 0.25 * (f.rk || 0))) * k * (f.id === 'ryugu' ? 1.24 : .83) * FS); return { uid: f.uid, id:f.id, rk:f.rk||0, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: (H-w*.64) * [.36,.148,.582,.241][i%4], vx: (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 18), ph: Math.random() * 6 }; });
       // とうろくして「てんじ」にした魚も、水槽で泳ぐ(えさは食べない)
       spec.show().forEach((k, j) => {
-        const [id, r] = k.split(':'), rk = +r, sp = FISHBY[id]; if (!sp || !spec.coll()[k]) return;
+        const [id, r] = k.split(':'), rk = +r, dream = spec.dreams().includes(id);
+        const sp = dream ? {size:[40,66]} : FISHBY[id]; if (!sp || (!dream && !spec.coll()[k])) return;
         const size = sp.size ? (sp.size[0] + sp.size[1]) / 2 : 10, w = Math.round(Math.min(150, (40 + Math.sqrt(size) * 9) * (1 + 0.25 * rk)) * (id === 'ryugu' ? 1.24 : .77) * FS);
         swim.push({ uid: 'show:' + k, id, rk, w, h: Math.round(w * 0.6), x: Math.random() * Math.max(10, W - w), y: (H-w*.64) * [.48,.66,.074,.313,.53,.195][j%6], vx: (Math.random() < 0.5 ? -1 : 1) * (12 + Math.random() * 14), ph: Math.random() * 6 });
       });
@@ -628,6 +631,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           const mk = s.munch > 0 ? Math.sin(s.munch * 30) : 0;
           s.renderY=y; s.sx=1+.09*mk; s.sy=1-.14*mk;
           if(!reef) {
+            if(!FISHBY[s.id])return;
             s.img ||= artCanvas(FISHBY[s.id],s.w*3,Math.round(s.w*1.8),{rk:s.rk});
             g.drawImage(s.img,s.x,y,s.w,s.h);
           }
@@ -640,6 +644,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           g.beginPath(); g.arc(b.x,b.y,b.s,0,6.3); g.lineWidth=.8; g.strokeStyle='#bcffffa8';g.stroke();
           g.beginPath();g.arc(b.x-b.s*.32,b.y-b.s*.45,b.s*.29,0,6.3);g.fillStyle='#efffff';g.fill();
         });
+        if(reef?.orbiting) return;
         fx.pel.forEach(p => {
           p.t += dt; p.y += p.vy * dt; p.x += Math.sin(p.t * 5 + p.ph) * 10 * dt;
           const s = swim.find(q => q.uid === p.uid);
@@ -733,23 +738,28 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     function tabDeco() {
       const kinds = kindsOf(), ks = sortK(Object.keys(kinds)), placedUid = new Set(spec.placed().map(q => q.uid));
       if (!ks.length) return `<p class="nt">まだ飾りがないよ。標本を3つ<b>🧪 合成</b>で混ぜると、飾りができる。</p><button class="sbtn pri" data-tab="mix">🧪 合成へ</button>`;
-      return `<p class="nt">タップで水槽に出る → 水槽の中で指で動かす。しまうときは、水槽の下まで引っぱって離す(または飾りをタップ →「しまう」)。いくつでも置けるよ(同じ種類の2こ目からは水槽ランクのポイントに入らない)。</p>
+      return `<p class="nt">タップで水槽に出る → 水槽の中で指で動かす。しまうときは、水槽の上まで引っぱって離す(または飾りをタップ →「しまう」)。いくつでも置けるよ(同じ種類の2こ目からは水槽ランクのポイントに入らない)。</p>
         <div class="aqrow"><button class="sbtn" data-a="takeall" ${placedUid.size ? '' : 'disabled'}>ぜんぶしまう</button><span style="flex:1"></span><button class="sbtn" data-a="wallet">🎫 金券・💎</button></div>
         <div class="grid">${ks.map(k => { const ds = kinds[k], d0 = ds[0], it = decorOf(d0), n = ds.filter(d => placedUid.has(d.uid)).length; return `<div class="cell got"><span class="ic" data-observe="${it.shape}" data-label="${esc(it.name)}">${reefIcon(it.shape,52)}</span><b>${esc(it.name)}<span class="rr rr${d0.rar}">${RAR[d0.rar]}</span></b><small>置いた ${n} / ${ds.length}</small><div class="aqcb"><button class="sbtn pri" data-dadd="${k}" ${n >= ds.length ? 'disabled' : ''}>置く</button><button class="sbtn" data-dupk="${k}">➕</button></div></div>`; }).join('')}</div>`;
     }
+    const atelier=workshop(sc,{uid:newUid,inspect:observe,sfx,toast,
+      redraw(){drawBody();body.scrollTop=0;drawHead();},
+      place(b){
+        if(b){
+          const placed=new Set(spec.placed().map(q=>q.uid));
+          const d=spec.decor().find(d=>decorOf(d).shape===b.shape&&!placed.has(d.uid));
+          if(d)spec.placeAdd(d.uid,.5,.872);
+          else toast('この飾りはすでに水槽にあります');
+        }
+        open=false;redraw(true);
+      }
+    });
     function tabMix() {
-      const tabs = `<div class="tabs">${[['d', '🪸 飾りを作る'], ['f', '🐟 魚を強くする']].map(([k, n]) => `<button data-mm="${k}" class="${k === mixMode ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-      const slotIc = id => { if (mixMode === 'd') { const s = SET[id]; return s ? `<span class="ic">${ICON[s.look.shape]}</span><small>${esc(s.look.name)}</small>` : ''; } const f = spec.tank().find(x => x.uid === id); return f ? `${fishImg(f.id, 56, false, f.rk || 0)}<small>${esc(fname(f))}</small>` : ''; };
+      const tabs = `<div class="tabs">${[['d', '✦ 合成工房'], ['f', '🐟 魚を強くする']].map(([k, n]) => `<button data-mm="${k}" class="${k === mixMode ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      if(mixMode==='d')return tabs+atelier.page();
+      const slotIc = id => { const f = spec.tank().find(x => x.uid === id); return f ? `${fishImg(f.id, 56, false, f.rk || 0)}<small>${esc(fname(f))}</small>` : ''; };
       let result = '？', list = '', note = '';
-      if (mixMode === 'd') {
-        const avail = l => Object.entries(spec.own()).filter(([id, o]) => SET[id] && SET[id].lv === l && !o.crack && !o.used).map(([id]) => SET[id]);
-        const items = avail(mixLv), rc = spec.recipes().concat(spec.known());
-        if (pick3.length === MIX_N) { const rar = recipeFor(mixLv, pick3.map(id => SET[id].look.shape)); result = rar >= 0 && rc.includes(mixLv + ':' + rar) ? `${reefIcon(decorOf({ lv: mixLv, rar }).shape,48)}<small>${esc(decorOf({ lv: mixLv, rar }).name)}</small>` : '❔<small>やってみよう</small>'; }
-        note = `<p class="nt">同じレベルの標本を${MIX_N}つ。<b>形の組み合わせ</b>がレシピに合うと飾りができる。合わなければ何も起きず、標本も消えない。</p>
-          <div class="tabs">${[1, 2, 3].map(l => `<button data-ml="${l}" class="${l === mixLv ? 'on' : ''}">${LV_NAME[l]} <small>${avail(l).length}</small></button>`).join('')}</div>`;
-        list = items.length ? `<div class="grid">${items.map(s => `<button class="cell got ${pick3.includes(s.id) ? 'sel' : ''}" data-p="${s.id}"><span class="ic">${ICON[s.look.shape]}</span><b>${spec.isLocked(s.id) ? '🔒 ' : ''}${esc(s.look.name)}</b><small>${esc(shapeName(mixLv, s.look.shape))}</small></button>`).join('')}</div>` : `<p class="nt">このレベルの標本がまだないよ。英語の釣り堀で、セットの単語をぜんぶ完璧にするともらえる。</p>`;
-        list += `<details class="aqrc"><summary>📜 レシピ帳(${LV_NAME[mixLv]})</summary><div class="rcp">${RECIPES[mixLv].map((r, i) => { const k = decorOf({ lv: mixLv, rar: i }), got = rc.includes(mixLv + ':' + i); return `<div><span class="rr rr${i}">${RAR[i]}</span> ${got ? `${reefIcon(k.shape,26)} <b>${esc(k.name)}</b> = ${r.map(x => esc(shapeName(mixLv, x))).join(' + ')}` : `❔ ??? = <b>${esc(shapeName(mixLv, r[0]))}</b> + ？ + ？`}</div>`; }).join('')}</div></details>`;
-      } else {
+      {
         const items = spec.tank().filter(f => f.g >= GROW_NEED && (f.rk || 0) < FISH_MAX_RANK);
         if (pick3.length === MIX_N) { const sel = pick3.map(id => spec.tank().find(f => f.uid === id)).filter(Boolean); if (sel.length === MIX_N && sel.every(f => f.id === sel[0].id && (f.rk || 0) === (sel[0].rk || 0))) result = `${fishImg(sel[0].id, 56, false, (sel[0].rk || 0) + 1)}<small>${esc(RANK_PRE[(sel[0].rk || 0) + 1] + (FISHBY[sel[0].id] || {}).name)}</small>`; else result = '✖<small>同じ種類・同じ強さを3匹</small>'; }
         note = `<p class="nt">水槽で<b>育てきった、同じ種類・同じ強さ</b>の魚を${MIX_N}匹 → 1匹の強い魚(大きく・称号つき。最大2段階)。元の魚は図鑑に残るよ。</p>`;
@@ -763,7 +773,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       note += `<div class="aqrow"><button class="sbtn" data-lm="1" style="${lockMode ? 'background:#ffe9a8' : ''}">🔒 ${lockMode ? 'ロックを切りかえ中(タップで ロック/はずす)' : 'ロックする・はずす'}</button></div>`;
       const slots = Array.from({ length: MIX_N }, (_, i) => `<button class="aqslot ${pick3[i] ? 'on' : ''}" data-slot="${i}">${pick3[i] ? slotIc(pick3[i]) : '<span class="ic" style="opacity:.35">＋</span>'}</button>`).join('<span class="aqplus">+</span>');
       return `${tabs}${note}<div class="aqmixbar"><div class="aqmix">${slots}<span class="aqplus">→</span><div class="aqslot res">${result}</div></div>
-        <button class="btn aqgo" data-a="go" ${pick3.length === MIX_N ? '' : 'disabled'}>🧪 混ぜる! (${pick3.length}/${MIX_N})</button></div>${list}`;
+        <button class="btn aqgo" data-a="go" ${pick3.length === MIX_N ? '' : 'disabled'}>🧪 魚をまとめる (${pick3.length}/${MIX_N})</button></div>${list}`;
     }
     function tabDex() {
       const own = spec.own(), adm = isAdmin(), D = dex || {};
@@ -775,7 +785,11 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
           <div class="grid">${FISH_SPEC.map(f => { const c = D[f.id], g = gr.includes(f.id) || furn.owned('fs_' + f.id), bk = best[f.id] || 0, seen = c || g; return `<div class="cell ${seen ? 'got' : ''}" data-fd="${f.id}">${adm ? `<div class="admf"><button data-admf="${f.id}" data-d="-1">－</button><i>${spec.tank().filter(x => x.id === f.id).length}</i><button data-admf="${f.id}" data-d="1">＋</button></div>` : ''}<span class="ic fa">${fishImg(f.id, 100, !seen, bk)}</span><b>${seen ? esc(f.name) : '？？？'}</b><small>${c ? `🎣${c.best}cm` : ''}${g ? ` 🐠${bk ? esc(RANK_PRE[bk]) : '育てた'}` : ''}${!seen ? '★'.repeat(f.r) + (f.rain ? ' ☔' : '') : ''}</small></div>`; }).join('')}</div>`;
       } else if (dexT === 'd') {
         const dl = spec.decor();
-        h += `<p class="nt">合成でできた飾りの記録。</p><div class="grid">${[1, 2, 3].flatMap(lv => DECOR[lv].map((_, r) => { const n = dl.filter(d => d.lv === lv && d.rar === r).length, k = decorOf({ lv, rar: r }); return `<div class="cell ${n ? 'got' : ''}"><span class="ic">${n ? reefIcon(k.shape,52) : '❔'}</span><b>${n ? esc(k.name) : '？？？'}<span class="rr rr${r}">${RAR[r]}</span></b><small>${n ? esc(k.en) + (n > 1 ? ' ×' + n : '') : LV_NAME[lv]}</small></div>`; })).join('')}</div>`;
+        const ownedShapes=new Set(dl.map(d=>decorOf(d).shape)),dreams=spec.dreams();
+        h += '<p class="nt">飾り '+ownedShapes.size+' / 72 ・ 幻想生物 '+spec.dreams().length+' / 20</p><div class="grid">'+blueprints.map(b=>{
+          const got=b.section===6?dreams.includes(b.shape):ownedShapes.has(b.shape);
+          return `<button class="cell ${got?'got':''}" data-observe="${b.shape}" data-label="${b.name}">${reefIcon(b.shape,64)}<b>${b.name}</b><small>${got?'✓ 入手済み':'未入手'}</small></button>`;
+        }).join('')+'</div>';
       } else if (dexT === 'i') {
         h += `<p class="nt">釣りでひろった宝物と、ビンの手紙。</p><button class="sbtn pri" data-a="idex">🎁 宝物・手紙を見る</button>`;
       } else {
@@ -866,16 +880,9 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       if (a === 'wallet') { walletSheet(null); return; }
       if (a === 'idex') { openDex && openDex(); return; }
       if (a === 'admall' || a === 'admnone') { SETS.filter(s => s.lv === +dexT).forEach(s => admSet(s.id, a === 'admall')); redraw(); return; }
-      if (a === 'go' && pick3.length === MIX_N) {
-        if (pick3.some(id => mixMode === 'd' ? spec.isLocked(id) : (spec.tank().find(f => f.uid === id) || {}).lock)) { toast('🔒 ロック中のものが入っているよ'); sfx.play('early'); return; }
-        if (mixMode === 'd') {
-          const used = pick3.map(id => SET[id]), rar = recipeFor(mixLv, used.map(x => x.look.shape));
-          if (rar < 0) { toast('何も起きなかった…別の組み合わせを試そう(標本は消えてないよ)'); sfx.play('early'); return; }
-          pick3 = []; used.forEach(x => { spec.use(x.id); furn.take('sp_' + x.id); });
-          const d = { uid: newUid(), lv: mixLv, rar, at: Date.now() }; spec.addDecor(d); spec.addRecipe(mixLv + ':' + rar);
-          const k = decorOf(d);
-          await gacha(used.map(x => ICON[x.look.shape]), { rar, icon: reefIcon(k.shape,150), name: k.name, en: k.en, line: '🪸 飾りタブから水槽に置けるよ ・ 水槽ランク: ' + TANK_RANKS[spec.rank()][1] });
-        } else {
+      if (a === 'go' && mixMode==='f' && pick3.length === MIX_N) {
+        if (pick3.some(id => (spec.tank().find(f => f.uid === id) || {}).lock)) { toast('🔒 ロック中のものが入っているよ'); sfx.play('early'); return; }
+        {
           const t = spec.tank(), sel = pick3.map(id => t.find(f => f.uid === id)).filter(Boolean);
           if (sel.length !== MIX_N || sel.some(f => f.id !== sel[0].id || (f.rk || 0) !== (sel[0].rk || 0))) { toast('同じ種類・同じ強さの魚を選んでね'); sfx.play('early'); return; }
           pick3 = []; const rk = (sel[0].rk || 0) + 1, size = Math.round(Math.max(...sel.map(f => f.size)) * RANK_MUL[rk] / RANK_MUL[rk - 1]);
@@ -888,8 +895,13 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
     }
     sc.addEventListener('click', async e => {
       const q = (s) => e.target.closest(s);
+      if(atelier.click(e))return;
       if(q('[data-wide]')){
-        closePop();open=false;selUid=null;sc.classList.toggle('reef-wide');drawHead();return;
+        closePop();open=false;selUid=null;
+        const wide=sc.classList.toggle('reef-wide');
+        drawHead();
+        reef?.orbit(wide,PL,DM,refreshDecor);
+        return;
       }
       const see=q('[data-observe]');
       if(see){ closePop(); observe(see.dataset.observe,see.dataset.label,+see.dataset.rank||0); return; }
@@ -915,7 +927,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       const da = q('[data-dadd]'); if (da) { const k = da.dataset.dadd, placed = new Set(spec.placed().map(x => x.uid)), d = spec.decor().find(x => x.lv + ':' + x.rar === k && !placed.has(x.uid)); if (d) { spec.placeAdd(d.uid, 0.3 + Math.random() * 0.4, 0.78 + Math.random() * 0.14); selUid = d.uid; sfx.play('tap'); refreshDecor(); drawHead(); drawBody(); } return; }
       const du = q('[data-dupk]'); if (du) { walletSheet(du.dataset.dupk); return; }
       const mm = q('[data-mm]'); if (mm) { sfx.play('tap'); mixMode = mm.dataset.mm; ctx.storage.set('mixMode', mixMode); pick3 = []; drawBody(); return; }
-      const ml = q('[data-ml]'); if (ml) { sfx.play('tap'); mixLv = +ml.dataset.ml; ctx.storage.set('mixLv', mixLv); pick3 = []; drawBody(); return; }
+
       const sl = q('[data-slot]'); if (sl) { const i = +sl.dataset.slot; if (pick3[i]) { pick3.splice(i, 1); sfx.play('tap'); drawBody(); } return; }
       const lm = q('[data-lm]'); if (lm) { sfx.play('tap'); lockMode = !lockMode; drawBody(); return; }
       const p = q('[data-p]'); if (p && lockMode) { sfx.play('tap'); const on = mixMode === 'd' ? spec.toggleLock(p.dataset.p) : spec.toggleFishLock(p.dataset.p); const j = pick3.indexOf(p.dataset.p); if (on && j >= 0) pick3.splice(j, 1); toast(on ? '🔒 ロックしたよ(混ぜる材料に使われないよ)' : '🔓 ロックをはずしたよ'); drawBody(); return; }

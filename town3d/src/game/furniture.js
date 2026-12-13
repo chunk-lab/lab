@@ -124,9 +124,9 @@ function tank(g, frame, ready) {
   const fish = spec.tank(), owned = spec.coll();
   for (const k of spec.show()) {
     const [id,rk] = k.split(':');
-    if (owned[k]) fish.push({id,rk:+rk,g:1});
+    if (owned[k] || spec.dreams().includes(id)) fish.push({id,rk:+rk,g:1});
   }
-  loadReef().then(models => {
+  loadReef([...placed.map(q=>decorOf(items.get(q.uid)).shape),...fish.map(f=>f.id)]).then(models => {
     function put(id,x,y,z,size,angle,rank) {
       const o = reefModel(models,id,rank);
       o.position.set(x,y,z); o.scale.setScalar(size); o.rotation.y=angle;
@@ -139,7 +139,7 @@ function tank(g, frame, ready) {
     const bed=put('garden',0,.55,-.14,1,0);
     bed.scale.set(1.44,.94,.76);
     for (const q of placed) {
-      put(decorOf(items.get(q.uid)).shape, -.71+q.x*1.42, .56, -.17+q.y*.36, Math.min(.32,.19*(q.sc||1)), -.32);
+      put(decorOf(items.get(q.uid)).shape, -.71+q.x*1.42, .56+(q.lift||0)*.34, -.24+(q.depth??q.y)*.48, Math.min(.32,.19*(q.sc||1)), q.yaw??-.32);
     }
     fish.slice(0,10).forEach((f,i)=>{
       const x=[-.42,.05,.47,-.13,-.582,.31,.622,-.33,.17,.004][i];

@@ -1,3 +1,4 @@
+import { titles, creations } from './reef_book.js';
 // 英語の釣り堀の「標本」と「水槽」の保存。釣りのアプリと、家の家具(furniture.js)の両方が使う。
 //   釣り堀 = 単語ストリームの単語練習と同じセット(初級20語・中級25語・上級30語ずつ。id も同じ w1-3 など)
 //   標本   = セットの単語がぜんぶ「完璧」になったらもらえる(1セットに1つ。同じセットをくり返しても増えない)
@@ -39,12 +40,14 @@ const KINDS = {
 };
 const COLORS = [['白', 'White', 0xf4f1ea], ['桜色', 'Pink', 0xf6b6c8], ['空色', 'Sky Blue', 0x9fd3f5], ['青', 'Blue', 0x3f74c9], ['緑', 'Green', 0x58b36b], ['黄色', 'Yellow', 0xf2d14c], ['オレンジ', 'Orange', 0xf29a3a], ['赤', 'Red', 0xd9443f],
   ['紫', 'Purple', 0x9a6cd0], ['茶色', 'Brown', 0x9a6a42], ['黒', 'Black', 0x3a3638], ['金色', 'Golden', 0xe0b443], ['銀色', 'Silver', 0xc9ced6], ['虹色', 'Rainbow', 0xc0a8f0], ['水色', 'Aqua', 0x7fe0d8]];
-const VARIANT3 = [['', ''], ['きらめく', 'Shining '], ['古代の', 'Ancient ']];
+
 export function lookOf(lv, k) {
   const K = KINDS[lv], kind = K[k % K.length], v = Math.floor(k / K.length);
-  if (lv === 3) { const va = VARIANT3[v % VARIANT3.length]; return { lv, k, shape: kind[2], col: kind[3], name: va[0] + kind[0], en: va[1] + kind[1] }; }
+  const [noun, english] = titles[15+(lv-1)*8+k%8];
+  if (lv === 3) { return { lv, k, shape: kind[2], col: kind[3], name: noun + ['', '・煌', '・古'][v%3], en: english + ['', ', Radiant', ', Primeval'][v%3] }; }
   const c = COLORS[(v + 2 * (k % K.length)) % COLORS.length];   // 同じ種類でも色がぜんぶちがう・となりのセットは色もちがう
-  return { lv, k, shape: kind[2], col: c[2], rainbow: c[0] === '虹色', name: `${c[0]}の${kind[0]}`, en: `${c[1]} ${kind[1]}` };
+  const [tone, shade] = titles[(v + 2 * (k % K.length)) % COLORS.length];
+  return { lv, k, shape: kind[2], col: c[2], rainbow: c[0] === '虹色', name: `${tone}の${noun}`, en: `${shade} ${english}` };
 }
 
 // ---- セット(釣り堀) ----
@@ -69,21 +72,14 @@ const SHAPE_JP = { 1: { shell: '貝がら', conch: '巻き貝', stone: '小石',
   2: { crystal: '水晶', ammonite: 'アンモナイト', trilobite: '三葉虫', tooth: 'サメの歯', amber: '琥珀', cube: '黄鉄鉱', stone: '孔雀石', leaf: '葉の化石' },
   3: { gem: '宝石', opal: 'オパール', pearl: '真珠', stone: '翡翠', crystal: 'ダイヤの原石', meteor: '隕石' } };
 export const shapeName = (lv, sh) => (SHAPE_JP[lv] && SHAPE_JP[lv][sh]) || sh;
-// 飾りのレシピ(標本の形3つ → 飾り。順番は関係なし)。レベルごとに、レア度N→SSRの順(仮)
-export const RECIPES = {
-  1: [['shell', 'stone', 'glass'], ['coral', 'stone', 'urchin'], ['shell', 'conch', 'disc'], ['star', 'coral', 'glass']],
-  2: [['stone', 'leaf', 'trilobite'], ['crystal', 'stone', 'cube'], ['ammonite', 'tooth', 'trilobite'], ['amber', 'crystal', 'ammonite']],
-  3: [['stone', 'opal', 'crystal'], ['gem', 'gem', 'gem'], ['pearl', 'gem', 'opal'], ['meteor', 'crystal', 'gem']],
-};
-export const recipeFor = (lv, shapes) => { const k = shapes.slice().sort().join(); return (RECIPES[lv] || []).findIndex(r => r.slice().sort().join() === k); };   // 合うレア度(0〜3)・なければ -1
 export const DECOR = {   // レベルごと、レア度の順(N→SSR)に4つ。[名前, English, 形]
   1: [['海そう', 'Seaweed', 'weed'], ['サンゴの岩', 'Coral Rock', 'coralrock'], ['貝がらのお城', 'Shell Castle', 'castle'], ['光る真珠貝', 'Glowing Pearl Shell', 'pearlshell']],
   2: [['化石の岩', 'Fossil Rock', 'fossil'], ['水晶のかたまり', 'Crystal Cluster', 'cluster'], ['古代の柱', 'Ancient Pillar', 'pillar'], ['琥珀のあかり', 'Amber Lamp', 'lamp']],
   3: [['小さな宝箱', 'Small Chest', 'chest'], ['宝石の山', 'Gem Pile', 'gempile'], ['金の宝箱', 'Golden Chest', 'goldchest'], ['星のかけら', 'Star Fragment', 'star']],
 };
 export const DECOR_ICON = { weed: '🌿', coralrock: '🪸', castle: '🏰', pearlshell: '🦪', fossil: '🪨', cluster: '🔮', pillar: '🏛️', lamp: '🏮', chest: '🧰', gempile: '💎', goldchest: '👑', star: '🌠' };
-export const TANK_RANKS = [[0, 'ふつうの水槽'], [3, '飾りつきの水槽'], [8, '豪華な水槽'], [16, '特別な水槽']];   // [必要ポイント, 名前]
-export const decorOf = d => { const k = DECOR[d.lv][d.rar]; return { name: k[0], en: k[1], shape: k[2], icon: DECOR_ICON[k[2]] }; };
+export const TANK_RANKS = [[0, 'ふつうの水槽'], [3, '飾りつきの水槽'], [8, '豪華な水槽'], [16, '特別な水槽'], [48, '珊瑚の楽園'], [96, '海底王国'], [180, '星海の庭'], [240, '伝説の竜宮']];   // [必要ポイント, 名前]
+export const decorOf = d => { const k = d.lv>3 ? creations[d.lv-4] : DECOR[d.lv][d.rar]; return { name: k[0], en: k[1], shape: k[2], icon: DECOR_ICON[k[2]] || "✦" }; };
 
 // ---- 水槽の「元気」と「汚れ」(要素だけ。いまは何も起きない。あとで弱る・そうじを入れるときの置き場) ----
 //   enabled を true にして、ここの数字を使う処理を足すだけで動かせるようにしてある(魚ごとの元気 vigor は 0〜1、水槽の汚れ dirt は 0〜1)
@@ -93,6 +89,8 @@ export const vigorOf = f => (f && f.vigor != null ? f.vigor : 1);
 // ---- 保存 ----
 const st = createStorage('town:spec:');
 export const spec = {
+  dreams: () => st.get('dreams') || [],
+  addDream(id) { const ids=this.dreams(); if(!ids.includes(id))st.set('dreams',[...ids,id]); },
   own: () => st.get('own') || {},                 // {セットid: {at, crack}}
   has(id) { return !!this.own()[id]; },
   cracked(id) { const o = this.own()[id]; return !!(o && o.crack); },

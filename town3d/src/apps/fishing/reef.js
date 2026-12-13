@@ -1,3 +1,4 @@
+import { displayTank } from './orbit.js';
 // 水槽と家具の共通モデル。テクスチャ、形、動きの差分は制作時に格納済み。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,7 +10,21 @@ const stroke = [0,0.098,0.195,0.29,0.383,0.471,0.556,0.634,0.707,0.773,0.831,0.8
 // 端で向きを変えるときに再生する角度表。正面を通って反対へ。
 const turn = [-.20,-.23,-.31,-.45,-.64,-.86,-1.10,-1.34,-1.57,-1.80,-2.04,-2.28,-2.50,-2.69,-2.83,-2.91,-2.94];
 let library;
-export function loadReef() {
+const packs = new Map();
+export async function loadReef(keys=[]) {
+  const m=await loadBase();
+  const files=new Set();
+  for(const k of keys)if(!m.has(k)&&/^[dm]\d+$/.test(k))files.add(k[0]==='m'?2:+k.slice(1)<30?0:1);
+  await Promise.all([...files].map(i=>{
+    if(!packs.has(i))packs.set(i,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      .loadAsync(reefBase+'forge'+i+'.glb').then(({scene})=>{
+        for(const item of scene.children){item.userData.furnitureShared=true;m.set(item.name,item);}
+      }).catch(error=>{packs.delete(i);throw error;}));
+    return packs.get(i);
+  }));
+  return m;
+}
+function loadBase() {
   if (!library) library = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     .loadAsync(reefBase + 'lagoon.glb').then(({ scene }) => {
       const models = new Map();
@@ -24,7 +39,11 @@ export function loadReef() {
 
 export function reefIcon(id, size = 42, hidden = false, rank = 0) {
   const i = ids.indexOf(id);
-  if (i < 0) return '';
+  if (i < 0) {
+    if(!/^[dm]\d+$/.test(id))return '';
+    const n=+id.slice(1)+(id[0]==='m'?60:0);
+    return `<span aria-hidden="true" style="display:inline-block;width:${size}px;max-width:100%;aspect-ratio:1;vertical-align:middle;background:url('${reefBase}new${Math.floor(n/20)}.webp') no-repeat;background-size:504%;background-position:${n%5*100/4.04}% ${Math.floor(n%20/5)*100/3.04}%"></span>`;
+  }
   const badge = rank && !hidden ? '<b style="position:absolute;right:1%;top:0;color:#ffad26;text-shadow:0 1px #994522;font-size:12px">' + (rank === 2 ? '♛' : '✦') + '</b>' : '';
   return `<span aria-hidden="true" style="position:relative;display:inline-block;width:${size}px;max-width:100%;aspect-ratio:1;vertical-align:middle;background:url('${reefBase}icons${i<25?0:1}.webp') no-repeat;background-size:504%;background-position:${i%5*100/4.04}% ${Math.floor(i%25/5)*100/4.04}%;${hidden?'filter:brightness(0) opacity(.3)':''}">${badge}</span>`;
 }
@@ -108,7 +127,9 @@ export function openReef(element, overlay) {
     }
   }
   load();
-  function inspect(sc,key,title,rank) {
+  async function inspect(sc,key,title,rank,birth) {
+    try{await loadReef([key]);}catch{return;}
+    if(dead||!sc.isConnected||birth&&!birth.isConnected)return;
     if(!models || !models.has(key) || focus)return;
     const panel=document.createElement('div');
     panel.className='reef-lens';
@@ -116,11 +137,16 @@ export function openReef(element, overlay) {
     panel.querySelector('b').textContent=title;
     sc.appendChild(panel);
     const holder=panel.querySelector('.reef-orbit');
+    if(birth){
+      const target=birth.querySelector('.rf-figure');
+      target.replaceChildren(holder);panel.remove();
+      holder.style.width='min(260px,76vw,40vh)';
+    }
     holder.appendChild(canvas);
     renderer.setPixelRatio(1);renderer.setSize(680,680,false);
     focus=new THREE.Group();
     const subject=model(models,key,rank);
-    if(ids.indexOf(key)>=29)subject.position.y=-.416;
+    if(ids.indexOf(key)>=29||/^d\d/.test(key))subject.position.y=-.416;
     focus.add(subject);
     focus.rotation.y=-.31;focus.scale.setScalar(1.63);
 
@@ -133,18 +159,23 @@ export function openReef(element, overlay) {
       focus.rotation.x=Math.max(-.9,Math.min(.9,drag[3]+(e.clientY-drag[1])*.01));
     };
     holder.onlostpointercapture=()=>{drag=null;};
-    panel.querySelector('button').onclick=()=>{
+    const release=()=>{
       element.insertBefore(canvas,overlay);lens.remove(focus);focus=null;
       panel.remove();size(width,height);
     };
+    if(birth)birth.addEventListener('click',release,{capture:true,once:true});
+    else panel.querySelector('button').onclick=release;
   }
   function sync(list,map,key,isFish) {
     for(const [uid,g] of map)if(!list.some(s=>s.uid===uid)){sea.remove(g);map.delete(uid);}
     for(const row of list) {
       let g=map.get(row.uid);
-      if(g && g.userData.rank===row.rk)continue;
+      if(g && g.userData.rank===row.rk && g.children.length)continue;
       if(g)sea.remove(g);
       const name=key(row);
+      if(!models.has(name)){
+        loadReef([name]).then(()=>{fishList=null;decorList=null;}).catch(e=>console.warn('水槽モデル',e));
+      }
       g=model(models,name,row.rk);
       g.userData.rank=row.rk;
       if(isFish) {
@@ -157,6 +188,10 @@ export function openReef(element, overlay) {
         g.rotation.y=-.32;
         const shade=glow(0x132660,.68,false);
         shade.scale.set(1.24,.28,1);shade.position.set(0,.025,-.14);g.add(shade);
+        if(/^d\d+$/.test(name)&&+name.slice(1)>=36){
+          const n=+name.slice(1),a=glow([0xffb459,0x75fff7,0xf0aeff][n%3],.45,true);
+          a.position.set(0,.55,.18);a.scale.setScalar(1.1);g.add(a);g.userData.aura=a;
+        }
         if(glows[name]) {
           const light=glow(glows[name],.46,true);
           light.scale.setScalar(1.16);light.position.set(0,.42,.42);g.add(light);
@@ -165,26 +200,69 @@ export function openReef(element, overlay) {
       map.set(row.uid,g);sea.add(g);
     }
   }
-  let fishList,decorList;
+  let fishList,decorList,display;
+  // 組み合わせは配置を確定したときだけ照合。カメラを変えても両端は同じ飾り。
+  const links=[];
+  function pairUp(placed,definition){
+    links.forEach(pair=>pair.dots.forEach(dot=>sea.remove(dot)));
+    links.length=0;
+    const shapes=new Map(placed.map(q=>[definition(q),ornaments.get(q.uid)]));
+    for(const [a,b,tint] of [['d36','chest',0xffc34a],['pearlshell','d9',0x77ffd3],['pillar','d11',0x6cddff],['d41','d22',0xff5c36]]){
+      if(!shapes.has(a)||!shapes.has(b))continue;
+      const dots=[];
+      for(let i=0;i<7;i++){
+        const dot=glow(tint,.86,true);
+        sea.add(dot);dots.push(dot);
+      }
+      links.push({start:shapes.get(a),end:shapes.get(b),dots});
+    }
+  }
+  const caustic=textures.load(reefBase+'floor.webp');
+  caustic.colorSpace=THREE.SRGBColorSpace;
+  function orbit(on,placed,dm,save){
+    if(on&&!display){
+      display=displayTank(element,placed,dm,save,caustic);
+      display.pivot.add(sea);back.visible=false;
+    }else if(!on&&display){
+      scene.add(sea);back.visible=true;display.dispose();display=null;size(width,height);
+    }
+  }
   function paint(ts,Z,fish,placed,definition,source) {
     if(!models || dead)return;
     if(focus){
       const mesh=focus.children[0].children[0];
-      if(mesh.morphTargetInfluences)mesh.morphTargetInfluences[0]=stroke[(ts/21|0)%64];
+      if(mesh.morphTargetInfluences)mesh.morphTargetInfluences[0]=stroke[(ts/(mesh.name.startsWith('d')?59:21)|0)%64];
       renderer.render(lens,close);return;
     }
     if(fishList!==fish){sync(fish,swimmers,s=>s.id,true);fishList=fish;}
     if(decorList!==source){
       sync(placed,ornaments,definition,false);
-      decorList=source;
+      decorList=source;pairUp(placed,definition);
       camera.position.z=(placed.length+12)*200;
       camera.far=camera.position.z+1300;
       camera.updateProjectionMatrix();
     }
-    sea.position.set(Z.x,-Z.y,0);sea.scale.set(Z.z,Z.z,1);
+    if(display){
+      display.resize(width,height);
+      sea.position.set(0,0,0);sea.scale.setScalar(1);
+      garden.scale.set(2.59,1.55,1.33);garden.position.set(0,-.94,-.39);
+    }else{
+      sea.position.set(Z.x,-Z.y,0);sea.scale.set(Z.z,Z.z,1);
+    }
     placed.forEach((q,i)=>{
       const g=ornaments.get(q.uid);
       if(!g)return;
+      const mesh=g.children[0];
+      if(mesh?.morphTargetInfluences)mesh.morphTargetInfluences[0]=stroke[((ts/59|0)+i*11)%64];
+      const pulse=g.userData.aura;
+      if(pulse)pulse.scale.setScalar(1.1+.27*stroke[((ts/46|0)+i*11)%64]);
+      g.rotation.y=q.yaw??-.32;
+      if(display){
+        const k=.357*(q.sc||1);
+        g.scale.setScalar(k);
+        g.position.set((q.x-.5)*(3.31-k),-.938+(q.lift||0)*(1.88-k*.9),((q.depth??q.y)-.5)*(1.79-k));
+        return;
+      }
       g.scale.setScalar(46*(q.sc||1));g.position.set(q.x*width,-q.y*height-3,200*i);
     });
     fish.forEach((s,i)=>{
@@ -196,12 +274,25 @@ export function openReef(element, overlay) {
       if(s.vx<0 && g.userData.turn<16)g.userData.turn++;
       g.rotation.y=turn[g.userData.turn];
       g.rotation.z=.045*v;
-      g.scale.set(s.w*s.sx,s.w*s.sy,s.w);
+      if(display){
+        const k=Math.min(.83,s.w/width*2.56);
+        g.position.set(((s.x+s.w*.5)/width-.5)*3.11,.88-1.61*(s.renderY+s.h*.5)/height,.33*stroke[((ts/120|0)+i*17)%64]+.15);
+        g.scale.set(k*s.sx,k*s.sy,k);
+      }else g.scale.set(s.w*s.sx,s.w*s.sy,s.w);
     });
-    renderer.render(scene,camera);
+    for(const {start,end,dots} of links){
+      dots.forEach((dot,i)=>{
+        const k=((ts/43|0)+i*9)%64;
+        dot.position.lerpVectors(start.position,end.position,k/64);
+        dot.position.y+=(display ? .21:28)+(display ? .19:22)*stroke[k>>1];
+        dot.position.z+=display ? .15:68;
+        dot.scale.setScalar(display ? .091:11);
+      });
+    }
+    if(display)renderer.render(display.scene,display.camera);else renderer.render(scene,camera);
   }
-  return {size,paint,inspect,get inspecting(){return !!focus;},dispose(){
-    if(dead)return;dead=true;
+  return {size,paint,inspect,orbit,get orbiting(){return !!display;},get inspecting(){return !!focus;},dispose(){
+    if(dead)return;dead=true;display?.dispose();caustic.dispose();
     materials.forEach(m=>m.dispose());halo.dispose();water.dispose();
     back.geometry.dispose();back.material.dispose();renderer.dispose();
     renderer.forceContextLoss();canvas.remove();
