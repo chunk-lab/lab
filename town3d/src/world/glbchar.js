@@ -492,7 +492,7 @@ export function useGlb(ch, id, { height, first } = {}) {
         const interp = tr ? tr.createInterpolant() : null;
         for (const t of ts) {
           if (interp) v.fromArray(interp.evaluate(t)); else v.copy(hipsBindP || hb.position);
-          const fk = { time: t }; w.set(at(f.x, fk) - 0, n === 'sit' ? 0 : at(f.y, fk), at(f.z, fk)).applyMatrix3(Li); v.add(w);
+          const fk = { time: n === 'walk' || n === 'run' ? 0 : t };   // 歩き・走りは、元の動きの上下をそのまま使う(足元は最初の姿勢で1回だけ合わせる。コマごとに測った足の高さを入れるとギザギザになる) w.set(at(f.x, fk) - 0, n === 'sit' ? 0 : at(f.y, fk), at(f.z, fk)).applyMatrix3(Li); v.add(w);
           P.push(v.clone()); H.push(v.clone().applyMatrix3(Lm));
         }
         const keep = new Set([0, ts.length - 1]), cut = (i0, i1) => { let wI = -1, e = 0.0005; for (let i = i0 + 1; i < i1; i++) { const u = (ts[i] - ts[i0]) / ((ts[i1] - ts[i0]) || 1), d = H[i].distanceTo(H[i0].clone().lerp(H[i1], u)); if (d > e) { e = d; wI = i; } } if (wI >= 0) { keep.add(wI); cut(i0, wI); cut(wI, i1); } };
