@@ -170,13 +170,15 @@ export function openReef(element, overlay) {
     for(const [uid,g] of map)if(!list.some(s=>s.uid===uid)){sea.remove(g);map.delete(uid);}
     for(const row of list) {
       let g=map.get(row.uid);
-      if(g && g.userData.rank===row.rk && g.children.length)continue;
+      if(g && g.userData.rank===row.rk && g.userData.loaded)continue;
       if(g)sea.remove(g);
       const name=key(row);
       if(!models.has(name)){
         loadReef([name]).then(()=>{fishList=null;decorList=null;}).catch(e=>console.warn('水槽モデル',e));
       }
       g=model(models,name,row.rk);
+      // 読み込み前にも影や発光の子がある。モデル本体が届いた時だけ確定。
+      g.userData.loaded=models.has(name);
       g.userData.rank=row.rk;
       if(isFish) {
         g.userData.turn=row.vx>0?0:16;

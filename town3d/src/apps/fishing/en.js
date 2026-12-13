@@ -748,7 +748,11 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         if(b){
           const placed=new Set(spec.placed().map(q=>q.uid));
           const d=spec.decor().find(d=>decorOf(d).shape===b.shape&&!placed.has(d.uid));
-          if(d)spec.placeAdd(d.uid,.5,.872);
+          if(d){
+            const positions=[[.5,.822],[.49,.748],[.266,.914],[.724,.914],[.398,.764],[.655,.752],[.132,.812],[.867,.815]];
+            const [x,y]=positions.find(([x,y])=>!PL.some(q=>Math.abs(x-q.x)<.079*(q.sc||1)&&Math.abs(y-q.y)<.069*(q.sc||1)))||positions[0];
+            spec.placeAdd(d.uid,x,y);
+          }
           else toast('この飾りはすでに水槽にあります');
         }
         open=false;redraw(true);
