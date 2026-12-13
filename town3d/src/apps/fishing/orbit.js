@@ -34,7 +34,7 @@ export function displayTank(element,placed,dm,save,waterMap) {
   const panel=document.createElement('div');
   panel.className='rf-stage';
   panel.innerHTML=`<nav><button data-face>正面</button><button data-up>真上</button><button data-reset>全景</button></nav>
-    <div class="rf-tool"><section hidden></section><p>ドラッグで回転 ・ 2本指でズーム</p><div>
+    <div class="rf-tool"><section hidden></section><p class="rf-hint">ドラッグで回転 ・ 2本指でズーム</p><div>
     <select aria-label="水槽テーマ">${themes.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select>
     <button data-edit>配置</button><button data-near>＋</button><button data-far>−</button></div></div>`;
   element.appendChild(panel);
@@ -52,8 +52,8 @@ export function displayTank(element,placed,dm,save,waterMap) {
   const glass=new T.MeshBasicMaterial({transparent:true,opacity:.077,depthWrite:false});
   block(3.48,.12,1.94,-1.16,new T.MeshStandardMaterial({color:0x192844}));
   block(3.45,.025,1.92,-1.082,trim);
-  block(3.39,.12,1.89,-1.01,sand);
-  block(3.4,1.98,1.9,.04,water);
+  block(3.39,.12,1.89,-1.005,sand);   // 砂の台: 下の縁(-1.0695)より上(-1.065〜-0.945)。上の砂のモデル(-0.94)とも重ならない
+  block(3.4,1.95,1.9,.06,water);   // 水: 底を砂の上面より2.5cm上に(同じ高さの面が重なるとチカチカする)
   block(3.42,2.12,1.92,.01,glass);
   const rim=new T.LineSegments(new T.EdgesGeometry(meshes[4].geometry),new T.LineBasicMaterial({color:0xbffcff,transparent:true,opacity:.62}));
   pivot.add(rim);meshes.push(rim);
@@ -83,8 +83,9 @@ export function displayTank(element,placed,dm,save,waterMap) {
   function update(){
     pivot.rotation.set(pitch,yaw,0,'XYZ');
     camera.position.z=distance*Math.max(6.4,6.85/camera.aspect);
-    camera.position.y=section.hidden?0:-1.07;
+    camera.position.y=section.hidden?0:-.55;   // 配置中は少し下げて、手元の道具の上に水槽が見えるように
     camera.updateProjectionMatrix();
+    if(typeof refreshMark==='function')try{refreshMark();}catch(e){}
   }
   function resize(a,b){if(w===a&&h===b)return;w=a;h=b;camera.aspect=a/b;update();}
   const zoom=n=>{distance=Math.max(.072,Math.min(1.5,n));update();};
@@ -99,52 +100,87 @@ export function displayTank(element,placed,dm,save,waterMap) {
   panel.onpointerdown=e=>{
     if(e.target!==panel)return;
     panel.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);
-    if(points.size===2)pinch=[distance,span()];
+    if(points.size===2){pinch=[distance,span()];drag=null;return;}
+    if(editing){const q=pickAt(e);if(q){current=q;tools();refreshMark();drag=q.lk?null:e.pointerId;}}
   };
   panel.onpointermove=e=>{
     const a=points.get(e.pointerId);if(!a)return;
     points.set(e.pointerId,[e.clientX,e.clientY]);
+    if(drag===e.pointerId&&points.size===1){moveTo(e);return;}
     if(points.size===2){zoom(pinch[0]*pinch[1]/span());return;}
     yaw+=(e.clientX-a[0])*.012;pitch=Math.max(-1.38,Math.min(1.57,pitch+(e.clientY-a[1])*.009));update();
   };
-  panel.onlostpointercapture=e=>points.delete(e.pointerId);
+  panel.onlostpointercapture=e=>{points.delete(e.pointerId);if(drag===e.pointerId){drag=null;persist();}};
   panel.onwheel=e=>{if(e.target===panel){e.preventDefault();zoom(distance*(e.deltaY<0?.88:1.14));}};
-  let current;
-  const sliders=[['x','左右',0,100],['depth','前後',0,100],['lift','高さ',0,100],['yaw','回転',-180,180],['sc','倍率',50,400]];
-  function edit(){
-    if(!placed.length){section.textContent='飾りタブで好きなものを置いてみよう。';return;}
-    section.innerHTML='<select aria-label="配置する飾り">'+placed.map((q,i)=>`<option value="${i}">${i+1}. ${decorOf(dm[q.uid]).name}${q.lk?' 🔒':''}</option>`).join('')+'</select><div></div>';
-    const choose=section.querySelector('select'),ctrl=section.querySelector('div');
-    choose.onchange=()=>{
-      current=placed[+choose.value];
-      const q=current;
-      if(q.lk){ctrl.textContent='飾りの位置ロックを外してから編集できます。';return;}
-      ctrl.innerHTML=sliders.map(([key,label,min,max])=>{
-        const v=Math.round(key==='yaw'?(q.yaw??-.32)*180/Math.PI:100*(q[key]??(key==='depth'?q.y:key==='sc'?1:0)));
-        return `<label>${label}<input type="range" data-key="${key}" min="${min}" max="${max}" value="${v}"><output>${v}${key==='yaw'?'°':'%'}</output></label>`;
-      }).join('');
-      ctrl.oninput=e=>{
-        const k=e.target.dataset.key,v=+e.target.value;
-        q[k]=k==='yaw'?v*Math.PI/180:v/100;
-        e.target.nextElementSibling.textContent=v+(k==='yaw'?'°':'%');
-      };
-      ctrl.onchange=()=>persist();
-    };
-    choose.onchange();
+  // ---- 配置: 飾りをタップで選び、そのままドラッグで動かす(上から見ると前後左右、横から見ると左右と高さ)。回す・大きさはボタン ----
+  let editing=false,current=null,drag=null;
+  const ray=new T.Raycaster(),ndc=new T.Vector2(),inv=new T.Matrix4(),hit=new T.Vector3(),plane=new T.Plane();
+  const mark=new T.BoxHelper(undefined,0xffe46b);mark.visible=false;scene.add(mark);
+  const groupOf=uid=>{let g=null;pivot.traverse(o=>{if(!g&&o.userData.uid===uid&&o.userData.loaded!==undefined)g=o;});return g;};
+  const kOf=q=>.357*(q.sc||1);
+  const local=q=>{const k=kOf(q);return new T.Vector3((q.x-.5)*(3.31-k),-.938+(q.lift||0)*(1.88-k*.9),((q.depth??q.y)-.5)*(1.79-k));};
+  const clamp=v=>Math.max(0,Math.min(1,v));
+  function refreshMark(){
+    const g=current&&groupOf(current.uid);
+    mark.visible=!!(editing&&g);if(mark.visible){mark.setFromObject(g);}
   }
+  function rayAt(e){
+    const r=panel.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(ndc,camera);
+  }
+  function pickAt(e){
+    rayAt(e);const uids=new Set(placed.map(q=>q.uid));
+    const hits=ray.intersectObject(pivot,true);
+    for(const h of hits){let o=h.object;while(o&&!(o.userData.uid&&uids.has(o.userData.uid)))o=o.parent;if(o)return placed.find(q=>q.uid===o.userData.uid);}
+    return null;
+  }
+  function moveTo(e){
+    const q=current,k=kOf(q);rayAt(e);
+    pivot.updateMatrixWorld();inv.copy(pivot.matrixWorld).invert();
+    const r=ray.ray.clone().applyMatrix4(inv),p=local(q);
+    if(Math.abs(r.direction.y)>.42){   // 上から: 前後左右
+      plane.set(new T.Vector3(0,1,0),-p.y);
+      if(!r.intersectPlane(plane,hit))return;
+      q.x=clamp(hit.x/(3.31-k)+.5);q.depth=clamp(hit.z/(1.79-k)+.5);
+    }else{   // 横から: 左右と高さ
+      const n=new T.Vector3(r.direction.x,0,r.direction.z).normalize();
+      plane.setFromNormalAndCoplanarPoint(n,p);
+      if(!r.intersectPlane(plane,hit))return;
+      q.x=clamp(hit.x/(3.31-k)+.5);q.lift=clamp((hit.y+.938)/(1.88-k*.9));
+    }
+    if(q.y!=null&&q.depth==null)q.depth=q.y;
+    refreshMark();
+  }
+  function tools(){
+    if(!editing)return;
+    const q=current;
+    if(!placed.length){section.innerHTML='<p>飾りタブで好きなものを置いてみよう。</p>';return;}
+    if(!q){section.innerHTML='<p>動かしたい飾りをタップ</p>';return;}
+    if(q.lk){section.innerHTML='<p>'+decorOf(dm[q.uid]).name+' は位置ロック中(ロックを外すと動かせます)</p>';return;}
+    section.innerHTML='<p><b>'+decorOf(dm[q.uid]).name+'</b> ドラッグで動かす(上から=前後左右 / 横から=高さ)</p><div><button data-rfr="-1">⟲</button><button data-rfr="1">⟳</button><button data-rfs="-1">小さく</button><button data-rfs="1">大きく</button></div>';
+  }
+  section.onclick=e=>{
+    e.stopPropagation();   // 水槽の画面のボタン(data-s など)に伝わらないように
+    const q=current;if(!q||q.lk)return;
+    const r=e.target.closest('[data-rfr]'),z=e.target.closest('[data-rfs]');
+    if(r)q.yaw=(q.yaw??-.32)+(+r.dataset.rfr)*Math.PI/12;   // 15度ずつ
+    if(z)q.sc=Math.max(.5,Math.min(4,(q.sc||1)*(+z.dataset.rfs>0?1.15:1/1.15)));
+    if(r||z){persist();refreshMark();}
+  };
+  panel.addEventListener('click',e=>{if(editing)e.stopPropagation();});   // 配置中のタップは、水槽の画面(観察など)に伝えない
   function persist(){
     if(!current||current.lk)return;
     const {uid,x,depth,lift,yaw,sc}=current;
     spec.placeSet(uid,{x,depth,lift,yaw,sc});
   }
   $('[data-edit]').onclick=e=>{
-    section.hidden=!section.hidden;$('p').hidden=!section.hidden;
-    e.target.textContent=section.hidden?'配置':'決定';
-    if(section.hidden){persist();current=null;}else edit();
-    update();
+    editing=!editing;section.hidden=!editing;$('.rf-hint').hidden=editing;
+    e.target.textContent=editing?'決定':'配置';
+    if(!editing){persist();current=null;}
+    tools();refreshMark();update();
   };
   return {scene,pivot,camera,resize,dispose(){
-    persist();save();panel.remove();element.style.background=background;
+    persist();save();panel.remove();element.style.background=background;scene.remove(mark);mark.geometry.dispose();mark.material.dispose();
     for(const m of meshes){m.geometry.dispose();m.material.dispose();}
   }};
 }

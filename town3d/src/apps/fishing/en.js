@@ -601,12 +601,13 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
       try { reef = openReef(tankEl,cv); }
       catch(error){console.warn('水槽3D',error);tankEl.style.background='url('+reefBase+'water.webp) center / 100% 100%';}
       cancelAnimationFrame(raf); sizeTank(); rebuildSwim(); refreshDecor();
+      if (reef && !coach && !sc.classList.contains('reef-wide')) { sc.classList.add('reef-wide'); drawHead(); reef.orbit(true, PL, DM, refreshDecor); }   // 開いたら、まず360度の鑑賞から(物語の案内中はメニューのまま)
       const g = cv.getContext('2d'), bub = Array.from({ length: 10 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 1 + Math.random() * 3 }));
       let last = performance.now();
       const step = ts => {
         if (!sc.isConnected) { reef?.dispose(); return; }
         raf = requestAnimationFrame(step);
-        if (document.hidden || ts-last<32) return;
+        if (document.hidden) return;   // 毎コマ進める(32ミリ秒おきに間引くと、魚が1秒30コマの段々になる)
         const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
         if (reef?.inspecting) { reef.paint(ts); return; }
         if (open && tab !== 'deco') return;

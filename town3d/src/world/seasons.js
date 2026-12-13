@@ -50,7 +50,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     const ginkgoS = new THREE.Shape(); ginkgoS.moveTo(0, -0.17); ginkgoS.lineTo(-0.012, -0.05);
     for (let k = 0; k <= 12; k++) { const a = Math.PI * (0.86 - k * 0.72 / 12) , r = k === 6 ? 0.13 : 0.17; ginkgoS.lineTo(Math.cos(a) * r, -0.05 + Math.sin(a) * r); }
     ginkgoS.lineTo(0.012, -0.05); ginkgoS.lineTo(0, -0.17);
-    const maple = gardenMap('maple_tip'), sakura = gardenMap('sakura_tip');
+    const maple = gardenMap('maple_tip'), sakura = gardenMap('sakura_tip'), leafTip = gardenMap('leaf_tip');   // leaf_tip=普通の形の葉(tools/gen_leaf_tip.py)
     const petal = new THREE.PlaneGeometry(0.094, 0.132);
     const mk = ([geo, cols, map = null]) => {
       const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map, alphaTest: map ? 0.42 : 0 }), N / 2);
@@ -98,11 +98,11 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     // 突風でちぎれて飛ぶ葉: 近くの木の葉のふちから、風下へ勢いよく飛ばす(季節の色。冬はなし)
     const GT = 20, GN = 36, gl = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: maple, alphaTest: 0.42 }), GN);   // 0〜19=木から、20〜=地面から舞い上がる
     gl.frustumCulled = false; gl.visible = false; scene.add(gl); for (let i = 0; i < GN; i++) gl.setColorAt(i, new THREE.Color(1, 1, 1));   // 色の欄を最初から作る(あとから足すと色が出ない)
-    const gs = Array.from({ length: GN }, () => ({ f: -1, land: 0 })), GCOL = { spring: [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xfff0fa], summer: [0xb8e070, 0xcbe88a, 0x9fd06c, 0xe0f0a0], autumn: [0xe8603a, 0xf2c94c, 0xd9433a, 0xf0803c] };
+    const gs = Array.from({ length: GN }, () => ({ f: -1, land: 0 })), GCOL = { spring: [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xfff0fa], summer: [0x418e64, 0x4f9a5c, 0x67b755, 0x3a8466], autumn: [0xe8603a, 0xf2c94c, 0xd9433a, 0xf0803c] };
     const GP = GPATH.p, GPN = GPATH.n, GPF = GPATH.fps;
     function gustBurst(trs, cam) {
       const cols = GCOL[season]; if (!cols) return; const c = new THREE.Color();
-      gl.material.map = season === 'spring' ? sakura : maple;
+      gl.material.map = season === 'spring' ? sakura : season === 'summer' ? leafTip : maple;   // 緑の木からは、枝の葉と同じ色の普通の形の葉
       const lying = on ? st.filter(l => l.ground && l.ground < 5 && Math.hypot(l.x - cam.x, l.z - cam.z) < 12) : [];   // 地面に落ちている葉・花びらも、いっしょに舞い上がる
       gs.forEach((g, i) => {
         let x, y, z;
