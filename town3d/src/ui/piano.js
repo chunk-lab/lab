@@ -2,13 +2,15 @@
 import { SONGS, songNotes } from '../world/songs.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function openPianoMenu({ hud, onAuto, onTap, onClose }) {
+export function openPianoMenu({ hud, onLive, onAuto, onTap, onClose }) {
   const p = hud.panel(`<h2>🎹 ストリートピアノ</h2>
+    <button class="tw-btn" data-live style="width:100%;padding:15px 10px;background:linear-gradient(110deg,#2a195a,#7041ab);color:white;font-size:17px">✦　かまってチャンク　▶<br><small style="color:#82ffe4">SHORT　/　音ゲー・難易度４段階</small></button>
     <p class="tw-note">曲をえらんでね。「おまかせ」はキャラが弾くよ。「自分で」は落ちてくる音符を、線のところでタップ。</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0">${SONGS.map(s => `<div style="display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:8px 10px"><b style="flex:1;font-size:14px">${esc(s.name)}</b><button class="tw-btn" data-auto="${s.id}" style="padding:7px 12px;font-size:13px">▶ おまかせ</button><button class="tw-btn main" data-tap="${s.id}" style="padding:7px 12px;font-size:13px">🎹 自分で</button></div>`).join('')}</div>
     <div class="tw-actions"><button class="tw-btn" data-x>とじる</button></div>`, (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.auto) { hud.closePanel(); onAuto(b.dataset.auto); }
+    if (b.hasAttribute('data-live')) { hud.closePanel(); onLive(); }
+    else if (b.dataset.auto) { hud.closePanel(); onAuto(b.dataset.auto); }
     else if (b.dataset.tap) { hud.closePanel(); onTap(b.dataset.tap); }
     else if (b.hasAttribute('data-x')) { hud.closePanel(); onClose?.(); }
   });

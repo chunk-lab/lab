@@ -13,6 +13,7 @@ import { createAudio } from './core/audio.js';
 import { createAI, buildSystem, PROVIDERS } from './core/ai.js';
 import { openAiSetup, openChat } from './ui/aiui.js';
 import { openSoraNote } from './ui/sora.js';
+const pianoLiveURL = new URL('piano/index.html?town=1', document.currentScript?.src || document.baseURI).href;
 import { openPianoMenu, playSong, runTapGame } from './ui/piano.js';
 import { SONGS } from './world/songs.js';
 import { furn } from './game/furniture.js';
@@ -523,6 +524,7 @@ export function mount(container, opt = {}) {
   const gemsNow = () => (opt.gems ? opt.gems.get() : null);   // ダイヤ(組み込み先があるときだけ表示)
   const appHost = createAppHost({ route: (id, p) => openApp(id, p), paramsFor: (id, p) => id === 'fortune' ? { ...(p || {}), ...fortuneParams() } : id === 'home' ? (medalCheck(), { ...(p || {}), guest: hanaGuest() }) : id === 'gamebox' || id === 'amuse' ? { ...(p || {}), season: curSeason(), guest: hanaGuest() } : id === 'fishing' ? { ...(p || {}), hour: env.hour, season: curSeason(), rain: !!(env.weather && env.weather.rain > 0.2) } : p, root, bus, storage, wallet, getPlayer: () => ({ id: me.id, name: settings.name, look: settings.look }), getAudio: () => audio.get(), getNotes: () => notes.map(n => ({ ...n })), features: opt.features || [], gems: opt.gems || null, house: opt.house || null, photo: opt.photo || null, member: { paid: () => !!(opt.member?.paid?.()) || isBirthMonth(), birthday: () => isBirthMonth() }, dictUrl: opt.dictUrl || null, learn: opt.learn || null });
   APPS.forEach(a => appHost.register(a));
+  appHost.register({id: 'pianoLive', title: 'ストリートピアノ', type: 'iframe', bare: true, url: pianoLiveURL});
   setEasy(en => (opt.tooEasy ? opt.tooEasy(en) : false));   // ゲーム機の単語ゲーム: やさしすぎる単語は出しにくくする
   appHost.register({ id: 'merge', title: 'チャンクマージ', bare: true, type: 'module', module: createMergeApp({ sfx: (k, a) => audio.play('mg', [k, a]), quiz: (n, ex) => (opt.battleQs ? opt.battleQs(n, ex) : null), studyPlays: id => (opt.studyPlays ? opt.studyPlays(id) : 0), studySec: () => (opt.studySec ? opt.studySec() : 0), studyList: () => { try { return opt.studyInfo ? opt.studyInfo() : []; } catch (e) { return []; } }, studyGo: id => { try { opt.onEvent && opt.onEvent('app:event', { name: 'play', data: { id } }); } catch (e) { } }, record: (q, ok) => opt.battleRecord && opt.battleRecord(q, ok), lvStep: d => (opt.lvStep ? opt.lvStep(d) : ''),
     // 回復ミッションを出す係(町版)。単体アプリでは、これを渡さなければ マージの中のミッション(英語クイズ)になる
@@ -1442,6 +1444,7 @@ export function mount(container, opt = {}) {
   function pianoMenu() {
     openPianoMenu({
       hud,
+      onLive: () => { sitAtPiano(); openApp('pianoLive'); },
       onAuto: id => { sitAtPiano(); audio.unlock(); const sec = playSong(audio, id), nm = (SONGS.find(x => x.id === id) || {}).name; hud.say(me.id, `♪ ${nm} ♪`, Math.min(10, sec)); const s0 = seat; setTimeout(() => { if (seat === s0) me.ch.pose = 'sit'; }, sec * 1000); },
       onTap: id => { sitAtPiano(); audio.unlock(); pianoGame = runTapGame({ root, audio, id, onEnd: r => { pianoGame = null; if (seat && seat.piano) me.ch.pose = 'sit'; if (r.quit) return; const k = r.total ? r.hit / r.total : 0; hud.dialog({ name: '🎹 ' + r.name, text: `${r.hit}/${r.total} 音 ・ Perfect ${r.per} ・ 最大 ${r.combo} combo — ${k >= 0.95 ? 'すばらしい! 拍手がきこえるよ👏' : k >= 0.75 ? 'じょうず!' : k >= 0.5 ? 'いい感じ! もう一回?' : 'れんしゅうあるのみ!'}`, choices: [{ label: 'もう一回', fn: () => pianoMenu() }, { label: 'おわる', fn: () => {} }] }); } }); },
     });
@@ -1636,6 +1639,9 @@ export function mount(container, opt = {}) {
   const medalCheck = () => { try { const nw = furn.grantMedals(opt.medals?.()); if (nw.length) opt.onEvent?.('app:event', { name: 'bonus', data: { kind: 'medal', n: nw.length } }); if (nw.length && started) hud.toast(`🏅 ${nw.map(i => i.name).join('・')}をもらった! 家の壁にかざれるよ`); } catch (e) { } };
   { const mi = setInterval(medalCheck, 15000); offs.push(() => clearInterval(mi)); setTimeout(medalCheck, 3000); }
   offs.push(bus.on('app:open', () => soundSync()));
+  offs.push(bus.on('app:close', ({ id }) => {
+    if (id === 'pianoLive' && seat?.piano) me.ch.pose = 'sit';
+  }));
   offs.push(bus.on('app:close', () => { setTimeout(soundSync, 0); input.enabled = true; audio.play('close'); hud.setCoins(wallet.get(), gemsNow()); }));
   if (opt.wallet?.onChange) offs.push(opt.wallet.onChange(w => bus.emit('wallet', w)));
   const PAYN = [['fortune', '占いの館'], ['tarot', 'タロット'], ['cafe', 'カフェ'], ['gamebox', 'ゲーム'], ['furniture', '家具'], ['voucher', '商品券'], ['fishing', '釣りのお店'], ['photo', '写真'], ['luna', '占い']];

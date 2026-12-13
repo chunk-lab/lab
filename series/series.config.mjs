@@ -4,6 +4,7 @@ export const PREBUILD = [   // 組み立ての前に動かす道具
   'tools/build_dict.py',   // 共通の辞書
 ];
 export const GAMES = {   // ゲーム → 公開するファイル [元, 公開先]（フォルダは中身ごと）
+  piano: [['../town3d/assets/piano', 'g/piano'], ['../town3d/assets/bgm/theme_short.mp3', 'g/bgm/theme_short.mp3']],
   punichunk: [],   // 全部 app.js / app.css に入る
   cards: [['games/chunkchunk/assets/img/chara', 'g/chunkchunk/img/chara']],   // 案内の2人の顔（ほかのゲームと同じ場所に置く）
   stream: [['games/stream/data', 'g/stream'], ['games/stream/assets', 'g/stream']],
@@ -14,6 +15,7 @@ export const GAMES = {   // ゲーム → 公開するファイル [元, 公開�
 };
 export const APPS = {
   town: { shell: 'town', title: 'かまってチャンクTOWN', theme: 'cute', games: ['stream', 'cards', 'chunkchunk', 'eigonou', 'library', 'listen'], grants: ['sub:all'], backButton: true, backLabel: '🏠 街へ', assets: [['apps/town/img', 'img']], town3d: true },   // town3d：3Dの町（../town3d を組み立てて g/town3d/town.js に置く）
+  piano: { shell: 'solo', theme: 'chic', title: 'ストリートピアノ', games: ['piano'], grants: ['game:piano'] },
   stream: { shell: 'solo', theme: 'chic', title: 'Storyミング！', games: ['stream'], grants: ['game:stream'] },
   cards: { shell: 'solo', theme: 'chic', title: 'チャンク・カード', games: ['cards'], grants: ['game:cards'] },
   eigonou: { shell: 'solo', theme: 'chic', title: '英文組み立てラボ', games: ['eigonou'], grants: ['game:eigonou'] },
