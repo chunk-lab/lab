@@ -1,6 +1,7 @@
 // きせつ:春(桜)・夏・秋(紅葉)・冬(雪・雪だるま)。木の色・地面の色・ふってくるもの・雪だるま。
 import * as THREE from 'three';
 import { gardenMap } from './kit.js';
+import GPATH from './gustpaths.json';   // 突風で飛ぶ葉の飛び方(tools/gen_gustpaths.py で作る。町では当てるだけ)
 
 export const SEASONS = { auto: 'いまの季節', spring: '🌸 春', summer: '🌻 夏', autumn: '🍁 秋', winter: '⛄ 冬' };
 export const seasonOf = (d = new Date()) => { const m = d.getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; };
@@ -79,7 +80,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
           t.delay = Math.round(7 + .24 * ((t.x - cam.x) * WX + (t.z - cam.z) * WZ));
         }
       }
-      if (frame < 13 && key >= 13) gustBurst(season === 'spring' ? gustNear.filter(t => t.pink) : gustNear);
+      if (frame < 13 && key >= 13 && cam) gustBurst(season === 'spring' ? gustNear.filter(t => t.pink) : gustNear, cam);
       frame = key; wind = gust[key - 10] || 0;
       for (const t of gustNear) {
         const n = key - t.delay;
@@ -95,16 +96,19 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
       if (key >= gust.length + 24) { frame = -1; gustTime = -13 - Math.random() * 16; gustNear = []; }
     }
     // 突風でちぎれて飛ぶ葉: 近くの木の葉のふちから、風下へ勢いよく飛ばす(季節の色。冬はなし)
-    const GN = 16, gl = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: maple, alphaTest: 0.42 }), GN);
+    const GT = 20, GN = 36, gl = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: maple, alphaTest: 0.42 }), GN);   // 0〜19=木から、20〜=地面から舞い上がる
     gl.frustumCulled = false; gl.visible = false; scene.add(gl); for (let i = 0; i < GN; i++) gl.setColorAt(i, new THREE.Color(1, 1, 1));   // 色の欄を最初から作る(あとから足すと色が出ない)
-    const gs = Array.from({ length: GN }, () => ({ life: 0 })), GCOL = { spring: [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xfff0fa], summer: [0xb8e070, 0xcbe88a, 0x9fd06c, 0xe0f0a0], autumn: [0xe8603a, 0xf2c94c, 0xd9433a, 0xf0803c] };
-    function gustBurst(trs) {
-      const cols = GCOL[season]; if (!cols || !trs.length) return; const c = new THREE.Color();
+    const gs = Array.from({ length: GN }, () => ({ f: -1, land: 0 })), GCOL = { spring: [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xfff0fa], summer: [0xb8e070, 0xcbe88a, 0x9fd06c, 0xe0f0a0], autumn: [0xe8603a, 0xf2c94c, 0xd9433a, 0xf0803c] };
+    const GP = GPATH.p, GPN = GPATH.n, GPF = GPATH.fps;
+    function gustBurst(trs, cam) {
+      const cols = GCOL[season]; if (!cols) return; const c = new THREE.Color();
       gl.material.map = season === 'spring' ? sakura : maple;
+      const lying = on ? st.filter(l => l.ground && l.ground < 5 && Math.hypot(l.x - cam.x, l.z - cam.z) < 12) : [];   // 地面に落ちている葉・花びらも、いっしょに舞い上がる
       gs.forEach((g, i) => {
-        const tr = trs[i % trs.length], a = Math.random() * 6.28, s = tr.s || 1;
-        Object.assign(g, { life: 2.2 + Math.random() * 1.2, x: tr.x + Math.cos(a) * 2.3 * s, z: tr.z + Math.sin(a) * 2.3 * s, y: (2.4 + Math.random() * 2) * s,
-          vx: 3.3 * WX, vz: 3.3 * WZ, vy: .6 + Math.random(), p: Math.random() * 6 });
+        let x, y, z;
+        if (i < GT) { if (!trs.length) { g.f = -1; return; } const tr = trs[i % trs.length], a = Math.random() * 6.28, s = tr.s || 1; x = tr.x + Math.cos(a) * 2.3 * s; z = tr.z + Math.sin(a) * 2.3 * s; y = Math.min(4.5, (2.4 + Math.random() * 2) * s); }
+        else { const l = lying[i - GT]; if (l) { x = l.x; z = l.z; l.y = -9; l.ground = 0; l.wait = 2 + Math.random() * 3; } else { const a = Math.random() * 6.28, r = 2 + Math.random() * 7; x = cam.x + Math.cos(a) * r - WX * 3; z = cam.z + Math.sin(a) * r - WZ * 3; } y = 0.03; }
+        Object.assign(g, { x0: x, y0: y, z0: z, k: i % GP.length, f: (i % 7) * 2, land: 0, x, y, z, p: Math.random() * 6 });
         gl.setColorAt(i, c.setHex(cols[i % cols.length]));
       });
       gl.instanceColor.needsUpdate = true; gl.visible = true;
@@ -112,8 +116,15 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     function gustLeaves(dt) {
       if (!gl.visible) return; let alive = 0;
       gs.forEach((g, i) => {
-        if (g.life > 0) { g.life -= dt; g.vy -= 2.2 * dt; g.vx *= 1 - 0.5 * dt; g.vz *= 1 - 0.5 * dt; g.x += g.vx * dt; g.y = Math.max(0.03, g.y + g.vy * dt); g.z += g.vz * dt; g.p += dt * 9; alive++; }
-        dummy.position.set(g.x || 0, g.y || -9, g.z || 0); dummy.rotation.set(Math.sin(g.p) * 1.4, g.p, Math.cos(g.p * 1.3) * 1.1); dummy.scale.setScalar(g.life > 0 ? Math.min(season === 'spring' ? .44 : .95, g.life * 2) : 0.001); dummy.updateMatrix(); gl.setMatrixAt(i, dummy.matrix);
+        if (g.f >= 0 && !g.land) {   // 表の位置を当てるだけ(風下=WX,WZ / 横=それと直角)
+          g.f += dt * GPF; const j = Math.min(GPN - 1, Math.floor(g.f)) * 3, P = GP[g.k];
+          g.x = g.x0 + P[j] * WX - P[j + 2] * WZ; g.z = g.z0 + P[j] * WZ + P[j + 2] * WX; g.y = g.y0 + P[j + 1]; g.p += dt * 9;
+          if ((g.y <= 0.03 && g.f > 40) || j >= (GPN - 1) * 3) { g.y = 0.03; g.land = 0.001; }
+        } else if (g.land) { g.land += dt; if (g.land > 3) { g.land = 0; g.f = -1; } }
+        const fly = g.f >= 0; if (fly) alive++;
+        dummy.position.set(g.x || 0, fly ? g.y : -9, g.z || 0);
+        if (g.land) dummy.rotation.set(-Math.PI / 2, 0, g.p); else dummy.rotation.set(Math.sin(g.p) * 1.4, g.p, Math.cos(g.p * 1.3) * 1.1);
+        dummy.scale.setScalar(fly ? (season === 'spring' ? .44 : .95) * (g.land > 2 ? Math.max(0.001, 3 - g.land) : 1) : 0.001); dummy.updateMatrix(); gl.setMatrixAt(i, dummy.matrix);
       });
       gl.instanceMatrix.needsUpdate = true; if (!alive) gl.visible = false;
     }
