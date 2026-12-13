@@ -219,7 +219,7 @@ const placeInst = (scene, geo, mat, mine, crown = false, name = 'tree') => {
   scene.add(im);
   mine.forEach((t, i) => {
     regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, 1.6 * (t.s || 1));
-    if (crown) t.crown = { buffer: im.instanceMatrix, index: i * 16 };
+    if (crown) t.crown = { buffer: im.instanceMatrix, index: i * 16, s: t.s || 1 }; else t.trunk = { buffer: im.instanceMatrix, index: i * 16, s: t.s || 1 };   // 突風で幹ごとしならせる
   });
 };
 // list: [{x, z, s}]  s=大きさ。種類は場所で決まる(毎回同じ木が同じ場所に立つ)

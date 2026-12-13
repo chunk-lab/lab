@@ -64,51 +64,79 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     const st = Array.from({ length: N }, () => ({ t: 0, wait: Math.random() * 6, x: 0, y: -9, z: 0, p: Math.random() * 6, ry: Math.random() * 6, ground: 0 }));
     const dummy = new THREE.Object3D(); let on = false, near = [], nearT = 0, autumnOn = false, petalOn = false, mode = null;
     const sync = () => { const m = autumnOn ? 'autumn' : petalOn ? 'spring' : null; if (m === mode) return; mode = m; on = !!m; autumnSets.forEach(x => { x.visible = m === 'autumn'; }); springSets.forEach(x => { x.visible = m === 'spring'; }); if (m) sets = m === 'autumn' ? autumnSets : springSets; near = []; nearT = 0; st.forEach(l => { l.wait = Math.random() * 4; l.y = -9; l.ground = 0; }); };
-    // 風は町で共通。葉だけを傾けるコマ列（毎秒16コマ）。幹・配置記録は動かさない。
-    const gust = [0, .006, .018, .032, .047, .06, .051, .036, .04, .056, .068, .057, .037, .024, .033, .042, .034, .019, .01, .017, .024, .018, .007, -.004, -.012, -.007, .003, .009, .005, .001, -.004, -.002, 0];
-    let gustTime = -7, frame = -1, wind = 0, nearby = [], bending = [];
+    // 突風: 町で共通。木(幹と葉)を風下へしならせる量のコマ列(毎秒30コマ。前もって作った数字)。
+    //   0.35秒でビューっと倒れ、吹いている間はざわめき、やむと逆へしなり返して止まる。風向きは WX・WZ(葉もこの向きへ飛ぶ)
+    const gust = [0.0,0.007,0.021,0.04,0.064,0.092,0.123,0.157,0.194,0.234,0.277,0.321,0.348,0.346,0.319,0.29,0.277,0.279,0.285,0.285,0.283,0.293,0.317,0.342,0.347,0.322,0.281,0.251,0.251,0.279,0.312,0.329,0.326,0.316,0.311,0.31,0.304,0.285,0.262,0.256,0.278,0.318,0.349,0.351,0.323,0.287,0.266,0.269,0.3,0.27,0.227,0.176,0.121,0.066,0.014,-0.032,-0.069,-0.097,-0.115,-0.124,-0.123,-0.115,-0.101,-0.082,-0.061,-0.038,-0.017,0.003,0.02,0.033,0.042,0.048,0.05,0.048,0.044,0.037,0.029,0.02,0.012,0.003,-0.004,-0.01,-0.015,-0.018,-0.02,-0.02,-0.018,-0.016,-0.013,-0.01,-0.007,-0.003,0.0,0.003,0.005,0.007,0.007,0.008,0.008,0.007,0.006,0.005,0.003,0.002,0.001,-0.001,-0.002,-0.002,0];
+    const WX = 0.944, WZ = 0.330, GPEAK = 0.35, GFPS = 30;
+    let gustTime = -7, frame = -1, wind = 0, nearby = [], gustNear = [], bending = [];
     function breeze(dt, cam) {
       gustTime += dt;
       if (gustTime < 0) return;
-      const key = Math.min(gust.length - 1, Math.floor(gustTime * 16));
+      const key = Math.min(gust.length - 1, Math.floor(gustTime * GFPS));
       if (key === frame) return;
       if (frame < 0) {
-        if (!on) nearby = trees.filter(t => Math.hypot(t.x - cam.x, t.z - cam.z) < 28);
-        for (const tree of nearby) {
-          const ref = tree.crown;
-          if (!ref) continue;
-          const { buffer, index: i } = ref, data = buffer.array;
-          if (!data[i + 5]) continue;
-          ref.x = data[i + 4]; ref.z = data[i + 6];
-          bending.push(ref);
+        gustNear = trees.filter(t => Math.hypot(t.x - cam.x, t.z - cam.z) < 28);   // 吹きはじめに1回だけ選ぶ
+        for (const tree of gustNear) {
+          for (const ref of [tree.crown, tree.trunk]) {   // 幹も葉も同じだけ(根元からしなる)
+            if (!ref) continue;
+            const { buffer, index: i } = ref, data = buffer.array;
+            if (!data[i + 5]) continue;
+            ref.x = data[i + 4]; ref.z = data[i + 6];
+            bending.push(ref);
+          }
         }
       }
       frame = key;
       wind = gust[key];
-      for (const { buffer, index: i, x, z } of bending) {
-        buffer.array[i + 4] = x + wind;
-        buffer.array[i + 6] = z + wind * .35;
+      if (key === 9) gustBurst(gustNear);   // いちばん強く吹きはじめたところで、葉がちぎれて飛ぶ
+      for (const { buffer, index: i, x, z, s } of bending) {
+        buffer.array[i + 4] = x + wind * WX * s;
+        buffer.array[i + 6] = z + wind * WZ * s;
         buffer.needsUpdate = true;
       }
       if (key === gust.length - 1) {
         bending.length = 0; frame = -1; gustTime = -13 - Math.random() * 16;
+        gustNear = [];
       }
+    }
+    // 突風でちぎれて飛ぶ葉: 近くの木の葉のふちから、風下へ勢いよく飛ばす(季節の色。冬はなし)
+    const GN = 40, gl = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: maple, alphaTest: 0.42 }), GN);
+    gl.frustumCulled = false; gl.visible = false; scene.add(gl); for (let i = 0; i < GN; i++) gl.setColorAt(i, new THREE.Color(1, 1, 1));   // 色の欄を最初から作る(あとから足すと色が出ない)
+    const gs = Array.from({ length: GN }, () => ({ life: 0 })), GCOL = { spring: [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0x9ccf6a], summer: [0xb8e070, 0xcbe88a, 0x9fd06c, 0xe0f0a0], autumn: [0xe8603a, 0xf2c94c, 0xd9433a, 0xf0803c] };
+    function gustBurst(trs) {
+      const cols = GCOL[season]; if (!cols || !trs.length) return; const c = new THREE.Color();
+      gs.forEach((g, i) => {
+        const tr = trs[i % trs.length], a = Math.random() * 6.28, s = tr.s || 1;
+        Object.assign(g, { life: 2.2 + Math.random() * 1.2, x: tr.x + Math.cos(a) * 2.3 * s, z: tr.z + Math.sin(a) * 2.3 * s, y: (2.4 + Math.random() * 2) * s,
+          vx: (6 + Math.random() * 4) * WX, vz: (6 + Math.random() * 4) * WZ, vy: 1 + Math.random() * 1.5, p: Math.random() * 6 });
+        gl.setColorAt(i, c.setHex(cols[i % cols.length]));
+      });
+      gl.instanceColor.needsUpdate = true; gl.visible = true;
+    }
+    function gustLeaves(dt) {
+      if (!gl.visible) return; let alive = 0;
+      gs.forEach((g, i) => {
+        if (g.life > 0) { g.life -= dt; g.vy -= 2.2 * dt; g.vx *= 1 - 0.5 * dt; g.vz *= 1 - 0.5 * dt; g.x += g.vx * dt; g.y = Math.max(0.03, g.y + g.vy * dt); g.z += g.vz * dt; g.p += dt * 9; alive++; }
+        dummy.position.set(g.x || 0, g.y || -9, g.z || 0); dummy.rotation.set(Math.sin(g.p) * 1.4, g.p, Math.cos(g.p * 1.3) * 1.1); dummy.scale.setScalar(g.life > 0 ? Math.min(1, g.life * 2) : 0.001); dummy.updateMatrix(); gl.setMatrixAt(i, dummy.matrix);
+      });
+      gl.instanceMatrix.needsUpdate = true; if (!alive) gl.visible = false;
     }
     function spawn(l, cam) {
       if (!near.length) { l.y = -9; l.wait = 1; return; }
       const tr = near[Math.floor(Math.random() * near.length)], a = Math.random() * 6.28, r = (1.0 + Math.random() * 0.6) * tr.s;   // 葉のかたまりのふちから
       Object.assign(l, { x: tr.x + Math.cos(a) * r, z: tr.z + Math.sin(a) * r, y: (2.0 + Math.random() * 1.4) * tr.s, t: 0, ground: 0, p: Math.random() * 6, ry: Math.random() * 6, v: 0.45 + Math.random() * 0.35 });
     }
+    try { window.__gustNow = () => { bending.forEach(({ buffer, index: i, x, z }) => { buffer.array[i + 4] = x; buffer.array[i + 6] = z; buffer.needsUpdate = true; }); bending.length = 0; gustTime = 0; frame = -1; }; } catch (e) { }   // 確認用: 突風をすぐ起こす
     return {
       on(v) { autumnOn = !!v; sync(); },   // 秋:イチョウ・モミジ
       petal(v) { petalOn = !!v; sync(); },   // 春:桜の花びら(桜の木からだけ)
-      update(dt, cam, night = 0) {
+      update(dt, cam, night = 0, focus = null) {
         if (on && (nearT -= dt) <= 0) {
           nearT = 1;
           nearby = trees.filter(t => Math.hypot(t.x - cam.x, t.z - cam.z) < 28);
           near = mode === 'spring' ? nearby.filter(t => t.pink) : nearby;
         }
-        breeze(dt, cam);
+        breeze(dt, focus || cam); gustLeaves(dt);   // 突風でしなる木は、自分のまわり
         if (!on) return;
         const k0 = 1 - 0.6 * night; sets.forEach(m => m.material.color.setScalar(k0));
         const count = mode === 'spring' ? N : autumnCount;
@@ -116,12 +144,13 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
           const l = st[i];
           if (l.wait > 0) { l.wait -= dt; if (l.wait <= 0) spawn(l, cam); }
           else if (!l.ground) {
-            l.t += dt; l.y -= dt * (l.v * (0.8 + 0.4 * Math.sin(l.t * 2.3 + l.p)) - wind * 14); l.x += Math.sin(l.t * 1.6 + l.p) * 0.5 * dt + (0.12 + wind * 39) * dt; l.z += (Math.cos(l.t * 1.2 + l.p) * 0.35 + wind * 13.65) * dt;
+            const w = Math.max(0, wind) / GPEAK;   // 突風の強さ(0〜1)
+            l.t += dt; l.y -= dt * (l.v * (0.8 + 0.4 * Math.sin(l.t * 2.3 + l.p)) - w * 1.4); l.x += Math.sin(l.t * 1.6 + l.p) * 0.5 * dt + (0.12 + w * 7 * WX) * dt; l.z += (Math.cos(l.t * 1.2 + l.p) * 0.35 + w * 7 * WZ) * dt;
             if (l.y <= 0.03) { l.y = 0.03; l.ground = 0.001; }
           } else { l.ground += dt; if (l.ground > 6 + (i % 5)) { l.wait = Math.random() * 3; l.y = -9; } }
           dummy.position.set(l.x, l.y, l.z);
           if (l.ground) dummy.rotation.set(-Math.PI / 2, 0, l.ry);
-          else dummy.rotation.set(Math.sin(l.t * 2.6 + l.p) * 1.1, l.ry + l.t * 0.8 + wind * 8, Math.cos(l.t * 3.1 + l.p) * 0.9);   // ひらひら回る
+          else dummy.rotation.set(Math.sin(l.t * 2.6 + l.p) * 1.1, l.ry + l.t * 0.8 + wind * 6, Math.cos(l.t * 3.1 + l.p) * 0.9);   // ひらひら回る
           const k = l.ground > 5 ? Math.max(0.001, 1 - (l.ground - 5)) : l.y < -5 ? 0.001 : 1;
           dummy.scale.setScalar(k); dummy.updateMatrix();
           sets[i & 1].setMatrixAt(i >> 1, dummy.matrix);
@@ -218,7 +247,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     nearest(x, z, r = 1.6) { let b = null, bd = r; men.forEach((m, i) => { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = { i, m }; } }); return b; },
     remove: i => removeMan(i),
     // 毎フレーム。c=カメラの位置
-    update(dt, c, night = 0) {
+    update(dt, c, night = 0, focus = null) {
       for (let i = flyers.length - 1; i >= 0; i--) {
         const f = flyers[i]; f.life -= dt; f.v.y -= 9.8 * dt; const pv = f.p.clone(); f.p.addScaledVector(f.v, dt); const hit = !f.frag && f.check ? f.check(pv, f.p) : null; if (hit) f.p.copy(hit.p); f.g.position.copy(f.p); f.g.rotation.x += dt * 4;
         if (hit || (f.frag ? (f.p.y <= 0.05 || f.life <= 0) : (f.p.y <= 0.03 || f.life <= 0))) {
@@ -228,7 +257,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
               flyers.push({ g: m, p: m.position.clone(), v: new THREE.Vector3(Math.cos(an) * 5, 2.4, Math.sin(an) * 5), life: 0.7, frag: true }); } }
         }
       }
-      leaves.update(dt, c, night);
+      leaves.update(dt, c, night, focus);
       t += dt;
       if (kind) {
         const cx = c.x, cz = c.z, cy = Math.max(0, c.y - 6);

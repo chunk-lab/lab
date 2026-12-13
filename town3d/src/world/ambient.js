@@ -208,12 +208,17 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
   cat.position.set(home.x, 0, home.z + 3); scene.add(cat);
   const cs = { tx: cat.position.x, tz: cat.position.z, wait: 3, moving: false, still: 0, pet: 0, rub: 0, close: false, check: 0 };
   // 足元で体を傾け、頬を寄せて戻す。姿勢は固定の短いコマ列を繰り返す。
-  const lean = [0, .04, .09, .145, .185, .21, .22, .215, .2, .18, .15, .11, .07, .03, 0, 0, 0, 0];
+  const lean = [0, .08, .18, .29, .37, .42, .44, .43, .4, .36, .3, .22, .14, .06, 0, -.06, -.1, -.08, -.04, 0];   // すりすり: 大きく体を傾けて頬を押しつける(毎秒12コマ)
+  const slide = [0, .02, .045, .07, .085, .09, .085, .07, .05, .03, .01, -.01, -.03, -.045, -.05, -.045, -.03, -.015, -.005, 0];   // すりすり: 足にそって体を前後にすべらせる
+  const purr = [0, .006, 0, -.006, 0, .004, 0, -.004];   // なでられている間のごろごろ(体のふるえ。毎秒30コマ)
+  const headUp = [.35, .42, .5, .55, .52, .45, .38, .33, .3, .33];   // なでられている間: 手に頭を押しつけるように上へ(毎秒6コマ)
 
   const tmp = new THREE.Vector3();
   return {
     setCatCoat,
     get canPet() { return cs.close; },
+    get catPos() { return cat.position; },
+    get catShown() { return cat.visible && !!dressCat; },
     petCat() {
       if (!cs.close) return false;
       cs.pet = 2.2; cs.moving = false; cs.wait = 4; return true;
@@ -426,12 +431,13 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
       }
       cs.visiting = visit;
       cs.rub = cuddle || cs.pet ? cs.rub + dt : 0;
-      const tilt = lean[Math.floor(cs.rub * 12) % lean.length];
-      head.rotation.x = tilt; head.rotation.z = cs.pet ? .15 + tilt : tilt * .4;
-      cb.rotation.x = tilt * .6;
+      const fr = Math.floor(cs.rub * 12) % lean.length, tilt = cs.rub ? lean[fr] : 0, sl = cs.rub ? slide[fr] : 0;
+      head.rotation.x = tilt * 1.2; head.rotation.z = cs.pet ? headUp[Math.floor(cs.rub * 6) % headUp.length] : tilt * .5;
+      cb.rotation.x = tilt * .9; cb.position.x = sl; cb.position.y = cs.pet ? purr[Math.floor(cs.rub * 30) % purr.length] : 0;
       smile.visible = cs.pet > 0 || tilt > .09; eyes.visible = !smile.visible;
       const walk = cs.moving ? Math.sin(t * 12) * 0.5 : 0; legs.forEach((l, i) => { l.rotation.z = (i % 2 ? -1 : 1) * walk; });
-      tail.rotation.x = Math.sin(t * 2.2) * 0.35; cb.scale.y = cs.moving ? 1 : 1 + Math.sin(t * 1.6) * 0.03;
+      tail.rotation.x = cs.rub ? Math.sin(t * 9) * 0.25 : Math.sin(t * 2.2) * 0.35; tail.rotation.z = cs.rub ? -0.9 + Math.sin(t * 3) * 0.15 : 0;   // すりすり・なでられている間は、しっぽをぴんと立ててふるわせる
+      cb.scale.y = cs.moving ? 1 : 1 + Math.sin(t * 1.6) * 0.03;
     },
   };
 }

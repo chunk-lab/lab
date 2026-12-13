@@ -1736,6 +1736,14 @@ export function mount(container, opt = {}) {
       if (!s0 || !started || hud.busy || appHost.current || battle.active || SPA() || seat || camMode !== 'follow' || snow.holding || seasons.carrying()) return;
       if (Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 12 || e.timeStamp - s0.t > (window.__tapMs || 450)) return;   // 指を置いた時刻・はなした時刻で比べる(重いときも正しく)
       const r = pick(e.clientX, e.clientY), now = e.timeStamp;
+      if (!r && ambient.catPos && ambient.catShown) {   // ねこ: 住人と同じ操作(1回タップ=そっちを見る、2回タップ=駆けよって、しゃがんでなでる)
+        const c = ambient.catPos, rc = cv.getBoundingClientRect(), v = new THREE.Vector3(c.x, 0.3, c.z).project(camera), sx = rc.left + (v.x + 1) / 2 * rc.width, sy = rc.top + (1 - v.y) / 2 * rc.height;
+        if (v.z < 1 && Math.hypot(e.clientX - sx, e.clientY - sy) < 46) {
+          if (lastCatTap && now - lastCatTap < (window.__tapMs || 380)) { lastCatTap = 0; const dx = me.x - c.x, dz = me.z - c.z, d = Math.hypot(dx, dz) || 1; approach = null; lookAtR = null; lastGround = null; goTo = { x: c.x + dx / d * 0.75, z: c.z + dz / d * 0.75, stuck: 0, cat: true }; if (d < 1.2) { goTo = null; startPet(); } }
+          else { lastCatTap = now; me.ry = Math.atan2(c.x - me.x, c.z - me.z); }
+          return;
+        }
+      }
       // 2回目のタップ:1回目で向きが変わり始めて相手が画面上で少し動くので、外れても1回目の相手へ
       if (lastTap && (!r || lastTap.r === r) && now - lastTap.t < (window.__tapMs || 380)) { const R = lastTap.r; lastTap = null; approach = { r: R, stuck: 0 }; lookAtR = R; lookManual = null; return; }
       if (!r) {   // 自分をタップ:引き → 寄り → 一人称
@@ -1765,7 +1773,7 @@ export function mount(container, opt = {}) {
   offs.push(bus.on('ui:emote', k => {
     if (!started) return;
     audio.unlock();
-    if (k === 'petCat') { if (ambient.petCat()) hud.toast('なでなで…　ゴロゴロ ♡'); return; }
+    if (k === 'petCat') { startPet(); return; }
     if (k === 'feed') { if (ambient.feed(me.ch.root.position, me.ch.root.rotation.y)) { hud.toast('🌾 ぱらぱら…'); audio.play('wave'); } else hud.toast('まだ、えさが残ってるよ'); }
     else if (k === 'wave') {
       me.ch.wave(); audio.play('wave'); net?.emote('wave');
@@ -2035,6 +2043,9 @@ export function mount(container, opt = {}) {
   let camMode = 'follow';
   // 視点: 'far'=引いて見る(ふだん) / 'fp'=自分視点。🎥を押すと切りかえ。
   // 住人をタップ=そっちを向いて自分視点(動きだしたら引いた視点にもどる)、話している間=自分視点で相手を正面に(終わったら もどる)
+  // ねこをなでる: しゃがんで(前もって作った姿勢 'pet')、ねこの方を向く。動いたらやめる
+  let petT = 0, lastCatTap = 0;
+  const startPet = () => { const c = ambient.catPos; if (!c || !ambient.petCat()) return false; me.ry = Math.atan2(c.x - me.x, c.z - me.z); me.speed = 0; me.ch.pose = 'pet'; petT = 2.6; hud.toast('なでなで…　ゴロゴロ ♡'); return true; };
   let talkF_on = false, view = 'far', camGoal = null, lastAct = performance.now(), lookAtR = null, fpPitch = 0, approach = null, lastTap = null, goTo = null, lastGround = null;
   const fpOn = () => !ride && camMode === 'follow' && !battle.active && !SPA() && !seat && (view === 'fp' || !!lookAtR || (!!talkingTo && hud.busy));
   const eyeH = () => (me.ch.glb ? me.ch.height * 0.86 : 1.5);
@@ -2294,9 +2305,10 @@ export function mount(container, opt = {}) {
     if (lookAtR && (lookAtR.follow || lookAtR.hold)) lookAtR = null;   // 手をつないで(いっしょに)歩いている相手は、自動で追いかけて見ない(相手が自分についてくるので、カメラが回りつづけてしまう)
     if (lookAtR && mag > 0.05) lookAtR = null;   // タップで向いたあと、自分で動きだしたら引いた視点にもどる
     if (goTo && (ride || mag > 0.3 || appHost.current || talkingTo || seat || battle.active || SPA() || camMode !== 'follow' || approach || dodgeT > 0 || snow.making || seasons.building())) goTo = null;   // スティックを動かすなど、ほかの操作をしたら、そちらを優先
+    if (petT > 0) { petT -= dt; if (petT <= 0 || mag > 0.3 || seat || talkingTo || goTo) { petT = 0; if (me.ch.pose === 'pet') me.ch.pose = null; } }
     if (goTo) {   // 地面を2回タップした場所へ走っていく。着いたら止まる(カメラやメニューを動かしても、その間に着く)
       const dx = goTo.x - me.x, dz = goTo.z - me.z, d = Math.hypot(dx, dz);
-      if (d < 0.5) { goTo = null; me.speed = 0; }
+      if (d < 0.5) { const gc = goTo.cat; goTo = null; me.speed = 0; if (gc) startPet(); }   // ねこの所に着いたら、しゃがんでなでる
       else {
         me.ry = angleLerp(me.ry, Math.atan2(dx, dz), Math.min(1, dt * 10)); me.speed += (Math.min(9, 3 + d * 3) - me.speed) * Math.min(1, dt * 6);
         const px = me.x, pz = me.z, st = Math.min(me.speed * dt, d); [me.x, me.z] = collide(me.x + Math.sin(me.ry) * st, me.z + Math.cos(me.ry) * st);
@@ -2459,7 +2471,7 @@ export function mount(container, opt = {}) {
     const editing = placer.isOpen;   // 配置モードの間は、住人を止め、話しかけに来るできごとも起こさない
     if (!cut.on && !editing) { tipUpdate(dt); hanaUpdate(dt); birthdayUpdate(dt); visitUpdate(dt); }
     env.camera = camera; env.update(dt, me.ch.root.position); places.fog(scene.fog); places.update(dt, env.hour);
-    seasons.update(dt, camera.position, env.night || 0); seasons.holdAt(me.x, me.z, me.ry);
+    seasons.update(dt, camera.position, env.night || 0, me); seasons.holdAt(me.x, me.z, me.ry);
     if (fw.busy) fw.update(dt, camera, renderer.domElement.clientHeight || 600);
     if (env.weather || evt?.wx || (env.rainLevel || 0) > 0.01) audio.rain(evt?.wx && !appHost.current ? env.rainLevel || 0 : 0);   // 雨の音は、にわか雨(虹の出るイベント)のときだけ
     if (evt?.wx && !evt.bowSaid && env.weather && env.weather.bow > 0.25) { evt.bowSaid = true; banner('🌈 虹が出たよ！', '虹を見る', () => aimSky('rain'), 15000); }
@@ -2793,7 +2805,7 @@ export function mount(container, opt = {}) {
     progressText: () => (loadPct >= 1 ? '' : glbStat().now),   // いま何をしているか
     ready: loadP,   // 読み込みと準備が全部おわったら解決
     teleport: (x, z, ry) => { me.x = x; me.z = z; if (ry !== undefined) { me.ry = ry; cam.yaw = ry + Math.PI; } cam.x = x; cam.z = z; },
-    action: doAction,
+    action: doAction, catAt: () => { const c = ambient.catPos; return c && { x: +c.x.toFixed(2), z: +c.z.toFixed(2), shown: ambient.catShown }; }, petCatNow: () => bus.emit("ui:emote", "petCat"),   // 確認用
     // 組み込み先がゲームを開いている間は止める(描画も音も)
     audioState: () => audio.state(),
     pause() { held = true; input.clear(); audio.suspend(); },
