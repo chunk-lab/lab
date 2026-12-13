@@ -16,7 +16,7 @@ const packs = new Map();
 export async function loadReef(keys=[]) {
   const m=await loadBase();
   const files=new Set();
-  for(const k of keys)if(!m.has(k)&&/^[dm]\d+$/.test(k))files.add(k[0]==='m'?2:+k.slice(1)<30?0:1);
+  for(const k of keys)if(!m.has(k)&&/^[dmp]\d+$/.test(k))files.add(k[0]==='p'?3:k[0]==='m'?2:+k.slice(1)<30?0:1);
   await Promise.all([...files].map(i=>{
     if(!packs.has(i))packs.set(i,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
       .loadAsync(reefBase+'forge'+i+'.glb').then(({scene})=>{
@@ -129,9 +129,9 @@ export function openReef(element, overlay) {
     }
   }
   load();
-  async function inspect(sc,key,title,rank,birth) {
+  async function inspect(sc,key,title,rank) {
     try{await loadReef([key]);}catch{return;}
-    if(dead||!sc.isConnected||birth&&!birth.isConnected)return;
+    if(dead||!sc.isConnected)return;
     if(!models || !models.has(key) || focus)return;
     const panel=document.createElement('div');
     panel.className='reef-lens';
@@ -139,11 +139,6 @@ export function openReef(element, overlay) {
     panel.querySelector('b').textContent=title;
     sc.appendChild(panel);
     const holder=panel.querySelector('.reef-orbit');
-    if(birth){
-      const target=birth.querySelector('.rf-figure');
-      target.replaceChildren(holder);panel.remove();
-      holder.style.width='min(260px,76vw,40vh)';
-    }
     holder.appendChild(canvas);
     renderer.setPixelRatio(1);renderer.setSize(680,680,false);
     focus=new THREE.Group();
@@ -165,8 +160,7 @@ export function openReef(element, overlay) {
       element.insertBefore(canvas,overlay);lens.remove(focus);focus=null;
       panel.remove();size(width,height);
     };
-    if(birth)birth.addEventListener('click',release,{capture:true,once:true});
-    else panel.querySelector('button').onclick=release;
+    panel.querySelector('button').onclick=release;
   }
   function sync(list,map,key,isFish) {
     for(const [uid,g] of map)if(!list.some(s=>s.uid===uid)){sea.remove(g);map.delete(uid);}
@@ -297,7 +291,52 @@ export function openReef(element, overlay) {
     }
     if(display)renderer.render(display.scene,display.camera);else renderer.render(scene,camera);
   }
-  return {size,paint,inspect,orbit,get orbiting(){return !!display;},get inspecting(){return !!focus;},dispose(){
+  // 水槽の描画面を一時的に借りる。合成の時計は gacha のみ。
+  let mixing=false;
+  async function fusion(ov,keys,result,w,h){
+    const pack=await loadReef([...keys,result]);
+    if(dead||!ov.isConnected||!pack.has(result)||keys.some(k=>!pack.has(k)))return;
+    mixing=true;
+    const stage=new THREE.Scene(),cam=new THREE.OrthographicCamera(0,w,h,0,.1,3000);
+    cam.position.z=1300;lightRig(stage);
+    renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));renderer.setSize(w,h,false);
+    ov.insertBefore(canvas,ov.querySelector('.mxc'));
+    function item(k){
+      const obj=new THREE.Group(),m=model(pack,k);
+      if(ids.indexOf(k)>=29||/^[dp]\d/.test(k))m.position.y=-.42;
+      obj.add(m);stage.add(obj);return obj;
+    }
+    const parts=keys.map(item),prize=item(result);
+    prize.visible=false;
+    const unit=Math.min(w,h*.76);
+    return {
+      move(i,x,y,s,a,t){
+        const part=parts[i];
+        part.position.set(x,h-y,0);
+        part.scale.setScalar(unit*.265*s);
+        part.rotation.set(.12,-.36+a*.55,t*.35);
+      },
+      render(t,elapsed){
+        if(elapsed>=0){
+          for(const part of parts)part.visible=false;
+          prize.visible=true;
+          const k=Math.min(1,elapsed/1.06),u=1-k;
+          prize.position.set(w*.5,h*.56+unit*.012*Math.sin(t*2),0);
+          prize.rotation.set(.08,-.32-5.62*u*u*u+.2*Math.sin(elapsed*1.6),.18*u);
+          prize.scale.setScalar(unit*.60*(1-2.65*u*u*u+1.65*u*u));
+          const mesh=prize.children[0].children[0];
+          if(mesh.morphTargetInfluences)mesh.morphTargetInfluences[0]=stroke[(t*48|0)%64];
+        }
+        renderer.render(stage,cam);
+      },
+      release(){
+        mixing=false;
+        if(dead)return;
+        element.insertBefore(canvas,overlay);size(width,height);
+      }
+    };
+  }
+  return {size,paint,inspect,orbit,fusion,get mixing(){return mixing;},get orbiting(){return !!display;},get inspecting(){return !!focus;},dispose(){
     if(dead)return;dead=true;display?.dispose();caustic.dispose();
     materials.forEach(m=>m.dispose());halo.dispose();water.dispose();
     back.geometry.dispose();back.material.dispose();renderer.dispose();

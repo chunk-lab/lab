@@ -73,19 +73,36 @@ export const forgeStyle=`
 .rf-need small{color:#466c84}
 .rf-cta{display:block;width:100%;background:linear-gradient(120deg,#ffce5f,#ffe59d);color:#733a1b;padding:13px;margin:10px 0;box-shadow:0 3px #e79937}
 .rf-cta:disabled{color:#415a70;background:#dfe8ef;box-shadow:none}
-.rf-birth{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:radial-gradient(ellipse,#25bad7,#0b3f71 52%,#0b163d);overflow:hidden}
-.rf-birth .rf-stars{position:absolute;width:155vmax;height:155vmax;background:repeating-conic-gradient(transparent 0 14deg,#cffbff2b 15deg 19deg);animation:rf-spin 19s linear infinite}
-.rf-spark{position:absolute;font-size:42px;animation:rf-fall 1.25s both}
-.rf-birth .rf-figure{display:grid;place-items:center;height:min(260px,76vw,40vh)}
-.rf-birth .rf-prize{position:relative;text-align:center;animation:rf-born 1.88s both}
-.rf-birth .rf-prize b{display:block;font-size:24px;letter-spacing:2px;color:#ffeda4}
-.rf-birth button{padding:12px 29px;border-radius:25px;border:none;color:#193c5a;background:#ffe095;margin:20px 0;font:inherit;font-weight:900}
-@keyframes rf-spin{to{transform:rotate(360deg)}}
-@keyframes rf-fall{0%{transform:rotate(var(--a)) translateY(-125px)}80%{opacity:1}100%{transform:rotate(calc(var(--a) + 380deg)) scale(.1);opacity:0}}
-@keyframes rf-born{0%,56%{transform:scale(.05);opacity:0}65%{filter:brightness(5);opacity:1}84%{transform:scale(1.08)}100%{transform:none;filter:none}}
-@media(prefers-reduced-motion:reduce){.rf-birth *{animation:none!important}.rf-spark{display:none}}
+.fz .mixfx.transmute{--wash:#092845;background:radial-gradient(ellipse at 50% 44%,var(--wash),#060d26 62%,#030718);isolation:isolate;touch-action:none;container-type:size}
+.transmute .aureole{position:absolute;top:44%;left:50%;width:min(92%,71cqh);aspect-ratio:1;transform:translate(-50%,-50%);color:var(--g);pointer-events:none}
+.aureole i,.aureole:after,.aureole:before{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;opacity:.68;animation:mxSpin 26s linear infinite}
+.aureole:before{inset:2%;background:repeating-conic-gradient(currentColor 0 1deg,transparent 1deg 5deg);mask-image:radial-gradient(circle,transparent 65%,#000 65.4%);opacity:.52}
+.aureole:after{inset:12%;background:repeating-conic-gradient(currentColor 0 2deg,transparent 2deg 30deg);mask-image:radial-gradient(circle,transparent 60%,#000 61%);animation-direction:reverse}
+.aureole i{inset:7%;border-style:dashed;animation-duration:40s}
+.aureole i:before,.aureole i:after{content:"✦";position:absolute;top:50%;left:0;transform:translate(-50%,-50%);font:28px serif;text-shadow:0 0 16px currentColor}
+.aureole i:after{left:100%}
+.transmute .aureole>b{position:absolute;inset:25%;border:1px solid currentColor;transform:rotate(45deg);opacity:.5;box-shadow:0 0 45px var(--g)}
+.transmute.fired .aureole>b{inset:-24%;opacity:0;transition:all .42s ease-out}
+.transmute.fired .aureole{filter:drop-shadow(0 0 6px var(--g))}
+.fz .transmute .reef-view{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.fz .transmute .mxi{z-index:1}
+.transmute .mxc{z-index:2}
+.transmute .mxt{top:76%;font-size:16px}
+.transmute .seal,.transmute .skip{position:absolute;top:10%;font:900 12px system-ui;letter-spacing:4px;color:var(--g);text-shadow:0 0 15px var(--g)}
+.transmute .skip{top:auto;bottom:5%;font-size:12px;color:#c1d5e5;letter-spacing:1px}
+.transmute .reveal{position:absolute;inset:0;z-index:3;text-align:center;animation:mxPop .6s ease-out}
+.transmute .grade{position:absolute;top:8%;width:100%;font:italic 950 clamp(24px,6cqh,52px) system-ui;letter-spacing:5px;color:var(--g);text-shadow:0 0 23px var(--g)}
+.transmute .reward{position:absolute;bottom:5%;left:0;width:100%;display:grid;justify-items:center;gap:6px}
+.transmute .reward b{font-size:clamp(18px,3.6cqh,28px);letter-spacing:1px;text-shadow:0 2px 14px #070725}
+.transmute .reward small{font-size:13px;color:#b5dbf5}
+.transmute .reward button{border:0;padding:12px 18px;background:#172846;color:white;border-radius:25px;font:bold 14px system-ui;margin:5px}
+.transmute .reward [data-look]{background:var(--g);color:#0b203b}
+.transmute .fallback{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%)}
+.transmute.fired .seal,.transmute.fired .skip{display:none}
+.transmute.fired:before{content:"";position:absolute;inset:-30%;background:repeating-conic-gradient(at 50% 46%,transparent 0 13deg,var(--g) 15deg 16deg,transparent 20deg);opacity:.15;mask-image:radial-gradient(ellipse,#000,transparent 63%);animation:mxSpin 24s linear infinite}
+@media(max-height:500px){.transmute .reward{bottom:1%;gap:0}.transmute .reward small{display:none}.transmute .grade{top:3%}}
 `;
-export function workshop(sc,{redraw,inspect,place,toast,sfx,uid}){
+export function workshop(sc,{redraw,inspect,place,toast,animate,uid}){
   let group=0,selected='',stack=[],only=false;
   function page(){
     const inv=inventory(), b=byKey.get(selected);
@@ -112,11 +129,7 @@ export function workshop(sc,{redraw,inspect,place,toast,sfx,uid}){
       }).join('')}</div>${list.length?'':'<p class="nt">今作れるものはありません。ほかのタブで欲しいものを選んでみよう。</p>'}`;
   }
   function showResult(b){
-    const box=document.createElement('div');box.className='rf-birth';
-    box.innerHTML='<div class="rf-stars"></div>'+b.needs.map((k,j)=>`<div class="rf-spark" style="--a:${j*360/b.needs.length}deg">${itemIcon(k,76)}</div>`).join('')+
-      `<div class="rf-prize">${b.section===6?'幻想生物が誕生！':'合成成功　'+RAR[b.rar]}<div class="rf-figure">${reefIcon(b.shape,244)}</div><b>${b.name}</b><button>3Dで観察</button><div>タップで戻る</div></div>`;
-    sc.appendChild(box);inspect(b.shape,b.name,0,box);sfx.play('coin');
-    box.onclick=e=>{ box.remove(); if(e.target.closest('button'))inspect(b.shape,b.name); };
+    animate(b,b.needs.map(k=>typeof k==='number'?'p'+k:k),b.needs.map(k=>itemIcon(k,76)));
   }
   function click(e){
     const t=e.target.closest('[data-rf],[data-group],[data-plan]');
