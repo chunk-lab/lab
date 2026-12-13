@@ -209,7 +209,7 @@ function makeTreeA(seed, kind) {
   const bark = new THREE.BufferGeometry(); bark.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bark.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); bark.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); bark.setIndex(I);
   return { bark, leaf: leafCards(tips.map(p => ({ p, n: 13, rad: 0.85, size: 1.5 })), center, r) };
 }
-const placeInst = (scene, geo, mat, mine, name = 'tree') => {
+const placeInst = (scene, geo, mat, mine, crown = false, name = 'tree') => {
   if (!mine.length) return;
   const im = new THREE.InstancedMesh(geo, mat, mine.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)); im.setMatrixAt(i, M); });
@@ -217,7 +217,10 @@ const placeInst = (scene, geo, mat, mine, name = 'tree') => {
   im.castShadow = true; im.receiveShadow = !mat.alphaTest;
   im.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 110);
   scene.add(im);
-  mine.forEach((t, i) => regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, 1.6 * (t.s || 1)));
+  mine.forEach((t, i) => {
+    regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, 1.6 * (t.s || 1));
+    if (crown) t.crown = { buffer: im.instanceMatrix, index: i * 16 };
+  });
 };
 // list: [{x, z, s}]  s=大きさ。種類は場所で決まる(毎回同じ木が同じ場所に立つ)
 export function placeTrees(scene, list, style = 'A') {
@@ -228,7 +231,7 @@ export function placeTrees(scene, list, style = 'A') {
     placeTrees(scene, list.filter(t => !half(t)), 'A'); placeTrees(scene, list.filter(half), 'B'); return;
   }
   if (style === 'A') {
-    for (let k = 0; k < 3; k++) { const mine = list.filter(t => pick(t, 3) === k); if (!mine.length) continue; const T = makeTreeA(101 + k * 17, k); placeInst(scene, T.bark, barkMat(), mine); placeInst(scene, T.leaf, leafMat(), mine); }
+    for (let k = 0; k < 3; k++) { const mine = list.filter(t => pick(t, 3) === k); if (!mine.length) continue; const T = makeTreeA(101 + k * 17, k); placeInst(scene, T.bark, barkMat(), mine); placeInst(scene, T.leaf, leafMat(), mine, true); }
     return;
   }
   // B: 幹・枝と葉群の位置、形、色、向きはすべてモデルに収録。木の配置キーは共通。
@@ -240,8 +243,8 @@ export function placeTrees(scene, list, style = 'A') {
     blossom.map = green.map.clone();
     canopyMaps = [green.map, blossom.map];
     applyCanopySeason();
-    placeInst(scene, crown.geometry, green, normal);
-    placeInst(scene, model.getObjectByName('Bloom').geometry, blossom, pink);
+    placeInst(scene, crown.geometry, green, normal, true);
+    placeInst(scene, model.getObjectByName('Bloom').geometry, blossom, pink, true);
   });
 }
 

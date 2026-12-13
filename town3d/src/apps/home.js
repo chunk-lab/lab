@@ -27,6 +27,8 @@ function loadFurniture() {
     loadScenery('atelier', scene => { atelier = scene; resolve(true); }, () => { pending = null; resolve(false); });
   });
 }
+// 旧データの true は左右ともあり。左=1、右=2。
+const drapeMask = value => value === true ? 3 : value || 0;
 function makeModel(id, draped = false) {
   const g = new THREE.Group();
   const specimen = id.startsWith('sp_') || id.startsWith('fs_');
@@ -38,15 +40,16 @@ function makeModel(id, draped = false) {
   if (!part || specimen || id === 'tank' || id === 'shower') ITEM[id].build(g, part);
   else g.add(part);
   if (draped && ITEM[id].drape) {
-    const curtains = atelier?.getObjectByName(ITEM[id].drape)?.clone();
-    if (curtains) {
-      curtains.userData.furnitureShared = true;
-      curtains.material = curtains.material.clone();
-      g.add(curtains);
-    } else {
-      for (const x of [-0.78, 0.78]) {
-        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.3, heightOf(id), 0.06), new THREE.MeshLambertMaterial({ color: 0x78cec2 }));
-        cloth.position.set(x, id === 'window' ? 0.7 : 1.4, 0.24); g.add(cloth);
+    for (const [bit, side, x] of [[1, 'L', -0.78], [2, 'R', 0.78]]) {
+      if (!(drapeMask(draped) & bit)) continue;
+      const cloth = atelier?.getObjectByName(ITEM[id].drape + side)?.clone();
+      if (cloth) {
+        cloth.userData.furnitureShared = true;
+        cloth.material = cloth.material.clone();
+        g.add(cloth);
+      } else {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.3, heightOf(id), 0.06), new THREE.MeshLambertMaterial({ color: 0x78cec2 }));
+        panel.position.set(x, id === 'window' ? 0.7 : 1.4, 0.24); g.add(panel);
       }
     }
   }
@@ -427,7 +430,12 @@ export const homeApp = {
       tip.textContent = p ? `${ITEM[p.id].name}をえらび中。ドラッグで動かせるよ。ほかの家具はダブルタップでえらぶ。` : (Object.keys(furn.inv()).length ? '家具はダブルタップでえらぶよ。何もない所をドラッグで向きを変えられるよ。' : (SOLO ? (SREQ ? '置ける家具がないよ。マージの「🛠 家具」で作るか、わたしの部屋から「しまう」と使えるよ。' : 'まだ置ける家具がないよ。マージの「🛠 家具」で作ろう。') : 'まだ家具がないよ。ショップで買ってこよう。'));
       const canLock = p && ITEM[p.id].cat === 'かざり';   // かざりだけ、ロックできる(まちがって動かさない・しまわない)
       if (p && p.lk) tip.textContent = `${ITEM[p.id].name}は🔒位置ロック中(動かないよ)。動かすときは、ロックをはずしてね。`;
-      ctl.innerHTML = p ? `${ITEM[p.id].drape ? `<button data-a="drape" style="${btn('#499c98')}">${p.draped ? 'カーテンを外す' : 'カーテンをつける'}</button>` : ''}${canLock ? `<button data-a="lock" style="${btn(p.lk ? '#8f7bd0' : '#a99bbb')}">${p.lk ? '🔓 ロックをはずす' : '🔒 ロック'}</button>` : ''}${(k === 'floor' || k === 'flat') ? `<button data-a="rot" style="${btn('linear-gradient(160deg,#c9b8ea,#b19cd9)')}">まわす</button>` : ''}<button data-a="del" style="${btn('linear-gradient(160deg,#ffcf9f,#ffb27a)')}">しまう</button><button data-a="off" style="${btn('#d9d2e3')}">おわり</button>` : (SOLO ? (SREQ ? `<button data-a="sgive" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">🎁 この部屋をわたす</button>` : '') + `<button data-a="smake" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛠 家具をつくる</button>` : `<button data-a="done" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">✓ もようがえを終える</button><button data-a="shop" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛒 家具を買う</button>`);
+      const drapeButton = (bit, label) => {
+        const on = !!(drapeMask(p.draped) & bit);
+        return `<button data-a="drape" data-side="${bit}" aria-pressed="${on}" style="${btn(on ? '#367f7e' : '#ece7f3', on ? '#fff' : ink)};padding:8px 10px">${on ? '✓ ' : ''}${label}</button>`;
+      };
+      if (p && ITEM[p.id].drape) tip.textContent = '正面から見た左右のカーテンを、それぞれつけ外しできます。';
+      ctl.innerHTML = p ? `${ITEM[p.id].drape ? drapeButton(1, '左') + drapeButton(2, '右') : ''}${canLock ? `<button data-a="lock" style="${btn(p.lk ? '#8f7bd0' : '#a99bbb')}">${p.lk ? '🔓 ロックをはずす' : '🔒 ロック'}</button>` : ''}${(k === 'floor' || k === 'flat') ? `<button data-a="rot" style="${btn('linear-gradient(160deg,#c9b8ea,#b19cd9)')}">まわす</button>` : ''}<button data-a="del" style="${btn('linear-gradient(160deg,#ffcf9f,#ffb27a)')}">しまう</button><button data-a="off" style="${btn('#d9d2e3')}">おわり</button>` : (SOLO ? (SREQ ? `<button data-a="sgive" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">🎁 この部屋をわたす</button>` : '') + `<button data-a="smake" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛠 家具をつくる</button>` : `<button data-a="done" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">✓ もようがえを終える</button><button data-a="shop" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛒 家具を買う</button>`);
       const owned = ITEMS.filter(it => furn.owned(it.id) > 0);
       inv.innerHTML = owned.map(it => { const r = remaining(it.id); return `<button data-i="${it.id}" style="${btn(r > 0 ? '#fff' : '#ece7f3', r > 0 ? ink : '#a99bbb')};box-shadow:0 1px 6px #0002;${r > 0 ? '' : 'cursor:default'}">${it.name} ×${r}</button>`; }).join('');
     }
@@ -565,7 +573,7 @@ export const homeApp = {
       const before = snap();
       if (a === 'off') selUid = null;
       else if (a === 'drape' && ITEM[p.id].drape) {
-        p.draped = !p.draped;
+        p.draped = drapeMask(p.draped) ^ Number(e.target.closest('[data-side]').dataset.side);
         save();
       }
       else if (a === 'lock') { if (ITEM[p.id].cat === 'かざり') { p.lk = p.lk ? 0 : 1; save(); } }
@@ -575,7 +583,12 @@ export const homeApp = {
         for (const r of [1, 2, 3]) {
           const q = { ...p, r: (p.r + r) % 4 };
           // 回したあとにはみ出すときは、はみ出さないようにずらして試す
-          const [w, d] = size(q); q.gx = Math.min(q.gx, rm.cols * U - w); q.gz = Math.min(q.gz, rm.rows * U - d);
+          const [w, d] = size(q);
+          if (q.id === 'partition') {
+            const [pw, pd] = size(p);
+            q.gx = clamp(p.gx + (pw - w) / 2, 0, rm.cols * U - w);
+            q.gz = clamp(p.gz + (pd - d) / 2, 0, rm.rows * U - d);
+          } else { q.gx = Math.min(q.gx, rm.cols * U - w); q.gz = Math.min(q.gz, rm.rows * U - d); }
           if (inside(rm, q)) { Object.assign(p, q); save(); break; }
         }
       }
@@ -597,6 +610,11 @@ export const homeApp = {
       aim(e); const k = kindOf(p.id);
       if (!ray.ray.intersectPlane(groundAt(k === 'ceil' ? Y[p.uid] : (Y[p.uid] || 0)), pt)) return null;
       const rm = cur(), [w, d] = k === 'ceil' ? [U, U] : size(p), cx = pt.x * U + (off ? off.x : 0), cz = pt.z * U + (off ? off.z : 0);
+      if (p.id === 'partition') {
+        // 既存の中心座標を保ち、薄い側は壁際まで、両軸とも0.05マス刻み。
+        const edge = (center, len, total) => clamp(Math.round((center - len / 2) * 10) / 10, len === U ? -0.9 : 0, total * U - len + (len === U ? 0.9 : 0));
+        return { gx: edge(cx, w, rm.cols), gz: edge(cz, d, rm.rows) };
+      }
       return { gx: Math.max(0, Math.min(rm.cols * U - w, Math.round(cx - w / 2))), gz: Math.max(0, Math.min(rm.rows * U - d, Math.round(cz - d / 2))) };
     }
     // かべ側：どちらの壁か・壁にそった位置・高さ
@@ -696,7 +714,9 @@ export const homeApp = {
       blockers = []; Y = stackY(list());
       for (const p of list()) {
         const k = kindOf(p.id); if (k !== 'floor' || (Y[p.uid] || 0) > 0.05 || heightOf(p.id) < 0.35) continue;
-        const [w, d] = size(p); blockers.push({ x0: p.gx / U + 0.05, x1: (p.gx + w) / U - 0.05, z0: p.gz / U + 0.05, z1: (p.gz + d) / U - 0.05 });
+        const [w, d] = size(p);
+        const bx = p.id === 'partition' && w === U ? 0.46 : 0.05, bz = p.id === 'partition' && d === U ? 0.46 : 0.05;
+        blockers.push({ x0: p.gx / U + bx, x1: (p.gx + w) / U - bx, z0: p.gz / U + bz, z1: (p.gz + d) / U - bz });
       }
     }
     function walkTo(nx, nz) {

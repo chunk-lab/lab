@@ -196,7 +196,8 @@ export function createHud(root, bus) {
   const corner = h(`<div class="tw-corner"><button class="tw-btn tw-icon tw-appsbtn" aria-label="ぜんぶの入口">🎮</button><button class="tw-btn tw-icon tw-homebtn" aria-label="自宅にもどる">🏠</button><button class="tw-btn tw-icon tw-cambtn" aria-label="カメラ" hidden style="display:none">🎥</button><button class="tw-btn tw-icon tw-photo" aria-label="写真をとる">📷</button><button class="tw-btn tw-icon tw-daily" aria-label="今日はここまで">🌙</button><button class="tw-btn tw-icon tw-menu" aria-label="せってい">⚙</button></div>`);
   const labels = h('<div class="tw-labels"></div>');
   const action = h('<button class="tw-btn tw-action" hidden></button>');
-  const emotes = h('<div class="tw-emotes"><button class="tw-btn" data-e="wave">👋 手をふる</button><button class="tw-btn" data-e="say">💬 ひとこと</button><button class="tw-btn" data-e="feed" hidden>🌾 えさをまく</button></div>');
+  const emotes = h('<div class="tw-emotes"><button class="tw-btn" data-e="wave">👋 手をふる</button><button class="tw-btn" data-e="say">💬 ひとこと</button><button class="tw-btn" data-e="petCat" style="position:absolute;left:0;bottom:44px;white-space:nowrap" hidden>🐾 なでる</button><button class="tw-btn" data-e="feed" hidden>🌾 えさをまく</button></div>');
+  const petCat = emotes.querySelector('[data-e=petCat]');
   const snowB = h('<button class="tw-btn tw-snowb" hidden>❄️\n雪玉</button>');
   const manB = h('<button class="tw-btn tw-manb" hidden>⛄</button>'), dodgeB = h('<button class="tw-btn tw-dodge" hidden>💨\nよける</button>'), downB = h('<button class="tw-btn tw-dodge tw-down" hidden>☁️\nさがる</button>');
   const grade = h('<div class="tw-grade"></div>'), vig = h('<div class="tw-vig"></div>');
@@ -243,6 +244,7 @@ export function createHud(root, bus) {
     setSnow(on, label, man, manOff) { const b = snowB; if (b.hidden === on) b.hidden = !on; if (label && b.textContent !== label) b.textContent = label; if (manB.hidden === on) manB.hidden = !on; if (man && manB.textContent !== man) manB.textContent = man; manB.disabled = !!manOff; },
     setDodge(on, label) { if (dodgeB.hidden === on) dodgeB.hidden = !on; if (label && dodgeB.textContent !== label) dodgeB.textContent = label; dodgeB.classList.toggle('tw-up', !!label && label.includes('うく')); },
     setDown(on) { if (downB.hidden === on) downB.hidden = !on; },
+    setCat(on) { if (petCat.hidden === on) petCat.hidden = !on; },
     setFeed(on) { const b = emotes.querySelector('[data-e="feed"]'); if (b && b.hidden === on) b.hidden = !on; },
     setClock(hh, wx) { const H = Math.floor(hh), m = Math.floor((hh % 1) * 60); const ic = wx === 'rain' ? '☔' : wx === 'cloud' ? '☁️' : hh < 5 || hh >= 19 ? '🌙' : hh < 7 ? '🌅' : hh < 17 ? '☀️' : '🌇'; clock.textContent = `${ic} ${String(H).padStart(2, '0')}:${String(m).padStart(2, '0')}`; },
     setCoins(n, g) { coins.textContent = '🪙 ' + fmtN(n) + (g == null ? '' : ' 💎 ' + fmtN(g)); },

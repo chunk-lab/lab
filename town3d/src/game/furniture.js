@@ -299,8 +299,10 @@ ITEMS.push(
     box(g, 1.746, 2.8, 0.08, 0xfff4d9, 0, 0, 0.04); box(g, 1.6, 2.64, 0.02, 0xdaf1fa, 0, 0.08, 0.09);
     box(g, 0.05, 2.64, 0.04, 0xfff4d9, 0, 0.08, 0.12); box(g, 1.6, 0.05, 0.035, 0xfff4d9, 0, 1.375, 0.12); } },
   { id: 'partition', cat: 'かざり', name: 'パーテーション', price: 400, w: 2, d: 1, build(g) {
-    box(g, 1.65, 1.8, 0.08, 0xfff4d9, 0, 0.2, 0);
-    for (const x of [-0.85, 0.85]) { box(g, 0.11, 2.066, 0.14, 0xd9b98c, x, 0, 0); box(g, 0.16, 0.08, 0.65, 0xb87b55, x, 0, 0); } } }
+    box(g, 1.94, 2.01, 0.06, 0x514948, 0, 0.056, 0);
+    box(g, 1.85, 1.9, 0.07, 0xfff4df, 0, 0.11, 0);
+    box(g, 1.85, 0.47, 0.08, 0x9cbab3, 0, 0.11, 0);
+    for (const x of [-0.75, 0.75]) box(g, 0.21, 0.06, 0.14, 0x514948, x, 0, 0); } }
 );
 for (const s of SETS) ITEMS.push({ id: 'sp_' + s.id, cat: 'かざり', noshop: true, spec: s.id, name: `${s.look.name}の標本`, price: 0, w: 1, d: 1, build(g, stand) { specimenJar(g, s, stand); } });
 for (const f of FISH_SPEC) ITEMS.push({ id: 'fs_' + f.id, cat: 'かざり', noshop: true, name: `${f.name}の標本`, price: 0, w: 1, d: 1, build(g, stand) { fishJar(g, f, stand); } });
@@ -436,7 +438,8 @@ export function inside(rm, p) {
   const k = kindOf(p.id);
   if (k === 'wall') { const len = p.wall === 'n' ? rm.cols * U : rm.rows * U; return p.gx >= 0 && p.gx + wallLen(p) <= len; }
   const [w, d] = size(p);
-  return p.gx >= 0 && p.gz >= 0 && p.gx + w <= rm.cols * U && p.gz + d <= rm.rows * U;
+  const dx = p.id === 'partition' && w === U ? 0.9 : 0, dz = p.id === 'partition' && d === U ? 0.9 : 0;
+  return p.gx >= -dx && p.gz >= -dz && p.gx + w <= rm.cols * U + dx && p.gz + d <= rm.rows * U + dz;
 }
 // 各家具の置き高さ。ラグ→ほかの床の家具の順に、下にある物の上に重ねていく(何の上にも置ける)。
 // list の後ろにある物ほど上にのる。{uid: y} を返す
@@ -446,6 +449,8 @@ export function stackY(list) {
   const done = [];
   for (const p of floor) {
     const [w, d] = size(p); let y = 0;
+    // 間仕切りは隣接家具と配置枠が重なっても常に床。上にも載せない。
+    if (p.id === 'partition') { out[p.uid] = 0; continue; }
     for (const o of done) {
       const [ow, od] = size(o.p);
       if (p.gx < o.p.gx + ow && o.p.gx < p.gx + w && p.gz < o.p.gz + od && o.p.gz < p.gz + d) y = Math.max(y, o.y + heightOf(o.p.id));
@@ -477,7 +482,7 @@ export function findSpot(rm, list, p, near = null) {   // near:{x,z}(マス×U)�
   for (let r = 0; r < 2; r++) for (let gz = 0; gz <= rm.rows * U; gz += U) for (let gx = 0; gx <= rm.cols * U; gx += U) {
     const q = { ...p, gx, gz, r }; if (!inside(rm, q)) continue;
     const [w, d] = size(q);
-    const clash = list.some(o => { if (o.uid === p.uid || (kindOf(o.id) !== 'floor' && kindOf(o.id) !== 'flat')) return false; const [ow, od] = size(o); return q.gx < o.gx + ow && o.gx < q.gx + w && q.gz < o.gz + od && o.gz < q.gz + d; });
+    const clash = list.some(o => { if (o.id === 'partition' || o.uid === p.uid || (kindOf(o.id) !== 'floor' && kindOf(o.id) !== 'flat')) return false; const [ow, od] = size(o); return q.gx < o.gx + ow && o.gx < q.gx + w && q.gz < o.gz + od && o.gz < q.gz + d; });
     if (!clash || kindOf(p.id) === 'flat') { if (!near) return q; const dd = Math.hypot(gx + w / 2 - near.x, gz + d / 2 - near.z) + r * 0.01; if (dd < bd) { bd = dd; best = q; } }
   }
   if (best) return best;

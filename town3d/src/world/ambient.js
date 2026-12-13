@@ -7,7 +7,7 @@ import { STREETS, AREAS } from './town_data.js';
 function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const dotTex = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 32; draw(c.getContext('2d', { willReadFrequently: true })); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
-export function buildAmbient(scene, city, { quality = 'mid', blossom = false } = {}) {
+export function buildAmbient(scene, city, { quality = 'mid', blossom = false, catCoat = 'black' } = {}) {
   const R = rng(20261022), B = new Batcher();
   const low = quality === 'low';
   const blocked = (x, z, m = 1.1) => city.colliders.some(c => c.x0 !== undefined ? (x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m) : Math.hypot(x - c.cx, z - c.cz) < c.r + m);
@@ -87,7 +87,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
     const st = pick(STREETS), [dir, f, a, b] = st, t = a + R() * (b - a), off = (R() - .5) * 11;
     const x = dir === 'ns' ? f + off : t, z = dir === 'ns' ? t : f + off;
     if (Math.hypot(x, z) < 16 || blocked(x, z, 0.3)) continue;
-    const radius = 0.12 + R() * 0.07;
+    const radius = 0.052 + R() * 0.03;
     Bp.add(petal, pick(petalMats), x, 0.032, z, R() * 6, radius, 1, radius);
   }
   const pk = AREAS.park;
@@ -120,7 +120,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   const NP = low ? 40 : 110, pp = new Float32Array(NP * 3), pv = [];
   for (let i = 0; i < NP; i++) { pp[i * 3] = (R() - .5) * 60; pp[i * 3 + 1] = R() * 12; pp[i * 3 + 2] = (R() - .5) * 60; pv.push({ s: 0.35 + R() * 0.5, p: R() * 6, w: 0.5 + R() }); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  const pm = new THREE.PointsMaterial({ color: 0xffc6d9, size: 0.3, map: petalTex, transparent: true, opacity: 0.85, depthWrite: false, alphaTest: 0.05 });
+  const pm = new THREE.PointsMaterial({ color: 0xffc6d9, size: 0.14, map: petalTex, transparent: true, opacity: 0.85, depthWrite: false, alphaTest: 0.05 });
   const petals = new THREE.Points(pg, pm); petals.frustumCulled = false; petals.visible = false; scene.add(petals);   // 空中の花びらは出さない(桜の花びらは、桜の木からだけ落ちる:seasons.js)
 
   // ---- ほたる(夜の公園)と ちょうちょ(昼の公園) ----
@@ -162,7 +162,11 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   // ---- ねこ ----
   const cat = new THREE.Group(), cb = new THREE.Group(), tail = new THREE.Group();
   tail.position.set(-0.235, 0.29, 0);
-  cat.add(cb, tail);
+  const face = new THREE.Group(), head = new THREE.Group(), eyes = new THREE.Group(), smile = new THREE.Group();
+  head.position.set(0.232, 0.423, 0); face.position.set(-0.232, -0.423, 0);
+  head.add(face); cat.add(cb, tail, head);
+  let dressCat;
+  function setCatCoat(value) { catCoat = value; dressCat?.(); }
   // 前後で左右を逆に並べ、対角の足が一緒に出るようにする。
   const legs = [[0.164, 0.078], [0.164, -0.078], [-0.17, -0.078], [-0.17, 0.078]].map(([x, z]) => {
     const l = new THREE.Group(); l.position.set(x, 0.23, z); cat.add(l); return l;
@@ -171,8 +175,17 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   // 動く部位ごとに作成済み。複製した個体でも形と画像を共有する。
   loadScenery('wildlife', models => {
     const part = name => models.getObjectByName(name).clone();
-    cb.add(part('CatBody')); cat.add(part('CatShade'), part('CatFace'), part('CatDetails')); tail.add(part('CatTail'));
-    legs.forEach((l, i) => l.add(part(i < 2 ? 'CatFore' : 'CatHind')));
+    cat.add(part('CatShade'));
+    eyes.add(part('CatEyes'));
+    dressCat = () => {
+      const prefix = catCoat === 'white' ? 'White' : catCoat === 'tabby' ? '' : 'Black';
+      const fur = name => part(prefix + 'Cat' + name);
+      cb.clear().add(fur('Body')); tail.clear().add(fur('Tail'));
+      smile.clear().add(fur('Happy'));
+      face.clear().add(fur('Face'), fur('Details'), eyes, smile);
+      legs.forEach((l, i) => l.clear().add(fur(i < 2 ? 'Fore' : 'Hind')));
+    };
+    dressCat();
     city.ducks.forEach((d, i) => d.add(part(i ? 'Duckling' : 'Duck')));
     for (const p of pigeons) {
       p.inner.add(part('DoveBody')); p.head.add(part('DoveHead'));
@@ -193,10 +206,18 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   const nodes = Object.values(city.graph.nodes).filter(n => !blocked(n.x, n.z, 0.4));
   const home = nodes.find(n => n.id === 'ew48') || nodes[0];
   cat.position.set(home.x, 0, home.z + 3); scene.add(cat);
-  const cs = { tx: cat.position.x, tz: cat.position.z, wait: 3, moving: false };
+  const cs = { tx: cat.position.x, tz: cat.position.z, wait: 3, moving: false, still: 0, pet: 0, rub: 0, close: false, check: 0 };
+  // 足元で体を傾け、頬を寄せて戻す。姿勢は固定の短いコマ列を繰り返す。
+  const lean = [0, .04, .09, .145, .185, .21, .22, .215, .2, .18, .15, .11, .07, .03, 0, 0, 0, 0];
 
   const tmp = new THREE.Vector3();
   return {
+    setCatCoat,
+    get canPet() { return cs.close; },
+    petCat() {
+      if (!cs.close) return false;
+      cs.pet = 2.2; cs.moving = false; cs.wait = 4; return true;
+    },
     setBlossom(on) { petalMeshes.forEach(m => { m.visible = on; }); },
     feed(pos, ry) {
       if (food.t > 0) return false;
@@ -206,7 +227,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
       food.t = 14; return true;
     },
     pigeonsNear(pos, r) { return food.t <= 0 && pigeons.some(p => p.g.visible && Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z) < r); },
-    update(dt, t, focus, night) {
+    update(dt, t, focus, night, speed = 0, available = true) {
       const day = 1 - night;
       // 花びら
       if (petals.visible) {
@@ -363,19 +384,54 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
       for (const m of swayers) m.rotation.x = Math.sin(t * 2 + m.userData.p) * 0.18;
       // ねこ
       const cdx = focus.x - cat.position.x, cdz = focus.z - cat.position.z, cd = Math.hypot(cdx, cdz);
-      if (cs.moving) {
-        const ex = cs.tx - cat.position.x, ez = cs.tz - cat.position.z, ed = Math.hypot(ex, ez), sp = cd < 3 ? 0 : 1.6;
-        if (cd < 3) cs.moving = false;
-        else if (ed < 0.15) { cs.moving = false; cs.wait = 4 + Math.random() * 8; }
-        else { cat.position.x += ex / ed * sp * dt; cat.position.z += ez / ed * sp * dt; cat.rotation.y = Math.atan2(-ez, ex); }
+      cat.visible = night < 0.85;
+      const nearby = available && cat.visible && !!dressCat && cd < 9;
+      cs.close = nearby && cd <= 1.55;
+      cs.still = nearby && speed < .08 ? cs.still + dt : 0;
+      cs.pet = cs.close ? Math.max(0, cs.pet - dt) : 0;
+      const visit = cs.still > 1.5 || cs.pet > 0;
+      const cuddle = visit && cd <= .57;
+      if (visit) {
+        cs.moving = !cuddle;
+        cs.wait = 3;
+        if (cuddle) {
+          // 耳と頬が足に向く角度。歩きだしたら追いかけない。
+          cat.rotation.y = Math.atan2(-cdz, cdx) + .98;
+        } else {
+          const step = Math.min(cd - .54, dt * 1.6);
+          const dx = cdx / cd, dz = cdz / cd;
+          cs.check -= dt;
+          if (cs.check <= 0) {
+            cs.check = .16;
+            cs.obstacle = blocked(cat.position.x + dx * .32, cat.position.z + dz * .32, .13);
+          }
+          if (cs.obstacle) cs.moving = false;
+          else {
+            cat.position.x += dx * step; cat.position.z += dz * step;
+            cat.rotation.y = Math.atan2(-cdz, cdx);
+          }
+        }
       } else {
-        cs.wait -= dt;
-        if (cd < 6) cat.rotation.y = Math.atan2(-cdz, cdx);
-        if (cs.wait <= 0 && cd > 3.5) { const n = nodes[Math.floor(Math.random() * nodes.length)]; if (Math.hypot(n.x - cat.position.x, n.z - cat.position.z) < 18) { cs.tx = n.x + (Math.random() - .5) * 2; cs.tz = n.z + 2.2; cs.moving = true; } else cs.wait = 1; }
+        if (cs.visiting) { cs.moving = false; cs.wait = 3; cs.check = 0; }
+        if (cs.moving) {
+          const ex = cs.tx - cat.position.x, ez = cs.tz - cat.position.z, ed = Math.hypot(ex, ez), sp = cd < 3 ? 0 : 1.6;
+          if (cd < 3) cs.moving = false;
+          else if (ed < 0.15) { cs.moving = false; cs.wait = 4 + Math.random() * 8; }
+          else { cat.position.x += ex / ed * sp * dt; cat.position.z += ez / ed * sp * dt; cat.rotation.y = Math.atan2(-ez, ex); }
+        } else {
+          cs.wait -= dt;
+          if (cd < 6) cat.rotation.y = Math.atan2(-cdz, cdx);
+          if (cs.wait <= 0 && cd > 3.5) { const n = nodes[Math.floor(Math.random() * nodes.length)]; if (Math.hypot(n.x - cat.position.x, n.z - cat.position.z) < 18) { cs.tx = n.x + (Math.random() - .5) * 2; cs.tz = n.z + 2.2; cs.moving = true; } else cs.wait = 1; }
+        }
       }
+      cs.visiting = visit;
+      cs.rub = cuddle || cs.pet ? cs.rub + dt : 0;
+      const tilt = lean[Math.floor(cs.rub * 12) % lean.length];
+      head.rotation.x = tilt; head.rotation.z = cs.pet ? .15 + tilt : tilt * .4;
+      cb.rotation.x = tilt * .6;
+      smile.visible = cs.pet > 0 || tilt > .09; eyes.visible = !smile.visible;
       const walk = cs.moving ? Math.sin(t * 12) * 0.5 : 0; legs.forEach((l, i) => { l.rotation.z = (i % 2 ? -1 : 1) * walk; });
       tail.rotation.x = Math.sin(t * 2.2) * 0.35; cb.scale.y = cs.moving ? 1 : 1 + Math.sin(t * 1.6) * 0.03;
-      cat.visible = night < 0.85;
     },
   };
 }

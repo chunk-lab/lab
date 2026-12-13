@@ -44,13 +44,13 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
 
   // ---- 秋:木から落ちる葉(イチョウ・モミジ)。ペラペラの板がひらひら落ちて、地面にしばらく残る ----
   const leaves = (() => {
-    const N = 150;
+    const N = 96, autumnCount = 48;
     // イチョウは従来の扇形。カエデと桜は透過画像を使い、輪郭を事前に描いておく。
     const ginkgoS = new THREE.Shape(); ginkgoS.moveTo(0, -0.17); ginkgoS.lineTo(-0.012, -0.05);
     for (let k = 0; k <= 12; k++) { const a = Math.PI * (0.86 - k * 0.72 / 12) , r = k === 6 ? 0.13 : 0.17; ginkgoS.lineTo(Math.cos(a) * r, -0.05 + Math.sin(a) * r); }
     ginkgoS.lineTo(0.012, -0.05); ginkgoS.lineTo(0, -0.17);
     const maple = gardenMap('maple_tip'), sakura = gardenMap('sakura_tip');
-    const petal = new THREE.PlaneGeometry(0.204, 0.285);
+    const petal = new THREE.PlaneGeometry(0.094, 0.132);
     const mk = ([geo, cols, map = null]) => {
       const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map, alphaTest: map ? 0.42 : 0 }), N / 2);
       m.frustumCulled = false; m.visible = false; const c = new THREE.Color();
@@ -59,10 +59,41 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     };
     const autumnSets = [[new THREE.ShapeGeometry(ginkgoS), [0xf2c94c, 0xf5d65e, 0xe9b23a, 0xffe08a]], [new THREE.PlaneGeometry(0.36, 0.36), [0xe8603a, 0xd9433a, 0xf0803c, 0xc9382e], maple]].map(mk);
     const springSets = [[petal, [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xffe0ea], sakura], [petal, [0xfff0f5, 0xffcfdd, 0xf7aec4, 0xffdbe6], sakura]].map(mk);
+    autumnSets.forEach(m => { m.count = autumnCount / 2; });
     let sets = autumnSets;
     const st = Array.from({ length: N }, () => ({ t: 0, wait: Math.random() * 6, x: 0, y: -9, z: 0, p: Math.random() * 6, ry: Math.random() * 6, ground: 0 }));
     const dummy = new THREE.Object3D(); let on = false, near = [], nearT = 0, autumnOn = false, petalOn = false, mode = null;
     const sync = () => { const m = autumnOn ? 'autumn' : petalOn ? 'spring' : null; if (m === mode) return; mode = m; on = !!m; autumnSets.forEach(x => { x.visible = m === 'autumn'; }); springSets.forEach(x => { x.visible = m === 'spring'; }); if (m) sets = m === 'autumn' ? autumnSets : springSets; near = []; nearT = 0; st.forEach(l => { l.wait = Math.random() * 4; l.y = -9; l.ground = 0; }); };
+    // 風は町で共通。葉だけを傾けるコマ列（毎秒16コマ）。幹・配置記録は動かさない。
+    const gust = [0, .006, .018, .032, .047, .06, .051, .036, .04, .056, .068, .057, .037, .024, .033, .042, .034, .019, .01, .017, .024, .018, .007, -.004, -.012, -.007, .003, .009, .005, .001, -.004, -.002, 0];
+    let gustTime = -7, frame = -1, wind = 0, nearby = [], bending = [];
+    function breeze(dt, cam) {
+      gustTime += dt;
+      if (gustTime < 0) return;
+      const key = Math.min(gust.length - 1, Math.floor(gustTime * 16));
+      if (key === frame) return;
+      if (frame < 0) {
+        if (!on) nearby = trees.filter(t => Math.hypot(t.x - cam.x, t.z - cam.z) < 28);
+        for (const tree of nearby) {
+          const ref = tree.crown;
+          if (!ref) continue;
+          const { buffer, index: i } = ref, data = buffer.array;
+          if (!data[i + 5]) continue;
+          ref.x = data[i + 4]; ref.z = data[i + 6];
+          bending.push(ref);
+        }
+      }
+      frame = key;
+      wind = gust[key];
+      for (const { buffer, index: i, x, z } of bending) {
+        buffer.array[i + 4] = x + wind;
+        buffer.array[i + 6] = z + wind * .35;
+        buffer.needsUpdate = true;
+      }
+      if (key === gust.length - 1) {
+        bending.length = 0; frame = -1; gustTime = -13 - Math.random() * 16;
+      }
+    }
     function spawn(l, cam) {
       if (!near.length) { l.y = -9; l.wait = 1; return; }
       const tr = near[Math.floor(Math.random() * near.length)], a = Math.random() * 6.28, r = (1.0 + Math.random() * 0.6) * tr.s;   // 葉のかたまりのふちから
@@ -72,19 +103,25 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
       on(v) { autumnOn = !!v; sync(); },   // 秋:イチョウ・モミジ
       petal(v) { petalOn = !!v; sync(); },   // 春:桜の花びら(桜の木からだけ)
       update(dt, cam, night = 0) {
+        if (on && (nearT -= dt) <= 0) {
+          nearT = 1;
+          nearby = trees.filter(t => Math.hypot(t.x - cam.x, t.z - cam.z) < 28);
+          near = mode === 'spring' ? nearby.filter(t => t.pink) : nearby;
+        }
+        breeze(dt, cam);
         if (!on) return;
         const k0 = 1 - 0.6 * night; sets.forEach(m => m.material.color.setScalar(k0));
-        if ((nearT -= dt) <= 0) { nearT = 1; near = trees.filter(t => (mode !== 'spring' || t.pink) && Math.hypot(t.x - cam.x, t.z - cam.z) < 38); }
-        for (let i = 0; i < N; i++) {
+        const count = mode === 'spring' ? N : autumnCount;
+        for (let i = 0; i < count; i++) {
           const l = st[i];
           if (l.wait > 0) { l.wait -= dt; if (l.wait <= 0) spawn(l, cam); }
           else if (!l.ground) {
-            l.t += dt; l.y -= l.v * dt * (0.8 + 0.4 * Math.sin(l.t * 2.3 + l.p)); l.x += Math.sin(l.t * 1.6 + l.p) * 0.5 * dt + 0.12 * dt; l.z += Math.cos(l.t * 1.2 + l.p) * 0.35 * dt;
+            l.t += dt; l.y -= dt * (l.v * (0.8 + 0.4 * Math.sin(l.t * 2.3 + l.p)) - wind * 14); l.x += Math.sin(l.t * 1.6 + l.p) * 0.5 * dt + (0.12 + wind * 39) * dt; l.z += (Math.cos(l.t * 1.2 + l.p) * 0.35 + wind * 13.65) * dt;
             if (l.y <= 0.03) { l.y = 0.03; l.ground = 0.001; }
           } else { l.ground += dt; if (l.ground > 6 + (i % 5)) { l.wait = Math.random() * 3; l.y = -9; } }
           dummy.position.set(l.x, l.y, l.z);
           if (l.ground) dummy.rotation.set(-Math.PI / 2, 0, l.ry);
-          else dummy.rotation.set(Math.sin(l.t * 2.6 + l.p) * 1.1, l.ry + l.t * 0.8, Math.cos(l.t * 3.1 + l.p) * 0.9);   // ひらひら回る
+          else dummy.rotation.set(Math.sin(l.t * 2.6 + l.p) * 1.1, l.ry + l.t * 0.8 + wind * 8, Math.cos(l.t * 3.1 + l.p) * 0.9);   // ひらひら回る
           const k = l.ground > 5 ? Math.max(0.001, 1 - (l.ground - 5)) : l.y < -5 ? 0.001 : 1;
           dummy.scale.setScalar(k); dummy.updateMatrix();
           sets[i & 1].setMatrixAt(i >> 1, dummy.matrix);

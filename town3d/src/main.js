@@ -84,7 +84,7 @@ const VERSION = '0.1.0';
 export function mount(container, opt = {}) {
   const bus = createBus();
   const storage = opt.storage || createStorage(opt.storagePrefix || 'town:');
-  const settings = Object.assign({ charTex: 'auto', bldg: 'old', bldgTex: '2k', quality: matchMedia('(pointer:coarse)').matches ? 'mid' : 'high', timeSpeed: 1, dlgFont: 19, replyLen: 'normal', adult: 0, birth: '', en: 1, enShort: 0, enLevel: 'easy', tips: 1, enc: 'mid', look: 'mio', name: '', bgm: 0.5, sfx: 0.7 }, storage.get('settings') || {});
+  const settings = Object.assign({ catCoat: 'black', charTex: 'auto', bldg: 'old', bldgTex: '2k', quality: matchMedia('(pointer:coarse)').matches ? 'mid' : 'high', timeSpeed: 1, dlgFont: 19, replyLen: 'normal', adult: 0, birth: '', en: 1, enShort: 0, enLevel: 'easy', tips: 1, enc: 'mid', look: 'mio', name: '', bgm: 0.5, sfx: 0.7 }, storage.get('settings') || {});
   document.documentElement.style.setProperty('--tw-dfs', (settings.dlgFont || 19) + 'px');   // おしゃべりの文字の大きさ
   const save = () => storage.set('settings', settings);
   const wallet = opt.wallet || createWallet(storage, bus);   // 組み込み先から共通の財布を渡せる(2Dと3Dで同じコイン)
@@ -155,7 +155,7 @@ export function mount(container, opt = {}) {
   let placerFar = null;
   setSpotValid((x, z) => { const c = townCollide(x, z, 1.0); return Math.hypot(c[0] - x, c[1] - z) < 0.01; });   // ひろいものは、池・噴水・建物・柵の中や、近づけない所に置かない
   setAreaName((x, z) => city.areaName(x, z)); loadHuntFile();   // 調べる:場所の名前・運営の宝探し(apps/hunt.json)
-  const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom });
+  const ambient = buildAmbient(scene, city, { quality: settings.quality, blossom, catCoat: settings.catCoat });
   let blossomOn = blossom, testDate = new Date();
   const setBlossom = on => { blossomOn = on; city.setBlossom(on); ambient.setBlossom(on); seasons.petals(on); };
   const seasons = createSeasons(scene, { eachFoliage, eachTex, trees: city.trees, groundMats: city.groundMats, colliders: city.colliders, storage, onSeason: setTreeSeason });
@@ -1765,6 +1765,7 @@ export function mount(container, opt = {}) {
   offs.push(bus.on('ui:emote', k => {
     if (!started) return;
     audio.unlock();
+    if (k === 'petCat') { if (ambient.petCat()) hud.toast('なでなで…　ゴロゴロ ♡'); return; }
     if (k === 'feed') { if (ambient.feed(me.ch.root.position, me.ch.root.rotation.y)) { hud.toast('🌾 ぱらぱら…'); audio.play('wave'); } else hud.toast('まだ、えさが残ってるよ'); }
     else if (k === 'wave') {
       me.ch.wave(); audio.play('wave'); net?.emote('wave');
@@ -1915,6 +1916,7 @@ export function mount(container, opt = {}) {
       ${opt.openAdmin ? `<div class="tw-row">自分の大きさ<span style="display:flex;gap:8px;align-items:center;width:62%"><input class="tw-sz" data-k="player" type="range" min="1" max="3" step="0.05" value="${SIZE_NOW.player}" style="flex:1"><b class="tw-szv" style="width:2.8em;text-align:right">${SIZE_NOW.player.toFixed(2)}</b></span></div>` : ''}
       <div class="tw-row">低負荷モード${seg('lite', [[0, 'オフ'], [1, 'オン']])}</div>
       <div class="tw-note">オンにすると、解像度・影・光のにじみ・ふちどり・噴水・月をかるくして、30fpsにします(流れ星は残ります)。</div>
+      <div class="tw-row">町の猫${seg('catCoat', [['black', '黒猫'], ['white', '白猫'], ['tabby', '茶トラ']])}</div>
       <div class="tw-row">時間の進み${seg('timeSpeed', [[0, '止める'], [1, 'ふつう'], [4, 'はやい']])}</div>
       <div class="tw-row">効果音${seg('sfx', [[0, 'なし'], [0.4, '小'], [0.7, '中'], [1, '大']])}</div>
       <div class="tw-row">時刻<div class="tw-seg"><button class="tw-btn" data-hour="8">朝</button><button class="tw-btn" data-hour="13">昼</button><button class="tw-btn" data-hour="18">夕</button><button class="tw-btn" data-hour="21">夜</button></div></div>
@@ -1949,6 +1951,7 @@ export function mount(container, opt = {}) {
           if (b.dataset.k === 'quality' || b.dataset.k === 'lite') applyQuality();
           if (b.dataset.k === 'bldg' || b.dataset.k === 'bldgTex') setTimeout(() => location.reload(), 200);   // 建物の見た目は、町を作り直して切りかえる
           if (b.dataset.k === 'charTex') { try { localStorage.setItem('hoshimiya:chartex', String(v)); } catch (e) { } }
+          if (b.dataset.k === 'catCoat') ambient.setCatCoat(v);
           if (b.dataset.k === 'timeSpeed') env.speed = v / 60;
           if (b.dataset.k === 'dlgFont') document.documentElement.style.setProperty('--tw-dfs', v + 'px');
           if (b.dataset.k === 'sfx') audio.set({ sfx: v });
@@ -2464,7 +2467,8 @@ export function mount(container, opt = {}) {
     // 物語の芝居の間は、町の裏の動き(きらきら・噴水・人通り・鳩・雪合戦・スポーツ・ほかの人)を止める。終わったら元どおり動く
     if (!cut.on) sparkles.update(dt, me);
     if ((schedT -= dt) <= 0) { schedT = 3; sched.check(); curWx = weather.now(); env.setAmbient(placer.isOpen ? 'clear' : cut.on && cut.wx ? cut.wx : curWx); if (!placer.isOpen) autoShower(); }   // 配置モードの間は晴れのまま(とじると元の天気にもどる)
-    if (!cut.on) { city.update(t, env.hour); ambient.update(dt, t, me.ch.root.position, env.night, me.speed); }
+    if (!cut.on) { city.update(t, env.hour); ambient.update(dt, t, me.ch.root.position, env.night, me.speed, started && !places.cur && !ride && !SPA() && !hud.busy); }
+    hud.setCat(!cut.on && ambient.canPet);
     hud.setFeed(started && !hud.busy && ambient.pigeonsNear(me.ch.root.position, 10));
     { const sn = seasons.carrying() ? null : seasons.nearest(me.x, me.z, 2.4);
       hud.setSnow(started && seasons.season === 'winter' && !battle.active && !SPA(), snow.making ? '❄️\nころころ' : snow.holding ? '❄️\n投げてね' : seasons.carrying() ? '❄️\n雪玉' : '❄️\n雪玉', seasons.carrying() ? '🙌\n雪だるま' : sn ? '🙌\n雪だるま' : '⛄\n雪だるま', snow.making || snow.holding);
