@@ -78,12 +78,13 @@ export function displayTank(element,placed,dm,save,waterMap) {
     element.style.background='radial-gradient(ellipse 42% 3% at 50% 72%,#78dfff28,transparent),radial-gradient(ellipse at 48% 46%,'+sky+',#030b1b 70%)';
   }
   theme.onchange=()=>{store.set('biome',theme.value);tint();};tint();
-  let yaw=-.39,pitch=.23,distance=1,w=0,h=0;
+  let yaw=-.39,pitch=.23,distance=1,w=0,h=0,panX=0,panY=0;   // panX/panY=2本指で動かしたカメラの位置
   const section=$('section');
   function update(){
     pivot.rotation.set(pitch,yaw,0,'XYZ');
     camera.position.z=distance*Math.max(6.4,6.85/camera.aspect);
-    camera.position.y=section.hidden?0:-.55;   // 配置中は少し下げて、手元の道具の上に水槽が見えるように
+    camera.position.y=(section.hidden?0:-.55)+panY;
+    camera.position.x=panX;   // 配置中は少し下げて、手元の道具の上に水槽が見えるように
     camera.updateProjectionMatrix();
     if(typeof refreshMark==='function')try{refreshMark();}catch(e){}
   }
@@ -91,7 +92,7 @@ export function displayTank(element,placed,dm,save,waterMap) {
   const zoom=n=>{distance=Math.max(.072,Math.min(1.5,n));update();};
   $('[data-face]').onclick=()=>{yaw=pitch=0;update();};
   $('[data-up]').onclick=()=>{yaw=0;pitch=Math.PI/2;update();};
-  $('[data-reset]').onclick=()=>{yaw=-.39;pitch=.23;zoom(1);};
+  $('[data-reset]').onclick=()=>{yaw=-.39;pitch=.23;panX=panY=0;zoom(1);};
   $('[data-near]').onclick=()=>zoom(distance*.78);
   $('[data-far]').onclick=()=>zoom(distance*1.27);
   const points=new Map();
@@ -112,7 +113,7 @@ export function displayTank(element,placed,dm,save,waterMap) {
     }else if(points.size===2){
       if(pr){pr.moved=true;clearTimeout(pr.tm);}
       if(mode==='obj'){const [a,b]=points.values();g2={kind:null,a0:[a[0],a[1]],b0:[b[0],b[1]],cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,ax:null};}
-      else pinch=[distance,span()];
+      else{const [a,b]=points.values();pinch={kind:null,a0:[a[0],a[1]],b0:[b[0],b[1]],d0:distance,s0:span()};}   // 少し動くまで待って、同じ向き=カメラを動かす・反対向き=ズーム
     }
   };
   panel.onpointermove=e=>{
@@ -135,7 +136,15 @@ export function displayTank(element,placed,dm,save,waterMap) {
       }
       return;
     }
-    if(points.size===2){zoom(pinch[0]*pinch[1]/span());return;}
+    if(points.size===2&&pinch){
+      const [p,q]=points.values();
+      if(!pinch.kind){const va=[p[0]-pinch.a0[0],p[1]-pinch.a0[1]],vb=[q[0]-pinch.b0[0],q[1]-pinch.b0[1]];if(Math.max(Math.hypot(...va),Math.hypot(...vb))<12)return;
+        pinch.kind=va[0]*vb[0]+va[1]*vb[1]>0?'pan':'zoom';pinch.d0=distance;pinch.s0=span();return;}
+      if(pinch.kind==='zoom'){zoom(pinch.d0*pinch.s0/span());return;}
+      const per=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/(panel.clientHeight||1);   // 1ピクセルで動く量(水槽の真ん中で)
+      panX=Math.max(-3,Math.min(3,panX-dx/2*per));panY=Math.max(-2.5,Math.min(2.5,panY+dy/2*per));update();return;   // 左へドラッグ=カメラは右へ、上へ=カメラは下へ(2本の指それぞれの動きが来るので半分ずつ)
+    }
+    if(points.size>=2)return;
     yaw+=dx*.012;pitch=Math.max(-1.38,Math.min(1.57,pitch+dy*.009));update();
   };
   panel.onlostpointercapture=e=>{
