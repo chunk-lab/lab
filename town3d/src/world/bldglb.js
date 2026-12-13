@@ -209,8 +209,33 @@ function makeTreeA(seed, kind) {
   const bark = new THREE.BufferGeometry(); bark.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bark.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); bark.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); bark.setIndex(I);
   return { bark, leaf: leafCards(tips.map(p => ({ p, n: 13, rad: 0.85, size: 1.5 })), center, r) };
 }
+// _flex は房の中心(x,z)、枝先までの曲がりやすさ、葉の縁のたわみ。幹の根元は重み0。
+// 同一の木でも風上から風下へ3時点の波をずらして渡す。配置用行列は変更しない。
+function windMaterial(mat) {
+  mat.customProgramCacheKey = () => 'canopy-wind-1';
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = `attribute vec4 _flex;
+      attribute vec4 windKeys;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      #ifdef USE_INSTANCING
+        if (windKeys.w > 0.0 && _flex.z > 0.0) {
+          vec3 breeze = vec3(0.944, 0., 0.33);
+          vec2 axis = vec2(dot(instanceMatrix[0].xyz, breeze), dot(instanceMatrix[2].xyz, breeze));
+          float side = clamp(dot(_flex.xy, axis) * .78, -1., 1.);
+          float push = mix(windKeys.y, side < 0. ? windKeys.x : windKeys.z, abs(side));
+          float lift = (windKeys.x - windKeys.z) * _flex.w;
+          transformed.xz += axis * (push * _flex.z + .38 * lift);
+          transformed.y += .48 * lift - .16 * push * _flex.z;
+        }
+      #endif
+    `);
+  };
+}
 const placeInst = (scene, geo, mat, mine, crown = false, name = 'tree') => {
   if (!mine.length) return;
+  const keys = geo.hasAttribute('_flex') ? new THREE.InstancedBufferAttribute(new Float32Array(mine.length * 4), 4) : null;
+  if (keys) { geo.setAttribute('windKeys', keys); windMaterial(mat); }
   const im = new THREE.InstancedMesh(geo, mat, mine.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   mine.forEach((t, i) => { q.setFromAxisAngle(up, (t.x * 1.7 + t.z * 2.3) % 6.28); M.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s)); im.setMatrixAt(i, M); });
   // 町の木はすべてこの範囲内。葉同士の影による縞を防ぎ、地面には影を落とす。
@@ -219,7 +244,7 @@ const placeInst = (scene, geo, mat, mine, crown = false, name = 'tree') => {
   scene.add(im);
   mine.forEach((t, i) => {
     regInst(keyOf(name, t.x, t.z), lab(name), im, i, t.x, t.z, 1.6 * (t.s || 1));
-    if (crown) t.crown = { buffer: im.instanceMatrix, index: i * 16, s: t.s || 1 }; else t.trunk = { buffer: im.instanceMatrix, index: i * 16, s: t.s || 1 };   // 突風で幹ごとしならせる
+    if (keys) t[crown ? 'crown' : 'trunk'] = { keys, i };
   });
 };
 // list: [{x, z, s}]  s=大きさ。種類は場所で決まる(毎回同じ木が同じ場所に立つ)

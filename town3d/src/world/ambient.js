@@ -221,7 +221,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
     get catShown() { return cat.visible && !!dressCat; },
     petCat() {
       if (!cs.close) return false;
-      cs.pet = 2.2; cs.moving = false; cs.wait = 4; return true;
+      cs.pet = 2.6; cs.moving = false; cs.wait = 4; return true;
     },
     setBlossom(on) { petalMeshes.forEach(m => { m.visible = on; }); },
     feed(pos, ry) {
@@ -395,7 +395,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
       cs.still = nearby && speed < .08 ? cs.still + dt : 0;
       cs.pet = cs.close ? Math.max(0, cs.pet - dt) : 0;
       const visit = cs.still > 1.5 || cs.pet > 0;
-      const cuddle = visit && cd <= .57;
+      const cuddle = visit && cd <= .57 && (!cs.pet || cd >= .49);
       if (visit) {
         cs.moving = !cuddle;
         cs.wait = 3;
@@ -403,12 +403,12 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
           // 耳と頬が足に向く角度。歩きだしたら追いかけない。
           cat.rotation.y = Math.atan2(-cdz, cdx) + .98;
         } else {
-          const step = Math.min(cd - .54, dt * 1.6);
-          const dx = cdx / cd, dz = cdz / cd;
+          const step = Math.max(-dt, Math.min(cd - .54, dt * 1.6));
+          const dx = cd ? cdx / cd : 0, dz = cd ? cdz / cd : -1;
           cs.check -= dt;
           if (cs.check <= 0) {
             cs.check = .16;
-            cs.obstacle = blocked(cat.position.x + dx * .32, cat.position.z + dz * .32, .13);
+            cs.obstacle = step > 0 && blocked(cat.position.x + dx * .32, cat.position.z + dz * .32, .13);
           }
           if (cs.obstacle) cs.moving = false;
           else {
@@ -432,8 +432,8 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
       cs.visiting = visit;
       cs.rub = cuddle || cs.pet ? cs.rub + dt : 0;
       const fr = Math.floor(cs.rub * 12) % lean.length, tilt = cs.rub ? lean[fr] : 0, sl = cs.rub ? slide[fr] : 0;
-      head.rotation.x = tilt * 1.2; head.rotation.z = cs.pet ? headUp[Math.floor(cs.rub * 6) % headUp.length] : tilt * .5;
-      cb.rotation.x = tilt * .9; cb.position.x = sl; cb.position.y = cs.pet ? purr[Math.floor(cs.rub * 30) % purr.length] : 0;
+      head.rotation.x = tilt * .87; head.rotation.z = cs.pet ? headUp[Math.floor(cs.rub * 6) % headUp.length] : tilt * .5;
+      cb.rotation.x = tilt * .12; cb.position.x = sl * .12; cb.position.y = cs.pet ? purr[Math.floor(cs.rub * 30) % purr.length] : 0;
       smile.visible = cs.pet > 0 || tilt > .09; eyes.visible = !smile.visible;
       const walk = cs.moving ? Math.sin(t * 12) * 0.5 : 0; legs.forEach((l, i) => { l.rotation.z = (i % 2 ? -1 : 1) * walk; });
       tail.rotation.x = cs.rub ? Math.sin(t * 9) * 0.25 : Math.sin(t * 2.2) * 0.35; tail.rotation.z = cs.rub ? -0.9 + Math.sin(t * 3) * 0.15 : 0;   // すりすり・なでられている間は、しっぽをぴんと立ててふるわせる

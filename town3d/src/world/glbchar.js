@@ -180,8 +180,13 @@ export function useGlb(ch, id, { height, first } = {}) {
   const tryLoad = n => loadAll().catch(e => (n >= 3 ? Promise.reject(e) : new Promise(r => setTimeout(r, 2500 * (n + 1))).then(() => tryLoad(n + 1))));
   ch.glbFailed = false;
   // 体ごとの腰の位置のデータ(models/hips/<id>.json。tools/gen_measure.mjs で作る): 動きごとの足元の高さ・左右・前後を、腰の位置に前もって入れてある
-  const hipsFile = T => { const e = preOf(T, id, spec); return e && e.hb ? fetch(urlOf('models/hips/' + id.replace(/:/g, '_') + '.json?v=' + e.mv + (e.av || ''))).then(r => (r.ok ? r.json() : null)).catch(() => null) : null; };
-  ch.glbReady = tryLoad(0).then(r => Promise.resolve(window.__glbNoPre ? null : hipsFile(r[2])).then(hb => [...r, hb])).then(([gltf0, src, T, dsrc, HB]) => {
+  const hipsFile = T => { const e = preOf(T, id, spec); return e && e.hb ? fetch(urlOf('models/hips/' + id.replace(/:/g, '_') + '.json?v=' + e.mv + (e.av || '') + (player ? '-pet2' : ''))).then(r => (r.ok ? r.json() : null)).catch(() => null) : null; };
+  // 足元の再計測時も、独立に収録した猫のストロークは引き継ぐ。
+  let petSource;
+  ch.glbReady = tryLoad(0).then(r => Promise.resolve(window.__glbNoPre && !player ? null : hipsFile(r[2])).then(hb => {
+    if (player) petSource = hb;
+    return [...r, window.__glbNoPre ? null : hb];
+  })).then(([gltf0, src, T, dsrc, HB]) => {
     stat.now = nm(spec.url) + ' の体と動きを準備';
     const gltf = src && !(gltf0.animations && gltf0.animations.length) ? { scene: gltf0.scene, animations: src.animations } : gltf0;
     // 同じモデルを複数体出してもいいように、骨ごと複製する
@@ -353,6 +358,11 @@ export function useGlb(ch, id, { height, first } = {}) {
     const OV = { L: { arm: [Bn('LeftArm'), Bn('LeftForeArm')], fore: [Bn('LeftForeArm'), Bn('LeftHand')], thigh: [Bn('LeftUpLeg'), Bn('LeftLeg')], shin: [Bn('LeftLeg'), Bn('LeftFoot')], foot: [Bn('LeftFoot'), Bn('LeftToeBase')] },
       R: { arm: [Bn('RightArm'), Bn('RightForeArm')], fore: [Bn('RightForeArm'), Bn('RightHand')], thigh: [Bn('RightUpLeg'), Bn('RightLeg')], shin: [Bn('RightLeg'), Bn('RightFoot')], foot: [Bn('RightFoot'), Bn('RightToeBase')] }, spine: Bn('Spine'), spine1: Bn('Spine1') };
     const poseQ = {}; if (HB && HB.pose) for (const [nm, Q] of Object.entries(HB.pose)) poseQ[nm] = Object.entries(Q).map(([b, q]) => [Bn(b), new THREE.Quaternion(...q)]).filter(([b]) => b);   // ひざをつく・ピアノの姿勢(骨ごとの向き)
+    // 猫を撫でるときだけ、体ごとに用意した肩・肘・手首の往復を再生する。
+    const strokes = HB?.petStroke?.map(row => row.map(q => new THREE.Quaternion(...q)));
+    const petArm = [Bn('RightArm'), Bn('RightForeArm'), Bn('RightHand')];
+    if (strokes && poseQ.pet) poseQ.pet = poseQ.pet.filter(([bone]) => !petArm.includes(bone));
+    let strokeTime = 0;
     const oA = new THREE.Vector3(), oB = new THREE.Vector3(), oD = new THREE.Vector3(), oQ = new THREE.Quaternion(), oW = new THREE.Quaternion(), oP = new THREE.Quaternion(), oR = new THREE.Quaternion();
     const ovAim = (b, c, d, k) => {
       if (!b || !c || !d) return;
@@ -414,13 +424,22 @@ export function useGlb(ch, id, { height, first } = {}) {
       // 家の中などの「寝転ぶ」: あおむけに倒す(3Dの体には寝る動きがないので、向きだけ変える)
       const lie = ch.pose === 'lie' && !act.lay && !act.sleep; if (lie !== !!ch._lie) { ch._lie = lie; wrap.rotation.x = lie ? -Math.PI / 2 : 0; wrap.position.set(0, lie ? 0.12 : 0, lie ? ch.height / 2 : 0); }
       const want = (ch.pose === 'sit' && !act.sit) || ch.pose === 'piano' || ch.pose === 'kneel' || ch.pose === 'pet' ? ch.pose : null;
-      if (want) poseName = want; poseK += ((want ? 1 : 0) - poseK) * Math.min(1, dt * 9); if (poseK < 0.01 && !want) { poseK = 0; poseName = null; }
+      if (want) poseName = want === 'pet' && !strokes ? 'kneel' : want; poseK += ((want ? 1 : 0) - poseK) * Math.min(1, dt * 9); if (poseK < 0.01 && !want) { poseK = 0; poseName = null; }
       let drop = 0;
       if (poseK > 0 && poseName) {
         const k = poseK;
         const PD = poseQ[poseName];
-        if (PD) { for (const [b, q] of PD) b.quaternion.slerp(q, k); if (poseName === 'kneel' || poseName === 'pet') drop = 0.19 * ch.height / 1.7 * k; }   // 前もって作った姿勢(腰の位置のデータといっしょに作る)へ向けるだけ
-        else if (poseName === 'kneel' || poseName === 'pet') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.height / 1.7 * k; }   // ひざが地面につく高さまで
+        if (poseName === 'pet' && strokes) {
+          strokeTime = (strokeTime + dt * 24) % strokes.length;
+          const frame = strokes[Math.floor(strokeTime)];
+          for (let j = 0; j < petArm.length; j++) if (petArm[j]) petArm[j].quaternion.slerp(frame[j], k);
+        }
+        if (PD) {
+          for (const [b, q] of PD) b.quaternion.slerp(q, k);
+          if (poseName === 'pet' && strokes) drop = HB.petDrop * k;
+          else if (poseName === 'kneel' || poseName === 'pet') drop = 0.19 * ch.height / 1.7 * k;
+        }   // 前もって作った姿勢(腰の位置のデータといっしょに作る)へ向けるだけ
+        else if (poseName === 'kneel') { bend(bn.lu, -1.2, 0, 0, k); bend(bn.ll, 1.25, 0, 0, k); bend(bn.ru, 0.2, 0, 0, k); bend(bn.rl, 1.9, 0, 0, k); drop = 0.19 * ch.height / 1.7 * k; }   // ひざが地面につく高さまで
         else { if (!act.sit) { bend(bn.lu, -1.5, 0, 0.06, k); bend(bn.ru, -1.5, 0, -0.06, k); bend(bn.ll, 1.5, 0, 0, k); bend(bn.rl, 1.5, 0, 0, k); const sc = ch.height / 1.7, u = ch.seatH != null ? (ch.seatH - 0.387 * sc) / 1.8 : 0; drop = (0.035 * ch.height - u) * k; }   // seatH=座面の高さ(m): 腰が座面の少し上にくるように下げる量を決める(測定: 腰=0.452×背/1.7+1.8×u)
    // この体は腰がもともと低い(背の0.27倍)ので、いすの高さまで少しだけ下げる
           if (poseName === 'piano' && !PD) {   // 腕は「キャラから見た向き」で決める(左右の骨の軸のちがいで、左腕だけおかしな方へ曲がっていたため)
@@ -485,10 +504,10 @@ export function useGlb(ch, id, { height, first } = {}) {
       // ひざをつく(脚4本)・ピアノ(座った姿勢で両腕を鍵盤へ)の、骨ごとの向き
       out.pose = {}; const nmOf = b => b.name.replace(':', '').replace(/^mixamorig/, '');
       { const Q = {}; for (const [b, x] of [[bn.lu, -1.2], [bn.ll, 1.25], [bn.ru, 0.2], [bn.rl, 1.9]]) { if (!b) continue; bend(b, x, 0, 0, 1); Q[nmOf(b)] = b.quaternion.toArray().map(R); b.quaternion.copy(rest.get(b)); } out.pose.kneel = Q;
-        // しゃがんでねこをなでる: ひざをつく脚 + 右手を前の足元へのばす
-        if (act.idle) { mixer.stopAllAction(); act.idle.reset().play(); act.idle.time = 0; mixer.update(0); ch.root.updateMatrixWorld(true); ch.root.getWorldQuaternion(oR); const P = { ...Q };
-          ovAim(OV.R.arm[0], OV.R.arm[1], [-0.12, -0.75, 0.65], 1); ovAim(OV.R.fore[0], OV.R.fore[1], [0.05, -0.55, 0.85], 1); for (const b of [OV.R.arm[0], OV.R.fore[0]]) if (b) P[nmOf(b)] = b.quaternion.toArray().map(R);
-          out.pose.pet = P; mixer.stopAllAction(); act.idle.reset().play(); mixer.update(0); } }
+        if (petSource?.petStroke) {
+          out.pose.pet = petSource.pose.pet; out.petStroke = petSource.petStroke; out.petDrop = petSource.petDrop;
+        }
+      }
       if (act.sit) { mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); ch.root.updateMatrixWorld(true); ch.root.getWorldQuaternion(oR); const Q = {};
         for (const [sd, sx] of [['L', 1], ['R', -1]]) { ovAim(OV[sd].arm[0], OV[sd].arm[1], [0.12 * sx, -0.6, 0.75], 1); ovAim(OV[sd].fore[0], OV[sd].fore[1], [-0.18 * sx, -0.22, 1], 1); for (const b of [OV[sd].arm[0], OV[sd].fore[0]]) if (b) Q[nmOf(b)] = b.quaternion.toArray().map(R); }
         out.pose.piano = Q; act.sit.stop(); mixer.stopAllAction(); if (act.idle) { act.idle.reset().play(); mixer.update(0); } }
