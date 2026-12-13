@@ -115,7 +115,7 @@ function applyCanopySeason() {
 }
 export { urlOf as sceneryUrl };
 export function loadScenery(name, ready, failed) {
-  bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => ready(g.scene),
+  bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => ready(g.scene, g.animations),
     undefined, e => { console.warn('景色のモデルを読めませんでした', name, e); failed?.(); }));
 }
 export function setTreeSeason(s) {

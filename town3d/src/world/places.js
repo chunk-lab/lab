@@ -199,12 +199,16 @@ export const COURT = [-20, 3.2];   // ビーチバレーのコートの真ん中
 function buildBeach(scene) {
   const g = new THREE.Group(); g.position.set(BEACH_AT[0], 0, BEACH_AT[1]); scene.add(g);
   // 浜辺に来たときだけ読む。固定の家具や植栽は地区ごとに結合済み。
-  const ready = new Promise(done => loadScenery('sunbay', model => {
+  // 航路、波による傾きと羽ばたきはモデルに収録し、ビーチにいる間だけ再生。
+  const seaMotion = new THREE.AnimationMixer(g);
+  const ready = new Promise(done => loadScenery('sunbay', (model, clips) => {
     for (const mesh of model.children) {
       mesh.receiveShadow = true;
-      mesh.castShadow = mesh.name !== 'Headlands';
+      mesh.castShadow = !/^(Headlands|Sail|Gull)/.test(mesh.name);
     }
-    g.add(model); done();
+    g.add(model);
+    for (const clip of clips) seaMotion.clipAction(clip, model).play();
+    done();
   }, done));
   const floor = (width, depth, y, z, props) => {
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial(props));
@@ -238,7 +242,7 @@ function buildBeach(scene) {
     put(n, COURT[0], COURT[1]); g.userData.court = n; }
   g.add(busStop(-6.5, -19.5));   // 看板は、バスの乗り降りの道からはずした所
   const stage = buildStage(g);
-  return { group: g, waveT, foam, stage, ready };
+  return { group: g, waveT, foam, stage, ready, seaMotion };
 }
 
 // ヒカリのライブのステージ(形は作るときに1回だけ。ライブの間は、ライトの帯を表示して色の明るさを揺らすだけ)
@@ -526,6 +530,7 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing }) {
     update(dt, hour) {
       if (!cur) return; t += dt;
       if (cur === 'beach' && beach) {   // 波は、模様を流す・泡の帯を寄せては返すだけ
+        beach.seaMotion.update(dt);
         beach.waveT.offset.set((t * 0.004) % 1, (t * 0.012) % 1);
         beach.foam.position.z = SHORE + Math.sin(t * 0.7) * 0.42; beach.foam.material.opacity = 0.81 + 0.16 * Math.sin(t * 0.7 + 1);
         stepPeople(dt); stepLive(dt, hour);
