@@ -27,7 +27,7 @@ function loadFurniture() {
     loadScenery('atelier', scene => { atelier = scene; resolve(true); }, () => { pending = null; resolve(false); });
   });
 }
-function makeModel(id) {
+function makeModel(id, draped = false) {
   const g = new THREE.Group();
   const specimen = id.startsWith('sp_') || id.startsWith('fs_');
   const part = atelier?.getObjectByName(specimen ? 'plinth' : id)?.clone();
@@ -37,6 +37,19 @@ function makeModel(id) {
   }
   if (!part || specimen || id === 'tank' || id === 'shower') ITEM[id].build(g, part);
   else g.add(part);
+  if (draped && ITEM[id].drape) {
+    const curtains = atelier?.getObjectByName(ITEM[id].drape)?.clone();
+    if (curtains) {
+      curtains.userData.furnitureShared = true;
+      curtains.material = curtains.material.clone();
+      g.add(curtains);
+    } else {
+      for (const x of [-0.78, 0.78]) {
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.3, heightOf(id), 0.06), new THREE.MeshLambertMaterial({ color: 0x78cec2 }));
+        cloth.position.set(x, id === 'window' ? 0.7 : 1.4, 0.24); g.add(cloth);
+      }
+    }
+  }
   return g;
 }
 
@@ -364,7 +377,7 @@ export const homeApp = {
           clearMeshes(); relayout(); tint(glowUid, true);
         });
       }
-      const g = makeModel(p.id), pick = new THREE.Group(); pick.add(g); pick.userData.uid = p.uid;
+      const g = makeModel(p.id, p.draped), pick = new THREE.Group(); pick.add(g); pick.userData.uid = p.uid; pick.userData.draped = p.draped;
       g.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
       scene.add(pick); meshes.set(p.uid, pick);
     }
@@ -372,6 +385,8 @@ export const homeApp = {
     function relayout() {
       const L = list(); Y = stackY(L);
       for (const p of L) {
+        const old = meshes.get(p.uid);
+        if (old && old.userData.draped !== p.draped) { scene.remove(old); dispose(old); meshes.delete(p.uid); }
         if (!meshes.has(p.uid)) make(p);
         const m = meshes.get(p.uid), k = kindOf(p.id), y = Y[p.uid] || 0;
         if (k === 'wall') {
@@ -412,7 +427,7 @@ export const homeApp = {
       tip.textContent = p ? `${ITEM[p.id].name}をえらび中。ドラッグで動かせるよ。ほかの家具はダブルタップでえらぶ。` : (Object.keys(furn.inv()).length ? '家具はダブルタップでえらぶよ。何もない所をドラッグで向きを変えられるよ。' : (SOLO ? (SREQ ? '置ける家具がないよ。マージの「🛠 家具」で作るか、わたしの部屋から「しまう」と使えるよ。' : 'まだ置ける家具がないよ。マージの「🛠 家具」で作ろう。') : 'まだ家具がないよ。ショップで買ってこよう。'));
       const canLock = p && ITEM[p.id].cat === 'かざり';   // かざりだけ、ロックできる(まちがって動かさない・しまわない)
       if (p && p.lk) tip.textContent = `${ITEM[p.id].name}は🔒位置ロック中(動かないよ)。動かすときは、ロックをはずしてね。`;
-      ctl.innerHTML = p ? `${canLock ? `<button data-a="lock" style="${btn(p.lk ? '#8f7bd0' : '#a99bbb')}">${p.lk ? '🔓 ロックをはずす' : '🔒 ロック'}</button>` : ''}${(k === 'floor' || k === 'flat') ? `<button data-a="rot" style="${btn('linear-gradient(160deg,#c9b8ea,#b19cd9)')}">まわす</button>` : ''}<button data-a="del" style="${btn('linear-gradient(160deg,#ffcf9f,#ffb27a)')}">しまう</button><button data-a="off" style="${btn('#d9d2e3')}">おわり</button>` : (SOLO ? (SREQ ? `<button data-a="sgive" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">🎁 この部屋をわたす</button>` : '') + `<button data-a="smake" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛠 家具をつくる</button>` : `<button data-a="done" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">✓ もようがえを終える</button><button data-a="shop" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛒 家具を買う</button>`);
+      ctl.innerHTML = p ? `${ITEM[p.id].drape ? `<button data-a="drape" style="${btn('#499c98')}">${p.draped ? 'カーテンを外す' : 'カーテンをつける'}</button>` : ''}${canLock ? `<button data-a="lock" style="${btn(p.lk ? '#8f7bd0' : '#a99bbb')}">${p.lk ? '🔓 ロックをはずす' : '🔒 ロック'}</button>` : ''}${(k === 'floor' || k === 'flat') ? `<button data-a="rot" style="${btn('linear-gradient(160deg,#c9b8ea,#b19cd9)')}">まわす</button>` : ''}<button data-a="del" style="${btn('linear-gradient(160deg,#ffcf9f,#ffb27a)')}">しまう</button><button data-a="off" style="${btn('#d9d2e3')}">おわり</button>` : (SOLO ? (SREQ ? `<button data-a="sgive" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">🎁 この部屋をわたす</button>` : '') + `<button data-a="smake" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛠 家具をつくる</button>` : `<button data-a="done" style="${btn('linear-gradient(160deg,#ffe08a,#ffc93c)', ink)}">✓ もようがえを終える</button><button data-a="shop" style="${btn('linear-gradient(160deg,#ffd0dc,#ffb3c1)')}">🛒 家具を買う</button>`);
       const owned = ITEMS.filter(it => furn.owned(it.id) > 0);
       inv.innerHTML = owned.map(it => { const r = remaining(it.id); return `<button data-i="${it.id}" style="${btn(r > 0 ? '#fff' : '#ece7f3', r > 0 ? ink : '#a99bbb')};box-shadow:0 1px 6px #0002;${r > 0 ? '' : 'cursor:default'}">${it.name} ×${r}</button>`; }).join('');
     }
@@ -549,6 +564,10 @@ export const homeApp = {
       if (!a || !p) return;
       const before = snap();
       if (a === 'off') selUid = null;
+      else if (a === 'drape' && ITEM[p.id].drape) {
+        p.draped = !p.draped;
+        save();
+      }
       else if (a === 'lock') { if (ITEM[p.id].cat === 'かざり') { p.lk = p.lk ? 0 : 1; save(); } }
       else if (a === 'del') { placed = placed.filter(x => x !== p); selUid = null; save(); }
       else if (a === 'rot') {

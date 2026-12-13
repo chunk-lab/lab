@@ -165,7 +165,7 @@ export const ITEMS = [
   { id: 'plant', cat: 'かざり', name: '植木ばち', price: 150, w: 1, d: 1, build(g) {
     cyl(g, 0.28, 0.4, 0xf1a894, 0, 0, 0, 0.34); ball(g, 0.38, 0x8fd19e, 0, 0.75, 0); ball(g, 0.26, 0xa8e6b7, 0.18, 1.0, 0.05); } },
   { id: 'tv', cat: 'つくえ・しゅうのう', name: 'テレビ', price: 800, w: 2, d: 1, build(g) {
-    box(g, 1.8, 0.5, 0.7, 0xf0e2cc, 0, 0, 0); box(g, 1.5, 0.9, 0.08, 0x3b3550, 0, 0.55, 0); box(g, 1.38, 0.78, 0.02, 0x9fd8ff, 0, 0.61, 0.05); } },
+    box(g, 1.8, 0.5, 0.7, 0xf0e2cc, 0, 0, 0); box(g, 1.5, 0.9, 0.08, 0x3b3550, 0, 0.55, 0); box(g, 1.38, 0.78, 0.02, 0x1d2230, 0, 0.61, 0.055); } },
   { id: 'bear', cat: 'かざり', name: 'くまのぬいぐるみ', price: 200, w: 1, d: 1, build(g) {
     ball(g, 0.3, 0xd9a577, 0, 0.3, 0); ball(g, 0.22, 0xd9a577, 0, 0.7, 0.03);
     ball(g, 0.09, 0xd9a577, -0.17, 0.88, 0.03); ball(g, 0.09, 0xd9a577, 0.17, 0.88, 0.03); ball(g, 0.07, 0x4a3b3b, 0, 0.7, 0.24); } },
@@ -288,12 +288,20 @@ export const ITEMS = [
   { id: 'medal100', cat: 'かべ', wall: true, noshop: true, medal: 100, name: '100日連続メダル', price: 0, w: 1, d: 1, y0: 1.5, build(g) { medal(g, 100, 0xf2c94c); } },
   { id: 'medal200', cat: 'かべ', wall: true, noshop: true, medal: 200, name: '200日連続メダル', price: 0, w: 1, d: 1, y0: 1.5, build(g) { medal(g, 200, 0xb8a8ff); } },
   { id: 'medal365', cat: 'かべ', wall: true, noshop: true, medal: 365, name: '365日連続メダル', price: 0, w: 1, d: 1, y0: 1.5, build(g) { medal(g, 365, 0xff9fd0); } },
-  { id: 'window', cat: 'かべ', wall: true, name: 'まど', price: 500, w: 2, d: 1, y0: 1.0, build(g) {
+  { id: 'window', drape: 'windowDrape', cat: 'かべ', wall: true, name: 'まど', price: 500, w: 2, d: 1, y0: 1.0, build(g) {
     box(g, 1.7, 1.4, 0.08, 0xffffff, 0, 0, 0.04); glow(box(g, 1.5, 1.2, 0.02, 0xbfe6ff, 0, 0.1, 0.09), 0x4a7090);
     box(g, 0.06, 1.2, 0.04, 0xffffff, 0, 0.1, 0.11); box(g, 1.5, 0.06, 0.04, 0xffffff, 0, 0.7, 0.11); } },
 ];
 // 英語の釣り堀でもらうもの(お店では売らない)。標本はセットの数だけ、魚の標本は魚の数だけ
 ITEMS.push({ id: 'tank', cat: 'かざり', name: '水槽', price: 1200, w: 2, d: 1, build(g, frame) { tank(g, frame); } });
+ITEMS.push(
+  { id: 'tallwindow', drape: 'tallwindowDrape', cat: 'かべ', wall: true, name: '縦長のまど', price: 800, w: 2, d: 1, y0: 0.3, build(g) {
+    box(g, 1.746, 2.8, 0.08, 0xfff4d9, 0, 0, 0.04); box(g, 1.6, 2.64, 0.02, 0xdaf1fa, 0, 0.08, 0.09);
+    box(g, 0.05, 2.64, 0.04, 0xfff4d9, 0, 0.08, 0.12); box(g, 1.6, 0.05, 0.035, 0xfff4d9, 0, 1.375, 0.12); } },
+  { id: 'partition', cat: 'かざり', name: 'パーテーション', price: 400, w: 2, d: 1, build(g) {
+    box(g, 1.65, 1.8, 0.08, 0xfff4d9, 0, 0.2, 0);
+    for (const x of [-0.85, 0.85]) { box(g, 0.11, 2.066, 0.14, 0xd9b98c, x, 0, 0); box(g, 0.16, 0.08, 0.65, 0xb87b55, x, 0, 0); } } }
+);
 for (const s of SETS) ITEMS.push({ id: 'sp_' + s.id, cat: 'かざり', noshop: true, spec: s.id, name: `${s.look.name}の標本`, price: 0, w: 1, d: 1, build(g, stand) { specimenJar(g, s, stand); } });
 for (const f of FISH_SPEC) ITEMS.push({ id: 'fs_' + f.id, cat: 'かざり', noshop: true, name: `${f.name}の標本`, price: 0, w: 1, d: 1, build(g, stand) { fishJar(g, f, stand); } });
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));

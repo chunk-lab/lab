@@ -1,5 +1,6 @@
 // きせつ:春(桜)・夏・秋(紅葉)・冬(雪・雪だるま)。木の色・地面の色・ふってくるもの・雪だるま。
 import * as THREE from 'three';
+import { gardenMap } from './kit.js';
 
 export const SEASONS = { auto: 'いまの季節', spring: '🌸 春', summer: '🌻 夏', autumn: '🍁 秋', winter: '⛄ 冬' };
 export const seasonOf = (d = new Date()) => { const m = d.getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; };
@@ -44,21 +45,20 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
   // ---- 秋:木から落ちる葉(イチョウ・モミジ)。ペラペラの板がひらひら落ちて、地面にしばらく残る ----
   const leaves = (() => {
     const N = 150;
-    // 形そのものを板にする(テクスチャを使わない):イチョウ=扇形、モミジ=5つにさけた形
+    // イチョウは従来の扇形。カエデと桜は透過画像を使い、輪郭を事前に描いておく。
     const ginkgoS = new THREE.Shape(); ginkgoS.moveTo(0, -0.17); ginkgoS.lineTo(-0.012, -0.05);
     for (let k = 0; k <= 12; k++) { const a = Math.PI * (0.86 - k * 0.72 / 12) , r = k === 6 ? 0.13 : 0.17; ginkgoS.lineTo(Math.cos(a) * r, -0.05 + Math.sin(a) * r); }
     ginkgoS.lineTo(0.012, -0.05); ginkgoS.lineTo(0, -0.17);
-    const mapleS = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.07 : 0.17; const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? mapleS.lineTo(x, y) : mapleS.moveTo(x, y); } mapleS.closePath();
-    // 春:桜の花びら(小さな楕円の板。2色の組を、秋の葉と同じしくみで落とす)
-    const petalS = new THREE.Shape(); petalS.absellipse(0, 0, 0.14, 0.085, 0, Math.PI * 2, false, 0);
-    const mk = ([geo, cols]) => {
-      const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), N / 2);   // 色をはっきり(夜は暗くする)
+    const maple = gardenMap('maple_tip'), sakura = gardenMap('sakura_tip');
+    const petal = new THREE.PlaneGeometry(0.204, 0.285);
+    const mk = ([geo, cols, map = null]) => {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map, alphaTest: map ? 0.42 : 0 }), N / 2);
       m.frustumCulled = false; m.visible = false; const c = new THREE.Color();
       for (let i = 0; i < N / 2; i++) { c.setHex(cols[i % cols.length]); m.setColorAt(i, c); }
       scene.add(m); return m;
     };
-    const autumnSets = [[new THREE.ShapeGeometry(ginkgoS), [0xf2c94c, 0xf5d65e, 0xe9b23a, 0xffe08a]], [new THREE.ShapeGeometry(mapleS), [0xe8603a, 0xd9433a, 0xf0803c, 0xc9382e]]].map(mk);
-    const springSets = [[new THREE.ShapeGeometry(petalS), [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xffe0ea]], [new THREE.ShapeGeometry(petalS), [0xfff0f5, 0xffcfdd, 0xf7aec4, 0xffdbe6]]].map(mk);
+    const autumnSets = [[new THREE.ShapeGeometry(ginkgoS), [0xf2c94c, 0xf5d65e, 0xe9b23a, 0xffe08a]], [new THREE.PlaneGeometry(0.36, 0.36), [0xe8603a, 0xd9433a, 0xf0803c, 0xc9382e], maple]].map(mk);
+    const springSets = [[petal, [0xffc6d9, 0xffd6e4, 0xf9b8cc, 0xffe0ea], sakura], [petal, [0xfff0f5, 0xffcfdd, 0xf7aec4, 0xffdbe6], sakura]].map(mk);
     let sets = autumnSets;
     const st = Array.from({ length: N }, () => ({ t: 0, wait: Math.random() * 6, x: 0, y: -9, z: 0, p: Math.random() * 6, ry: Math.random() * 6, ground: 0 }));
     const dummy = new THREE.Object3D(); let on = false, near = [], nearT = 0, autumnOn = false, petalOn = false, mode = null;

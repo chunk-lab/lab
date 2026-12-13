@@ -548,7 +548,6 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   function pond(x, z, rr) {
     const POND_LEN = 10, POND_SY = 0.38, POND_DROP = 0;   // 岸を低くして、地面から浮いて見えないように(地面より下には沈められない)
     const water = new THREE.MeshStandardMaterial({ map: newBldg ? gardenMap('water', 0.27, 0.27) : gardenMap('water', 2, 2), roughness: 0.35 });
-    const pad = new THREE.MeshStandardMaterial({ map: gardenMap('pad') });
     let wy = 0.22; const pads = [];   // 水面の高さ(新しい見た目では、岸のモデルに合わせて下げる)
     colliders.push({ cx: x, cz: z, r: rr + 0.2, h: 0.3, g: true });
     interact.push({ kind: 'pond', id: 'pond', app: 'fishing', x: x + 3.2, z: z + 3.3, r: 2.2, label: '🎣 釣りをする' });   // 池はいつでも(夏以外は、英語の釣り堀が直接ひらく)
@@ -592,7 +591,15 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     else B.add(cyl(rr + 0.4, rr + 0.5, 0.25, 28), masonry, x, 0.08, z);
     const w = new THREE.Mesh(new THREE.CircleGeometry(rr, 28), water);
     w.rotation.x = -Math.PI / 2; w.position.set(x, 0.22, z); scene.add(w);
-    for (let i = 0; i < 4; i++) { if (newBldg) { const m = new THREE.Mesh(cyl(0.45, 0.45, 0.03, 10), pad); m.position.set(x + Math.cos(i * 1.7) * rr * 0.5, wy + 0.02, z + Math.sin(i * 1.7) * rr * 0.5); scene.add(m); pads.push(m); } else B.add(cyl(0.45, 0.45, 0.03, 10), pad, x + Math.cos(i * 1.7) * rr * 0.6, 0.24, z + Math.sin(i * 1.7) * rr * 0.6); }
+    // 既存の配置キーを保ち、池の岸と蓮のどちらが先に読めても同じ位置に置く。
+    const padSites = newBldg
+      ? [[44.5, 17.6], [42.3551954608385, 19.484163139859692], [40.76308343409902, 17.11447190614902], [43.31815771115466, 15.84095210357731]]
+      : [[44.88, 17.6], [42.306234553006206, 19.86099576783163], [40.39570012091883, 17.017366287378827], [43.4617892533856, 15.489142524292772]];
+    for (const [px, pz] of padSites) {
+      const group = new THREE.Group();
+      group.position.set(px, newBldg ? 0.24 : 0.225, pz); scene.add(group); pads.push(group);
+    }
+    loadScenery('lotus', model => pads.forEach((group, i) => group.add(model.getObjectByName('Pad' + i))));
     const duck = new THREE.Group();
     ducks.push(duck);
     scene.add(duck);

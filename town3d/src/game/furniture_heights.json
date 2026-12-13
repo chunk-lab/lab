@@ -45,7 +45,7 @@
   "wallshelf": 0.487,
   "clock": 0.646,
   "door": 2.15,
-  "window": 1.41,
+  "window": 1.4,
   "medal3": 0.53388,
   "medal7": 0.53388,
   "medal14": 0.53388,
@@ -54,5 +54,7 @@
   "medal100": 0.53388,
   "medal200": 0.53388,
   "medal365": 0.53388,
-  "tank": 1.329
+  "tank": 1.329,
+  "tallwindow": 2.8,
+  "partition": 2.066
 }

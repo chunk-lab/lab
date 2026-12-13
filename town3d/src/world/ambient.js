@@ -74,19 +74,21 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   // 路面に散った花びら。上向きの面だけを使い、先端に切れ込みを入れる。
   const petal = geo('roadPetal', () => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([-1,0,0, -0.25,0,0.6, 0.65,0,0.7, 1,0,0.34, 0.7,0,0, 1,0,-0.34, 0.65,0,-0.7, -0.25,0,-0.6], 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute([0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0], 3));
-    g.setIndex([0,1,4, 1,2,4, 2,3,4, 4,5,6, 4,6,7, 4,7,0]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1,0,.72, 1,0,.72, 1,0,-.72, -1,0,-.72], 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0,1,0, 0,1,0, 0,1,0, 0,1,0], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0,0, 0,1, 1,1, 1,0], 2));
+    g.setIndex([0,1,2, 0,2,3]);
     return g;
   });
-  const petalCols = [C.leafPink, 0xffe0a8, 0xf5b8a8, 0xd9ecb0];
+  const petalTex = gardenMap('sakura_tip');
+  const petalMats = [C.leafPink, 0xffe0ea, 0xffc9de, 0xfff4f6].map(color => new THREE.MeshStandardMaterial({ color, map: petalTex, alphaTest: 0.42 }));
   const nPet = low ? 60 : 160, Bp = new Batcher();
   for (let i = 0; i < nPet; i++) {
     const st = pick(STREETS), [dir, f, a, b] = st, t = a + R() * (b - a), off = (R() - .5) * 11;
     const x = dir === 'ns' ? f + off : t, z = dir === 'ns' ? t : f + off;
     if (Math.hypot(x, z) < 16 || blocked(x, z, 0.3)) continue;
     const radius = 0.12 + R() * 0.07;
-    Bp.add(petal, mat(pick(petalCols)), x, 0.032, z, R() * 6, radius, 1, radius);
+    Bp.add(petal, pick(petalMats), x, 0.032, z, R() * 6, radius, 1, radius);
   }
   const pk = AREAS.park;
   // ガーランド(旗)をわたす
@@ -115,7 +117,6 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false } =
   const petalMeshes = Bp.build(scene, { shadow: false }); petalMeshes.forEach(m => { m.visible = blossom; });
 
   // ---- 舞う花びら(プレイヤーのまわり) ----
-  const petalTex = dotTex(g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 9, 5, 0.6, 0, 7); g.fill(); });
   const NP = low ? 40 : 110, pp = new Float32Array(NP * 3), pv = [];
   for (let i = 0; i < NP; i++) { pp[i * 3] = (R() - .5) * 60; pp[i * 3 + 1] = R() * 12; pp[i * 3 + 2] = (R() - .5) * 60; pv.push({ s: 0.35 + R() * 0.5, p: R() * 6, w: 0.5 + R() }); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
