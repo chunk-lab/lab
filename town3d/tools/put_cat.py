@@ -54,6 +54,10 @@ for name, p in parts.items():
     g['meshes'][node['mesh']] = {'name': name, 'primitives': [prim]}
     node['translation'] = c; node['scale'] = [e, e, e]; node.pop('rotation', None)
 
+# 影の板は地面すれすれに置く(浮いていると、その下の足先が暗く透けて見える)
+for n in g['nodes']:
+    if n.get('name') == 'CatShade': n['translation'] = [0, 0.012, 0]
+
 # 使わなくなった部品のデータを捨てて、ファイルを小さくする
 used_acc = set()
 for m in g['meshes']:

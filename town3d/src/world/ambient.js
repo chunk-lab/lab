@@ -161,15 +161,15 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
 
   // ---- ねこ ----
   const cat = new THREE.Group(), cb = new THREE.Group(), tail = new THREE.Group();
-  tail.position.set(-0.235, 0.29, 0);
+  tail.position.set(-0.2086, 0.2778, -0.0383);   // 支点の数字は tools/import_cat.py が出したもの
   const face = new THREE.Group(), head = new THREE.Group(), eyes = new THREE.Group(), smile = new THREE.Group();
-  head.position.set(0.232, 0.423, 0); face.position.set(-0.232, -0.423, 0);
+  head.position.set(0.1232, 0.273, 0); face.position.set(-0.1232, -0.273, 0);
   head.add(face); cat.add(cb, tail, head);
   let dressCat;
   function setCatCoat(value) { catCoat = value; dressCat?.(); }
   // 前後で左右を逆に並べ、対角の足が一緒に出るようにする。
-  const legs = [[0.164, 0.048], [0.164, -0.048], [-0.17, -0.048], [-0.17, 0.048]].map(([x, z]) => {   // 細身の体に合わせて、脚の付け根を体の内側に
-    const l = new THREE.Group(); l.position.set(x, 0.23, z); cat.add(l); return l;
+  const legs = [[0.0839, 0.21, 0.0495], [0.0839, 0.21, -0.0495], [-0.1747, 0.231, -0.0646], [-0.1747, 0.231, 0.0646]].map(([x, y, z]) => {   // 左の脚の形を、右は左右反転して使う
+    const l = new THREE.Group(); l.position.set(x, y, z); if (z < 0) l.scale.z = -1; cat.add(l); return l;
   });
 
   // 動く部位ごとに作成済み。複製した個体でも形と画像を共有する。
@@ -211,7 +211,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
   const lean = [0, .08, .18, .29, .37, .42, .44, .43, .4, .36, .3, .22, .14, .06, 0, -.06, -.1, -.08, -.04, 0];   // すりすり: 大きく体を傾けて頬を押しつける(毎秒12コマ)
   const slide = [0, .02, .045, .07, .085, .09, .085, .07, .05, .03, .01, -.01, -.03, -.045, -.05, -.045, -.03, -.015, -.005, 0];   // すりすり: 足にそって体を前後にすべらせる
   const purr = [0, .006, 0, -.006, 0, .004, 0, -.004];   // なでられている間のごろごろ(体のふるえ。毎秒30コマ)
-  const headUp = [.35, .42, .5, .55, .52, .45, .38, .33, .3, .33];   // なでられている間: 手に頭を押しつけるように上へ(毎秒6コマ)
+  const headUp = [.22, .27, .31, .34, .32, .28, .24, .21, .19, .21];   // 頭が大きい猫なので、上げすぎない   // なでられている間: 手に頭を押しつけるように上へ(毎秒6コマ)
 
   const tmp = new THREE.Vector3();
   return {
