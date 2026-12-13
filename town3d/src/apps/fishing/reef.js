@@ -263,6 +263,7 @@ export function openReef(element, overlay) {
       if(pulse)pulse.scale.setScalar(1.1+.27*stroke[((ts/46|0)+i*11)%64]);
       g.rotation.y=q.yaw??-.32;
       if(display){
+        g.rotation.set(q.tilt||0,q.yaw??-.32,0,'YXZ');   // 縦に倒す(配置で上下ドラッグ)
         const k=.357*(q.sc||1);
         g.scale.setScalar(k);
         g.position.set((q.x-.5)*(3.31-k),-.938+(q.lift||0)*(1.88-k*.9),((q.depth??q.y)-.5)*(1.79-k));

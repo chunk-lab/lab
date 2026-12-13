@@ -97,23 +97,64 @@ export function displayTank(element,placed,dm,save,waterMap) {
   const points=new Map();
   let pinch;
   const span=()=>{const [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])||1;};
+  // 指の操作(町の配置モードと同じやり方): 選ぶ=ダブルタップか長押し。上半分=いつでも視点。
+  // 物を選んでいる間の下半分: 1本指=回す(左右=水平/上下=縦。1回のドラッグは最初に動いた向きの軸だけ)、2本指を同じ向き=動かす、ピンチ=大きさ
+  let pr=null,lastTap=null,g2=null,mode=null;
+  const half=e=>{const r=panel.getBoundingClientRect();return e.clientY>=r.top+r.height/2;};
+  const choose=q=>{current=q;tools();refreshMark();try{navigator.vibrate?.(15);}catch(er){}};
   panel.onpointerdown=e=>{
     if(e.target!==panel)return;
-    panel.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);
-    if(points.size===2){pinch=[distance,span()];drag=null;return;}
-    if(editing){const q=pickAt(e);if(q){current=q;tools();refreshMark();drag=q.lk?null:e.pointerId;}}
+    panel.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);
+    if(points.size===1){
+      mode=editing&&current&&!current.lk&&half(e)?'obj':'view';g2=null;
+      if(editing){const q={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:false,it:pickAt(e)};pr=q;
+        q.tm=setTimeout(()=>{if(pr===q&&!q.moved&&q.it){q.done=true;choose(q.it);}},500);}
+    }else if(points.size===2){
+      if(pr){pr.moved=true;clearTimeout(pr.tm);}
+      if(mode==='obj'){const [a,b]=points.values();g2={kind:null,a0:[a[0],a[1]],b0:[b[0],b[1]],cx:(a[0]+b[0])/2,cy:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,ax:null};}
+      else pinch=[distance,span()];
+    }
   };
   panel.onpointermove=e=>{
     const a=points.get(e.pointerId);if(!a)return;
-    points.set(e.pointerId,[e.clientX,e.clientY]);
-    if(drag===e.pointerId&&points.size===1){moveTo(e);return;}
+    const dx=e.clientX-a[0],dy=e.clientY-a[1];a[0]=e.clientX;a[1]=e.clientY;
+    if(pr&&e.pointerId===pr.id&&Math.hypot(e.clientX-pr.x,e.clientY-pr.y)>8){pr.moved=true;clearTimeout(pr.tm);}
+    if(mode==='obj'&&current){
+      if(points.size===1){   // 回す
+        if(!pr||!pr.moved)return;
+        if(!pr.ax)pr.ax=Math.abs(e.clientX-pr.x)>=Math.abs(e.clientY-pr.y)?'h':'v';
+        if(pr.ax==='h')current.yaw=(current.yaw??-.32)+dx*Math.PI/180;else current.tilt=Math.max(-1.57,Math.min(1.57,(current.tilt||0)+dy*Math.PI/180));
+        refreshMark();return;
+      }
+      if(points.size===2&&g2){
+        const [p,q]=points.values(),cx=(p[0]+q[0])/2,cy=(p[1]+q[1])/2,d=Math.hypot(p[0]-q[0],p[1]-q[1])||1;
+        if(!g2.kind){const va=[p[0]-g2.a0[0],p[1]-g2.a0[1]],vb=[q[0]-g2.b0[0],q[1]-g2.b0[1]];if(Math.max(Math.hypot(...va),Math.hypot(...vb))<12)return;g2.kind=va[0]*vb[0]+va[1]*vb[1]>0?'drag':'pinch';g2.cx=cx;g2.cy=cy;g2.d=d;return;}
+        if(g2.kind==='pinch')current.sc=Math.max(.5,Math.min(4,(current.sc||1)*d/g2.d));
+        else shift(cx-g2.cx,cy-g2.cy);
+        g2.cx=cx;g2.cy=cy;g2.d=d;refreshMark();return;
+      }
+      return;
+    }
     if(points.size===2){zoom(pinch[0]*pinch[1]/span());return;}
-    yaw+=(e.clientX-a[0])*.012;pitch=Math.max(-1.38,Math.min(1.57,pitch+(e.clientY-a[1])*.009));update();
+    yaw+=dx*.012;pitch=Math.max(-1.38,Math.min(1.57,pitch+dy*.009));update();
   };
-  panel.onlostpointercapture=e=>{points.delete(e.pointerId);if(drag===e.pointerId){drag=null;persist();}};
+  panel.onlostpointercapture=e=>{
+    points.delete(e.pointerId);
+    const q=pr;
+    if(q&&e.pointerId===q.id){pr=null;clearTimeout(q.tm);
+      if(editing&&!q.done&&!q.moved&&!points.size){
+        const now=performance.now();
+        if(now-q.t<350){
+          if(lastTap&&now-lastTap.t<450&&Math.hypot(q.x-lastTap.x,q.y-lastTap.y)<30){lastTap=null;if(q.it)choose(q.it);}
+          else{lastTap={t:now,x:q.x,y:q.y};if(!q.it&&current){current=null;tools();refreshMark();}}   // 何もない所をタップ=選ぶのをやめる
+        }
+      }
+    }
+    if(!points.size){if(mode==='obj')persist();mode=null;g2=null;}
+  };
   panel.onwheel=e=>{if(e.target===panel){e.preventDefault();zoom(distance*(e.deltaY<0?.88:1.14));}};
-  // ---- 配置: 飾りをタップで選び、そのままドラッグで動かす(上から見ると前後左右、横から見ると左右と高さ)。回す・大きさはボタン ----
-  let editing=false,current=null,drag=null;
+  // ---- 配置(町の配置モードと同じやり方。操作は上の指の操作のところ) ----
+  let editing=false,current=null;
   const ray=new T.Raycaster(),ndc=new T.Vector2(),inv=new T.Matrix4(),hit=new T.Vector3(),plane=new T.Plane();
   const mark=new T.BoxHelper(undefined,0xffe46b);mark.visible=false;scene.add(mark);
   const groupOf=uid=>{let g=null;pivot.traverse(o=>{if(!g&&o.userData.uid===uid&&o.userData.loaded!==undefined)g=o;});return g;};
@@ -134,44 +175,31 @@ export function displayTank(element,placed,dm,save,waterMap) {
     for(const h of hits){let o=h.object;while(o&&!(o.userData.uid&&uids.has(o.userData.uid)))o=o.parent;if(o)return placed.find(q=>q.uid===o.userData.uid);}
     return null;
   }
-  function moveTo(e){
-    const q=current,k=kOf(q);rayAt(e);
-    pivot.updateMatrixWorld();inv.copy(pivot.matrixWorld).invert();
-    const r=ray.ray.clone().applyMatrix4(inv),p=local(q);
-    if(Math.abs(r.direction.y)>.42){   // 上から: 前後左右
-      plane.set(new T.Vector3(0,1,0),-p.y);
-      if(!r.intersectPlane(plane,hit))return;
-      q.x=clamp(hit.x/(3.31-k)+.5);q.depth=clamp(hit.z/(1.79-k)+.5);
-    }else{   // 横から: 左右と高さ
-      const n=new T.Vector3(r.direction.x,0,r.direction.z).normalize();
-      plane.setFromNormalAndCoplanarPoint(n,p);
-      if(!r.intersectPlane(plane,hit))return;
-      q.x=clamp(hit.x/(3.31-k)+.5);q.lift=clamp((hit.y+.938)/(1.88-k*.9));
-    }
-    if(q.y!=null&&q.depth==null)q.depth=q.y;
-    refreshMark();
+  const qv=new T.Quaternion(),vr=new T.Vector3(),vu=new T.Vector3(),vf=new T.Vector3();
+  function shift(dx,dy){   // 2本指で動かす: 上から=上が奥・下が手前・左右、横から=上下が高さ・左右
+    const q=current,k=kOf(q),p=local(q);
+    pivot.updateMatrixWorld();qv.copy(pivot.quaternion).invert();
+    vr.set(1,0,0).applyQuaternion(qv);vu.set(0,1,0).applyQuaternion(qv);vf.set(0,0,-1).applyQuaternion(qv);
+    const w=p.clone().applyMatrix4(pivot.matrixWorld),per=2*camera.position.distanceTo(w)*Math.tan(camera.fov*Math.PI/360)/(panel.clientHeight||1);
+    const top=vf.y<-.6,r=new T.Vector3(vr.x,0,vr.z).normalize();
+    if(top){const fw=new T.Vector3(vu.x,0,vu.z).normalize();p.x+=(r.x*dx-fw.x*dy)*per;p.z+=(r.z*dx-fw.z*dy)*per;}
+    else{p.x+=r.x*dx*per;p.z+=r.z*dx*per;p.y-=dy*per;}
+    q.x=clamp(p.x/(3.31-k)+.5);q.depth=clamp(p.z/(1.79-k)+.5);q.lift=clamp((p.y+.938)/(1.88-k*.9));
   }
   function tools(){
     if(!editing)return;
     const q=current;
     if(!placed.length){section.innerHTML='<p>飾りタブで好きなものを置いてみよう。</p>';return;}
-    if(!q){section.innerHTML='<p>動かしたい飾りをタップ</p>';return;}
+    if(!q){section.innerHTML='<p>動かしたい飾りをダブルタップか長押しで選んでください</p>';return;}
     if(q.lk){section.innerHTML='<p>'+decorOf(dm[q.uid]).name+' は位置ロック中(ロックを外すと動かせます)</p>';return;}
-    section.innerHTML='<p><b>'+decorOf(dm[q.uid]).name+'</b> ドラッグで動かす(上から=前後左右 / 横から=高さ)</p><div><button data-rfr="-1">⟲</button><button data-rfr="1">⟳</button><button data-rfs="-1">小さく</button><button data-rfs="1">大きく</button></div>';
+    section.innerHTML='<p><b>'+decorOf(dm[q.uid]).name+'</b>: 下半分で 1本指=回す(左右=水平/上下=縦) 2本指=動かす ピンチ=大きさ(上半分は視点)。何もない所をタップでやめる</p>';
   }
-  section.onclick=e=>{
-    e.stopPropagation();   // 水槽の画面のボタン(data-s など)に伝わらないように
-    const q=current;if(!q||q.lk)return;
-    const r=e.target.closest('[data-rfr]'),z=e.target.closest('[data-rfs]');
-    if(r)q.yaw=(q.yaw??-.32)+(+r.dataset.rfr)*Math.PI/12;   // 15度ずつ
-    if(z)q.sc=Math.max(.5,Math.min(4,(q.sc||1)*(+z.dataset.rfs>0?1.15:1/1.15)));
-    if(r||z){persist();refreshMark();}
-  };
+  section.onclick=e=>e.stopPropagation();   // 水槽の画面のボタン(data-s など)に伝わらないように
   panel.addEventListener('click',e=>{if(editing)e.stopPropagation();});   // 配置中のタップは、水槽の画面(観察など)に伝えない
   function persist(){
     if(!current||current.lk)return;
-    const {uid,x,depth,lift,yaw,sc}=current;
-    spec.placeSet(uid,{x,depth,lift,yaw,sc});
+    const {uid,x,depth,lift,yaw,tilt,sc}=current;
+    spec.placeSet(uid,{x,depth,lift,yaw,tilt,sc});
   }
   $('[data-edit]').onclick=e=>{
     editing=!editing;section.hidden=!editing;$('.rf-hint').hidden=editing;
