@@ -103,10 +103,10 @@ function textSign(big, small, w, h) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xfffaf0, side: THREE.FrontSide })); back.rotation.y = Math.PI; back.position.z = -0.003; m.add(back);   // うらは字のない板(うらから見て字が逆に読めないように)
   return m;
 }
-function busStop(x, z) {
+function busStop(x, z) {   // 町のバス停の看板と同じ(青緑の柱+クリーム色の丸い板)
   const g = new THREE.Group(); g.position.set(x, 0, z);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), mat(0xb0b0b8)); pole.position.y = 1.3; g.add(pole);
-  const s = textSign('バス', '', 256, 160); s.scale.set(1.2, 0.75, 1); s.position.y = 2.5; g.add(s);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.3, 6), mat(0x518680)); pole.position.y = 1.15; g.add(pole);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 16), mat(0xfffaf0)); disc.position.y = 2.4; disc.rotation.z = Math.PI / 2; g.add(disc);
   return g;
 }
 
