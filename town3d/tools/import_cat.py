@@ -53,7 +53,7 @@ def lin(hex_):
 
 
 COATS = {
-    'Black': dict(fur=0x35313d, belly=0x3b3744, ear=0xc98593, stripe=None),
+    'Black': dict(fur=0x4f4a5e, belly=0x58536a, ear=0xc98593, stripe=None),
     'White': dict(fur=0xf1eee8, belly=0xf7f5f1, ear=0xf2b3bd, stripe=None),
     '': dict(fur=0xe2a066, belly=0xf5dfbd, ear=0xf0b0a8, stripe=0xb4672e),
 }

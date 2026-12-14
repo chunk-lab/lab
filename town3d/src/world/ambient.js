@@ -1,6 +1,6 @@
 // 町の「住んでる感じ」:小物・路面の飾り・舞う花びら・鳥・ねこ・ほたる・ちょうちょ
 import * as THREE from 'three';
-import { Batcher, C, mat, box, cyl, sph, rbox, geo, gardenMap } from './kit.js';
+import { Batcher, C, mat, box, cyl, sph, rbox, geo, gardenMap, glow } from './kit.js';
 import { loadScenery } from './bldglb.js';
 import { STREETS, AREAS } from './town_data.js';
 
@@ -160,6 +160,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
   const food = { t: 0, spots: [] };   // えさ
 
   // ---- ねこ ----
+  const CAT_GLOW = 0.8;   // 毛の自分の光り(0〜1)。上げると明るく、平たくなる
   const cat = new THREE.Group(), cb = new THREE.Group(), tail = new THREE.Group();
   tail.position.set(-0.2086, 0.2778, -0.0383);   // 支点の数字は tools/import_cat.py が出したもの
   const face = new THREE.Group(), head = new THREE.Group(), eyes = new THREE.Group(), smile = new THREE.Group();
@@ -175,11 +176,20 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
   // 動く部位ごとに作成済み。複製した個体でも形と画像を共有する。
   loadScenery('wildlife', models => {
     const part = name => models.getObjectByName(name).clone();
+    // Tripo の物と同じ明るさ: 毛の色を自分で光らせる(木と同じやり方。昼は強く・夜は弱く env.js が動かす)
+    let catMat = null;
+    const glowing = o => { o.traverse(n => { if (n.isMesh) {
+      if (!catMat) {
+        catMat = n.material.clone(); catMat.emissive = new THREE.Color(0xffffff); catMat.emissiveIntensity = CAT_GLOW; catMat.userData.day = CAT_GLOW; glow.bld.push(catMat);
+        catMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); };
+        catMat.customProgramCacheKey = () => 'catglow';
+      }
+      n.material = catMat; } }); return o; };
     cat.add(part('CatShade'));
-    eyes.add(part('CatEyes'));
+    eyes.add(glowing(part('CatEyes')));
     dressCat = () => {
       const prefix = catCoat === 'white' ? 'White' : catCoat === 'tabby' ? '' : 'Black';
-      const fur = name => part(prefix + 'Cat' + name);
+      const fur = name => glowing(part(prefix + 'Cat' + name));
       cb.clear().add(fur('Body')); tail.clear().add(fur('Tail'));
       smile.clear().add(fur('Happy'));
       face.clear().add(fur('Face'), fur('Details'), eyes, smile);
