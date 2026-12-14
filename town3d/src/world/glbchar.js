@@ -214,6 +214,7 @@ export function useGlb(ch, id, { height, first } = {}) {
     // 立ち姿: 前もって決めた骨ごとの最終の数値(stand_pose.json)を、そのまま入れるだけ(男・女で別)。全員の骨の初期の数値が同じなので、1つのデータを全員で使う。足元の高さは腰の表(HB.t.idle)に前もって入れる
     if (act.idle && act.idle !== act.dance && bset.has('mixamorigHips')) {
       const tr = Object.entries(STAND[male ? 'm' : 'w']).filter(([b]) => bset.has(b)).map(([b, q]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', [0, 1], [...q, ...q]));
+      const ht = act.idle.getClip().tracks.find(t => /Hips\.position$/.test(t.name)); if (ht) { const hp = Array.from(ht.values.slice(0, 3)); tr.push(new THREE.VectorKeyframeTrack(ht.name, [0, 1], [...hp, ...hp])); }   // 腰の位置は、その体がもっていた元の立ち動作の最初のコマのまま(借りた歩き・走りと同じ基準。ないと体が横にずれる)
       mixer.uncacheAction(act.idle.getClip()); act.idle = mixer.clipAction(new THREE.AnimationClip('idle', 1, tr));
     }
     const SC = { ok: bset.has('mixamorigHips'), sit: mcClip('Sit', male ? 'sitM' : 'sitW', mf, bset), lay: mcClip('Lay', male ? 'lay' : 'flutter', mf, bset), sleep: mcClip('Sleep', 'sleep', mf, bset), rideF: mcClip('RideF', 'rideF', mf, bset), rideB: mcClip('RideB', 'rideB', mf, bset), layLoop: !male }; if (SC.ok) { if (SC.sit) act.sit = mixer.clipAction(SC.sit); if (SC.lay) { act.lay = mixer.clipAction(SC.lay); if (SC.layLoop) act.lay.setLoop(THREE.LoopRepeat, Infinity); else { act.lay.setLoop(THREE.LoopOnce, 1); act.lay.clampWhenFinished = true; } } for (const k2 of ['rideF', 'rideB']) if (SC[k2]) act[k2] = mixer.clipAction(SC[k2]).setLoop(THREE.LoopRepeat, Infinity);   // チャンクくんに乗る(前むき・後ろむき)
