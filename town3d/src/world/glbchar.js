@@ -212,10 +212,12 @@ export function useGlb(ch, id, { height, first } = {}) {
     ch._lazy = k => { const f = lazy[k]; if (!f) return; lazy[k] = null; try { f(); } catch (e) { console.warn(k, e); } };
     const mf = spec.url.split('/').pop(), bset = new Set(), male = spec.sex === 'm'; model.traverse(o => { if (o.isBone) bset.add(o.name); });
     // 立ち姿: 前もって決めた骨ごとの最終の数値(stand_pose.json)を、そのまま入れるだけ(男・女で別)。全員の骨の初期の数値が同じなので、1つのデータを全員で使う。足元の高さは腰の表(HB.t.idle)に前もって入れる
+    let standQ = null;   // 立ち姿の骨ごとの向き(姿勢を解くとき、骨をここへ戻すだけ。動きが静止していて、エンジンが骨を書きもどさないため)
     if (act.idle && act.idle !== act.dance && bset.has('mixamorigHips')) {
       const tr = Object.entries(STAND[male ? 'm' : 'w']).filter(([b]) => bset.has(b)).map(([b, q]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', [0, 1], [...q, ...q]));
       const ht = act.idle.getClip().tracks.find(t => /Hips\.position$/.test(t.name)); if (ht) { const hp = Array.from(ht.values.slice(0, 3)); tr.push(new THREE.VectorKeyframeTrack(ht.name, [0, 1], [...hp, ...hp])); }   // 腰の位置は、その体がもっていた元の立ち動作の最初のコマのまま(借りた歩き・走りと同じ基準。ないと体が横にずれる)
       mixer.uncacheAction(act.idle.getClip()); act.idle = mixer.clipAction(new THREE.AnimationClip('idle', 1, tr));
+      standQ = new Map(); for (const [bn0, q] of Object.entries(STAND[male ? 'm' : 'w'])) { const o = model.getObjectByName(bn0); if (o) standQ.set(o, new THREE.Quaternion(q[0], q[1], q[2], q[3])); }
     }
     const SC = { ok: bset.has('mixamorigHips'), sit: mcClip('Sit', male ? 'sitM' : 'sitW', mf, bset), lay: mcClip('Lay', male ? 'lay' : 'flutter', mf, bset), sleep: mcClip('Sleep', 'sleep', mf, bset), rideF: mcClip('RideF', 'rideF', mf, bset), rideB: mcClip('RideB', 'rideB', mf, bset), layLoop: !male }; if (SC.ok) { if (SC.sit) act.sit = mixer.clipAction(SC.sit); if (SC.lay) { act.lay = mixer.clipAction(SC.lay); if (SC.layLoop) act.lay.setLoop(THREE.LoopRepeat, Infinity); else { act.lay.setLoop(THREE.LoopOnce, 1); act.lay.clampWhenFinished = true; } } for (const k2 of ['rideF', 'rideB']) if (SC[k2]) act[k2] = mixer.clipAction(SC[k2]).setLoop(THREE.LoopRepeat, Infinity);   // チャンクくんに乗る(前むき・後ろむき)
     if (SC.sleep) { act.sleep = mixer.clipAction(SC.sleep); act.sleep.setLoop(THREE.LoopOnce, 1); act.sleep.clampWhenFinished = true; } }
@@ -425,6 +427,7 @@ export function useGlb(ch, id, { height, first } = {}) {
       if (cur === act.run) act.run.timeScale = Math.max(0.7, Math.min(1.4, speed / 5));
       if (cur === act.walk) act.walk.timeScale = Math.max(0.6, Math.min(1.6, speed / 2.2));
       for (const b of [chestB, neckB, headB]) if (b && b._mod) { b.quaternion.copy(b._base); b._mod = false; }   // 前のコマで首を向けた分は、動きを進める前にもとにもどす(動きがその骨を動かさなくても、毎回もとの姿勢から測れる)
+      if (standQ && (poseK > 0 || ch._pp)) standQ.forEach((q, b) => b.quaternion.copy(q)); ch._pp = poseK > 0;   // ひざをつく・なでる・ピアノを解いたあと、骨を立ち姿の数値にもどす(前のコマの姿勢に重ねない)
       mixer.update(dt);
       if (act.lay || act.sleep) wrap.rotation.y = layK ? (lieClip === 'lay' ? Math.PI / 2 : 0) : 0;   // ねる動きは体が横(x)向きなので、キャラの前後(z)に沿うように回す(頭が後ろ側)
       // 座る・寝る・前転の左右・前後は、前もって測った表(コマごと)の数字を入れるだけ(下の「置き場所」)
