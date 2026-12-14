@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>立ち姿ちょうせい</title>
+<meta name="claude:search" content="3Dキャラの立ち姿を、骨盤・胸郭・首・頭・脚・腕のスライダーで動かして確かめるページ。横・正面・斜めから見て、気に入った数値をコピーできる。姿勢ツール、ポーズ調整、骨の角度エディタとも呼べる。">
+<style>
+:root{--bg:#eef3f7;--panel:#fff;--ink:#1d2b3a;--sub:#5d6f80;--acc:#2f7de1;--line:#d5dee7}
+@media (prefers-color-scheme:dark){:root{--bg:#141b22;--panel:#1d2730;--ink:#e6eef6;--sub:#9db0c2;--acc:#5aa2ff;--line:#2e3b47}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans JP",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:sticky;top:0;z-index:5;background:#cfe3ee;height:46vh;min-height:260px;touch-action:none}
+#cv{width:100%;height:100%;display:block}
+#views{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}
+#views button,#top button{border:0;border-radius:18px;padding:6px 12px;background:rgba(255,255,255,.88);color:#1d2b3a;font-size:14px}
+#views button.on,#top button.on{background:var(--acc);color:#fff}
+#top{position:absolute;left:8px;top:8px;display:flex;gap:6px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#35566e;font-size:14px;pointer-events:none}
+</style>
+<div id="stage"><canvas id="cv"></canvas><div id="top"></div><div id="views"></div><div id="msg">読みこみ中…</div></div>
+<style>
+main{padding:10px 12px 40px;max-width:720px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.card h2{font-size:15px;margin:0 0 6px}
+.row{display:grid;grid-template-columns:7.5em 1fr 4.2em;gap:8px;align-items:center;padding:4px 0}
+.row label{font-size:13px;color:var(--sub)}
+.row input[type=range]{width:100%;min-width:0;accent-color:var(--acc);height:30px}
+.row input[type=number]{width:100%;min-width:0;font-size:14px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}
+.opt input{margin-top:4px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px}
+.btns button.main{background:var(--acc);color:#fff;border-color:var(--acc)}
+textarea{width:100%;height:11em;font:12px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+.note{color:var(--sub);font-size:12.5px}
+</style>
+<main>
+<div class="card"><h2>見本のはじまり</h2>
+<div class="btns" id="presets"></div>
+<p class="note">数値は「いまの立ち方」からの差(度)です。0 ならいまのまま。ゆびで動かすと、上の絵がすぐ変わります。</p></div>
+<div id="groups"></div>
+<div class="card"><h2>しくみの切りかえ</h2>
+<label class="opt"><input type="checkbox" id="oLegs" checked><span>骨盤を傾けても、脚は動かさない</span></label>
+<label class="opt"><input type="checkbox" id="oIndep" checked><span>胸郭を骨盤と別に動かす(骨盤を傾けても、胸の向きは変わらない)</span></label>
+<label class="opt"><input type="checkbox" id="oHead" checked><span>頭の向きを保つ(胸を動かしても、目線は変わらない)</span></label>
+<label class="opt"><input type="checkbox" id="oLink" checked><span>脚は左右そろえる</span></label>
+<label class="opt"><input type="checkbox" id="oPlumb"><span>基準の縦線を出す(足首の真上)</span></label></div>
+<div class="card"><h2>この数値を伝える</h2>
+<div class="btns"><button class="main" id="copy">コピーする</button><span class="note" id="cmsg"></span></div>
+<textarea id="out" readonly></textarea>
+<p class="note">コピーできない時は、枠の文字を長押しで選んで、そのまま送ってください。</p></div>
+</main>
+<script type="application/json" id="idle">{{IDLE}}</script>
+<script type="application/json" id="models">{{MODELS}}</script>
+{{IMPORTMAP}}
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '{{ADDONS}}loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '{{ADDONS}}libs/meshopt_decoder.module.js';
+const IDLE=JSON.parse(document.getElementById('idle').textContent), MODELS=JSON.parse(document.getElementById('models').textContent);
+const $=id=>document.getElementById(id), D=Math.PI/180;
+// ---- スライダーの定義: [id, 名前, 最小, 最大]
+const GROUPS=[
+ ['骨盤(腰の骨)',[['hp','前に傾ける(＋)／後ろへ(−)',-30,30],['hr','左右の傾き',-15,15],['hy','ひねり',-20,20]]],
+ ['胸郭(背骨)',[['s0','腰まわり 前後(＋前傾 −反る)',-30,30],['s1','胸 前後(＋前傾 −反る)',-30,30],['s2','上胸 前後(＋前傾 −反る)',-30,30],['sr','胸 左右の傾き',-15,15],['sy','胸 ひねり',-20,20]]],
+ ['首・頭',[['nk','首 前後(＋うつむく)',-30,30],['hd','頭 前後(＋うつむく)',-30,30]]],
+ ['脚',[['ulL','左 脚のつけ根 前(＋)',-30,30],['ulR','右 脚のつけ根 前(＋)',-30,30],['knL','左 ひざを曲げる(＋)',-40,40],['knR','右 ひざを曲げる(＋)',-40,40]]],
+ ['腕',[['ar','腕を前へ(＋)',-30,30],['ao','腕を開く(＋)',-20,30],['fa','ひじから先を前へ(＋)',-30,40]]]
+];
+const KEYS=GROUPS.flatMap(g=>g[1].map(s=>s[0])); const V={}; KEYS.forEach(k=>V[k]=0);
+const PRESETS={
+ '全部0(いまの立ち方)':{},
+ '男性たたき台(まっすぐ)':{ulL:-10,ulR:-10,knL:-25,knR:-25,s0:-1,s1:-2,s2:-3},
+ '女性たたき台(骨盤前傾・胸は反る)':{hp:8,s0:-2,s1:-4,s2:-4,ulL:-10,ulR:-10,knL:-25,knR:-25}
+};
+// ---- 画面(スライダー)
+const gEl=$('groups'), inputs={};
+for(const [gn,list] of GROUPS){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h2>'+gn+'</h2>';
+  for(const [id,nm,mn,mx] of list){ const r=document.createElement('div'); r.className='row'; r.innerHTML='<label>'+nm+'</label><input type="range" min="'+mn+'" max="'+mx+'" step="0.5" value="0"><input type="number" step="0.5" value="0">'; c.appendChild(r);
+    const [rg,nb]=r.querySelectorAll('input'); inputs[id]=[rg,nb];
+    const set=v=>{ v=Math.max(mn,Math.min(mx,+v||0)); V[id]=v; rg.value=v; nb.value=v; if($('oLink').checked){ const pair={ulL:'ulR',ulR:'ulL',knL:'knR',knR:'knL'}[id]; if(pair){ V[pair]=v; inputs[pair][0].value=v; inputs[pair][1].value=v; } } apply(); };
+    rg.oninput=()=>set(rg.value); nb.onchange=()=>set(nb.value); inputs[id].set=set; }
+  gEl.appendChild(c); }
+const pEl=$('presets'); for(const [n,p] of Object.entries(PRESETS)){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ KEYS.forEach(k=>{ const v=p[k]||0; V[k]=v; inputs[k][0].value=v; inputs[k][1].value=v; }); apply(); }; pEl.appendChild(b); }
+['oLegs','oIndep','oHead','oLink','oPlumb'].forEach(i=>$(i).onchange=apply);
+// ---- 3D
+const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true}); R.outputColorSpace=THREE.SRGBColorSpace; R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0xcfe3ee); sc.add(new THREE.HemisphereLight(0xffffff,0x778899,2.0)); const dl=new THREE.DirectionalLight(0xffffff,1.6); dl.position.set(1,3,4); sc.add(dl);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshBasicMaterial({color:0x9ab88a})); gr.rotation.x=-Math.PI/2; sc.add(gr);
+const holder=new THREE.Group(); sc.add(holder);
+const plumb=new THREE.Mesh(new THREE.PlaneGeometry(0.004,3),new THREE.MeshBasicMaterial({color:0x1030ff,depthTest:false})); plumb.renderOrder=9; plumb.visible=false; sc.add(plumb);
+let cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,50), yaw=90, curModel=null, models={};
+function fit(){ const w=cv.clientWidth,h=cv.clientHeight; R.setSize(w,h,false); const s=0.62, a=w/h; cam.left=-s*a; cam.right=s*a; cam.top=s; cam.bottom=-s; cam.position.set(0,0.5,6); cam.lookAt(0,0.5,0); cam.updateProjectionMatrix(); draw(); }
+function draw(){ holder.rotation.y=yaw*D; R.render(sc,cam); }
+addEventListener('resize',fit);
+let drag=null; cv.addEventListener('pointerdown',e=>{drag=[e.clientX,yaw]; cv.setPointerCapture(e.pointerId);}); cv.addEventListener('pointermove',e=>{ if(drag){ yaw=drag[1]+(e.clientX-drag[0])*0.5; setViewOn(null); draw(); } }); cv.addEventListener('pointerup',()=>drag=null);
+const VIEWS=[['横',90],['正面',0],['斜め',45],['後ろ',180]]; const vEl=$('views'), vb=[];
+VIEWS.forEach(([n,y])=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ yaw=y; setViewOn(b); apply(); }; vEl.appendChild(b); vb.push(b); });
+function setViewOn(b){ vb.forEach(x=>x.classList.toggle('on',x===b)); } setViewOn(vb[0]);
+// ---- 姿勢を当てる(数値をそのまま入れるだけ)
+function apply(){ if(!curModel) return; const m=curModel.m; holder.rotation.y=0; holder.position.y=0; holder.updateMatrixWorld(true);
+  const B=n=>m.getObjectByName('mixamorig'+n); const wq=b=>{const q=new THREE.Quaternion(); b.getWorldQuaternion(q); return q;};
+  for(const [n,q] of Object.entries(IDLE)){ const b=B(n); if(b) b.quaternion.fromArray(q); }
+  m.updateMatrixWorld(true);
+  const keep={}; for(const n of ['Head','LeftFoot','RightFoot','LeftUpLeg','RightUpLeg']) keep[n]=wq(B(n));
+  const AX=new THREE.Vector3(1,0,0), AY=new THREE.Vector3(0,1,0), AZ=new THREE.Vector3(0,0,1);
+  const rot=(b,ax,deg)=>{ if(!deg) return; const nq=new THREE.Quaternion().setFromAxisAngle(ax,deg*D).multiply(wq(b)); b.quaternion.copy(wq(b.parent).invert().multiply(nq)); m.updateMatrixWorld(true); };
+  const setW=(b,q)=>{ b.quaternion.copy(wq(b.parent).invert().multiply(q)); m.updateMatrixWorld(true); };
+  // 骨盤
+  const hips=B('Hips'); const Rh=new THREE.Quaternion().setFromAxisAngle(AY,V.hy*D).multiply(new THREE.Quaternion().setFromAxisAngle(AZ,V.hr*D)).multiply(new THREE.Quaternion().setFromAxisAngle(AX,V.hp*D));
+  { const nq=Rh.clone().multiply(wq(hips)); hips.quaternion.copy(wq(hips.parent).invert().multiply(nq)); m.updateMatrixWorld(true); }
+  if($('oLegs').checked){ setW(B('LeftUpLeg'),keep.LeftUpLeg); setW(B('RightUpLeg'),keep.RightUpLeg); }
+  if($('oIndep').checked){ const inv=Rh.clone().invert(); const part=new THREE.Quaternion().slerp(inv,1/3); for(const n of ['Spine','Spine1','Spine2']){ const b=B(n); const nq=part.clone().multiply(wq(b)); b.quaternion.copy(wq(b.parent).invert().multiply(nq)); m.updateMatrixWorld(true); } }
+  // 胸郭
+  rot(B('Spine'),AX,V.s0); rot(B('Spine1'),AX,V.s1); rot(B('Spine2'),AX,V.s2); rot(B('Spine1'),AZ,V.sr); rot(B('Spine1'),AY,V.sy);
+  rot(B('Neck'),AX,V.nk);
+  const head=B('Head'); if($('oHead').checked) setW(head,keep.Head); rot(head,AX,V.hd);
+  // 脚(＋=前へ/曲げる)
+  rot(B('LeftUpLeg'),AX,-V.ulL); rot(B('RightUpLeg'),AX,-V.ulR); rot(B('LeftLeg'),AX,V.knL); rot(B('RightLeg'),AX,V.knR);
+  setW(B('LeftFoot'),keep.LeftFoot); setW(B('RightFoot'),keep.RightFoot);
+  // 腕
+  for(const [p,sg] of [['Left',1],['Right',-1]]){ rot(B(p+'Arm'),AX,-V.ar); rot(B(p+'Arm'),AZ,sg*V.ao); rot(B(p+'ForeArm'),AX,-V.fa); }
+  // 足元を床に合わせる
+  const ys=['LeftToeBase','RightToeBase','LeftFoot','RightFoot'].map(n=>new THREE.Vector3().setFromMatrixPosition(B(n).matrixWorld).y); const foot=Math.min(...ys);
+  holder.position.y=-foot*curModel.k; holder.rotation.y=yaw*D; holder.updateMatrixWorld(true);
+  const a=new THREE.Vector3().setFromMatrixPosition(B('LeftFoot').matrixWorld).applyMatrix4(holder.matrixWorld); plumb.position.set(a.x,1.5,0); plumb.visible=$('oPlumb').checked;
+  draw(); text(); }
+function text(){ const o={}; KEYS.forEach(k=>o[k]=V[k]); const names={hp:'骨盤 前傾',hr:'骨盤 左右',hy:'骨盤 ひねり',s0:'腰まわり',s1:'胸',s2:'上胸',sr:'胸 左右',sy:'胸 ひねり',nk:'首',hd:'頭',ulL:'左 つけ根',ulR:'右 つけ根',knL:'左 ひざ',knR:'右 ひざ',ar:'腕 前',ao:'腕 開き',fa:'ひじ先 前'};
+  $('out').value='立ち姿の数値(いまの立ち方からの差・度)\nモデル: '+curModel.name+'\n'+KEYS.map(k=>names[k]+' = '+V[k]).join('\n')+'\n切りかえ: 脚固定='+($('oLegs').checked?'ON':'OFF')+' / 胸郭を別に動かす='+($('oIndep').checked?'ON':'OFF')+' / 頭の向きを保つ='+($('oHead').checked?'ON':'OFF')+' / 左右そろえ='+($('oLink').checked?'ON':'OFF')+'\nJSON: '+JSON.stringify(o); }
+$('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('out').value); $('cmsg').textContent='コピーしました'; }catch(e){ $('out').select(); $('cmsg').textContent='枠の文字を長押しでコピーしてください'; } };
+// ---- モデル読みこみ(base64 -> glb)
+const L=new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+function b64(s){ const bin=atob(s), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u.buffer; }
+function load(name){ return new Promise((res,rej)=>{ if(models[name]) return res(models[name]); L.parse(b64(MODELS[name]),'',g=>{ const m=g.scene; holder.add(m); for(const [n,q] of Object.entries(IDLE)){ const b=m.getObjectByName('mixamorig'+n); if(b) b.quaternion.fromArray(q); } m.updateMatrixWorld(true);
+  const wp=n=>new THREE.Vector3().setFromMatrixPosition(m.getObjectByName('mixamorig'+n).matrixWorld); const top=wp('Head').y, foot=Math.min(wp('LeftToeBase').y,wp('RightToeBase').y,wp('LeftFoot').y,wp('RightFoot').y); const k=0.62/(top-foot); holder.scale.setScalar(k);
+  models[name]={m,name,k}; m.visible=false; res(models[name]); },rej); }); }
+const topEl=$('top'); const NAMES=Object.keys(MODELS); const tb=[];
+async function pick(name){ $('msg').style.display='grid'; for(const n in models) models[n].m.visible=false; curModel=await load(name); curModel.m.visible=true; tb.forEach(b=>b.classList.toggle('on',b.dataset.n===name)); $('msg').style.display='none'; holder.scale.setScalar(curModel.k); fit(); apply(); }
+NAMES.forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.dataset.n=n; b.onclick=()=>pick(n); topEl.appendChild(b); tb.push(b); });
+pick(NAMES[0]).catch(e=>{ $('msg').textContent='読みこみに失敗しました: '+(e&&e.message||e); window.__err=String(e); });
+window.__pick=pick; window.__setAll=o=>{ KEYS.forEach(k=>{ V[k]=+o[k]||0; }); ['oLegs','oIndep','oHead'].forEach(i=>{ $(i).checked=true; }); $('oLink').checked=false; apply(); };
+window.__final=()=>{ const o={}; for(const n of Object.keys(IDLE)){ const b=curModel.m.getObjectByName('mixamorig'+n); if(b) o['mixamorig'+n]=b.quaternion.clone().normalize().toArray().map(x=>+x.toFixed(6)); } return o; };
+window.__ready=1; window.__V=V; window.__set=(k,v)=>inputs[k].set(v);
+</script>
+</body>
+</html>
