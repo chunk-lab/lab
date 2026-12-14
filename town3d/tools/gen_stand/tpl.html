@@ -71,7 +71,9 @@ const GROUPS=[
  ['胸郭(背骨)',[['s0','腰まわり 前後(＋前傾 −反る)',-30,30],['s1','胸 前後(＋前傾 −反る)',-30,30],['s2','上胸 前後(＋前傾 −反る)',-30,30],['sr','胸 左右の傾き',-15,15],['sy','胸 ひねり',-20,20]]],
  ['首・頭',[['nk','首 前後(＋うつむく)',-30,30],['hd','頭 前後(＋うつむく)',-30,30]]],
  ['脚',[['ulL','左 脚のつけ根 前(＋)',-30,30],['ulR','右 脚のつけ根 前(＋)',-30,30],['knL','左 ひざを曲げる(＋)',-40,40],['knR','右 ひざを曲げる(＋)',-40,40]]],
- ['腕',[['ar','腕を前へ(＋)',-30,30],['ao','腕を開く(＋)',-20,30],['fa','ひじから先を前へ(＋)',-30,40]]]
+ ['腕',[['ar','腕を前へ(＋)',-30,30],['ao','腕を開く(＋)',-20,30],['fa','ひじから先を前へ(＋)',-30,40]]],
+ ['ひねり(内旋＋・外旋−)',[['uat','上腕(肩から)',-80,80],['fat','前腕(ひじから)',-80,80],['ult','太もも',-40,40],['slt','すね',-40,40],['ft','つま先の向き(外へ＋)',-30,30]]],
+ ['手首',[['w1','手首 前へ(＋)／後ろへ(−)',-70,70],['w2','手首 外へ(＋)／内へ(−)',-45,45],['w3','手首 ひねり(内旋＋)',-70,70]]]
 ];
 const KEYS=GROUPS.flatMap(g=>g[1].map(s=>s[0])); const V={}; KEYS.forEach(k=>V[k]=0);
 const PRESETS={
@@ -95,13 +97,15 @@ const sc=new THREE.Scene(); sc.background=new THREE.Color(0xcfe3ee); sc.add(new 
 const gr=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshBasicMaterial({color:0x9ab88a})); gr.rotation.x=-Math.PI/2; sc.add(gr);
 const holder=new THREE.Group(); sc.add(holder);
 const plumb=new THREE.Mesh(new THREE.PlaneGeometry(0.004,3),new THREE.MeshBasicMaterial({color:0x1030ff,depthTest:false})); plumb.renderOrder=9; plumb.visible=false; sc.add(plumb);
-let cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,50), yaw=90, curModel=null, models={};
-function fit(){ const w=cv.clientWidth,h=cv.clientHeight; R.setSize(w,h,false); const s=0.62, a=w/h; cam.left=-s*a; cam.right=s*a; cam.top=s; cam.bottom=-s; cam.position.set(0,0.5,6); cam.lookAt(0,0.5,0); cam.updateProjectionMatrix(); draw(); }
+let cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,50), yaw=90, curModel=null, models={}, zs=0.62, zy=0.5, zx=0;
+function fit(){ const w=cv.clientWidth,h=cv.clientHeight; R.setSize(w,h,false); const s=zs, a=w/h; cam.left=-s*a; cam.right=s*a; cam.top=s; cam.bottom=-s; cam.position.set(zx,zy,6); cam.lookAt(zx,zy,0); cam.updateProjectionMatrix(); draw(); }
 function draw(){ holder.rotation.y=yaw*D; R.render(sc,cam); }
 addEventListener('resize',fit);
 let drag=null; cv.addEventListener('pointerdown',e=>{drag=[e.clientX,yaw]; cv.setPointerCapture(e.pointerId);}); cv.addEventListener('pointermove',e=>{ if(drag){ yaw=drag[1]+(e.clientX-drag[0])*0.5; setViewOn(null); draw(); } }); cv.addEventListener('pointerup',()=>drag=null);
 const VIEWS=[['横',90],['正面',0],['斜め',45],['後ろ',180]]; const vEl=$('views'), vb=[];
 VIEWS.forEach(([n,y])=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ yaw=y; setViewOn(b); apply(); }; vEl.appendChild(b); vb.push(b); });
+const ZOOMS=[['全身',0.62,0.5,0],['上半身',0.34,0.62,0],['手もと',0.24,0.2,0.17],['足もと',0.2,0.1,0]]; const zb=[];
+ZOOMS.forEach(([n,a,b,c])=>{ const x=document.createElement('button'); x.textContent=n; x.onclick=()=>{ zs=a; zy=b; zx=c; zb.forEach(q=>q.classList.toggle('on',q===x)); fit(); }; vEl.appendChild(x); zb.push(x); }); zb[0].classList.add('on');
 function setViewOn(b){ vb.forEach(x=>x.classList.toggle('on',x===b)); } setViewOn(vb[0]);
 // ---- 姿勢を当てる(数値をそのまま入れるだけ)
 function apply(){ if(!curModel) return; const m=curModel.m; holder.rotation.y=0; holder.position.y=0; holder.updateMatrixWorld(true);
@@ -111,6 +115,7 @@ function apply(){ if(!curModel) return; const m=curModel.m; holder.rotation.y=0;
   const keep={}; for(const n of ['Head','LeftFoot','RightFoot','LeftUpLeg','RightUpLeg']) keep[n]=wq(B(n));
   const AX=new THREE.Vector3(1,0,0), AY=new THREE.Vector3(0,1,0), AZ=new THREE.Vector3(0,0,1);
   const rot=(b,ax,deg)=>{ if(!deg) return; const nq=new THREE.Quaternion().setFromAxisAngle(ax,deg*D).multiply(wq(b)); b.quaternion.copy(wq(b.parent).invert().multiply(nq)); m.updateMatrixWorld(true); };
+  const wpos=b=>new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
   const setW=(b,q)=>{ b.quaternion.copy(wq(b.parent).invert().multiply(q)); m.updateMatrixWorld(true); };
   // 骨盤
   const hips=B('Hips'); const Rh=new THREE.Quaternion().setFromAxisAngle(AY,V.hy*D).multiply(new THREE.Quaternion().setFromAxisAngle(AZ,V.hr*D)).multiply(new THREE.Quaternion().setFromAxisAngle(AX,V.hp*D));
@@ -122,16 +127,18 @@ function apply(){ if(!curModel) return; const m=curModel.m; holder.rotation.y=0;
   rot(B('Neck'),AX,V.nk);
   const head=B('Head'); if($('oHead').checked) setW(head,keep.Head); rot(head,AX,V.hd);
   // 脚(＋=前へ/曲げる)
-  rot(B('LeftUpLeg'),AX,-V.ulL); rot(B('RightUpLeg'),AX,-V.ulR); rot(B('LeftLeg'),AX,V.knL); rot(B('RightLeg'),AX,V.knR);
-  setW(B('LeftFoot'),keep.LeftFoot); setW(B('RightFoot'),keep.RightFoot);
+  const twist=(b,c,deg)=>{ if(!deg) return; m.updateMatrixWorld(true); const a=wpos(c).sub(wpos(b)).normalize(); const nq=new THREE.Quaternion().setFromAxisAngle(a,deg*D).multiply(wq(b)); b.quaternion.copy(wq(b.parent).invert().multiply(nq)); m.updateMatrixWorld(true); };
+  for(const [p,sg,ul,kn] of [['Left',1,V.ulL,V.knL],['Right',-1,V.ulR,V.knR]]){ rot(B(p+'UpLeg'),AX,-ul); twist(B(p+'UpLeg'),B(p+'Leg'),sg*V.ult); rot(B(p+'Leg'),AX,kn); twist(B(p+'Leg'),B(p+'Foot'),sg*V.slt); }
+  setW(B('LeftFoot'),keep.LeftFoot); setW(B('RightFoot'),keep.RightFoot); rot(B('LeftFoot'),AY,V.ft); rot(B('RightFoot'),AY,-V.ft);
   // 腕
-  for(const [p,sg] of [['Left',1],['Right',-1]]){ rot(B(p+'Arm'),AX,-V.ar); rot(B(p+'Arm'),AZ,sg*V.ao); rot(B(p+'ForeArm'),AX,-V.fa); }
+  for(const [p,sg] of [['Left',1],['Right',-1]]){ rot(B(p+'Arm'),AX,-V.ar); rot(B(p+'Arm'),AZ,sg*V.ao); twist(B(p+'Arm'),B(p+'ForeArm'),sg*V.uat); rot(B(p+'ForeArm'),AX,-V.fa); twist(B(p+'ForeArm'),B(p+'Hand'),sg*V.fat);
+    const hb=B(p+'Hand'); rot(hb,AX,-V.w1); rot(hb,AZ,sg*V.w2); const mf=B(p+'HandMiddle1'); if(mf) twist(hb,mf,sg*V.w3); }
   // 足元を床に合わせる
   const ys=['LeftToeBase','RightToeBase','LeftFoot','RightFoot'].map(n=>new THREE.Vector3().setFromMatrixPosition(B(n).matrixWorld).y); const foot=Math.min(...ys);
   holder.position.y=-foot*curModel.k; holder.rotation.y=yaw*D; holder.updateMatrixWorld(true);
   const a=new THREE.Vector3().setFromMatrixPosition(B('LeftFoot').matrixWorld).applyMatrix4(holder.matrixWorld); plumb.position.set(a.x,1.5,0); plumb.visible=$('oPlumb').checked;
   draw(); text(); }
-function text(){ const o={}; KEYS.forEach(k=>o[k]=V[k]); const names={hp:'骨盤 前傾',hr:'骨盤 左右',hy:'骨盤 ひねり',s0:'腰まわり',s1:'胸',s2:'上胸',sr:'胸 左右',sy:'胸 ひねり',nk:'首',hd:'頭',ulL:'左 つけ根',ulR:'右 つけ根',knL:'左 ひざ',knR:'右 ひざ',ar:'腕 前',ao:'腕 開き',fa:'ひじ先 前'};
+function text(){ const o={}; KEYS.forEach(k=>o[k]=V[k]); const names={hp:'骨盤 前傾',hr:'骨盤 左右',hy:'骨盤 ひねり',s0:'腰まわり',s1:'胸',s2:'上胸',sr:'胸 左右',sy:'胸 ひねり',nk:'首',hd:'頭',ulL:'左 つけ根',ulR:'右 つけ根',knL:'左 ひざ',knR:'右 ひざ',ar:'腕 前',ao:'腕 開き',fa:'ひじ先 前',uat:'上腕ひねり',fat:'前腕ひねり',ult:'太ももひねり',slt:'すねひねり',ft:'つま先の向き',w1:'手首 前後',w2:'手首 左右',w3:'手首 ひねり'};
   $('out').value='立ち姿の数値(いまの立ち方からの差・度)\nモデル: '+curModel.name+'\n'+KEYS.map(k=>names[k]+' = '+V[k]).join('\n')+'\n切りかえ: 脚固定='+($('oLegs').checked?'ON':'OFF')+' / 胸郭を別に動かす='+($('oIndep').checked?'ON':'OFF')+' / 頭の向きを保つ='+($('oHead').checked?'ON':'OFF')+' / 左右そろえ='+($('oLink').checked?'ON':'OFF')+'\nJSON: '+JSON.stringify(o); }
 $('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('out').value); $('cmsg').textContent='コピーしました'; }catch(e){ $('out').select(); $('cmsg').textContent='枠の文字を長押しでコピーしてください'; } };
 // ---- モデル読みこみ(base64 -> glb)
