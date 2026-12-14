@@ -405,15 +405,15 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
       cs.still = nearby && speed < .08 ? cs.still + dt : 0;
       cs.pet = cs.close ? Math.max(0, cs.pet - dt) : 0;
       const visit = cs.still > 1.5 || cs.pet > 0;
-      const cuddle = visit && cd <= .57 && (!cs.pet || cd >= .49);
+      const cuddle = visit && cd <= .30 && (!cs.pet || cd >= .25);   // 足元まで来る(猫の中心が人から 0.27)
       if (visit) {
         cs.moving = !cuddle;
         cs.wait = 3;
         if (cuddle) {
           // 耳と頬が足に向く角度。歩きだしたら追いかけない。
-          cat.rotation.y = Math.atan2(-cdz, cdx) + .98;
+          cat.rotation.y = Math.atan2(-cdz, cdx) + (cs.pet ? 2.16 : .98);   // すりすり中は頬を足に・なでられ中は頭を手の下に(手は人の前0.40・右0.135 で測った)
         } else {
-          const step = Math.max(-dt, Math.min(cd - .54, dt * 1.6));
+          const step = Math.max(-dt, Math.min(cd - .27, dt * 1.6));
           const dx = cd ? cdx / cd : 0, dz = cd ? cdz / cd : -1;
           cs.check -= dt;
           if (cs.check <= 0) {
