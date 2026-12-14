@@ -30,5 +30,6 @@ for (const [id, m] of Object.entries(out.m)) {
 // 体ごとの腰の位置のデータ(assets_gen/hips/<id>.json): 動きごとの足元・左右・前後を、腰の位置に入れたもの。町ではこれを当てるだけ
 const hdir = new URL('../assets_gen/hips/', import.meta.url); fs.rmSync(hdir, { recursive: true, force: true }); fs.mkdirSync(hdir, { recursive: true });
 for (const [id, h] of Object.entries(bakes)) if (h && res[id]) fs.writeFileSync(new URL(id.replace(/:/g, '_') + '.json', hdir), JSON.stringify(h));
+await import('./borrow_hips.mjs');   // 借りた歩き・走りの腰の高さを、その体に合わせる
 fs.writeFileSync(new URL('../assets_gen/measure.json', import.meta.url), JSON.stringify(res));
 console.log('measured', Object.keys(res).length, 'errs', errs.slice(0, 2)); await b.close();
