@@ -7,7 +7,7 @@ const rd = id => { try { return JSON.parse(fs.readFileSync(new URL(id.replace(/:
 const MOT = ['walk', 'run'], rows = [], src = {};
 for (const m of models.matchAll(/['"]?([\w:]+)['"]?: \{ url: '[^']*'[^}]*animFrom: '([^']+)'/g)) src[m[1]] = m[2];
 for (const [id, af] of Object.entries(src)) {
-  if (id.startsWith('paid:yk_')) continue;   // 浴衣は立ち姿が「おどり」の動きなので、腰の高さを比べられない
+  if (id === 'paid:yk_choco') continue;   // チョコの浴衣だけ、骨の名前がちがい立ち=ダンスなので、腰の高さを比べられない
   const h = rd(id), s = rd(af); if (!h || !s || !h.t.idle || !s.t.idle) continue;
   const dz = h.t.idle[1][2] - s.t.idle[1][2]; let n = 0;
   for (const mo of MOT) { const tr = h.t[mo]; if (!tr) continue; for (let i = 2; i < tr[1].length; i += 3) tr[1][i] = +(tr[1][i] + dz).toPrecision(6); n++; }
