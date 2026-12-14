@@ -1,0 +1,167 @@
+// ビーチ専用。encore.bin は衣装の骨で事前に作成した8拍×24フレーズと
+// 客席の4拍×6フレーズ、照明、音源別の時刻表。各拍を16分割。音は解析しない。
+import * as THREE from 'three';
+import score from './encore.json';
+import { microphone } from './live-mic.js';
+
+const url=new URL('paid/encore.bin',document.currentScript?.src || document.baseURI).href;
+let frames,loading;
+export function loadEncore(){
+  if(!loading)loading=fetch(url).then(async r=>{
+    if(!r.ok)throw Error('encore '+r.status);
+    const data=new Float32Array(await r.arrayBuffer());
+    if(data.length!==score.long[0]+score.long[1])throw Error('encore size');
+    frames=data;
+  }).catch(e=>{loading=null;console.warn('ライブの動き',e);});
+  return loading;
+}
+
+function bonesOf(ch,names){
+  return names.map(n=>ch.root.getObjectByName('mixamorig'+n));
+}
+function copyPose(bones,at){
+  for(let i=0;i<bones.length;i++)bones[i]?.quaternion.fromArray(frames,at+i*4);
+}
+function costume(ch){
+  const bones=bonesOf(ch,score.bones);
+  if(!bones[0]||!bones[8])return;
+  const mic=microphone(bones[8],score.mount);
+  mic.visible=false;
+  const grip=bonesOf(ch,Object.keys(score.fingers)),left=bonesOf(ch,Object.keys(score.hands[0]));
+  const fingerPose=Object.values(score.fingers),signs=score.hands.map(h=>Object.values(h));
+  const joints=[...bones,...grip,...left],saved=joints.map(()=>new THREE.Quaternion());
+  const hips=new THREE.Vector3();
+  let active=false;
+  return {
+    start(){
+      if(active)return;
+      active=true;
+      hips.copy(bones[0].position);
+      joints.forEach((b,i)=>{if(b)saved[i].copy(b.quaternion);});
+      mic.visible=true;
+    },
+    hold(){
+      grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
+    },
+    perform(at){
+      copyPose(bones,at);
+      bones[0].position.fromArray(frames,at+72);
+      const q=signs[frames[at+79]];
+      left.forEach((b,i)=>b?.quaternion.fromArray(q[i]));
+    },
+    stop(){
+      if(!active)return;
+      active=mic.visible=false;
+      joints.forEach((b,i)=>b?.quaternion.copy(saved[i]));
+      bones[0].position.copy(hips);
+    }
+  };
+}
+
+// 客席の演技は通常の歩行・会話を上書きし続けないよう、次の更新の手前で戻す。
+const audienceBones=score.bones.slice(3,12);
+function fanRig(ch){
+  const bones=bonesOf(ch,audienceBones);
+  if(!bones[0])return;
+  const saved=bones.map(()=>new THREE.Quaternion());
+  let active=false,y,yaw;
+  return {
+    restore(){
+      if(!active)return;
+      active=false;
+      for(let i=0;i<bones.length;i++)bones[i]?.quaternion.copy(saved[i]);
+      ch.root.position.y=y;ch.root.rotation.y=yaw;
+    },
+    play(index,bounce,angle){
+      if(active)return;
+      active=true;
+      for(let i=0;i<bones.length;i++)if(bones[i])saved[i].copy(bones[i].quaternion);
+      y=ch.root.position.y;yaw=ch.root.rotation.y;
+      copyPose(bones,score.fanOffset+index*36);
+      ch.root.position.y=y+bounce;
+      if(angle!=null)ch.root.rotation.y=angle;
+    }
+  };
+}
+
+export function createEncore(stage,x,y,z){
+  const fans=new WeakMap(),active=[],lights=stage.lights;
+  let solo,move='',viewing=false;
+  const wedges=lights.map(l=>l.rotation.z);
+  const leds=new THREE.BufferGeometry();
+  leds.setAttribute('position',new THREE.Float32BufferAttribute([
+    -3,.81,1.59,-2.52,.81,1.59,-2.04,.81,1.59,-1.56,.81,1.59,-1.08,.81,1.59,
+    1.08,.81,1.59,1.56,.81,1.59,2.04,.81,1.59,2.52,.81,1.59,3,.81,1.59,
+    -3.34,1.43,-1.16,-3.34,2.07,-1.16,-3.34,2.71,-1.16,-3.34,3.35,-1.16,-3.34,3.99,-1.16,
+    3.34,1.43,-1.16,3.34,2.07,-1.16,3.34,2.71,-1.16,3.34,3.35,-1.16,3.34,3.99,-1.16
+  ],3));
+  const level=new THREE.Vector4();
+  const bulbs=new THREE.Points(leds,new THREE.ShaderMaterial({
+    uniforms:{power:{value:level}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`
+      uniform vec4 power;
+      varying vec3 light;
+      void main(){
+        int i=gl_VertexID%4;
+        float b=power[i];
+        light=(i==0?vec3(1.,.21,.63):i==1?vec3(.21,.98,1.):i==2?vec3(1.,.8,.26):vec3(.6,.34,1.))*(.4+2.8*b);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_PointSize=clamp((130.+610.*b)/gl_Position.w,2.,100.);
+      }`,
+    fragmentShader:`
+      varying vec3 light;
+      void main(){
+        vec2 p=abs(gl_PointCoord*2.-1.);
+        float d=max(0.,1.-length(p));
+        gl_FragColor=vec4(light,d*d+.68*d*exp(-33.*p.x*p.y));
+      }`
+  }));
+  bulbs.visible=false;bulbs.frustumCulled=false;stage.group.add(bulbs);
+  function resetFans(){
+    for(const rig of active)rig.restore();
+    active.length=0;viewing=false;
+  }
+  function sing(ch){
+    if(!solo&&ch.glb)solo=costume(ch);
+    solo?.start();solo?.hold();
+  }
+  function play(ch,live,crowd,guest,player){
+    sing(ch);
+    if(!frames||!solo){ch.update(0.016,0);solo?.hold();return;}
+    const [start,length]=score[live.kind];
+    const tick=frames[start+Math.min(length-1,Math.floor(live.t*60))];
+    const at=tick*80,light=score.lightOffset+tick*8;
+    move=score.moves[Math.floor(tick/128)];
+    solo.perform(at);
+    ch.root.position.set(x+frames[at+75],y+frames[at+76],z+frames[at+77]);
+    ch.root.rotation.y=frames[at+78];
+    level.fromArray(frames,light+3);
+    bulbs.visible=true;
+    for(let i=0;i<lights.length;i++){
+      const l=lights[i],power=frames[light+3+i];
+      l.material.opacity=power;
+      l.rotation.z=(i%2?1:-1)*(power-.14)*.71;
+    }
+    function join(who,seat,angle){
+      if(!who?.glb||!who.root.visible)return;
+      let rig=fans.get(who);
+      if(!rig){rig=fanRig(who);if(!rig)return;fans.set(who,rig);}
+      rig.play(frames[light+seat%3],frames[light+7],angle);
+      active.push(rig);
+    }
+    for(const p of crowd)if(p.aud!=null&&!p.to&&!p.talking&&!p.volley)join(p.ch,p.aud);
+    for(const p of guest){
+      if(p.mascot)p.ch.root.position.y=frames[light+7]*2.1;
+      else join(p.ch,p.aud);
+    }
+    if(player&&player.ch.glb&&!player.ch.pose&&player.speed<.055&&player.x>=x-4.6&&player.x<=x+4.6&&player.z>z+1.82&&player.z<z+10.1){
+      join(player.ch,0,player.x<x-1?2.76:player.x>x+1?-2.76:Math.PI);
+      viewing=true;
+    }
+  }
+  function stop(){
+    resetFans();solo?.stop();move='';bulbs.visible=false;
+    lights.forEach((l,i)=>{l.rotation.z=wedges[i];l.material.opacity=.22;});
+  }
+  return {sing,play,stop,resetFans,move:()=>move,info:()=>({move,mic:!!solo&&!!move,viewing,fans:active.length})};
+}

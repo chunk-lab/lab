@@ -260,7 +260,7 @@ export function mount(container, opt = {}) {
 
   const hud = createHud(root, bus);
   // 町とは別の場所(ゴルフ場・海辺のビーチ)。バス停とアミューズメントセンターから行く
-  const places = createPlaces({ scene, hud, wallet, audio, warp: (x, z, ry) => warp(x, z, ry), dressing: () => playStory('hikari_dressing') });
+  const places = createPlaces({ scene, hud, wallet, audio, spectator: () => !SPA() && !cut.on && !ride && !seat && !hud.busy && !goTo && !talkingTo ? me : null, warp: (x, z, ry) => warp(x, z, ry), dressing: () => playStory('hikari_dressing') });
   // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
   const busCar = createBusCar(scene), busState = { on: false, tick: null, cam: null, skip: false, hideMe: false };
   { const prevAll = window.__glbLoadAll; window.__glbLoadAll = () => { try { prevAll && prevAll(); } catch (e) { } busCar.load().catch(() => { }); }; }   // 公開前の点検(全モデルを読む)に、バスも入れる
@@ -2365,6 +2365,7 @@ export function mount(container, opt = {}) {
     if (dodgeT > 0) { dodgeT -= dt; me.ry = Math.atan2(ddx, ddz); me.speed = 8; [me.x, me.z] = collide(me.x + ddx * dodgeSp * dt, me.z + ddz * dodgeSp * dt); }
     busCar.update(dt); if (busState.tick) busState.tick(dt);
     if (volley.active) volley.update(dt);   // ビーチバレー: 自分の位置・向きも試合が決める
+    places.resetFans();
     me.ch.root.position.set(me.x, seat ? -0.04 : 0, me.z); me.ch.root.rotation.y = me.ry;
     if (volley.active) me.ch.root.position.y = volley.meY();
     rideStep(dt);
@@ -2571,6 +2572,7 @@ export function mount(container, opt = {}) {
       resize();
     }
     if (storyLite && ((storyShF = (storyShF + 1) % 3) === 0 || cut.riding)) renderer.shadowMap.needsUpdate = true;   // 乗って飛ぶ間は、影も毎コマ(3コマに1回だと、速く動く乗り手の影が前後にとんでカクつく)
+    if (places.cur==='beach') places.showCamera(camera, inp.camDX || inp.camDY || inp.zoom || inp.mx || inp.my || me.speed>.12 || camMode!=='follow' || cut.on || SPA() || seat || ride || appHost.current || talkingTo || lookAtR);
     if (busState.cam) { const c = busState.cam; camera.position.set(...c.pos); camera.lookAt(...c.look); camera.updateMatrixWorld(); }   // バスの旅のカメラ
     if (busState.hideMe) me.ch.root.visible = false;
     if (volley.active) { const c = volley.cam(dt); if (c) { camera.position.set(...c.pos); camera.lookAt(...c.look); camera.updateMatrixWorld(); } }
