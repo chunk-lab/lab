@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import OCA from './oca_pose.json';
 import MC from './motion_clips.json';
+import SLEEP_W from './sleep_pose.json';   // ねる(女)の骨ごとの最終の数値と、面にしずませる量(身長比)。作り方: 寝る姿勢ちょうせい
 import STAND from './stand_pose.json';   // 立ち姿(男・女)の骨ごとの最終の数値。作り方 tools/gen_stand/
 // 骨の向き(関節→次の関節)だけを写す動き。骨のねじれ方は体ごとに違うので、向きを体の向き(腰→背骨・左右の脚)基準で合わせる
 // data: { ch: 骨→次の関節, frames: [{ t, d: 骨→[右,上,前] }] }。オカリナのポーズ(ユーザーさん作 mio)・投げる動き(Throw In)
@@ -267,7 +268,7 @@ export function useGlb(ch, id, { height, first } = {}) {
       mixer.stopAllAction(); if (hb && hipsBindP) hb.position.copy(hipsBindP); a.reset().play(); a.setEffectiveWeight(1); const R = name === 'roll' || name === 'm:Falling To Roll' ? 60 : 30, dur = a.getClip().duration, n = Math.max(1, Math.ceil(dur * R)); const ys = [], xs = [], zs = [];
       for (let i = 0; i <= n; i++) {
         a.time = Math.min(dur, i / R); mixer.update(0); holder.position.set(baseX, 0, baseZ); holder.updateMatrixWorld(true);
-        ys.push(-(FIX_LIE.has(name) ? bodyMinY(holder) : posedBox(holder).min.y));
+        ys.push(-(FIX_LIE.has(name) ? bodyMinY(holder) : posedBox(holder).min.y) - (name === 'sleep' && ch._sleepSink ? ch._sleepSink : 0));   // 女のねるは、マットレスにしずむ分だけ体を下げる
         if (hb) { inv.copy(holder.parent ? holder.parent.matrixWorld : new THREE.Matrix4()).invert(); hp.setFromMatrixPosition(hb.matrixWorld).applyMatrix4(inv); xs.push(baseX - hp.x); zs.push(baseZ - hp.z); }
       }
       a.stop(); mixer.stopAllAction(); holder.position.set(x0, y0, z0);
@@ -291,6 +292,12 @@ export function useGlb(ch, id, { height, first } = {}) {
       const P = new THREE.Quaternion(), R = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
       const turn = (b, axis, ang) => { b.parent.getWorldQuaternion(P); R.setFromAxisAngle(axis, ang); return P.clone().invert().multiply(R).multiply(P).multiply(bindQ.get(b)); };   // 体の向き(holderの外)で回して、骨の中の向きに直す
       const tracks = []; bindQ.forEach((q, b) => { let v = idleQ.get(b) || q; if (b === hipsB) v = turn(b, X, -Math.PI / 2); else if (b === laB) v = turn(b, Z, -1.3); else if (b === raB) v = turn(b, Z, 1.3); tracks.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', [0], v.toArray())); });
+      if (!male) {   // 女は、前もって決めた最終の数値をそのまま使う(男は、これまでどおり)
+        tracks.length = 0; bindQ.forEach((q, b) => { const s = SLEEP_W.w[b.name]; tracks.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', [0], s || (b === hipsB ? turn(b, X, -Math.PI / 2) : q).toArray())); });
+        const wp = n => new THREE.Vector3().setFromMatrixPosition(B0(n).matrixWorld), pinv = holder.parent ? new THREE.Matrix4().copy(holder.parent.matrixWorld).invert() : new THREE.Matrix4();
+        bindQ.forEach((q, b) => b.quaternion.copy(q)); holder.updateMatrixWorld(true);
+        ch._sleepSink = SLEEP_W.sink * (wp('HeadTop_End').applyMatrix4(pinv).y - Math.min(wp('LeftFoot').applyMatrix4(pinv).y, wp('RightFoot').applyMatrix4(pinv).y, wp('LeftToeBase').applyMatrix4(pinv).y, wp('RightToeBase').applyMatrix4(pinv).y));   // 身長(頭の先〜足)の割合
+      }
       cur.forEach((q, b) => b.quaternion.copy(q));
       if (hipsB) { act.sleep = mixer.clipAction(new THREE.AnimationClip('supine', 1, tracks));
         const y0 = holder.position.y; holder.position.y = 0; mixer.stopAllAction(); act.sleep.reset().play(); mixer.update(0); holder.position.y = y0;

@@ -841,7 +841,7 @@ export const homeApp = {
       const pair = gch && (it.lie || it.w / 2 - 0.5 >= 0.3);   // お客さんと2人:自分は右、お客さんは左
       if (it.sit) { const lim = Math.max(0, it.w / 2 - 0.5); lx = pair ? -0.3 : clamp(lx, -lim, lim); lz = -0.02; } else { lx = pair ? -0.3 : 0; lz = 0.8; }
       wx = cx + lx * cs + lz * sn; wz = cz - lx * sn + lz * cs; wry = yaw;
-      wy = (Y[p.uid] || 0) + (it.sit ? 0 : it.lie + (wme.hasLay ? 0.03 : 0.14)); wme.seatH = it.sit ? it.sit : null;
+      wy = (Y[p.uid] || 0) + (it.sit ? 0 : it.lie + (wme.hasLay ? 0 : 0.14)); wme.seatH = it.sit ? it.sit : null;
       wPose = { p, lx, stand: it.sit ? [lx, it.d / 2 + 0.6] : [it.w / 2 + 0.55, 0.3], yaw, cx, cz };
       wme.pose = it.sit ? 'sit' : 'lie'; wme.lieKind = 'sleep'; wspeed = 0; if (it.lie) { wyaw = wry; wpitch = 0.95; wdist = 3.0; }
       if (pair) { guestPose(it.sit ? 'sit' : 'lie', wy, it.sit, 'sleep'); guestSay(GL(it.sit ? 'sit' : 'lie')); }
