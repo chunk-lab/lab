@@ -141,7 +141,7 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
   fence(sch.x - 26, schF - 14, sch.x - 18, schF + 2);
   fence(sch.x + 18, schF - 14, sch.x + 26, schF + 2);
   for (const s of [-1, 1]) { B.add(rbox(0.8, 2.2, 0.8, 0.15), masonry, sch.x + s * 5, 1.1, schF + 2.5); colliders.push({ cx: sch.x + s * 5, cz: schF + 2.5, r: 0.6, h: 2.2 }); }
-  B.add(signPlate('まちの学校', 2.8, 0.7, { bg: '#fffaf0', fg: '#7a6a8b' }), signMat('まちの学校', { bg: '#fffaf0', fg: '#7a6a8b' }), sch.x - 5, 1.7, schF + 2.92);
+  B.add(signPlate('TOWN SCHOOL', 2.8, 0.7, { bg: '#fffaf0', fg: '#7a6a8b' }), signMat('TOWN SCHOOL', { bg: '#fffaf0', fg: '#7a6a8b', font: 'bold 52px sans-serif' }), sch.x - 5, 1.7, schF + 2.92);
 
   // ---------- 公園 ----------
   const P = AREAS.park;
