@@ -3,6 +3,7 @@
 //   pose: 'auto'(大きさで決める) | 'sad' | 'cheer'
 import * as THREE from 'three';
 import { makeCharacter } from '../../world/character.js';
+import { useGlb } from '../../world/glbchar.js';   // 結果発表は、町と同じ本物の体で出す
 import { artCanvas } from './art.js';
 import { LOOKS } from '../../world/character.js';
 import { RESIDENTS } from '../../game/npc.js';
@@ -62,20 +63,20 @@ export function createShow(box, { actors, bg }) {
   const n = actors.length;
   let minY = 0, maxY = 2.1, minX = -0.8, maxX = 0.8;
   actors.forEach((a, i) => {
-    const ch = makeCharacter(a.look);
+    const ch = a.glb ? useGlb(makeCharacter(a.look), a.glb, { height: 1.6 }) : makeCharacter(a.look);   // glb=体のid(町と同じ)。指定がなければ、これまでの体
     const x = n === 1 ? 0 : (i === 0 ? -0.75 : 0.75);
-    const pose = a.pose === 'auto' ? poseFor(a.sp, a.size) : a.pose;
+    let pose = a.pose === 'auto' ? poseFor(a.sp, a.size) : a.pose; if (a.glb && (pose === 'raise' || pose === 'dangle')) pose = 'hug';   // 本物の体は腕を上げられないので、魚は体の前に置く
     const g = new THREE.Group(); g.position.x = x; scene.add(g); g.add(ch.root);
     ch.root.rotation.y = n === 1 ? 0 : (i === 0 ? 0.25 : -0.25);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; g.add(sh);
     const len = a.sp ? Math.max(0.34, Math.min(3.2, (a.size || 30) / 100 * 1.3)) : 0;   // 小さい魚も見えるように少し大きめ
-    const item = { ch, pose, g, len, t: Math.random() * 3 };
+    const item = { ch, pose, g, len, t: Math.random() * 3, glb: !!a.glb, said: false }; if (a.glb) maxY = Math.max(maxY, 2.2);
     if (a.sp) {
       if (pose === 'item') { const tex = new THREE.CanvasTexture(artCanvas(a.sp, 256, 256)); disposeList.push(tex); item.fish = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide })); item.fish.position.set(0.32, 1.32, 0.38); g.add(item.fish); }
       else {
         const f = fishMesh(a.sp, len); item.fish = f;
         if (pose === 'raise') { f.position.set(0, 1.98 + len * 0.25, 0.08); g.add(f); maxY = Math.max(maxY, 2.05 + len * 0.5); }
-        else if (pose === 'hug') { f.position.set(0, 1.0, 0.45); g.add(f); minX = Math.min(minX, x - len / 2); maxX = Math.max(maxX, x + len / 2); }
+        else if (pose === 'hug') { f.position.set(0, a.glb ? 0.62 : 1.0, a.glb ? 0.4 : 0.45); g.add(f); minX = Math.min(minX, x - len / 2); maxX = Math.max(maxX, x + len / 2); }
         else if (pose === 'dangle') {   // 竿の糸にぶら下げたまま
           const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, 1.5, 6), new THREE.MeshLambertMaterial({ color: 0x8a6b4a })); disposeList.push(rod.geometry, rod.material);
           rod.position.set(0.55, 1.65, 0.35); rod.rotation.z = -0.75; g.add(rod);
@@ -118,6 +119,12 @@ export function createShow(box, { actors, bg }) {
     for (const it of things) {
       it.t += dt; const { ch, pose } = it, R = ch.rig;
       ch.update(dt, 0);
+      if (it.glb) {   // 本物の体は、町にある動き(手をふる・おじぎ)をそのまま使う。魚は体の前に置いたまま
+        if (pose === 'sad') { if (!it.said && it.t > 0.4) { it.said = true; ch.bow && ch.bow(); } } else if (it.t > 0.4 && (!it.said || it.t > it.nextW)) { it.said = true; it.nextW = it.t + 4.5; ch.wave && ch.wave(); }
+        if (it.fish && pose !== 'item') it.fish.rotation.z = Math.sin(it.t * 2.4) * 0.04;
+        if (it.cloud) { it.cloud.position.x = Math.sin(it.t) * 0.05; for (const d of it.drops || []) { d.position.y -= dt * 0.9; if (d.position.y < 1.5) d.position.y = 2.1; } }
+        it.g.scale.setScalar(0.6 + 0.4 * (1 - Math.pow(1 - intro, 3)) + Math.sin(intro * Math.PI) * 0.08); continue;
+      }
       const A = R.arms, b = Math.sin(it.t * 2.4);
       if (pose === 'raise' || pose === 'cheer') { A[0].rotation.set(0, 0, -2.75 - b * 0.05); A[1].rotation.set(0, 0, 2.75 + b * 0.05); if (it.fish) it.fish.position.y = 1.98 + it.len * 0.25 + b * 0.03; R.head.rotation.set(-0.15, 0, 0); if (pose === 'cheer') R.body.position.y = Math.abs(Math.sin(it.t * 4)) * 0.06; }
       else if (pose === 'hug') { A[0].rotation.set(-1.3, 0, 0.3); A[1].rotation.set(-1.3, 0, -0.3); if (it.fish) it.fish.rotation.z = b * 0.04; }

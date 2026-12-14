@@ -1012,11 +1012,11 @@ export const fishingApp = {
       if (res !== 'win') { vsResult(o); return; }   // 人が見せるのは勝ったときだけ
       const best = l => { const f = l.filter(c => BYID[c.id] && BYID[c.id].kind === 'fish'); if (!f.length) return null; return f.slice().sort((a, b) => vs.rule === 'big' ? b.size - a.size : b.pts - a.pts)[0]; };
       const mb = best(catches), ob = best(oppC), oppLook = vs.bot ? 'suna' : vs.name === '前回の自分' ? ctx.player?.look : 'ren';
-      const actor = (look, b, win) => ({ look, pose: win === false ? 'sad' : 'auto', sp: b ? BYID[b.id] : null, size: b ? b.size : 0 });
+      const actor = (look, b, win, glb) => ({ look, glb, pose: win === false ? 'sad' : 'auto', sp: b ? BYID[b.id] : null, size: b ? b.size : 0 });   // glb=町と同じ体のid
       const head = res === 'win' ? '🏆 かち!' : res === 'lose' ? 'まけ…' : 'ひきわけ';
       const R = RULES[vs.rule], oname = vs.bot ? (vs.botName || '潮見さん') : vs.name;
       const r = await showScreen({
-        actors: [actor(ctx.player?.look, mb, res === 'lose' ? false : true), actor(oppLook, ob, res === 'win' ? false : true)], bg: null,
+        actors: [actor(ctx.player?.look, mb, res === 'lose' ? false : true, ctx.player?.id === 'ren' ? 'self:ren' : 'self:mio'), actor(oppLook, ob, res === 'win' ? false : true, vs.bot ? 'suna' : vs.name === '前回の自分' ? (ctx.player?.id === 'ren' ? 'self:ren' : 'self:mio') : 'player:ren')], bg: null,
         infoHtml: `<div style="font-size:24px;font-weight:900">${head}</div><div style="font-weight:900">あなた ${o.me}${R.unit}　vs　${esc(oname)} ${o.op}${R.unit}</div><div style="font-size:12px;color:#8d7f9e">${R.name}・${vs.dur / 60}分 ${MODE_BADGE(vs.easy ? 'easy' : 'real')}</div>`,
         sayText: vs.bot ? `潮見さん「${res === 'win' ? 'You got me. Well done.' : res === 'lose' ? 'Better luck next time.' : 'A tie! Good game.'}」` : '',
         caption: [`釣り勝負 ${head}`, `${R.name} ${o.me}${R.unit} vs ${o.op}${R.unit}  ほしみや池`], confettiOn: res === 'win',
