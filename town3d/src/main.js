@@ -2811,7 +2811,7 @@ export function mount(container, opt = {}) {
     progressText: () => (loadPct >= 1 ? '' : glbStat().now),   // いま何をしているか
     ready: loadP,   // 読み込みと準備が全部おわったら解決
     teleport: (x, z, ry) => { me.x = x; me.z = z; if (ry !== undefined) { me.ry = ry; cam.yaw = ry + Math.PI; } cam.x = x; cam.z = z; },
-    action: doAction, catAt: () => { const c = ambient.catPos; return c && { x: +c.x.toFixed(2), z: +c.z.toFixed(2), shown: ambient.catShown }; }, petCatNow: () => bus.emit("ui:emote", "petCat"),   // 確認用
+    action: doAction, catAt: () => { const c = ambient.catPos; return c && { x: +c.x.toFixed(2), y: +c.y.toFixed(3), z: +c.z.toFixed(2), shown: ambient.catShown }; }, catSet: (x, z) => { const c = ambient.catPos; c && c.set(x, 0, z); }, petCatNow: () => bus.emit("ui:emote", "petCat"),   // 確認用
     // 組み込み先がゲームを開いている間は止める(描画も音も)
     audioState: () => audio.state(),
     pause() { held = true; input.clear(); audio.suspend(); },

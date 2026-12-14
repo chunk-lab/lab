@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Batcher, C, mat, box, cyl, sph, rbox, geo, gardenMap, glow } from './kit.js';
 import { loadScenery } from './bldglb.js';
+import GROUND from './catground.json';   // 猫が歩く所の地面の高さの表(tools/gen_ground.py で町の形から前もって測る。猫は引くだけ)
 import { STREETS, AREAS } from './town_data.js';
 
 function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -216,7 +217,13 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
   const nodes = Object.values(city.graph.nodes).filter(n => !blocked(n.x, n.z, 0.4));
   const home = nodes.find(n => n.id === 'ew48') || nodes[0];
   cat.position.set(home.x, 0, home.z + 3); scene.add(cat);
-  const cs = { tx: cat.position.x, tz: cat.position.z, wait: 3, moving: false, still: 0, pet: 0, rub: 0, close: false, check: 0 };
+  const cs = { tx: cat.position.x, tz: cat.position.z, wait: 3, moving: false, still: 0, pet: 0, rub: 0, close: false, check: 0, gy: 0 };
+  const groundAt = (x, z) => {   // 表の行ごとの [始まり, 長さ, 高さ(cm)] から引く。0以外の所だけ入っている
+    const r = GROUND.rows[Math.round((z - GROUND.z0) / GROUND.step)]; if (!r) return 0;
+    const ix = Math.round((x - GROUND.x0) / GROUND.step);
+    for (let k = 0; k < r.length; k += 3) if (ix >= r[k] && ix < r[k] + r[k + 1]) return r[k + 2] * 0.01;
+    return 0;
+  };
   // 足元で体を傾け、頬を寄せて戻す。姿勢は固定の短いコマ列を繰り返す。
   const lean = [0, .08, .18, .29, .37, .42, .44, .43, .4, .36, .3, .22, .14, .06, 0, -.06, -.1, -.08, -.04, 0];   // すりすり: 大きく体を傾けて頬を押しつける(毎秒12コマ)
   const slide = [0, .02, .045, .07, .085, .09, .085, .07, .05, .03, .01, -.01, -.03, -.045, -.05, -.045, -.03, -.015, -.005, 0];   // すりすり: 足にそって体を前後にすべらせる
@@ -440,6 +447,7 @@ export function buildAmbient(scene, city, { quality = 'mid', blossom = false, ca
         }
       }
       cs.visiting = visit;
+      cs.gy += (groundAt(cat.position.x, cat.position.z) - cs.gy) * Math.min(1, dt * 10); cat.position.y = cs.gy;   // 歩道・縁石・広場の高さに足を乗せる(なめらかに上がり下がり)
       cs.rub = cuddle || cs.pet ? cs.rub + dt : 0;
       const fr = Math.floor(cs.rub * 12) % lean.length, tilt = cs.rub ? lean[fr] : 0, sl = cs.rub ? slide[fr] : 0;
       head.rotation.x = tilt * .87; head.rotation.z = cs.pet ? headUp[Math.floor(cs.rub * 6) % headUp.length] : tilt * .5;
