@@ -137,13 +137,13 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     return {
       on(v) { autumnOn = !!v; sync(); },   // 秋:イチョウ・モミジ
       petal(v) { petalOn = !!v; sync(); },   // 春:桜の花びら(桜の木からだけ)
-      update(dt, cam, night = 0, focus = null) {
+      update(dt, cam, night = 0, focus = null, quiet = false) {
         if (on && (nearT -= dt) <= 0) {
           nearT = 1;
           nearby = trees.filter(t => Math.hypot(t.x - cam.x, t.z - cam.z) < 28);
           near = mode === 'spring' ? nearby.filter(t => t.pink) : nearby;
         }
-        breeze(dt, focus || cam); gustLeaves(dt);   // 突風でしなる木は、自分のまわり
+        if (quiet) { if (gl.visible) { gl.visible = false; gs.forEach(g => { g.f = -1; g.land = 0; }); } } else { breeze(dt, focus || cam); gustLeaves(dt); }   // ビーチ・ゴルフ場など場所の中では、町の突風の葉は出さない   // 突風でしなる木は、自分のまわり
         if (!on) return;
         const k0 = 1 - 0.6 * night; sets.forEach(m => m.material.color.setScalar(k0));
         const count = mode === 'spring' ? N : autumnCount;
@@ -254,7 +254,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
     nearest(x, z, r = 1.6) { let b = null, bd = r; men.forEach((m, i) => { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = { i, m }; } }); return b; },
     remove: i => removeMan(i),
     // 毎フレーム。c=カメラの位置
-    update(dt, c, night = 0, focus = null) {
+    update(dt, c, night = 0, focus = null, quiet = false) {
       for (let i = flyers.length - 1; i >= 0; i--) {
         const f = flyers[i]; f.life -= dt; f.v.y -= 9.8 * dt; const pv = f.p.clone(); f.p.addScaledVector(f.v, dt); const hit = !f.frag && f.check ? f.check(pv, f.p) : null; if (hit) f.p.copy(hit.p); f.g.position.copy(f.p); f.g.rotation.x += dt * 4;
         if (hit || (f.frag ? (f.p.y <= 0.05 || f.life <= 0) : (f.p.y <= 0.03 || f.life <= 0))) {
@@ -264,7 +264,7 @@ export function createSeasons(scene, { eachFoliage, eachTex = () => {}, trees = 
               flyers.push({ g: m, p: m.position.clone(), v: new THREE.Vector3(Math.cos(an) * 5, 2.4, Math.sin(an) * 5), life: 0.7, frag: true }); } }
         }
       }
-      leaves.update(dt, c, night, focus);
+      leaves.update(dt, c, night, focus, quiet);
       t += dt;
       if (kind) {
         const cx = c.x, cz = c.z, cy = Math.max(0, c.y - 6);

@@ -2477,7 +2477,7 @@ export function mount(container, opt = {}) {
     const editing = placer.isOpen;   // 配置モードの間は、住人を止め、話しかけに来るできごとも起こさない
     if (!cut.on && !editing) { tipUpdate(dt); hanaUpdate(dt); birthdayUpdate(dt); visitUpdate(dt); }
     env.camera = camera; env.update(dt, me.ch.root.position); places.fog(scene.fog); places.update(dt, env.hour);
-    seasons.update(dt, camera.position, env.night || 0, me); seasons.holdAt(me.x, me.z, me.ry);
+    seasons.update(dt, camera.position, env.night || 0, me, !!places.cur); seasons.holdAt(me.x, me.z, me.ry);
     if (fw.busy) fw.update(dt, camera, renderer.domElement.clientHeight || 600);
     if (env.weather || evt?.wx || (env.rainLevel || 0) > 0.01) audio.rain(evt?.wx && !appHost.current ? env.rainLevel || 0 : 0);   // 雨の音は、にわか雨(虹の出るイベント)のときだけ
     if (evt?.wx && !evt.bowSaid && env.weather && env.weather.bow > 0.25) { evt.bowSaid = true; banner('🌈 虹が出たよ！', '虹を見る', () => aimSky('rain'), 15000); }
