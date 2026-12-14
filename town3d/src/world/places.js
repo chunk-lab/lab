@@ -103,10 +103,21 @@ function textSign(big, small, w, h) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xfffaf0, side: THREE.FrontSide })); back.rotation.y = Math.PI; back.position.z = -0.003; m.add(back);   // うらは字のない板(うらから見て字が逆に読めないように)
   return m;
 }
-function busStop(x, z) {   // 町のバス停の看板と同じ(青緑の柱+クリーム色の丸い板)
+export function busStop(x, z) {   // 町のバス停の看板と同じ(青緑の柱+バスの絵の丸い板+時刻表の板)。板は道(x方向)と平行で、道のほう(-z)を向く
   const g = new THREE.Group(); g.position.set(x, 0, z);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.3, 6), mat(0x518680)); pole.position.y = 1.15; g.add(pole);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 16), mat(0xfffaf0)); disc.position.y = 2.4; disc.rotation.z = Math.PI / 2; g.add(disc);
+  const TEAL = '#2f6f68';
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 6), mat(0x2f6f68)); pole.position.y = 1.25; g.add(pole);
+  const icon = canvasTex(256, 256, (c, w, h) => {
+    c.clearRect(0, 0, w, h); c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(128, 128, 122, 0, 7); c.fill(); c.strokeStyle = TEAL; c.lineWidth = 14; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.stroke();
+    c.fillStyle = TEAL; c.beginPath(); c.roundRect(62, 70, 132, 100, 16); c.fill(); c.fillStyle = '#fffdf6'; c.fillRect(74, 82, 48, 40); c.fillRect(130, 82, 52, 40); c.fillRect(74, 132, 108, 10);
+    c.fillStyle = TEAL; c.beginPath(); c.arc(92, 176, 14, 0, 7); c.arc(164, 176, 14, 0, 7); c.fill(); c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(92, 176, 6, 0, 7); c.arc(164, 176, 6, 0, 7); c.fill(); });
+  const tt = canvasTex(128, 192, (c, w, h) => {
+    c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h); c.strokeStyle = TEAL; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); c.fillStyle = TEAL; c.fillRect(12, 14, w - 24, 22); c.fillStyle = '#8b8795'; for (let k = 0; k < 7; k++) c.fillRect(14, 52 + k * 18, w - 28, 6); });
+  const face = (tex, wd, ht, y, ft) => {   // 表(道のほう)と裏の両方に、字の向きが正しい板を置く
+    const m = new THREE.MeshStandardMaterial({ map: tex, transparent: ft, alphaTest: ft ? 0.3 : 0, side: THREE.FrontSide });
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(wd, ht), m); a.rotation.y = Math.PI; a.position.set(0, y, -0.06); g.add(a);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(wd, ht), m); b.position.set(0, y, 0.06); g.add(b); };
+  face(icon, 0.78, 0.78, 2.3, true); face(tt, 0.36, 0.54, 1.62, false);
   return g;
 }
 
