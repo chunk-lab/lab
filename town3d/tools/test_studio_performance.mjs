@@ -4,7 +4,7 @@ import * as T from 'three';
 import {engine,empty,lengths} from '../assets/studio/animation.js';
 import {hold,event,activeHold,passAt,orientMic} from "../assets/studio/performance.js";
 import {hands,encode} from "../assets/studio/hands.js";
-import {posePoint,laneIds} from "../assets/studio/lanes.js";
+import {posePoint,laneIds,movePoint,pointsFor} from "../assets/studio/lanes.js";
 const file=name=>readFileSync(new URL('../'+name,import.meta.url));
 const json=name=>JSON.parse(file(name));
 const floats=name=>new Float32Array(Uint8Array.from(file('assets/'+name+'.bin')).buffer);
@@ -113,3 +113,29 @@ assert.equal(hands(e.sample(reset,1.1)[79]).swap,true);
 const angle={...basic,micKeys:[{at:.3,value:[1,0,0,0,0]},{at:1.3,value:[1,50,0,-30,0]}]};
 close(e.sample(angle,.8).mic,[1,25,0,-15,0]);
 console.log('OK: smooth pose keys and lanes, both spin/heel orders, all overlay presets, microphone reset');
+
+// A → B becomes A → C → B. Changing C's time or deleting C must not expose the source.
+const three=row;
+const shifted=movePoint(three,1.25,1.65);
+const restored=movePoint(shifted,1.65,null);
+assert.deepEqual(shifted.map(p=>p.at),[.25,1.65,2.25]);
+assert.deepEqual(restored.map(p=>p.at),[.25,2.25]);
+assert.throws(()=>movePoint(three,1.25,2.25));
+const cPose=e.danceMix.pose(5);
+for(let i=0;i<=60;i++){
+  const t=.25+i/30;
+  const sampleRow=row=>e.sample({...basic,layers:{pose:row}},t);
+  const expect=t<1.65?e.danceMix.join(neutral,cPose,(t-.25)/1.4):e.danceMix.join(cPose,next,(t-1.65)/.6);
+  close(upper(sampleRow(shifted)),upper(expect));
+  close(upper(sampleRow(restored)),upper(e.danceMix.join(neutral,next,i/60)));
+  close(sampleRow(shifted).slice(48,79),e.sample(basic,t).slice(48,79));
+}
+close(upper(e.sample({...basic,layers:{pose:restored}},2.99)),upper(next));
+const old=[{item:{...dance,step:-1,stack:[]},ids:laneIds('pose'),in:0,at:0,length:3,stamped:true}];
+const migrated=pointsFor(old);
+assert.deepEqual(migrated.map(x=>x.at),[0,1.5,2.55]);
+for(let i=0;i<90;i++){
+  const t=i/30;
+  close(upper(e.sample({...basic,layers:{pose:migrated}},t)),upper(e.sample(dance,t)));
+}
+console.log('OK: insert, retime and delete between neighbouring poses, legacy annotations');

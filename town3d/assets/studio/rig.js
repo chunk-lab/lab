@@ -19,7 +19,7 @@ export function makeRig(api,box,callbacks){
     let b=document.createElement('button');b.className='pin'+(chains[i]?' end':'');b.dataset.j=i===18?20:i;if(i===18)b.classList.add('micPin');b.setAttribute('aria-label',label);b.title=label;
     box.append(b);return b;
   });
-  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=11,visible=true,ik=true,dead=false,serial=0,micro=false;
+  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false;
   let moving,pose,wide=false;
   // 全景の位置確認用。床の中心はヒカリの基準点より0.2m後ろ。
   const deck=new T.Mesh(new T.CircleGeometry(1,4,Math.PI/4),new T.MeshBasicMaterial({color:0x8272bb,transparent:true,opacity:.55}));
@@ -33,7 +33,7 @@ export function makeRig(api,box,callbacks){
       const point=(isMic?micTip():pos(bones[i])).project(cam);
       pin.style.left=((point.x+1)*w/2)+'px';pin.style.top=((1-point.y)*h/2)+'px';
       pin.classList.toggle('chosen',callbacks.marked?.(key)??(key===selected));
-      pin.classList.toggle('linked',ik&&chains[selected]?.includes(i));
+      pin.classList.toggle('linked',!!(ik&&chains[selected]?.includes(i)));
     }
   }
   function draw(){
@@ -147,7 +147,7 @@ export function makeRig(api,box,callbacks){
     if(a.pinch){if(points.size===2){zoom=clamp(a.zoom*gap()/a.pinch,.5,3.2);
       const mid=midpoint(),pan=vec().set(a.x-mid.x,mid.y-a.y,0).multiplyScalar((wide?3:1.3)/(h*a.zoom)).applyQuaternion(a.camera);
       dx=clamp(a.dx+pan.x,-2,2);dy=clamp(a.dy+pan.y,-1,1);dz=clamp(a.dz+pan.z,-2,2);camera();}return;}
-    if(a.view){yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();return;}
+    if(a.view){if(!a.drag&&Math.hypot(a.x-x,a.y-y)<6)return;a.drag=true;yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();return;}
     if(!a.live&&Math.hypot(x-a.x,y-a.y)<3)return;
     if(!a.live){callbacks.begin();a.live=true;}
     if(a.mic){
@@ -175,6 +175,7 @@ export function makeRig(api,box,callbacks){
   };
   box.onlostpointercapture=e=>{
     points.delete(e.pointerId);
+    if(moving?.view&&!moving.drag&&e.type!=='pointercancel')callbacks.background?.();
     if(moving?.live)callbacks.commit();
     moving=null;
   };
@@ -266,10 +267,10 @@ export function makeRig(api,box,callbacks){
       const hand=hands(p[79]);out[79]=encode({l:hand.r,r:hand.l,swap:!hand.swap});
       out[73]*=-1;out[75]*=-1;out[78]*=-1;return out;
     },
-    snapshot(){
+    snapshot(crop=false){
       draw();
       const c=document.createElement('canvas');c.width=108;c.height=120;
-      const z=Math.min(c.width/w,c.height/h);
+      const z=crop?Math.max(c.width/w,c.height/h):Math.min(c.width/w,c.height/h);
       c.getContext('2d').drawImage(renderer.domElement,(108-w*z)/2,(120-h*z)/2,w*z,h*z);
       return c.toDataURL('image/webp',.78);
     },

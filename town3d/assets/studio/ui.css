@@ -229,7 +229,7 @@ article .jump button{padding-inline:5px}
 #quick,#mixModes,#stepRail,#picks{display:flex;gap:5px;align-items:center}
 #quick{margin-bottom:7px}
 #quick button,#mixModes button{flex:1;padding:5px 3px;font-size:12px;min-height:34px}
-#quick [data-quick]{touch-action:none;border:1px solid #5b567c;background:linear-gradient(150deg,#3f3d60,#282940)}
+#quick [data-quick]{touch-action:manipulation;border:1px solid #5b567c;background:linear-gradient(150deg,#3f3d60,#282940)}
 #quick [data-quick]:before{content:"✋︎";margin-right:4px;color:var(--a);display:inline-block}
 #quick [data-quick=r]:before{transform:scaleX(-1)}
 #quick [data-quick=neck]:before{content:"◉"}
@@ -356,11 +356,6 @@ article .jump button{padding-inline:5px}
 #sheet .plusBox select{max-width:64%}
 #sheet .picking.plusOpen :is(#stepRail,.mixOptions,#gallery,#mixModes,#mixParts){display:none!important}
 #sheet .picking.plusOpen #mixView{height:31dvh}
-.markGallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}
-#sheet .markGallery .piece{min-height:100px;padding:1px;white-space:normal;background:#343152;overflow:hidden}
-.markGallery .piece i{display:block;width:100%;aspect-ratio:128/144;background-size:1000% 1000%}
-.markGallery .piece small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
-.markGallery .piece.on{border:2px solid var(--a)}
 #sheet .plusBox .row:first-child{position:sticky;top:-8px;z-index:1;background:#18192f;padding:5px 0}
 #sheet .picking .plusBar{margin:2px 0}
 @media(orientation:landscape) and (max-height:620px){
@@ -371,9 +366,6 @@ article .jump button{padding-inline:5px}
  .plusBar,.plusBox{grid-column:2}
 }
 .jointChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}.jointChoices button{padding:4px 0;min-height:38px}
-#sheet .plusBox.showMarks:not([hidden]){display:flex;flex-direction:column}
-.plusBox.showMarks>:not(.markGallery){flex:none}
-.plusBox.showMarks .markGallery{min-height:105px;overflow-y:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content}
 #panel #editExtras .jointChoices button{font-size:13px;min-height:38px}
 #panel #detail:has(#passLength){display:flex;flex-direction:column;gap:4px}
 #detail:has(#passLength)>*{flex:none}
@@ -402,3 +394,50 @@ article .jump button{padding-inline:5px}
 #panel .laneBar{display:grid;grid-template-columns:1fr 2.5fr 2.8fr 1fr 31px}
 #panel .laneBar button{white-space:nowrap;min-height:36px}
 #panel .laneBar small{font-size:.9em;color:inherit;font-weight:500}
+/* One editing surface at a time. */
+#panel.jointOpen>:not(.jointEditor,#detail),#panel:has(#detail:not([hidden]))>:not(#detail){display:none}
+#panel.jointOpen{padding-block:6px}
+#panel.jointOpen .jointEditor{border:0;padding:0}
+#panel .jointEditor>.row:first-child{margin-bottom:2px}
+#panel .jointEditor .angle{min-height:37px}
+.anglePad{display:flex;align-items:center;min-height:35px;touch-action:pan-y;cursor:ew-resize;user-select:none}
+.anglePad input[type=range]{pointer-events:none;margin:0}
+#panel #quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#panel #quick button{min-height:39px}
+#detail:is(.handChoices,.neckChoices):not([hidden]){display:flex;flex-direction:column;gap:5px;overflow:auto;padding:6px 10px 9px}
+#detail :is(#value,#picks span){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#detail:is(.handChoices,.neckChoices) .row{margin:0;flex:none}
+#detail #picks{display:grid;overflow:visible;align-items:stretch;gap:4px;margin:0;padding:0;flex:1;min-height:0}
+#detail.handChoices #picks{grid-template:repeat(3,minmax(0,1fr))/repeat(6,minmax(0,1fr))}
+#panel #detail #picks button{width:auto;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;padding:1px;font-size:10px;border-radius:9px;touch-action:none;background:#2c2d49}
+#panel #detail #picks button.on{background:#174948;border:2px solid #7af1dc;color:white}
+#detail #picks canvas{width:100%;height:100%;min-height:0;object-fit:contain;flex:1;margin:0}
+#detail #picks span{flex:none;max-width:100%}
+#detail.neckChoices #picks{grid-template:repeat(2,minmax(32px,1fr))/repeat(6,minmax(0,1fr));min-height:68px}
+#panel .neckChoices #picks button{white-space:normal;line-height:1.1}
+#panel .neckChoices #picks span{white-space:normal}
+#neckTools{flex:none;gap:10px}#neckTools #deg{font-size:11px}
+@media(max-height:760px) and (orientation:portrait){
+ #detail.handChoices #picks span{display:none}
+ #panel .jointEditor .angle{min-height:32px}
+ #panel .jointEditor .anglePad{min-height:32px}
+ #detail #pad{width:78px;height:78px}
+ #detail #neckTools small{display:none}
+}
+#track.paired{height:83px;background-color:#15162d;cursor:ew-resize}
+#track.paired .poseBed,#track.paired .stepBed,.pointSpan,.stepSpan{left:0;width:100%;top:17px;height:36px;background:#332e50;color:#af9ace;padding:0 8px;font-size:11px;line-height:36px;white-space:nowrap;overflow:hidden}
+#track.paired .stepBed,.stepSpan{top:55px;height:27px;line-height:27px;background:#15343c;color:#87d8ce}
+#track .stepSpan{background:#1c625f;border-left:2px solid #77ecdc;color:white;padding-inline:5px}
+#track .baseStep{background:#284359;color:#cedeee;border-left:1px solid #648099}
+#track .pointSpan{background:#544079;border-bottom:2px solid #ae8cde}
+#track .knot{position:absolute;top:18px;height:34px;width:32px;min-height:0;border:1px solid #d4bafa;color:#e9ceff;background-color:#413358;transform:translateX(-50%);z-index:4;padding:0;touch-action:none;border-radius:7px;cursor:grab;box-shadow:0 1px 4px #151022aa}
+#track .knot.photo{background-size:1000% 1000%}
+#track .knot.moving{border:2px solid #80ffdc;z-index:6;box-shadow:0 0 0 2px #061b22}
+#track.paired b{z-index:5;width:2px}
+#track .mask{pointer-events:none}
+#track.paired canvas{opacity:.75}
+#track.paired em{z-index:1}
+@media(max-height:745px) and (orientation:portrait){
+ main:has(#track.paired){grid-template-rows:minmax(115px,1fr) auto minmax(155px,30dvh)}
+ main:has(#detail:not([hidden])){grid-template-rows:minmax(114px,1fr) auto minmax(190px,32dvh)}
+}

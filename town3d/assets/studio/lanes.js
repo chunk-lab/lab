@@ -86,3 +86,34 @@ export function posePoint(row,a,b,entry){
     return {...p,in:0,rate:1,item:{...item,duration:p.length,marks}};
   });
 }
+
+// Expose older multi-pose step annotations on the same time axis, without rewriting saved drafts.
+export function pointsFor(row=[]){
+  if(!row.some(p=>p.stamped))return row;
+  return row.flatMap(p=>{
+    if(!p.stamped||!p.item.marks?.length)return [p];
+    const at=m=>round(p.at+(m.at*p.item.duration-(p.in||0))/(p.rate||1));
+    const marks=p.item.marks.filter(m=>at(m)>=p.at-.001&&at(m)<finish(p)-.001);
+    if(!marks.length)return [p];
+    let points=at(marks[0])>p.at+.001?[{...p,length:round(at(marks[0])-p.at)}]:[];
+    for(const m of marks){
+      const a=Math.max(p.at,at(m));
+      if(finish(p)-a<.029)continue;
+      const item={...p.item,sequence:[m.p],titles:[m.name],loopPoses:false};
+      points=posePoint(points,a,finish(p),{item,label:m.name,ids:p.ids});
+    }
+    return points;
+  });
+}
+export function movePoint(row,time,to){
+  const i=row.findIndex(p=>p.point&&p.at===time);
+  if(i<0)throw Error('ポーズの点を選び直してください');
+  const p=row[i],prev=row[i-1],b=finish(p);
+  const join=prev?.point&&finish(prev)===time;
+  const first=join?round(prev.at+.03):prev?finish(prev):0;
+  if(to!=null&&(to<first||to>b-.029))throw Error('前後の点と重ならない時刻を選んでください');
+  const rest=row.filter(q=>q!==p);
+  if(join)rest[i-1]={...prev,length:round((to??b)-prev.at)};
+  if(to==null)return join?posePoint(rest,prev.at,b,prev):rest;
+  return posePoint(rest,round(to),b,p);
+}
