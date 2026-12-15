@@ -5,7 +5,10 @@ import score from './encore.json';
 import { microphone } from './live-mic.js';
 
 const url=new URL('paid/encore.bin',document.currentScript?.src || document.baseURI).href;
-let frames,loading;
+let frames,loading,takes,draft;
+// 30fps の索引と書き出し済みの80要素。編集コード・下書きは読み込まない。
+export function setTake(data){ draft=data; }
+let takeLoad;
 export function loadEncore(){
   if(!loading)loading=fetch(url).then(async r=>{
     if(!r.ok)throw Error('encore '+r.status);
@@ -13,14 +16,19 @@ export function loadEncore(){
     if(data.length!==score.long[0]+score.long[1])throw Error('encore size');
     frames=data;
   }).catch(e=>{loading=null;console.warn('ライブの動き',e);});
-  return loading;
+  if(!takeLoad)takeLoad=fetch(new URL('take.bin',url),{cache:'no-cache'}).then(async r=>{
+    if(!r.ok)return;
+    const d=new Float32Array(await r.arrayBuffer());
+    if(d[0]===1&&d.length>=8911&&(d.length-8911)%80===0)takes=d;
+  }).catch(()=>{takeLoad=null;});
+  return Promise.all([loading,takeLoad]);
 }
 
 function bonesOf(ch,names){
   return names.map(n=>ch.root.getObjectByName('mixamorig'+n));
 }
-function copyPose(bones,at){
-  for(let i=0;i<bones.length;i++)bones[i]?.quaternion.fromArray(frames,at+i*4);
+function copyPose(bones,at,data=frames){
+  for(let i=0;i<bones.length;i++)bones[i]?.quaternion.fromArray(data,at+i*4);
 }
 function costume(ch){
   const bones=bonesOf(ch,score.bones);
@@ -43,10 +51,10 @@ function costume(ch){
     hold(){
       grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
     },
-    perform(at){
-      copyPose(bones,at);
-      bones[0].position.fromArray(frames,at+72);
-      const q=signs[frames[at+79]];
+    perform(at,data){
+      copyPose(bones,at,data);
+      bones[0].position.fromArray(data,at+72);
+      const q=signs[data[at+79]];
       left.forEach((b,i)=>b?.quaternion.fromArray(q[i]));
     },
     stop(){
@@ -132,9 +140,13 @@ export function createEncore(stage,x,y,z){
     const tick=frames[start+Math.min(length-1,Math.floor(live.t*60))];
     const at=tick*80,light=score.lightOffset+tick*8;
     move=score.moves[Math.floor(tick/128)];
-    solo.perform(at);
-    ch.root.position.set(x+frames[at+75],y+frames[at+76],z+frames[at+77]);
-    ch.root.rotation.y=frames[at+78];
+    const track=draft||takes;
+    const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
+    const custom=p>=8911&&p+80<=track.length&&track[p+79]>=0&&track[p+79]<4;
+    const source=custom?track:frames,offset=custom?p:at;
+    solo.perform(offset,source);
+    ch.root.position.set(x+source[offset+75],y+source[offset+76],z+source[offset+77]);
+    ch.root.rotation.y=source[offset+78];
     level.fromArray(frames,light+3);
     bulbs.visible=true;
     for(let i=0;i<lights.length;i++){

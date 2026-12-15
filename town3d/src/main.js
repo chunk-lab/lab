@@ -21,7 +21,12 @@ import { openOgiri } from './ui/ogiri.js';
 import { createEnv } from './world/env.js';
 import { buildCity } from './world/city.js';
 import { setTreeSeason, showroomUrl } from './world/bldglb.js';
-import { setWorld } from './world/edits.js';
+import { setWorld, ghToken } from './world/edits.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { microphone } from './world/live-mic.js';
+import score from './world/encore.json';
+import stand from './world/stand_pose.json';
+import { setTake } from './world/encore.js';
 import { createPlacer } from './ui/placer.js';
 import { buildAmbient } from './world/ambient.js';
 import { rollPose, rollReset, makeCharacter, LOOKS, LOOK_IDS, setCharOutline } from './world/character.js';
@@ -1912,6 +1917,25 @@ export function mount(container, opt = {}) {
     shotCard(root, src, { gems: opt.gems, cfg: opt.photo, openAlbum: () => openApp('album') });
   }));
   offs.push(bus.on('ui:daily', () => { if (started) opt.onEvent?.('app:event', { name: 'daily' }); }));   // 今日はここまで(どこからでも)
+  // assets 配下の独立モジュール。町のバンドルに編集画面やIKを取り込まない。
+  let studio=null;
+  async function motionStudio(){
+    if(studio || !(opt.openAdmin || social.admin()))return;
+    const base=new URL(urlModels('studio/'),document.baseURI);
+    const session=new AbortController();
+    studio=session;
+    hud.closePanel();input.clear();input.enabled=false;audio.suspend();
+    hud.toast('モーション編集を開きます');
+    try{
+      const { open }=await import(new URL('index.js',base).href);
+      if(session.signal.aborted)return;
+      await open({base,signal:session.signal,score,stand,ghToken,setTake,microphone,GLTFLoader,
+        admin:()=>!!opt.openAdmin||social.admin(),
+        player:()=>({actor:settings.look==='ren'?'self:ren':'self:mio',ch:me.ch,renderTown:cam=>renderer.render(scene,cam||camera)}),
+        T:{Vector3:THREE.Vector3,Quaternion:THREE.Quaternion,PerspectiveCamera:THREE.PerspectiveCamera,Scene:THREE.Scene,Group:THREE.Group,WebGLRenderer:THREE.WebGLRenderer,HemisphereLight:THREE.HemisphereLight,DirectionalLight:THREE.DirectionalLight,Mesh:THREE.Mesh,CircleGeometry:THREE.CircleGeometry,MeshBasicMaterial:THREE.MeshBasicMaterial}});
+    }catch(e){if(!session.signal.aborted){console.warn('モーション編集',e);hud.toast('編集画面を読み込めませんでした');}}
+    finally{studio=null;if(!session.signal.aborted){input.clear();input.enabled=true;timer.update();if(!held&&!paused)audio.resume();}}
+  }
   offs.push(bus.on('ui:menu', () => {
     if (!started) return;
     const seg = (key, opts) => `<div class="tw-seg">${opts.map(([v, l]) => `<button class="tw-btn${settings[key] == v ? ' on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -1920,6 +1944,7 @@ export function mount(container, opt = {}) {
       <div class="tw-row">住人との会話${seg('en', [[1, '英語'], [0, '日本語']])}</div>
       <div class="tw-row">画質${seg('quality', [['low', '軽い'], ['mid', 'ふつう'], ['high', 'きれい']])}</div>
       <div class="tw-row">建物(試し)${seg('bldg', [['old', 'いまの'], ['new', '新しい']])}<div class="tw-seg"><button class="tw-btn" data-showroom>見本</button></div></div>
+      ${opt.openAdmin || social.admin() ? '<div class="tw-row">モーション編集<button class="tw-btn main" data-act="studio" style="padding:6px 14px">ひらく</button></div>' : ''}
       <div class="tw-row">配置モード<button class="tw-btn" data-act="placer" style="padding:6px 14px">${settings.bldg === 'new' ? 'ひらく' : '新しい見た目で使えます'}</button></div>
       <div class="tw-row">テスト: 句動詞の誘い<button class="tw-btn" data-act="studyinv" style="padding:6px 14px">今すぐ出す</button></div>
       <div class="tw-row">テスト: なかよしウィーク(この端末だけ)<button class="tw-btn" data-act="bondweek" style="padding:6px 14px">${bondWeek() ? 'やめる' : '1時間ためす'}</button></div>
@@ -1976,6 +2001,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.act === 'meteor') env.meteorNow();
         if (b.dataset.act === 'bondweek') { const on = bondWeek(); try { localStorage.setItem('town:bondWeek', JSON.stringify(on ? 0 : Date.now() + 36e5)); } catch (e) { } b.textContent = on ? '1時間ためす' : 'やめる'; try { social.refreshBoost(); } catch (e) { } hud.toast(on ? 'なかよしウィークのテストを やめた' : '💗 なかよしウィーク(テスト)開始! 1時間 ハート×2'); return; }
         if (b.dataset.act === 'studyinv') { hud.closePanel(); setTimeout(testStudyInvite, 300); return; }
+        if (b.dataset.act === 'studio') { motionStudio(); return; }
         if (b.dataset.act === 'placer') { if (settings.bldg === 'new') { hud.closePanel(); placer.open(); } return; }
         if (b.dataset.act === 'adult') { hud.closePanel(); setTimeout(openAdultSetup, 30); }
         if (b.dataset.act === 'notes') { hud.closePanel(); setTimeout(openNoteBook, 30); }
@@ -1991,7 +2017,7 @@ export function mount(container, opt = {}) {
         if (b.dataset.act === 'admin') { hud.closePanel(); setTimeout(() => opt.openAdmin(), 30); }
       }, { outside: true });
     {   // 一般 / 運営 のタブ。運営の項目は、運営のときだけ「運営」タブに出る(一般の人には、タブも項目も出ない)
-      const ADM = ['建物(試し)', '配置モード', '建物の絵', '住人の大きさ', '自分の大きさ', '時間の進み', '時刻', 'テスト:', '桜', '流れ星', 'きせつ', '運営(', '宝さがし大会'], isAdm = !!opt.openAdmin || social.admin();
+      const ADM = ['モーション編集', '建物(試し)', '配置モード', '建物の絵', '住人の大きさ', '自分の大きさ', '時間の進み', '時刻', 'テスト:', '桜', '流れ星', 'きせつ', '運営(', '宝さがし大会'], isAdm = !!opt.openAdmin || social.admin();
       const rows = [...pn.querySelectorAll('.tw-row')]; rows.forEach(r => { const t = (r.firstChild && r.firstChild.nodeType === 3 ? r.firstChild.textContent : '').trim(); if (ADM.some(a => t.startsWith(a))) r.dataset.tab = 'adm'; });
       const show = tab => rows.forEach(r => { if (r.querySelector('[data-act="close"]')) return; r.style.display = (r.dataset.tab === 'adm') === (tab === 'adm') ? '' : 'none'; }), notes = pn.querySelectorAll('.tw-note');
       show('gen');
@@ -2271,6 +2297,7 @@ export function mount(container, opt = {}) {
     raf = requestAnimationFrame(frame);
     timer.update(); let dt = Math.min(0.05, timer.getDelta());
     if (settings.lite) { fpsAcc += dt; if (fpsAcc < 0.031) return; dt = Math.min(0.1, fpsAcc); fpsAcc = 0; }   // 低負荷モードは30fps
+    if (studio) return;
     if (enc.active) { encStage.frame(dt); return; }   // エンカウント戦闘中は、町を止めて、相手1人だけ描く
     if (paused || held || appHost.current) return; // アプリ中は町を止めて電池を節約
     const t = timer.getElapsed();
@@ -2595,7 +2622,7 @@ export function mount(container, opt = {}) {
   on(cv, 'webglcontextlost', e => { e.preventDefault(); });
   on(cv, 'webglcontextrestored', () => { reviveTex(); });
   bus.on('app:close', reviveTex);
-  const vis = () => { if (document.hidden) { paused = true; audio.suspend(); } else { paused = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); reviveTex(); if (!held) audio.resume(); } };
+  const vis = () => { if (document.hidden) { paused = true; audio.suspend(); } else { paused = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); reviveTex(); if (!held && !studio) audio.resume(); } };
   on(document, 'visibilitychange', vis);
   on(root, 'pointerdown', () => audio.unlock(), { once: true });
 
@@ -2821,8 +2848,9 @@ export function mount(container, opt = {}) {
     idleWhy: () => JSON.stringify({ started, held, paused, busy: hud.busy, app: !!appHost.current, seat: !!seat, bat: battle.active, spa: SPA(), place: places.cur, plc: placer.isOpen, cut: cut.on, enc: enc.active, ride: !!ride, guide: !!guide, goTo: !!goTo, snow: snow.holding, cam: camMode, sp: me.speed }),   // テスト用
     sinceAct: () => performance.now() - lastAct,   // 最後にさわってからの時間(ms)
     idle() { try { return started && !held && !paused && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && !places.cur && !placer.isOpen && !cut.on && !enc.active && !ride && !guide && !goTo && !snow.holding && camMode === 'follow' && Math.abs(me.speed || 0) < 0.05 && !document.body.classList.contains('tw-talking') && !document.body.classList.contains('eb-on'); } catch (e) { return false; } },
-    resume() { held = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); input.clear(); audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
+    resume() { held = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); input.clear(); if(!studio)audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
+      studio?.abort();
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };
       t(() => audio.dispose());   // 音は、まっさきに止める

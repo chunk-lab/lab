@@ -1,0 +1,137 @@
+export const joints=['腰','背中','胸','上胸','首','頭','右肩','右ひじ','右手','左肩','左ひじ','左手','右股関節','右ひざ','右足','左股関節','左ひざ','左足'];
+export const dances='オープン タップ ゆらゆら リーチ 右ステップ 左ステップ スキップ ジャンプ ターン 掛け合い ツイスト 指差し ハート 突き上げ お辞儀 回転ジャンプ クロス 決めポーズ イントロ ウェーブ キック サイド ポーズ 立ち上がり'.split(' ');
+export const daily={
+ 'Standard Walk':'歩く','Standard Run':'走る','Waving':'手を振る','Quick Formal Bow':'お辞儀','Breathing Idle':'立つ・呼吸','Jump':'跳ぶ','WomanSitting Idle':'座る・女','ManSitting Idle':'座る・男','Seating':'腰掛ける','Stand Up':'立ち上がる','OneHandWaving':'片手を振る','HandRaiseGreeting':'片手で挨拶','WomanTalking':'話す・女','ManTalking':'話す・男','WomanSitting Talking':'座って話す・女','MaleSittingTalking':'座って話す・男','Picking Up':'拾う','Frisbee Throw':'フリスビー','Golf Drive':'ゴルフ・ドライブ','Golf Putt':'ゴルフ・パット','Throw In':'スローイン','Throw Object':'投げる','Female Walk':'歩く・女','WomanRunning':'走る・女','Running':'ランニング','Female Laying Pose':'寝そべる・女','ManLaying Pose (1)':'寝そべる・男','Laying Hand Gesture':'寝そべって話す','Falling To Roll':'前転',Idle:'待機'
+};
+const basic={'Standard Walk':'walk','Standard Run':'run',Waving:'wave','Quick Formal Bow':'bow','Breathing Idle':'idle','Throw In':'throwin','Falling To Roll':'roll'};
+export const lengths={short:61.665,long:234};
+export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+export const copy=a=>structuredClone(a);
+export const id=()=>crypto.randomUUID();
+export const round=t=>Math.round(t*1000)/1000;
+export const empty=(source='stand',duration=2)=>({source,duration,tracks:{},parts:[]});
+export const trim=(clip,a,b)=>({item:copy(clip),in:a,length:round(b-a),at:0});
+export function insert(parts,part){
+  const end=round(part.at+part.length),out=[];
+  for(const old of parts){
+    const last=round(old.at+old.length);
+    if(last<=part.at||old.at>=end){out.push(old);continue;}
+    if(old.at<part.at)out.push({...old,length:round(part.at-old.at)});
+    if(last>end)out.push({...old,in:round(old.in+(end-old.at)*(old.rate||1)),at:end,length:round(last-end)});
+  }
+  if(part.length>0)out.push(part);
+  return out.sort((a,b)=>a.at-b.at);
+}
+export function section(clip,start,end){
+  if(start<=0&&end>=clip.duration-.001)return copy(clip);
+  const c=empty('stand',round(end-start));c.parts=[trim(clip,start,end)];return c;
+}
+export function addKey(clip,j,t,v){
+  t=round(t);
+  const row=clip.tracks[j]??=[];
+  const m=row.find(q=>Math.abs(q[0]-t)<.001);
+  if(m)m[1]=v;else{row.push([t,v]);row.sort((a,b)=>a[0]-b[0]);}
+}
+export function times(c){return [...new Set(Object.values(c.tracks).flat().map(k=>k[0]))].sort((a,b)=>a-b);}
+export function portion(p,j){return j<18?p.slice(j*4,j*4+4):j===18?p.slice(72,79):[p[79]];}
+export function engine({T,score,stand},binary){
+  let motions,hips,sex='w';
+  const q=new T.Quaternion(),q2=new T.Quaternion();
+  function interpolate(p,idx,start,a,end,b,u,n,curve){
+    u=clamp(u,0,1);if(curve==='smooth')u=u*u*(3-2*u);if(curve==='hold'&&u<1)u=0;
+    if(n===4)q.fromArray(start,a).slerp(q2.fromArray(end,b),u).normalize().toArray(p,idx);
+    else for(let k=0;k<n;k++)p[idx+k]=start[a+k]*(1-u)+end[b+k]*u;
+  }
+  function track(out,i,tr,t,n){
+    let j=0;while(j<tr.t.length-1&&tr.t[j+1]<=t)j++;
+    const k=Math.min(tr.t.length-1,j+1);
+    interpolate(out,i,tr.v,j*n,tr.v,k*n,(t-tr.t[j])/(tr.t[k]-tr.t[j]||1),n);
+  }
+  function native(kind,t){
+    const [offset,len]=score[kind];
+    return binary[offset+clamp(Math.floor(t*60),0,len-1)];
+  }
+  const bars={};
+  for(const kind of Object.keys(lengths)){
+    const edges=[0],phrases=[];
+    for(let i=0,prev=-1;i<score[kind][1];i++){
+      const f=binary[score[kind][0]+i],beat=f>>4;
+      if(beat!==prev){
+        if(prev!==-1)edges.push(round(i/60));
+        if((beat>>3)!==(prev>>3))phrases.push([round(i/60),beat>>3]);
+        prev=beat;
+      }
+    }
+    bars[kind]={edges,phrases};
+  }
+  // キーには腰の基準位置からの相対量を保存。キャラを替えても高さを引き継がない。
+  const origin=[.0155744,-.000038455,.438662];
+  function relative(p){
+    for(let i=0;i<3;i++)p[72+i]+=origin[i]-hips.idle[1][i];
+    return p;
+  }
+  function sample(c,t){
+    const p=read(c,t);
+    for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
+    return p;
+  }
+  function read(c,t){
+    t=clamp(t,0,c.duration);
+    let p=new Array(80).fill(0);
+    const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
+    if(part)p=read(part.item,part.in+(t-part.at)*(part.rate||1));
+    else if(c.source.startsWith('d:')||lengths[c.source]){
+      const tick=lengths[c.source]?native(c.source,t):Number(c.source.slice(2))*128+Math.min(127,Math.floor(t*128/c.duration));
+      p=Array.from(binary.subarray(tick*80,tick*80+80));
+    }else{
+      const action=c.source,base=stand[sex],map=motions?.rot[action];
+      if(action!=='stand'&&!map)throw Error('動きデータが未読です');
+      const u=map?t*motions.dur[action]/c.duration:0;
+      score.bones.forEach((name,i)=>{
+        const key='mixamorig'+name;
+        if(map?.[key])track(p,i*4,map[key],u,4);
+        else p.splice(i*4,4,...base[key]);
+      });
+      const exact=hips['m:'+action];
+      const h=exact||hips[basic[action]]||hips.idle;
+      track(p,72,{t:h[0],v:h[1]},u,3);
+      if(map&&!exact&&!hips[basic[action]]){
+        const raw=motions.hips['self_'+(sex==='m'?'ren':'mio')+'.glb'][action];
+        const ref=motions.hips['self_'+(sex==='m'?'ren':'mio')+'.glb']['Breathing Idle'];
+        if(raw&&ref){const tmp=[];track(tmp,0,raw,u,3);for(let j=0;j<3;j++)p[72+j]+=tmp[j]-ref.v[j];}
+      }
+      relative(p);
+    }
+    for(const [key,row] of Object.entries(c.tracks)){
+      if(!row.length)continue;
+      if((c.source!=='stand'||c.parts.length)&&(t<row[0][0]||t>row.at(-1)[0]))continue;
+      const j=Number(key);let i=0;
+      while(i<row.length-1&&row[i+1][0]<=t)i++;
+      const [a,v]=row[i],[b,w]=row[Math.min(i+1,row.length-1)];
+      if(j===19)p[79]=v[0];
+      else interpolate(p,j===18?72:j*4,v,0,w,0,(t-a)/(b-a||1),v.length,c.curve||'smooth');
+    }
+    return p;
+  }
+  function bake(shows){
+    if(!shows.short.length&&!shows.long.length)return new Float32Array(1);
+    const index=new Float32Array(8911),frames=[],shared=new Map();
+    index[0]=1;
+    for(const k in lengths){
+      const base=k==='short'?1:1861;
+      const timeline={...empty(k,lengths[k]),parts:shows[k]};
+      for(const part of shows[k]){
+        const end=Math.min(lengths[k],part.at+part.length);
+        for(let i=Math.ceil(part.at*30);i<Math.ceil(end*30);i++){
+          const frame=sample(timeline,i/30);
+          if(frame.length!==80||!frame.every(Number.isFinite))throw Error('保存できないポーズがあります');
+          const fingerprint=frame.map(n=>Math.round(n*100000)).join(',');
+          if(!shared.has(fingerprint)){shared.set(fingerprint,index.length+frames.length);frames.push(...frame);}
+          index[base+i]=shared.get(fingerprint);
+        }
+      }
+    }
+    const data=new Float32Array(index.length+frames.length);data.set(index);data.set(frames,index.length);return data;
+  }
+  return {sample,relative,bake,bars,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g)=>{hips=h;sex=g;}};
+}
