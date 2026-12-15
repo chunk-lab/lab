@@ -36,6 +36,38 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 // 建物の版ごとに元のバイト列を保存する。保存できない端末でもそのまま描ける。
 const pending = new Set();
+// 最初の画面だけを待つ。画面外の建物は近い順に少しずつ追加する。
+const starts = new WeakMap();
+export function planTownStart(scene, x, z, radius) {
+  const later = [];
+  const distance = (a, b) => Math.hypot(a - x, b - z);
+  const defer = (d, fn) => {
+    if (!(d > radius)) return false;
+    later.push({ d, fn });
+    return true;
+  };
+  starts.set(scene, { distance, defer });
+  return {
+    distance, radius,
+    resume(stopped) {
+      starts.delete(scene);
+      later.sort((a, b) => a.d - b.d);
+      const next = async () => {
+        if (stopped() || !later.length) return;
+        try {
+          for (const job of later.splice(0, 3)) job.fn();
+          await sceneryReady();
+        } catch (e) { console.warn('遠景', e); }
+        if (later.length && !stopped()) setTimeout(next, 32);
+      };
+      setTimeout(next, 0);
+    },
+  };
+}
+function outside(scene, x, z, size, start) {
+  const plan = starts.get(scene);
+  return plan && plan.defer(plan.distance(x, z) - size / 2, start);
+}
 let store;
 async function modelBytes(url) {
   const versioned = url.includes('?v=');
@@ -84,6 +116,7 @@ let BV = {}; export const bldVer = name => BV[name + '.glb'] || '';   // モデ�
 
 // o: 建物の設計(x, z, w, d, face の向き ry)。モデルを建物の外形(w×d)に合わせて、地面に置く
 export function placeBuildingModel(scene, id, o, ry, onDepth) {
+  if (outside(scene, o.x, o.z, Math.hypot(o.w, o.d || o.w), () => placeBuildingModel(scene, id, o, ry, onDepth))) return;
   const def = NEW_BLDG[id]; if (!def) return;
   bldVersions().then(v => { const f = def.url.split('/').pop(); loadSceneFile(urlOf(bldFile(f, v)), g => {
     const m = g.scene;
@@ -123,6 +156,7 @@ const HORIZON_NAMES = { East: '東', South: '南', SW: '南西', NW: '北西', N
 const HORIZON_GREEN = { spring: 0xd2f6a1, summer: 0x95db9b, autumn: 0xf6be76, winter: 0xe6f2fa };
 let horizonLeaves;
 export function placeHorizon(scene) {
+  if (starts.get(scene)?.defer(Infinity, () => placeHorizon(scene))) return;
   bldVersions().then(v => loadSceneFile(urlOf(bldFile('horizon.glb', v)), ({ scene: horizon }) => {
     const [houses, trees] = horizon.getObjectByName('East').children;
     glow.window.push(houses.material);
@@ -347,6 +381,7 @@ function fitGroup(m, len, rotLong = true, key = '') {   // key: モデルの名�
   return inner;
 }
 export function placeProp(scene, name, x, z, ry, len) {
+  if (outside(scene, x, z, len, () => placeProp(scene, name, x, z, ry, len))) return;
   loadOnce(name).then(src => { let m = src.clone(true); if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len, true, name + (MODEL_RX[name] ? ':rx' : ''))); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); regObj(keyOf(name, x, z), lab(name), root, x, z, len / 2 + 0.5); });
 }
 // 同じモデルを何か所にも置く物(ベンチなど)は、1回だけ読んで写す
@@ -354,6 +389,7 @@ const MCACHE = {};
 function loadOnce(name) { return MCACHE[name] || (MCACHE[name] = new Promise(ok => loadModel(name, ok))); }
 // 置く物: fit = { len: 長い辺(m) } か { h: 高さ(m) }。ry はモデルの向きの補正(MODEL_RY)をたしてから回す
 export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
+  if (outside(scene, x, z, fit.len || fit.h || 2, () => placeModel(scene, name, x, z, ry, fit, onPlaced))) return;
   loadOnce(name).then(src => {
     const m = src.clone(true); let g;
     if (fit.h != null) { const bb = pmBox(`h:${name}@${bldVer(name)}`, m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = fit.h / sz.y; g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); }
@@ -367,6 +403,7 @@ export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
 }
 // 神社(ユーザーが用意したモデル。正面が+Z): 本殿を幅 w で置き、正面の階段の前に賽銭箱を置く
 export function placeShrine(scene, x, z, w) {
+  if (outside(scene, x, z, w, () => placeShrine(scene, x, z, w))) return;
   loadModel('shrine_u', m => {
     let bb = pmBox('shrine_u@' + bldVer('shrine_u'), m); const sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const k = w / sz.x, g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); g.position.set(x, 0, z); scene.add(g); regObj(keyOf('shrine_u', x, z), lab('shrine_u'), g, x, z, w / 2 + 1);
@@ -376,6 +413,7 @@ export function placeShrine(scene, x, z, w) {
 }
 // 噴水: モデルを置いてから、上から光線を当てて「水槽の底」「皿の底」「皿のふち」「てっぺん」の高さを測り、そこに水を張る
 export function placeFountain(scene, x, z, R, makeWater) {
+  if (outside(scene, x, z, 2 * R, () => placeFountain(scene, x, z, R, makeWater))) return;
   loadModel('fountain', m => {
     const g = fitGroup(m, R * 2, false, 'fountain'); g.updateMatrixWorld(true);
     const { top, poolFloor, rim, edge, dishFloor } = pm(`fountain@${bldVer('fountain')}:${R}`, () => {   // 前もって測った高さ(表にないときだけ、上から光線を当てて測る)
@@ -525,7 +563,7 @@ export function placeGeneric(scene, list, onDepth) {
   for (const kind in GEN) GEN[kind].forEach(name => {
     const mine = list.filter(t => GEN[t.kind] && pick(t) === name);
     if (!mine.length) return;
-    loadModel(name, m => {
+    const build = () => loadModel(name, m => {
       m.rotation.y = MODEL_RY[name] ?? -Math.PI / 2; m.updateMatrixWorld(true);
       const bb = pmBox(`gen:${name}@${bldVer(name)}:${m.rotation.y}`, m), c = bb.getCenter(new THREE.Vector3());
       const W = bb.max.x - bb.min.x, D = bb.max.z - bb.min.z;
@@ -547,5 +585,7 @@ export function placeGeneric(scene, list, onDepth) {
       }
       if (onDepth) for (const t of mine) onDepth(t, D * t.w / W);
     });
+    const plan = starts.get(scene);
+    if (!plan || !plan.defer(Math.min(...mine.map(t => plan.distance(t.x, t.z) - t.w)), build)) build();
   });
 }

@@ -20,7 +20,7 @@ import { furn } from './game/furniture.js';
 import { openOgiri } from './ui/ogiri.js';
 import { createEnv } from './world/env.js';
 import { buildCity } from './world/city.js';
-import { sceneryReady, setTreeSeason, showroomUrl } from './world/bldglb.js';
+import { planTownStart, sceneryReady, setTreeSeason, showroomUrl } from './world/bldglb.js';
 import { setWorld, ghToken } from './world/edits.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { microphone } from './world/live-mic.js';
@@ -147,6 +147,15 @@ export function mount(container, opt = {}) {
   let curWx = weather.now(); env.setAmbient(curWx, true);   // ふだんの天気(3時間ごと。町と釣りで共通)
   const _d = new Date(), _md = (_d.getMonth() + 1) * 100 + _d.getDate();
   const blossom = opt.blossom ?? (_md >= 325 && _md <= 420);   // 桜は春(3/25〜4/20)だけ
+  const last = storage.get('pos');
+  const bootAt = performance.now(), timings = {};
+  const stamp = name => { timings[name] = Math.round(performance.now() - bootAt); };
+  const radius = Math.max(36, settings.camVer === 2 ? Number(settings.camView?.dist) || 0 : 0);
+  const startPlan = planTownStart(scene, last?.[0] ?? 0, last?.[1] ?? 13, radius);
+  let beginBackground;
+  startPlan.background = new Promise(resolve => { beginBackground = resolve; });
+  setGlbConc(4);
+  glbPreload([settings.look === 'ren' || settings.look === 'sora' ? 'self:ren' : 'self:mio', 'sora', 'hana']);
   const city = buildCity(scene, { quality: settings.quality, blossom, newBldg: settings.bldg === 'new', treeStyle: settings.treeStyle || 'B' });
   setWorld({ colliders: city.colliders, interact: city.interact });   // 配置モードで動かした物に、当たり判定などをついて行かせる
   const placer = createPlacer({ root, canvas: renderer.domElement, camera, scene, colliders: city.colliders, env, groundMats: city.groundMats, toast: m => hud.toast(m), enabled: settings.bldg === 'new' ,
@@ -172,7 +181,7 @@ export function mount(container, opt = {}) {
   let sportHid = null;
   const SPA = () => sport.active || volley.active;   // ゴルフ・フリスビー・ビーチバレーのどれかの最中
   const records = createRecords(storage);
-  const residents = createResidents(scene, city.graph, () => env.hour, (x, z, r) => townCollide(x, z, r));
+  const residents = createResidents(scene, city.graph, () => env.hour, (x, z, r) => townCollide(x, z, r), startPlan);
   // ヒカリ(男の格好)のバス停: 記録 { met: 初めて話した日, movie: ムービーを見た日, gone: その日バスで出かけた日 }(現実の日付)
   const hbKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   const hbDay = d => { let h = 11; for (const c of 'hb' + hbKey(d)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8 === 0; };   // 男の格好で町の外へ出かける日(8日に1日くらい。日付で決まる)
@@ -253,7 +262,7 @@ export function mount(container, opt = {}) {
     }; }
 
   storage.set('pid', me.id);
-  const last = storage.get('pos'); if (last) { me.x = last[0]; me.z = last[1]; }
+  if (last) { me.x = last[0]; me.z = last[1]; }
   let loadedLook;
   function setLook(id) {
     if (loadedLook === id && me.ch && !me.ch.glbFailed) return;
@@ -2642,19 +2651,25 @@ export function mount(container, opt = {}) {
     root.appendChild(lo);
     const bar = lo.querySelector('i'), pct = lo.querySelector('.lp'), skip = lo.querySelector('button'), t0 = performance.now();
     let fin = false, warming = false, shown = 0;
-    setGlbConc(4); glbPreload(['self:' + (settings.look === 'ren' ? 'ren' : 'mio'), 'sora', 'hana']);   // 自分の体と、動きの元(そら・はな)だけ先に。住人は、いま外にいる人だけ(npc.js)
+    stamp('町の組み立て');
     const finish = () => {
       if (fin || disposed) return;
       fin = true; setGlbConc(2);
       // この1コマでカメラと光も通常の状態にする。統合版は ready 直後に一時停止。
       timer.update(); fpsAcc = 0.031;
-      try { frame(); } finally { loadPct = 1; lo.remove(); loadFin(); }
+      try { frame(); } finally {
+        stamp('初回描画');
+        loadPct = 1; lo.remove(); loadFin();
+        // タイトル中も実行する。町の再開・操作はこの処理を待たない。
+        startPlan.resume(() => disposed);
+        beginBackground();
+      }
     };
     skip.onclick = finish;
     let scenery = false, actors = false;
-    const sceneryTask = sceneryReady().then(() => { scenery = true; });
-    const actorTask = Promise.allSettled([me.ch.glbReady, ...residents.list.map(r => r.ch.glbReady)])
-      .then(() => { actors = true; });
+    const sceneryTask = sceneryReady().then(() => { scenery = true; stamp("周辺の景色"); });
+    const actorTask = Promise.allSettled([me.ch.glbReady, ...residents.list.filter(r => !r.afterStart).map(r => r.ch.glbReady)])
+      .then(() => { actors = true; stamp("周辺の人物"); });
     const tick = () => {
       if (fin || disposed || warming) return;
       const s = glbStat(), p = s.total ? s.done / s.total : 0;
@@ -2663,7 +2678,7 @@ export function mount(container, opt = {}) {
       if (s.total && s.done >= s.total) {
         warming = true;
         bootStage = '住人と景色を準備';
-        Promise.all([actorTask, sceneryTask, glbWarm(renderer, camera)]).then(() => {
+        Promise.all([actorTask, sceneryTask, glbWarm(renderer, camera).then(() => stamp("描画準備"))]).then(() => {
           if (fin || disposed) return;
           bootStage = '街を表示'; loadPct = 0.97;
           finish();
@@ -2867,7 +2882,8 @@ export function mount(container, opt = {}) {
     progress: () => loadPct,
     _res: () => residents, _opt: () => opt, _hud: () => hud, _gl: () => renderer, _cam: () => camera,  _chat: (id, low) => { const r = residents.list.find(x => x.def.id === id); if (r) freeChat(r, 'ねえ、きょうはどこに行く? この町には、図書館やカフェや神社があって、ほかにも釣りやカードや占いなど、いろいろ楽しめるよ。ゆっくり選んでね。', '', !!low); },   // 点検用
     progressText: () => (loadPct >= 1 ? '' : bootStage || glbStat().now),   // いま何をしているか
-    ready: loadP,   // 読み込みと準備が全部おわったら解決
+    ready: loadP,   // 初期位置を描画したら解決
+    bootTimings: () => ({ ...timings }),
     teleport: (x, z, ry) => { me.x = x; me.z = z; if (ry !== undefined) { me.ry = ry; cam.yaw = ry + Math.PI; } cam.x = x; cam.z = z; },
     action: doAction, catAt: () => { const c = ambient.catPos; return c && { x: +c.x.toFixed(2), y: +c.y.toFixed(3), z: +c.z.toFixed(2), shown: ambient.catShown }; }, catSet: (x, z) => { const c = ambient.catPos; c && c.set(x, 0, z); }, petCatNow: () => bus.emit("ui:emote", "petCat"),   // 確認用
     // 組み込み先がゲームを開いている間は止める(描画も音も)

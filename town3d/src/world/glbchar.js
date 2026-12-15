@@ -169,7 +169,7 @@ const LOOK = {
 };
 const lookKind = ch => (ch.pose === 'lie' ? (ch.lieKind === 'goro' ? 'prone' : 'supine') : ['sit', 'piano', 'ride', 'kneel', 'pet'].includes(ch.pose) ? 'sit' : 'stand');
 const lkV = new THREE.Vector3(), lkUp = new THREE.Vector3(), lkRt = new THREE.Vector3(), lkF = new THREE.Vector3(), lkU = new THREE.Vector3(), lkS = new THREE.Vector3(), lkD = new THREE.Vector3(), lkQ = new THREE.Quaternion(), lkP = new THREE.Quaternion(), lkW = new THREE.Quaternion(), lkW2 = new THREE.Quaternion();
-export function useGlb(ch, id, { height, first } = {}) {
+export function useGlb(ch, id, { height, first, waitFor } = {}) {
   if (!height) height = 1.3;   // 住人のふだんの背(プレイヤーは約1.65)
   const spec = GLB_MODELS[id]; if (!spec) return ch;
   // 読みこみ中は前のコード製の体を出さない(出てから入れかわると見苦しい)。失敗したときだけ戻す
@@ -185,7 +185,7 @@ export function useGlb(ch, id, { height, first } = {}) {
   const hipsFile = T => { const e = preOf(T, id, spec); return e && e.hb ? fetch(urlOf('models/hips/' + id.replace(/:/g, '_') + '.json?v=' + e.mv + (e.av || '') + (player ? '-pet2' : ''))).then(r => (r.ok ? r.json() : null)).catch(() => null) : null; };
   // 足元の再計測時も、独立に収録した猫のストロークは引き継ぐ。
   let petSource;
-  ch.glbReady = tryLoad(0).then(r => Promise.resolve(window.__glbNoPre && !player ? null : hipsFile(r[2])).then(hb => {
+  ch.glbReady = (waitFor ? waitFor.then(() => tryLoad(0)) : tryLoad(0)).then(r => Promise.resolve(window.__glbNoPre && !player ? null : hipsFile(r[2])).then(hb => {
     if (player) petSource = hb;
     return [...r, window.__glbNoPre ? null : hb];
   })).then(([gltf0, src, T, dsrc, HB]) => {

@@ -95,6 +95,8 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     const fill = bar.querySelector('i'), txt = bar.querySelector('span'), set = p => { const n = Math.min(100, Math.round(p * 100)) + '%'; fill.style.width = n; txt.textContent = 'Loading… ' + n + (texTag ? '  ' + texTag : '') + (stage ? '\n' + stage + '(' + Math.round((performance.now() - T0) / 1000) + '秒)' : ''); };
     let stage = ''; const T0 = performance.now(); const say = t => { stage = t; };   // いま何を読んでいるか
     let texTag = '';   // どちらの画質で読んでいるか(キャラの絵: 軽量 / 高画質)
+    const trace = new URLSearchParams(location.search).get('bootstats') === '1';
+    if (trace) performance.setResourceTimingBufferSize?.(3000);
     const stopDrill = loadingDrill(bar);   // 待っている間、直近でまちがえた言葉を「英語 → 日本語」で出して読み上げる
     preload = (async () => {
       try {
@@ -114,10 +116,25 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
         try { tex = localStorage.getItem('hoshimiya:chartex') || tex; } catch {}
         const lite = tex === 'lite' || (tex !== 'hi' && matchMedia('(pointer:coarse)').matches);
         texTag = lite ? '(キャラの絵: 軽量)' : '(キャラの絵: 高画質)';
+        const scriptsMs = Math.round(performance.now() - T0);
         const p1 = 0.1;
         set(p1); let tk = null;
         try { say('町を組み立てる'); const m = mount3D(); tk = setInterval(() => { try { const pt = town && town.progressText ? town.progressText() : ''; say(pt ? '町の準備: ' + pt : '町を組み立てる'); set(p1 + (0.99 - p1) * Math.min(1, (town && town.progress ? town.progress() : 0))); } catch (e) { } }, 250); await m; await Promise.race([town.ready, new Promise(r => setTimeout(r, 90000))]); suspend3D(); } catch (e) { console.error(e); try { stop3D(); } catch (e2) { } }
         if (tk) clearInterval(tk); set(1);
+        if (trace && town) {
+          try {
+            const groups = {};
+            for (const entry of performance.getEntriesByType('resource')) {
+              if (entry.startTime < T0) continue;
+              const path = new URL(entry.name).pathname;
+              const type = /\/buildings\//.test(path) ? '景色' : /\/models(?:_lite)?\//.test(path) ? '人物' : path.endsWith('.js') ? 'JS' : 'その他';
+              const g = groups[type] ||= { count: 0, bytes: 0, lastMs: 0 };
+              g.count++; g.bytes += entry.transferSize || 0;
+              g.lastMs = Math.max(g.lastMs, Math.round(entry.responseEnd - T0));
+            }
+            console.info('町の起動', { scriptsMs, totalMs: Math.round(performance.now() - T0), sinceBuildMs: town.bootTimings?.(), groups });
+          } catch (e) { console.warn('起動計測', e); }
+        }
       } catch (e) { console.error(e); }
       stopDrill(); bar.remove();
     })();

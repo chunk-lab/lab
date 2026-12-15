@@ -181,7 +181,7 @@ function residentHeight(d) {
   return undefined;   // ふだんの大きさ(glbchar.js の height)
 }
 
-export function createResidents(scene, graph, getHour, collide = null) {
+export function createResidents(scene, graph, getHour, collide = null, start = null) {
   let outing = new Set();   // きょう お出かけの日の住人
   const list = RESIDENTS.map((d, i) => {
     const ch = d.mascot ? useChunkkunGlb(makeChunkkun()) : makeCharacter(d.look);   // 3Dの体は、出番が来たら読む(loadR)
@@ -193,9 +193,21 @@ export function createResidents(scene, graph, getHour, collide = null) {
     return { def: d, ch, node: PLACES[goal.place], path: [], goal, wait: Math.random() * 2, talking: false, speed: 0, idle: null, hidden: !!goal.inside, glb: !!d.mascot || !GLB_MODELS[d.id] };
   });
   // 3Dの体を読む。町に入るときは、いま外にいる人だけ。ほかの人は、画面が切りかわるとき(prepare)か、呼び出したときに読む
-  function loadR(r) { if (r.glb) return; r.glb = true; useGlb(r.ch, r.def.id, { height: residentHeight(r.def) }); }
+  function loadR(r, waitFor) {
+    if (r.glb) return;
+    r.glb = true;
+    useGlb(r.ch, r.def.id, { height: residentHeight(r.def), waitFor });
+  }
   const outAt = (d, h) => !goalOf(d, ((h % 24) + 24) % 24).inside;
-  list.forEach(r => { if (!r.hidden) loadR(r); });
+  const outside = list.filter(r => !r.hidden);
+  const range = r => start ? start.distance(r.ch.root.position.x, r.ch.root.position.z) : 0;
+  outside.sort((a, b) => range(a) - range(b));
+  for (const r of outside) {
+    if (start && range(r) > start.radius && !['sora', 'hana'].includes(r.def.id) && !r.glb) {
+      r.afterStart = true;
+      loadR(r, start.background);
+    } else loadR(r);
+  }
   let loadCk = 6;   // 出番なのに体が未読み込みの人を、遊んでいる最中でも1人ずつ(6秒おき)読む
   // 外に出てくる場所: 行き先の近くで、プレイヤーから見えにくい離れた所(みんな同じ家から ぞろぞろ出てこないように)
   const nodeIds = Object.keys(graph.nodes);
