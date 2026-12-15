@@ -70,3 +70,41 @@ try{
   assert.equal(posts.at(-1)[1].force,false);
 }finally{globalThis.fetch=original;}
 console.log('公開テスト（模擬通信） 権限・競合防止・反映先 OK');
+
+// 運営画面の一括適用は、単独で配置した区間の前後だけを更新する。
+const {neutralChain,replaceDance,slots,uses,linkLegacy}=await import('../assets/studio/locations.js');
+assert.deepEqual(neutralChain(10),[10,11,19]);
+assert.deepEqual(neutralChain(12),[12,13,14]);
+assert.deepEqual(neutralChain(7),[7,8]);
+assert.deepEqual(neutralChain(17),[17]);
+assert(!neutralChain(1).includes(12));
+assert(!neutralChain(0).includes(18));
+const item={id:'a',version:'v1',name:'オープン改',type:'動き',clip:empty('d:0',2)};
+addKey(item.clip,5,0,[1,0,0,0]);
+addKey(item.clip,5,2,[1,0,0,0]);
+const mock={shows:{short:[],long:[]},library:[item]};
+replaceDance(mock,e.bars,0,item);
+assert.equal(mock.shows.short.length,1);
+assert.equal(mock.shows.long.length,4);
+assert.equal(uses(mock,item).length,5);
+const [slot]=slots(e.bars,'short',0);
+const own={...trim(empty(),0,.7),at:roundTime(slot.at+.5),label:'個別'};
+function roundTime(t){return Math.round(t*1000)/1000;}
+mock.shows.short=insert(mock.shows.short,own);
+const saved=JSON.stringify(mock.shows);
+item.version='v2';
+assert(uses(mock,item).every(x=>x.old));
+assert.equal(JSON.stringify(mock.shows),saved);
+replaceDance(mock,e.bars,0,item);
+assert.equal(mock.shows.short.length,3);
+assert.deepEqual(mock.shows.short[1],own);
+assert.equal(mock.shows.long.length,4);
+const baked=e.bake(mock.shows),idx=t=>baked[1+Math.ceil(t*30)];
+assert.equal(baked[idx(slot.at+.1)+20],1);
+assert.equal(baked[idx(slot.end-.12)+20],1);
+assert.notEqual(baked[idx(own.at+.2)+20],1);
+assert.equal(idx(slot.end+.12),0);
+const legacy={library:[item],shows:{short:[{...trim(item.clip,0,2),label:item.name}],long:[]}};
+linkLegacy(legacy);
+assert.equal(uses(legacy,item).length,1);
+console.log('部位別リセット・一括変更・個別配置の保護・保存元の照合 OK');
