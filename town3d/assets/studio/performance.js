@@ -1,4 +1,4 @@
-import {hands,encode} from './hands.js';
+import {hands,encode,easeHands} from './hands.js';
 const smooth=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
 export const defaultMic=[1,0,0,0,0]; // auto, pitch, yaw, roll, grip in both hands
 export const latest=(list,t)=>list?.findLast(k=>k.at<=t+.000001);
@@ -18,20 +18,70 @@ export function hold(c,j,t,value,end){
 export function performanceTimes(c){
   return [...Object.values(c.holds||{}).flat(),...c.micKeys||[],...c.passes||[]].flatMap(k=>k.end==null?[k.at]:[k.at,k.end]);
 }
-export function applyPerformance(c,t,p,mixer){
-  for(const j of Object.keys(c.holds||{})){
-    const h=activeHold(c,j,t);
-    if(!h)continue;
-    if(+j<19)p.splice(4*j,h.value.length,...h.value);
-    else{
-      const side=+j===19?'l':'r',state=hands(p[79]),held=hands(h.value[0]);
-      state[side]=held[side];
-      if(+j===19&&activeHold(c,20,t)?.at===h.at)state.swap=held.swap;
-      p[79]=encode(state);
+// Each edited joint has its own neighbours. Only explicit end points expose the base again.
+function between(c,row,t){
+  const i=row.findLastIndex(k=>k.at<=t+.000001),a=row[i],b=row[i+1];
+  if(!a||a.end!=null&&t>=a.end)return null;
+  if(!b||a.end!=null&&a.end<b.at||c.curve==='hold')return [a,a,0];
+  const u=Math.max(0,Math.min(1,(t-a.at)/(b.at-a.at)));
+  return [a,b,c.curve==='linear'?u:smooth(u)];
+}
+export function applyPerformance(c,t,p,mixer,interpolate){
+  let fingers;
+  for(const [id,row] of Object.entries(c.holds||{})){
+    const pair=between(c,row,t);
+    if(!pair)continue;
+    const [a,b,u]=pair,j=+id;
+    if(j<19){
+      const k=4*j,v=a.value;
+      if(!u)p.splice(k,v.length,...v);
+      else{
+        interpolate(p,k,v,0,b.value,0,u,v.length,'linear');
+        if(j===18){
+          const d=b.value[6]-v[6];
+          p[78]=v[6]+Math.atan2(Math.sin(d),Math.cos(d))*u;
+        }
+      }
+    }else{
+      const side=j===19?'l':'r';
+      fingers??=[hands(p[79]),hands(p[79])];
+      fingers[0][side]=hands(a.value[0])[side];
+      fingers[1][side]=hands(b.value[0])[side];
+      if(u)fingers.u=u;
     }
   }
-  const key=latest(c.micKeys,t);
-  if(key)p.mic=key.value.slice();
+  if(fingers){
+    // A finger-only edit must not discard the held side from the preceding full pose.
+    const left=c.holds[19],right=c.holds[20];
+    const pair=right&&left?.findLast(k=>k.at<=t+.000001&&right.some(r=>r.at===k.at));
+    if(pair&&(pair.end==null||t<pair.end)){
+      const swap=hands(pair.value[0]).swap;
+      fingers[0].swap=fingers[1].swap=swap;
+      const next=left.find(k=>k.at>t+.000001&&right.some(r=>r.at===k.at));
+      if(next&&mixer&&c.curve!=='hold'&&(pair.end==null||pair.end>=next.at)&&hands(next.value[0]).swap!==swap){
+        const u=(t-pair.at)/(next.at-pair.at),mid=mixer.pose(90);
+        const from=u<.5?pair:next;
+        for(let j=6;j<12;j++){
+          const row=c.holds[j];
+          const key=row?.find(k=>k.at===from.at);
+          if(!key||!row.some(k=>k.at===pair.at)||!row.some(k=>k.at===next.at)||
+             row.some(k=>k.at>pair.at&&k.at<next.at))continue;
+          interpolate(p,j*4,key.value,0,mid,j*4,smooth(Math.min(u,1-u)*2),4,'linear');
+        }
+        fingers[0].swap=fingers[1].swap=u<.5?swap:!swap;
+      }
+    }
+    p[79]=easeHands(encode(fingers[0]),encode(fingers[1]),fingers.u||0);
+  }
+  const key=c.micKeys&&between(c,c.micKeys,t);
+  if(key){
+    const [a,b,u]=key;
+    p.mic=a.value.slice();
+    for(let i=1;i<4&&u;i++){
+      const d=b.value[i]-a.value[i];
+      p.mic[i]+=u*(Math.abs(d)>180?d-Math.sign(d)*360:d);
+    }
+  }
   const pass=latest(c.passes,t);
   if(!pass||!mixer||pass.end!=null&&t>=pass.end)return p;
   const u=pass.length?Math.min(1,(t-pass.at)/pass.length):1;
@@ -45,6 +95,14 @@ export function applyPerformance(c,t,p,mixer){
   for(let j=6;j<12;j++){
     const newer=activeHold(c,j,t);
     if(u===1&&newer&&newer.at>pass.at)continue;
+    if(u===1&&c.curve!=='hold'){
+      const next=c.holds?.[j]?.find(k=>k.at>t+.000001);
+      if(next&&(pass.end==null||next.at<=pass.end)){
+        const a=pass.at+pass.length;
+        interpolate(p,4*j,arms,4*j,next.value,0,(t-a)/(next.at-a),4,c.curve||'smooth');
+        continue;
+      }
+    }
     for(let k=0;k<4;k++)p[4*j+k]=arms[4*j+k];
   }
   const h=hands(p[79]);

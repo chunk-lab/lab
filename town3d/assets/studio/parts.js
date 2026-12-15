@@ -7,6 +7,8 @@ export const all=groups.flatMap(g=>g[1]),lower=[0,18,12,13,14,15,16,17];
 export const subsets={全身:all,上半身:all.filter(i=>!lower.includes(i)),下半身:lower,両腕:[6,7,8,9,10,11,19,20],両脚:[12,13,14,15,16,17],両手:[8,11,19,20],右手:[8,20],左手:[11,19],胴体:[1,2,3],頭:[5],手のみ:[8,11,19,20],首:[4,5],腰:[0,18],右腕:[6,7,8,20],左腕:[9,10,11,19],右脚:[12,13,14],左脚:[15,16,17]};
 export function combine(base,layer,ids){
   const p=base.slice();
+  const sway=ids.includes(0)?layer.sway:base.sway;
+  if(sway)p.sway={...sway};
   for(const i of ids){
     if(i>=19)continue;
     const k=i*4;

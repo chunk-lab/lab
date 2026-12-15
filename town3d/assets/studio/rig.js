@@ -1,4 +1,4 @@
-import {orientMic} from './performance.js';
+import {orientMic,defaultMic} from './performance.js';
 import {handRig,encode,hands} from './hands.js';
 import {clamp,joints} from './animation.js';
 const chains={8:[6,7],11:[9,10],14:[12,13],17:[15,16]};
@@ -14,8 +14,9 @@ export function makeRig(api,box,callbacks){
   const mat=new T.MeshBasicMaterial({color:0x515384,transparent:true,opacity:.19});
   const floor=new T.Mesh(new T.CircleGeometry(.446,64),mat);floor.rotation.x=-Math.PI/2;
   scene.add(stage,sun,rim,floor,new T.HemisphereLight(0xfffaff,0xd5d8ff,2.14));
-  const pins=joints.map((label,i)=>{
-    let b=document.createElement('button');b.className='pin'+(chains[i]?' end':'');b.dataset.j=i;b.setAttribute('aria-label',label);b.title=label;
+  const micTip=()=>mic.localToWorld(vec().set(0,.125,0));
+  const pins=[...joints,'マイク'].map((label,i)=>{
+    let b=document.createElement('button');b.className='pin'+(chains[i]?' end':'');b.dataset.j=i===18?20:i;if(i===18)b.classList.add('micPin');b.setAttribute('aria-label',label);b.title=label;
     box.append(b);return b;
   });
   let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=11,visible=true,ik=true,dead=false,serial=0,micro=false;
@@ -27,11 +28,11 @@ export function makeRig(api,box,callbacks){
 
   function showPins(){
     for(let i=0;i<pins.length;i++){
-      const pin=pins[i];pin.hidden=!visible||!bones;
+      const pin=pins[i],isMic=i===18,key=isMic?20:i;pin.hidden=!visible||!bones||isMic&&(!micro||callbacks.marked?.(0)!=null);
       if(pin.hidden)continue;
-      const point=pos(bones[i]).project(cam);
+      const point=(isMic?micTip():pos(bones[i])).project(cam);
       pin.style.left=((point.x+1)*w/2)+'px';pin.style.top=((1-point.y)*h/2)+'px';
-      pin.classList.toggle('chosen',callbacks.marked?.(i)??(i===selected));
+      pin.classList.toggle('chosen',callbacks.marked?.(key)??(key===selected));
       pin.classList.toggle('linked',ik&&chains[selected]?.includes(i));
     }
   }
@@ -126,6 +127,15 @@ export function makeRig(api,box,callbacks){
     const p=e.target.closest('.pin');
     if(!p){moving={view:true,x,y,yaw,pitch};return;}
     selected=Number(p.dataset.j);if(callbacks.select(selected)){showPins();return;}showPins();
+    if(selected===20){
+      const origin=pos(mic),tip=micTip(),parent=rot(mic.parent),before=rot(mic);
+      const settings=pose.mic||defaultMic;
+      orientMic(T,mic,score.mount,[settings[0],0,0,0]);
+      const base=parent.multiply(mic.quaternion).invert();
+      orientMic(T,mic,score.mount,settings);
+      moving={x,y,mic:true,origin,tip,before,base,ref:plane(x,y,tip),settings};
+      return;
+    }
     const s=ik&&chains[selected]?chainState(selected):null;
     const b=bones[selected],org=pos(b);
     moving={x,y,s,b,org,q:rot(b),ref:plane(x,y,org),j:selected};
@@ -140,6 +150,17 @@ export function makeRig(api,box,callbacks){
     if(a.view){yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();return;}
     if(!a.live&&Math.hypot(x-a.x,y-a.y)<3)return;
     if(!a.live){callbacks.begin();a.live=true;}
+    if(a.mic){
+      // Rotate around the grip in the camera plane, then store the wrist-local X-Z-Y angles.
+      const from=a.tip.clone().sub(a.origin).normalize();
+      const to=plane(x,y,a.tip).sub(a.ref).add(a.tip).sub(a.origin);
+      if(to.lengthSq()<1e-8)return;
+      const local=a.base.clone().multiply(quat().setFromUnitVectors(from,to.normalize())).multiply(a.before);
+      const X=vec().set(1,0,0).applyQuaternion(local),Y=vec().set(0,1,0).applyQuaternion(local),Z=vec().set(0,0,1).applyQuaternion(local);
+      const d=180/Math.PI;
+      callbacks.mic([a.settings[0],d*Math.atan2(Y.z,Y.y),d*Math.atan2(Z.x,X.x),d*Math.asin(clamp(-Y.x,-1,1)),0]);
+      return;
+    }
     let patch={};
     if(a.s){
       solve(a.s,plane(x,y,a.org).sub(a.ref).add(a.org));
@@ -204,7 +225,7 @@ export function makeRig(api,box,callbacks){
       if(cmd==='reset'){yaw=pitch=dx=dy=dz=0;zoom=1;}
       if(cmd==='side')yaw=1.571;
       if(cmd==='back')yaw=3.142;
-      if(cmd==='focus'&&bones){const a=pos(bones[selected]);dx=a.x*.56;dy=a.y-.51;zoom=1.88;}
+      if(cmd==='focus'&&bones){const a=selected===20&&mic?micTip():pos(bones[selected]||bones[5]);dx=a.x*.56;dy=a.y-.51;zoom=1.88;}
       if(cmd==='in'||cmd==='out')zoom=clamp(zoom*(cmd==='in'?1.24:.8),.5,3.2);
       camera();
     },

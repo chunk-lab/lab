@@ -379,3 +379,23 @@ article .jump button{padding-inline:5px}
 #detail:has(#passLength)>*{flex:none}
 #detail:has(#passLength) .angle{order:2}
 #detail:has(#passLength) .row:has(#releaseMic),#detail #micInfo{order:3}
+#view .pin.micPin{z-index:2}
+#view .pin.micPin:before{background:#ffcf51;border:2px solid #432315;box-shadow:0 0 0 2px #ffecabd6}
+#panel #quick{gap:4px;margin:6px 0 10px}
+#panel #quick button{padding-inline:2px;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#panel #quick button:before{display:none}
+#panel .jointEditor{border-top:1px solid #393950;padding-top:8px}
+#panel .jointEditor select{min-width:0}
+#panel .otherEdit summary{color:#bbb9db;padding:11px 4px;font-size:13px;cursor:pointer}
+#panel.laneEditing :is(.primaryEdit,.jointEditor,.otherEdit,#quick,#editExtras),
+#panel.selecting :is(.primaryEdit,.jointEditor,.otherEdit,#quick,.laneBar){display:none}
+#panel.laneEditing [data-a=laneLoad]{margin-bottom:8px;font-size:12px}
+.stackGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#sheet .stackGrid button{font-size:13px;min-height:41px;white-space:normal;padding:5px}
+#sheet .pointPicker :is([data-a=multi],#queue,#legs,#spacing){display:none}
+#sheet .pointPicker #filter{width:100%;max-width:none}
+#sheet .pointPicker .mixOptions{display:flex;gap:5px}
+#sheet .pointPicker .mixOptions .row{flex:1;min-width:0}
+#sheet .pointPicker .mixOptions .row:has(#legs){display:none}
+#panel.laneEditing .laneTools [data-a=laneLoad]{margin:0}
+#sheet .plusBar button{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}

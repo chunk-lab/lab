@@ -4,6 +4,7 @@ import * as T from 'three';
 import {engine,empty,lengths} from '../assets/studio/animation.js';
 import {hold,event,activeHold,passAt,orientMic} from "../assets/studio/performance.js";
 import {hands,encode} from "../assets/studio/hands.js";
+import {posePoint,laneIds} from "../assets/studio/lanes.js";
 const file=name=>readFileSync(new URL('../'+name,import.meta.url));
 const json=name=>JSON.parse(file(name));
 const floats=name=>new Float32Array(Uint8Array.from(file('assets/'+name+'.bin')).buffer);
@@ -20,14 +21,14 @@ hold(motion,7,.9,[1,0,0,0],1.55);
 hold(motion,19,.2,[hand(7)]);
 hold(motion,20,.35,[hand(5)],1.6);
 assert.equal(activeHold(motion,7,.19),null);
-assert.deepEqual(at(.8).slice(28,32),[0,0,0,1]);
+assert.ok(Math.abs(at(.55)[28]-Math.SQRT1_2)<1e-6);
 assert.deepEqual(at(1.5).slice(28,32),[1,0,0,0]);
 assert.deepEqual(at(1.55).slice(28,32),e.sample(basic,1.55).slice(28,32));
 assert.deepEqual(hands(at(.87)[79]),{l:7,r:4,swap:false});
 assert.equal(hands(at(1.7)[79]).r,hands(e.sample(basic,1.7)[79]).r);
 const fx=kind=>({kind,speed:1,repeat:1,start:0,amount:1});
 const dance={...basic,stack:[fx('spin')],marks:[{at:0,p:2},{at:.5,p:9},{at:.85,p:21}]};
-for(const [t,n] of [[.1,2],[1.5,9],[2.9,21]]){
+for(const [t,n] of [[0,2],[1.5,9],[2.9,21]]){
   const p=e.sample(dance,t);
   assert.deepEqual(p.slice(4,48),e.danceMix.pose(n).slice(4,48));
   assert.deepEqual(p.slice(48,78),e.sample(basic,t).slice(48,78));
@@ -71,3 +72,44 @@ for(let i=0;i<90;i++){
 }
 assert.equal(e.bake({short:[{...show.short[0],item:dance}],long:[]})[0],1);
 console.log('OK: joint holds, separate fingers, layers, pose times, mic contact, handoffs, v1/v2 export');
+
+// Over an animated source, the unedited legs keep moving and the new shoulders follow only A and B.
+const demo={...basic,step:24},neutral=e.danceMix.pose(2),next=e.danceMix.pose(9);
+for(let j=1;j<12;j++){
+  hold(demo,j,.25,neutral.slice(4*j,4*j+4));
+  hold(demo,j,2.25,next.slice(4*j,4*j+4));
+}
+const upper=p=>p.slice(4,48);
+const close=(a,b)=>assert.ok(a.every((x,i)=>Math.abs(x-b[i])<1e-5));
+close(upper(e.sample(demo,1.25)),upper(e.danceMix.join(neutral,next,.5)));
+close(upper(e.sample(demo,2.8)),upper(next));
+const entry=n=>({item:{...basic,step:-1,sequence:[n]},ids:laneIds('pose'),in:0});
+let row=posePoint([],.25,3,entry(2));
+row=posePoint(row,2.25,3,entry(9));
+const track={...basic,layers:{pose:row}};
+for(let i=0;i<=60;i++){
+  const t=.25+i/30,p=e.sample(track,t);
+  close(upper(p),upper(e.danceMix.join(neutral,next,i/60)));
+  close(p.slice(48,79),e.sample(basic,t).slice(48,79));
+}
+row=posePoint(row,1.25,2.25,entry(5));
+close(upper(e.sample({...basic,layers:{pose:row}},1.25)),upper(e.danceMix.pose(5)));
+const stacked=(step,over)=>({...basic,step,stack:[{...fx('step'),step:over}]});
+for(const [step,over] of [[9,15],[15,9],[24,15],[15,24]]){
+  for(let i=0;i<=90;i++){
+    const t=i/30,u=i/90,p=e.sample(stacked(step,over),t);
+    const reference=e.sample({...basic,step:step===15?over:step},t);
+    close(p.slice(48,78),reference.slice(48,78));
+    assert.ok(Math.abs(p[78]-2*Math.PI*u*u*(3-2*u))<1e-5);
+  }
+}
+for(let step=0;step<festival.catalog.steps.length;step++)
+  for(let n=0;n<12;n++)assert(e.sample(stacked(9,step),n/4).every(Number.isFinite));
+const swapped=encode({l:2,r:4,swap:true});
+const reset={...basic};
+for(const j of [19,20])hold(reset,j,.1,[swapped]);
+hold(reset,19,1,[swapped]);
+assert.equal(hands(e.sample(reset,1.1)[79]).swap,true);
+const angle={...basic,micKeys:[{at:.3,value:[1,0,0,0,0]},{at:1.3,value:[1,50,0,-30,0]}]};
+close(e.sample(angle,.8).mic,[1,25,0,-15,0]);
+console.log('OK: smooth pose keys and lanes, both spin/heel orders, all overlay presets, microphone reset');

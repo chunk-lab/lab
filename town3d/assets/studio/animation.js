@@ -92,12 +92,14 @@ export function engine({T,score,stand,festival},binary){
       interpolate(p,i*4,p,i*4,other,i*4,u,4);
     }
     for(let i=72;i<(walking?75:78);i++)p[i]+=(other[i]-p[i])*u;
+    if(p.sway)p.sway.x*=1-u;
     if(!walking)p[78]+=shortest(other[78]-p[78])*u;
     else p[76]*=1-u;
   }
   const walk=empty('Standard Walk',1);
   function sample(c,t){
     const p=read(c,t);
+    if(p.sway)danceMix.stabilize(p);
     if(c.route?.length&&t>=leadIn(c.route)){
       const point=location(c.route,t);
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
@@ -147,7 +149,7 @@ export function engine({T,score,stand,festival},binary){
       }
       relative(p);
     }
-    if(c.stack?.length||c.marks?.length)p=danceMix.decorate(p,c,t/c.duration);
+    if(c.stack?.length||c.marks?.length)p=danceMix.decorate(p,c,t/c.duration,read);
     if(part&&(c.crossfade||part.soft)){
       // クリップの内側だけでつなぎ、指定していない時間の踊りや拍を変えない。
       const fade=Math.min(.1,part.length*.3),last=part.at+part.length;
@@ -191,7 +193,7 @@ export function engine({T,score,stand,festival},binary){
       if(j===19)p[79]=c.curve==='hold'||b===a?v[0]:easeHands(v[0],w[0],clamp(1-(b-t)/Math.min(.14,b-a),0,1));
       else interpolate(p,j===18?72:j*4,v,0,w,0,(t-a)/(b-a||1),v.length,c.curve||'smooth');
     }
-    return applyPerformance(c,t,p,danceMix);
+    return applyPerformance(c,t,p,danceMix,interpolate);
   }
   function bake(shows,routes={},layers={}){
     if(!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);

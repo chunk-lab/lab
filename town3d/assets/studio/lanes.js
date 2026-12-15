@@ -74,3 +74,15 @@ export function writeRows(target,rows,a,b){
     target[key]=[...target[key]||[],...clips.map(p=>({...structuredClone(p),at:round(p.at+a)}))].sort((x,y)=>x.at-y.at);
   }
 }
+
+// An unbounded pose ends at the next point. Rebuild only the two intervals touching the edit.
+export function posePoint(row,a,b,entry){
+  const next=replaceSpan(row,a,b,{...entry,point:true,fadeIn:false,fadeOut:false});
+  return next.map((p,i)=>{
+    if(!p.point||p.at!==a&&finish(p)!==a)return p;
+    const after=next[i+1],item=p.item;
+    const marks=[{at:0,p:item.sequence[0]}];
+    if(after?.point&&finish(p)===after.at)marks.push({at:1,p:after.item.sequence[0]});
+    return {...p,in:0,rate:1,item:{...item,duration:p.length,marks}};
+  });
+}

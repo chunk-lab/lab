@@ -34,6 +34,10 @@ export function mixer(T,poses,steps){
     for(let j=0;j<72;j++)if(j<4||j>=48)out[j]=lower[j];
     for(let j=72;j<=77;j++)out[j]=lower[j];
     out[78]+=lower[78];
+    if(step===36||step===37){
+      out.sway={x:out[73]-frame(0)[73],ref:frame(0).slice(0,4)};
+      return out;
+    }
     // 肩と首が同時に固定されないよう、踏み込みの半拍後に上体を返す。
     const phaseRad=Math.PI*beat;
     qa.set(Math.sin(2*phaseRad-.6)*.019,Math.sin(phaseRad)*.046,Math.cos(phaseRad/2)*.035,1).normalize();
@@ -42,7 +46,31 @@ export function mixer(T,poses,steps){
     qb.fromArray(out,20).multiply(qa).normalize().toArray(out,20);
     return out;
   }
-  function decorate(out,c,u){
+  // Hikari's armature uses local Y across the stage and Z vertically.
+  // Counter the pelvis on the lower spine and restore the chest orientation.
+  function stabilize(out){
+    const sway=out.sway;
+    if(!sway)return;
+    delete out.sway;
+    const q=k=>new T.Quaternion().fromArray(out,k);
+    const neutral=new T.Quaternion().fromArray(sway.ref);
+    const chest=neutral.clone().multiply(q(4)).multiply(q(8)).multiply(q(12));
+    const angle=Math.asin(Math.max(-.86,Math.min(.86,sway.x/.101)));
+    const bend=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),angle);
+    const middle=bend.multiply(neutral).multiply(q(4));
+    q(0).invert().multiply(middle).normalize().toArray(out,4);
+    middle.multiply(q(8)).invert().multiply(chest).normalize().toArray(out,12);
+  }
+  function decorate(out,c,u,read){
+    // A turn owns the heading. The other step supplies the feet in either order.
+    const turnBase=c.step===15||c.step===27;
+    const replaceFeet=turnBase&&c.stack?.some(v=>v.kind==='step'&&v.step!==15&&v.step!==27);
+    if(replaceFeet){
+      out[75]=out[76]=out[77]=0;
+      out[78]=ease(u)*(c.step===15?2:1)*Math.PI;
+    }
+    let feet=!replaceFeet;
+
     for(const effect of c.stack||[]){
       if(u<effect.start)continue;
       const x=Math.min(1,(u-effect.start)*effect.speed/(1-effect.start));
@@ -50,6 +78,27 @@ export function mixer(T,poses,steps){
       const sign=effect.reverse?-1:1,amount=effect.amount;
       const wave=Math.sin(2*Math.PI*phase),lift=Math.sin(Math.PI*phase)**2;
       switch(effect.kind){
+        case 'step':{
+          const k=effect.step;
+          if(k===15||k===27){
+            out[78]+=sign*amount*(k===15?2:1)*Math.PI*(Math.floor(phase)+ease(phase%1));
+            break;
+          }
+          const beat=(effect.reverse?1-phase%1:phase)*(c.beats||8);
+          const elapsed=phase*c.duration;
+          const src=effect.clip?read(effect.clip,effect.reverse?effect.clip.duration-elapsed%effect.clip.duration:elapsed%effect.clip.duration):
+            sample({step:k,sequence:[92]},beat);
+          const hip=k===36||k===37;
+          const weight=Math.min(1,amount*(!feet||c.step===0?1:hip ? .78 : .5));
+          const factor=weight*(effect.start?ease(Math.min(1,x*10)):1);
+          const mix=blend(out,src,factor);
+          for(let i=0;i<75;i++)if(i<4||i>=48)out[i]=mix[i];
+          for(let i=75;i<=78;i++)out[i]+=src[i]*amount*(i===75||i===78?sign:1);
+          if(src.sway)out.sway={...src.sway,x:src.sway.x*factor};
+          else if(out.sway)out.sway.x*=1-factor;
+          feet=true;
+          break;
+        }
         case 'spin':case 'half':
           out[78]+=sign*amount*(effect.kind==='spin'?2:1)*Math.PI*(Math.floor(phase)+ease(phase%1));break;
         case 'sway':case 'circle':{
@@ -61,6 +110,7 @@ export function mixer(T,poses,steps){
           if(sign<0)diff.invert();
           qa.fromArray(out).multiply(qb.identity().slerp(diff,amount)).normalize().toArray(out);
           out[73]+=sign*amount*(src[73]-ref[73]);
+          if(k===36)out.sway={x:sign*amount*(src[73]-ref[73]),ref:ref.slice(0,4)};
           if(k===38)out[77]+=amount*(src[77]-ref[77]);
           break;
         }
@@ -81,7 +131,7 @@ export function mixer(T,poses,steps){
       const i=marks.findLastIndex(m=>m.at<=u);
       if(i>=0){
         const a=marks[i],b=marks[i+1];
-        const progress=b?Math.max(0,1-(b.at-u)/Math.min(.16,(b.at-a.at)*.65)):0;
+        const progress=b?(u-a.at)/(b.at-a.at):0;
         const upper=b&&progress>0?join(pose(a.p),pose(b.p),progress):pose(a.p);
         for(let j=4;j<48;j++)out[j]=upper[j];
         out[79]=upper[79];
@@ -89,5 +139,5 @@ export function mixer(T,poses,steps){
     }
     return out;
   }
-  return {sample,pose,join,blend,decorate};
+  return {sample,pose,join,blend,decorate,stabilize};
 }
