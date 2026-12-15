@@ -42,8 +42,9 @@ export function makeRig(api,box,callbacks){
   function camera(){
     const r=(wide?Math.max(4.55,7.15/cam.aspect):Math.max(2.29,1.98/cam.aspect))/zoom;
     const x=dx+(wide?0:(pose?.[75]||0)*.5),z=dz+(wide?0:(pose?.[77]||0)*.5);
-    cam.position.set(x+r*Math.sin(yaw)*Math.cos(pitch),.506+dy+r*Math.sin(pitch),z+r*Math.cos(yaw)*Math.cos(pitch));
-    cam.lookAt(x,.506+dy,z);cam.updateMatrixWorld();draw();
+    const center=.506+dy+(wide?0:(pose?.[76]||0)*.44);
+    cam.position.set(x+r*Math.sin(yaw)*Math.cos(pitch),center+r*Math.sin(pitch),z+r*Math.cos(yaw)*Math.cos(pitch));
+    cam.lookAt(x,center,z);cam.updateMatrixWorld();draw();
   }
   function resize(){w=Math.max(1,box.clientWidth);h=Math.max(1,box.clientHeight);cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,false);camera();}
   const ro=new ResizeObserver(resize);ro.observe(box);resize();
@@ -78,13 +79,17 @@ export function makeRig(api,box,callbacks){
   }
   const signs=score.hands.map(q=>Object.values(q)),grip=Object.values(score.fingers);
   let sex='w';
+  const other=grip.map(([x,y,z,w])=>[x,-y,-z,w]);
+  const rightSigns=signs.map(p=>p.map(([x,y,z,w])=>[x,-y,-z,w]));
   function apply(p,m,isMale){
     if(!bones||dead)return;
     pose=p;micro=m;sex=isMale?'m':'w';
     bones.forEach((b,i)=>b.quaternion.fromArray(p,i*4));
     bones[0].position.fromArray(p,72);
-    left.forEach((b,i)=>b?.quaternion.fromArray(signs[p[79]][i]));
-    right.forEach((b,i)=>{if(b)b.quaternion.fromArray(micro?grip[i]:stand[sex][b.name]);});
+    const swap=p[79]>=4,sign=p[79]%4,mount=bones[swap?11:8];
+    if(mic.parent!==mount)mount.add(mic);
+    left.forEach((b,i)=>b?.quaternion.fromArray(swap&&m?other[i]:signs[sign][i]));
+    right.forEach((b,i)=>{if(b)b.quaternion.fromArray(micro?(swap?rightSigns[sign][i]:grip[i]):stand[sex][b.name]);});
     mic.visible=micro;floor.position.set(p[75]*.5,0,p[77]*.5);stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];camera();
   }
   function put(b,q){b.quaternion.copy(rot(b.parent).invert().multiply(q)).normalize();}
@@ -201,6 +206,13 @@ export function makeRig(api,box,callbacks){
         return {[dest]:out.slice(4*dest,4*dest+4)};
       }
       out[73]*=-1;out[75]*=-1;out[78]*=-1;return out;
+    },
+    snapshot(){
+      draw();
+      const c=document.createElement('canvas');c.width=108;c.height=120;
+      const z=Math.min(c.width/w,c.height/h);
+      c.getContext('2d').drawImage(renderer.domElement,(108-w*z)/2,(120-h*z)/2,w*z,h*z);
+      return c.toDataURL('image/webp',.78);
     },
     dispose(){dead=true;serial++;ro.disconnect();release(model);release(deck);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
   };

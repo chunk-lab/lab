@@ -30,7 +30,7 @@ export function replaceDance(book,bars,dance,item){
     const keep=book.shows[song].filter(p=>p.preset!==dance);
     let replacements=slots(bars,song,dance).map(({at,end})=>{
       const length=round(end-at);
-      return {...trim(item.clip,0,item.clip.duration),at,length,rate:item.clip.duration/length,
+      return {...trim(item.clip,0,item.clip.duration),at,length,
         preset:dance,label:item.name,...refOf(item)};
     });
     for(const p of keep)replacements=insert(replacements,p);

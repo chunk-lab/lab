@@ -133,7 +133,7 @@ const beat=A.snapTime(e.bars.short.edges,3.1);
 const resized=A.boundary(source,1,beat);
 assert.equal(resized[1].at,beat);
 const halves=A.split(swapped,0,1);
-assert.equal(halves[1].in,roundTime(source[2].at+swapped[0].rate));
+assert.equal(halves[1].in,roundTime(source[2].at+1));
 const pushed=A.pushIn(source,1,source[2],lengths.short);
 for(const list of [swapped,moved,resized,halves,pushed]){
   contiguous(list,lengths.short);
@@ -159,7 +159,7 @@ assert.deepEqual([nested.at,nested.length],[9,2]);
 assert.equal(A.updateLinked(show,e.bars,origin,empty('Jump',1),'応援'),2);
 assert.equal(show.shows.long[1].label,'あいさつ');
 assert.equal(show.shows.long[0].length,4);
-assert.equal(show.shows.long[0].rate,.25);
+assert.equal(show.shows.long[0].rate??1,1);
 assert.equal(show.library[0].clip.parts.length,2);
 const initial={library:[],shows:{short:[],long:[]}};
 const intro=A.describe(source[1],initial);
@@ -187,3 +187,54 @@ for(const time of [2,3,4,6,7,8,30]){
   assert(Math.abs(preview[75])<3&&Math.abs(preview[77])<1.2);
 }
 console.log('到着点・歩行・最短方向の回転・プレビューとライブ書き出しの一致 OK');
+
+// 新ライブの素材・曲別タイムライン。全フレームで有限値、手の切り替え、四元数を検査。
+const array=name=>new Float32Array(Uint8Array.from(bytes('assets/'+name)).buffer);
+const festival={catalog:read('assets/studio/catalog.json'),poses:array('studio/poses.bin'),steps:array('studio/steps.bin'),revue:array('paid/revue.bin')};
+const {catalog,poses,steps,revue}=festival;
+assert.equal(poses.length,100*80);
+assert.equal(steps.length,24*96*80);
+assert.equal(catalog.acts.length,48);
+assert.equal(revue.length,489420);
+assert.equal(new Set(catalog.poses).size,100);
+for(const frames of [poses,steps,revue.subarray(17820,489180)]){
+  assert(frames.every(Number.isFinite));
+  for(let idx=0;idx<frames.length;idx+=80){
+    for(let j=0;j<72;j+=4)assert(Math.abs(Math.hypot(...frames.subarray(idx+j,idx+j+4))-1)<.001);
+    assert(Number.isInteger(frames[idx+79])&&frames[idx+79]>=0&&frames[idx+79]<8);
+  }
+}
+const concert=engine({T,score,stand,festival},binary);
+concert.cast(read('assets_gen/hips/paid_idol_hikari.json').t,'w');
+concert.setMotions(motions);
+for(const k of ['short','long']){
+  const full={...empty(k,lengths[k]),revue:true,crossfade:true};
+  const segments=A.blocks({shows:{short:[],long:[]}},concert.bars,k);
+  assert.equal(segments.length,catalog.schedule[k].length);
+  for(let i=0;i<score[k][1];i++){
+    const f=revue[(k==='long'?3720:0)+i];assert(f>=0&&f<5892&&Number.isInteger(f));
+  }
+  for(const [i] of catalog.hooks[k]){
+    const hit=segments[i].at;
+    assert(concert.sample(full,hit+.025)[76]>.4);
+    assert(concert.sample(full,hit-.37)[76]<.05);
+  }
+  const plan=A.sizePlan(segments,0,0,1);
+  const cropped=plan.replace();
+  assert(cropped[1].gap);assert.deepEqual(cropped.slice(2),segments.slice(1));
+  const more=A.sizePlan(segments,0,0,4);
+  assert(more.conflict.length>0);
+  contiguous(more.shift(),lengths[k]);
+  const extended=more.replace();
+  const live={...full,parts:extended};
+  assert.deepEqual(concert.sample(live,.4),concert.sample(full,.4));
+  assert.deepEqual(concert.sample(live,.4+segments[0].length),concert.sample(full,.4));
+  const gaps=A.erase(segments,0,lengths[k]);assert.equal(gaps.length,1);
+  const blank={...full,parts:gaps};
+  assert.notDeepEqual(concert.sample(blank,.1),concert.sample(blank,.4));
+}
+for(let j=0;j<24;j++)for(let i=0;i<100;i++){
+  const combined={...empty('combo',2.727),sequence:[i],spacing:2,step:j};
+  assert(concert.sample(combined,.48).every(Number.isFinite));
+}
+console.log('100ポーズ × 24ステップ・48振付・サビ4か所・速度維持・空白 OK');

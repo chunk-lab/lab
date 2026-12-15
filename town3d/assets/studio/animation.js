@@ -1,3 +1,4 @@
+import {mixer} from './combo.js';
 import {leadIn,location,shortest,stagePose} from './stage.js';
 export const joints=['腰','背中','胸','上胸','首','頭','右肩','右ひじ','右手','左肩','左ひじ','左手','右股関節','右ひざ','右足','左股関節','左ひざ','左足'];
 export const dances='オープン タップ ゆらゆら リーチ 右ステップ 左ステップ スキップ ジャンプ ターン 掛け合い ツイスト 指差し ハート 突き上げ お辞儀 回転ジャンプ クロス 決めポーズ イントロ ウェーブ キック サイド ポーズ 立ち上がり'.split(' ');
@@ -12,6 +13,13 @@ export const id=()=>crypto.randomUUID();
 export const round=t=>Math.round(t*1000)/1000;
 export const empty=(source='stand',duration=2)=>({source,duration,tracks:{},parts:[]});
 export const trim=(clip,a,b)=>({item:copy(clip),in:a,length:round(b-a),at:0});
+// クリップの枠と素材の長さを分離。既存データの明示的な速度は維持。
+export function clipTime(p,elapsed,last=false){
+  const offset=p.in+elapsed*(p.rate||1),start=p.base?p.baseAt:0;
+  const period=p.base?p.baseLength:p.item.duration;
+  if(!period||offset<start+period||last&&offset<=start+period+.0001)return offset;
+  return start+((offset-start)%period);
+}
 export function insert(parts,part){
   const end=round(part.at+part.length),out=[];
   for(const old of parts){
@@ -35,7 +43,9 @@ export function addKey(clip,j,t,v){
 }
 export function times(c){return [...new Set(Object.values(c.tracks).flat().map(k=>k[0]))].sort((a,b)=>a-b);}
 export function portion(p,j){return j<18?p.slice(j*4,j*4+4):j===18?p.slice(72,79):[p[79]];}
-export function engine({T,score,stand},binary){
+export function engine({T,score,stand,festival},binary){
+  const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
+  if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
   let motions,hips,sex='w';
   const q=new T.Quaternion(),q2=new T.Quaternion();
   function interpolate(p,idx,start,a,end,b,u,n,curve){
@@ -50,7 +60,7 @@ export function engine({T,score,stand},binary){
   }
   function native(kind,t){
     const [offset,len]=score[kind];
-    return binary[offset+clamp(Math.floor(t*60),0,len-1)];
+    return binary[offset+clamp(Math.floor(t*60+1e-8),0,len-1)];
   }
   const bars={};
   for(const kind of Object.keys(lengths)){
@@ -63,6 +73,7 @@ export function engine({T,score,stand},binary){
         prev=beat;
       }
     }
+    if(festival)phrases.forEach((p,i)=>p[1]=24+festival.catalog.schedule[kind][i]);
     bars[kind]={edges,phrases};
   }
   // キーには腰の基準位置からの相対量を保存。キャラを替えても高さを引き継がない。
@@ -95,7 +106,17 @@ export function engine({T,score,stand},binary){
     t=clamp(t,0,c.duration);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
-    if(part)p=read(part.item,part.in+(t-part.at)*(part.rate||1));
+    if(part)p=read(part.item,clipTime(part,t-part.at,t===c.duration));
+    else if(c.source==='combo'){
+      p=danceMix.sample(c,t*(c.beats||8)/c.duration);
+    }else if(c.source==='gap'){
+      p=danceMix.sample({step:0,sequence:[92]},t*176/60);
+    }else if(festival&&(c.revue&&lengths[c.source]||c.source.startsWith('d:')&&Number(c.source.slice(2))>=24)){
+      const {revue}=festival;
+      const tick=lengths[c.source]?revue[(c.source==='long'?3720:0)+clamp(Math.floor(t*60+1e-8),0,score[c.source][1]-1)]:
+        (Number(c.source.slice(2))-24)*96+Math.min(95,Math.floor(t*96/c.duration));
+      p=Array.from(revue.subarray(17820+80*tick,17900+80*tick));
+    }
     else if(c.source.startsWith('d:')||lengths[c.source]){
       const tick=lengths[c.source]?native(c.source,t):Number(c.source.slice(2))*128+Math.min(127,Math.floor(t*128/c.duration));
       p=Array.from(binary.subarray(tick*80,tick*80+80));
@@ -126,8 +147,8 @@ export function engine({T,score,stand},binary){
       if(atStart||atEnd){
         const neighbor=c.parts.find(x=>x!==part&&Math.abs(atStart?x.at+x.length-part.at:x.at-last)<.001);
         if(atStart||!neighbor){
-          const from=neighbor?read(neighbor.item,neighbor.in+neighbor.length*(neighbor.rate||1)):
-            read(empty(c.source,c.duration),atStart?part.at:last);
+          const from=neighbor?read(neighbor.item,clipTime(neighbor,neighbor.length,true)):
+            read({...empty(c.source,c.duration),revue:c.revue},atStart?part.at:last);
           const amount=clamp(1-(atStart?t-part.at:last-t)/fade,0,1);
           blend(p,from,amount*amount*(3-2*amount));
         }
@@ -150,7 +171,7 @@ export function engine({T,score,stand},binary){
     index[0]=1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
-      const timeline={...empty(k,lengths[k]),parts:shows[k],crossfade:true,route:routes[k]};
+      const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k]};
       const start=leadIn(routes[k]);
       const spans=start===Infinity?shows[k]:[...shows[k],{at:start,length:lengths[k]-start}];
       for(const part of spans){
@@ -167,5 +188,5 @@ export function engine({T,score,stand},binary){
     }
     const data=new Float32Array(index.length+frames.length);data.set(index);data.set(frames,index.length);return data;
   }
-  return {sample,relative,bake,bars,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g)=>{hips=h;sex=g;}};
+  return {sample,relative,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g)=>{hips=h;sex=g;}};
 }

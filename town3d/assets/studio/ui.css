@@ -193,3 +193,36 @@ article .jump button{color:var(--a);font-size:13px}
 #panel .blockActions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 54px}
 #panel .blockActions button{padding-inline:3px;font-size:12px}
 @media(max-width:340px){#panel .blockActions button,#panel .commands button{font-size:11px;padding-inline:2px}}
+#panel button.makeBar{width:100%;margin-bottom:7px;min-height:32px;padding:5px 8px;background:linear-gradient(105deg,#493774,#36294f);border:1px solid #745ea8;color:#ecdeff;font-size:13px}
+#panel button.makeBar:before{content:"✦";color:var(--a);margin-right:8px}
+#sheet .picking{height:min(92%,810px);max-height:94%;display:flex;flex-direction:column;overflow:hidden;padding:6px 12px max(12px,env(safe-area-inset-bottom))}
+#sheet .picking .head{padding-block:6px;top:0}
+.picking .row{flex:none;margin-bottom:7px}
+.picking button,.picking select{min-height:33px;font-size:13px;padding:5px 8px}
+.picking select{max-width:57%}
+#queue{white-space:nowrap;overflow-x:auto;display:flex;gap:4px;margin-bottom:6px;align-items:center;min-height:30px}
+#queue button{min-height:28px;flex:none;background:#334567;color:#baf8f4}
+#mixTip{font-size:11px;display:block;min-height:18px}
+.tiles{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;overflow-y:auto;gap:6px;overscroll-behavior:contain;min-height:0;padding-block:5px}
+.tiles .piece{background:radial-gradient(#554974,#2a2b48);padding:0 0 4px;overflow:hidden;min-height:fit-content}
+.tiles .piece i,.tiles .piece img,.tiles .piece b{display:block;aspect-ratio:128/144;background-size:1000% 1000%;width:100%;object-fit:contain}
+.tiles .piece b{display:grid;place-items:center}
+.tiles .piece.on{background-color:#0b5148;border-color:#7af1dc;box-shadow:inset 0 0 0 1px #7af1dc}
+.piece small{display:block;font-size:11px;line-height:1.5;color:#efeafa;overflow:hidden;text-overflow:ellipsis}
+#track .chorus{background:#974176;color:#ffe0f4}
+#track .vacant,.tile.empty{background:#23273d;color:#afafc5}
+.tile.chosen i:after{width:5px;height:23px}
+.tile.lift{outline:2px solid #ffdf83;opacity:.85}
+#panel .commands button{padding-inline:4px}
+article .jump button{padding-inline:5px}
+@media(orientation:landscape) and (max-height:540px){
+ #sheet article.picking{display:grid;grid-template-columns:45% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:96vw;gap:0 12px}
+ .picking .head{grid-column:1/-1}.mixOptions{overflow:auto}.tiles{grid-template-columns:repeat(3,1fr)}
+}
+.showTools{display:grid;grid-template-columns:1fr 80px;gap:6px}
+#panel .hookBtn{color:#ffd4e5;background:#57334f;margin-bottom:7px;min-height:32px}
+#panel .commands button{font-size:12px}
+#sheet [data-a=less],#sheet [data-a=more]{min-width:70px}
+#panel .makeBar{line-height:1.1}
+#sheet .jump button{font-size:12px;padding-inline:3px}
+@media(max-width:375px){#panel .commands button{font-size:11px}#sheet .jump button{font-size:11px}}

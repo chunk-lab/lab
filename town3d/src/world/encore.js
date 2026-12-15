@@ -8,7 +8,7 @@ const url=new URL('paid/encore.bin',document.currentScript?.src || document.base
 let frames,loading,takes,draft;
 // 30fps の索引と書き出し済みの80要素。編集コード・下書きは読み込まない。
 export function setTake(data){ draft=data; }
-let takeLoad;
+let takeLoad,revue,revueLoad;
 export function loadEncore(){
   if(!loading)loading=fetch(url).then(async r=>{
     if(!r.ok)throw Error('encore '+r.status);
@@ -21,7 +21,13 @@ export function loadEncore(){
     const d=new Float32Array(await r.arrayBuffer());
     if(d[0]===1&&d.length>=8911&&(d.length-8911)%80===0)takes=d;
   }).catch(()=>{takeLoad=null;});
-  return Promise.all([loading,takeLoad]);
+  // 事前に書き出した振付。先頭は曲時刻からフレームへの索引（60Hz）。
+  if(!revueLoad)revueLoad=fetch(new URL('revue.bin',url),{cache:'no-cache'}).then(async r=>{
+    if(!r.ok)throw Error('revue '+r.status);
+    const data=new Float32Array(await r.arrayBuffer());
+    if(data.length===489420)revue=data;
+  }).catch(()=>{revueLoad=null;});
+  return Promise.all([loading,takeLoad,revueLoad]);
 }
 
 function bonesOf(ch,names){
@@ -49,13 +55,23 @@ function costume(ch){
       mic.visible=true;
     },
     hold(){
+      if(mic.parent!==bones[8])bones[8].add(mic);
       grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
     },
     perform(at,data){
       copyPose(bones,at,data);
       bones[0].position.fromArray(data,at+72);
-      const q=signs[data[at+79]];
-      left.forEach((b,i)=>b?.quaternion.fromArray(q[i]));
+      const code=data[at+79],swap=code>=4;
+      const parent=bones[swap?11:8];
+      if(mic.parent!==parent)parent.add(mic);
+      if(swap&&revue){
+        left.forEach((b,i)=>b?.quaternion.fromArray(revue,489180+i*4));
+        grip.forEach((b,i)=>b?.quaternion.fromArray(revue,489228+(code-4)*48+i*4));
+      }else{
+        const sign=signs[code]||signs[0];
+        left.forEach((b,i)=>b?.quaternion.fromArray(sign[i]));
+        grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
+      }
     },
     stop(){
       if(!active)return;
@@ -134,16 +150,19 @@ export function createEncore(stage,x,y,z){
     solo?.start();solo?.hold();
   }
   function play(ch,live,crowd,guest,player){
-    sing(ch);
+    if(!solo)sing(ch);
+    solo?.start();
     if(!frames||!solo){ch.update(0.016,0);solo?.hold();return;}
     const [start,length]=score[live.kind];
-    const tick=frames[start+Math.min(length-1,Math.floor(live.t*60))];
+    const frame=Math.min(length-1,Math.max(0,Math.floor(live.t*60)));
+    const tick=frames[start+frame];
     const at=tick*80,light=score.lightOffset+tick*8;
     move=score.moves[Math.floor(tick/128)];
     const track=draft||takes;
     const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
-    const custom=p>=8911&&p+80<=track.length&&track[p+79]>=0&&track[p+79]<4;
-    const source=custom?track:frames,offset=custom?p:at;
+    const custom=p>=8911&&p+80<=track.length&&track[p+79]>=0&&track[p+79]<8;
+    const source=custom?track:revue||frames;
+    const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
     solo.perform(offset,source);
     ch.root.position.set(x+source[offset+75],y+source[offset+76],z+source[offset+77]);
     ch.root.rotation.y=source[offset+78];

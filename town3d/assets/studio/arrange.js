@@ -8,17 +8,17 @@ export function blocks(book,bars,song){
   const phrases=bars[song].phrases;
   let all=phrases.map(([at,dance],i)=>({
     base:true,dance,label:dances[dance],baseAt:at,baseLength:round((phrases[i+1]?.[0]??lengths[song])-at),at,length:round((phrases[i+1]?.[0]??lengths[song])-at),
-    item:empty(song,lengths[song]),in:at
+    item:{...empty(song,lengths[song]),revue:true},in:at
   }));
   for(const p of book.shows[song])all=insert(all,p);
   return all;
 }
 export function storeBlocks(book,song,list){
-  book.shows[song]=list.filter(p=>!(p.base&&p.at===p.in&&(p.rate||1)===1&&!p.divided));
+  book.shows[song]=list.filter(p=>!(p.base&&p.at===p.in&&(p.rate||1)===1&&!p.divided&&p.length<=p.baseLength));
 }
 export function fit(p,at,length){
   if(!(length>0))throw Error('区間が短すぎます');
-  return {...p,at,length,rate:(p.rate||1)*p.length/length};
+  return {...p,at,length};
 }
 function pack(list){
   let at=0;
@@ -60,13 +60,13 @@ export function visibleClip(p){
   const rate=p.rate||1;
   if(!p.in&&rate===1&&p.length===p.item.duration)return copy(p.item);
   const clip=empty('stand',p.length);
-  clip.parts=[{item:copy(p.item),at:0,in:p.in,rate,length:p.length,label:p.label}];
+  clip.parts=[{...copy(p),at:0,rate}];
   return clip;
 }
 export function groupOf(p){
   if(!p)return null;
-  if(p.ref)return 'ref:'+p.ref;
   if(p.group)return p.group;
+  if(p.ref)return 'ref:'+p.ref;
   if(p.base)return 'd:'+p.dance;
   if(p.item.source.startsWith('d:')||daily[p.item.source])return p.item.source;
   return null;
@@ -98,7 +98,7 @@ export function targets(book,bars,key){
   for(const song in lengths)scan(blocks(book,bars,song),song,0,1);
   return hits;
 }
-// 新しい動きを元の枠に収める。元の尺から分割・切り出し済みの箇所は同じ比率だけ使う。
+// 新しい動きを元の枠に収める。速度は変えず、枠の長さで繰り返す。
 export function updateLinked(book,bars,origin,clip,name,saved){
   const key=origin.key;
   if(!key)throw Error('この区間には共通の保存元がありません');
@@ -106,15 +106,9 @@ export function updateLinked(book,bars,origin,clip,name,saved){
   function apply(p){
     if(match(p,key)){
       count++;
-      let offset=0,scale=clip.duration/p.length;
-      if(p.base&&p.baseLength){
-        offset=Math.max(0,p.in-p.baseAt)*clip.duration/p.baseLength;
-        scale=(p.rate||1)*clip.duration/p.baseLength;
-      }else if(!p.base&&(p.divided||p.in||p.length*(p.rate||1)<p.item.duration-.002)){
-        offset=p.in*clip.duration/p.item.duration;
-        scale=(p.rate||1)*clip.duration/p.item.duration;
-      }
-      const out={at:p.at,length:p.length,label:name,item:copy(clip),rate:scale,in:offset,group:key,kind:origin.type,divided:p.divided};
+      const originStart=p.base?p.baseAt:0;
+      const offset=p.divided?Math.max(0,p.in-originStart):0;
+      const out={at:p.at,length:p.length,label:name,item:copy(clip),in:offset,group:saved?'ref:'+saved.id:key,kind:origin.type,divided:p.divided};
       if(p.preset!=null)out.preset=p.preset;
       else if(p.base&&p.at===p.in)out.preset=p.dance;
       if(saved){out.ref=saved.id;out.version=saved.version;}
@@ -129,4 +123,34 @@ export function updateLinked(book,bars,origin,clip,name,saved){
   for(const song in lengths)storeBlocks(book,song,blocks(book,bars,song).map(apply));
   if(!count)throw Error('配置が変わりました。ライブから読み直してください');
   return count;
+}
+
+// 空白も独立した枠。元の振りは「初期化」まで復活させない。
+export function gap(at,last){
+  const length=round(last-at);
+  return {label:'空白',gap:true,at,length,item:empty('gap',length),in:0};
+}
+export function erase(list,a,b){
+  if(b<=a)throw Error('削除範囲を確認してください');
+  return insert(list,gap(a,b));
+}
+export function sizePlan(list,i,start,last){
+  const old=list[i],item={...old,at:start,length:round(last-start),divided:true};
+  if(item.length<.05||start<0||last>end(list.at(-1))+.001)throw Error('曲の範囲内で長さを指定してください');
+  const conflict=list.filter((p,n)=>i!==n&&!p.gap&&end(p)>start+.0001&&p.at<last-.0001);
+  const replace=()=>insert(erase(list,old.at,end(old)),item);
+  function shift(){
+    const right=round(last-end(old)),left=round(start-old.at),duration=end(list.at(-1));
+    let out=erase(list,old.at,end(old));
+    if(right>0){
+      const tail=list.slice(i+1).map(p=>({...p,at:round(p.at+right)})).filter(p=>p.at<duration);
+      out=[...list.slice(0,i),item,...tail.map(p=>end(p)>duration?{...p,length:round(duration-p.at)}:p)];
+    }else if(left<0){
+      let head=list.slice(0,i).map(p=>({...p,at:round(p.at+left)})).filter(p=>end(p)>0);
+      head=head.map(p=>p.at<0?{...p,in:p.in-p.at*(p.rate||1),at:0,length:end(p)}:p);
+      out=[...head,item,...list.slice(i+1)];
+    }
+    return out;
+  }
+  return {conflict,replace,shift};
 }

@@ -14,14 +14,14 @@ export function board(node,list,api){
   };
   list.forEach((p,i)=>{
     const dom=document.createElement('div'),w=Math.max(80,Math.min(250,Math.round(p.length*scale)));
-    dom.className='tile '+(p.base?'initial':p.preset!=null?'assigned':'manual');
+    dom.className='tile '+(p.gap?'empty':p.base?'initial':p.preset!=null?'assigned':'manual');
     dom.dataset.i=i;
     dom.innerHTML='<small></small><strong></strong><i data-edge="left"></i><i data-edge="right"></i>';
     dom.querySelector('strong').textContent=p.label||'区間';
     dom.querySelector('small').textContent=api.live?p.at.toFixed(2)+'s':p.length.toFixed(2)+'秒';
     dom.style.width=w+'px';
-    if(!i)dom.querySelector('[data-edge=left]').remove();
-    if(i===list.length-1)dom.querySelector('[data-edge=right]').remove();
+    if(!i&&!api.live)dom.querySelector('[data-edge=left]').remove();
+    if(!api.live&&i===list.length-1)dom.querySelector('[data-edge=right]').remove();
     starts.push(width);width+=w;
     tiles.push({dom,w});rail.append(dom);
   });
@@ -56,8 +56,8 @@ export function board(node,list,api){
     const rect=node.getBoundingClientRect();
     if(d.edge){
       const at=api.snap?snapTime(api.edges,time):time;
-      const a=list[d.edge-1],b=list[d.edge];
-      d.at=round(clamp(at,a.at+.08,end(b)-.08));
+      const p=list[d.i];
+      d.at=round(d.side==='left'?clamp(at,0,end(p)-.08):clamp(at,p.at+.08,end(list.at(-1))));
       cursor.style.left=railAt(d.at)+'px';
       d.ghost.textContent=d.at.toFixed(2)+'秒';
     }else{
@@ -80,13 +80,19 @@ export function board(node,list,api){
     const tile=e.target.closest('.tile');if(!tile||drag||api.locked())return;
     e.preventDefault();api.pause();node.setPointerCapture(e.pointerId);
     const i=+tile.dataset.i,side=e.target.dataset.edge;
-    drag={i,x:e.clientX,initial:e.clientX,y:e.clientY,id:e.pointerId,edge:side==='left'?i:side==='right'?i+1:0};
-    timer=setTimeout(()=>{if(drag&&!drag.moved){clear();api.menu(i);}},540);
+    drag={i,x:e.clientX,initial:e.clientX,y:e.clientY,id:e.pointerId,edge:!!side,side,left:node.scrollLeft};
+    timer=setTimeout(()=>{if(drag&&!drag.moved){
+      drag.held=true;tile.classList.add('lift');
+    }},370);
   };
   node.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return;
     drag.x=e.clientX;
     if(!drag.moved&&Math.abs(drag.x-drag.initial)<6)return;
+    if(!drag.held&&!drag.edge){
+      drag.moved=true;clearTimeout(timer);
+      node.scrollLeft=drag.left+drag.initial-drag.x;return;
+    }
     if(!drag.moved){
       clearTimeout(timer);drag.moved=true;
       const ghost=document.createElement('div');ghost.className='dragLabel';
@@ -99,9 +105,10 @@ export function board(node,list,api){
     if(!drag||drag.id!==e.pointerId)return;
     const d=drag;
     clear();
-    if(!d.moved)api.select(d.i);
+    if(!d.moved){if(d.held)api.menu(d.i);else api.select(d.i);}
+    else if(!d.held&&!d.edge)return;
     else if(Math.abs(e.clientY-d.y)>108)api.cancel();
-    else if(d.edge)api.resize(d.edge,d.at);
+    else if(d.edge)api.resize(d.i,d.side,d.at);
     else api.move(d.i,d.to,d.swap);
   };
   node.onlostpointercapture=node.onpointercancel=()=>{if(drag){clear();api.cancel();}};
