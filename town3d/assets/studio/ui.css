@@ -399,3 +399,6 @@ article .jump button{padding-inline:5px}
 #sheet .pointPicker .mixOptions .row:has(#legs){display:none}
 #panel.laneEditing .laneTools [data-a=laneLoad]{margin:0}
 #sheet .plusBar button{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#panel .laneBar{display:grid;grid-template-columns:1fr 2.5fr 2.8fr 1fr 31px}
+#panel .laneBar button{white-space:nowrap;min-height:36px}
+#panel .laneBar small{font-size:.9em;color:inherit;font-weight:500}
