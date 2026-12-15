@@ -1,7 +1,7 @@
 /* はじめの画面：「街であそぶ（3Dの町）」か「すぐに勉強・ゲーム（2Dの地図）」かを選ぶ。
-   3Dの町は ../town3d で作り、g/town3d/town.js として読み込む（2Dを選んだ人は読み込まない）。
+   3Dの町は ../town3d で作り、g/town3d/town.js として読み込む。
    3Dの建物・住人から開くゲームは、2Dと同じ共通部品（core.host）で開く。セーブ・設定・記録は2Dと共通。 */
-import { loadScript } from '../../core/host.js';
+import { loadScript, versioned } from '../../core/host.js';
 import { createStore } from '../../core/store.js';
 import { ECON } from '../../core/economy.js';
 import { PLAYS, playOf } from '../../core/plays.js';
@@ -71,7 +71,6 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
   });
   const home = createHome(core, { st, go3D: () => go('3d'), openFish: async () => { await go('3d'); if (town && core.profile.name && town.quickStart) { town.quickStart(); town.openApp && town.openApp('fishing'); } }, openStudy, has: g => !!GAMES[g], openEpisode: () => episodes.open(), episodeLabel: () => episodes.label(), episodeSub: () => episodes.sub(), episodeList: () => episodes.list(), openEpisodeAt: i => episodes.open(i) });
 
-  // ---- アプリを立ち上げたらすぐ、3Dの町のプログラムとキャラのモデルを読みこんでおく(バーを出す)。「街へ行く」を押すころには済んでいる ----
   // ---- Loading中のおさらい: 設定した言葉(単語の読み上げの設定)を、設定した向き・回数・秒数で読む(新しい単語は、まだ読みこんでいないので除く) ----
   // ブラウザは、画面を一度タップするまで音を出せない。タップ前は文字だけ送り、タップされたらその言葉から読み上げる
   function loadingDrill(bar) {
@@ -99,19 +98,23 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     const stopDrill = loadingDrill(bar);   // 待っている間、直近でまちがえた言葉を「英語 → 日本語」で出して読み上げる
     preload = (async () => {
       try {
-        say('3Dのプログラムを読む'); set(0.01); await loadScript(core.base + 'g/town3d/three.js'); say('町のプログラムを読む'); set(0.04); await loadScript(core.base + 'g/town3d/town.js'); set(0.08);
-        // キャラの絵の画質(町の glbchar.js と同じ決め方): 自動はスマホ=軽量(models_lite) / パソコン=高画質(models)
-        const lite = (() => { let m = 'auto'; try { m = localStorage.getItem('hoshimiya:chartex') || 'auto'; } catch (e) { } if (m === 'hi' || m === 'lite') return m === 'lite'; try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
-        const root = new URL(core.base + 'g/town3d/' + (lite ? 'models_lite/' : 'models/'), location.href).href;
+        // 実行順は three → town のまま、転送だけを重ねる。
+        const src = core.base + 'g/town3d/town.js';
+        const link = document.createElement('link');
+        link.rel = 'preload'; link.as = 'script'; link.href = versioned(src);
+        document.head.appendChild(link);
+        try {
+          say('3Dのプログラムを読む'); set(0.01);
+          await loadScript(core.base + 'g/town3d/three.js');
+          say('町のプログラムを読む'); set(0.05);
+          await loadScript(src);
+        } finally { link.remove(); }
+        // 必要な住人と動きの元だけを町側が保存・読込する。
+        let tex = 'auto';
+        try { tex = localStorage.getItem('hoshimiya:chartex') || tex; } catch {}
+        const lite = tex === 'lite' || (tex !== 'hi' && matchMedia('(pointer:coarse)').matches);
         texTag = lite ? '(キャラの絵: 軽量)' : '(キャラの絵: 高画質)';
-        const ver = await fetch(root + 'versions.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
-        const files = Object.keys(ver).filter(f => /\.glb$/.test(f) && f !== 'bus.glb'), cache = 'caches' in window ? await caches.open('town-glb-v1') : null;
-        // 進み具合は「実際の時間のかかり方」に合わせる: ダウンロードが要るときだけ多めに割り当て、町の組み立てと準備(いちばん長い)を後ろに広くとる
-        const miss = cache ? (await Promise.all(files.map(async f => !(await cache.match(root + f + '?v=' + ver[f]))))).filter(Boolean).length : files.length;
-        const wFiles = files.length ? 0.35 * miss / files.length : 0, p0 = 0.08, p1 = p0 + wFiles + 0.02;
-        let done = 0;
-        const one = async f => { try { const url = root + f + '?v=' + ver[f]; if (cache && !(await cache.match(url))) { say(f.replace('.glb', '') + ' をダウンロード(' + (done + 1) + '/' + files.length + ')'); const r = await fetch(url); if (r.ok) await cache.put(url, r); } } catch (e) { } done++; set(p0 + (p1 - p0) * done / files.length); };
-        const q = files.slice(); await Promise.all([0, 1, 2].map(async () => { while (q.length) await one(q.shift()); }));
+        const p1 = 0.1;
         set(p1); let tk = null;
         try { say('町を組み立てる'); const m = mount3D(); tk = setInterval(() => { try { const pt = town && town.progressText ? town.progressText() : ''; say(pt ? '町の準備: ' + pt : '町を組み立てる'); set(p1 + (0.99 - p1) * Math.min(1, (town && town.progress ? town.progress() : 0))); } catch (e) { } }, 250); await m; await Promise.race([town.ready, new Promise(r => setTimeout(r, 90000))]); suspend3D(); } catch (e) { console.error(e); try { stop3D(); } catch (e2) { } }
         if (tk) clearInterval(tk); set(1);
@@ -120,7 +123,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     })();
     return preload;
   }
-  startPreload();   // 立ち上げた瞬間から、Loadingのバーを出して全部読む(おわるまでタイトルは見えない)
+  startPreload();   // 最初の画面に必要な町だけを準備
   async function go(m) {
     if (m !== '3d') { suspend3D(); document.body.classList.remove('md-3d-on'); home.show(); return; }   // 町は捨てずに、止めて隠すだけ(次に入るときは読み込みなしですぐ入れる)   // 勉強部屋(ホーム)へ
     if (preload) await preload;

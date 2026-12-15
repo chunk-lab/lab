@@ -1,16 +1,8 @@
 import { LOGO } from '../../ui/logos.js';
 import { openLobby } from '../../ui/lobby.js';
 import { portrait } from '../../ui/portraits.js';
-import a_b_en from './art/b_en.webp';
-import a_b_free from './art/b_free.webp';
-import a_b_vs from './art/b_vs.webp';
-import a_b_dex from './art/b_dex.webp';
-import a_b_ask from './art/b_ask.webp';
-import a_b_shop from './art/b_shop.webp';
-import a_p_mode from './art/p_mode.webp';
-import a_p_fx from './art/p_fx.webp';
-import a_p_help from './art/p_help.webp';
-const ART = { b_en: a_b_en, b_free: a_b_free, b_vs: a_b_vs, b_dex: a_b_dex, b_ask: a_b_ask, b_shop: a_b_shop, p_mode: a_p_mode, p_fx: a_p_fx, p_help: a_p_help };
+import { pondArt } from './fishimg.js';
+const ART = Object.fromEntries('b_en b_free b_vs b_dex b_ask b_shop p_mode p_fx p_help'.split(' ').map(k => [k, pondArt(k)]));
 // 釣り(潮見さんの池)。町のアプリ(mount(el, ctx) → {unmount})。
 //   のんびり釣り / 釣り勝負(2画面:潮見さん・友だちの挑戦状・前回の自分) / 図鑑 / 道具屋
 import { confirmPay } from '../../ui/pay.js';
@@ -20,7 +12,7 @@ import { FISH, ITEMS, ALL, BYID, LETTERS, RARITY, RARITY_COL, GEAR, gearById, DE
 import { askScreen, adviceFor } from './ask.js';
 import { createEngine, createBot, replayAt, timeOf, REACH } from './engine.js';
 import { createView } from './view.js';
-import { artCanvas } from './art.js';
+import { artCanvas, warmFish } from './art.js';
 import { createSfx } from './sfx.js';
 import { createEnglish } from './en.js';
 import { rodReel } from './rodreel.js';
@@ -160,6 +152,7 @@ async function unpack(code) {
 
 export const fishingApp = {
   mount(el, ctx) {
+    warmFish();
     if (!document.getElementById('fz-css')) { const st = document.createElement('style'); st.id = 'fz-css'; st.textContent = CSS; document.head.appendChild(st); }
     const st = ctx.storage, P = ctx.params || {};
     const now = new Date();

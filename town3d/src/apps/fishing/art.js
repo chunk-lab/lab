@@ -10,7 +10,7 @@ export function fishPic(id, rk = 0) {
   return e;
 }
 export const picReady = e => !!(e && e.img.complete && e.img.naturalWidth);
-for (const id in FIMG) fishPic(id, 0);   // ふつうの絵は先に読んでおく
+export function warmFish() { for (const id in FIMG) fishPic(id, 0); }   // ふつうの絵は先に読んでおく
 export const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; };
 
 export function artCanvas(sp, w, h, opt = {}) {

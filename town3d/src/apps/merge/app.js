@@ -3,7 +3,7 @@
 import { social as SOC0, NPC_NAME, LV, LV_NAME } from '../../game/social.js';
 import { portrait } from '../../ui/portraits.js';
 import { soloStore, soloWallet, soloSocial, soloFurn, soloRoom, soloReq, FURN_RECIPES, TIER_RANK, GROW } from '../../game/solo.js';
-import { CFG, LINES, GENS, RECIPES, NPCS, QUIZ_FB, IMG, GOALS, TEND, PATTERNS, LVR } from './data.js';
+import { CFG, LINES, GENS, RECIPES, NPCS, QUIZ_FB, GOALS, TEND, PATTERNS, LVR } from './data.js';
 
 const CSS = `
 .mg{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#ffd2c0,#e2c4ff 55%,#b9d6ff);color:#4a3a5e;font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -130,9 +130,17 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const N = CFG.cols * CFG.rows;
 
 let SOLO_ADMIN = false;   // 運営が、統合アプリから単体モードを試しているとき(町へもどる出口を出す)
+const album = new URL('album/merge.js?v=1', document.currentScript?.src || document.baseURI);
 export function createMergeApp(env0 = {}) {
   return {
-    mount(host, ctx) {
+    async mount(host, ctx) {
+      const wait = document.createElement('div');
+      wait.className = 'tw-app-missing'; wait.textContent = 'マージの絵を準備しています…'; host.appendChild(wait);
+      let IMG = {};
+      try { IMG = (await import(album.href)).IMG_DATA; }
+      catch (err) { console.warn('マージの絵を読めませんでした', err); }
+      finally { wait.remove(); }
+      if (!host.isConnected) return;
       // ---- 単体モード(params.solo): 町とつながる所(コイン・ダイヤ・なかよし・勉強の記録・保存先)を、ぜんぶ単体専用に切りかえる ----
       const SOLO = !!(ctx.params && ctx.params.solo); if (ctx.params && ctx.params.solo === 'admin') SOLO_ADMIN = true;
       if (SOLO) ctx = { ...ctx, storage: soloStore.scope('merge'), wallet: soloWallet, gems: null, params: { ...ctx.params, coach: null } };

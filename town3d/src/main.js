@@ -20,7 +20,7 @@ import { furn } from './game/furniture.js';
 import { openOgiri } from './ui/ogiri.js';
 import { createEnv } from './world/env.js';
 import { buildCity } from './world/city.js';
-import { setTreeSeason, showroomUrl } from './world/bldglb.js';
+import { sceneryReady, setTreeSeason, showroomUrl } from './world/bldglb.js';
 import { setWorld, ghToken } from './world/edits.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { microphone } from './world/live-mic.js';
@@ -254,7 +254,10 @@ export function mount(container, opt = {}) {
 
   storage.set('pid', me.id);
   const last = storage.get('pos'); if (last) { me.x = last[0]; me.z = last[1]; }
+  let loadedLook;
   function setLook(id) {
+    if (loadedLook === id && me.ch && !me.ch.glbFailed) return;
+    loadedLook = id;
     if (me.ch) scene.remove(me.ch.root);
     me.ch = useGlb(makeCharacter(LOOKS[id] || LOOKS.mio), (id === 'ren' ? 'self:ren' : id === 'mio' ? 'self:mio' : 'player:' + (LOOKS[id] ? id : 'mio')), { height: PLAYER_H });
     scene.add(me.ch.root);
@@ -2279,13 +2282,16 @@ export function mount(container, opt = {}) {
   let storyCamP = null;
   let storyLite = false, storyPR = 1, storyShF = 0;
   let raf = 0, sendT = 0, saveT = 0, paused = false, held = false, frames = 0, fpsT = 0, fps = 60;
-  function resize() {
-    const w = root.clientWidth || 1, h = root.clientHeight || 1;
+  let viewW, viewH;
+  function resize(force = true) {
+    const w = root.clientWidth, h = root.clientHeight;
+    if (!w || !h || (!force && viewW === w && viewH === h)) return;   // タイトルで非表示の間も描画領域を保持
+    viewW = w; viewH = h;
     renderer.setSize(w, h, false); camera.aspect = w / h;
     if (fx) { fx.composer.setPixelRatio(renderer.getPixelRatio()); fx.composer.setSize(w, h); fx.bloom.resolution.set(w, h); }
     camera.fov = w / h < 0.75 ? 62 : 55; camera.updateProjectionMatrix();
   }
-  const ro = new ResizeObserver(resize); ro.observe(root); resize(); applyQuality();
+  const ro = new ResizeObserver(() => resize(false)); ro.observe(root); applyQuality();
   // キーボードが出ている間は、おしゃべりの枠をコンパクトにして、直前のセリフが見えるようにする(画面そのものは動かさない。ページ側で interactive-widget=resizes-content を指定)
   {
     const typing = t => !!t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && !/^(range|checkbox|radio|button)$/.test(t.type || '');
@@ -2627,9 +2633,9 @@ export function mount(container, opt = {}) {
   on(document, 'visibilitychange', vis);
   on(root, 'pointerdown', () => audio.unlock(), { once: true });
 
-  // ---- 読み込み画面: キャラを全部読み込んで、画面に出せる準備まで終えてから町を見せる(入ってから読み込んでカクつかないように) ----
+  // 初期の住人と景色を並行して準備。描画ループは準備が済んでから開始。
   let _wasApp = false;
-  let loadFin, loadPct = 0; const loadP = new Promise(r => { loadFin = r; });
+  let disposed = false, bootStage = '', loadFin, loadPct = 0; const loadP = new Promise(r => { loadFin = r; });
   {
     const lo = document.createElement('div'); lo.className = 'tw-loading';
     lo.innerHTML = '<div class="lt">町のじゅんびをしています…</div><div class="lb"><i></i></div><div class="lp">0%</div><button class="tw-btn" hidden>このまま入る</button>';
@@ -2637,17 +2643,40 @@ export function mount(container, opt = {}) {
     const bar = lo.querySelector('i'), pct = lo.querySelector('.lp'), skip = lo.querySelector('button'), t0 = performance.now();
     let fin = false, warming = false, shown = 0;
     setGlbConc(4); glbPreload(['self:' + (settings.look === 'ren' ? 'ren' : 'mio'), 'sora', 'hana']);   // 自分の体と、動きの元(そら・はな)だけ先に。住人は、いま外にいる人だけ(npc.js)
-    const finish = () => { if (fin) return; fin = true; loadPct = 1; setGlbConc(2); lo.remove(); loadFin(); };
-    skip.onclick = finish;
-    const tick = async () => {
-      if (fin) return;
-      const s = glbStat(), p = s.total ? s.done / s.total : 0;
-      shown = Math.max(shown, warming ? 0.97 : p * 0.9); bar.style.width = (shown * 100).toFixed(0) + '%'; pct.textContent = Math.round(shown * 100) + '%'; loadPct = Math.min(0.99, shown);
-      if (s.total && s.done >= s.total && !warming) { warming = true; try { await glbWarm(renderer, camera); } catch (e) { } bar.style.width = '100%'; pct.textContent = '100%'; setTimeout(finish, 150); return; }
-      const el = performance.now() - t0; if (!s.total && el > 2500) { finish(); return; }
-      if (el > 20000) skip.hidden = false;
-      setTimeout(tick, 120);
+    const finish = () => {
+      if (fin || disposed) return;
+      fin = true; setGlbConc(2);
+      // この1コマでカメラと光も通常の状態にする。統合版は ready 直後に一時停止。
+      timer.update(); fpsAcc = 0.031;
+      try { frame(); } finally { loadPct = 1; lo.remove(); loadFin(); }
     };
+    skip.onclick = finish;
+    let scenery = false, actors = false;
+    const sceneryTask = sceneryReady().then(() => { scenery = true; });
+    const actorTask = Promise.allSettled([me.ch.glbReady, ...residents.list.map(r => r.ch.glbReady)])
+      .then(() => { actors = true; });
+    const tick = () => {
+      if (fin || disposed || warming) return;
+      const s = glbStat(), p = s.total ? s.done / s.total : 0;
+      shown = Math.max(shown, p * 0.65 + (actors ? 0.1 : 0) + (scenery ? 0.15 : 0));
+      bar.style.width = (shown * 100).toFixed(0) + '%'; pct.textContent = Math.round(shown * 100) + '%'; loadPct = shown;
+      if (s.total && s.done >= s.total) {
+        warming = true;
+        bootStage = '住人と景色を準備';
+        Promise.all([actorTask, sceneryTask, glbWarm(renderer, camera)]).then(() => {
+          if (fin || disposed) return;
+          bootStage = '街を表示'; loadPct = 0.97;
+          finish();
+        }).catch(e => { console.warn('町の準備', e); finish(); });
+        return;
+      }
+      if (!s.total && performance.now() - t0 > 2500) { finish(); return; }
+      setTimeout(tick, 80);
+    };
+    const offer = setTimeout(() => { if (!fin) skip.hidden = false; }, 20000);
+    const limit = setTimeout(finish, 45000);
+    const cleanup = () => { clearTimeout(offer); clearTimeout(limit); };
+    offs.push(cleanup); loadP.then(cleanup);
     tick();
   }
 
@@ -2759,7 +2788,6 @@ export function mount(container, opt = {}) {
     try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) { }
     return ok;
   }
-  frame();
   if (opt.skipTitle) { settings.name ||= LOOKS[settings.look].name; started = true; hud.tag(me.id, settings.name, true); net?.connect({ id: me.id, name: settings.name, look: settings.look }); netStarted = true; }
   else loadP.then(() => { if (!started && !(opt.noTitle && opt.noTitle())) showTitle(); });   // はじめての人(導入を見る)は、タイトルを出さない   // 読み込みがおわってから、タイトルを出す
   opt.onEvent?.('ready', { version: VERSION });
@@ -2838,7 +2866,7 @@ export function mount(container, opt = {}) {
     debugVisitInfo: id => { const r = residents.list.find(x => x.def.id === id); return JSON.stringify({ visit: r.visit, visiting: !!visiting, busy: hud.busy, app: !!appHost.current, cm: camMode, started, d: Math.hypot(r.ch.root.position.x - me.x, r.ch.root.position.z - me.z), talking: r.talking, pin: !!r.pin }); },
     progress: () => loadPct,
     _res: () => residents, _opt: () => opt, _hud: () => hud, _gl: () => renderer, _cam: () => camera,  _chat: (id, low) => { const r = residents.list.find(x => x.def.id === id); if (r) freeChat(r, 'ねえ、きょうはどこに行く? この町には、図書館やカフェや神社があって、ほかにも釣りやカードや占いなど、いろいろ楽しめるよ。ゆっくり選んでね。', '', !!low); },   // 点検用
-    progressText: () => (loadPct >= 1 ? '' : glbStat().now),   // いま何をしているか
+    progressText: () => (loadPct >= 1 ? '' : bootStage || glbStat().now),   // いま何をしているか
     ready: loadP,   // 読み込みと準備が全部おわったら解決
     teleport: (x, z, ry) => { me.x = x; me.z = z; if (ry !== undefined) { me.ry = ry; cam.yaw = ry + Math.PI; } cam.x = x; cam.z = z; },
     action: doAction, catAt: () => { const c = ambient.catPos; return c && { x: +c.x.toFixed(2), y: +c.y.toFixed(3), z: +c.z.toFixed(2), shown: ambient.catShown }; }, catSet: (x, z) => { const c = ambient.catPos; c && c.set(x, 0, z); }, petCatNow: () => bus.emit("ui:emote", "petCat"),   // 確認用
@@ -2851,6 +2879,7 @@ export function mount(container, opt = {}) {
     idle() { try { return started && !held && !paused && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && !places.cur && !placer.isOpen && !cut.on && !enc.active && !ride && !guide && !goTo && !snow.holding && camMode === 'follow' && Math.abs(me.speed || 0) < 0.05 && !document.body.classList.contains('tw-talking') && !document.body.classList.contains('eb-on'); } catch (e) { return false; } },
     resume() { held = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); input.clear(); if(!studio)audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
+      disposed = true;
       studio?.abort();
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };

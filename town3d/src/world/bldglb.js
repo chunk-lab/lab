@@ -34,6 +34,46 @@ const SCRIPT_SRC = (() => { try { return (document.currentScript && document.cur
 const urlOf = u => { try { return SCRIPT_SRC ? new URL(u, SCRIPT_SRC).href : u; } catch (e) { return u; } };
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+// 建物の版ごとに元のバイト列を保存する。保存できない端末でもそのまま描ける。
+const pending = new Set();
+let store;
+async function modelBytes(url) {
+  const versioned = url.includes('?v=');
+  let cache;
+  if (versioned) {
+    try { cache = await (store ||= caches.open('town-scenery-v1').catch(() => null)); } catch {}
+  }
+  if (cache) {
+    try {
+      const saved = await cache.match(url);
+      if (saved) return await saved.arrayBuffer();
+    } catch {}
+  }
+  const response = await fetch(url, { cache: versioned ? 'default' : 'no-cache' });
+  if (!response.ok) throw Error('GLB ' + response.status);
+  if (cache) {
+    cache.put(url, response.clone()).then(async () => {
+      const old = await cache.keys(url, { ignoreSearch: true });
+      for (const key of old) if (key.url !== url) await cache.delete(key);
+    }).catch(() => {});
+  }
+  return response.arrayBuffer();
+}
+function loadSceneFile(url, ready, _, failed) {
+  url = new URL(url, document.baseURI).href;
+  const job = modelBytes(url).then(bytes => loader.parseAsync(bytes, new URL('.', url).href))
+    .then(ready).catch(error => {
+      if (store) store.then(c => c?.delete(url)).catch(() => {});
+      if (failed) failed(error); else console.warn('景色の読み込み失敗', url, error);
+    });
+  pending.add(job);
+  job.then(() => pending.delete(job), () => pending.delete(job));
+}
+// 池を置いた後に読む岩なども含める。
+export async function sceneryReady() {
+  await bldVersions();
+  while (pending.size) await Promise.allSettled([...pending]);
+}
 // 版の印(組み立てで作る buildings/versions.json)。毎回たしかめるので、作り直した建物がすぐ届く
 let verP = null;
 // 建物の絵 2K/1K(運営の切りかえ)。1K は buildings/NAME_1k.glb(元の2Kはそのまま残す)
@@ -45,7 +85,7 @@ let BV = {}; export const bldVer = name => BV[name + '.glb'] || '';   // モデ�
 // o: 建物の設計(x, z, w, d, face の向き ry)。モデルを建物の外形(w×d)に合わせて、地面に置く
 export function placeBuildingModel(scene, id, o, ry, onDepth) {
   const def = NEW_BLDG[id]; if (!def) return;
-  bldVersions().then(v => { const f = def.url.split('/').pop(); loader.load(urlOf(bldFile(f, v)), g => {
+  bldVersions().then(v => { const f = def.url.split('/').pop(); loadSceneFile(urlOf(bldFile(f, v)), g => {
     const m = g.scene;
     m.rotation.y = def.rotY || 0;
     m.updateMatrixWorld(true);
@@ -83,7 +123,7 @@ const HORIZON_NAMES = { East: '東', South: '南', SW: '南西', NW: '北西', N
 const HORIZON_GREEN = { spring: 0xd2f6a1, summer: 0x95db9b, autumn: 0xf6be76, winter: 0xe6f2fa };
 let horizonLeaves;
 export function placeHorizon(scene) {
-  bldVersions().then(v => loader.load(urlOf(bldFile('horizon.glb', v)), ({ scene: horizon }) => {
+  bldVersions().then(v => loadSceneFile(urlOf(bldFile('horizon.glb', v)), ({ scene: horizon }) => {
     const [houses, trees] = horizon.getObjectByName('East').children;
     glow.window.push(houses.material);
     horizonLeaves = trees.material;
@@ -115,7 +155,7 @@ function applyCanopySeason() {
 }
 export { urlOf as sceneryUrl };
 export function loadScenery(name, ready, failed) {
-  bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => ready(g.scene, g.animations),
+  bldVersions().then(v => loadSceneFile(urlOf(bldFile(name + '.glb', v)), g => ready(g.scene, g.animations),
     undefined, e => { console.warn('景色のモデルを読めませんでした', name, e); failed?.(); }));
 }
 export function setTreeSeason(s) {
@@ -293,7 +333,7 @@ export function groundDecal(scene, file, x, z, w, ry, y = 0.03, hAt = null, noRe
 }
    // 建物の見本(運営の確認用)
 function loadModel(name, cb) {
-  bldVersions().then(v => loader.load(urlOf(bldFile(name + '.glb', v)), g => {
+  bldVersions().then(v => loadSceneFile(urlOf(bldFile(name + '.glb', v)), g => {
     g.scene.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.material = withGlow(n.material); });
     cb(g.scene);
   }, undefined, e => console.warn('モデルを読めませんでした', name, e)));
@@ -307,7 +347,7 @@ function fitGroup(m, len, rotLong = true, key = '') {   // key: モデルの名�
   return inner;
 }
 export function placeProp(scene, name, x, z, ry, len) {
-  loadModel(name, m => { if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len, true, name + (MODEL_RX[name] ? ':rx' : ''))); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); regObj(keyOf(name, x, z), lab(name), root, x, z, len / 2 + 0.5); });
+  loadOnce(name).then(src => { let m = src.clone(true); if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len, true, name + (MODEL_RX[name] ? ':rx' : ''))); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); regObj(keyOf(name, x, z), lab(name), root, x, z, len / 2 + 0.5); });
 }
 // 同じモデルを何か所にも置く物(ベンチなど)は、1回だけ読んで写す
 const MCACHE = {};
