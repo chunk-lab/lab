@@ -144,13 +144,41 @@ export async function open(api){
     }
     t=time;draw();frame=requestAnimationFrame(tick);
   }
+  // 初回のシークが曲頭に戻らないよう、ライブ編集の選曲後だけ圧縮音源を保持。
+  let soundURL,loadingSong;
+  function releaseAudio(){
+    if(media){media.pause();media.removeAttribute('src');media.load();media=null;}
+    if(soundURL)URL.revokeObjectURL(soundURL);
+    soundURL=src=null;
+  }
+  function prepareSong(){
+    if(!live()||s.song===src)return;
+    releaseAudio();
+    const song=src=s.song;
+    const job=loadingSong=read('../bgm/theme_'+song+'.mp3','blob').then(blob=>{
+      if(closed||loadingSong!==job)return;
+      soundURL=URL.createObjectURL(blob);
+      media=new Audio();
+      return new Promise((resolve,reject)=>{
+        media.onloadedmetadata=resolve;media.onerror=reject;
+        media.preload='auto';media.src=soundURL;media.load();
+      });
+    }).catch(()=>{
+      if(closed||loadingSong!==job)return;
+      releaseAudio();message('楽曲を読み込めませんでした。再生で再試行します');
+    }).finally(()=>{
+      if(!closed&&loadingSong===job){loadingSong=null;refreshPlay();}
+    });
+  }
+  function refreshPlay(){
+    button('play').disabled=!!(live()&&loadingSong);
+    button('play').textContent=button('play').disabled?'曲の読込中':playing?'停止':'▶ 再生';
+  }
   async function play(){
     if(playing){stop();locate(t);return;}
     if(t<lo||t>=rangeEnd()-.003)t=lo;
     if(live()){
-      if(src!==s.song){
-        media?.pause();src=s.song;media=new Audio(asset('../bgm/theme_'+src+'.mp3').href);
-      }
+      if(!media||src!==s.song){prepareSong();refreshPlay();return;}
       media.currentTime=t;media.playbackRate=Number($('#speed').value);
       try{await media.play();}catch{throw Error('楽曲を再生できませんでした');}
       if(closed){media.pause();return;}
@@ -205,7 +233,7 @@ export async function open(api){
       <div class="row">${btn('test','街で試す','grow')}${btn('list','配置リスト '+c.parts.length,'grow')}</div>
       <p>青は元の振り、紫は差し替え。始点と終点を指定すると、選んだ範囲に長さを合わせて配置します。秒数から位置を直接指定できます。</p>`;
     }
-    rig.setIK(ik);pins();timeline();draw();
+    prepareSong();refreshPlay();rig.setIK(ik);pins();timeline();draw();
   }
   function begin(){if(!pen){t=round(t);pen={prev:stamp(),start:normalized()};}}
   function patch(values){
@@ -488,7 +516,7 @@ export async function open(api){
     if(!closed)await done;
   }finally{
     closed=true;document.removeEventListener('visibilitychange',visibility);api.signal.removeEventListener('abort',close);cancelAnimationFrame(frame);clearTimeout(timer);
-    if(media){media.pause();media.removeAttribute('src');media.load();}
+    releaseAudio();
     store();db?.close();rig?.dispose();host.remove();
   }
 }

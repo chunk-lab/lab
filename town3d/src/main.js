@@ -1927,7 +1927,8 @@ export function mount(container, opt = {}) {
     hud.closePanel();input.clear();input.enabled=false;audio.suspend();
     hud.toast('モーション編集を開きます');
     try{
-      const { open }=await import(new URL('index.js',base).href);
+      const entry=new URL('index.js',base);entry.searchParams.set('v',__BUILD__);
+      const { open }=await import(entry.href);
       if(session.signal.aborted)return;
       await open({base,signal:session.signal,score,stand,ghToken,setTake,microphone,GLTFLoader,
         admin:()=>!!opt.openAdmin||social.admin(),
