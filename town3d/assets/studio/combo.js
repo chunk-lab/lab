@@ -1,4 +1,5 @@
 // エディターと事前書き出しで同じ補間を使う。町本体では実行しない。
+import {hands,easeHands} from './hands.js';
 export function mixer(T,poses,steps){
   const qa=new T.Quaternion(),qb=new T.Quaternion();
   const ease=u=>u*u*(3-2*u);
@@ -8,11 +9,11 @@ export function mixer(T,poses,steps){
     const out=a.slice();
     for(let j=0;j<72;j+=4)qa.fromArray(a,j).slerp(qb.fromArray(b,j),t).normalize().toArray(out,j);
     for(let j=72;j<78;j++)out[j]+=t*(b[j]-a[j]);
-    out[78]+=wrap(b[78]-a[78])*t;out[79]=t<.5?a[79]:b[79];
+    out[78]+=wrap(b[78]-a[78])*t;out[79]=easeHands(a[79],b[79],t);
     return out;
   }
   function join(a,b,t){
-    if((a[79]>=4)!==(b[79]>=4)){
+    if(hands(a[79]).swap!==hands(b[79]).swap){
       const mid=pose(90),lower=blend(a,b,t);
       for(let i=48;i<79;i++)mid[i]=lower[i];
       mid[79]=t<.5?a[79]:b[79];

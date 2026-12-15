@@ -1,3 +1,4 @@
+import {handRig,encode,hands} from './hands.js';
 import {clamp,joints} from './animation.js';
 const chains={8:[6,7],11:[9,10],14:[12,13],17:[15,16]};
 const child=[1,2,3,4,5,4,7,8,7,10,11,10,13,14,13,16,17,16];
@@ -16,7 +17,7 @@ export function makeRig(api,box,callbacks){
     let b=document.createElement('button');b.className='pin'+(chains[i]?' end':'');b.dataset.j=i;b.setAttribute('aria-label',label);b.title=label;
     box.append(b);return b;
   });
-  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,left,right,selected=11,visible=true,ik=true,dead=false,serial=0,micro=false;
+  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=11,visible=true,ik=true,dead=false,serial=0,micro=false;
   let moving,pose,wide=false;
   // 全景の位置確認用。床の中心はヒカリの基準点より0.2m後ろ。
   const deck=new T.Mesh(new T.CircleGeometry(1,4,Math.PI/4),new T.MeshBasicMaterial({color:0x8272bb,transparent:true,opacity:.55}));
@@ -72,25 +73,19 @@ export function makeRig(api,box,callbacks){
     release(model);model=fresh;bones=list;stage.add(fresh);
     model.scale.multiplyScalar(spec.scale);
     for(const [key,q] of Object.entries(stand[spec.sex]))model.getObjectByName(key)?.quaternion.fromArray(q);
-    left=Object.keys(score.hands[0]).map(by);
-    right=Object.keys(score.fingers).map(by);
+    fingers=handRig(score,by);
     mic=api.microphone(bones[8],score.mount);
     return true;
   }
-  const signs=score.hands.map(q=>Object.values(q)),grip=Object.values(score.fingers);
-  let sex='w';
-  const other=grip.map(([x,y,z,w])=>[x,-y,-z,w]);
-  const rightSigns=signs.map(p=>p.map(([x,y,z,w])=>[x,-y,-z,w]));
-  function apply(p,m,isMale){
+  let fingers,sex='w';
+  function apply(p,m,isMale,defer=false){
     if(!bones||dead)return;
     pose=p;micro=m;sex=isMale?'m':'w';
     bones.forEach((b,i)=>b.quaternion.fromArray(p,i*4));
     bones[0].position.fromArray(p,72);
-    const swap=p[79]>=4,sign=p[79]%4,mount=bones[swap?11:8];
+    const swap=fingers.apply(p[79],m),mount=bones[swap?11:8];
     if(mic.parent!==mount)mount.add(mic);
-    left.forEach((b,i)=>b?.quaternion.fromArray(swap&&m?other[i]:signs[sign][i]));
-    right.forEach((b,i)=>{if(b)b.quaternion.fromArray(micro?(swap?rightSigns[sign][i]:grip[i]):stand[sex][b.name]);});
-    mic.visible=micro;floor.position.set(p[75]*.5,0,p[77]*.5);stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];camera();
+    mic.visible=micro;floor.position.set(p[75]*.5,0,p[77]*.5);stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];if(!defer)camera();
   }
   function put(b,q){b.quaternion.copy(rot(b.parent).invert().multiply(q)).normalize();}
   function aim(b,c,v){const old=pos(c).sub(pos(b)).normalize();put(b,quat().setFromUnitVectors(old,v.normalize()).multiply(rot(b)));}
@@ -162,6 +157,46 @@ export function makeRig(api,box,callbacks){
   };
   box.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,3.2);camera();};
   return {load,apply,select(j){selected=j;showPins();},setIK(on){ik=on;showPins();},pins(v){visible=v;showPins();},
+    frameView(){
+      const state=[yaw,pitch,zoom,dx,dy,dz,wide];
+      yaw=pitch=dx=dy=dz=0;zoom=1;wide=deck.visible=false;resize();
+      return ()=>{[yaw,pitch,zoom,dx,dy,dz,wide]=state;deck.visible=wide;resize();};
+    },
+    neck(j,[x,y,z],male){
+      const r=Math.PI/180*(j===4?.57:.43);
+      const ref=quat().fromArray(stand[male?'m':'w'][bones[j].name]);
+      const orient=rot(bones[j].parent).invert().multiply(rot(stage));
+      const turn=quat().setFromAxisAngle(vec().set(0,1,0),x*r)
+        .multiply(quat().setFromAxisAngle(vec().set(1,0,0),y*r))
+        .multiply(quat().setFromAxisAngle(vec().set(0,0,1),z*r));
+      return orient.clone().multiply(turn).multiply(orient.invert()).multiply(ref).normalize().toArray();
+    },
+    closeup(canvas,which,tile=false){
+      const face=which==='neck',bone=bones[face?5:which==='r'?8:11];
+      const a=pos(bone),q=face?rot(stage):rot(bone);
+      const distance=face?.82:.34;
+      a.add(vec().set(0,face?.096:.058,0).applyQuaternion(q));
+      const lens=new T.PerspectiveCamera(30,1,face?.36:.225,face?1.3:.45);
+      lens.position.copy(a).add(vec().set(0,0,face?distance:-distance).applyQuaternion(q));
+      lens.up.set(0,1,0).applyQuaternion(q);lens.lookAt(a);
+      const n=Math.min(w,h,canvas.width);
+      renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.setScissorTest(true);
+      renderer.render(scene,lens);
+      const ctx=canvas.getContext('2d'),r=Math.floor(n*renderer.getPixelRatio());
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(renderer.domElement,0,renderer.domElement.height-r,r,r,0,0,canvas.width,canvas.height);
+      renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
+      if(!tile)draw();
+    },
+    handTile(canvas,which,id){
+      // 作業中の衣装・顔で手が隠れないよう、一覧だけは基準姿勢で撮影する。
+      const before=pose,wasMic=micro,base=before.slice();
+      bones.forEach((b,i)=>base.splice(4*i,4,...stand[sex][b.name]));
+      const hand=hands(before[79]);hand[which]=id;
+      base[79]=encode(hand);apply(base,false,sex==='m',true);
+      this.closeup(canvas,which,true);
+      apply(before,wasMic,sex==='m');
+    },
     wide(on){wide=deck.visible=on;yaw=dx=dy=dz=0;pitch=wide?.45:0;zoom=1;camera();},
     view(cmd){
       if(cmd==='reset'){yaw=pitch=dx=dy=dz=0;zoom=1;}
@@ -205,6 +240,7 @@ export function makeRig(api,box,callbacks){
         const dest=map[limb];if(dest===limb)return {};
         return {[dest]:out.slice(4*dest,4*dest+4)};
       }
+      const hand=hands(p[79]);out[79]=encode({l:hand.r,r:hand.l,swap:!hand.swap});
       out[73]*=-1;out[75]*=-1;out[78]*=-1;return out;
     },
     snapshot(){

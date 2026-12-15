@@ -1,3 +1,5 @@
+import {combine,lower} from './parts.js';
+import {easeHands} from './hands.js';
 import {mixer} from './combo.js';
 import {leadIn,location,shortest,stagePose} from './stage.js';
 export const joints=['腰','背中','胸','上胸','首','頭','右肩','右ひじ','右手','左肩','左ひじ','左手','右股関節','右ひざ','右足','左股関節','左ひざ','左足'];
@@ -106,9 +108,13 @@ export function engine({T,score,stand,festival},binary){
     t=clamp(t,0,c.duration);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
-    if(part)p=read(part.item,clipTime(part,t-part.at,t===c.duration));
+    if(c.layer){
+      const {base,offset,over,ids}=c.layer;
+      p=combine(read(base,Math.min(base.duration,offset+t)),read(over,t%over.duration),ids);
+    }else if(part)p=read(part.item,clipTime(part,t-part.at,t===c.duration));
     else if(c.source==='combo'){
       p=danceMix.sample(c,t*(c.beats||8)/c.duration);
+      if(c.customStep)p=combine(p,read(c.customStep,t%c.customStep.duration),lower);
     }else if(c.source==='gap'){
       p=danceMix.sample({step:0,sequence:[92]},t*176/60);
     }else if(festival&&(c.revue&&lengths[c.source]||c.source.startsWith('d:')&&Number(c.source.slice(2))>=24)){
@@ -156,11 +162,11 @@ export function engine({T,score,stand,festival},binary){
     }
     for(const [key,row] of Object.entries(c.tracks)){
       if(!row.length)continue;
-      if((c.source!=='stand'||c.parts.length)&&(t<row[0][0]||t>row.at(-1)[0]))continue;
+      if((c.layer||c.source!=='stand'||c.parts.length)&&(t<row[0][0]||t>row.at(-1)[0]))continue;
       const j=Number(key);let i=0;
       while(i<row.length-1&&row[i+1][0]<=t)i++;
       const [a,v]=row[i],[b,w]=row[Math.min(i+1,row.length-1)];
-      if(j===19)p[79]=v[0];
+      if(j===19)p[79]=c.curve==='hold'||b===a?v[0]:easeHands(v[0],w[0],clamp(1-(b-t)/Math.min(.14,b-a),0,1));
       else interpolate(p,j===18?72:j*4,v,0,w,0,(t-a)/(b-a||1),v.length,c.curve||'smooth');
     }
     return p;

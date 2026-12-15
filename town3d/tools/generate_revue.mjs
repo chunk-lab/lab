@@ -222,7 +222,7 @@ const folder='assets/studio/';
 const poses=defs.map(d=>build(d));
 fs.writeFileSync(folder+'poses.bin',Buffer.from(new Float32Array(poses.flat()).buffer));
 
-const steps='ビート待機 横ステップ クロスタップ スキップ 腰で八の字 ダブルバウンス ひざ上げ 前キック 横キック かかと上げ Vステップ 小走り ツイスト 星跳び 両足ジャンプ 一回転 ターンジャンプ ワルツ 低いスライド 左右ランジ スケート サイドホップ 回り込み おじぎと伸び'.split(' ');
+const steps='ビート待機 横ステップ クロスタップ スキップ 腰で八の字 ダブルバウンス ひざ上げ 前キック 横キック かかと上げ Vステップ 小走り ツイスト 星跳び 両足ジャンプ 一回転 ターンジャンプ ワルツ 低いスライド 左右ランジ スケート サイドホップ 回り込み おじぎと伸び かかと蹴りラン 横スキップ 片足キックバック 半回転・背中 振り返り 軸足ターン 小刻みラン 大きな足踏み 浅くしゃがむ 深くしゃがむ しゃがんで伸びる しゃがみスイング お尻フリフリ 背中でフリフリ 腰回し ひざバウンス 半回転ジャンプ'.split(' ');
 const smooth=x=>.5-.5*Math.cos(pi*Math.max(0,Math.min(x,1)));
 const up=x=>Math.max(0,x);
 function step(k,t){
@@ -258,12 +258,49 @@ function step(k,t){
  case 20:x=.65*d;right(-6-9*up(d),8*up(d),-12*up(d));left(6+9*up(-d),8*up(-d),-12*up(-d));roll=-14*d;pitch=8;break;
  case 21:x=.55*d;y=.16*f*f;h[3]=7*up(f);h[6]=7*up(-f);roll=9*f;break;
  case 22:x=.95*Math.sin(c);z=.29*(1-Math.cos(c));h[3]=6*r;h[6]=6*l;turn=.68*Math.cos(c);break;
+ case 24:case 25:case 26:case 30:case 31:{
+   const fast=k===30,phase=fast?2*a:a;
+   const R=up(Math.sin(phase)),L=k===26?0:up(-Math.sin(phase));
+   const height=k===24?29:k===26?25:k===25?16:fast?6:20;
+   const back=k===31?13:fast?3:k===25?-10:-15;
+   right(-7-4*R,height*R**1.4,back*R);left(7+4*L,height*L**1.4,back*L);
+   h[0]=3*(R-L);roll=6*(L-R);
+   y=(k===25?.16:k===24?.075:fast?.025:0)*(R+L)**2;
+   if(k===25)x=.57*d;
+   break;
+ }
+ case 27:case 28:case 29:case 40:{
+   const p=t%4,j=up(1-((p-2)/.85)**2);
+   turn=k===29?2*pi*smooth((t-2)/3):k===40?pi*(Math.floor(t/4)+smooth((p-1.15)/1.7)):pi*(smooth((t-.5)/1.5)-smooth((t-5)/1.5));
+   if(k===28)turn+=.92*(smooth((t-2)/.8)-smooth((t-4)/.8));
+   if(k===40){y=j*.42;h[1]=8*up(1-Math.abs(p-1)*2)+8*up(1-Math.abs(p-3)*2);h[3]=j*7;h[6]=j*10;}
+   else if(k===29){const u=smooth((t-1)/.9)-smooth((t-5)/.9);right(-6,0,0);left(7,16*u,-13*u);h[0]=-6*u;x=.12*(Math.cos(turn)-1);z=-.12*Math.sin(turn);}
+   else {h[3]=8*r;h[6]=8*l;}
+   break;
+ }
+ case 32:case 33:case 34:case 35:{
+   const down=k===34?smooth((t%4)/1.7)-smooth((t%4-1.8)/.6):k===35?smooth(t)-smooth(t-7):.5-.5*Math.cos(b);
+   h[1]=1+down*(k===32?8:k===35?15:19);h[0]=k===35?7*down*d:0;
+   right(-12,0,3*down);left(12,0,3*down);roll=k===35?-9*d*down:0;
+   if(k===34)y=.13*up(1-((t%4-2.7)/.4)**2);
+   break;
+ }
+ case 36:case 37:case 38:case 39:{
+   const wave=k===38?d:Math.sin(a);
+   h[0]=k===39?1.8*d:8.5*wave;h[1]=k===39?1+7*beat:k===38?6+4*f:5+3*beat;
+   roll=k===39?3*d:-13*wave;body=22*wave;
+   right(-13,0,0);left(13,0,0);
+   if(k===37)turn=pi*(smooth(t)-smooth(t-7));
+   if(k===38)z=.085*f;
+   break;
+ }
  case 23:h[1]=10*up(d);pitch=32*up(d)-7*up(-d);y=.08*up(-d);break;
  }
  return build(['','SS','home',0,pitch,0,body], [...h,y*100,x,roll,turn,z]);
 }
 const stepsData=steps.flatMap((n,k)=>Array.from({length:96},(_,i)=>step(k,i/12)));
-fs.writeFileSync(folder+'steps.bin',Buffer.from(new Float32Array(stepsData.flat()).buffer));
+fs.writeFileSync(folder+'steps.bin',Buffer.from(new Float32Array(stepsData.slice(0,24*96).flat()).buffer));
+fs.writeFileSync(folder+'extra-steps.bin',Buffer.from(new Float32Array(stepsData.slice(24*96).flat()).buffer));
 import {mixer} from '../assets/studio/combo.js';
 const mix=mixer(T,new Float32Array(poses.flat()),new Float32Array(stepsData.flat()));
 const acts=[

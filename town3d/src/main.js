@@ -2620,6 +2620,7 @@ export function mount(container, opt = {}) {
     if (busState.hideMe) me.ch.root.visible = false;
     if (volley.active) { const c = volley.cam(dt); if (c) { camera.position.set(...c.pos); camera.lookAt(...c.look); camera.updateMatrixWorld(); } }
     if (window.__camOverride) { const o = window.__camOverride; camera.position.set(...o.pos); camera.lookAt(...o.look); camera.updateMatrixWorld(); }   // 確認用: カメラの位置と向きを直接決める
+    places.screen(renderer, camera, settings.lite);
     if (fx && !storyLite) fx.composer.render(dt); else renderer.render(scene, camera);
     frames++; fpsT += dt;
     if (fpsT > 1) { fps = frames / fpsT; frames = 0; fpsT = 0; }
@@ -2903,6 +2904,7 @@ export function mount(container, opt = {}) {
       t(() => fw.dispose()); t(() => seasons.dispose()); t(() => clearBanner());
       t(() => cancelAnimationFrame(raf)); t(() => ro.disconnect()); t(() => offs.forEach(f => f())); t(() => appHost.close()); t(() => input.dispose()); t(() => hud.dispose()); t(() => net?.disconnect()); t(() => bus.clear());
       scene.traverse(o => { o.geometry?.dispose(); });
+      places.disposeScreen();
       renderer.dispose(); renderer.forceContextLoss?.(); root.remove();
       if (--styleRefs === 0) document.querySelector('style[data-town]')?.remove();
     },

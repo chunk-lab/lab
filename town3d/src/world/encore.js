@@ -1,6 +1,7 @@
 // ビーチ専用。encore.bin は衣装の骨で事前に作成した8拍×24フレーズと
 // 客席の4拍×6フレーズ、照明、音源別の時刻表。各拍を16分割。音は解析しない。
 import * as THREE from 'three';
+import {handRig,validHand} from '../../assets/studio/hands.js';
 import score from './encore.json';
 import { microphone } from './live-mic.js';
 
@@ -41,9 +42,10 @@ function costume(ch){
   if(!bones[0]||!bones[8])return;
   const mic=microphone(bones[8],score.mount);
   mic.visible=false;
-  const grip=bonesOf(ch,Object.keys(score.fingers)),left=bonesOf(ch,Object.keys(score.hands[0]));
-  const fingerPose=Object.values(score.fingers),signs=score.hands.map(h=>Object.values(h));
-  const joints=[...bones,...grip,...left],saved=joints.map(()=>new THREE.Quaternion());
+  const grip=bonesOf(ch,Object.keys(score.fingers));
+  const hand=handRig(score,n=>ch.root.getObjectByName('mixamorig'+n));
+  const fingerPose=Object.values(score.fingers);
+  const joints=[...bones,...hand.bones],saved=joints.map(()=>new THREE.Quaternion());
   const hips=new THREE.Vector3();
   let active=false;
   return {
@@ -61,17 +63,8 @@ function costume(ch){
     perform(at,data){
       copyPose(bones,at,data);
       bones[0].position.fromArray(data,at+72);
-      const code=data[at+79],swap=code>=4;
-      const parent=bones[swap?11:8];
+      const swap=hand.apply(data[at+79],true),parent=bones[swap?11:8];
       if(mic.parent!==parent)parent.add(mic);
-      if(swap&&revue){
-        left.forEach((b,i)=>b?.quaternion.fromArray(revue,489180+i*4));
-        grip.forEach((b,i)=>b?.quaternion.fromArray(revue,489228+(code-4)*48+i*4));
-      }else{
-        const sign=signs[code]||signs[0];
-        left.forEach((b,i)=>b?.quaternion.fromArray(sign[i]));
-        grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
-      }
     },
     stop(){
       if(!active)return;
@@ -110,7 +103,7 @@ function fanRig(ch){
 
 export function createEncore(stage,x,y,z){
   const fans=new WeakMap(),active=[],lights=stage.lights;
-  let solo,move='',viewing=false;
+  let solo,move='',viewing=false,phrase=-1,prior=-1,chorus=false;
   const wedges=lights.map(l=>l.rotation.z);
   const leds=new THREE.BufferGeometry();
   leds.setAttribute('position',new THREE.Float32BufferAttribute([
@@ -156,11 +149,15 @@ export function createEncore(stage,x,y,z){
     const [start,length]=score[live.kind];
     const frame=Math.min(length-1,Math.max(0,Math.floor(live.t*60)));
     const tick=frames[start+frame];
+    if(frame<prior){phrase=-1;prior=-1;}
+    for(let i=prior+1;i<=frame;i++)if(!i||(frames[start+i]>>7)!==(frames[start+i-1]>>7))phrase++;
+    prior=frame;
+    chorus=live.kind==='long'?(phrase>=21&&phrase<29||phrase>=47&&phrase<55||phrase>=68&&phrase<76):phrase>=15&&phrase<19;
     const at=tick*80,light=score.lightOffset+tick*8;
     move=score.moves[Math.floor(tick/128)];
     const track=draft||takes;
     const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
-    const custom=p>=8911&&p+80<=track.length&&track[p+79]>=0&&track[p+79]<8;
+    const custom=p>=8911&&p+80<=track.length&&validHand(track[p+79]);
     const source=custom?track:revue||frames;
     const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
     solo.perform(offset,source);
@@ -191,8 +188,8 @@ export function createEncore(stage,x,y,z){
     }
   }
   function stop(){
-    resetFans();solo?.stop();move='';bulbs.visible=false;
+    prior=phrase=-1;resetFans();solo?.stop();move='';bulbs.visible=false;
     lights.forEach((l,i)=>{l.rotation.z=wedges[i];l.material.opacity=.22;});
   }
-  return {sing,play,stop,resetFans,move:()=>move,info:()=>({move,mic:!!solo&&!!move,viewing,fans:active.length})};
+  return {sing,play,stop,resetFans,chorus:()=>chorus,move:()=>move,info:()=>({move,mic:!!solo&&!!move,viewing,fans:active.length})};
 }

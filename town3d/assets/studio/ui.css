@@ -226,3 +226,60 @@ article .jump button{padding-inline:5px}
 #panel .makeBar{line-height:1.1}
 #sheet .jump button{font-size:12px;padding-inline:3px}
 @media(max-width:375px){#panel .commands button{font-size:11px}#sheet .jump button{font-size:11px}}
+#quick,#mixModes,#stepRail,#picks{display:flex;gap:5px;align-items:center}
+#quick{margin-bottom:7px}
+#quick button,#mixModes button{flex:1;padding:5px 3px;font-size:12px;min-height:34px}
+#quick [data-quick]{touch-action:none;border:1px solid #5b567c;background:linear-gradient(150deg,#3f3d60,#282940)}
+#quick [data-quick]:before{content:"✋︎";margin-right:4px;color:var(--a);display:inline-block}
+#quick [data-quick=r]:before{transform:scaleX(-1)}
+#quick [data-quick=neck]:before{content:"◉"}
+#scopeBtn,#mixScope{color:#e4d6ff;background:#49396a}
+#panel:has(#detail:not([hidden])),#panel:has(#scopeBox:not([hidden])){position:relative}
+#detail,#scopeBox{background:#1c1d34;padding:6px 10px 12px;position:absolute;inset:0;overflow:auto;z-index:4}
+#detail .row{margin-bottom:4px}
+#picks,#stepRail{position:relative;overflow-x:auto;flex-shrink:0;scrollbar-width:none;overscroll-behavior:contain;padding:3px 0 6px}
+#picks{touch-action:none}
+#panel #picks button,#stepRail button{min-width:max-content;flex:none;border:1px solid #514d6e;background:#30314d;font-size:12px;padding:6px}
+#panel #picks button.on,#stepRail button.on{border-color:var(--a);color:var(--a);background:#194347}
+#picks canvas{position:static;width:59px;height:59px;display:block;margin:auto}
+#picks button:has(canvas){width:74px}
+#lens{position:absolute;inset:auto 6px 6px auto;width:min(29%,116px);height:auto;pointer-events:none;border-radius:16px;background:radial-gradient(#524c78,#252540);border:1px solid #827ca6;z-index:3}
+#neckTools{display:flex;align-items:center;gap:15px}
+#pad{width:92px;height:92px;flex:none;position:relative;touch-action:none;border-radius:50%;background:radial-gradient(circle,#293457 54%,#8264bc 55%,#483463 57%);display:grid;place-items:center}
+#pad:after,#pad:before{content:"";background:#81749a;position:absolute;width:72%;height:1px}
+#pad:after{transform:rotate(90deg)}
+#pad i{width:15px;height:15px;background:var(--a);border-radius:50%;z-index:2}
+.bodyGrid{display:grid;grid-template-columns:31% 1fr;align-items:center;gap:7px;max-width:420px;margin:auto}
+.bodyGrid svg{width:100%;max-height:180px;stroke-linecap:round;cursor:pointer;touch-action:manipulation}
+.bodyGrid .row button{flex:1}
+.partBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:4px}
+#app .bodyGrid button{font-size:12px;padding:3px;min-height:29px}
+.bodyGrid .locked{color:#ffbb83;background:#51394a}
+#sheet article.picking{position:relative;height:100%;max-height:100%;border-radius:0;padding:0 10px max(5px,env(safe-area-inset-bottom));gap:3px;display:flex;flex-direction:column}
+.picking #mixView{height:clamp(148px,32dvh,400px);flex:none}
+#mixView #view{height:100%;border-radius:12px}
+#mixView :is(#cast,.tools,.pin){display:none}
+#mixModes{flex:none}
+#mixParts{position:absolute;bottom:0;left:0;right:0;z-index:5;background:#202139;box-shadow:0 -10px 32px #0e0e24cc;padding:12px}
+#mixModes button{font-size:11px;flex:auto}
+#sheet .picking #stepRail button{padding:6px 12px;border-radius:20px}
+#sheet .picking .mixOptions .row{margin-bottom:4px}
+#sheet .picking .mixOptions{flex:none}
+#useStep{width:100%}
+#sheet .picking #gallery{flex:1;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-height:700px) and (orientation:portrait){
+ #sheet .picking #mixView{height:27dvh}
+ #sheet .picking button,#sheet .picking select{min-height:28px;font-size:11px;padding-block:3px}
+ #sheet .picking #queue:has(>small){display:none}
+ #sheet .picking{overflow:auto}
+ #sheet .picking #gallery{min-height:95px}
+}
+@media(orientation:landscape) and (max-height:620px){
+ #sheet article.picking{width:100%;max-width:none;display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);gap:2px 10px}
+ #mixView{grid-column:1;grid-row:2/5;height:100%!important}
+ #mixModes,#stepRail,.mixOptions,#gallery{grid-column:2}
+ #sheet .picking .head{position:absolute;top:0;left:8px;width:37%}
+ #sheet .picking .mixOptions{max-height:43dvh;overflow:auto}
+ #mixParts{left:40%}
+ #sheet .picking button,#sheet .picking select{font-size:11px;min-height:26px;padding:3px}
+}

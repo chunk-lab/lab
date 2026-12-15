@@ -2,6 +2,7 @@
 //   町から遠くはなれた所に作り、町のバス停(とアミューズメントセンター)から行き来する。使うときに1回だけ作る。
 //   ゴルフの打ち方・グリーンは、町のゴルフ(sport.js)をそのまま使い、コース(ティー・カップ・ライ・木・池・OB)だけをここで決める。
 import * as THREE from 'three';
+import { screenFeed } from './live-screen.js';
 import { createEncore, loadEncore } from './encore.js';
 import { makeCharacter, makeChunkkun, LOOKS } from './character.js';
 import { useGlb, useChunkkunGlb, GLB_MODELS } from './glbchar.js';
@@ -296,7 +297,7 @@ function buildStage(g) {
     const door = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.75), mat(0x5b3f9e)); door.position.set(HUT_DOOR[0] - STAGE[0], 0.88, hz + 1.31); st.add(door);
     const sg = textSign('楽屋', 'GREEN ROOM', 256, 128); sg.scale.set(1.5, 0.75, 1); sg.position.set(hx - 1.0, 1.55, hz + 1.32); st.add(sg); }
   st.position.set(STAGE[0], 0, STAGE[1]); st.traverse(m => { if (m.isMesh && !m.material.blending) { m.castShadow = true; m.receiveShadow = true; } }); g.add(st);
-  return { group: st, lights };
+  return { group: st, lights, sign };
 }
 
 // ================= まとめ =================
@@ -326,6 +327,7 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing, specta
     });
   }
   // ---- ヒカリのライブ。ステージの上は決まった位置・向き(正面=+z=客席)。歌は専用の振り付けと時刻表で演じる ----
+  let feed;
   function spawnIdol() {
     const ch = useGlb(makeCharacter(LOOKS.mio), 'paid:idol_hikari');
     ch.root.position.set(STAGE[0] + BEACH_AT[0], STAGE_H, STAGE[1] + BEACH_AT[1] + 0.2); ch.root.rotation.y = 0; ch.root.visible = false; scene.add(ch.root);
@@ -524,6 +526,15 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing, specta
     npcs: () => (cur === 'beach' ? people.filter(p => !p.volley && !p.hidden && !(p.hk && !['free', 'back'].includes(p.st))) : []),
     court: () => B(COURT[0], COURT[1]),
     swimmers: () => people.filter(p => !p.hk || p.st === 'free'),
+    screen(renderer, camera, lite) {
+      if (!live || live.pending || cur !== 'beach' || !idol?.ch.glb) {
+        if (feed) { feed.release(); feed = null; }
+        return;
+      }
+      feed ||= screenFeed(beach.stage.sign, idol.ch.root);
+      feed.render(renderer, camera, live.t, encore.chorus(), lite);
+    },
+    disposeScreen() { feed?.release(); feed = null; },
     courtBall: on => { const b = beach?.group.userData.court?.userData.ball; if (b) b.visible = on; },
     occluders: () => (cur === 'beach' && beach ? [beach.group] : cur === 'golf' && golf ? [golf.group] : []),   // 会話のカメラをさえぎる物(パラソル・海の家など)
     // 行く前の準備(読み込みのバーの間に、場所を作って、体をぜんぶ読み終える)。onProg(0〜1)
