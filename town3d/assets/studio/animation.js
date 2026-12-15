@@ -1,3 +1,4 @@
+import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
 import {easeHands} from './hands.js';
 import {mixer} from './combo.js';
@@ -160,6 +161,25 @@ export function engine({T,score,stand,festival},binary){
         }
       }
     }
+    if(c.layers){
+      // Upper and lower never replace one another. A more specific body part wins.
+      const rows=Object.keys(c.layers);
+      for(const k of ['pose','step',...rows.filter(k=>k!=='pose'&&k!=='step')]){
+        const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
+        if(!layer)continue;
+        const source=read(layer.item,clipTime(layer,t-layer.at,t===c.duration));
+        const fade=Math.min(.075,layer.length/4);
+        const u=Math.min(1,layer.fadeIn===false?1:(t-layer.at)/fade,layer.fadeOut===false?1:(finish(layer)-t)/fade);
+        const result=combine(p,source,layer.ids);
+        if(u<1){
+          const alpha=u*u*(3-2*u);
+          blend(result,p,1-alpha);
+          result[79]=easeHands(p[79],result[79],alpha);
+          // Preserve untouched channels bit for bit.
+          p=combine(p,result,layer.ids);
+        }else p=result;
+      }
+    }
     for(const [key,row] of Object.entries(c.tracks)){
       if(!row.length)continue;
       if((c.layer||c.source!=='stand'||c.parts.length)&&(t<row[0][0]||t>row.at(-1)[0]))continue;
@@ -171,15 +191,16 @@ export function engine({T,score,stand,festival},binary){
     }
     return p;
   }
-  function bake(shows,routes={}){
-    if(!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
+  function bake(shows,routes={},layers={}){
+    if(!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     index[0]=1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
-      const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k]};
+      const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k]};
       const start=leadIn(routes[k]);
-      const spans=start===Infinity?shows[k]:[...shows[k],{at:start,length:lengths[k]-start}];
+      const spans=[...shows[k],...allEntries(layers[k])];
+      if(start!==Infinity)spans.push({at:start,length:lengths[k]-start});
       for(const part of spans){
         const end=Math.min(lengths[k],part.at+part.length);
         for(let i=Math.ceil(part.at*30);i<Math.ceil(end*30);i++){

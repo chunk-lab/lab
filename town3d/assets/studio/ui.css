@@ -283,3 +283,57 @@ article .jump button{padding-inline:5px}
  #mixParts{left:40%}
  #sheet .picking button,#sheet .picking select{font-size:11px;min-height:26px;padding:3px}
 }
+/* 画面の高さを増やさず、同じ時間軸で編集対象を切り替える */
+#panel .laneBar,#panel .laneTools{display:flex;gap:4px;margin-bottom:7px;align-items:center}
+#panel .laneBar{padding:3px;background:#101124;border-radius:12px}
+#panel .laneBar button{flex:1;padding:4px 1px;font-size:12px;min-height:33px;background:transparent;color:var(--t)}
+#panel .laneBar button.on{color:#111931;background:#82edda}
+#panel .laneBar [data-a="lines"]{flex:0 0 32px;font-size:19px}
+#panel .laneTools :is(button,select){font-size:12px;padding:5px;flex:auto;min-height:35px}
+#laneHint{font-size:12px;font-variant-numeric:tabular-nums;color:#bbecff;margin:3px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar [data-a=sound]{font-size:13px;min-width:31px;padding:4px}
+#transport .bar{gap:3px}
+#transport .bar button{padding-inline:6px}
+#track.guides{background-image:none}
+#track canvas{pointer-events:none;z-index:1}
+#track b,#track .mask,#track .key,#track .cue{z-index:2}
+#track .item.laneItem{height:22px;top:16px;line-height:17px}
+#track .laneItem.pose{background:#704fa4}
+#track .laneItem.step{background:#206464}
+#track .laneItem.backdrop{opacity:.45}
+#track .laneMark{top:34px;height:4px;background:#86f6db}
+#track.compare{height:61px}
+#track.compare .item.second{top:39px}
+#sheet .picking.stepsOnly .mixOptions .row,#sheet .picking.stepsOnly #gallery,#sheet .picking.stepsOnly #queue,#sheet .picking.stepsOnly #mixModes [data-preview="mix"]{display:none}
+#sheet .picking.stepsOnly #stepRail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start}
+#sheet .picking.stepsOnly #stepRail button{min-width:0;min-height:40px;padding:6px 3px;font-size:12px}
+#sheet .picking .head strong{font-size:14px;white-space:nowrap}
+#sheet .picking .head button{font-size:12px}
+#sheet .picking :is(#useStep,[data-a=usePose]){min-height:38px}
+#sheet .picking.posesOnly #mixView{height:34dvh}
+#sheet .picking.stepsOnly #mixView{height:38dvh}
+#panel:has(#detail:not([hidden])) .laneBar,#panel:has(#scopeBox:not([hidden])) .laneBar{visibility:hidden}
+@media(max-width:365px){
+ #transport{padding-inline:5px}
+ #transport .bar button{padding-inline:3px;font-size:12px}
+ #speed{width:51px}
+ #range{gap:3px}
+ #range span{font-size:10px}
+ #panel .laneBar button{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:620px){
+ #sheet article.picking.stepsOnly{grid-template-rows:auto minmax(0,1fr) auto}
+ #sheet article.picking.stepsOnly #mixView{grid-row:2/4}
+ #sheet article.picking.posesOnly{grid-template-rows:auto minmax(0,1fr)}
+ #sheet article.picking.posesOnly #mixView{grid-row:2}
+}
+#speed{width:57px;padding:4px 0;font-size:12px}
+#panel .laneTools [data-a=return]{flex:0 0 auto}
+#panel .laneTools select{max-width:42%;padding-inline:3px}
+#panel .laneTools #partPick{max-width:24%}
+#panel .laneTools #partPick ~ #laneLength{max-width:32%}
+@media(max-width:370px){
+ #panel .laneTools :is(button,select){padding-inline:3px;font-size:11px}
+ #speed{width:53px;font-size:11px}
+ #transport .bar{gap:2px}
+}
