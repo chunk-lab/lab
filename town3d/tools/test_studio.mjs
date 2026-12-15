@@ -108,3 +108,82 @@ const legacy={library:[item],shows:{short:[{...trim(item.clip,0,2),label:item.na
 linkLegacy(legacy);
 assert.equal(uses(legacy,item).length,1);
 console.log('部位別リセット・一括変更・個別配置の保護・保存元の照合 OK');
+
+// ブロックの並べ替え、拍吸着、曲をまたいだ適用。公開済みファイルには書き込まない。
+const A=await import('../assets/studio/arrange.js');
+const S=await import('../assets/studio/stage.js');
+const show={library:[],shows:{short:[],long:[]}};
+const source=A.blocks(show,e.bars,'short');
+function contiguous(list,duration){
+  let next=0;
+  for(const p of list){
+    assert.equal(p.at,next);
+    assert(p.length>0);
+    next=A.end(p);
+  }
+  assert.equal(next,duration);
+}
+contiguous(source,lengths.short);
+const swapped=A.rearrange(source,0,2,true);
+assert.equal(swapped[0].label,source[2].label);
+assert.equal(swapped[0].length,source[0].length);
+const moved=A.rearrange(source,4,1,false);
+assert.equal(moved[1].label,source[4].label);
+const beat=A.snapTime(e.bars.short.edges,3.1);
+const resized=A.boundary(source,1,beat);
+assert.equal(resized[1].at,beat);
+const halves=A.split(swapped,0,1);
+assert.equal(halves[1].in,roundTime(source[2].at+swapped[0].rate));
+const pushed=A.pushIn(source,1,source[2],lengths.short);
+for(const list of [swapped,moved,resized,halves,pushed]){
+  contiguous(list,lengths.short);
+  A.storeBlocks(show,'short',list);
+  const restored=A.blocks(show,e.bars,'short');
+  contiguous(restored,lengths.short);
+  assert.deepEqual(restored.map(x=>x.label),list.map(x=>x.label));
+}
+show.shows.short=[];
+const clipA=empty('Waving',1),clipB=empty('Standard Walk',1);
+const routine=empty('stand',2);
+routine.parts=[{...trim(clipA,0,1),label:'手を振る',ref:'hi'},{...trim(clipB,0,1),label:'歩く',at:1}];
+const placed={...trim(routine,0,2),label:'あいさつ',ref:'greeting'};
+show.shows.short=[{...placed,at:4}];
+show.shows.long=[{...placed,at:7,length:4,rate:.5},{...placed,at:16,ref:'different'}];
+show.library=[{id:'greeting',type:'ルーチン',name:'あいさつ',clip:routine}];
+const origin=A.describe(placed,show);
+assert.equal(origin.type,'ルーチン');
+assert.equal(A.targets(show,e.bars,origin.key).length,2);
+assert.equal(A.targets(show,e.bars,'ref:hi').length,3);
+const nested=A.childAt(show.shows.long[0],9.5);
+assert.deepEqual([nested.at,nested.length],[9,2]);
+assert.equal(A.updateLinked(show,e.bars,origin,empty('Jump',1),'応援'),2);
+assert.equal(show.shows.long[1].label,'あいさつ');
+assert.equal(show.shows.long[0].length,4);
+assert.equal(show.shows.long[0].rate,.25);
+assert.equal(show.library[0].clip.parts.length,2);
+const initial={library:[],shows:{short:[],long:[]}};
+const intro=A.describe(source[1],initial);
+assert.equal(A.updateLinked(initial,e.bars,intro,A.visibleClip(source[1]),'編集済み'),5);
+assert.equal(initial.shows.long.length,4);
+console.log('交換・挿入・分割・曲の長さ・ルーチン別の適用範囲 OK');
+
+const route=[{at:4,x:1.2,z:.5,yaw:170,duration:2,mode:'walk'},{at:8,x:0,z:0,yaw:-170,duration:2,mode:'dance'}];
+assert.equal(S.location(route,1).x,0);
+assert.equal(S.location(route,3).walk,1);
+assert.equal(S.location(route,3).x,.6);
+assert.equal(S.location(route,4).walk||0,0);
+assert.equal(Math.round(S.location(route,7).yaw),180);
+assert.equal(S.location(route,10).x,0);
+assert.equal(S.putCue(route,{...route[0],x:1},4).length,2);
+const noEdits={short:[],long:[]};
+const data=e.bake(noEdits,{short:route});
+const stage={...empty('short',lengths.short),route,crossfade:true};
+assert.equal(data[59],0);
+assert.equal(data[1861+120],0);
+for(const time of [2,3,4,6,7,8,30]){
+  const preview=e.sample(stage,time),start=data[1+time*30];
+  assert(start>=8911);
+  assert(preview.every((v,i)=>Math.abs(v-data[start+i])<.0001));
+  assert(Math.abs(preview[75])<3&&Math.abs(preview[77])<1.2);
+}
+console.log('到着点・歩行・最短方向の回転・プレビューとライブ書き出しの一致 OK');

@@ -1,3 +1,4 @@
+import {leadIn,location,shortest,stagePose} from './stage.js';
 export const joints=['腰','背中','胸','上胸','首','頭','右肩','右ひじ','右手','左肩','左ひじ','左手','右股関節','右ひざ','右足','左股関節','左ひざ','左足'];
 export const dances='オープン タップ ゆらゆら リーチ 右ステップ 左ステップ スキップ ジャンプ ターン 掛け合い ツイスト 指差し ハート 突き上げ お辞儀 回転ジャンプ クロス 決めポーズ イントロ ウェーブ キック サイド ポーズ 立ち上がり'.split(' ');
 export const daily={
@@ -70,8 +71,23 @@ export function engine({T,score,stand},binary){
     for(let i=0;i<3;i++)p[72+i]+=origin[i]-hips.idle[1][i];
     return p;
   }
+  function blend(p,other,u,walking=false){
+    for(let i=0;i<18;i++){
+      if(walking&&i>0&&i<12)continue;
+      interpolate(p,i*4,p,i*4,other,i*4,u,4);
+    }
+    for(let i=72;i<(walking?75:78);i++)p[i]+=(other[i]-p[i])*u;
+    if(!walking)p[78]+=shortest(other[78]-p[78])*u;
+    else p[76]*=1-u;
+  }
+  const walk=empty('Standard Walk',1);
   function sample(c,t){
     const p=read(c,t);
+    if(c.route?.length&&t>=leadIn(c.route)){
+      const point=location(c.route,t);
+      if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
+      stagePose(p,point);
+    }
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
     return p;
   }
@@ -102,6 +118,21 @@ export function engine({T,score,stand},binary){
       }
       relative(p);
     }
+    if(part&&(c.crossfade||part.soft)){
+      // クリップの内側だけでつなぎ、指定していない時間の踊りや拍を変えない。
+      const fade=Math.min(.1,part.length*.3),last=part.at+part.length;
+      const atStart=part.at>0&&t<part.at+fade;
+      const atEnd=last<c.duration-.001&&t>last-fade;
+      if(atStart||atEnd){
+        const neighbor=c.parts.find(x=>x!==part&&Math.abs(atStart?x.at+x.length-part.at:x.at-last)<.001);
+        if(atStart||!neighbor){
+          const from=neighbor?read(neighbor.item,neighbor.in+neighbor.length*(neighbor.rate||1)):
+            read(empty(c.source,c.duration),atStart?part.at:last);
+          const amount=clamp(1-(atStart?t-part.at:last-t)/fade,0,1);
+          blend(p,from,amount*amount*(3-2*amount));
+        }
+      }
+    }
     for(const [key,row] of Object.entries(c.tracks)){
       if(!row.length)continue;
       if((c.source!=='stand'||c.parts.length)&&(t<row[0][0]||t>row.at(-1)[0]))continue;
@@ -113,16 +144,19 @@ export function engine({T,score,stand},binary){
     }
     return p;
   }
-  function bake(shows){
-    if(!shows.short.length&&!shows.long.length)return new Float32Array(1);
+  function bake(shows,routes={}){
+    if(!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     index[0]=1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
-      const timeline={...empty(k,lengths[k]),parts:shows[k]};
-      for(const part of shows[k]){
+      const timeline={...empty(k,lengths[k]),parts:shows[k],crossfade:true,route:routes[k]};
+      const start=leadIn(routes[k]);
+      const spans=start===Infinity?shows[k]:[...shows[k],{at:start,length:lengths[k]-start}];
+      for(const part of spans){
         const end=Math.min(lengths[k],part.at+part.length);
         for(let i=Math.ceil(part.at*30);i<Math.ceil(end*30);i++){
+          if(index[base+i])continue;
           const frame=sample(timeline,i/30);
           if(frame.length!==80||!frame.every(Number.isFinite))throw Error('保存できないポーズがあります');
           const fingerprint=frame.map(n=>Math.round(n*100000)).join(',');

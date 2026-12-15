@@ -16,8 +16,13 @@ export function makeRig(api,box,callbacks){
     let b=document.createElement('button');b.className='pin'+(chains[i]?' end':'');b.dataset.j=i;b.setAttribute('aria-label',label);b.title=label;
     box.append(b);return b;
   });
-  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,w=1,h=1,model,bones,mic,left,right,selected=11,visible=true,ik=true,dead=false,serial=0,micro=false;
-  let moving,pose;
+  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,left,right,selected=11,visible=true,ik=true,dead=false,serial=0,micro=false;
+  let moving,pose,wide=false;
+  // 全景の位置確認用。床の中心はヒカリの基準点より0.2m後ろ。
+  const deck=new T.Mesh(new T.CircleGeometry(1,4,Math.PI/4),new T.MeshBasicMaterial({color:0x8272bb,transparent:true,opacity:.55}));
+  deck.rotation.x=-Math.PI/2;deck.scale.set(3.5/Math.SQRT2,1.8/Math.SQRT2,1);
+  deck.position.set(0,-.005,-.1);deck.visible=false;scene.add(deck);
+
   function showPins(){
     for(let i=0;i<pins.length;i++){
       const pin=pins[i];pin.hidden=!visible||!bones;
@@ -35,8 +40,8 @@ export function makeRig(api,box,callbacks){
     showPins();
   }
   function camera(){
-    const r=Math.max(2.29,1.98/cam.aspect)/zoom;
-    const x=dx+(pose?.[75]||0)*.5,z=(pose?.[77]||0)*.5;
+    const r=(wide?Math.max(4.55,7.15/cam.aspect):Math.max(2.29,1.98/cam.aspect))/zoom;
+    const x=dx+(wide?0:(pose?.[75]||0)*.5),z=dz+(wide?0:(pose?.[77]||0)*.5);
     cam.position.set(x+r*Math.sin(yaw)*Math.cos(pitch),.506+dy+r*Math.sin(pitch),z+r*Math.cos(yaw)*Math.cos(pitch));
     cam.lookAt(x,.506+dy,z);cam.updateMatrixWorld();draw();
   }
@@ -80,7 +85,7 @@ export function makeRig(api,box,callbacks){
     bones[0].position.fromArray(p,72);
     left.forEach((b,i)=>b?.quaternion.fromArray(signs[p[79]][i]));
     right.forEach((b,i)=>{if(b)b.quaternion.fromArray(micro?grip[i]:stand[sex][b.name]);});
-    mic.visible=micro;stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];camera();
+    mic.visible=micro;floor.position.set(p[75]*.5,0,p[77]*.5);stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];camera();
   }
   function put(b,q){b.quaternion.copy(rot(b.parent).invert().multiply(q)).normalize();}
   function aim(b,c,v){const old=pos(c).sub(pos(b)).normalize();put(b,quat().setFromUnitVectors(old,v.normalize()).multiply(rot(b)));}
@@ -109,12 +114,13 @@ export function makeRig(api,box,callbacks){
   }
   const points=new Map();
   const gap=()=>{let [a,b]=points.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));};
+  const midpoint=()=>{const [a,b]=points.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
   box.onpointerdown=e=>{
     if(!bones||e.target.closest('select,button:not(.pin)'))return;
     callbacks.stop();e.preventDefault();box.setPointerCapture(e.pointerId);
     const x=e.clientX,y=e.clientY;
     points.set(e.pointerId,{x,y});
-    if(points.size>1){callbacks.commit();moving={pinch:gap(),zoom};return;}
+    if(points.size>1){callbacks.commit();moving={pinch:gap(),zoom,dx,dy,dz,...midpoint(),camera:cam.quaternion.clone()};return;}
     const p=e.target.closest('.pin');
     if(!p){moving={view:true,x,y,yaw,pitch};return;}
     selected=Number(p.dataset.j);callbacks.select(selected);showPins();
@@ -126,7 +132,9 @@ export function makeRig(api,box,callbacks){
     if(!moving||!points.has(e.pointerId))return;
     const a=moving,x=e.clientX,y=e.clientY;
     points.set(e.pointerId,{x,y});
-    if(a.pinch){if(points.size===2){zoom=clamp(a.zoom*gap()/a.pinch,.5,3.2);camera();}return;}
+    if(a.pinch){if(points.size===2){zoom=clamp(a.zoom*gap()/a.pinch,.5,3.2);
+      const mid=midpoint(),pan=vec().set(a.x-mid.x,mid.y-a.y,0).multiplyScalar((wide?3:1.3)/(h*a.zoom)).applyQuaternion(a.camera);
+      dx=clamp(a.dx+pan.x,-2,2);dy=clamp(a.dy+pan.y,-1,1);dz=clamp(a.dz+pan.z,-2,2);camera();}return;}
     if(a.view){yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();return;}
     if(!a.live&&Math.hypot(x-a.x,y-a.y)<3)return;
     if(!a.live){callbacks.begin();a.live=true;}
@@ -149,16 +157,24 @@ export function makeRig(api,box,callbacks){
   };
   box.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,3.2);camera();};
   return {load,apply,select(j){selected=j;showPins();},setIK(on){ik=on;showPins();},pins(v){visible=v;showPins();},
+    wide(on){wide=deck.visible=on;yaw=dx=dy=dz=0;pitch=wide?.45:0;zoom=1;camera();},
     view(cmd){
-      if(cmd==='reset'){yaw=pitch=dx=dy=0;zoom=1;}
+      if(cmd==='reset'){yaw=pitch=dx=dy=dz=0;zoom=1;}
       if(cmd==='side')yaw=1.571;
       if(cmd==='back')yaw=3.142;
       if(cmd==='focus'&&bones){const a=pos(bones[selected]);dx=a.x*.56;dy=a.y-.51;zoom=1.88;}
       if(cmd==='in'||cmd==='out')zoom=clamp(zoom*(cmd==='in'?1.24:.8),.5,3.2);
       camera();
     },
-    rotate(j,from,axis,rad){
+    rotate(j,from,axis,rad,space='joint'){
       let v=vec();
+      if(space!=='joint'){
+        // 表示中のカメラ軸またはステージの軸を、親関節の座標に移す。
+        v.setComponent(axis,1);
+        if(space==='screen')v.applyQuaternion(cam.quaternion);
+        v.applyQuaternion(rot(bones[j].parent).invert()).normalize();
+        return quat().setFromAxisAngle(v,rad).multiply(quat().fromArray(from)).normalize().toArray();
+      }
       if(axis===2){
         const b=bones[j],c=bones[child[j]];
         v=pos(c).sub(pos(b)).normalize().applyQuaternion(rot(b).invert());
@@ -186,6 +202,6 @@ export function makeRig(api,box,callbacks){
       }
       out[73]*=-1;out[75]*=-1;out[78]*=-1;return out;
     },
-    dispose(){dead=true;serial++;ro.disconnect();release(model);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
+    dispose(){dead=true;serial++;ro.disconnect();release(model);release(deck);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
   };
 }

@@ -48,9 +48,15 @@ export function uses(book,item){
 }
 // 古い端末の保存は名前だけでは結びつけず、中身も同じときに限る。
 export function linkLegacy(book){
-  for(const parts of Object.values(book.shows))for(const p of parts){
-    if(p.ref)continue;
-    const match=book.library.filter(i=>i.name===p.label&&JSON.stringify(i.clip)===JSON.stringify(p.item));
-    if(match.length===1)Object.assign(p,refOf(match[0]));
+  function link(parts){
+    for(const p of parts){
+      if(!p.ref&&!p.base&&!p.group){
+        const match=book.library.filter(i=>i.name===p.label&&JSON.stringify(i.clip)===JSON.stringify(p.item));
+        if(match.length===1)Object.assign(p,refOf(match[0]));
+      }
+      if(p.item.parts.length)link(p.item.parts);
+    }
   }
+  for(const parts of Object.values(book.shows))link(parts);
+  for(const item of book.library)link(item.clip.parts);
 }

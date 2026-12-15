@@ -129,3 +129,67 @@ article .jump{position:sticky;top:44px;background:#1d1e35;padding:4px 0 8px;z-in
 article .jump button{color:var(--a);font-size:13px}
 #joint{min-width:90px}
 @media(max-width:350px),(orientation:landscape) and (max-height:500px){#panel button[data-a=neutral]{font-size:11px;padding:4px}#panel button[data-a=duration]{padding-inline:5px}#joint{padding-inline:4px;min-width:80px;font-size:12px}}
+/* 編集視点のボタンと本番用の位置入力を分離 */
+.hud{align-items:center;background:#191a30ae;border-radius:12px;padding:3px}
+.hud small{font-size:10px;color:#d4d3ea;padding-inline:3px}
+.hud button{min-height:29px;padding:3px 6px}
+#panel .axes{gap:3px;margin:1px 0 4px}
+#panel .axes button{background:#2b2946;font-size:12px;padding:3px 6px;min-height:29px}
+#panel .axes button.on{background:#194749}
+#panel .axes small{margin-right:4px}
+#panel .stageBtn{color:#ffe7af;background:#483752}
+#track .cue{width:7px;height:7px;background:#ffce79;transform:translateX(-50%) rotate(45deg);top:2px}
+#panel .commands{gap:4px}
+#panel .commands button{font-size:12px;padding-inline:6px;min-height:31px}
+#board{position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin:4px -3px 6px;padding-bottom:8px;background:#101326;border-radius:9px;scrollbar-color:#615993 #16182b;scrollbar-width:thin;touch-action:pan-x}
+.rail{display:flex;position:relative;padding:4px 0 0}
+.tile{position:relative;flex:none;border:1px solid #191a30;border-radius:9px;background:#574b91;overflow:hidden;white-space:nowrap;touch-action:none;cursor:grab;color:white;padding:4px 10px 6px}
+.tile strong,.tile small{display:block;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.tile strong{font-size:12px}.tile small{font-size:10px;color:#e5e3ff;font-variant-numeric:tabular-nums}
+.tile.initial{background:#304863}.tile.assigned{background:#196560}
+.tile.chosen{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+.tile i{display:none;position:absolute;width:17px;height:100%;top:0;cursor:ew-resize;align-items:center}
+.tile.chosen i{display:flex}
+.tile i:after{content:'';height:18px;width:3px;background:#cefff4;border-radius:6px}
+.tile [data-edge=left]{left:0;padding-left:4px}
+.tile [data-edge=right]{right:0;justify-content:flex-end;padding-right:4px}
+.tile.over{background:#974e92;border-color:#fbb3ff}
+.tile.lift{opacity:.62}
+.tile.before{border-left:5px solid #ffd38a}
+.tile.after{border-right:5px solid #ffd38a}
+.rail b{position:absolute;top:0;bottom:-7px;width:2px;background:#9fffe4aa;pointer-events:none}
+.dragLabel{position:fixed;z-index:12;padding:8px 10px;background:#a0f9e9;color:#102e3d;border-radius:9px;box-shadow:0 4px 16px #0006;pointer-events:none;font-size:12px;width:134px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.topNote,#xyText{text-align:center;font-size:12px;margin:7px 0;color:#e1dafa}
+#floorPlan{position:relative;aspect-ratio:7/3.6;max-height:32dvh;border:1px solid #ab97ec;margin:auto;border-radius:13px;overflow:hidden;background-color:#36365c;background-image:linear-gradient(90deg,#aaa4d522 1px,transparent 1px),linear-gradient(#aaa4d522 1px,transparent 1px);background-size:14.2857% 25%;background-position:center;background-origin:border-box;touch-action:none;cursor:crosshair}
+#floorPlan small{position:absolute;left:50%;transform:translateX(-50%);top:4px;font-size:11px;color:#d7d1e9}
+#floorPlan small:last-child{top:auto;bottom:4px;color:#ffe2a1}
+#floorPlan * ,#compass *{pointer-events:none}
+#floorPlan svg{position:absolute;inset:0}
+#previous,#destination,#direction{position:absolute;border-radius:50%;border:2px solid #a99bd6;display:grid;place-items:center;line-height:1;font-style:normal}
+#previous{width:14px;height:14px;margin:-7px}
+#destination,#direction{width:36px;height:36px;margin:-18px;color:#0b3d4b;background:var(--a);border-color:#c2fff4;box-shadow:0 2px 13px #05051d75;font-size:16px}
+#destination:after,#direction:after{content:'';position:absolute;top:100%;border-top:9px solid #acffeb;border-inline:5px solid transparent}
+#compass{width:84px;height:84px;position:relative;border:2px dashed #9789c0;border-radius:50%;touch-action:none;cursor:crosshair;margin-right:7px}
+#direction{top:50%;left:50%}
+#sheet #travelTime{width:68px}
+.faces button{padding:4px 7px;flex:1;font-size:12px}
+#sheet .faces{gap:3px;margin:0}
+@media(max-width:370px){
+ #panel button,#panel select{padding-inline:6px;font-size:12px}
+ #panel .commands button{font-size:11px;padding-inline:4px}
+ .hud{gap:1px}.hud button{min-width:31px}
+ #compass{width:68px;height:68px}.faces button{font-size:11px;padding-inline:4px}
+}
+.stripRow{display:grid;grid-template-columns:23px minmax(0,1fr) 23px;align-items:center;gap:6px}
+#panel .stripRow button{padding:0;height:45px;font-size:22px;font-weight:400;background:#30314d}
+#destination:before,#direction:before{content:'';width:20px;height:22px;background:#0f3749;clip-path:polygon(0 6%,50% 24%,100% 6%,50% 100%)}
+#panel .stageBtn{flex-grow:1.6}
+@media(orientation:portrait){
+  .hud{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .hud small{grid-column:1/-1;text-align:center}
+  .hud button{padding:3px 5px;font-size:11px}
+  .hud button[data-a=back]:nth-last-child(2):has(+[hidden]){grid-column:1/-1}
+}
+#panel .blockActions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 54px}
+#panel .blockActions button{padding-inline:3px;font-size:12px}
+@media(max-width:340px){#panel .blockActions button,#panel .commands button{font-size:11px;padding-inline:2px}}
