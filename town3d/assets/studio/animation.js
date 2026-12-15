@@ -1,3 +1,4 @@
+import {defaultMic,applyPerformance,performanceTimes} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
 import {easeHands} from './hands.js';
@@ -44,7 +45,7 @@ export function addKey(clip,j,t,v){
   const m=row.find(q=>Math.abs(q[0]-t)<.001);
   if(m)m[1]=v;else{row.push([t,v]);row.sort((a,b)=>a[0]-b[0]);}
 }
-export function times(c){return [...new Set(Object.values(c.tracks).flat().map(k=>k[0]))].sort((a,b)=>a-b);}
+export function times(c){return [...new Set([...performanceTimes(c),...Object.values(c.tracks).flat().map(k=>k[0])])].sort((a,b)=>a-b);}
 export function portion(p,j){return j<18?p.slice(j*4,j*4+4):j===18?p.slice(72,79):[p[79]];}
 export function engine({T,score,stand,festival},binary){
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
@@ -146,6 +147,7 @@ export function engine({T,score,stand,festival},binary){
       }
       relative(p);
     }
+    if(c.stack?.length||c.marks?.length)p=danceMix.decorate(p,c,t/c.duration);
     if(part&&(c.crossfade||part.soft)){
       // クリップの内側だけでつなぎ、指定していない時間の踊りや拍を変えない。
       const fade=Math.min(.1,part.length*.3),last=part.at+part.length;
@@ -189,12 +191,14 @@ export function engine({T,score,stand,festival},binary){
       if(j===19)p[79]=c.curve==='hold'||b===a?v[0]:easeHands(v[0],w[0],clamp(1-(b-t)/Math.min(.14,b-a),0,1));
       else interpolate(p,j===18?72:j*4,v,0,w,0,(t-a)/(b-a||1),v.length,c.curve||'smooth');
     }
-    return p;
+    return applyPerformance(c,t,p,danceMix);
   }
   function bake(shows,routes={},layers={}){
     if(!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
-    index[0]=1;
+    // Keep legacy 80-value frames when a show does not use microphone automation.
+    const extended=/"(passes|micKeys)":\[\{/.test(JSON.stringify([shows,layers]));
+    index[0]=extended?2:1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
       const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k]};
@@ -207,6 +211,7 @@ export function engine({T,score,stand,festival},binary){
           if(index[base+i])continue;
           const frame=sample(timeline,i/30);
           if(frame.length!==80||!frame.every(Number.isFinite))throw Error('保存できないポーズがあります');
+          if(extended)frame.push(...(frame.mic||defaultMic));
           const fingerprint=frame.map(n=>Math.round(n*100000)).join(',');
           if(!shared.has(fingerprint)){shared.set(fingerprint,index.length+frames.length);frames.push(...frame);}
           index[base+i]=shared.get(fingerprint);

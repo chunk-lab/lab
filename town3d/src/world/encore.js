@@ -1,6 +1,7 @@
 // ビーチ専用。encore.bin は衣装の骨で事前に作成した8拍×24フレーズと
 // 客席の4拍×6フレーズ、照明、音源別の時刻表。各拍を16分割。音は解析しない。
 import * as THREE from 'three';
+import {orientMic} from '../../assets/studio/performance.js';
 import {handRig,validHand} from '../../assets/studio/hands.js';
 import score from './encore.json';
 import { microphone } from './live-mic.js';
@@ -20,7 +21,7 @@ export function loadEncore(){
   if(!takeLoad)takeLoad=fetch(new URL('take.bin',url),{cache:'no-cache'}).then(async r=>{
     if(!r.ok)return;
     const d=new Float32Array(await r.arrayBuffer());
-    if(d[0]===1&&d.length>=8911&&(d.length-8911)%80===0)takes=d;
+    if((d[0]===1||d[0]===2)&&d.length>=8911&&(d.length-8911)%(d[0]===2?85:80)===0)takes=d;
   }).catch(()=>{takeLoad=null;});
   // 事前に書き出した振付。先頭は曲時刻からフレームへの索引（60Hz）。
   if(!revueLoad)revueLoad=fetch(new URL('revue.bin',url),{cache:'no-cache'}).then(async r=>{
@@ -58,13 +59,15 @@ function costume(ch){
     },
     hold(){
       if(mic.parent!==bones[8])bones[8].add(mic);
+      orientMic(THREE,mic,score.mount);
       grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
     },
-    perform(at,data){
+    perform(at,data,control){
       copyPose(bones,at,data);
       bones[0].position.fromArray(data,at+72);
-      const swap=hand.apply(data[at+79],true),parent=bones[swap?11:8];
+      const swap=hand.apply(data[at+79],true,control?.[4]),parent=bones[swap?11:8];
       if(mic.parent!==parent)parent.add(mic);
+      orientMic(THREE,mic,score.mount,control);
     },
     stop(){
       if(!active)return;
@@ -157,10 +160,10 @@ export function createEncore(stage,x,y,z){
     move=score.moves[Math.floor(tick/128)];
     const track=draft||takes;
     const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
-    const custom=p>=8911&&p+80<=track.length&&validHand(track[p+79]);
+    const custom=p>=8911&&p+(track[0]===2?85:80)<=track.length&&validHand(track[p+79]);
     const source=custom?track:revue||frames;
     const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
-    solo.perform(offset,source);
+    solo.perform(offset,source,custom&&track[0]===2?track.subarray(p+80,p+85):undefined);
     ch.root.position.set(x+source[offset+75],y+source[offset+76],z+source[offset+77]);
     ch.root.rotation.y=source[offset+78];
     level.fromArray(frames,light+3);

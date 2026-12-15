@@ -1,7 +1,7 @@
 // Coordinates are seconds on the containing clip. Each lane owns its cuts and source offsets.
 import {subsets} from './parts.js';
 export const laneNames={all:'全体',pose:'ポーズ',step:'ステップ',part:'部位'};
-export const partNames=['右腕','左腕','右脚','左脚','手のみ','首','腰'];
+export const partNames=['両腕','右腕','左腕','両脚','右脚','左脚','手のみ','右手','左手','首','胴体','腰','上半身','下半身'];
 export const laneIds=k=>subsets[k==='pose'?'上半身':k==='step'?'下半身':k]||[];
 const round=x=>Math.round(x*1000)/1000;
 export const finish=p=>round(p.at+p.length);

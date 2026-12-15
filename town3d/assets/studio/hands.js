@@ -26,7 +26,7 @@ export function handRig(score,by){
   const L=[...signs.map(v=>v.concat(l.slice(v.length))),l,leftGrip.concat(l.slice(12))];
   const R=[...rightShapes.map(v=>v.concat(r.slice(v.length))),r,grip.concat(r.slice(12))];
   const tmp=left[0]?.quaternion.clone();
-  function apply(n,mic){
+  function apply(n,mic,both=0){
     const v=n-N,a=hands(n<N?n:v%N),b=n<N?a:hands(Math.floor(v/N)%N),t=n<N?0:(1+Math.floor(v/(N*N)))/16;
     function side(list,bank,key,held){
       const start=bank[held?19:a[key]],end=bank[held?19:b[key]];
@@ -34,6 +34,7 @@ export function handRig(score,by){
         if(!bone)return;
         bone.quaternion.fromArray(start[i]);
         if(tmp&&start!==end)bone.quaternion.slerp(tmp.fromArray(end[i]),t);
+        if(tmp&&mic&&!held&&both>0)bone.quaternion.slerp(tmp.fromArray(bank[19][i]),both);
       });
     }
     side(left,L,'l',mic&&a.swap);side(right,R,'r',mic&&!a.swap);

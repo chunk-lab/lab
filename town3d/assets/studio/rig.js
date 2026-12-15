@@ -1,3 +1,4 @@
+import {orientMic} from './performance.js';
 import {handRig,encode,hands} from './hands.js';
 import {clamp,joints} from './animation.js';
 const chains={8:[6,7],11:[9,10],14:[12,13],17:[15,16]};
@@ -30,7 +31,7 @@ export function makeRig(api,box,callbacks){
       if(pin.hidden)continue;
       const point=pos(bones[i]).project(cam);
       pin.style.left=((point.x+1)*w/2)+'px';pin.style.top=((1-point.y)*h/2)+'px';
-      pin.classList.toggle('chosen',i===selected);
+      pin.classList.toggle('chosen',callbacks.marked?.(i)??(i===selected));
       pin.classList.toggle('linked',ik&&chains[selected]?.includes(i));
     }
   }
@@ -83,8 +84,9 @@ export function makeRig(api,box,callbacks){
     pose=p;micro=m;sex=isMale?'m':'w';
     bones.forEach((b,i)=>b.quaternion.fromArray(p,i*4));
     bones[0].position.fromArray(p,72);
-    const swap=fingers.apply(p[79],m),mount=bones[swap?11:8];
+    const swap=fingers.apply(p[79],m,p.mic?.[4]),mount=bones[swap?11:8];
     if(mic.parent!==mount)mount.add(mic);
+    if(micro)orientMic(T,mic,score.mount,p.mic);
     mic.visible=micro;floor.position.set(p[75]*.5,0,p[77]*.5);stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];if(!defer)camera();
   }
   function put(b,q){b.quaternion.copy(rot(b.parent).invert().multiply(q)).normalize();}
@@ -123,7 +125,7 @@ export function makeRig(api,box,callbacks){
     if(points.size>1){callbacks.commit();moving={pinch:gap(),zoom,dx,dy,dz,...midpoint(),camera:cam.quaternion.clone()};return;}
     const p=e.target.closest('.pin');
     if(!p){moving={view:true,x,y,yaw,pitch};return;}
-    selected=Number(p.dataset.j);callbacks.select(selected);showPins();
+    selected=Number(p.dataset.j);if(callbacks.select(selected)){showPins();return;}showPins();
     const s=ik&&chains[selected]?chainState(selected):null;
     const b=bones[selected],org=pos(b);
     moving={x,y,s,b,org,q:rot(b),ref:plane(x,y,org),j:selected};

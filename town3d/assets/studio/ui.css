@@ -337,3 +337,45 @@ article .jump button{padding-inline:5px}
  #speed{width:53px;font-size:11px}
  #transport .bar{gap:2px}
 }
+#editExtras{margin:3px 0 7px}
+.extraChips,.plusBar{display:flex;align-items:center;gap:4px;overflow-x:auto;flex:none;scrollbar-width:thin}
+.extraChips button{flex:1 0 auto}
+#panel #editExtras button,#panel #detail .extraChips button{min-height:32px;padding:4px 6px;font-size:12px}
+#panel #detail h4{margin:8px 0 4px}
+#detail #passLength{width:65px;user-select:text;font-size:16px}
+#detail .row{margin:4px 0}
+#track .holdBand,#track .passBand{height:3px;bottom:0;background:#8bffdf}
+#track .passBand{height:5px;bottom:3px;background:#ffd15f}
+#view .pin.chosen{background:#057d77aa}
+#scopeBox{overscroll-behavior:contain}
+#sheet .plusBar button{flex:1;min-height:31px;color:#decaff;background:#3c305e}
+#sheet .plusBar button.on{color:var(--a);background:#164347}
+.plusBox{flex:1;min-height:0;overflow:auto;border-radius:12px;background:#18192f;padding:8px}
+.plusBox .row{gap:4px}
+.plusBox .extraChips{margin:6px 0}
+#sheet .plusBox select{max-width:64%}
+#sheet .picking.plusOpen :is(#stepRail,.mixOptions,#gallery,#mixModes,#mixParts){display:none!important}
+#sheet .picking.plusOpen #mixView{height:31dvh}
+.markGallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}
+#sheet .markGallery .piece{min-height:100px;padding:1px;white-space:normal;background:#343152;overflow:hidden}
+.markGallery .piece i{display:block;width:100%;aspect-ratio:128/144;background-size:1000% 1000%}
+.markGallery .piece small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.markGallery .piece.on{border:2px solid var(--a)}
+#sheet .plusBox .row:first-child{position:sticky;top:-8px;z-index:1;background:#18192f;padding:5px 0}
+#sheet .picking .plusBar{margin:2px 0}
+@media(orientation:landscape) and (max-height:620px){
+ #sheet article.picking:has(.plusBar){grid-template-rows:auto auto auto auto minmax(0,1fr)}
+ #sheet article.picking.stepsOnly:has(.plusBar){grid-template-rows:auto auto minmax(0,1fr) auto}
+ #sheet article.picking.plusOpen{grid-template-rows:auto minmax(0,1fr)!important}
+ #sheet article.picking:has(.plusBar) #mixView{grid-row:1/-1;padding-top:35px}
+ .plusBar,.plusBox{grid-column:2}
+}
+.jointChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}.jointChoices button{padding:4px 0;min-height:38px}
+#sheet .plusBox.showMarks:not([hidden]){display:flex;flex-direction:column}
+.plusBox.showMarks>:not(.markGallery){flex:none}
+.plusBox.showMarks .markGallery{min-height:105px;overflow-y:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content}
+#panel #editExtras .jointChoices button{font-size:13px;min-height:38px}
+#panel #detail:has(#passLength){display:flex;flex-direction:column;gap:4px}
+#detail:has(#passLength)>*{flex:none}
+#detail:has(#passLength) .angle{order:2}
+#detail:has(#passLength) .row:has(#releaseMic),#detail #micInfo{order:3}
