@@ -104,10 +104,10 @@ export const isolations=[
   '首・左右スライド','首・前後','首回し','首かしげ','右肩アップ','左肩アップ','肩・交互','肩・前回し','肩・後ろ回し',
   '胸・前後','胸・左右','胸・円運動','胸打ち','腰・左右','腰・前後','腰・円運動','腰・８の字','ヒップバウンス',
   'ボディウェーブ','逆ウェーブ','胴体ツイスト','右腕ウェーブ','左腕ウェーブ','左右連続ウェーブ','両腕巻き上げ',
-  'ヒップウォーク','ボディロール','肩と腰の連動'
+  'ヒップウォーク','ボディロール','肩と腰の連動','うなずき','左右に振る'
 ];
 export function isoIds(n){
-  if(n<4)return [4,5];
+  if(n<4||n===28||n===29)return [4,5];
   if(n<9)return n===4?[6]:n===5?[9]:[6,9];
   if(n<13)return [1,2,3];
   if(n<18)return [0,18];
@@ -127,7 +127,10 @@ function isolate(p,s,u,rotate){
   const b=(1-Math.cos(time))*.5;
   const power=s.amp??.5;
   const turn=(j,x=0,y=0,z=0)=>rotate(p,j,x*power,y*power,z*power);
-  if(n===0||n===1){
+  if(n===28||n===29){
+    const pitch=n===28?22*b:0,yaw=n===29?31*w:0;
+    turn(4,pitch*.57,yaw*.57);turn(5,pitch*.43,yaw*.43);
+  }else if(n===0||n===1){
     const d=w*19;turn(4,n===1?d:0,0,n===0?d:0);turn(5,n===1?-d:0,0,n===0?-d:0);
   }else if(n===2)turn(4,b*19,w*22,w*13);
   else if(n===3)turn(4,0,0,28*w);

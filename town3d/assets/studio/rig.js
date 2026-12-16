@@ -3,7 +3,7 @@ import {orientMic,defaultMic} from './performance.js';
 import {handRig,encode,hands} from './hands.js';
 import {clamp,joints} from './animation.js';
 const chains={8:[6,7],11:[9,10],14:[12,13],17:[15,16]};
-const child=[1,2,3,4,5,4,7,8,7,10,11,10,13,14,13,16,17,16];
+
 export function makeRig(api,box,callbacks){
   const {T,GLTFLoader,score,stand,base}=api;
   const vec=()=>new T.Vector3(),quat=()=>new T.Quaternion(),pos=b=>b.getWorldPosition(vec()),rot=b=>b.getWorldQuaternion(quat());
@@ -20,6 +20,14 @@ export function makeRig(api,box,callbacks){
     let b=document.createElement('button');b.className='pin'+(chains[i]?' end':'');b.dataset.j=i===18?20:i;if(i===18)b.classList.add('micPin');b.setAttribute('aria-label',label);b.title=label;
     box.append(b);return b;
   });
+  const tips=[8,11].map(j=>{
+    const pin=document.createElement('button');
+    pin.className='pin fingerTip';pin.dataset.tip=j;
+    pin.title=(j===8?'右':'左')+'指先を引いて手首を回す';
+    pin.setAttribute('aria-label',pin.title);
+    pin.innerHTML='<i></i>';box.append(pin);
+    return {pin,j};
+  });
   let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false;
   let moving,pose,wide=false;
   // 全景の位置確認用。床の中心はヒカリの基準点より0.2m後ろ。
@@ -27,15 +35,44 @@ export function makeRig(api,box,callbacks){
   deck.rotation.x=-Math.PI/2;deck.scale.set(3.5/Math.SQRT2,1.8/Math.SQRT2,1);
   deck.position.set(0,-.005,-.1);deck.visible=false;scene.add(deck);
 
+  // The middle fingertip is the handle. Extend its projection on small screens.
+  function placeTips(){
+    let first;
+    for(const {j,pin,tip} of tips){
+      pin.hidden=!visible||!bones||!tip||callbacks.marked?.(0)!=null;
+      if(pin.hidden)continue;
+      const a=pos(bones[j]).project(cam),b=pos(tip).project(cam);
+      const x=(a.x+1)*w/2,y=(1-a.y)*h/2;
+      let u=(b.x-a.x)*w/2,v=(a.y-b.y)*h/2;
+      if(Math.hypot(u,v)<2){u=j===8?-1:1;v=.2;}
+      const angle=Math.atan2(v,u),min=Math.max(32,Math.hypot(u,v));
+      let px,py,r;
+      // Preserve the pointing direction. Extend the line before offsetting it.
+      outer:for(const offset of [0,.38,-.38,.74,-.74,1.2,-1.2]){
+        for(const extra of [0,15,30]){
+          r=min+extra;px=x+r*Math.cos(angle+offset);py=y+r*Math.sin(angle+offset);
+          if(first&&Math.hypot(px-first.x,py-first.y)<23)continue;
+          if(px<11||px>w-11||py<11||py>h-11)continue;
+          if(!pins.some(p=>!p.hidden&&Math.hypot(p.px-px,p.py-py)<19))break outer;
+        }
+      }
+      first={x:px,y:py};
+      pin.style.left=px+'px';pin.style.top=py+'px';
+      pin.firstChild.style.width=Math.max(0,r-9)+'px';
+      pin.firstChild.style.transform='rotate('+Math.atan2(y-py,x-px)+'rad)';
+    }
+  }
   function showPins(){
     for(let i=0;i<pins.length;i++){
       const pin=pins[i],isMic=i===18,key=isMic?20:i;pin.hidden=!visible||!bones||isMic&&(!micro||callbacks.marked?.(0)!=null);
       if(pin.hidden)continue;
       const point=(isMic?micTip():pos(bones[i])).project(cam);
-      pin.style.left=((point.x+1)*w/2)+'px';pin.style.top=((1-point.y)*h/2)+'px';
+      pin.px=(point.x+1)*w/2;pin.py=(1-point.y)*h/2;
+      pin.style.left=pin.px+'px';pin.style.top=pin.py+'px';
       pin.classList.toggle('chosen',callbacks.marked?.(key)??(key===selected));
       pin.classList.toggle('linked',!!(ik&&chains[selected]?.includes(i)));
     }
+    placeTips();
   }
   function draw(){
     if(dead)return;
@@ -94,6 +131,18 @@ export function makeRig(api,box,callbacks){
     for(const [key,q] of Object.entries(stand[spec.sex]))model.getObjectByName(key)?.quaternion.fromArray(q);
     activeProfile=calibrate(spec,fresh,bones);
     fingers=handRig(score,by);
+    for(const entry of tips){
+      const prefix=entry.j===8?'RightHand':'LeftHand';
+      entry.tip=by(prefix+'Middle4')||by(prefix+'Middle3')||by(prefix+'Middle1');
+      // Build a fixed palm frame from knuckles, independent of finger curls.
+      const local=name=>bones[entry.j].worldToLocal(pos(by(prefix+name)));
+      const index=local('Index1'),little=local('Pinky1');
+      const y=index.clone().add(little).normalize();
+      const x=index.sub(little).multiplyScalar(entry.j===8?-1:1);
+      const z=vec().crossVectors(x,y).normalize();
+      x.crossVectors(y,z).normalize();
+      entry.frame=quat().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
+    }
     mic=api.microphone(bones[8],score.mount);
     return true;
   }
@@ -127,7 +176,9 @@ export function makeRig(api,box,callbacks){
     const bend=pole.clone().addScaledVector(dir,-pole.dot(dir));
     if(bend.lengthSq()<1e-9)return;
     const elbow=dir.clone().multiplyScalar(u).addScaledVector(bend.normalize(),v);
-    aim(a,b,elbow.clone());aim(b,c,dir.multiplyScalar(d).sub(elbow));put(c,end.clone());
+    aim(a,b,elbow.clone());aim(b,c,dir.multiplyScalar(d).sub(elbow));
+    // Keep feet planted. A wrist retains its bend relative to the forearm.
+    if(s.indexes[2]>=12)put(c,end.clone());
   }
   function plane(x,y,origin){
     const rect=box.getBoundingClientRect();
@@ -144,7 +195,22 @@ export function makeRig(api,box,callbacks){
     if(points.size>1){callbacks.commit();moving={pinch:gap(),zoom,dx,dy,dz,...midpoint(),camera:cam.quaternion.clone()};return;}
     const p=e.target.closest('.pin');
     if(!p){moving={view:true,x,y,yaw,pitch};return;}
-    selected=Number(p.dataset.j);if(callbacks.select(selected)){showPins();return;}showPins();
+    selected=Number(p.dataset.tip??p.dataset.j);if(callbacks.select(selected)){showPins();return;}showPins();
+    if(p.dataset.tip){
+      const j=selected,b=bones[j],tip=pos(tips.find(v=>v.j===j).tip);
+      const origin=pos(b),from=tip.clone().sub(origin);
+      if(from.lengthSq()<1e-10)return;
+      // Scale the gesture to the visible handle, even when zoomed out.
+      const wrist=origin.clone().project(cam);
+      const reach=Math.hypot(parseFloat(p.style.left)-(1+wrist.x)*w/2,parseFloat(p.style.top)-(1-wrist.y)*h/2);
+      const pixel=plane(x+1,y,tip).distanceTo(plane(x,y,tip));
+      const projected=tip.clone().project(cam);
+      const projectedLength=Math.hypot((projected.x-wrist.x)*w/2,(projected.y-wrist.y)*h/2);
+      const scale=Math.min(1,Math.max(projectedLength,from.length()/pixel*.35)/Math.max(1,reach));
+      moving={x,y,j,finger:true,scale,from:from.normalize(),tip,ref:plane(x,y,tip),
+        initial:rot(b),parentInv:rot(b.parent).invert(),origin};
+      return;
+    }
     if(selected===20){
       const origin=pos(mic),tip=micTip(),parent=rot(mic.parent),before=rot(mic);
       const settings=pose.mic||defaultMic;
@@ -165,9 +231,16 @@ export function makeRig(api,box,callbacks){
     if(a.pinch){if(points.size===2){zoom=clamp(a.zoom*gap()/a.pinch,.5,3.2);
       const mid=midpoint(),pan=vec().set(a.x-mid.x,mid.y-a.y,0).multiplyScalar((wide?3:1.3)/(h*a.zoom)).applyQuaternion(a.camera);
       dx=clamp(a.dx+pan.x,-2,2);dy=clamp(a.dy+pan.y,-1,1);dz=clamp(a.dz+pan.z,-2,2);camera();}return;}
-    if(a.view){if(!a.drag&&Math.hypot(a.x-x,a.y-y)<6)return;a.drag=true;yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();return;}
+    if(a.view){if(!a.drag&&Math.hypot(a.x-x,a.y-y)<6)return;a.drag=true;yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();callbacks.viewChanged?.();return;}
     if(!a.live&&Math.hypot(x-a.x,y-a.y)<3)return;
     if(!a.live){callbacks.begin();a.live=true;}
+    if(a.finger){
+      const to=plane(x,y,a.tip).sub(a.ref).multiplyScalar(a.scale).add(a.tip).sub(a.origin);
+      if(to.lengthSq()<1e-9)return;
+      const q=quat().setFromUnitVectors(a.from,to.normalize()).multiply(a.initial);
+      callbacks.patch({[a.j]:q.premultiply(a.parentInv).normalize().toArray()});
+      return;
+    }
     if(a.mic){
       // Rotate around the grip in the camera plane, then store the wrist-local X-Z-Y angles.
       const from=a.tip.clone().sub(a.origin).normalize();
@@ -195,9 +268,55 @@ export function makeRig(api,box,callbacks){
     points.delete(e.pointerId);
     if(moving?.view&&!moving.drag&&e.type!=='pointercancel')callbacks.background?.();
     if(moving?.live)callbacks.commit();
-    moving=null;
+    const finger=moving?.finger;moving=null;if(finger)showPins();
   };
   box.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,3.2);camera();};
+  // Express each fixed axis in the parent frame. Character follows the hips,
+  // except when turning the hips themselves, where the stage supplies facing.
+  function basis(j,space){
+    const frame=space==='screen'?cam.quaternion:space==='character'?
+      (j===0?rot(stage):rot(bones[0]).multiply(quat().fromArray(stand[sex][bones[0].name]).invert())):quat();
+    return rot(bones[j].parent).invert().multiply(frame).normalize();
+  }
+  function fixedAngle(j,from,v){
+    const q=quat().fromArray(from).multiply(quat().fromArray(stand[sex][bones[j].name]).invert());
+    const projection=q.x*v.x+q.y*v.y+q.z*v.z;
+    if(Math.hypot(projection,q.w)<1e-8)return 0;
+    const a=2*Math.atan2(projection,q.w);
+    return Math.atan2(Math.sin(a),Math.cos(a));
+  }
+  // XZY separates the two bends from rotation along the limb. The middle
+  // angle has a unique representation only between -90 and +90 degrees.
+  function jointAngles(j,from){
+    const frame=tips.find(e=>e.j===j)?.frame||quat();
+    const q=quat().fromArray(stand[sex][bones[j].name]).invert().multiply(quat().fromArray(from));
+    q.premultiply(frame.clone().invert()).multiply(frame).normalize();
+    if(j===8||j===11){
+      // Separate roll around the palm's length from the two components of
+      // bending. Pointing the hand sideways no longer swaps bend and roll.
+      const twist=quat().set(0,q.y,0,q.w).normalize();
+      if(twist.w<0)twist.set(0,-twist.y,0,-twist.w);
+      const roll=2*Math.atan2(twist.y,twist.w);
+      q.multiply(twist.invert());
+      const len=Math.hypot(q.x,q.z),sign=q.w<0?-1:1;
+      const factor=len<1e-8?0:sign*2*Math.atan2(len,Math.abs(q.w))/len;
+      return [q.x*factor,q.z*factor,roll];
+    }
+    const e=new T.Euler().setFromQuaternion(q,'XZY');
+    return [e.x,e.z,e.y];
+  }
+  function adjustJoint(j,from,i,value){
+    const angles=jointAngles(j,from);angles[i]=value;
+    const [x,z,y]=angles,frame=tips.find(e=>e.j===j)?.frame||quat();
+    let delta;
+    if(j===8||j===11){
+      const bend=vec().set(x,0,z),length=bend.length();
+      delta=quat().setFromAxisAngle(bend.normalize(),Math.min(Math.PI-1e-6,length))
+        .multiply(quat().setFromAxisAngle(vec().set(0,1,0),y));
+    }else delta=quat().setFromEuler(new T.Euler(x,y,z,'XZY'));
+    return quat().fromArray(stand[sex][bones[j].name]).multiply(frame)
+      .multiply(delta).multiply(frame.clone().invert()).normalize().toArray();
+  }
   return {load,apply,reference,profile:()=>activeProfile,
     floorThumb(kind){
       if(!activeProfile||!pose||!w||!h)return '';
@@ -272,22 +391,19 @@ export function makeRig(api,box,callbacks){
       if(cmd==='back')yaw=3.142;
       if(cmd==='focus'&&bones){const a=selected===20&&mic?micTip():pos(bones[selected]||bones[5]);dx=a.x*.56;dy=a.y-.51;zoom=1.88;}
       if(cmd==='in'||cmd==='out')zoom=clamp(zoom*(cmd==='in'?1.24:.8),.5,3.2);
-      camera();
+      camera();callbacks.viewChanged?.();
     },
+    neutral(j){return stand[sex][bones[j].name].slice();},
     rotate(j,from,axis,rad,space='joint'){
-      let v=vec();
-      if(space!=='joint'){
-        // 表示中のカメラ軸またはステージの軸を、親関節の座標に移す。
-        v.setComponent(axis,1);
-        if(space==='screen')v.applyQuaternion(cam.quaternion);
-        v.applyQuaternion(rot(bones[j].parent).invert()).normalize();
-        return quat().setFromAxisAngle(v,rad).multiply(quat().fromArray(from)).normalize().toArray();
-      }
-      if(axis===2){
-        const b=bones[j],c=bones[child[j]];
-        v=pos(c).sub(pos(b)).normalize().applyQuaternion(rot(b).invert());
-      }else v.set(axis===0?1:0,axis===1?1:0,0);
-      return quat().fromArray(from).multiply(quat().setFromAxisAngle(v,rad)).normalize().toArray();
+      if(space==='joint')return adjustJoint(j,from,axis,rad);
+      const v=vec().setComponent(axis,1).applyQuaternion(basis(j,space)).normalize();
+      const delta=rad-fixedAngle(j,from,v);
+      return quat().setFromAxisAngle(v,delta).multiply(quat().fromArray(from)).normalize().toArray();
+    },
+    angles(j,from,space='joint'){
+      if(space==='joint')return jointAngles(j,from).map(v=>v*180/Math.PI);
+      const frame=basis(j,space);
+      return [0,1,2].map(i=>fixedAngle(j,from,vec().setComponent(i,1).applyQuaternion(frame))*180/Math.PI);
     },
     mirror(p,limb){
       const out=p.slice();

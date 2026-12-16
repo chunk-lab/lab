@@ -588,3 +588,53 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #track.authored .pointSpan{padding-inline:4px;text-align:center}
 @media(max-width:360px){#app.easy #panel .row:last-child button,#app.easy #panel .easyLinks button{font-size:11px}}
 #track.authored .isoBar.overlapping{background:#7e4789;border-left:3px double #ffcdf2}
+
+#view .pin.fingerTip{width:27px;height:27px;isolation:isolate}
+#view .pin.fingerTip:before{width:11px;height:11px;background:#ff88bf;border:2px solid #542350;box-shadow:0 0 0 1px #fff}
+#view .fingerTip i{position:absolute;left:50%;top:50%;transform-origin:left center;border-top:2px dotted #ffadd7;pointer-events:none;z-index:-1;filter:drop-shadow(0 1px 1px #26102e)}
+#panel .jointEditor .angle{grid-template-columns:76px minmax(0,1fr) 40px;font-size:12px;gap:6px}
+#panel .jointEditor output{text-align:right;font-variant-numeric:tabular-nums}
+#panel .jointEditor .anglePad{background:linear-gradient(#acafd0,#acafd0) center/1px 20px no-repeat}
+#panel .jointEditor [data-a=visualPick]{color:#8ffde4;background:#194341}
+#app.easy #panel .jointEditor :is(.angle,.anglePad){min-height:clamp(30px,5dvh,37px)}
+#app.easy #panel #detail #picks button{min-height:0;padding:1px;font-size:10px}
+#app.easy #panel #detail .row{margin:0}
+#app.easy #panel #detail{padding:3px 6px;gap:3px}
+#app.easy #panel #detail.handChoices #picks span{display:none}
+#app.easy #panel #detail.neckChoices #picks{flex:0 0 32%;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:2px;align-self:stretch}
+#app.easy #panel #detail.neckChoices #picks button{font-size:13px;color:#adffef}
+#app.easy #panel #detail.neckChoices #picks button:first-child{font-size:10px}
+#app.easy #panel #detail.neckChoices #picks button:nth-child(1){grid-area:2/2}
+#app.easy #panel #detail.neckChoices #picks button:nth-child(6){grid-area:3/2}
+#app.easy #panel #detail.neckChoices #picks button:nth-child(7){grid-area:1/2}
+#app.easy #panel #detail.neckChoices #picks button:nth-child(8){grid-area:2/1}
+#app.easy #panel #detail.neckChoices #picks button:nth-child(9){grid-area:2/3}
+#app.easy #panel #detail.neckChoices #deg{font-size:10px}
+#app.easy #panel #detail #neckTools{flex:1;justify-content:center}
+#app.easy #panel #detail #pad{width:clamp(72px,14dvh,110px);height:clamp(72px,14dvh,110px)}
+#app.easy #panel #detail #neckTools small{display:block;font-size:11px}
+@media(orientation:portrait) and (max-width:799px){
+ #app.easy main:has(#detail.handChoices:not([hidden])){grid-template-rows:minmax(103px,1fr) auto min(235px,36dvh)}
+}
+#panel .jointEditor .absoluteAngle{grid-template-columns:74px 29px minmax(0,1fr) 29px 39px;gap:3px}
+#app #panel .jointEditor .degreeStep{width:29px;min-height:28px;height:28px;padding:0;font-size:16px;line-height:1;color:#afffed;border-radius:8px}
+#panel .jointEditor .absoluteAngle output{grid-area:1/5}
+#panel .jointEditor .absoluteAngle .degreeStep:last-child{grid-area:1/4;justify-self:center}
+#app #panel .jointEditor .axes{display:flex;gap:4px;margin:3px 0 0}
+#app #panel .jointEditor .axes button{flex:1;min-width:0;font-size:12px;min-height:32px;padding:3px 0;border-radius:8px}
+#app #panel .jointEditor .axes button.on{color:#9effed;background:#194744;border-color:#62cdb9}
+#app #panel .jointEditor .axes .resetChain{flex:0 0 78px;background:#383054;color:#eee3ff}
+@media(orientation:portrait) and (max-width:799px){
+ #app.easy main:has(#panel.jointOpen):not(:has(#detail:not([hidden]))){grid-template-rows:minmax(100px,1fr) auto clamp(180px,29dvh,207px)}
+}
+@media(max-height:670px){
+ #app #panel .jointEditor .axes button{min-height:30px}
+ #app #panel .jointEditor :is(.angle,.anglePad){min-height:30px}
+}
+#sheet .handPreview{display:flex;align-items:center;justify-content:center;gap:8px;padding:1px}
+.handPreview canvas{position:static;width:54px;height:54px;pointer-events:none}
+#app.easy #panel #detail .neckMotions{display:flex;gap:3px}
+#app.easy #panel #detail .neckMotions button{font-size:10px;min-height:27px;padding:2px;flex:1}
+#app.easy #panel #detail #neckTools .grow{min-width:0}
+#app.easy #panel #detail #neckTools small{display:none}
+@media(max-height:670px){#app.easy #panel #detail #deg{display:none}}
