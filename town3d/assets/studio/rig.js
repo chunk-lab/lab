@@ -393,6 +393,20 @@ export function makeRig(api,box,callbacks){
       if(cmd==='in'||cmd==='out')zoom=clamp(zoom*(cmd==='in'?1.24:.8),.5,3.2);
       camera();callbacks.viewChanged?.();
     },
+    // Precompute the local mapping once. Playback and exports need no GL scene.
+    reflection(){
+      const original=bones.map(b=>b.quaternion.clone()),yaw=stage.rotation.y;
+      stage.rotation.y=0;
+      const rest=bones.map(b=>stand[sex][b.name].slice());
+      bones.forEach((b,i)=>b.quaternion.fromArray(rest[i]));
+      const bind=bones.map(b=>rot(b)),map=[0,1,2,3,4,5,9,10,11,6,7,8,15,16,17,12,13,14];
+      const transforms=map.map((k,j)=>{
+        const src=bind[k],f=quat().set(src.x,-src.y,-src.z,src.w);
+        return bind[j].clone().invert().multiply(f).normalize().toArray();
+      });
+      bones.forEach((b,i)=>b.quaternion.copy(original[i]));stage.rotation.y=yaw;
+      return {map,transforms,rest};
+    },
     neutral(j){return stand[sex][bones[j].name].slice();},
     rotate(j,from,axis,rad,space='joint'){
       if(space==='joint')return adjustJoint(j,from,axis,rad);
@@ -426,6 +440,27 @@ export function makeRig(api,box,callbacks){
       }
       const hand=hands(p[79]);out[79]=encode({l:hand.r,r:hand.l,swap:!hand.swap});
       out[73]*=-1;out[75]*=-1;out[78]*=-1;return out;
+    },
+    // Render thumbnails on the editor's WebGL context. The caller redraws the
+    // large live preview after each batch. No extra GL contexts or model copies.
+    card(canvas,p,m,male,close=false){
+      const n=Math.min(w,h,canvas.width),before=pose,wasMic=micro,wasMale=sex==='m';
+      const lens=new T.PerspectiveCamera(31,1,.01,12);
+      try{
+        apply(p,m,male,true);
+        const x=p[75]*.5,z=p[77]*.5;
+        const height=close?.715:.52+Math.max(0,p[76])*.22;
+        const distance=close?1.35:2.25+Math.max(0,p[76])*.72;
+        lens.position.set(x-.29,height+.14,z+distance);lens.lookAt(x,height,z);
+        renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.setScissorTest(true);
+        renderer.render(scene,lens);
+        const size=Math.round(n*renderer.getPixelRatio());
+        const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(renderer.domElement,0,renderer.domElement.height-size,size,size,0,0,canvas.width,canvas.height);
+      }finally{
+        renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
+        apply(before,wasMic,wasMale,true);
+      }
     },
     snapshot(crop=false){
       draw();

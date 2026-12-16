@@ -65,7 +65,7 @@ export function bindTimeline(el,api){
     api.stop();
     const handle=e.target.closest('[data-point]'),r=el.getBoundingClientRect();
     const y=e.clientY-r.top,v=view(),f=clamp((e.clientX-r.left)/r.width,0,1);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,handle,view:v,width:r.width,
+    drag={time:e.timeStamp,id:e.pointerId,x:e.clientX,y:e.clientY,handle,view:v,width:r.width,
       ruler:y<17,step:el.classList.contains('paired')&&y>=54,at:v.a+f*v.span};
     if(handle){
       drag.point={...handle.dataset};drag.at=+handle.dataset.at;
@@ -87,7 +87,7 @@ export function bindTimeline(el,api){
     if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
     d.moved=true;lastTap=null;
     const dx=(e.clientX-d.x)/d.width;
-    if(d.handle&&d.point.point!=='clip'){
+    if(d.handle&&d.point.point!=='clip'&&!d.point.point.startsWith('base')){
       d.to=api.target(d.point,d.at+dx*d.view.span,d.view.span/d.width);
       const offset=(d.to-d.at)*d.width/d.view.span;
       if(d.handle.matches('span'))d.handle.style.transform='translateX('+offset+'px)';
@@ -115,7 +115,7 @@ export function bindTimeline(el,api){
       if(d.handle)return api.cancel();
       return;
     }
-    if(d.handle){lastTap=null;return api.open(d.point);}
+    if(d.handle){lastTap=null;return api.open(d.point,e.timeStamp-d.time>460);}
     if(lastTap&&e.timeStamp-lastTap.at<320&&Math.hypot(d.x-lastTap.x,d.y-lastTap.y)<20){
       lastTap=null;
       return api.viewport({a:0,span:api.duration()});

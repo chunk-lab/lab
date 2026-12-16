@@ -1,7 +1,7 @@
 // Times are on the song clock. A step owns its boundary poses; timeline markers
 // are views of those same objects. No interpolated frames are stored in the book.
 import {all,lower,combine} from './parts.js';
-import {easeHands} from './hands.js';
+import {easeHands,encode,hands} from './hands.js';
 export const ms=n=>Math.round(n*1000)/1000;
 export const endOf=s=>ms(s.at+s.length);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -203,6 +203,73 @@ export function player(T){
     const {rest,travel}=timing(a,b,right.at-left.at);
     return blend(a.p,b.p,clamp((t-left.at-rest)/travel,0,1),a.style,rest>0);
   }
+  function reflect(p,{map,transforms,rest}){
+    const result=p.slice(),basis=new T.Quaternion();
+    for(let j=0;j<18;j++){
+      const k=map[j];
+      q.fromArray(rest[k]).invert().multiply(r.fromArray(p,k*4));
+      q.set(q.x,-q.y,-q.z,q.w);
+      basis.fromArray(transforms[j]);
+      off.fromArray(rest[j]).multiply(basis).multiply(q).multiply(basis.invert()).normalize().toArray(result,j*4);
+    }
+    result[73]*=-1;result[75]*=-1;result[78]*=-1;
+    const h=hands(p[79]);result[79]=encode({l:h.r,r:h.l,swap:!h.swap});
+    return result;
+  }
+  // Evaluate bounded edits on top of the untouched song. Never connect two
+  // unrelated corrections just because they are neighbours in the timeline.
+  function applyRegions(c,t,out,read){
+    for(const s of c.routine.regions||[]){
+      if(!inside(s,t))continue;
+      const elapsed=t-s.at;
+      const f=s.offset||0,period=s.period||s.length;
+      const phase=(elapsed+f)/period,unit=phase%1;
+      const progress=s.reverse?1-unit:unit;
+      let target,weight=s.strength??1;
+      if(s.type==='link'){
+        const k=timing({p:s.p,style:s.style,rest:s.rest,travel:s.travel,ids:s.ids},{p:s.to},period);
+        target=blend(s.p,s.to,clamp((elapsed+f-k.rest)/Math.max(.001,k.travel),0,1),s.style,k.rest>0);
+      }else if(s.type==='iso'){
+        target=out.slice();
+        isolate(target,s,unit,rotate);
+      }else if(s.type==='step'||s.type==='motion'){
+        if(s.jump){
+          const local={...s.jump,at:0,length:period,reverse:s.reverse};
+          target=body({duration:period,routine:{blank:true,steps:[local],poses:[],isolations:[]}},unit*period,out,read);
+        }else{
+          target=read(s.item,progress*s.item.duration);
+        }
+      }else target=s.p;
+      if(!target)continue;
+      if(s.mirror)target=reflect(target,s.mirror);
+      if(s.mode==='delta'&&s.reference){
+        const ref=s.reference,adjusted=out.slice();
+        for(const j of s.ids)if(j<18){
+          const i=j*4;
+          q.fromArray(out,i).multiply(r.fromArray(ref,i).invert()).multiply(off.fromArray(target,i)).normalize().toArray(adjusted,i);
+        }
+        for(let i=72;i<79;i++)adjusted[i]+=target[i]-ref[i];
+        adjusted[79]=target[79];target=adjusted;
+      }
+      const edge=Math.min(1,s.enter?elapsed/s.enter:1,s.leave?(s.length-elapsed)/s.leave:1);
+      weight*=s.style==='sharp'?edge:edge*edge*(3-2*edge);
+      if(weight<=0)continue;
+      const previous=out,ground=out.ground;
+      if(weight<1){
+        const mixed=out.slice();
+        for(const j of s.ids)if(j<18){
+          const i=j*4;
+          q.fromArray(out,i).slerp(r.fromArray(target,i),weight).normalize().toArray(mixed,i);
+        }
+        for(let i=72;i<79;i++)mixed[i]+=weight*(target[i]-out[i]);
+        mixed[79]=easeHands(out[79],target[79],weight);
+        target=mixed;
+      }
+      out=combine(previous,target,s.ids);
+      if(ground||s.ground)out.ground=s.ids.includes(18)&&s.ground||ground;
+    }
+    return out;
+  }
   function body(c,t,base,read){
     const data=c.routine;
     if(!data)return base;
@@ -300,13 +367,13 @@ export function player(T){
       isolate(applied,s,(t-s.at)/s.length,rotate);
       const ground=out.ground;out=combine(out,applied,s.ids);if(c.floorMode)out.ground=ground||'contact';
     }
-    return out;
+    return applyRegions(c,t,out,read);
   }
   return body;
 }
 
 export function rangeTimes(data){
-  return [...new Set([...markers(data).map(k=>k.at),...data.isolations.flatMap(s=>[s.at,endOf(s)])])].sort((a,b)=>a-b);
+  return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[])].flatMap(s=>[s.at,endOf(s)])])].sort((a,b)=>a-b);
 }
 // In the editing copy replace migrated records, never layer them under their replacements.
 export function migrate(c,sample,jumpAt,legPoints,blank=false){
