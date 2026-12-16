@@ -126,13 +126,19 @@ export function updateLinked(book,bars,origin,clip,name,saved){
 }
 
 // 空白も独立した枠。元の振りは「初期化」まで復活させない。
-export function gap(at,last){
+export function gap(at,last,pose,beat=false){
   const length=round(last-at);
-  return {label:'空白',gap:true,at,length,item:empty('gap',length),in:0};
+  const item=empty('gap',length);
+  if(beat)item.beat=true;
+  else if(pose){
+    item.still=pose.slice();
+    if(pose.mic){item.stillMic=pose.mic.slice();item.hasMic=true;}
+  }
+  return {label:beat?'ビート待機':'完全静止',gap:true,at,length,item,in:0};
 }
-export function erase(list,a,b){
+export function erase(list,a,b,pose,beat=false){
   if(b<=a)throw Error('削除範囲を確認してください');
-  return insert(list,gap(a,b));
+  return insert(list,gap(a,b,pose,beat));
 }
 export function sizePlan(list,i,start,last){
   const old=list[i],item={...old,at:start,length:round(last-start),divided:true};

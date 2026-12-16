@@ -148,6 +148,7 @@ export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit
     }
     const entry=bodyEntry(value,old?.label||'姿勢',old?.item.thumb??keys.find(k=>k.thumb)?.thumb,old?.body?old.ids:all,old?.order||0);
     if(old?.body){
+      if(old.connect!=null)entry.connect=old.connect;
       entry.pointOrder=old.pointOrder??old.order??0;
       if(x===prev)entry.originalPose=old.originalPose??old.item.sequence[0];
     }
@@ -165,6 +166,7 @@ export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit
       row.find(p=>p.at>at)?.at??c.duration);
     if(end<=at)throw Error('曲の終わりより前に点を置いてください');
     const entry=bodyEntry(pose,label,thumb,ids,rev);
+    if(here?.connect!=null)entry.connect=here.connect;
     const mode=ground??here?.ground;
     if(mode)entry.ground=mode;
     if(end===until&&!row.some(p=>p.point&&p.at===end)&&here&&end<finish(here))

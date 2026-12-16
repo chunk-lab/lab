@@ -77,6 +77,14 @@ export function landingEnd(c,step){
   const block=c.parts.find(p=>p.at>=end);
   return Math.min(c.duration,next?.at??Infinity,block?.at??Infinity,step.releaseAt??Infinity);
 }
+// A transition belongs to the left block and stops at the next placement.
+export function stillPair(parts,t){
+  const i=parts.findLastIndex(p=>p.at<=t),left=parts[i],right=parts[i+1];
+  if(left?.item.still&&right?.item.still&&finish(left)<right.at)return {left,right};
+}
+function pointCurve(layer,curve){
+  return layer.connect===false?'hold':layer.connect&&curve==='hold'?'smooth':curve;
+}
 export function engine({T,score,stand,festival},binary){
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
@@ -130,8 +138,20 @@ export function engine({T,score,stand,festival},binary){
   function sample(c,t){
     const p=read(c,t);
     if(p.sway)danceMix.stabilize(p);
-    if(c.route?.length&&t>=leadIn(c.route)){
-      const point=location(c.route,t);
+    // Keep stage position and walking phase fixed too, without editing the route.
+    const still=c.route?.length&&c.parts.find(k=>k.item.source==='gap'&&!k.item.beat&&
+      (contains(k,t)||t===c.duration&&finish(k)===t));
+    let routeTime=still?Math.max(0,still.at-(still.in||0)):t;
+    if(c.route?.length&&!still){
+      const pair=stillPair(c.parts,t);
+      if(pair&&pair.left.linkStill!=null){
+        const {left,right}=pair,a=finish(left),u=left.linkStill?(t-a)/(right.at-a):0;
+        const start=left.at-(left.in||0);
+        routeTime=Math.max(0,start+(right.at-(right.in||0)-start)*u);
+      }
+    }
+    if(c.route?.length&&routeTime>=leadIn(c.route)){
+      const point=location(c.route,routeTime);
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
       stagePose(p,point);
     }
@@ -145,9 +165,11 @@ export function engine({T,score,stand,festival},binary){
         const a=row[i],b=row[i+1],step=c.layers.step?.find(k=>contains(k,t));
         const next=b?.at===finish(a)&&b.ground;
         let mode=a.ground;
-        const transition=b?.at===finish(a)&&a.item.marks?.length>1&&t>a.at&&c.curve!=='hold';
+        const transition=b?.at===finish(a)&&a.item.marks?.length>1&&t>a.at&&pointCurve(a,c.curve)!=='hold';
         if(transition&&mode!=='off'&&next!=='off'&&
           (['back','crawl','pivot'].includes(mode)||['back','crawl','pivot'].includes(next)))mode='pivot';
+        const left=stillPair(c.parts,t)?.left;
+        if(left?.linkStill!=null&&finish(left)<=t&&(a.order||0)<=left.linkOrder)mode='off';
         if(mode&&mode!=='off'&&(!step||(step.order||0)<(a.order||0)))contactRig.contact(p,mode);
       }
     }
@@ -157,9 +179,12 @@ export function engine({T,score,stand,festival},binary){
   // directly, never the underlying dance or its former A→C blend.
   function bodyPose(layer,local,curve){
     const item=layer.item,a=item.sequence[0],target=item.marks?.[1]?.p;
-    if(target==null||local<=0||curve==='hold')return a.slice();
+    return poseBetween(a,target,local/item.duration,pointCurve(layer,curve));
+  }
+  function poseBetween(a,target,u,curve){
+    if(target==null||u<=0||curve==='hold')return a.slice();
     const b=Array.isArray(target)?target:danceMix.pose(target);
-    let u=clamp(local/item.duration,0,1);
+
     if(u>=1)return b.slice();
     if(danceMix&&hands(a[79]).swap!==hands(b[79]).swap)return danceMix.join(a,b,u);
     if(curve!=='linear')u=u*u*(3-2*u);
@@ -189,7 +214,15 @@ export function engine({T,score,stand,festival},binary){
     t=clamp(t,0,c.duration);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
-    if(c.source==='capture'){
+    const pair=!part&&c.parts.length>1?stillPair(c.parts,t):null;
+    const linked=pair&&pair.left.linkStill!=null;
+    if(linked){
+      const {left,right}=pair,start=finish(left);
+      const u=left.linkStill?(t-start)/(right.at-start):0;
+      p=poseBetween(left.item.still,right.item.still,u,'smooth');
+      const mic=(u<.5?left:right).item.stillMic;
+      if(mic)p.mic=mic.slice();
+    }else if(c.source==='capture'){
       const data=decoded(c),stride=c.hasMic?85:80,last=data.length/stride-1;
       const f=t/c.duration*last,i=Math.floor(f),j=Math.min(i+1,last),u=f-i;
       const a=data.subarray(i*stride,(i+1)*stride),b=data.subarray(j*stride,(j+1)*stride);
@@ -209,7 +242,9 @@ export function engine({T,score,stand,festival},binary){
       p=danceMix.sample(c,t*(c.beats||8)/c.duration);
       if(c.customStep)p=combine(p,read(c.customStep,c.single?t/c.duration*c.customStep.duration:t%c.customStep.duration),lower);
     }else if(c.source==='gap'){
-      p=danceMix.sample({step:0,sequence:[92]},t*176/60);
+      p=c.beat?danceMix.sample({step:0,sequence:[92]},t*176/60):
+        c.still?c.still.slice():danceMix.pose(92);
+      if(c.stillMic)p.mic=c.stillMic.slice();
     }else if(festival&&(c.revue&&lengths[c.source]||c.source.startsWith('d:')&&Number(c.source.slice(2))>=24)){
       const {revue}=festival;
       const tick=lengths[c.source]?revue[(c.source==='long'?3720:0)+clamp(Math.floor(t*60+1e-8),0,score[c.source][1]-1)]:
@@ -239,14 +274,14 @@ export function engine({T,score,stand,festival},binary){
       relative(p);
     }
     if(c.stack?.length||c.marks?.length)p=danceMix.decorate(p,c,t/c.duration,read);
-    if(part&&(c.crossfade||part.soft)){
+    if(part&&part.item.source!=='gap'&&(c.crossfade||part.soft)){
       // クリップの内側だけでつなぎ、指定していない時間の踊りや拍を変えない。
       const fade=Math.min(.1,part.length*.3),last=part.at+part.length;
       const atStart=part.at>0&&t<part.at+fade;
       const atEnd=last<c.duration-.001&&t>last-fade;
       if(atStart||atEnd){
         const neighbor=c.parts.find(x=>x!==part&&Math.abs(atStart?x.at+x.length-part.at:x.at-last)<.001);
-        if(atStart||!neighbor){
+        if(neighbor?.item.source!=='gap'&&(atStart||!neighbor)){
           const from=neighbor?read(neighbor.item,clipTime(neighbor,neighbor.length,true)):
             read({...empty(c.source,c.duration),revue:c.revue},atStart?part.at:last);
           const amount=clamp(1-(atStart?t-part.at:last-t)/fade,0,1);
@@ -258,9 +293,9 @@ export function engine({T,score,stand,festival},binary){
     if(c.layers){
       const last=landingSample?null:c.layers.step?.findLast(q=>finish(q)<=t);
       const until=last?.keepLanding?landingEnd(c,last):-Infinity;
-      const held=t<until;
+      const held=!linked&&t<until;
       if(held)p=read(c,finish(last)-.00001,true);
-      else if(t<until+.075){
+      else if(!linked&&t<until+.075){
         // Start a following step from the held landing, not the underlying dance.
         const next=c.layers.step.find(q=>q.at===until&&contains(q,t));
         if(next&&next.fadeIn!==false){
@@ -274,6 +309,8 @@ export function engine({T,score,stand,festival},binary){
       for(const k of Object.keys(c.layers)){
         const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
         if(!layer||held&&layer.at<finish(last))continue;
+        // Keep older layers intact for reset while allowing new edits on top.
+        if(linked&&(layer.order||0)<=pair.left.linkOrder)continue;
         if(layer.body)body=layer;
         active.push({k,layer});
       }
@@ -351,6 +388,11 @@ export function engine({T,score,stand,festival},binary){
       const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k],...keys[k]};
       const start=leadIn(routes[k]);
       const spans=[...shows[k],...allEntries(layers[k])];
+      for(const [i,left] of shows[k].entries()){
+        const right=shows[k][i+1];
+        if(left.linkStill!=null&&left.item.still&&right?.item.still&&finish(left)<right.at)
+          spans.push({at:finish(left),length:right.at-finish(left)});
+      }
       for(const step of timeline.layers?.step||[]){
         if(step.keepLanding)spans.push({at:finish(step),length:landingEnd(timeline,step)-finish(step)});
       }

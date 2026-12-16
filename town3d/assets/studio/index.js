@@ -3,11 +3,11 @@ import {bindTimeline,placeKnots} from './timeline.js';
 import {pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
 import {hands,encode,labels} from './hands.js';
-import {erase,sizePlan,blocks,storeBlocks,end,atTime,fit,rearrange,pushIn,split,snapTime,childAt} from './arrange.js';
+import {gap,erase,sizePlan,blocks,storeBlocks,end,atTime,fit,rearrange,pushIn,split,snapTime,childAt} from './arrange.js';
 import {board,mapView} from './board.js';
 import {putCue,stagePose,location as locationAt} from './stage.js';
 import {songs,slots,uses,linkLegacy,neutralChain,refOf,interval} from './locations.js';
-import {joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine,landingEnd} from './animation.js';
+import {stillPair,joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine,landingEnd} from './animation.js';
 import {makeRig} from './rig.js';
 import {drafts,publish} from './store.js';
 
@@ -44,7 +44,7 @@ function stageHTML(){
   ${btn('sound','♫','on','aria-label="曲の音を切り替え"')}<select id="speed" aria-label="再生速度">${opts({'1':'1×','0.5':'0.5×','0.75':'0.75×','1.5':'1.5×'},1)}</select>
   ${btn('seek','0.00','quiet','id="clock"')}</div>
   <div id="track" aria-label="再生位置"></div>
-  <div id="range" class="row">${btn('start','始点')}${btn('end','終点')}<span class="grow ellip"></span>${btn('clear','解除')}${btn('saveRange','区間登録','violet')}</div></div>
+  <div id="range" class="row">${btn('start','始点')}${btn('end','終点')}<span class="grow ellip"></span>${btn('clear','解除')}${btn('fillMenu','静止','on')+btn('saveRange','区間登録','violet')}</div></div>
   <div id="panel"></div></main><div id="status" role="status" hidden></div><div id="sheet" hidden></div></div>`;
 }
 export async function open(api){
@@ -528,6 +528,11 @@ export async function open(api){
     }
     return html;
   }
+  function linkButtons(cmd,on,until){
+    return '<p>次のポーズ（'+secs(songTime(until))+'）まで</p><div class="row">'+
+      btn(cmd+':yes','つなぐ',on===true?'on grow':'grow')+
+      btn(cmd+':no','つながない（静止）',on===false?'on grow':'grow')+'</div>';
+  }
   function pickAt(data){
     const at=+data.at;
     if(data.point==='height'){locate(at);if(!heightMode())openJoint(18);return;}
@@ -541,7 +546,9 @@ export async function open(api){
     if(!p&&data.point!=='manual')return;
     picked={...data,at};locate(at);
     const step=data.point==='step',manual=data.point==='manual',single=data.point==='pose';
-    sheet((p?.label||'姿勢の点')+' ・ '+secs(songTime(at)),
+    const link=single&&p.body&&p.item.marks?.length>1?
+      linkButtons('linkPose',p.connect??(current().curve!=='hold'),finish(p)):'';
+    sheet((p?.label||'姿勢の点')+' ・ '+secs(songTime(at)),link+
       '<div class="row">'+btn('replacePoint',step?'ステップを差し替え':'ポーズを差し替え','accent grow')+
       btn('refinePoint',manual?'関節を調整':step?'動きを編集':'姿勢を編集','grow')+'</div>'+
       '<div class="row">'+(single||manual?btn('timePoint','時刻を変更','grow'):'')+
@@ -676,7 +683,12 @@ export async function open(api){
     return blocks(s.book,anim.bars,s.song);
   }
   const selectedIndex=list=>list.indexOf(atTime(list,t));
+  function stillAt(c,at){
+    return anim.relative(anim.sample({...c,route:undefined},Math.max(0,at)));
+  }
   function finishList(next,focus){
+    next=next.map(p=>p.gap&&!p.item.beat&&!p.item.still?
+      gap(p.at,end(p),stillAt(current(),p.at-.00001)):p);
     storeBlocks(s.book,s.song,next);
     resetTime(focus);zoom=true;
   }
@@ -1098,7 +1110,7 @@ export async function open(api){
     sheet('長さ ・ '+p.label,`<p>${interval(p)}　速度はそのまま。短くすると末尾を切り、長くすると先頭から繰り返します。</p>
       <div class="row">${btn('less','− 1拍')}<input id="beatCount" type="number" min=".25" step=".25" value="${beats.toFixed(2)}">拍${btn('more','＋ 1拍')}</div>
       <div class="row"><input type="number" id="seconds" min=".05" step=".001" value="${p.length}">秒</div>
-      ${btn('sizeOK','長さを変更','accent full')}<p>短くして空いたところはリズム待機になります。</p>`);
+      ${btn('sizeOK','長さを変更','accent full')}<p>短くして空いたところは直前の姿勢で静止します。</p>`);
     $('#beatCount').oninput=()=>$('#seconds').value=round(timeAt(beatsAt(p.at)+Math.max(.25,+$('#beatCount').value))-p.at);
     $('#seconds').oninput=()=>$('#beatCount').value=(beatsAt(p.at+Number($('#seconds').value))-beatsAt(p.at)).toFixed(2);
   }
@@ -1117,9 +1129,32 @@ export async function open(api){
     const {task,a}=plan;
     change(()=>finishList(shift?task.shift():task.replace(),a));
   }
+  function fillRange(){
+    const selected=!!lo||hi!=null,p=atTime(lineup(),t);
+    const a=selected?lo:p.at,b=selected?rangeEnd():end(p);
+    if(b-a<.029)throw Error('始点と終点を確認してください');
+    return {a,b,selected};
+  }
+  function fillMenu(){
+    const {a,b,selected}=fillRange(),pair=stillPair(current().parts,t);
+    const link=pair?linkButtons('linkStill',pair.left.linkStill,pair.right.at)+
+      btn('linkStill:reset','間の設定を解除','quiet full'):'';
+    sheet((selected?'選択区間':'現在のブロック')+' ・ '+rangeLabel(a,b),
+      link+'<p>この範囲の振付と修正点を置き換えます。完全静止は範囲の最初の姿勢を保ちます。</p>'+
+      btn('fillStill','完全静止','accent full')+btn('fillBeat','ビート待機','full')+
+      btn('fillBase','元の振付に戻す','full')+'<p>↶ で取り消せます。</p>');
+  }
+  function replaceInterval(c,a,b,mode){
+    const pose=mode==='beat'||mode==='base'?null:stillAt(c,mode==='still'?a:a-.00001);
+    clearSpan(c.layers,a,b);
+    clearKeys(s.book.keys?.[s.song],a,b);
+    const parts=erase(c.parts,a,b,pose,mode==='beat');
+    s.book.shows[s.song]=mode==='base'?parts.filter(p=>p.at!==a):parts;
+    resetTime(a);revealPoint(a);
+  }
   function deleteMenu(){
     const p=atTime(lineup(),t);
-    sheet(songs[s.song]+'の振り付け',`<p>削除したところでは軽くリズムを取ります。ほかの時刻は動きません。</p>
+    sheet(songs[s.song]+'の振り付け',`<p>削除したところは直前の姿勢で静止します。ほかの区間の時刻は変わりません。</p>
       ${btn('deleteBlock',esc(p.label)+' を削除','danger full')}
       ${lo||hi!=null?btn('deleteRange',secs(lo)+'〜'+secs(rangeEnd())+' を削除','danger full'):''}
       ${btn('deleteAll','この曲の振りを全消去','danger full')}
@@ -2069,12 +2104,32 @@ export async function open(api){
       return requestSize(k,p.at,round(p.at+$('#seconds').valueAsNumber));
     }
     if(cmd==='overwrite'||cmd==='shift')return resolveSize(cmd==='shift');
+    if(cmd==='linkPose'||cmd==='linkStill')return change(()=>{
+      if(cmd==='linkPose'){
+        const row=upperRow(),point=row.find(p=>p.at===picked.at&&p.body);
+        if(!point)throw Error('ポーズを選び直してください');
+        written().pose=row.map(p=>p===point?{...p,connect:n==='yes'}:p);
+      }else{
+        const pair=stillPair(c.parts,t);
+        if(!pair)throw Error('静止区間を選び直してください');
+        if(n==='reset'){
+          delete pair.left.linkStill;delete pair.left.linkOrder;
+        }else{
+          pair.left.linkStill=n==='yes';
+          pair.left.linkOrder=nextOrder(c.layers)-1;
+        }
+      }
+    });
+    if(cmd==='fillMenu')return fillMenu();
+    if(['fillStill','fillBeat','fillBase'].includes(cmd)){
+      const {a,b}=fillRange();
+      return change(()=>replaceInterval(c,a,b,cmd==='fillBase'?'base':cmd==='fillBeat'?'beat':'still'));
+    }
     if(['deleteAll','resetSong','deleteBlock','deleteRange'].includes(cmd)){
       const p=atTime(lineup(),t),all=cmd==='deleteAll'||cmd==='resetSong';
       const a=all?0:cmd==='deleteRange'?lo:p.at,b=all?c.duration:cmd==='deleteRange'?rangeEnd():end(p);
       if(all&&!confirm(songs[s.song]+(cmd==='deleteAll'?'の振りを全消去しますか？':'の振りを初期状態に戻しますか？')))return;
-      change(()=>{clearSpan(s.book.layers?.[s.song],a,b);clearKeys(s.book.keys?.[s.song],a,b);s.book.shows[s.song]=cmd==='resetSong'?[]:erase(c.parts,a,b);resetTime(a);});
-      return;
+      return change(()=>replaceInterval(c,a,b,cmd==='resetSong'?'base':'delete'));
     }
     if(cmd==='drop'){
       const p=cmd==='drop'?c.parts[i]:active();
@@ -2112,6 +2167,8 @@ export async function open(api){
     if(cmd==='details')return placementList();
     if(cmd==='help')return sheet('ライブ編集',`<h4>その場で編集</h4><p>目盛りをなぞって時刻を決め、キャラの関節を動かします。手・首・マイクは下のボタンでも調整できます。変更は端末の下書きに入ります。↶ で取り消せます。</p>
     <h4>全身回転と床のポーズ</h4><p>「全身回転」で前後・向き・左右を調節。仰向けと四つん這いを選んで関節を調整できます。浮かせるときは「高さ」、接地補正を外すときは「接地 OFF」を使います。</p>
+    <h4>ポーズの間</h4><p>前の四角をタップし「つなぐ」で次の姿勢まで動かすか、「つながない」でそのまま止めます。完全静止の区間同士は、前の区間で「静止」を開いて選べます。間に別のブロックがある場合はその振付を優先します。</p>
+    <h4>動きを止める</h4><p>始点と終点を選び「静止」から完全静止、ビート待機、元の振付を選べます。範囲を選ばない場合は現在のブロックが対象です。</p>
     <h4>時間軸の操作</h4><p>修正した時刻に四角い印が出ます。印を左右にドラッグして時刻を変更できます。紫の枠は姿勢、青い数字は高さ、黄色はジャンプ中の脚です。</p><p>2本指で左右に開くと時間軸だけ拡大、閉じると縮小。1本指で横にスクロール。目盛りをなぞると再生位置を移動。空白をダブルタップで全体表示。</p>
     <h4>ポーズとステップ</h4><p>上段にポーズを置くと、前後の編集点まで全身の姿勢をつなぎ直します。下段のステップは1回で終了します。始点と終点を決めると、その範囲だけ連続にできます。再生バーの反復は確認用です。</p>
     <h4>全キャラ共通の辞書</h4><p>今の姿勢や選んだ区間を「辞書登録」で残せます。区間を指定しなければ、動きは現在のブロックが対象です。左上でキャラを替えて同じ動きを確認できます。</p>

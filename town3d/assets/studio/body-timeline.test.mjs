@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {engine,empty} from './animation.js';
 import {bodyEdit,clearKeys} from './live.js';
 import {scaleView} from './timeline.js';
+import {gap,split} from './arrange.js';
 import {all} from './parts.js';
 import {clearSpan,splitLane} from './lanes.js';
 
@@ -182,4 +183,45 @@ test('resolving the left neighbour over a step does not rewrite the preceding se
   assert.deepEqual(sample(.5),before);
   edit(2,{to:null});
   assert.deepEqual(sample(.5),before);
+});
+
+test('each outgoing pose independently interpolates or waits for the next key',()=>{
+  const {c,edit,sample}=scene();
+  edit(0,{pose:pose(0)});edit(1,{pose:pose(.6)});edit(2,{pose:pose(.2)});
+  c.layers.pose[0].connect=false;
+  c.layers.pose[1].connect=true;
+  c.curve='hold';
+  check(sample(.999),0);check(sample(1),.6);check(sample(1.5),.4);
+  edit(1,{pose:pose(.8)});
+  check(sample(.9),0);check(sample(1.5),.5);
+  edit(1,{to:1.2});
+  check(sample(1.1),0);check(sample(1.6),.5);
+});
+
+test('static blocks hold through cuts and export both optional transitions and hard cuts',()=>{
+  const {c,anim,sample}=scene();
+  c.crossfade=true;
+  const a=pose(.2),b=pose(.8);
+  a.mic=[0,25,0,0,0];
+  c.parts=JSON.parse(JSON.stringify([gap(.25,1,a),gap(2,3,b)]));
+  for(const t of [.25,.26,.75,.99999]){
+    check(sample(t),.2);assert.deepEqual(sample(t).mic,a.mic);
+  }
+  check(sample(1.5),-.8);
+  for(const connect of [true,false]){
+    c.parts[0].linkStill=connect;
+    c.parts[0].linkOrder=1;
+    dance(c,1);c.layers.step[0].at=1;c.layers.step[0].length=1;
+    const expected=connect ? .5 : .2;
+    check(sample(1.5),expected);check(sample(2),.8);
+    const take=anim.bake({short:c.parts,long:[]},{},{short:c.layers});
+    assert.equal(take[0],2);
+    check(take.slice(take[46],take[46]+80),expected);
+    assert.equal(take[take[16]+81],25);
+    delete c.layers.step;
+  }
+  c.route=[{at:3,x:2,z:0,yaw:45,duration:3,mode:'dance'}];
+  const first=sample(.25);
+  c.parts=split(c.parts,0,.5);
+  assert.deepEqual(sample(.9),first);
 });
