@@ -366,11 +366,11 @@ export function groundDecal(scene, file, x, z, w, ry, y = 0.03, hAt = null, noRe
   return m;
 }
    // 建物の見本(運営の確認用)
-function loadModel(name, cb) {
+function loadModel(name, cb, failed = e => console.warn('モデルを読めませんでした', name, e)) {
   bldVersions().then(v => loadSceneFile(urlOf(bldFile(name + '.glb', v)), g => {
     g.scene.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.material = withGlow(n.material); });
     cb(g.scene);
-  }, undefined, e => console.warn('モデルを読めませんでした', name, e)));
+  }, undefined, failed)).catch(failed);
 }
 function withGlow(mt) { if (mt && mt.map && !mt.userData.bldGlow) { mt.userData.bldGlow = true; mt.userData.day = BLDG_LOOK.glow; mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = mt.userData.day; glow.bld.push(mt); } return mt; }
 function fitGroup(m, len, rotLong = true, key = '') {   // key: モデルの名前(前もって測った外形の箱を引く)
@@ -382,15 +382,30 @@ function fitGroup(m, len, rotLong = true, key = '') {   // key: モデルの名�
 }
 export function placeProp(scene, name, x, z, ry, len) {
   if (outside(scene, x, z, len, () => placeProp(scene, name, x, z, ry, len))) return;
-  loadOnce(name).then(src => { let m = src.clone(true); if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len, true, name + (MODEL_RX[name] ? ':rx' : ''))); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); regObj(keyOf(name, x, z), lab(name), root, x, z, len / 2 + 0.5); });
+  placeLoaded(name, src => { let m = src.clone(true); if (MODEL_RX[name]) { const w = new THREE.Group(); m.rotation.x = MODEL_RX[name]; w.add(m); m = w; } const root = new THREE.Group(); root.add(fitGroup(m, len, true, name + (MODEL_RX[name] ? ':rx' : ''))); root.position.set(x, 0, z); root.rotation.y = ry; scene.add(root); regObj(keyOf(name, x, z), lab(name), root, x, z, len / 2 + 0.5); });
 }
 // 同じモデルを何か所にも置く物(ベンチなど)は、1回だけ読んで写す
-const MCACHE = {};
-function loadOnce(name) { return MCACHE[name] || (MCACHE[name] = new Promise(ok => loadModel(name, ok))); }
+const MCACHE = new Map();
+function loadOnce(name) {
+  const cached = MCACHE.get(name);
+  if (cached) return cached;
+  const job = new Promise((resolve, reject) => loadModel(name, resolve, reject));
+  MCACHE.set(name, job);
+  job.catch(error => {
+    // 失敗した要求だけを外し、次に必要になったときに読み直す。
+    if (MCACHE.get(name) === job) MCACHE.delete(name);
+    console.warn('モデルを読めませんでした', name, error);
+  });
+  return job;
+}
+// 読み込み失敗は共有元で一度だけ報告し、配置を見送る。
+function placeLoaded(name, place) {
+  loadOnce(name).then(place, () => {}).catch(e => console.warn('モデルの配置失敗', name, e));
+}
 // 置く物: fit = { len: 長い辺(m) } か { h: 高さ(m) }。ry はモデルの向きの補正(MODEL_RY)をたしてから回す
 export function placeModel(scene, name, x, z, ry, fit, onPlaced) {
   if (outside(scene, x, z, fit.len || fit.h || 2, () => placeModel(scene, name, x, z, ry, fit, onPlaced))) return;
-  loadOnce(name).then(src => {
+  placeLoaded(name, src => {
     const m = src.clone(true); let g;
     if (fit.h != null) { const bb = pmBox(`h:${name}@${bldVer(name)}`, m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = fit.h / sz.y; g = new THREE.Group(); g.add(m); m.position.set(-c.x, -bb.min.y, -c.z); g.scale.setScalar(k); }
     else g = fitGroup(m, fit.len, false, name);
