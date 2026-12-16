@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import * as T from 'three';
+import * as T from '../../src/world/studio-three.js';
+import {Texture} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {floorRig} from './floor.js';
 import {mixer} from './combo.js';
@@ -12,12 +13,21 @@ const file=name=>readFileSync(new URL(name,import.meta.url));
 const json=name=>JSON.parse(file(name));
 const floats=name=>new Float32Array(Uint8Array.from(file(name)).buffer);
 const score=json('../../src/world/encore.json'),stand=json('../../src/world/stand_pose.json');
+test('The town supplies every Three.js class used by the motion editor',()=>{
+  for(const name of ['index','rig','floor','animation','combo','performance']){
+    const source=file(name+'.js').toString();
+    for(const [,key] of source.matchAll(/\bT\.([A-Za-z0-9_]+)/g)){
+      assert.equal(typeof T[key],'function',name+'.js needs T.'+key);
+    }
+  }
+});
+
 async function rig(key){
   const spec=json('cast.json')[key];
   const glb=Uint8Array.from(file('../'+spec.path));
   // Parse geometry and skin weights in Node without decoding textures.
   const loader=new GLTFLoader();
-  loader.register(()=>({name:'test-no-textures',loadTexture:async()=>new T.Texture()}));
+  loader.register(()=>({name:'test-no-textures',loadTexture:async()=>new Texture()}));
   const {scene}=await loader.parseAsync(glb.buffer,'');
   scene.scale.multiplyScalar(spec.scale);
   const bones=score.bones.map(n=>scene.getObjectByName('mixamorig'+n));

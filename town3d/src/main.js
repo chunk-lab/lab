@@ -27,6 +27,7 @@ import { microphone } from './world/live-mic.js';
 import score from './world/encore.json';
 import stand from './world/stand_pose.json';
 import { setTake } from './world/encore.js';
+import * as studioThree from './world/studio-three.js';
 import { createPlacer } from './ui/placer.js';
 import { buildAmbient } from './world/ambient.js';
 import { rollPose, rollReset, makeCharacter, LOOKS, LOOK_IDS, setCharOutline } from './world/character.js';
@@ -1945,7 +1946,7 @@ export function mount(container, opt = {}) {
       await open({base,signal:session.signal,score,stand,ghToken,setTake,microphone,GLTFLoader,
         admin:()=>!!opt.openAdmin||social.admin(),
         player:()=>({actor:settings.look==='ren'?'self:ren':'self:mio',ch:me.ch,renderTown:cam=>renderer.render(scene,cam||camera)}),
-        T:{Vector3:THREE.Vector3,Quaternion:THREE.Quaternion,PerspectiveCamera:THREE.PerspectiveCamera,Scene:THREE.Scene,Group:THREE.Group,WebGLRenderer:THREE.WebGLRenderer,HemisphereLight:THREE.HemisphereLight,DirectionalLight:THREE.DirectionalLight,Mesh:THREE.Mesh,CircleGeometry:THREE.CircleGeometry,MeshBasicMaterial:THREE.MeshBasicMaterial}});
+        T:studioThree});
     }catch(e){if(!session.signal.aborted){console.warn('モーション編集',e);hud.toast('編集画面を読み込めませんでした');}}
     finally{studio=null;if(!session.signal.aborted){input.clear();input.enabled=true;timer.update();if(!held&&!paused)audio.resume();}}
   }
