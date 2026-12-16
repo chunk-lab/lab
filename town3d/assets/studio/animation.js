@@ -60,6 +60,15 @@ function decoded(c){
   }
   return data;
 }
+// Apply broad lanes first. Locks shrink the saved ids without changing lane priority.
+const laneOrder=['pose','step','全身','上半身','下半身','両腕','両脚',
+  '右腕','左腕','右脚','左脚','胴体','腰','首','頭','両手','手のみ','右手','左手'];
+const laneRank=new Map(laneOrder.map((key,i)=>[key,i]));
+function compareLanes(a,b){
+  const rank=(laneRank.get(a)??laneOrder.length)-(laneRank.get(b)??laneOrder.length);
+  return rank||(a<b?-1:a>b?1:0);
+}
+
 export function engine({T,score,stand,festival},binary){
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
@@ -191,9 +200,7 @@ export function engine({T,score,stand,festival},binary){
       }
     }
     if(c.layers){
-      // Upper and lower never replace one another. A more specific body part wins.
-      const rows=Object.keys(c.layers);
-      for(const k of ['pose','step',...rows.filter(k=>k!=='pose'&&k!=='step')]){
+      for(const k of Object.keys(c.layers).sort(compareLanes)){
         const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
         if(!layer)continue;
         let item=layer.item;
