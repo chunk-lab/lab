@@ -1727,7 +1727,7 @@ export async function open(api){
     function listFor(kind){
       if(kind==='pose')return poseList();
       if(kind==='step')return cat.steps.map((name,i)=>({name,length:cycle(i).beats*60/176,make:()=>stepItem(i)}));
-      if(kind==='iso')return isolations.map((name,i)=>({name,length:1,make:()=>isoItem(i)}));
+      if(kind==='iso')return isolations.flatMap((name,i)=>!isGroup||isoIds(i).some(j=>scopeIds.includes(j))?[{name,length:1,make:()=>isoItem(i)}]:[]);
       if(kind==='library')return s.book.library.filter(v=>v.region||v.clip).map(v=>({name:v.name,length:v.region?.length||v.clip?.duration||1,still:v.type==='ポーズ',make:()=>libraryItem(v)}));
       return [];
     }
@@ -1911,7 +1911,7 @@ export async function open(api){
       if(isGroup)menu.insertAdjacentHTML('afterbegin',buttonHTML('phase:motion','‹ 選び直す'));
       if(kind==='pose')$('#ezCategory').onchange=e=>{category=+e.target.value;gallery('pose');};
       items=listFor(kind);
-      grid.innerHTML=items.map((v,i)=>'<button data-slot="'+i+'" aria-label="'+esc(v.name)+'"><canvas width="112" height="112"></canvas><small>'+esc(v.name)+'</small></button>').join('')||'<p>登録した素材がここに並びます。</p>';
+      grid.innerHTML=items.map((v,i)=>'<button data-slot="'+i+'" aria-label="'+esc(v.name)+'"><canvas width="112" height="112"></canvas><small>'+esc(v.name)+'</small></button>').join('')||(kind==='iso'?'<p>選択部位に合う動きがありません。直接動かすか、ポーズから選べます。</p>':'<p>登録した素材がここに並びます。</p>');
       tiles.reset(items);refresh(false);
     }
     function formPage(html){
@@ -1959,6 +1959,7 @@ export async function open(api){
         slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))), '持続 秒',.01)+edges);
       const finish='<div class="row">'+buttonHTML('soft','ソフト','class="grow"')+buttonHTML('sharp','キレ','class="grow"')+'</div>'+
         (link?'':slider('strength',Math.round(100*(v.strength??1)),100,'強さ %',0,1)+
+        (v.type==='iso'?slider('amp',Math.round((v.amp??1)*100),100,'振幅 %',0,1):'')+
         (pose?(v.insert?'':'<div class="row">'+buttonHTML('hold','姿勢を維持')+buttonHTML('delta','差分を重ねる')+'</div>'):
         slider('speed',ms((v.originalPeriod||v.period)/v.period),3,'速さ',.15,.05)+'<div class="row">'+buttonHTML('reverse','逆方向')+(member?'':buttonHTML('repeat','回数を指定'))+'</div>')+
         (member?'':'<div class="row">'+buttonHTML('mirror','左右反転')+(isGroup?'':buttonHTML('stack','動きを重ねる'))+'</div>'))+
@@ -2000,14 +2001,14 @@ export async function open(api){
       if(!v||!k||el.value==='')return;
       const n=clamp(+el.value,+el.min,+el.max);
       if(k==='speed'){v.originalPeriod??=v.period;v.period=v.originalPeriod/n;}
-      else if(k==='strength')v.strength=n/100;
+      else if(k==='strength'||k==='amp')v[k]=n/100;
       else if(k==='at'||k==='length'){
         if(!commit){
           if(el.type==='range'){el.nextElementSibling.textContent=n;form.querySelector('input[type=number][data-set=length]').value=n;}
           return;
         }
         v.timed=true;
-        if(k==='at')v.at=ms(clamp(n,0,duration-v.length));
+        if(k==='at')v.at=ms(clamp(n,0,duration-(v.insert ? .001 : v.length)));
         else v.length=ms(Math.min(n,duration-v.at));
         if(v.insert)setWindow(v,nativeScore(),markers(clip.routine),duration);
         if(v.type==='link'){v.period=v.length;v.p=regionSample(clean,v.at);v.to=regionSample(clean,endOf(v));}
@@ -2080,7 +2081,7 @@ export async function open(api){
       if(op==='remove'){
         draft.splice(selected,1);
         if(!draft.length&&old)return change(()=>{routine().regions=origin;});
-        selected=draft.length-1;gallery(segment);return;
+        selected=draft.length-1;scopeIds=currentDraft().ids.slice();segment=currentDraft().type;phase('finish');return;
       }
       if(op==='pass'){v.travel=0;v.rest=0;}
       if(op==='auto'){v.rest='auto';v.travel=0;}
@@ -2092,6 +2093,7 @@ export async function open(api){
         const map=v.mirror||rig.reflection();
         v.ids=v.ids.map(j=>j===19?20:j===20?19:map.map[j]??j);
         if(v.mirror)delete v.mirror;else v.mirror=map;
+        scopeIds=v.ids.slice();
       }
       if(op==='repeat'){
         control('repeat').parentNode.insertAdjacentHTML('afterend',slider('repeat',Math.max(1,Math.round(v.length/v.period)),16,'回数',1,1));
@@ -2328,8 +2330,9 @@ export async function open(api){
     }
     if(cmd==='ezPaste'&&regionCopy){
       const v={...copy(regionCopy),at:t,length:Math.min(regionCopy.length,c.duration-t)};
+      if(v.insert)setWindow(v,nativeScore(),markers(r),c.duration);
       if(v.length<.01)return message('曲の終わりより前を選んでください');
-      return change(()=>{(r.regions??=[]).push(v);});
+      return change(()=>{if(v.insert)r.regions=(r.regions||[]).filter(o=>!o.insert||o.at!==v.at);(r.regions??=[]).push(v);});
     }
     if(cmd==='ezEditS'||cmd==='ezEditI'){
       const v=(cmd==='ezEditS'?r.steps:r.isolations)[i];return editMove(v,v);

@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {player,newRoutine,rangeTimes,isoIds,isolations} from './routine.js';
-import {all,lower,subsets} from './parts.js';
+import {player,newRoutine} from './routine.js';
 const run=player(T);
 function pose(t){
   const p=Array(80).fill(0);
