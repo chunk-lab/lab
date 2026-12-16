@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {engine,empty} from './animation.js';
-import {bodyEdit} from './live.js';
+import {bodyEdit,clearKeys} from './live.js';
 import {scaleView} from './timeline.js';
 import {all} from './parts.js';
+import {clearSpan,splitLane} from './lanes.js';
 
 // Rotations about a common axis let the test check every joint without WebGL.
 class Rotation {
@@ -77,4 +78,108 @@ test('Horizontal pinch follows the focal time and clamps to 100 ms or the whole 
   assert.deepEqual(scaleView(v,60,.4,.4,.01),{a:0,span:60});
   assert.equal(scaleView(v,60,.4,.4,300).span,.1);
   assert.deepEqual(scaleView(start,60,.5,.5,1),start);
+});
+
+function dance(c,order){
+  const item=empty('short',4);
+  item.curve='linear';
+  item.tracks[12]=[0,1,2,3,4].map((t,i)=>[t,pose(i%2 ? .7 : -.5).slice(48,52)]);
+  c.layers.step=[{at:0,length:4,in:0,item,ids:[12],order,fadeIn:false,fadeOut:false}];
+}
+test('deleting B never raises the A–C span over a moving step added later',()=>{
+  const {c,sample,edit}=scene();
+  edit(0,{pose:pose(0)});edit(2,{pose:pose(.4)});
+  edit(1,{pose:pose(.8)});dance(c,4);
+  const times=[.25,.5,.75,1,1.25,1.5,1.75,2.5];
+  const before=times.map(t=>sample(t)[48]);
+  edit(1,{to:null});
+  assert.deepEqual(times.map(t=>sample(t)[48]),before);
+  assert.ok(Math.abs(sample(.5)[24]-Math.sin(.1))<1e-6);
+});
+test('inserting then deleting B restores the earlier step and both neighbours',()=>{
+  const {c,sample,edit}=scene();
+  edit(0,{pose:pose(0)});edit(2,{pose:pose(.4)});
+  dance(c,3);
+  const times=[.25,.5,.75,1,1.25,1.5,1.75,2.5];
+  const before=times.map(sample);
+  edit(1,{pose:pose(.8)});
+  edit(1,{to:null});
+  assert.deepEqual(times.map(sample),before);
+});
+test('deleting the last correction releases the original motion past the remaining key',()=>{
+  const {c,sample,edit}=scene();
+  dance(c,1);
+  const times=[.5,.75,1,1.5,2.25,3.5];
+  const before=times.map(sample);
+  edit(.25,{pose:pose(0)});edit(1,{pose:pose(.4)});
+  edit(1,{to:null});
+  check(sample(.25),0);
+  assert.deepEqual(times.map(sample),before);
+  edit(2.25,{pose:pose(.6)});
+  check(sample(1.25),.3);
+});
+
+test('an edit on the selection end and a bounded correction leave outside frames intact',()=>{
+  for(const [at,limit] of [[1,1.5],[1.25,1.5],[1.5,1.5],[1.25,2]]){
+    const {c,sample,edit}=scene();
+    edit(0,{pose:pose(0)});edit(2,{pose:pose(.4)});
+    const times=[0,.5,.999,1.501,1.75,2,3.99].filter(t=>t<1||t>limit),before=times.map(sample);
+    edit(at,{pose:pose(.5),start:1,limit});
+    edit(at,{pose:pose(.8),start:1,limit});
+    check(sample(at),.8);
+    assert.deepEqual(times.map(sample),before);
+    edit(at,{to:null});
+    assert.deepEqual(times.map(sample),before);
+    check(sample(1.3),.26);
+    assert.equal(c.layers.pose.length,2);
+  }
+});
+
+test('splitting a moving span and clearing the middle preserve both source clocks',()=>{
+  const {c,sample,edit}=scene();
+  edit(0,{pose:pose(0)});edit(3,{pose:pose(.6)});dance(c,3);
+  const times=[.25,.75,.999,1.5,1.999,2,2.25,2.75,3.75],before=times.map(sample);
+  for(const key of ['pose','step'])c.layers[key]=splitLane(c.layers[key],1.5);
+  assert.deepEqual(times.map(sample),before);
+  clearSpan(c.layers,1,2);
+  for(const [i,t] of times.entries())if(t<1||t>=2)assert.deepEqual(sample(t),before[i]);
+});
+
+test('removing a subsequent step or cutting through a turn never extends its landing',()=>{
+  const {c,sample}=scene();
+  dance(c,1);
+  const turn={...c.layers.step[0],length:1,keepLanding:true};
+  const next={...c.layers.step[0],at:1.5,length:1};
+  c.layers.step=[turn,next];
+  const before=sample(3),landing=sample(1.25);
+  clearSpan(c.layers,1.5,2.5);
+  assert.deepEqual(sample(1.25),landing);
+  assert.deepEqual(sample(3),before);
+  c.layers.step=[turn,next];
+  clearSpan(c.layers,.5,.75);
+  assert.equal(c.layers.step[0].keepLanding,false);
+  assert.deepEqual(sample(1.25),landing);
+});
+
+test('legacy joint corrections keep moving on both sides of a deleted interval',()=>{
+  for(const curve of ['smooth','linear']){
+    const {c,sample}=scene();
+    c.curve=curve;
+    c.holds={6:[0,1,2,3].map(at=>({at,value:pose(at*.2).slice(24,28)}))};
+    const times=[.25,.499,1.5,1.75,2,2.5],before=times.map(sample);
+    clearKeys(c,.5,1.5);
+    assert.deepEqual(times.map(sample),before);
+    assert.ok(Math.abs(sample(.75)[24]-Math.sin(-.8))<1e-6);
+  }
+});
+
+test('resolving the left neighbour over a step does not rewrite the preceding segment',()=>{
+  const {c,sample,edit}=scene();
+  edit(0,{pose:pose(.2)});edit(1,{pose:pose(.4)});edit(3,{pose:pose(.6)});
+  dance(c,4);c.layers.step[0].at=1;
+  const before=sample(.5);
+  edit(2,{pose:pose(.1)});
+  assert.deepEqual(sample(.5),before);
+  edit(2,{to:null});
+  assert.deepEqual(sample(.5),before);
 });

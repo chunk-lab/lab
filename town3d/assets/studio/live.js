@@ -47,13 +47,20 @@ export function clearKeys(keys,a,b,ids=all){
   for(const j of ids){
     const row=keys.holds?.[j];
     if(row){
-      const prev=row.findLast(x=>x.at<a);
-      // A step can temporarily interrupt a held lower-body pose.
-      const resume=lower.includes(j)&&prev&&(prev.end==null||prev.end>b)&&!row.some(x=>x.at>=a&&x.at<=b)
-        ?{...prev,at:b,thumb:undefined}:null;
-      if(prev&&(prev.end==null||prev.end>a))prev.end=a;
+      const left=row.findLast(x=>x.at<a),right=row.findLast(x=>x.at<b);
+      const next=row.find(x=>x.at>=b);
+      // Keep the original interpolation clock on both sides of a range cut.
+      const resume=right&&(right.end==null||right.end>b)&&next?.at!==b&&
+        (next&&j<19||right===left&&(lower.includes(j)||right.explicit))
+        ?{...right,at:b,thumb:undefined,curveStart:right.curveStart??right.at}:null;
+      if(left&&(left.end==null||left.end>a)){
+        const dest=row[row.indexOf(left)+1];
+        if(j<19&&dest&&(left.end==null||left.end>=dest.at))
+          left.curveTarget={at:dest.at,value:dest.value};
+        left.end=a;
+      }
       keys.holds[j]=row.filter(x=>x.at<a||x.at>=b);
-      if(resume)keys.holds[j].splice(keys.holds[j].indexOf(prev)+1,0,resume);
+      if(resume)keys.holds[j].splice(keys.holds[j].indexOf(left)+1,0,resume);
     }
     const tr=keys.tracks[j];
     if(tr)keys.tracks[j]=tr.filter(([at])=>at<a||at>=b);
@@ -90,7 +97,7 @@ export function writeJoint(book,song,at,j,value,limit,base,thumb){
 // Store a single resolved, actor-relative pose per time. Do not carry over a source
 // clip's tracks, marks, loop clock, step or fades when constructing a new segment.
 function bodyEntry(pose,label,thumb,ids,order){
-  return {body:true,order,ids:[...ids],label,point:true,fadeIn:false,fadeOut:false,
+  return {body:true,order,pointOrder:order,ids:[...ids],label,point:true,fadeIn:false,fadeOut:false,
     item:{source:'combo',parts:[],tracks:{},sequence:[pose.slice()],step:-1,thumb}};
 }
 export function nextOrder(layers){
@@ -100,16 +107,31 @@ export function nextOrder(layers){
 }
 // Older drafts may place A and C in different lanes (joint holds and gallery
 // poses). Resolve the neighbours against the untouched clip before writing B.
-export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit,ground}={}){
+export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit,ground,start=0}={}){
   let row=pointsFor(c.layers?.pose);
   const manual=Object.values(c.holds||{}).flat().filter(k=>!k.explicit);
   const times=[...new Set([...row.filter(p=>p.point).map(p=>p.at),...manual.map(k=>k.at)])].sort((a,b)=>a-b);
   const prev=times.findLast(x=>x<at),next=times.find(x=>x>at);
   const moving=pose==null;
   if(moving&&to!=null&&(to<0||to>=c.duration||to<=prev||to>=next))throw Error('前後の点の間を選んでください');
+  // Deletion only joins the two adjacent spans. Re-sampling the neighbours
+  // here would bake a frame of a moving step into both full-body poses.
+  if(moving&&to==null){
+    if(row.some(p=>p.point&&p.at===at))row=movePoint(row,at,null);
+    const holds=manual.some(k=>k.at===at)?Object.fromEntries(Object.entries(c.holds).map(([id,r])=>{
+      const keep=r.filter(k=>k.at!==at||k.explicit),last=keep.at(-1);
+      if(keep.length<r.length&&last&&last.at<at&&!last.explicit&&last.end==null)
+        keep[keep.length-1]={...last,end:round(last.at+.14)};
+      return [id,keep];
+    })):c.holds;
+    return {row,holds};
+  }
+  const from=!moving&&start<=at?start:0;
+  const until=!moving&&limit!=null&&limit>=at?limit:Infinity;
   const changed=new Set(),rev=nextOrder(c.layers);
+  let target;
   for(const x of [prev,at,next]){
-    if(x==null)continue;
+    if(x==null||x<from||x>until)continue;
     const old=row.find(p=>p.at===x&&p.point);
     const keys=manual.filter(k=>k.at===x);
     if(!old&&!keys.length)continue;
@@ -120,9 +142,17 @@ export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit
       times.find(t=>t>x)??Infinity,...keys.map(k=>k.end??Infinity));
     if(end<=x)continue;
     const value=sample(x);
+    if(!moving&&old?.body&&x===next&&!keys.length){
+      target={at:x,pose:value};
+      continue;
+    }
     const entry=bodyEntry(value,old?.label||'姿勢',old?.item.thumb??keys.find(k=>k.thumb)?.thumb,old?.body?old.ids:all,old?.order||0);
+    if(old?.body){
+      entry.pointOrder=old.pointOrder??old.order??0;
+      if(x===prev)entry.originalPose=old.originalPose??old.item.sequence[0];
+    }
     if(old?.ground)entry.ground=old.ground;
-    row=posePoint(row,x,end,entry);
+    row=posePoint(row,x,end,entry,x===prev&&old?.body?x:from);
     if(keys.length)changed.add(x);
   }
   const holds=changed.size?Object.fromEntries(Object.entries(c.holds).map(([id,r])=>
@@ -130,15 +160,19 @@ export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit
   if(moving)row=movePoint(row,at,to);
   else{
     const here=row.find(p=>p.point&&contains(p,at));
-    const end=Math.min(limit>at?limit:Infinity,here?finish(here):Infinity,
+    // A key right on the selected end owns that millisecond, not the rest of the song.
+    const end=Math.min(until===at?round(at+.001):until,here&&!here.released?finish(here):Infinity,
       row.find(p=>p.at>at)?.at??c.duration);
     if(end<=at)throw Error('曲の終わりより前に点を置いてください');
     const entry=bodyEntry(pose,label,thumb,ids,rev);
     const mode=ground??here?.ground;
     if(mode)entry.ground=mode;
-    row=posePoint(row,at,end,entry);
+    if(end===until&&!row.some(p=>p.point&&p.at===end)&&here&&end<finish(here))
+      target={at:end,pose:sample(end)};
+    row=posePoint(row,at,end,entry,from,target?.at===end?target:undefined);
   }
   const x=moving?(to??at):at;
-  row=row.map(p=>p.body&&(p.at===x||finish(p)===x||moving&&to==null&&p.at===prev)?{...p,order:rev}:p);
+  row=row.map(p=>p.body&&p.at>=from&&(p.at===x||finish(p)===x)?
+    {...p,pointOrder:p.at===x?rev:p.pointOrder??p.order??0,order:rev}:p);
   return {row,holds};
 }

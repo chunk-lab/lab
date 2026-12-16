@@ -1,6 +1,6 @@
 import {jumpAt,legPoints,setJumpLegs,moveJumpLegs,jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline,placeKnots} from './timeline.js';
-import {movePoint,pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
+import {pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
 import {hands,encode,labels} from './hands.js';
 import {erase,sizePlan,blocks,storeBlocks,end,atTime,fit,rearrange,pushIn,split,snapTime,childAt} from './arrange.js';
@@ -382,7 +382,7 @@ export async function open(api){
     return anim.relative(anim.sample({...c,route:undefined,heightKeys:undefined},x));
   }
   function rebuild(c,at,options){
-    return bodyEdit(c,at,x=>resolved(c,x),options);
+    return bodyEdit(c,at,x=>resolved(c,x),{start:lo,...options});
   }
   function applyBody(at,options){
     const result=rebuild(current(),at,options);
@@ -427,14 +427,11 @@ export async function open(api){
       resetTime(cmd==='lanePrev'?points.findLast(x=>x<t-.001)??0:points.find(x=>x>t+.001)??current().duration);zoom=true;
     }
     if(cmd==='laneSplit')return change(()=>{written()[k]=splitLane(row,t);lo=0;hi=null;});
-    if(cmd==='laneDrop'&&p?.point&&(!lo&&hi==null||lo===p.at&&hi===finish(p)))return editTime({at:p.at,point:'pose'},null);
+    if(cmd==='laneDrop'&&p?.point&&!lo&&hi==null)return editTime({at:p.at,point:'pose'},null);
     if(cmd==='laneDrop'){
       const [a,b]=lo||hi!=null?[lo,rangeEnd()]:[p.at,finish(p)];
       return change(()=>{
-        const prev=row.find(v=>linkedPoint(v)&&finish(v)===a);
-        if(p?.point&&p.at===a&&finish(p)===b&&prev)
-          written()[k]=movePoint(row,a,null);
-        else written()[k]=replaceSpan(row,a,b);
+        written()[k]=replaceSpan(row,a,b);
         clearKeys(s.book.keys?.[s.song],a,b,laneMask());
         resetTime(a);zoom=true;
       });
@@ -578,8 +575,7 @@ export async function open(api){
         const k=data.point==='step'?'step':'pose';
         const row=k==='pose'?upperRow():layerRows()[k];
         const entry=row.find(p=>p.at===at);
-        if(entry)clearKeys(s.book.keys?.[s.song],at,finish(entry),entry.ids);
-        written()[k]=row.filter(p=>p.at!==at);
+        if(entry)written()[k]=replaceSpan(row,at,finish(entry));
       }
       t=to??at;revealPoint(t);
     });
@@ -1309,6 +1305,7 @@ export async function open(api){
   function saveHold(range){
     const a=range?lo:t,b=range?rangeEnd():hi;
     if(range&&!(hi!=null||lo>0))throw Error('先に始点・終点を指定してください');
+    if(b!=null&&b<=a)throw Error('終点より前で持続を開始してください');
     if(!holdIds().length)throw Error('持続する部位を選んでください');
     const p=normalized();
     change(()=>{
@@ -2033,18 +2030,19 @@ export async function open(api){
       if(!heightMode()&&legPoints(c).some(k=>k.at===t))return editTime({point:'leg',at:t},null);
       const upper=upperRow().find(v=>v.point&&Math.abs(v.at-t)<.001);
       if(!heightMode()&&upper&&(upper.body||!times(c).some(x=>Math.abs(x-t)<.001)))return editTime({point:'pose',at:upper.at},null);
-      const k=times(c).find(x=>Math.abs(t-x)<.025);
+      const k=times(c).filter(x=>Math.abs(t-x)<.025).sort((a,b)=>Math.abs(t-a)-Math.abs(t-b))[0];
       if(k==null)throw Error('◀ ▶ で削除する点に移動してください');
+      if(!heightMode()&&manualPoints(c).has(k))return editTime({point:'manual',at:k},null);
       return change(()=>{
         const ids=manualIds();
         for(const j in c.tracks)if(ids.includes(+j)||+j===19&&ids.includes(20))c.tracks[j]=c.tracks[j].filter(a=>a[0]!==k);
         const rows=ids.map(j=>c.holds?.[j]).filter(Boolean);
         if(ids.includes(18))rows.push(c.heightKeys||[]);
         if(ids.length===all.length)rows.push(c.passes||[],c.micKeys||[]);
+        // The end of another hold may coincide with this key. Never unbound it.
         for(const row of rows){
-          for(let i=row.length-1;i>=0;i--){
-            if(row[i].at===k)row.splice(i,1);else if(row[i].end===k)row[i].end=null;
-          }
+          const i=row.findIndex(v=>v.at===k);
+          if(i>=0)row.splice(i,1);
         }
       });
     }

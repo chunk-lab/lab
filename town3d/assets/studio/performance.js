@@ -129,9 +129,11 @@ export function performanceTimes(c){
 function between(c,row,t){
   const i=row.findLastIndex(k=>k.at<=t+.000001),a=row[i],b=row[i+1];
   if(!a||a.end!=null&&t>=a.end)return null;
-  if(!b||a.end!=null&&a.end<b.at||c.curve==='hold')return [a,a,0];
-  const u=Math.max(0,Math.min(1,(t-a.at)/(b.at-a.at)));
-  return [a,b,c.curve==='linear'?u:smooth(u)];
+  const target=a.end!=null&&(!b||a.end<b.at)?a.curveTarget:b;
+  if(!target||c.curve==='hold')return [a,a,0];
+  const start=a.curveStart??a.at;
+  const u=Math.max(0,Math.min(1,(t-start)/(target.at-start)));
+  return [a,target,c.curve==='linear'?u:smooth(u)];
 }
 export function applyPerformance(c,t,p,mixer,interpolate,body){
   let fingers;

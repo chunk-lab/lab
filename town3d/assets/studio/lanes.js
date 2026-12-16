@@ -9,12 +9,20 @@ export const contains=(p,t)=>p.at<=t&&t<finish(p);
 export const allEntries=layers=>Object.values(layers||{}).flat();
 export function replaceSpan(row=[],a,b,entry){
   a=round(a);b=round(b);
-  if(!Number.isFinite(a+b)||a<0||b-a<.029)throw Error('始点と終点を確認してください');
+  if(!Number.isFinite(a+b)||a<0||(entry?.body?b<=a:b-a<.029))throw Error('始点と終点を確認してください');
   const next=[];
-  for(const p of row){
+  for(const [i,p] of row.entries()){
     const z=finish(p);
-    if(z<=a||p.at>=b){next.push(p);continue;}
-    if(p.at<a)next.push({...p,length:round(a-p.at),fadeOut:false});
+    if(z<=a||p.at>=b){
+      // Removing the following step must not lengthen a held landing.
+      const stop=row[i+1]?.at;
+      if(p.keepLanding&&z<=a&&stop>=a&&stop<b&&!entry)
+        next.push({...p,releaseAt:Math.min(p.releaseAt??Infinity,stop)});
+      else next.push(p);
+      continue;
+    }
+    if(p.at<a)next.push({...p,length:round(a-p.at),fadeOut:false,
+      ...(p.keepLanding?{keepLanding:false}:{})});
     if(z>b)next.push({...p,at:b,length:round(z-b),in:(p.in||0)+(b-p.at)*(p.rate||1),fadeIn:false,
       ...(linkedPoint(p)?{point:false,pointMark:p.pointMark??0}:{})});
   }
@@ -109,7 +117,7 @@ function retime(p,a,b,start,target,point=p.point){
   const pose=p.body?p.item.sequence[0]:pointPose(p),marks=[{at:0,p:pose}];
   if(target&&target.at>start)marks.push({at:1,p:target.pose});
   const duration=Math.max(.001,(marks.length===2?target.at:b)-start);
-  const {stamped,pointMark,base,baseAt,baseLength,sourceClock,...placement}=p;
+  const {stamped,pointMark,base,baseAt,baseLength,sourceClock,released,...placement}=p;
   return {...placement,at:a,length:round(b-a),point,
     ...(point?{}:{pointMark:0}),in:a-start,rate:1,once:true,
     fadeIn:p.fadeSpan?p.fadeIn:false,fadeOut:p.fadeSpan?p.fadeOut:false,
@@ -117,17 +125,21 @@ function retime(p,a,b,start,target,point=p.point){
 }
 
 // An unbounded pose ends at the next point. Rebuild only the two intervals touching the edit.
-export function posePoint(row,a,b,entry){
+export function posePoint(row,a,b,entry,from=0,target){
   a=round(a);b=round(b);
+  // Reconnect a terminal point when a new destination is added later.
+  const prev=row.findLast(p=>p.at<a);
+  if(prev?.released&&prev.at>=from&&a<=round(prev.at+prev.item.duration))
+    row=row.map(p=>p===prev?{...p,length:round(a-p.at)}:p);
   const old=row.find(p=>contains(p,a)&&finish(p)===b&&linkedPoint(p));
   const tail=old?targetAt(row,old,b):null;
   const next=replaceSpan(row,a,b,{...entry,point:true,fadeIn:false,fadeOut:false});
   return next.map((p,i)=>{
     if(p.at===a&&p.point){
       const after=next[i+1];
-      return retime(p,a,b,a,after?.point&&after.at===b?{at:b,pose:pointPose(after)}:tail,true);
+      return retime(p,a,b,a,target??(after?.point&&after.at===b?{at:b,pose:pointPose(after)}:tail),true);
     }
-    if(!linkedPoint(p)||finish(p)!==a)return p;
+    if(!linkedPoint(p)||p.at<from||finish(p)!==a)return p;
     return retime(p,p.at,a,anchor(p),{at:a,pose:pointPose(next[i+1])});
   });
 }
@@ -167,7 +179,42 @@ export function movePoint(row,time,to){
   if(to!=null&&(to<first||to>round(b-gap)))throw Error('前後の点と重ならない時刻を選んでください');
   const tail=targetAt(row,p,b),rest=row.filter(q=>q!==p);
   if(to==null){
-    if(join)rest[i-1]=retime(prev,prev.at,b,anchor(prev),tail);
+    if(!join)return rest;
+    const after=rest[i];
+    // A bounded edit can leave the original curve running after its end.
+    // Reuse that clock instead of treating the cut as a new stationary pose.
+    if(after?.body&&!after.point&&after.at===b&&prev.body&&
+       Math.abs(anchor(after)-anchor(prev))<.0005){
+      const restored={...after,at:prev.at,in:prev.in,length:round(finish(after)-prev.at),
+        point:prev.point,fadeIn:prev.fadeIn};
+      if(prev.point)delete restored.pointMark;
+      rest.splice(i-1,2,restored);
+      return rest;
+    }
+    const dest=continuation(prev);
+    if(prev.body&&(!dest||Math.abs(dest.at-time)>.0005)){
+      // The selected range excluded the start of this curve, so it was
+      // cropped rather than re-aimed. Uncrop only as far as its old end.
+      const end=Math.min(b,round(dest?.at??anchor(prev)+prev.item.duration));
+      if(end>time)rest[i-1]={...prev,length:round(end-prev.at)};
+      return rest;
+    }
+    const left=prev.originalPose?{...prev,item:{...prev.item,sequence:[prev.originalPose]}}:prev;
+    const joined=retime(left,prev.at,b,anchor(prev),tail);
+    if(prev.body){
+      delete joined.originalPose;
+      // Priority belongs to the surviving points, never to the delete operation.
+      const right=after?.point&&after.at===b?after:null;
+      const own=prev.pointOrder??(prev.order===p.order?0:prev.order);
+      joined.order=Math.max(own||0,right?.pointOrder??right?.order??0);
+      if(!tail){
+        // Without another destination, fade back into the live choreography.
+        joined.length=Math.min(.14,joined.length);
+        joined.fadeOut=true;
+        joined.released=true;
+      }
+    }
+    rest[i-1]=joined;
     return rest;
   }
   to=round(to);
