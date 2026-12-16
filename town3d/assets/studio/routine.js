@@ -218,9 +218,37 @@ export function player(T){
   }
   // Evaluate bounded edits on top of the untouched song. Never connect two
   // unrelated corrections just because they are neighbours in the timeline.
-  function applyRegions(c,t,out,read){
-    for(const s of c.routine.regions||[]){
+  function applyRegions(c,t,out,read,regions=c.routine.regions||[]){
+    // Order inserted keys by song time without reordering the other layers.
+    const keys=regions.filter(s=>s.insert).sort(byTime);
+    let cursor=0;
+    for(const layer of regions){
+      const s=layer.insert?keys[cursor++]:layer;
+      if(s.insert){
+        if(t<s.at-s.lead||t>=endOf(s))continue;
+        const same=o=>o.ids.length===s.ids.length&&o.ids.every(i=>s.ids.includes(i));
+        const previous=keys.findLast(o=>same(o)&&o.at<s.at&&endOf(o)>s.at);
+        const next=keys.find(o=>same(o)&&o.at>s.at&&o.at<endOf(s));
+        let amount=t<s.at?1-(s.at-t)/Math.max(.001,s.lead):1-(t-s.at)/s.length;
+        if(t<s.at&&previous)amount=Math.max(0,(t-previous.at)/(s.at-previous.at));
+        if(t>=s.at&&next&&t<next.at)amount=1;
+        if(t>=s.at&&next&&t>=next.at)continue;
+        if(amount<=0)continue;
+        const ease=s.style==='sharp'?amount:amount*amount*(3-2*amount);
+        const target=s.mirror?reflect(s.p,s.mirror):s.p;
+        const ground=out.ground;
+        out=combine(out,blend(out,target,ease*(s.strength??1),'sharp'),s.ids);
+        if(ground)out.ground=ground;
+        continue;
+      }
       if(!inside(s,t))continue;
+      if(s.overrides?.length){
+        const {overrides,...base}=s;
+        const extra=overrides.map(v=>({...v,ids:v.ids.filter(i=>s.ids.includes(i)),at:s.at,length:s.length,offset:s.offset})).filter(v=>v.ids.length);
+        base.ids=s.ids.filter(i=>!extra.some(o=>o.ids.includes(i)));
+        out=applyRegions(c,t,out,read,base.ids.length?[base,...extra]:extra);
+        continue;
+      }
       const elapsed=t-s.at;
       const f=s.offset||0,period=s.period||s.length;
       const phase=(elapsed+f)/period,unit=phase%1;
@@ -373,7 +401,7 @@ export function player(T){
 }
 
 export function rangeTimes(data){
-  return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[])].flatMap(s=>[s.at,endOf(s)])])].sort((a,b)=>a-b);
+  return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[])].flatMap(s=>s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:[s.at,endOf(s)])])].sort((a,b)=>a-b);
 }
 // In the editing copy replace migrated records, never layer them under their replacements.
 export function migrate(c,sample,jumpAt,legPoints,blank=false){

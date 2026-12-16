@@ -737,3 +737,79 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #app .audition #transition #directTravel{max-width:102px}
 #app .audition #travelLabel{display:block;text-align:center;color:#94ebda}
 #app .audition .tryTools button:first-child{font-size:12px}
+
+/* The score ruler and the two source lanes don't move when scrolling edits. */
+#track.paired.authored{height:calc(88px + min(var(--rows,1),2)*30px);max-height:none;overflow:hidden}
+#track.authored .isoScroll{position:absolute;inset:84px 0 0;overflow:auto hidden;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c99edc #342540;touch-action:none}
+#track.authored .isoScroll>.section,#track.authored .isoScroll>.isoBar{top:calc(2px + var(--lane,0)*30px);height:28px;line-height:26px}
+#track.authored .isoScroll>small{display:block;color:#c8afdb;font-size:11px;padding:7px 8px}
+#track.authored:after{content:none}
+#track.authored.isoDown:after,#track.authored.isoUp:before{content:'⌄';position:absolute;top:auto;left:auto;bottom:0;right:4px;z-index:7;pointer-events:none;border-radius:8px;background:#201436c9;color:#ffeaff;width:17px;text-align:center;font-size:14px}
+#track.authored.isoUp:before{content:'⌃';bottom:auto;top:85px}
+#track.authored .insertKey{background-color:#5c397b;border-color:#e1baff;z-index:6}
+#track.authored .insertKey:after{content:'+';position:absolute;right:-4px;bottom:-3px;background:#8055cb;color:white;border-radius:4px;padding:0 2px}
+#app.easy #panel:not(.jointOpen){padding:6px 9px}
+#app.easy #panel .mainActions button{background:#31334f;border:1px solid #484b70;color:#f6f5ff;min-height:41px}
+#app.easy #panel .mainActions button:nth-child(1){border-color:#8863bd}
+#app.easy #panel .mainActions button:nth-child(2){border-color:#347c87}
+#app.easy #panel .mainActions button:nth-child(3){border-color:#995879}
+#app.easy #panel .easyLinks button{min-height:32px;font-size:12px;padding-inline:3px}
+#app.easy #panel .easyLinks button:first-child{color:#92f7e3}
+#app.easy #panel .easyLinks{gap:4px}
+#app.easy #panel #easyHint[hidden]{display:none}
+@media(orientation:portrait) and (max-width:799px){
+ #app.easy main:has(#track.paired):has(#panel:not(.jointOpen)):not(:has(#detail:not([hidden]))){grid-template-rows:minmax(90px,1fr) auto 94px}
+}
+#app .audition .head{gap:7px}
+#app .audition #tryStage{height:clamp(162px,39dvh,420px);position:relative}
+#app .audition #tryStage #view{width:100%}
+#app .audition #tryStage #view .pin{display:none}
+#app .audition:is(.bodySelect,.direct) #tryStage #view .pin:not([hidden]){display:block}
+#app .audition:is(.bodySelect,.direct) #tryStage #view .pin.chosen{background:#49ffd97a;border-color:#adffe9}
+#app .audition .tryTools{position:absolute;top:5px;right:5px;padding:2px;gap:3px;background:#121429a3;border-radius:10px;z-index:6}
+#app .audition .tryTools button{font-size:11px;min-height:30px;padding:4px 7px;background:#212440c9;border-radius:8px}
+#app .audition .tryTools button.on{background:#153e47}
+#app .audition .tryTools button:first-child{flex-basis:30px}
+#app .audition .tryClock{display:flex;gap:10px;align-items:center;height:24px}
+#app .audition .tryClock input{min-width:0;margin:0;flex:1;touch-action:none}
+.tryClock output{font-size:12px;color:#9deedc;font-variant-numeric:tabular-nums}
+#app .audition #crumbs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#app .audition #crumbs button{overflow:hidden;text-overflow:ellipsis;flex:1 0 49px;font-size:11px;padding:3px;min-height:29px;border-radius:7px}
+#app .audition #crumbs button.on{background:#73f1d9;color:#182a34;font-weight:800}
+#app .audition .tryFooter{gap:6px}
+#app .audition .tryFooter button{min-height:40px;font-size:13px}
+#app .audition .tryFooter [data-pick=apply]{flex:1}
+#app .audition .tryFooter [data-pick=next]{flex:1.5}
+#app .audition .actionCards{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .audition .actionCards button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:54px;font-size:13px}
+#app .audition .actionCards span{color:#8df5e0;font-size:18px}
+#app .audition .placement button{flex-direction:column;min-height:118px}
+#app .audition .placement small{font-weight:400;font-size:11px;color:#dbd9ef}
+#app .audition #maskBody .bodyGrid{max-width:480px;grid-template-columns:33% 1fr}
+#app .audition #maskBody .partBtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+#app .audition #maskBody .partBtns button{min-height:34px}
+#app .audition #maskBody [data-none]{display:block;color:#ffb3c7}
+#app .audition #maskBody small{display:block;font-size:12px;overflow-wrap:anywhere;margin-top:5px;color:#aaecd9}
+#app .audition #maskBody svg{max-height:215px}
+#app .audition #pickForm .tune{min-height:40px}
+#app .audition #pickForm .row button{min-height:37px}
+#app .audition #pickForm .values label{justify-content:space-between}
+@media(max-height:680px){
+ #app .audition #tryStage{height:34dvh}
+ #app .audition #maskBody .partBtns button{min-height:27px}
+ #app .audition .tryFooter button{min-height:36px}
+ #app .audition .actionCards button{min-height:43px;font-size:12px}
+ #app .audition .tryTools button{font-size:10px;padding-inline:5px}
+ #app .audition #pickForm .tune{min-height:33px}
+}
+@media(orientation:landscape) and (min-width:580px){
+ #app #sheet article.audition{grid-template-columns:45% 1fr;grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+ #app .audition #tryStage{height:100%;grid-area:2/1/6/2}
+ .audition .tryClock{grid-area:6/1}
+ .audition #layers{grid-area:1/2}
+ .audition #crumbs{grid-area:2/2}
+ .audition #pickMenu{grid-area:3/2}
+ .audition #pickGrid,.audition #pickForm{grid-area:4/2}
+ .audition .tryFooter{grid-area:5/2}
+}
+#app .audition #tryStage .tryTools button{flex:none;white-space:nowrap}

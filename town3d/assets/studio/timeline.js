@@ -67,6 +67,8 @@ export function bindTimeline(el,api){
     const y=e.clientY-r.top,v=view(),f=clamp((e.clientX-r.left)/r.width,0,1);
     drag={time:e.timeStamp,id:e.pointerId,x:e.clientX,y:e.clientY,handle,view:v,width:r.width,
       ruler:y<17,step:el.classList.contains('paired')&&y>=54,at:v.a+f*v.span};
+    const iso=el.querySelector('.isoScroll');
+    if(iso&&iso.scrollHeight>iso.clientHeight){drag.scroller=iso;drag.initialTop=iso.scrollTop;}
     if(handle){
       drag.point={...handle.dataset};drag.at=+handle.dataset.at;
       const box=handle.getBoundingClientRect();
@@ -85,7 +87,9 @@ export function bindTimeline(el,api){
     const d=drag;
     if(!d||d.id!==e.pointerId)return;
     if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+    if(!d.moved&&d.scroller)d.vertical=Math.abs(e.clientY-d.y)>Math.abs(e.clientX-d.x);
     d.moved=true;lastTap=null;
+    if(d.vertical){d.scroller.scrollTop=d.initialTop+d.y-e.clientY;return;}
     const dx=(e.clientX-d.x)/d.width;
     if(d.handle&&d.point.point!=='clip'&&!d.point.point.startsWith('base')){
       d.to=api.target(d.point,d.at+dx*d.view.span,d.view.span/d.width);
@@ -110,6 +114,7 @@ export function bindTimeline(el,api){
     if(!d)return;
     flush();
     if(e.type!=='pointerup')return api.cancel();
+    if(d.vertical)return;
     if(d.moved){
       if(d.to!=null&&d.to!==d.at)return api.move(d.point,d.to);
       if(d.handle)return api.cancel();

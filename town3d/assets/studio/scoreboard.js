@@ -1,3 +1,4 @@
+import {partsTitle,isoLanes} from './flow.js';
 import {inside,endOf,ms,markers} from './routine.js';
 
 // Native cues are references to the song clock. Never bake them into editable keys.
@@ -55,16 +56,25 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
   }
   for(const [i,p] of parts.entries())if(visible(p))html+='<button class="sourceStep customBlock" '+attr('baseBlock',p.at,i)+' style="'+pos(p)+'">'+esc(p.label||'配置済み')+'</button>';
   const lanes=[],rows={step:[],pose:[]};
-  if(data.isolations.length)lanes.push(data.isolations);
+  isoLanes(data).forEach((row,i)=>(lanes[row]??=[]).push(data.isolations[i]));
   const overlaps=(v,p)=>endOf(v)>p.at&&v.at<endOf(p);
   for(const [i,p] of (data.regions||[]).entries()){
     if(!visible(p))continue;
-    let row=p.type==='link'?'link':p.type==='step'||p.type==='motion'?'step':p.type==='pose'&&p.ids.length===21?'pose':'iso';
+    if(p.insert){
+      if(p.at<a||p.at>=a+span)continue;
+      const id=p.thumb;
+      let image='';
+      if(Number.isInteger(id))image=id<100?sprite(id):'background-image:url('+esc(asset('idol-gallery.webp').href)+');background-size:1000% 1200%;background-position:'+(id-100)%10*100/9+'% '+Math.floor((id-100)/10)*100/11+'%';
+      else if(typeof id==='string'&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(id))image='background-image:url('+id+');background-size:cover';
+      html+='<button class="knot insertKey" '+attr('region',p.at,i)+' style="left:clamp(16px,'+pct(p.at)+'%,calc(100% - 16px));'+image+'" aria-label="差し込み '+esc(p.name)+'">'+(image?'':'◆')+'</button>';
+      continue;
+    }
+    let row=p.isolation?'iso':p.type==='link'?'link':p.type==='step'||p.type==='motion'?'step':p.type==='pose'&&p.ids.length===21?'pose':'iso';
     if(rows[row]){
       if(rows[row].some(v=>overlaps(v,p))||row==='step'&&data.steps.some(v=>overlaps(v,p)))row='iso';
       else rows[row].push(p);
     }
-    const label=esc(p.name||'調整');
+    const label=esc(row==='iso'?partsTitle(p.ids)+' ・ '+(p.name||'調整'):p.name||'調整');
     let track=0;
     if(row==='iso'||row==='link'){
       while(lanes[track]?.some(v=>endOf(v)>p.at&&v.at<endOf(p)))track++;

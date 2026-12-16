@@ -1,3 +1,4 @@
+import {partSets,partsTitle,memberValue,replaceMember,setWindow} from './flow.js';
 import {sourceCues,splitCues,nextTime,resizeRegion,scoreHTML} from './scoreboard.js';
 import {previewGrid} from './preview-grid.js';
 import {groups as idolGroups,idols} from './idol-poses.js';
@@ -75,7 +76,7 @@ export async function open(api){
     if(e.key==='Escape'){e.preventDefault();if(!busy){if($('#sheet').hidden)run(()=>action('close'));else hide();}}
     e.stopPropagation();
   }
-  let jointOpen=false,easy=null;
+  let jointOpen=false,easy=null,pickRig=null;
   let s,t=0,axis=11,ik=true,show=true,loop=false,playing=false,lo=0,hi=null,pen,clipBoard,pose,anim,spec,cast,hips,src,preview,baseTime,started,zoom=false;
   let strip,magnet=true,space='joint',wide=false,readPoint,pendingInsert;
   const undo=[],redo=[],hipCache={};
@@ -143,7 +144,7 @@ export async function open(api){
     if(!includeHeight)delete clip.heightKeys;
     return anim.relative(anim.sample(clip,t));
   }
-  function pins(){rig.pins(show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
+  function pins(){rig.pins(pickRig?pickRig.active():show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   const heightMode=()=>jointOpen&&axis===18;
   const groundAt=()=>current().layers?.pose?.find(p=>contains(p,t))?.ground;
   const floorNames={back:'仰向け',crawl:'四つん這い'};
@@ -703,7 +704,23 @@ export async function open(api){
     }
     const el=$('#track');el.classList.toggle('paired',paired);el.classList.toggle('guides',!!binding());el.dataset.a=a;el.dataset.span=span;
     if(!c.routine||!paired)html+=pointButtons(c,a,span,paired,Math.max(34,el.clientWidth));
+    const top=el.querySelector('.isoScroll')?.scrollTop||0;
     el.innerHTML=html+rect(0,lo,'mask')+rect(rangeEnd(),c.duration,'mask')+`<b style="left:${clamp(pct(t),0,99.65)}%"></b>`;
+    if(showScore){
+      const scroll=document.createElement('div');scroll.className='isoScroll';
+      scroll.setAttribute('aria-label','アイソレの編集区間');scroll.tabIndex=0;
+      const bands=el.querySelectorAll('.section.iso,.section.link,.isoBar');
+      for(const band of bands){
+        if(band.dataset.lane)band.style.setProperty('--lane',band.dataset.lane);
+        scroll.append(band);
+      }
+      if(!bands.length)scroll.innerHTML='<small>アイソレ</small>';
+      el.append(scroll);
+      scroll.scrollTop=easy?.focusLast?scroll.scrollHeight:top;
+      if(easy)easy.focusLast=false;
+      const more=()=>{el.classList.toggle('isoUp',scroll.scrollTop>1);el.classList.toggle('isoDown',scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop>1);};
+      scroll.onscroll=more;more();
+    }
     el.querySelector('b').hidden=t<a-.0005||t>a+span+.0005;
     drawGuides(el,a,span);
     if(easy){easy.tag=null;easyStatus();}
@@ -1410,10 +1427,9 @@ export async function open(api){
   }
   function easyPanel(){
     if(jointOpen)return easyJointPanel();
-    return '<div id="easyHint"></div>'+
-      '<div class="row">'+btn('ezGallery','ポーズ一覧','grow')+btn('ezKey','ここにポーズ','accent grow')+btn('ezRemove','削除','danger')+'</div>'+
-      '<div class="row easyLinks">'+btn('ezTiming','静止 0秒','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','全身','grow')+btn('ezMore','調整')+'</div>'+
-      '<div class="row">'+btn('ezJump','ジャンプ')+btn('ezSteps','ステップ')+btn('ezIso','アイソレ')+btn('ezLibrary','辞書')+'</div>';
+    return '<div id="easyHint" hidden></div>'+
+      '<div class="row mainActions">'+btn('ezGallery','ポーズ','grow')+btn('ezSteps','ステップ','grow')+btn('ezIso','アイソレ','grow')+btn('ezLibrary','辞書')+'</div>'+
+      '<div class="row easyLinks">'+btn('ezKey','差し込み','grow')+btn('ezTiming','つなぎ','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','部位','grow')+btn('ezJump','ジャンプ')+btn('ezMore','調整')+btn('ezRemove','削除','danger')+'</div>';
   }
   function easyStatus(){
     if(!easy)return;
@@ -1425,8 +1441,13 @@ export async function open(api){
     const label=regionAt()?.name||(m?.step?m.step.name+' ・ '+slotLabel[m.slot]:k?.name);
     $('#easyHint').textContent=playing?'再生中':easy.pending?'調整中 ・ 移動時にも確定します':
       label?secs(t)+'　'+label:'手首で腕を移動・指先の点で手を回転';
-    button('ezKey').textContent=easy.pending?'この姿勢で確定':k?'ポーズを更新':'ここにポーズ';
-    button('ezRemove').disabled=!k;
+    button('ezKey').textContent=easy.pending?'この姿勢で確定':k?'更新':routine().blank?'姿勢を記録':'差し込み';
+    button('ezRemove').hidden=!k;
+    button('ezJump').hidden=!!k&&!s?.jump;
+    button('ezParts').hidden=!k;
+    button('ezRange').hidden=!!k&&easy.anchor==null;
+    button('ezKey').classList.toggle('on',!!easy.pending);
+    button('ezMore').hidden=!!k&&!!s?.jump;
     const next=k?.rest&&markers(routine()).find(p=>p.at>t);
     const rest=next?timing(k,next.key,next.at-t).rest:k?.rest||0;
     button('ezTiming').textContent=!k?'つなぎ':k?.rest==='auto'?'直前まで':'静止 '+rest+'秒';
@@ -1654,11 +1675,15 @@ export async function open(api){
     let draft=old?[copy(old)]:[],items=[],raf,mode='mix',paused=false,elapsed=0,last=0;
     let category=-1,started=performance.now(),selected=old?0:-1,segment=tab,editing=!!old;
     const currentDraft=()=>draft[selected];
+    if(options.member)draft=[memberValue(old,options.member)];
     const buttonHTML=(op,text,extra='')=>'<button type="button" data-pick="'+op+'" '+extra+'>'+text+'</button>';
 
     function assemble(values){
       if(!old)return origin.concat(values);
-      const a=original.slice();a.splice(a.indexOf(old),1,...values);return a;
+      const a=original.slice();
+      if(options.member)a[a.indexOf(old)]=replaceMember(old,options.member,values[0]);
+      else a.splice(a.indexOf(old),1,...values);
+      return a;
     }
     const adjusted=()=>regionClip(clip,assemble(draft));
     const poseDefault=()=>options.length??(clip.routine.blank?1:span);
@@ -1708,13 +1733,14 @@ export async function open(api){
     }
     sheet('振付を試す ・ '+secs(at),'<div id="tryStage"></div><div class="tryTools">'+
       buttonHTML('play','❚❚')+buttonHTML('mix','組み合わせ')+buttonHTML('only','単独')+buttonHTML('before','変更前')+'</div>'+
-      '<div id="layers"></div><div id="pickTabs"></div><section id="pickMenu"></section>'+
+      '<div class="tryClock"><input type="range" id="scrubDraft" min="0" max="1000" value="0" aria-label="プレビュー位置"><output></output></div>'+
+      '<div id="layers" hidden></div><div id="crumbs"></div><div id="pickTabs" hidden></div><section id="pickMenu"></section>'+
       '<div id="pickGrid"></div><section id="pickForm" hidden></section>'+
-      '<div class="tryFooter">'+buttonHTML('parts','部位')+buttonHTML('settings','時間・調整')+
-      buttonHTML('apply','決定','class="accent grow"')+'</div>');
+      '<div class="tryFooter">'+buttonHTML('prev','‹ 戻る')+buttonHTML('next','次へ','class="grow on"')+
+      buttonHTML('apply','決定','class="accent"')+'</div>');
     const article=$('#sheet article'),view=$('#view'),home=view.parentNode,restore=rig.frameView(),menu=$('#pickMenu'),grid=$('#pickGrid'),form=$('#pickForm');
     article.classList.add('audition');article.querySelector('[data-a=dismiss]').textContent='取消';
-    $('#tryStage').append(view);rig.pins(false);
+    $('#tryStage').append(view,article.querySelector('.tryTools'));rig.pins(false);
     const report=e=>{$('#alert').textContent=e.message||String(e);};
     const control=id=>article.querySelector('[data-pick="'+id+'"]');
     function previewClip(v,solo=false){
@@ -1727,20 +1753,126 @@ export async function open(api){
       const p=anim.sample(demo,v.at+(v.period||v.length)*f);
       rig.card(canvas,p,s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
     },report);
+    const isGroup=!!options.member||tab==='iso'||!!old?.isolation||!!options.parts||!!options.ids||old?.type==='pose'&&!old.insert&&old.ids.length<all.length;
+    const member=options.member;
+    let reached=0,page='',scopeIds=member?.slice()||options.ids?.slice()||old?.ids.slice()||[],direct=false;
+    const phaseNames={parts:'部位',motion:'動き',placement:'入れ方',time:'時間',finish:'仕上げ',link:'つなぎ'};
+    function stages(){
+      const v=currentDraft();
+      if(options.extra)return ['motion'];
+      if(v?.type==='link'||tab==='link')return ['link','finish'];
+      if(isGroup)return [...(member?[]:['parts']),'motion',...(member?[]:['time']),'finish'];
+      if(v?.type==='pose'||(!v&&tab==='pose'))return ['motion','placement','parts','time','finish'];
+      return ['motion','parts','time','finish'];
+    }
+    function labelPhase(k,v){
+      if(k==='parts')return partsTitle(scopeIds.length?scopeIds:v?.ids||[]);
+      if(k==='motion')return v?.name||'動き';
+      if(k==='placement')return v?.insert?'差し込み':'差し替え';
+      if(k==='time')return v?.insert?secs(v.at):secs(v?.length||span);
+      if(k==='finish')return v?.style==='sharp'?'キレ':'ソフト';
+      return phaseNames[k];
+    }
+    function progress(){
+      const v=currentDraft(),path=stages(),index=path.indexOf(page),next=path[index+1];
+      const valid=!!v&&v.ids.length>0;
+      reached=Math.max(reached,index+1);
+      const shown=path.slice(0,reached);
+      $('#crumbs').innerHTML=shown.map(k=>buttonHTML('phase:'+k,esc(k===page?phaseNames[k]:labelPhase(k,v)),
+        'aria-label="'+esc(phaseNames[k])+'" class="'+(k===page?'on':'')+'"')).join('');
+      $('#crumbs').hidden=shown.length<2;
+      const nextBtn=control('next');
+      nextBtn.hidden=!next;nextBtn.disabled=page==='parts'?!scopeIds.length:!valid;
+      nextBtn.textContent=next?'次へ　'+phaseNames[next]+' ›':'';
+      control('apply').disabled=!valid;
+      control('apply').textContent=options.extra?'選択':old?'変更を確定':'決定';
+      control('prev').hidden=index<=0;
+      const title=member?partsTitle(member):isGroup?'アイソレ':regionNames[tab]||'振付';
+      article.querySelector('.head strong').textContent=title+' ・ '+secs(v?.at??at);
+      $('#layers').hidden=draft.length<2;
+      control('only').disabled=!valid;
+      article.dataset.phase=page;
+    }
+    function setInsert(v,yes){
+      if(!v||v.type!=='pose')return;
+      if(yes){
+        v.insert=true;v.enter=v.leave=0;
+        setWindow(v,nativeScore(),markers(clip.routine),duration);
+      }else{
+        if(v.insert)v.length=Math.min(span,duration-v.at);
+        delete v.lead;delete v.insert;
+      }
+    }
+    function motionPage(){
+      if(isGroup){
+        formPage('<div class="actionCards">'+buttonHTML('joint','<span>✥</span>直接動かす')+
+          buttonHTML('fixed','<span>Ⅱ</span>今の姿勢を固定')+buttonHTML('tab:pose','<span>▧</span>ポーズから')+
+          buttonHTML('tab:iso','<span>↝</span>アイソレ辞書')+buttonHTML('tab:step','ステップから')+buttonHTML('tab:library','自作辞書')+'</div>');
+      }else gallery(segment==='motion'?'library':segment);
+    }
+    function phase(k){
+      const v=currentDraft();
+      if(!k||page==='parts'&&!scopeIds.length&&k!=='parts'&&isGroup)return;
+      direct=false;rig.setIK(ik);rig.pins(false);article.classList.remove('direct','bodySelect');
+      page=k;$('#pickTabs').hidden=true;
+      if(k==='parts')showParts();
+      else if(k==='motion')motionPage();
+      else if(k==='placement'){
+        formPage('<div class="actionCards placement">'+
+          buttonHTML('insert','<span>● ＋ ●</span>差し込み<small>前後の姿勢とつなぐ</small>',v.insert?'class="on"':'')+
+          buttonHTML('replace','<span>▰</span>差し替え<small>選んだ区間だけ変更</small>',!v.insert?'class="on"':'')+'</div>' );
+      }else optionsPage();
+      refresh(false);
+    }
+    function selectBody(j){
+      if(j>=18)return true;
+      const unit=partSets(all).find(g=>g.ids.includes(j));
+      if(page==='parts'){
+        const list=unit?.ids||[j];
+        scopeIds=list.every(i=>scopeIds.includes(i))?scopeIds.filter(i=>!list.includes(i)):[...new Set([...scopeIds,...list])];
+        if(currentDraft()){currentDraft().ids=scopeIds.slice();currentDraft().pickedParts=true;}
+        showParts();refresh(false);return true;
+      }
+      if(direct){
+        const allowed=scopeIds.includes(j)||j===8&&scopeIds.includes(7)||j===11&&scopeIds.includes(10);
+        if(!allowed){report(new Error('選択中の部位を動かしてください'));return true;}
+        return false;
+      }
+      return true;
+    }
+    function patchBody(values){
+      const v=currentDraft();if(!direct||!v)return;
+      for(const [id,q] of Object.entries(values))if(scopeIds.includes(+id))v.p.splice(4*id,4,...q);
+      rig.apply(anim.sample(adjusted(),v.at),s.mic,spec.sex==='m');
+    }
+    function directPage(){
+      if(!scopeIds.length)return phase('parts');
+      const held=entry('pose','直接調整',{p:before.slice(),mode:'hold',isolation:true},span,scopeIds);
+      if(currentDraft()?.type==='pose')held.p=currentDraft().p.slice();
+      choose(held);rig.setIK(ik&&(!scopeIds.includes(8)||scopeIds.includes(7))&&(!scopeIds.includes(11)||scopeIds.includes(10)));direct=true;page='motion';paused=true;elapsed=0;
+      formPage('<p>光っている関節をドラッグして調整します。</p><div class="row">'+buttonHTML('resetPose','調整前に戻す')+buttonHTML('phase:motion','動きを選び直す')+'</div>');
+      article.classList.add('direct');rig.pins(true);control('play').textContent='▶';progress();
+    }
+
+    pickRig={active:()=>page==='parts'||direct,marked:j=>scopeIds.includes(j),select:selectBody,patch:patchBody};
     function refresh(reset=true){
       const v=currentDraft();
       if(reset){started=performance.now();elapsed=0;}
       $('#layers').innerHTML=draft.map((val,i)=>buttonHTML('layer:'+i,esc(val.name),i===selected?'class="on"':'')).join('')||
         '<small>下の一覧をタップして試す</small>';
       for(const k of ['before','only','mix'])control(k).classList.toggle('on',mode===k);
-      for(const k of ['parts','settings','apply','only'])control(k).disabled=!v;
-      control('parts').textContent=v?scopeName(v.ids):'部位';
-      control('apply').textContent=options.extra?'選択':editing?'変更を確定':'決定';
+      progress();
       for(const b of grid.querySelectorAll('[data-slot]'))b.classList.toggle('on',items[+b.dataset.slot]?.picked===v&&!!v);
       $('#alert').textContent='';
     }
     function choose(v,append=false){
       if(!v)return;
+      if(isGroup){
+        v.ids=scopeIds.slice();v.pickedParts=true;v.isolation=true;
+        if(member){v.at=old.at;v.length=old.length;}
+        draft=[v];selected=0;
+        mode='mix';paused=false;control('play').textContent='❚❚';refresh();return;
+      }
       if(!editing&&!options.ids&&v.type==='pose'&&!v.manual&&!v.pickedParts){
         const others=origin.concat(draft).filter(x=>x.type==='step'&&inside(x,v.at));
         const free=v.ids.filter(j=>!others.some(x=>x.ids.includes(j)));
@@ -1763,16 +1895,20 @@ export async function open(api){
         draft[replace]=v;selected=replace;
       }
       else{draft.push(v);selected=draft.length-1;}
+      if(v.type==='pose'&&!options.extra)setInsert(v,old?!!old.insert:!options.length&&!options.fixed&&!clip.routine.blank);
+      scopeIds=v.ids.slice();
       mode='mix';paused=false;control('play').textContent='❚❚';refresh();
     }
     function tabs(){
       $('#pickTabs').innerHTML=(options.extra?['step']:['pose','step','iso','library']).map(k=>buttonHTML('tab:'+k,regionNames[k],segment===k?'class="on"':'')).join('')+(options.extra?'':buttonHTML('join','つなぎ'));
     }
     function gallery(kind){
-      segment=kind;tabs();grid.hidden=false;form.hidden=true;menu.hidden=false;
+      segment=kind;grid.hidden=false;form.hidden=true;menu.hidden=false;
+      $('#pickTabs').hidden=true;
       menu.innerHTML=kind==='pose'?'<select id="ezCategory" aria-label="分類">'+opts({'-1':'すべてのポーズ','-2':'自作','-3':'床のポーズ','-4':'基本の100ポーズ',...idolGroups},category)+'</select>':
-        kind==='iso'?buttonHTML('fixed','今の姿勢を部分固定')+buttonHTML('joint','関節を調整')+buttonHTML('isoParts','部位を選ぶ'):
+        kind==='iso'?'':
         kind==='library'?buttonHTML('savePose','今のポーズを登録')+buttonHTML('saveRange','範囲を登録'):'';
+      if(isGroup)menu.insertAdjacentHTML('afterbegin',buttonHTML('phase:motion','‹ 選び直す'));
       if(kind==='pose')$('#ezCategory').onchange=e=>{category=+e.target.value;gallery('pose');};
       items=listFor(kind);
       grid.innerHTML=items.map((v,i)=>'<button data-slot="'+i+'" aria-label="'+esc(v.name)+'"><canvas width="112" height="112"></canvas><small>'+esc(v.name)+'</small></button>').join('')||'<p>登録した素材がここに並びます。</p>';
@@ -1783,30 +1919,52 @@ export async function open(api){
       form.innerHTML=html;
     }
     function showParts(){
-      const v=currentDraft();if(!v)return;
-      formPage('<div id="maskBody"></div><div class="row">'+buttonHTML('none','全解除')+buttonHTML('back','一覧に戻る','class="grow"')+'</div>');
-      const state={ids:v.ids.slice(),lock:[]};
-      const update=()=>{v.ids=state.ids.slice();v.pickedParts=true;refresh(false);};
-      bodyPicker($('#maskBody'),state,update);
-      const small=$('#maskBody small');if(small)small.textContent='人型をタップして複数選択';
-      const body=$('#maskBody');body.addEventListener('click',()=>{const note=body.querySelector('small');if(note)note.textContent='人型をタップして複数選択';});
-      form.querySelector('[data-pick=none]').onclick=()=>{v.ids=[];showParts();};
+      const v=currentDraft();
+      if(!isGroup&&v)scopeIds=v.ids.slice();
+      formPage('<div id="maskBody"></div>');
+      const state={ids:scopeIds.slice(),lock:[]};
+      const update=()=>{
+        scopeIds=state.ids.slice();
+        if(v){v.ids=scopeIds.slice();v.pickedParts=true;}
+        rig.pins(true);refresh(false);
+      };
+      const body=$('#maskBody');
+      bodyPicker(body,state,update);
+      if(isGroup)body.addEventListener('click',e=>{
+        const name=e.target.closest('[data-group]')?.dataset.group;
+        if(!name)return;
+        e.stopImmediatePropagation();
+        const ids=subsets[name];
+        scopeIds=ids.every(i=>scopeIds.includes(i))?scopeIds.filter(i=>!ids.includes(i)):[...new Set([...scopeIds,...ids])];
+        if(v){v.ids=scopeIds.slice();v.pickedParts=true;}
+        showParts();refresh(false);
+      },true);
+      function annotate(){
+        if(isGroup)for(const btn of body.querySelectorAll('[data-group]'))btn.classList.toggle('on',subsets[btn.dataset.group].every(i=>scopeIds.includes(i)));
+        const note=body.querySelector('small');if(note)note.textContent=partsTitle(scopeIds);
+        const clear=body.querySelector('[data-none]');
+        if(clear){clear.textContent='全解除';clear.onclick=e=>{e.stopPropagation();scopeIds=[];if(v)v.ids=[];showParts();refresh(false);};}
+      }
+      body.addEventListener('click',annotate);annotate();article.classList.add('bodySelect');rig.pins(true);
     }
     const slider=(name,value,max,label,min=0,step=.01)=>'<label class="tune"><span>'+label+'</span><input type="range" data-set="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><output>'+value+'</output></label>';
     function optionsPage(){
       const v=currentDraft();if(!v)return;
       const link=v.type==='link',pose=v.type==='pose';
-      formPage('<div class="row"><strong class="grow">'+esc(v.name)+'</strong>'+buttonHTML('back','一覧')+buttonHTML('remove','削除','class="danger"')+'</div>'+
-        '<div class="row values"><label>開始<input type="number" step="0.01" min="0" max="'+duration+'" data-set="at" value="'+v.at+'"></label>'+
-        '<label>秒数<input type="number" step="0.01" min="0.01" max="'+duration+'" data-set="length" value="'+v.length+'"></label></div>'+
-        (link?'<div class="row">'+buttonHTML('pass','通過')+buttonHTML('auto','直前まで')+buttonHTML('fixedTime','秒数指定')+'</div><div id="transition"></div>':
-        slider('strength',Math.round(100*v.strength),100,'強さ %',0,1)+
-        (pose?'<div class="row">'+buttonHTML('hold','姿勢を維持')+buttonHTML('delta','差分を重ねる')+'</div>':
-        slider('speed',ms((v.originalPeriod||v.period)/v.period),3,'速さ',.15,.05)+'<div class="row">'+buttonHTML('reverse','逆方向')+buttonHTML('repeat','回数を指定')+buttonHTML('stack','重ねる')+'</div>')+
-        slider('enter',v.enter||0,ms(v.length/2),'入り 秒')+slider('leave',v.leave||0,ms(v.length/2),'抜け 秒'))+
-        (!link?'<div class="row">'+buttonHTML('mirror','左右反転')+buttonHTML('join','つなぎを追加')+'</div>':'')+
-        '<div class="row">'+buttonHTML('soft','ソフト','class="grow"')+buttonHTML('sharp','キレ','class="grow"')+buttonHTML('register','辞書登録')+'</div>');
-      if(link){
+      const fields='<div class="row values"><label>開始<input type="number" step="0.01" min="0" max="'+duration+'" data-set="at" value="'+v.at+'"></label>'+
+        (v.insert?'':'<label>秒数<input type="number" step="0.01" min="0.01" max="'+duration+'" data-set="length" value="'+v.length+'"></label>')+'</div>';
+      const edges=slider('enter',v.enter||0,ms(v.length/2),'入り 秒')+slider('leave',v.leave||0,ms(v.length/2),'抜け 秒');
+      const time=fields+(link?'<div class="row">'+buttonHTML('pass','通過')+buttonHTML('auto','直前まで')+buttonHTML('fixedTime','秒数指定')+'</div><div id="transition"></div>':
+        v.insert?'<p>前の姿勢から '+secs(v.at)+' に到着し、'+secs(endOf(v))+' の姿勢へつなぎます。</p>':
+        slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))), '持続 秒',.01)+edges);
+      const finish='<div class="row">'+buttonHTML('soft','ソフト','class="grow"')+buttonHTML('sharp','キレ','class="grow"')+'</div>'+
+        (link?'':slider('strength',Math.round(100*(v.strength??1)),100,'強さ %',0,1)+
+        (pose?(v.insert?'':'<div class="row">'+buttonHTML('hold','姿勢を維持')+buttonHTML('delta','差分を重ねる')+'</div>'):
+        slider('speed',ms((v.originalPeriod||v.period)/v.period),3,'速さ',.15,.05)+'<div class="row">'+buttonHTML('reverse','逆方向')+(member?'':buttonHTML('repeat','回数を指定'))+'</div>')+
+        (member?'':'<div class="row">'+buttonHTML('mirror','左右反転')+(isGroup?'':buttonHTML('stack','動きを重ねる'))+'</div>'))+
+        (member?'':'<div class="row">'+buttonHTML('register','辞書登録')+(old||draft.length>1?buttonHTML('remove','削除','class="danger"'):'')+'</div>');
+      formPage(page==='finish'?finish:time);
+      if(link&&page!=='finish'){
         const info=timing({p:v.p,style:v.style,rest:v.rest,travel:v.travel,ids:v.ids},{p:v.to},v.length);
         $('#transition').innerHTML='<div class="ends"><canvas width="100" height="100"></canvas><div class="splitMeter"><span>静止</span><span>移行</span></div><canvas width="100" height="100"></canvas></div>'+
           slider('rest',ms(info.rest),info.max,'静止 秒',0,.001)+
@@ -1844,10 +2002,14 @@ export async function open(api){
       if(k==='speed'){v.originalPeriod??=v.period;v.period=v.originalPeriod/n;}
       else if(k==='strength')v.strength=n/100;
       else if(k==='at'||k==='length'){
-        if(!commit)return;
+        if(!commit){
+          if(el.type==='range'){el.nextElementSibling.textContent=n;form.querySelector('input[type=number][data-set=length]').value=n;}
+          return;
+        }
         v.timed=true;
         if(k==='at')v.at=ms(clamp(n,0,duration-v.length));
         else v.length=ms(Math.min(n,duration-v.at));
+        if(v.insert)setWindow(v,nativeScore(),markers(clip.routine),duration);
         if(v.type==='link'){v.period=v.length;v.p=regionSample(clean,v.at);v.to=regionSample(clean,endOf(v));}
         for(const edge of ['enter','leave'])v[edge]=Math.min(v[edge]||0,v.length/2);
         optionsPage();refresh();return;
@@ -1867,20 +2029,30 @@ export async function open(api){
       const v=currentDraft();
       change(()=>{
         const r=routine();
-        if(!old&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
+        if(!old&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
           authorPose(v.p,v.name,v.thumb,v.ground,v.ids);
-        }else r.regions=assemble(draft);
+        }else{
+          r.regions=assemble(draft);
+          if(v.insert)r.regions=r.regions.filter(o=>o===v||!o.insert||o.at!==v.at);
+          easy.focusLast=!old&&v.isolation;
+        }
         t=v.at;revealPoint(t);
       });
     }
     let stack=false;
     function pick(op,n){
       const v=currentDraft();
+      const path=stages(),index=path.indexOf(page);
+      if(op==='prev')return phase(path[index-1]);
+      if(op==='next')return phase(path[index+1]);
+      if(op==='phase')return phase(n);
+      if(op==='insert'||op==='replace'){setInsert(v,op==='insert');return phase('placement');}
+      if(op==='resetPose'){v.p=before.slice();return refresh();}
       if(op==='tab')return gallery(n);
       if(op==='play'){paused=!paused;if(!paused)started=performance.now()-elapsed;control('play').textContent=paused?'▶':'❚❚';return;}
       if(['mix','before','only'].includes(op)){mode=op;refresh();return;}
-      if(op==='layer'){selected=+n;refresh();optionsPage();return;}
-      if(op==='parts')return showParts();
+      if(op==='layer'){selected=+n;segment=currentDraft().type;scopeIds=currentDraft().ids.slice();phase('finish');return;}
+      if(op==='parts')return phase('parts');
       if(op==='settings')return optionsPage();
       if(op==='back')return gallery(segment);
       if(op==='join'){
@@ -1895,13 +2067,16 @@ export async function open(api){
       if(op==='savePose'){hide();return easyChoice('ezSavePose');}
       if(op==='saveRange'){hide();return registerInterval(at,span);}
       if(op==='register'){const value=copy(v);hide();return registerInterval(value.at,value.length,value);}
-      if(op==='joint'){hide();show=true;return openJoint(axis<18?axis:11);}
+      if(op==='joint')return directPage();
       if(op==='fixed'||op==='isoParts'){
-        choose(entry('pose','部分固定',{p:before.slice(),period:undefined},Math.min(1,duration-at),options.ids||jointScope(axis)),true);showParts();return;
+        choose(entry('pose','部分固定',{p:before.slice(),period:undefined},Math.min(1,duration-at),scopeIds),true);phase(member?'finish':'time');return;
       }
       if(op==='apply')return finish();
       if(!v)return;
-      if(op==='stack'){stack=true;editing=false;gallery(v.type==='iso'?'iso':'step');return;}
+      if(op==='stack'){
+        stack=true;editing=false;page='motion';formPage('<div class="actionCards">'+['pose','step','iso','library'].map(k=>buttonHTML('tab:'+k,regionNames[k])).join('')+'</div>');
+        refresh(false);return;
+      }
       if(op==='remove'){
         draft.splice(selected,1);
         if(!draft.length&&old)return change(()=>{routine().regions=origin;});
@@ -1931,12 +2106,14 @@ export async function open(api){
           const item=items[+b.dataset.slot],v=item.make();
           if(options.extra&&v.type!=='step')return;
           item.picked=v;choose(v,stack);stack=false;
-          if(v.type==='pose'&&!v.thumb&&v.thumb!==0)v.thumb=item.image;
+          if(!options.extra)phase(isGroup?(member?'finish':'time'):v.type==='pose'?'placement':'parts');
           return;
         }
         pick(...b.dataset.pick.split(':'));
       }catch(e){report(e);}
     });
+    const scrub=$('#scrubDraft');
+    scrub.oninput=()=>{paused=true;elapsed=+scrub.value;control('play').textContent='▶';};
     const startHeight=headroom;
     function loopFrame(now){
       if(!article.isConnected||closed)return;
@@ -1947,7 +2124,11 @@ export async function open(api){
         const v=currentDraft(),start=mode==='only'?v?.at??at:draft.length?Math.min(...draft.map(d=>d.at)):at;
         const len=Math.max(.04,mode==='only'?v?.length||span:draft.length?Math.max(...draft.map(endOf))-start:span);
         const pad=v?.type==='link'&&mode!=='only' ? .22 : 0;
-        const local=clamp(start-pad+(elapsed/1000)%(len+pad*2),0,duration-.00001);
+        const lead=Math.max(0,...draft.filter(p=>p.insert).map(v=>v.lead||0));
+        const cycleMs=Math.max(1,Math.round((len+lead+pad*2)*1000));
+        const playhead=elapsed%cycleMs;
+        const local=direct?currentDraft().at:clamp(start-lead-pad+playhead/1000,0,duration-.00001);
+        scrub.max=cycleMs-1;scrub.value=playhead;scrub.nextElementSibling.textContent=secs(local);
         const c=mode==='before'||!v?clip:mode==='only'?previewClip(v,true):adjusted();
         tiles.tick(now);
         headroom=v?.jump?Math.max(.4,v.jump.cm/100):startHeight;
@@ -1956,7 +2137,7 @@ export async function open(api){
       }catch(e){cancelAnimationFrame(raf);report(e);}
     }
     stopPreview=()=>{
-      cancelAnimationFrame(raf);tiles.dispose();headroom=startHeight;
+      pickRig=null;rig.setIK(ik);cancelAnimationFrame(raf);tiles.dispose();headroom=startHeight;
       home.prepend(view);restore();stopPreview=null;pins();draw();
       if(options.returnTo&&!closed)queueMicrotask(()=>{
         const el=$('#sheet');el.replaceChildren(options.returnTo);el.hidden=false;
@@ -1966,8 +2147,8 @@ export async function open(api){
     if(options.fixedCopy&&old){draft[0].mode='hold';draft[0].p=regionSample(clip,at);}
     if(tab==='link'&&!old){draft=[linkItem()];selected=0;}
     if(options.fixed){draft=[entry('pose','部分固定',{p:before.slice(),period:undefined},span,options.ids)];selected=0;}
-    if(tab==='link'||old||options.fixed){tabs();if(options.parts)showParts();else optionsPage();refresh();}
-    else gallery(tab);
+    if(!scopeIds.length&&currentDraft())scopeIds=currentDraft().ids.slice();
+    phase(tab==='link'?'link':member?'motion':options.parts?'parts':old||options.fixed?'time':isGroup?'parts':'motion');
     raf=requestAnimationFrame(loopFrame);
   }
   let registration,regionCopy;
@@ -2003,6 +2184,17 @@ export async function open(api){
       b.onclick=()=>run(fn);$('#regionMenu').append(b);
     };
     sheet(esc(v.name||v.label||'区間')+' ・ '+rangeLabel(v.at,endOf(v)),'<div id="regionMenu"></div>');
+    if(edit&&!v.insert&&v.type!=='link'&&(v.isolation||v.type==='iso'||v.ids.length!==all.length)){
+      const sets=partSets(v.ids);
+      if(sets.length>1){
+        $('#regionMenu').innerHTML='<h4>部位ごとに編集</h4>';
+        for(const unit of sets){
+          const member=memberValue(v,unit.ids);
+          cmd(unit.name+'　'+member.name+'　›',()=>openChooser(member.type,{edit:v,member:unit.ids}));
+        }
+        $('#regionMenu').insertAdjacentHTML('beforeend','<h4>まとめて編集</h4>');
+      }
+    }
     cmd('選び直す・調整',()=>openChooser(type,opts));
     cmd('次の動きへのつなぎ',()=>openChooser('link',{at:v.at,length:v.length}));
     cmd('この範囲を部分編集',()=>openChooser('iso',{at:v.at,length:v.length}));
@@ -2012,7 +2204,7 @@ export async function open(api){
     });
     cmd('辞書に登録',()=>registerInterval(v.at,v.length,edit));
     const cut=cursor>v.at+.04&&cursor<endOf(v)-.04?cursor:ms(v.at+v.length/2);
-    if(v.length>.08&&type!=='link')cmd(secs(cut)+' で分割',()=>change(()=>{
+    if(!v.insert&&v.length>.08&&type!=='link')cmd(secs(cut)+' で分割',()=>change(()=>{
       const left={...v,length:ms(cut-v.at),leave:0};
       const right={...copy(v),at:cut,length:ms(endOf(v)-cut),offset:ms((v.offset||0)+cut-v.at),enter:0};
       if(native){
@@ -2026,7 +2218,10 @@ export async function open(api){
   function dragRegion(data,x,apply){
     const r=routine(),list=r.regions.slice(),v={...list[+data.ref]};
     const edge=data.point==='edgeL'?'left':data.point==='edgeR'?'right':'move';
-    resizeRegion(v,edge,x,current().duration);
+    if(v.insert){
+      v.at=ms(clamp(x,0,current().duration-.001));
+      setWindow(v,nativeScore(),markers(r),current().duration);
+    }else resizeRegion(v,edge,x,current().duration);
     list[+data.ref]=v;
     if(v.type==='link'){
       const c=regionClip(current(),list.filter(k=>k!==v));
@@ -2060,7 +2255,7 @@ export async function open(api){
     });
     if(cmd==='ezKey'){
       if(confirmPose()){render();store();return;}
-      if(!r.blank&&!nowKey()?.key)return openChooser('pose',{fixed:true,ids:all.slice()});
+      if(!r.blank&&!nowKey()?.key)return openChooser('pose',{insert:true});
       return change(()=>authorPose(storedBody()||normalized(),null,rig.snapshot(true),null,null,true));
     }
     if(cmd==='ezTiming'){
@@ -2589,8 +2784,7 @@ export async function open(api){
         let v=pen.correction;
         if(!v){
           const last=regions.at(-1);
-          const same=last?.manual&&last.at===t&&last.mode==='delta'&&!last.mirror&&last.strength===1&&
-            last.ids.length===changedIds.length&&changedIds.every(i=>last.ids.includes(i));
+          const same=last?.manual&&last.at===t&&last.mode==='delta'&&!last.mirror&&!last.overrides&&last.strength===1;
           if(same)v=last;
           else{
             const length=ms(nextCue(t)-t);
@@ -2600,7 +2794,16 @@ export async function open(api){
           }
           pen.correction=v;
         }
-        v.p=base;v.ids=[...new Set([...v.ids,...changedIds])];
+        if(v.p){
+          const merged=v.p.slice();
+          for(const j of changedIds){
+            if(j<18)merged.splice(4*j,4,...base.slice(4*j,4*j+4));
+            else if(j===18)merged.splice(72,7,...base.slice(72,79));
+            else merged[79]=base[79];
+          }
+          v.p=merged;
+        }else v.p=base;
+        v.isolation=true;v.ids=[...new Set([...v.ids,...changedIds])];
         timeline();draw();return;
       }
       if(easy){
@@ -3228,8 +3431,9 @@ export async function open(api){
     if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
-    rig=makeRig(api,$('#view'),{stop,viewChanged:syncMeters,headroom:()=>headroom,marked:j=>selecting?scope.ids.includes(j):undefined,
+    rig=makeRig(api,$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:syncMeters,headroom:()=>headroom,marked:j=>pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
       select:j=>{
+        if(pickRig)return pickRig.select(j);
         axis=j;
         if(selecting){
           togglePin(j);return true;
@@ -3241,7 +3445,8 @@ export async function open(api){
           openJoint(j);return false;
         }
         openJoint(j);return false;
-      },begin,patch,commit,mic:setMic,background:closeJoint});
+      },begin:()=>{if(!pickRig)begin();},patch:v=>pickRig?pickRig.patch(v):patch(v),
+      commit:()=>{if(!pickRig)commit();},mic:setMic,background:()=>{if(!pickRig)closeJoint();}});
     if(draft?.trial&&cast[draft.trial.actor])s.actor=draft.trial.actor;
     hips=await getHips(idol);if(closed)return;
     await choose(s.actor);if(closed)return;

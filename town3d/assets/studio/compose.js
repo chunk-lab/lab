@@ -1,3 +1,4 @@
+import {isoLanes} from './flow.js';
 import {placeKnots} from './timeline.js';
 import {markers,inside,endOf,ms,peakTime,byTime,placeStep} from './routine.js';
 
@@ -24,9 +25,10 @@ export function trackHTML(data,a,span,width,esc,asset){
   for(const [i,s] of steps.entries()){
     html+=band(s.at,endOf(s),'stepSpan act'+(s.jump?' flight':''),s.name,'data-point="stepBar" data-index="'+i+'" data-at="'+s.at+'"');
   }
+  const lanes=isoLanes(data);
   for(const [i,s] of isos.entries()){
-    const count=isos.slice(0,i).filter(p=>endOf(p)>s.at).length;
-    html+=band(s.at,endOf(s),'isoBar'+(count?' overlapping':''),(count?'×'+(1+count)+' ':'')+s.name,'data-point="isoBar" data-index="'+i+'" data-at="'+s.at+'"');
+    const count=lanes[i];
+    html+=band(s.at,endOf(s),'isoBar'+(count?' overlapping':''),(count?'×'+(1+count)+' ':'')+s.name,'data-lane="'+count+'" data-point="isoBar" data-index="'+i+'" data-at="'+s.at+'"');
   }
   for(const {at,x,left,step,slot,key,i} of placeKnots(rows,width)){
     const thumb=key?.thumb;
