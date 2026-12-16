@@ -1,4 +1,4 @@
-import {jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
+import {jumpAt,legPoints,setJumpLegs,moveJumpLegs,jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline} from './timeline.js';
 import {movePoint,pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
@@ -502,6 +502,12 @@ export async function open(api){
   function pickAt(data){
     const at=+data.at;
     if(data.point==='height')return locate(at);
+    if(data.point==='leg'){
+      picked={...data,at};locate(at);
+      return sheet('ジャンプ中の脚 ・ '+secs(songTime(at)),
+        '<div class="row">'+btn('refinePoint','脚を調整','accent grow')+btn('timePoint','時刻を変更','grow')+
+        btn('erasePointKey','脚の点を削除','danger grow')+'</div>');
+    }
     const p=data.point==='manual'?null:(data.point==='step'?layerRows().step:upperRow())?.find(x=>x.at===at);
     if(!p&&data.point!=='manual')return;
     picked={...data,at};locate(at);
@@ -531,7 +537,8 @@ export async function open(api){
   function editTime(data,to){
     const at=+data.at;
     change(()=>{
-      if(data.point==='height')edits().heightKeys.find(k=>k.at===at).at=to;
+      if(data.point==='leg')moveJumpLegs(edits(),at,to);
+      else if(data.point==='height')edits().heightKeys.find(k=>k.at===at).at=to;
       else if(data.point==='manual'&&explicitAt(at))manualChange(edits(),at,to);
       else if(data.point==='manual'||data.point==='pose')applyBody(at,{to});
       else{
@@ -569,6 +576,7 @@ export async function open(api){
     if(cmd==='timePoint')return seconds('点の時刻',songTime(at),songTime(0),songTime(current().duration),sec=>editTime(picked,round(toClip(binding(),sec))));
     hide();
     if(cmd==='replacePoint')return openAt(point==='clip'?'pose':point,at,true);
+    if(point==='leg'){show=true;render();return;}
     if(point==='manual'){lane='all';t=at;show=true;render();return;}
     editPlaced(point==='step'?'step':'pose',at);
   }
@@ -623,6 +631,12 @@ export async function open(api){
       for(const x of [...times(c),...upperRow().filter(p=>p.point).map(p=>p.at)])html+=`<i class="key" style="left:${pct(x)}%"></i>`;
       for(const cue of route())html+='<i class="cue" style="left:'+pct(cue.at)+'%"></i>';
       if(!keys.length)for(const p of allEntries(c.layers))html+=rect(p.at,finish(p),'laneMark');
+    }
+    if(!heightMode())for(const {at,key} of legPoints(c)){
+      if(at<a||at>a+span)continue;
+      const ids=Object.keys(key.joints).map(Number);
+      const name=ids.every(i=>i<15)?'右脚':ids.every(i=>i>=15)?'左脚':'両脚';
+      html+='<button class="knot" data-point="leg" data-at="'+at+'" aria-label="ジャンプ '+name+' '+secs(at)+'" style="left:clamp(16px,'+pct(at)+'%,calc(100% - 16px));top:'+(paired?55:13)+'px;height:26px;font-size:11px;background:#145a58;color:white">'+name+'</button>';
     }
     const el=$('#track');el.classList.toggle('paired',paired);el.classList.toggle('guides',!!binding());el.dataset.a=a;el.dataset.span=span;
     el.innerHTML=html+rect(0,lo,'mask')+rect(rangeEnd(),c.duration,'mask')+`<b style="left:${clamp(pct(t),0,99.65)}%"></b>`;
@@ -1516,10 +1530,17 @@ export async function open(api){
     t=round(t);
     const native=anim.sample({...current(),route:undefined,heightKeys:undefined},t);
     const start=anim.relative(native.slice());
+    // The slider must start at the leg angles actually visible on screen.
+    const jumpStart=axis>=12&&axis<=17&&jumpAt(current(),t)?sample():null;
     if(native.mic)start.mic=native.mic;
-    pen={prev:stamp(),start,native};
+    pen={prev:stamp(),start,native,jumpStart};
   }
   function patch(values,fingers=[19,20]){
+    const unlocked=Object.fromEntries(Object.entries(values).filter(([j])=>!scope.lock.includes(+j)));
+    if(setJumpLegs(current(),t,unlocked)){
+      if(pen)pen.jumpLeg=true;
+      timeline();draw();return;
+    }
     const base=pen?pen.start.slice():normalized(false);
     let changed=false;
     if(mirrorArms&&pen){
@@ -1562,9 +1583,9 @@ export async function open(api){
   }
   function commit(){
     if(!pen)return;
-    remember(pen.prev);pen=null;
+    const {jumpLeg}=pen;remember(pen.prev);pen=null;
     const key=layerRows().pose?.find(p=>p.point&&p.at===t);
-    if(!heightMode()&&key&&Array.isArray(pointPose(key)))key.item.thumb=rig.snapshot(true);
+    if(!jumpLeg&&!heightMode()&&key&&Array.isArray(pointPose(key)))key.item.thumb=rig.snapshot(true);
     render();store();
   }
   function putPose(p){
@@ -1969,12 +1990,18 @@ export async function open(api){
     }
     if(cmd==='restore'&&axis===20)return change(()=>{delete edits().micKeys;});
     if(cmd==='restore')return change(()=>{
+      if(axis>=12&&axis<=17)for(const h of c.heightKeys||[]){
+        if(!h.legKeys)continue;
+        for(const k of h.legKeys)delete k.joints[axis];
+        h.legKeys=h.legKeys.filter(k=>Object.keys(k.joints).length);
+      }
       delete c.tracks[axis];
       if(c.holds){delete c.holds[axis];if(axis===19)delete c.holds[20];}
       for(const p of c.layers?.pose||[])if(p.body)
         p.ids=p.ids.filter(j=>j!==axis&&!(axis===19&&j===20));
     });
     if(cmd==='remove'){
+      if(!heightMode()&&legPoints(c).some(k=>k.at===t))return editTime({point:'leg',at:t},null);
       const upper=upperRow().find(v=>v.point&&Math.abs(v.at-t)<.001);
       if(!heightMode()&&upper&&(upper.body||!times(c).some(x=>Math.abs(x-t)<.001)))return editTime({point:'pose',at:upper.at},null);
       const k=times(c).find(x=>Math.abs(t-x)<.025);
@@ -2135,6 +2162,11 @@ export async function open(api){
       target(data,x,scale){
         const row=upperRow(),at=+data.at,i=row.findIndex(p=>p.at===at);
         let min=0,max=current().duration;
+        if(data.point==='leg'){
+          const points=legPoints(current()),i=points.findIndex(p=>p.at===at),{jump}=points[i];
+          const a=Math.max(jump.start.at,points[i-1]?.at??0),b=Math.min(jump.end.at,points[i+1]?.at??max);
+          return round(clamp(x,a+.001,b-.001));
+        }
         if(data.point==='height'){
           const keys=current().heightKeys,n=keys.findIndex(k=>k.at===at);
           return round(clamp(x,(keys[n-1]?.at??-.001)+.001,Math.min(max,(keys[n+1]?.at??Infinity)-.001,(keys[n].end??Infinity)-.001)));
@@ -2165,7 +2197,11 @@ export async function open(api){
       preview(x,data){
         const c=current(),at=+data.at;
         let draft;
-        if(data.point==='height')draft={...c,heightKeys:c.heightKeys.map(k=>k.at===at?{...k,at:x}:k)};
+        if(data.point==='leg'){
+          draft={...c,heightKeys:copy(c.heightKeys)};
+          moveJumpLegs(draft,at,x);
+        }
+        else if(data.point==='height')draft={...c,heightKeys:c.heightKeys.map(k=>k.at===at?{...k,at:x}:k)};
         else if(data.point==='pose'||data.point==='manual'&&!explicitAt(at)){
           try{
             const {row,holds}=rebuild(c,at,{to:x});
@@ -2236,7 +2272,7 @@ export async function open(api){
         return writeRotation(p,groundAt()==='off'?'off':'pivot');
       }
       if(axis===18&&i===1)return setHeight(v);
-      const start=portion(pen.start,axis);
+      const start=portion(pen.jumpStart||pen.start,axis);
       if(axis===18){start[i+3]+=i===3?v*Math.PI/180:v/100;patch({18:start});}
       else patch({[axis]:rig.rotate(axis,start,i,v*Math.PI/180,space)});
     });

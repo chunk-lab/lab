@@ -32,7 +32,7 @@ export function heightAt(c,t){
   return a.value+(b.value-a.value)*f;
 }
 // The stock two-foot jump spans frames 0..48, with knee compression at 12 and 36.
-export function jumpPhase(c,t){
+export function jumpAt(c,t){
   const row=c.heightKeys;
   if(!row?.length)return;
   const i=row.findLastIndex(k=>k.at<=t+.000001);
@@ -41,7 +41,75 @@ export function jumpPhase(c,t){
   if(!a?.legs||a.arc!=='up'||peak?.arc!=='down'||!b||peak.value<=0||
     a.end!=null&&t>=a.end||peak.end!=null&&t>=peak.end)return;
   const u=t<peak.at?(t-a.at)/(peak.at-a.at):1+(t-peak.at)/(b.at-peak.at);
-  return Math.max(0,Math.min(1,u/2));
+  return {start:a,peak,end:b,phase:Math.max(0,Math.min(1,u/2))};
+}
+export const jumpPhase=(c,t)=>jumpAt(c,t)?.phase;
+
+// Store edits on the jump itself. Moving the apex or changing the duration
+// keeps the leg poses in the same part of the ascent or descent.
+const ms=t=>Math.round(t*1000)/1000;
+function legTime({start,peak,end},key){
+  const u=2*key.phase;
+  return ms(u<=1?start.at+(peak.at-start.at)*u:peak.at+(end.at-peak.at)*(u-1));
+}
+export function legPoints(c){
+  const out=[];
+  for(const start of c.heightKeys||[]){
+    if(!start.legKeys?.length)continue;
+    const jump=jumpAt(c,start.at);
+    if(jump?.start!==start)continue;
+    for(const key of start.legKeys)out.push({at:legTime(jump,key),key,jump});
+  }
+  return out;
+}
+export function setJumpLegs(c,at,values){
+  const jump=jumpAt(c,at);
+  if(!jump||jump.phase<=0||jump.phase>=1)return false;
+  const ids=Object.keys(values).map(Number);
+  if(!ids.length||ids.some(i=>i<12||i>17))return false;
+  const keys=jump.start.legKeys??=[];
+  let key=keys.find(k=>legTime(jump,k)===at);
+  if(!key){
+    key={phase:jump.phase,joints:{}};
+    keys.push(key);keys.sort((a,b)=>a.phase-b.phase);
+  }
+  for(const id of ids)key.joints[id]=values[id].slice();
+  return true;
+}
+export function moveJumpLegs(c,at,to){
+  const found=legPoints(c).find(k=>k.at===at);
+  if(!found)throw Error('ジャンプの脚の点を選び直してください');
+  const {jump,key}=found,keys=jump.start.legKeys;
+  if(to==null){keys.splice(keys.indexOf(key),1);return;}
+  const target=jumpAt(c,to);
+  if(target?.start!==jump.start||to<=jump.start.at||to>=jump.end.at||
+    keys.some(k=>k!==key&&legTime(jump,k)===to))
+    throw Error('同じジャンプの中で、ほかの点と重ならない時刻を選んでください');
+  key.phase=target.phase;
+  keys.sort((a,b)=>a.phase-b.phase);
+}
+export function applyJumpLegs(c,t,p,interpolate){
+  const jump=jumpAt(c,t);
+  const keys=jump?.start.legKeys;
+  if(!keys?.length)return;
+  for(let j=12;j<=17;j++){
+    const left=keys.findLast(k=>k.joints[j]&&legTime(jump,k)<=t+.000001);
+    const right=keys.find(k=>k.joints[j]&&legTime(jump,k)>t+.000001);
+    if(!left&&!right)continue;
+    const offset=j*4;
+    if(left&&right){
+      const a=legTime(jump,left),b=legTime(jump,right);
+      interpolate(p,offset,left.joints[j],0,right.joints[j],0,(t-a)/(b-a),4,c.curve||'smooth');
+    }else{
+      // Blend back to the live automatic jump at both edges. Never carry an
+      // airborne correction into the next step or across a neighbouring jump.
+      const key=left||right,at=legTime(jump,key);
+      const edge=left?jump.end.at:jump.start.at;
+      const fade=Math.min(.14,Math.abs(edge-at),(jump.end.at-jump.start.at)*.2);
+      if(!fade||Math.abs(t-at)>=fade)continue;
+      interpolate(p,offset,p,offset,key.joints[j],0,smooth(1-Math.abs(t-at)/fade),4,'linear');
+    }
+  }
 }
 export function jumpKeys(row,at,stop,legs=false,duration=.5){
   const end=Math.round(Math.min(stop,at+duration)*1000)/1000;
@@ -55,7 +123,7 @@ export function jumpKeys(row,at,stop,legs=false,duration=.5){
   return peak;
 }
 export function performanceTimes(c){
-  return [...Object.values(c.holds||{}).flat(),...c.heightKeys||[],...c.micKeys||[],...c.passes||[]].flatMap(k=>k.end==null?[k.at]:[k.at,k.end]);
+  return [...Object.values(c.holds||{}).flat(),...legPoints(c),...c.heightKeys||[],...c.micKeys||[],...c.passes||[]].flatMap(k=>k.end==null?[k.at]:[k.at,k.end]);
 }
 // Each edited joint has its own neighbours. Only explicit end points expose the base again.
 function between(c,row,t){

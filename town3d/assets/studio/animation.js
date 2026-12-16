@@ -1,4 +1,4 @@
-import {defaultMic,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
+import {defaultMic,applyJumpLegs,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
 import {easeHands,hands} from './hands.js';
@@ -135,6 +135,7 @@ export function engine({T,score,stand,festival},binary){
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
       stagePose(p,point);
     }
+    if(c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
     const height=heightAt(c,t);
     if(height!=null)p[76]=height;
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
