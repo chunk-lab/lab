@@ -1,3 +1,4 @@
+import {floorRig} from './floor.js';
 import {orientMic,defaultMic} from './performance.js';
 import {handRig,encode,hands} from './hands.js';
 import {clamp,joints} from './animation.js';
@@ -65,6 +66,21 @@ export function makeRig(api,box,callbacks){
     });
     group?.removeFromParent();
   }
+  const profiles=new WeakMap(),tiles=new WeakMap();
+  let activeProfile;
+  function calibrate(spec,fresh,list){
+    if(!profiles.has(spec))profiles.set(spec,floorRig(T,fresh,list,stand[spec.sex]));
+    return profiles.get(spec);
+  }
+  async function reference(spec){
+    if(profiles.has(spec))return profiles.get(spec);
+    const fresh=(await new GLTFLoader().loadAsync(new URL('../'+spec.path,base).href)).scene;
+    try{
+      fresh.scale.multiplyScalar(spec.scale);
+      const list=score.bones.map(n=>fresh.getObjectByName('mixamorig'+n));
+      return calibrate(spec,fresh,list);
+    }finally{release(fresh);}
+  }
   async function load(spec){
     const n=++serial;
     const g=await new GLTFLoader().loadAsync(new URL('../'+spec.path,base).href);
@@ -76,6 +92,7 @@ export function makeRig(api,box,callbacks){
     release(model);model=fresh;bones=list;stage.add(fresh);
     model.scale.multiplyScalar(spec.scale);
     for(const [key,q] of Object.entries(stand[spec.sex]))model.getObjectByName(key)?.quaternion.fromArray(q);
+    activeProfile=calibrate(spec,fresh,bones);
     fingers=handRig(score,by);
     mic=api.microphone(bones[8],score.mount);
     return true;
@@ -181,7 +198,33 @@ export function makeRig(api,box,callbacks){
     moving=null;
   };
   box.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,3.2);camera();};
-  return {load,apply,select(j){selected=j;showPins();},setIK(on){ik=on;showPins();},pins(v){visible=v;showPins();},
+  return {load,apply,reference,profile:()=>activeProfile,
+    floorThumb(kind){
+      if(!activeProfile||!pose||!w||!h)return '';
+      let cache=tiles.get(activeProfile);
+      if(!cache)tiles.set(activeProfile,cache={});
+      if(cache[kind])return cache[kind];
+      const before=pose,wasMic=micro;
+      const p=activeProfile.preset(kind,pose);p[75]=p[77]=p[78]=0;
+      const lens=new T.PerspectiveCamera(31,1,.01,10),n=Math.min(w,h,144);
+      const back=kind==='back';
+      lens.position.set(back?1.38:1.04,back?1.24:.86,back?1.16:.85);
+      lens.lookAt(0,back ? .16 : .27,0);
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+      try{
+        apply(p,false,sex==='m',true);
+        renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.setScissorTest(true);
+        renderer.render(scene,lens);
+        const r=Math.floor(n*renderer.getPixelRatio());
+        canvas.getContext('2d').drawImage(renderer.domElement,0,renderer.domElement.height-r,r,r,0,0,128,128);
+        return cache[kind]=canvas.toDataURL('image/webp',.8);
+      }finally{
+        renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
+        apply(before,wasMic,sex==='m');
+      }
+    },
+    floorView(){if(!wide){yaw=1.06;pitch=.34;dy=-.18;zoom=1;camera();}},
+    select(j){selected=j;showPins();},setIK(on){ik=on;showPins();},pins(v){visible=v;showPins();},
     frameView(){
       const state=[yaw,pitch,zoom,dx,dy,dz,wide];
       yaw=pitch=dx=dy=dz=0;zoom=1;wide=deck.visible=false;resize();

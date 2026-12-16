@@ -125,7 +125,7 @@ export async function open(api){
   async function choose(k){
     const h=await getHips(k);
     if(closed||!await rig.load(cast[k]))return;
-    s.actor=k;spec=cast[k];anim.cast(h,spec.sex);$('#cast').value=k;
+    s.actor=k;spec=cast[k];anim.cast(h,spec.sex,rig.profile());$('#cast').value=k;
   }
   function sample(){return anim.sample(current(),t);}
   function normalized(includeHeight=true){
@@ -135,6 +135,16 @@ export async function open(api){
   }
   function pins(){rig.pins(show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   const heightMode=()=>jointOpen&&axis===18;
+  const groundAt=()=>current().layers?.pose?.find(p=>contains(p,t))?.ground;
+  const floorNames={back:'仰向け',crawl:'四つん這い'};
+  function floorPreset(kind){
+    const p=anim.sample({...current(),route:undefined,heightKeys:undefined},t);
+    return anim.relative(rig.profile().preset(kind,p));
+  }
+  function writeRotation(p,ground){
+    applyBody(t,{pose:p,ids:all.filter(i=>!scope.lock.includes(i)),limit:hi,ground,label:'全身回転'});
+    timeline();draw();
+  }
   let headroom=0,jumpDuration=.5;
   // Keep the three touch targets separate, even when the first point is at song time 0.
   function heightSpan(){
@@ -163,6 +173,15 @@ export async function open(api){
       const el=$('.jointEditor [data-axis="1"]'),cm=Math.round(pose[76]*100);
       el.value=cm;el.parentElement.nextElementSibling.textContent=cm+' cm';
       button('deleteHeight').disabled=!current().heightKeys?.some(k=>k.at===t);
+    }
+    if(jointOpen&&axis===21&&!pen){
+      const values=rig.profile().angles(normalized(false));
+      for(const el of root.querySelectorAll('.jointEditor [data-axis]')){
+        const n=values[+el.dataset.axis];
+        el.value=n;el.parentElement.nextElementSibling.textContent=n+'°';
+      }
+      const b=button('ground'),on=groundAt()!=='off';
+      b.textContent='接地 '+(on?'ON':'OFF');b.classList.toggle('on',on);
     }
     if(jointOpen&&axis===20){
       const v=pose.mic||defaultMic;
@@ -371,7 +390,7 @@ export async function open(api){
     const value=Array.isArray(source)?source:anim.danceMix.pose(source);
     const ids=all.filter(j=>!scope.lock.includes(j));
     const pose=combine(resolved(c,at),value,ids);
-    return {pose,ids,label,limit,thumb:clip.thumb??(typeof source==='number'?source:undefined)};
+    return {pose,ids,label,limit,ground:clip.ground||'contact',thumb:clip.thumb??(floorNames[clip.ground]?rig.floorThumb(clip.ground):typeof source==='number'?source:undefined)};
   }
   function addLayer(clip,name,a,b,ids){
     if(!ids.length)throw Error('選択した部位は固定中です。「全体」から固定を解除してください');
@@ -629,7 +648,8 @@ export async function open(api){
     const ids=effective();
     return (Object.keys(subsets).find(k=>subsets[k].length===ids.length&&ids.every(i=>subsets[k].includes(i)))||ids.length+'部位')+(scope.lock.length?' 🔒':'');
   }
-  let stopPreview,stopDetail,previewMode='solo',customStep,customLabel;
+  let stopPreview,stopDetail,previewMode='solo',customStep,customLabel,swayAmount=.5;
+  const swayStep=k=>k===36||k===37;
   function setStep(n){
     chosenStep=n;
     const saved=s.book.library.filter(i=>i.type==='ステップ')[-2-n];
@@ -640,6 +660,8 @@ export async function open(api){
     const unit=cycle(chosenStep),beats=customStep?8:unit.beats;
     const d=customStep?.duration||round(beats*60/176);
     return {...empty('combo',d),stack:copy(stack),marks:copy(marks),sequence:seq,titles:solo?[]:selection.map(v=>v.name),
+      ...(swayStep(chosenStep)?{swayAmount}:{}),
+      ...(solo||!selection[0]?.ground?{}:{ground:selection[0].ground}),
       step:customStep?-1:chosenStep,customStep:customStep&&copy(customStep),customLabel,spacing,beats,lead:unit.lead,single:true,loopPoses:false};
   }
   function applyParts(clip,a,d,ids){
@@ -686,6 +708,12 @@ export async function open(api){
     const replay=document.createElement('button');
     replay.textContent='再生';replay.onclick=()=>refresh();
     songButton.after(replay);
+    const sway=$('#swayAmount');
+    sway.oninput=()=>{
+      swayAmount=+sway.value/100;sway.nextElementSibling.textContent=sway.value+'%';
+      for(const clip of [solo,combined])if(clip)clip.swayAmount=swayAmount;
+      if(ended)refresh();
+    };
     const landing=document.createElement('button');
     landing.onclick=()=>{keepLanding=!keepLanding;refresh();};
     $('#mixModes').append(landing);
@@ -717,6 +745,8 @@ export async function open(api){
     function refresh(){
       start=performance.now();last=-100;
       solo=mixClip(true);combined=mixClip();ended=false;
+      sway.parentElement.hidden=!swayStep(chosenStep)||poseTrack;
+      sway.value=Math.round(swayAmount*100);sway.nextElementSibling.textContent=sway.value+'%';
       landing.hidden=lane!=='step'||chosenStep!==40;
       landing.textContent='着地維持 '+(keepLanding?'ON':'OFF');
       landing.classList.toggle('on',keepLanding);
@@ -841,7 +871,7 @@ export async function open(api){
           $('#adjustExtra').options=picks;
           return;
         }
-        $('#adjustExtra').innerHTML=[['amount','大きさ',0,150],['speed','速さ',25,250],['start','開始位置',0,90],['repeat','回数',1,8]].map(([k,name,min,max])=>{
+        $('#adjustExtra').innerHTML=[['amount',v.swayScale?'振り幅':'大きさ',0,v.swayScale?100:150],['speed','速さ',25,250],['start','開始位置',0,90],['repeat','回数',1,8]].map(([k,name,min,max])=>{
           const n=k==='repeat'?v[k]:Math.round(v[k]*100);
           return '<label class="angle">'+name+'<input type="range" data-param="'+k+'" min="'+min+'" max="'+max+'" step="'+(k==='repeat'?1:5)+'" value="'+n+'"><output>'+n+(k==='repeat'?'回':'%')+'</output></label>';
         }).join('')+'<div class="row"><button data-tool="reverse" class="'+(v.reverse?'on':'')+'">逆向き</button><button class="danger" data-tool="remove">外す</button></div>';
@@ -867,7 +897,10 @@ export async function open(api){
         const chosen=$('#adjustExtra').options[+d.add],pos=stack.findIndex(v=>keyOf(v)===keyOf(chosen));
         const scroll=box.scrollTop;
         if(pos>=0)stack.splice(pos,1);
-        else stack.push({...copy(chosen),amount:1,start:0,speed:1,repeat:1,reverse:false});
+        else{
+          const hip=chosen.kind==='sway'||swayStep(chosen.step);
+          stack.push({...copy(chosen),amount:hip ? .5 : 1,...(hip?{swayScale:true}:{}),start:0,speed:1,repeat:1,reverse:false});
+        }
         idx=Math.max(0,stack.length-1);update();box.scrollTop=scroll;return;
       }
       if(tool==='remove'){stack.splice(idx,1);idx=Math.max(0,idx-1);adjust=false;}
@@ -884,7 +917,12 @@ export async function open(api){
     const {catalog}=api.festival;
     const old=inLane()?rowNow().find(p=>contains(p,span()[0]))?.item:null;
     keepLanding=old?.step===40?(rowNow().find(p=>p.item===old)?.keepLanding??true):true;
-    stack=copy(old?.stack||[]);marks=copy(old?.marks||[]);
+    swayAmount=old?.swayAmount??.5;
+    stack=copy(old?.stack||[]);
+    for(const v of stack)if(!v.swayScale&&(v.kind==='sway'||swayStep(v.step))){
+      v.amount*=.5;v.swayScale=true;
+    }
+    marks=copy(old?.marks||[]);
     if(inLane()){marks=[];if(!isStep())stack=[];}
     if(inLane())previewMode='base';
     if(old?.source==='combo'){
@@ -901,10 +939,11 @@ export async function open(api){
       <div id="mixModes"><button data-preview="solo">ステップ単独</button><button data-preview="mix">組み合わせ</button><button data-preview="base">現在の振付</button><button id="mixScope"></button></div>
       <div id="mixParts" hidden></div><div id="stepRail"></div>
       <div class="mixOptions">
-      <div class="row">${btn('multi','連続選択','grow')}<select id="filter" aria-label="ポーズの分類">${opts({'-1':'全100ポーズ','-2':'自作ポーズ',...groups},filterGroup)}</select></div>
+      <div class="row">${btn('multi','連続選択','grow')}<select id="filter" aria-label="ポーズの分類">${opts({'-1':'ポーズ一覧','-3':'床のポーズ','-2':'自作ポーズ',...groups},filterGroup)}</select></div>
       <div id="queue"></div>
       <div class="row"><select id="legs" class="grow" aria-label="ステップ"><option value="-1">全身そのまま</option>${opts(names,chosenStep)}</select><select id="spacing" aria-label="切替間隔">${opts({1:'1拍ずつ',2:'2拍ずつ',4:'4拍ずつ',8:'8拍ずつ'},spacing)}</select></div>
       <div class="row">${btn('make','動きを作って再生','accent grow')}${btn('usePose','ここに配置','violet grow')}</div>
+      <label class="angle" hidden>振り幅<input type="range" aria-label="お尻の振り幅" id="swayAmount" min="0" max="100" step="1" value="50"><output>50%</output></label>
       <button id="useStep" data-a="useStep" class="on">今の振付にステップだけ適用</button><small id="mixTip" hidden></small></div>
       <div class="tiles" id="gallery"></div>`);
     const article=$('#sheet article');article.classList.add('picking');
@@ -927,11 +966,15 @@ export async function open(api){
       return btn('mine:'+i,image+'<small>'+esc(item.name)+'</small>','piece');
     });
     const standard=catalog.poses.map((name,i)=>{
-      if(filterGroup>=0&&Math.floor(i/10)!==filterGroup)return '';
+      if(filterGroup===-3||filterGroup>=0&&Math.floor(i/10)!==filterGroup)return '';
       const style='background-image:url('+assetURL+');background-position:'+i%10*100/9+'% '+Math.floor(i/10)*100/9+'%';
       return btn('poseNo:'+i,'<i style="'+esc(style)+'"></i><small>'+esc(name)+'</small>','piece');
     });
-    $('#gallery').innerHTML=(filterGroup<0?saved.join(''):'')+(filterGroup===-2?'':standard.join(''))||
+    const floor=isStep()?'':Object.entries(floorNames).map(([k,name])=>{
+      const image=rig.floorThumb(k);
+      return btn('floorPick:'+k,(image?'<img alt="" src="'+image+'">':'<b>床</b>')+'<small>'+name+'</small>','piece');
+    }).join('');
+    $('#gallery').innerHTML=([-1,-3].includes(filterGroup)?floor:'')+([-1,-2].includes(filterGroup)?saved.join(''):'')+(filterGroup===-2?'':standard.join(''))||
       '<p>ポーズを作り、辞書登録 → 今の姿勢で登録できます。</p>';
     $('#gallery').scrollTop=0;updateQueue();
   }
@@ -948,7 +991,7 @@ export async function open(api){
     $('#mixTip').textContent=multi?'タップした順につなぎます。上の名前で取り消し。':'「連続選択」で複数の姿勢をつなげます。';
     for(const tile of root.querySelectorAll('#gallery .piece')){
       const [k,n]=tile.dataset.a.split(':');
-      tile.classList.toggle('on',selection.some(x=>k==='mine'?x.mine===+n:x.p===+n));
+      tile.classList.toggle('on',selection.some(x=>k==='floorPick'?x.ground===n:k==='mine'?x.mine===+n:x.p===+n));
     }
   }
   function createMix(directPlacement,stepOnly=false){
@@ -991,11 +1034,12 @@ export async function open(api){
         if(!ids.length)throw Error('上半身の固定を確認してください');
         clip.sequence.forEach((p,i)=>{
           const at=round(a+(b-a)*i/clip.sequence.length);
-          applyBody(at,galleryPoint(current(),at,{sequence:[p]},clip.titles[i],hi));
+          applyBody(at,galleryPoint(current(),at,{sequence:[p],ground:selection[i]?.ground},clip.titles[i],hi));
         });
         t=a;zoom=true;
       }
     });
+    if(!step&&floorNames[clip.ground])rig.floorView();
     if(!directPlacement)return play();
   }
   function beatsAt(time){
@@ -1170,10 +1214,10 @@ export async function open(api){
     panel.classList.toggle('jointOpen',jointOpen);
     panel.classList.toggle('selecting',selecting);
     {
-      const jointList=[...joints,'全体の位置','空いた手の形','マイク'];
-      const angles=axis===20?['前後','左右','ひねり']:axis===19?[]:axis===18?['左右','高さ','前後','向き']:space==='screen'?['横軸 X','縦軸 Y','奥行 Z']:space==='world'?['舞台 X','高さ Y','前後 Z']:['曲げる','横に回す','ひねる'];
+      const jointList=[...joints,'全体の位置','空いた手の形','マイク','全身回転'];
+      const angles=axis===21?['前後 X','向き Y','左右 Z']:axis===20?['前後','左右','ひねり']:axis===19?[]:axis===18?['左右','高さ','前後','向き']:space==='screen'?['横軸 X','縦軸 Y','奥行 Z']:space==='world'?['舞台 X','高さ Y','前後 Z']:['曲げる','横に回す','ひねる'];
       panel.innerHTML=laneBar()+`<div id="quick"></div>
-      <div class="row primaryEdit">${btn('quickPose','＋ ポーズ','accent grow')}${btn('quickStep','＋ ステップ','grow')}${btn('key','姿勢を記録','grow')}${btn('height','高さ')}</div>
+      <div class="row primaryEdit">${btn('quickPose','＋ ポーズ','accent grow')}${btn('quickStep','＋ ステップ','grow')}${btn('key','姿勢を記録','grow')}${btn('height','高さ')}${btn('rotateBody','全身回転')}</div>
       <div style="display:flex;gap:6px">${btn('keepLanding','','grow','hidden')}${btn('releaseLanding','ここで解除','','hidden')}</div>
       ${inLane()?laneControls():''}
       <div id="editExtras"></div><div id="scopeBox" hidden></div><div id="detail" hidden></div>
@@ -1182,6 +1226,7 @@ export async function open(api){
       ${btn('neutral',axis<18?'先まで戻す':'初期値','on')}${axis===20?btn('switchHand','持ち替え','violet'):''}${btn('closeJoint','完了','accent')}</div>
       ${axis<18?'<div class="row axes"><small>回転軸</small>'+Object.entries({joint:'関節',screen:'画面',world:'X・Y・Z'}).map(([k,n])=>btn('axis:'+k,n,'grow '+(space===k?'on':''))).join('')+'</div>':''}
       ${angles.map((v,i)=>`<label class="angle">${v}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-180" max="180" value="0"></span><output>0${axis===18&&i<3?' cm':'°'}</output></label>`).join('')}
+      ${axis===21?'<div class="row">'+btn('floor:back','仰向け','grow')+btn('floor:crawl','四つん這い','grow')+btn('ground','接地 ON','grow on')+'</div>':''}
       ${axis===18?'<div class="row"><select aria-label="ジャンプの長さ" id="jumpDuration" class="grow">'+opts({'0.2':'一瞬 0.2秒','0.35':'短め 0.35秒','0.5':'標準 0.5秒','0.8':'長め 0.8秒','1':'ゆっくり 1秒'},jumpDuration)+'</select>'+btn('jumpHeight','ジャンプ','accent grow')+'</div><div class="row">'+btn('adjustHeight:-1','−1 cm','grow')+btn('adjustHeight:1','＋1 cm','grow')+btn('zeroHeight','0 cm')+btn('deleteHeight','点削除')+'</div>':''}
       ${axis===19?'<div class="chips">'+['開く','指差し','握る','軽く指す'].map((n,i)=>btn('hand:'+i,n)).join('')+'</div>':''}
       ${axis===20?'<div class="chips">'+btn('autoMic','自動補正')+btn('flipMic','上下反転')+btn('clearMicKey','角度の点を削除')+'</div>':''}
@@ -1466,7 +1511,14 @@ export async function open(api){
     event(edits().micKeys??=[],{at:t,value,end:hi>t?hi:null});
     timeline();draw();
   }
-  function begin(){if(!pen){t=round(t);pen={prev:stamp(),start:normalized(false)};}}
+  function begin(){
+    if(pen)return;
+    t=round(t);
+    const native=anim.sample({...current(),route:undefined,heightKeys:undefined},t);
+    const start=anim.relative(native.slice());
+    if(native.mic)start.mic=native.mic;
+    pen={prev:stamp(),start,native};
+  }
   function patch(values,fingers=[19,20]){
     const base=pen?pen.start.slice():normalized(false);
     let changed=false;
@@ -1497,8 +1549,14 @@ export async function open(api){
       changed=true;
     }
     if(changed){
+      const foot=[14,17].find(id=>values[id]&&Object.keys(values).length===1);
+      if(foot&&groundAt()!=='off'&&!scope.lock.some(i=>i>=foot-2&&i<=foot)){
+        const local=pen?.native||anim.sample({...current(),route:undefined,heightKeys:undefined},t);
+        const corrected=rig.profile().pivot(local,foot,values[foot]);
+        for(let k=(foot-2)*4;k<(foot+1)*4;k++)base[k]=corrected[k];
+      }
       const ids=all.filter(id=>!scope.lock.includes(id));
-      applyBody(t,{pose:base,ids,limit:hi});
+      applyBody(t,{pose:base,ids,limit:hi,ground:groundAt()||'contact'});
     }
     timeline();draw();
   }
@@ -1545,7 +1603,9 @@ export async function open(api){
     const at=lo||hi!=null?lo:t;
     if(type==='ポーズ'&&!partial){
       t=hi==null?t:lo;
-      putPose(anim.relative(anim.sample(c,0)));
+      const p=anim.relative(anim.sample(c,0));
+      if(c.ground)applyBody(t,{pose:p,label:name,ground:c.ground,ids:effective(),limit:hi});
+      else putPose(p);
       return;
     }
     const step=partial?isStep():type==='ステップ';
@@ -1654,7 +1714,7 @@ export async function open(api){
     if(prev&&!confirm('辞書の「'+name+'」を上書きしますか？'))return;
     const clip=type==='ポーズ'?poseOf(normalized()):anim.capture(current(),saveItem.a,saveItem.b);
     const item={id:prev?.id||id(),name,type,clip,version:id()};
-    if(type==='ポーズ')item.image=rig.snapshot();
+    if(type==='ポーズ'){item.image=rig.snapshot();if(groundAt())clip.ground=groundAt();}
     change(()=>{
       if(prev)s.book.library[s.book.library.indexOf(prev)]=item;
       else s.book.library.unshift(item);
@@ -1665,8 +1725,10 @@ export async function open(api){
     numberAction=fn;
     sheet(title,`<div class="row"><input type="number" id="number" inputmode="decimal" step="0.001" min="${min}" max="${max}" value="${round(value)}">秒${btn('number','決定','accent')}</div>`);
   }
-  function bake(){
-    const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w');return e.bake(s.book.shows,s.book.routes,s.book.layers,s.book.keys);
+  async function bake(){
+    const needsFloor=Object.values(s.book.layers||{}).some(layer=>layer.pose?.some(p=>p.ground&&p.ground!=='off'));
+    const profile=needsFloor?await rig.reference(cast[idol]):null;
+    const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w',profile);return e.bake(s.book.shows,s.book.routes,s.book.layers,s.book.keys);
   }
   function publishDialog(){
     const key=api.ghToken.get();
@@ -1681,13 +1743,13 @@ export async function open(api){
     const token=($('#token')?.value||api.ghToken.get()).trim();
     button('send').textContent='反映中…';
     try{
-      const data=bake(),res=await publish(api,token,s.book,data);
+      const data=await bake(),res=await publish(api,token,s.book,data);
       s.book.revision=res.revision;published=JSON.stringify(s.book);updateStatus();store();api.setTake(data);hide();message('polish に反映しました ・ '+res.commit,5000);
     }finally{if(button('send'))button('send').textContent='GitHub に送る';}
   }
   async function action(code){
     const [cmd,n]=code.split(':'),i=Number(n),c=current();
-    if(cmd==='close'){stopDetail?.();if(previewOnClose)api.setTake(bake());close();return;}
+    if(cmd==='close'){stopDetail?.();if(previewOnClose)api.setTake(await bake());close();return;}
     if(!ready)return;
     stopDetail?.();
     if(cmd==='sound'){
@@ -1733,9 +1795,14 @@ export async function open(api){
     }
     if(cmd==='compose'){lane='all';render();return poseRoom(true);}
     if(cmd==='multi'){multi=!multi;if(!multi)selection=selection.slice(-1);updateQueue();return;}
+    if(cmd==='floorPick'){
+      if(!multi)selection=[];
+      selection.push({ground:n,name:floorNames[n],p:floorPreset(n)});
+      previewMode='mix';rig.floorView();updateQueue();return;
+    }
     if(cmd==='poseNo'||cmd==='mine'){
       const item=cmd==='mine'?s.book.library.filter(x=>x.type==='ポーズ')[i]:null;
-      const v=item?{mine:i,name:item.name,p:anim.relative(anim.sample(item.clip,0))}:{name:api.festival.catalog.poses[i],p:i};
+      const v=item?{mine:i,name:item.name,ground:item.clip.ground,p:anim.relative(anim.sample(item.clip,0))}:{name:api.festival.catalog.poses[i],p:i};
       if(!multi)selection=[];
       selection.push(v);if(previewMode==='solo')previewMode='mix';updateQueue();return;
     }
@@ -1805,6 +1872,22 @@ export async function open(api){
         else{step.keepLanding=!step.keepLanding;delete step.releaseAt;}
       });
     }
+    if(cmd==='rotateBody')return openJoint(21);
+    if(cmd==='floor'||cmd==='ground'||cmd==='neutral'&&axis===21){
+      if(scope.lock.includes(0)||scope.lock.includes(18))throw Error('腰の固定を解除してください');
+      return change(()=>{
+        if(cmd==='floor'){
+          const p=floorPreset(n);
+          applyBody(t,{pose:p,label:floorNames[n],thumb:rig.floorThumb(n),ground:n,limit:hi,ids:all.filter(i=>!scope.lock.includes(i))});
+          rig.floorView();
+        }else{
+          let p=normalized(false);
+          if(cmd==='ground')return writeRotation(p,groundAt()==='off'?'pivot':'off');
+          for(let j=0;j<3;j++)p=rig.profile().turn(p,j,0);
+          writeRotation(p,groundAt()==='off'?'off':'pivot');
+        }
+      });
+    }
     if(cmd==='height')return openJoint(18);
     if(['jumpHeight','adjustHeight','zeroHeight','deleteHeight'].includes(cmd)){
       if(scope.lock.includes(18))throw Error('腰の固定を解除してください');
@@ -1866,7 +1949,7 @@ export async function open(api){
     if(cmd==='paste')return change(()=>putPose(clipBoard));
     if(cmd==='key')return change(()=>{
       if(!effective().length)throw Error('記録する部位を選んでください');
-      applyBody(t,{pose:normalized(false),thumb:rig.snapshot(true),ids:all.filter(id=>!scope.lock.includes(id)),limit:hi});
+      applyBody(t,{pose:normalized(false),ground:groundAt()||'contact',thumb:rig.snapshot(true),ids:all.filter(id=>!scope.lock.includes(id)),limit:hi});
     });
     if(cmd==='mirror')return change(()=>putPose(anim.relative(rig.mirror(anim.sample({...c,route:undefined},t)))));
     if(cmd==='hand')return change(()=>{const h=hands(sample()[79]);h[h.swap?'r':'l']=i;patch({19:[encode(h)]},[h.swap?20:19]);});
@@ -1911,12 +1994,14 @@ export async function open(api){
     }
     if(cmd==='trial'){
       const {actor,ch,renderTown}=api.player(),h=await getHips(actor);
-      const e=engine(api,preview);e.setMotions(anim.motions);e.cast(h,cast[actor].sex);
+      const e=engine(api,preview);e.setMotions(anim.motions);
+      const profile=current().layers?.pose?.some(p=>p.ground&&p.ground!=='off')?await rig.reference(cast[actor]):null;
+      e.cast(h,cast[actor].sex,profile);
       const {trial}=await import('./trial.js');
       await trial(api,root,ch,renderTown,e,current(),lo,rangeEnd());
       return;
     }
-    if(cmd==='test'){api.setTake(bake());previewOnClose=false;message('この端末で試せます。編集を閉じてビーチへ',4800);return;}
+    if(cmd==='test'){api.setTake(await bake());previewOnClose=false;message('この端末で試せます。編集を閉じてビーチへ',4800);return;}
     if(cmd==='list')return placementList();
     if(cmd==='jump'){resetTime(c.parts[i].at);zoom=true;hide();}
     if(cmd==='unplace')return deleteMenu();
@@ -1972,6 +2057,7 @@ export async function open(api){
     }
     if(cmd==='details')return placementList();
     if(cmd==='help')return sheet('ライブ編集',`<h4>その場で編集</h4><p>目盛りをなぞって時刻を決め、キャラの関節を動かします。手・首・マイクは下のボタンでも調整できます。変更は端末の下書きに入ります。↶ で取り消せます。</p>
+    <h4>全身回転と床のポーズ</h4><p>「全身回転」で前後・向き・左右を調節。仰向けと四つん這いを選んで関節を調整できます。浮かせるときは「高さ」、接地補正を外すときは「接地 OFF」を使います。</p>
     <h4>時間軸の操作</h4><p>2本指で左右に開くと時間軸だけ拡大、閉じると縮小。1本指で横にスクロール。目盛りをなぞると再生位置を移動。空白をダブルタップで全体表示。</p>
     <h4>ポーズとステップ</h4><p>上段にポーズを置くと、前後の編集点まで全身の姿勢をつなぎ直します。下段のステップは1回で終了します。始点と終点を決めると、その範囲だけ連続にできます。再生バーの反復は確認用です。</p>
     <h4>全キャラ共通の辞書</h4><p>今の姿勢や選んだ区間を「辞書登録」で残せます。区間を指定しなければ、動きは現在のブロックが対象です。左上でキャラを替えて同じ動きを確認できます。</p>
@@ -2136,7 +2222,7 @@ export async function open(api){
     root.addEventListener('input',e=>{
       const el=e.target;
       if(!el.matches('[data-axis]')||busy)return;
-      if(heightMode()&&scope.lock.includes(18)){draw();message('腰の固定を解除してください');return;}
+      if((heightMode()&&scope.lock.includes(18))||(axis===21&&(scope.lock.includes(0)||scope.lock.includes(18)))){draw();message('腰の固定を解除してください');return;}
       stop();begin();
       const i=+el.dataset.axis,v=+el.value;
       el.parentElement.nextElementSibling.textContent=v+(axis===18&&i<3?' cm':'°');
@@ -2144,6 +2230,10 @@ export async function open(api){
         const value=[...(pen.start.mic||defaultMic)],k=[1,3,2][i];
         value[k]=v;value[4]=0;
         return setMic(value);
+      }
+      if(axis===21){
+        const p=rig.profile().turn(pen.start,i,v);
+        return writeRotation(p,groundAt()==='off'?'off':'pivot');
       }
       if(axis===18&&i===1)return setHeight(v);
       const start=portion(pen.start,axis);

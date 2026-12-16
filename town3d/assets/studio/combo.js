@@ -32,7 +32,12 @@ export function mixer(T,poses,steps){
     if(step<0)return out;
     const phase=((beat+(c.lead||0))%8)*12,k=Math.floor(phase);
     const frame=n=>Array.from(steps.subarray((96*step+n)*80,(96*step+n+1)*80));
-    const lower=blend(frame(k),frame((k+1)%96),phase-k);
+    let lower=blend(frame(k),frame((k+1)%96),phase-k);
+    if(step===36||step===37){
+      const yaw=lower[78];
+      lower=blend(frame(0),lower,Math.min(1,Math.max(0,c.swayAmount??.5)));
+      lower[78]=yaw; // Back-facing sway still performs its complete turn.
+    }
     for(let j=0;j<72;j++)if(j<4||j>=48)out[j]=lower[j];
     for(let j=72;j<=77;j++)out[j]=lower[j];
     out[78]+=lower[78];
@@ -77,7 +82,9 @@ export function mixer(T,poses,steps){
       if(u<effect.start)continue;
       const x=Math.min(1,(u-effect.start)*effect.speed/(1-effect.start));
       const phase=x*effect.repeat;
-      const sign=effect.reverse?-1:1,amount=effect.amount;
+      const sign=effect.reverse?-1:1;
+      const hipEffect=effect.kind==='sway'||effect.kind==='step'&&[36,37].includes(effect.step);
+      const amount=hipEffect&&!effect.swayScale?effect.amount*.5:effect.amount;
       const wave=Math.sin(2*Math.PI*phase),lift=Math.sin(Math.PI*phase)**2;
       switch(effect.kind){
         case 'step':{
@@ -91,7 +98,7 @@ export function mixer(T,poses,steps){
           const beat=unit.lead+(effect.reverse?1-progress%1:progress)*unit.beats;
           const elapsed=c.single&&effect.clip?progress*effect.clip.duration:phase*c.duration;
           const src=effect.clip?read(effect.clip,c.single?(effect.reverse?effect.clip.duration-elapsed:elapsed):effect.reverse?effect.clip.duration-elapsed%effect.clip.duration:elapsed%effect.clip.duration):
-            sample({step:k,sequence:[92]},beat);
+            sample({step:k,sequence:[92],swayAmount:1},beat);
           const hip=k===36||k===37;
           const weight=Math.min(1,amount*(!feet||c.step===0?1:hip ? .78 : .5));
           const factor=weight*(effect.start?ease(Math.min(1,x*10)):1);
@@ -108,8 +115,8 @@ export function mixer(T,poses,steps){
         case 'sway':case 'circle':{
           const k=effect.kind==='sway'?36:38;
           const z=(phase%1)*(k===36?2:4);
-          const src=sample({sequence:[92],step:k},z);
-          const ref=sample({sequence:[92],step:k},0);
+          const src=sample({sequence:[92],step:k,swayAmount:1},z);
+          const ref=sample({sequence:[92],step:k,swayAmount:1},0);
           const diff=new T.Quaternion().fromArray(ref).invert().multiply(new T.Quaternion().fromArray(src));
           if(sign<0)diff.invert();
           qa.fromArray(out).multiply(qb.identity().slerp(diff,amount)).normalize().toArray(out);

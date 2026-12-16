@@ -80,7 +80,7 @@ export function landingEnd(c,step){
 export function engine({T,score,stand,festival},binary){
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
-  let motions,hips,sex='w';
+  let motions,hips,contactRig,sex='w';
   const q=new T.Quaternion(),q2=new T.Quaternion();
   function interpolate(p,idx,start,a,end,b,u,n,curve){
     u=clamp(u,0,1);if(curve==='smooth')u=u*u*(3-2*u);if(curve==='hold'&&u<1)u=0;
@@ -138,6 +138,18 @@ export function engine({T,score,stand,festival},binary){
     const height=heightAt(c,t);
     if(height!=null)p[76]=height;
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
+    if(contactRig&&c.layers?.pose?.length&&jumpPhase(c,t)==null){
+      const row=c.layers.pose,i=row.findIndex(k=>k.body&&(contains(k,t)||t===c.duration&&finish(k)===t));
+      if(i>=0){
+        const a=row[i],b=row[i+1],step=c.layers.step?.find(k=>contains(k,t));
+        const next=b?.at===finish(a)&&b.ground;
+        let mode=a.ground;
+        const transition=b?.at===finish(a)&&a.item.marks?.length>1&&t>a.at&&c.curve!=='hold';
+        if(transition&&mode!=='off'&&next!=='off'&&
+          (['back','crawl','pivot'].includes(mode)||['back','crawl','pivot'].includes(next)))mode='pivot';
+        if(mode&&mode!=='off'&&(!step||(step.order||0)<(a.order||0)))contactRig.contact(p,mode);
+      }
+    }
     return p;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
@@ -372,5 +384,5 @@ export function engine({T,score,stand,festival},binary){
     }
     const data=new Float32Array(index.length+frames.length);data.set(index);data.set(frames,index.length);return data;
   }
-  return {sample,relative,capture,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g)=>{hips=h;sex=g;}};
+  return {sample,relative,capture,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g,rig)=>{hips=h;sex=g;contactRig=rig;}};
 }

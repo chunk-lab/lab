@@ -100,7 +100,7 @@ export function nextOrder(layers){
 }
 // Older drafts may place A and C in different lanes (joint holds and gallery
 // poses). Resolve the neighbours against the untouched clip before writing B.
-export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit}={}){
+export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit,ground}={}){
   let row=pointsFor(c.layers?.pose);
   const manual=Object.values(c.holds||{}).flat().filter(k=>!k.explicit);
   const times=[...new Set([...row.filter(p=>p.point).map(p=>p.at),...manual.map(k=>k.at)])].sort((a,b)=>a-b);
@@ -121,6 +121,7 @@ export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit
     if(end<=x)continue;
     const value=sample(x);
     const entry=bodyEntry(value,old?.label||'姿勢',old?.item.thumb??keys.find(k=>k.thumb)?.thumb,old?.body?old.ids:all,old?.order||0);
+    if(old?.ground)entry.ground=old.ground;
     row=posePoint(row,x,end,entry);
     if(keys.length)changed.add(x);
   }
@@ -132,7 +133,10 @@ export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit
     const end=Math.min(limit>at?limit:Infinity,here?finish(here):Infinity,
       row.find(p=>p.at>at)?.at??c.duration);
     if(end<=at)throw Error('曲の終わりより前に点を置いてください');
-    row=posePoint(row,at,end,bodyEntry(pose,label,thumb,ids,rev));
+    const entry=bodyEntry(pose,label,thumb,ids,rev);
+    const mode=ground??here?.ground;
+    if(mode)entry.ground=mode;
+    row=posePoint(row,at,end,entry);
   }
   const x=moving?(to??at):at;
   row=row.map(p=>p.body&&(p.at===x||finish(p)===x||moving&&to==null&&p.at===prev)?{...p,order:rev}:p);
