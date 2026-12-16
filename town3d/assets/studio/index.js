@@ -1,5 +1,5 @@
 import {jumpAt,legPoints,setJumpLegs,moveJumpLegs,jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
-import {bindTimeline} from './timeline.js';
+import {bindTimeline,placeKnots} from './timeline.js';
 import {movePoint,pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
 import {hands,encode,labels} from './hands.js';
@@ -165,7 +165,7 @@ export async function open(api){
   function setHeight(cm){
     const row=edits().heightKeys??=[],old=row.find(k=>k.at===t);
     event(row,{...old,at:t,value:cm/100,end:hi>t?hi:old?.end});
-    frameHeight();timeline();draw();
+    revealPoint(t);frameHeight();timeline();draw();
   }
   function draw(followCursor=false){
     pose=sample();rig.apply(pose,s.mic,spec.sex==='m');
@@ -198,6 +198,10 @@ export async function open(api){
       const cursor=$('#track b');
       cursor.hidden=pct<-.0001||pct>1.0001;
       cursor.style.left=clamp(pct*100,0,99.65)+'%';
+    }
+    if(!playing&&heightMode()){
+      track.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      track.querySelector('[data-point="height"][data-at="'+t+'"]')?.setAttribute('aria-current','true');
     }
     context();strip?.show(t);
   }
@@ -384,6 +388,7 @@ export async function open(api){
     const result=rebuild(current(),at,options);
     written().pose=result.row;
     if(result.holds)edits().holds=result.holds;
+    revealPoint(options.to??at);
   }
   function galleryPoint(c,at,clip,label,limit){
     const source=clip.sequence[0];
@@ -470,22 +475,17 @@ export async function open(api){
   const pairedView=()=>!selecting&&lane!=='part'&&compare;
   const manualIds=()=>jointOpen?(axis===19?[19,20]:[axis]):effective();
   function manualPoints(c){
-    const map=new Map();
+    const map=new Map(),ids=manualIds();
     for(const [id,row] of Object.entries(c.holds||{})){
-      if(!manualIds().includes(+id)||+id===20&&jointOpen&&axis===20)continue;
-      for(const k of row)if(!map.has(k.at)||k.thumb!=null)map.set(k.at,k.thumb);
+      for(const k of row){
+        // A legacy pose is edited as a whole, regardless of the selected joint.
+        if(k.explicit&&(!ids.includes(+id)||jointOpen&&axis===20))continue;
+        if(!map.has(k.at)||k.thumb!=null)map.set(k.at,k.thumb);
+      }
     }
     return map;
   }
-  function pairedHTML(c,a,span,pct,rect){
-    const onScreen=x=>x>=a-.001&&x<=a+span+.001;
-    const tile=(at,point,n,label)=>{
-      if(!onScreen(at))return '';
-      const custom=typeof n==='string'&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(n);
-      const photo=custom||Number.isInteger(n)&&n>=0&&n<100;
-      const image=custom?'background-image:url('+n+');background-size:cover;background-position:center;':photo?'background-image:url('+esc(asset('gallery.webp').href)+');background-position:'+n%10*100/9+'% '+Math.floor(n/10)*100/9+'%;':'';
-      return '<button class="knot '+(photo?'photo':'')+'" data-point="'+point+'" data-at="'+at+'" aria-label="'+esc(label)+' '+secs(songTime(at))+'" style="left:clamp(16px,'+pct(at)+'%,calc(100% - 16px));'+image+'">'+(photo?'':'◆')+'</button>';
-    };
+  function pairedHTML(c,rect){
     let html='<span class="poseBed">＋ ポーズ</span><span class="stepBed">＋ ステップ</span>';
     const points=upperRow(),steps=c.layers?.step||[];
     for(const p of points)html+=rect(p.at,finish(p),'pointSpan');
@@ -495,13 +495,45 @@ export async function open(api){
     for(const p of c.parts)html+=rect(p.at,finish(p),'stepSpan baseStep',p.label);
     for(const p of steps)html+=rect(p.at,finish(p),'stepSpan',p.label);
     for(const pass of c.passes||[])html+=rect(pass.at,pass.at+pass.length,'passBand');
-    for(const p of points)html+=tile(p.at,p.point?'pose':'clip',p.item.thumb??pointPose(p),p.label||'ポーズ');
-    for(const [at,n] of manualPoints(c))html+=tile(at,'manual',n,'姿勢');
+    return html;
+  }
+  function pointButtons(c,a,span,paired,width){
+    const rows=[[],[]];
+    function add(at,point,label,text,thumb){
+      if(at<a-.0005||at>a+span+.0005)return;
+      const x=(at-a)*width/span;
+      rows[paired&&point==='leg'?1:0].push({at,x,point,label,text,thumb});
+    }
+    const poses=upperRow();
+    for(const p of poses)if(p.point||paired)
+      add(p.at,p.point?'pose':'clip',p.label||'ポーズ','◆',p.item.thumb??pointPose(p));
+    for(const [at,n] of manualPoints(c)){
+      if(!explicitAt(at)&&poses.some(p=>p.point&&p.at===at))continue;
+      add(at,'manual','姿勢','◆',n);
+    }
+    for(const k of c.heightKeys||[]){
+      const cm=Math.round(k.value*100);
+      add(k.at,'height','高さ '+cm+' cm',String(cm));
+    }
+    for(const {at,key} of legPoints(c)){
+      const ids=Object.keys(key.joints).map(Number);
+      const name=ids.every(i=>i<15)?'右脚':ids.every(i=>i>=15)?'左脚':'両脚';
+      add(at,'leg','ジャンプ '+name,name);
+    }
+    let html='';
+    for(const row of rows)for(const {at,x,left,point,label,text,thumb:n} of placeKnots(row,width)){
+      const custom=typeof n==='string'&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(n);
+      const photo=custom||Number.isInteger(n)&&n>=0&&n<100;
+      const image=custom?'background-image:url('+n+');background-size:cover;background-position:center;':photo?'background-image:url('+esc(asset('gallery.webp').href)+');background-position:'+n%10*100/9+'% '+Math.floor(n/10)*100/9+'%;':'';
+      const title=esc(label+' '+secs(songTime(at)));
+      html+='<i class="knotTick" style="left:'+100*x/width+'%"></i>'+
+        '<button class="knot '+(photo?'photo':'')+'" data-point="'+point+'" data-at="'+at+'" aria-label="'+title+'" style="left:'+100*left/width+'%;'+image+'">'+(photo?'':text)+'</button>';
+    }
     return html;
   }
   function pickAt(data){
     const at=+data.at;
-    if(data.point==='height')return locate(at);
+    if(data.point==='height'){locate(at);if(!heightMode())openJoint(18);return;}
     if(data.point==='leg'){
       picked={...data,at};locate(at);
       return sheet('ジャンプ中の脚 ・ '+secs(songTime(at)),
@@ -518,7 +550,8 @@ export async function open(api){
       '<div class="row">'+(single||manual?btn('timePoint','時刻を変更','grow'):'')+
       btn('erasePointKey',step?'ステップを削除':'この点を削除','danger grow')+'</div>');
   }
-  const explicitAt=at=>Object.values(current().holds||{}).some(r=>r.some(k=>k.at===at&&k.explicit));
+  const explicitAt=at=>!(jointOpen&&axis===20)&&manualIds().some(j=>
+    current().holds?.[j]?.some(k=>k.at===at&&k.explicit));
   function manualChange(c,at,to){
     let changed=false;
     for(const j of manualIds()){
@@ -548,7 +581,7 @@ export async function open(api){
         if(entry)clearKeys(s.book.keys?.[s.song],at,finish(entry),entry.ids);
         written()[k]=row.filter(p=>p.at!==at);
       }
-      t=to??at;
+      t=to??at;revealPoint(t);
     });
   }
   function openAt(k,at,replace){
@@ -590,6 +623,15 @@ export async function open(api){
     message(k==='step'?'時間を動かして脚の関節を調整できます':'関節を動かすとこのポーズが変わります');
   }
   let viewport=null;
+  function revealPoint(at){
+    if(!viewport||viewport.song!==s.song)return;
+    const {a,span}=viewport;
+    if(at<a||at>a+span)viewport.a=clamp(at-span/2,0,current().duration-span);
+  }
+  function focusJump(){
+    const span=Math.min(viewport?.span??Infinity,heightSpan(),current().duration);
+    viewport={song:s.song,span,a:clamp(t-span/2,0,current().duration-span)};
+  }
   function panTo(v){
     viewport={...v,song:s.song};
     timeline();
@@ -607,14 +649,8 @@ export async function open(api){
     let html='';
     for(let i=0;i<4;i++)html+=`<em style="left:${i*25+1}%">${songTime(a+span*i/4).toFixed(span>10?1:span<1?3:2)}</em>`;
     const paired=!heightMode()&&pairedView();
-    if(heightMode()){
-      for(const k of c.heightKeys||[]){
-        if(k.at<a||k.at>a+span)continue;
-        const cm=Math.round(k.value*100);
-        html+='<button class="knot '+(k.at===t?'on':'')+'" data-point="height" data-at="'+k.at+'" aria-label="高さ '+cm+' cm '+secs(k.at)+'" style="left:clamp(16px,'+pct(k.at)+'%,calc(100% - 16px));padding:0;font-size:12px;top:50%;transform:translate(-50%,-50%)">'+cm+'</button>';
-      }
-    }else if(paired)html+=pairedHTML(c,a,span,pct,rect);
-    else{
+    if(paired)html+=pairedHTML(c,rect);
+    else if(!heightMode()){
       if(!inLane()&&!compare)anim.bars[s.song].phrases.forEach(([x,k],i,arr)=>{
         const hook=api.festival.catalog.hooks[s.song].some(([a,b])=>i>=a&&i<b);
         html+=rect(x,arr[i+1]?.[0]??c.duration,hook?'item chorus':'item original',dances[k]);
@@ -628,17 +664,12 @@ export async function open(api){
       if(!keys.length)for(const p of c.parts)html+=rect(p.at,p.at+p.length,p.gap?'item vacant':p.preset!=null?'item preset':'item',p.label||'区間');
       for(const row of Object.values(c.holds||{}))row.forEach((h,i)=>{html+=rect(h.at,Math.min(h.end??c.duration,row[i+1]?.at??c.duration),'holdBand');});
       for(const pass of c.passes||[])html+=rect(pass.at,pass.at+pass.length,'passBand');
-      for(const x of [...times(c),...upperRow().filter(p=>p.point).map(p=>p.at)])html+=`<i class="key" style="left:${pct(x)}%"></i>`;
+      for(const x of times(c))html+=`<i class="key" style="left:${pct(x)}%"></i>`;
       for(const cue of route())html+='<i class="cue" style="left:'+pct(cue.at)+'%"></i>';
       if(!keys.length)for(const p of allEntries(c.layers))html+=rect(p.at,finish(p),'laneMark');
     }
-    if(!heightMode())for(const {at,key} of legPoints(c)){
-      if(at<a||at>a+span)continue;
-      const ids=Object.keys(key.joints).map(Number);
-      const name=ids.every(i=>i<15)?'右脚':ids.every(i=>i>=15)?'左脚':'両脚';
-      html+='<button class="knot" data-point="leg" data-at="'+at+'" aria-label="ジャンプ '+name+' '+secs(at)+'" style="left:clamp(16px,'+pct(at)+'%,calc(100% - 16px));top:'+(paired?55:13)+'px;height:26px;font-size:11px;background:#145a58;color:white">'+name+'</button>';
-    }
     const el=$('#track');el.classList.toggle('paired',paired);el.classList.toggle('guides',!!binding());el.dataset.a=a;el.dataset.span=span;
+    html+=pointButtons(c,a,span,paired,Math.max(34,el.clientWidth));
     el.innerHTML=html+rect(0,lo,'mask')+rect(rangeEnd(),c.duration,'mask')+`<b style="left:${clamp(pct(t),0,99.65)}%"></b>`;
     el.querySelector('b').hidden=t<a-.0005||t>a+span+.0005;
     drawGuides(el,a,span);
@@ -1538,6 +1569,7 @@ export async function open(api){
   function patch(values,fingers=[19,20]){
     const unlocked=Object.fromEntries(Object.entries(values).filter(([j])=>!scope.lock.includes(+j)));
     if(setJumpLegs(current(),t,unlocked)){
+      if(!viewport)focusJump();else revealPoint(t);
       if(pen)pen.jumpLeg=true;
       timeline();draw();return;
     }
@@ -1916,10 +1948,7 @@ export async function open(api){
         if(cmd==='jumpHeight'){
           if(scope.lock.some(j=>lower.includes(j)))throw Error('ジャンプするには腰と両脚の固定を解除してください');
           t=jumpKeys(edits().heightKeys??=[],t,rangeEnd(),true,jumpDuration);
-          if(viewport){
-            const span=Math.min(viewport.span,heightSpan());
-            viewport={song:s.song,span,a:clamp(t-span/2,0,current().duration-span)};
-          }
+          focusJump();
         }
         else if(cmd==='adjustHeight')setHeight(clamp(Math.round(pose[76]*100)+i,-180,180));
         else if(cmd==='zeroHeight')setHeight(0);
@@ -2085,7 +2114,7 @@ export async function open(api){
     if(cmd==='details')return placementList();
     if(cmd==='help')return sheet('ライブ編集',`<h4>その場で編集</h4><p>目盛りをなぞって時刻を決め、キャラの関節を動かします。手・首・マイクは下のボタンでも調整できます。変更は端末の下書きに入ります。↶ で取り消せます。</p>
     <h4>全身回転と床のポーズ</h4><p>「全身回転」で前後・向き・左右を調節。仰向けと四つん這いを選んで関節を調整できます。浮かせるときは「高さ」、接地補正を外すときは「接地 OFF」を使います。</p>
-    <h4>時間軸の操作</h4><p>2本指で左右に開くと時間軸だけ拡大、閉じると縮小。1本指で横にスクロール。目盛りをなぞると再生位置を移動。空白をダブルタップで全体表示。</p>
+    <h4>時間軸の操作</h4><p>修正した時刻に四角い印が出ます。印を左右にドラッグして時刻を変更できます。紫の枠は姿勢、青い数字は高さ、黄色はジャンプ中の脚です。</p><p>2本指で左右に開くと時間軸だけ拡大、閉じると縮小。1本指で横にスクロール。目盛りをなぞると再生位置を移動。空白をダブルタップで全体表示。</p>
     <h4>ポーズとステップ</h4><p>上段にポーズを置くと、前後の編集点まで全身の姿勢をつなぎ直します。下段のステップは1回で終了します。始点と終点を決めると、その範囲だけ連続にできます。再生バーの反復は確認用です。</p>
     <h4>全キャラ共通の辞書</h4><p>今の姿勢や選んだ区間を「辞書登録」で残せます。区間を指定しなければ、動きは現在のブロックが対象です。左上でキャラを替えて同じ動きを確認できます。</p>
     <p>「辞書を開く」で現在位置に呼び出せます。登録済みの動きは、配置後に直して同じ名前で再登録できます。公開は「公開」から行います。</p>`);

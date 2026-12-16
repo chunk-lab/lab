@@ -430,10 +430,17 @@ article .jump button{padding-inline:5px}
 #track .stepSpan{background:#1c625f;border-left:2px solid #77ecdc;color:white;padding-inline:5px}
 #track .baseStep{background:#284359;color:#cedeee;border-left:1px solid #648099}
 #track .pointSpan{background:#544079;border-bottom:2px solid #ae8cde}
-#track .knot{position:absolute;top:18px;height:34px;width:32px;min-height:0;border:1px solid #d4bafa;color:#e9ceff;background-color:#413358;transform:translateX(-50%);z-index:4;padding:0;touch-action:none;border-radius:7px;cursor:grab;box-shadow:0 1px 4px #151022aa}
+#track .knot{position:absolute;top:18px;height:34px;width:32px;min-height:0;border:2px solid #e3cbff;color:#e9ceff;background-color:#413358;transform:translateX(-50%);z-index:4;padding:0;touch-action:none;border-radius:4px;cursor:grab;box-shadow:0 1px 4px #151022aa}
 #track .knot.photo{background-size:1000% 1000%}
 #track .knot.moving{border:2px solid #80ffdc;z-index:6;box-shadow:0 0 0 2px #061b22}
-#track.paired b{z-index:5;width:2px}
+#track .knotTick{top:11px;width:2px;height:6px;background:#ffedbf;z-index:3}
+#track .knot[data-point=height]{background:#204e79;color:#fff;border-color:#8cd6ff;font-size:12px}
+#track .knot[data-point=leg]{background:#ffd381;color:#392000;border-color:#fff3cc;font-size:11px}
+#track .knot[aria-current]{border-color:#81ffe8;background:#12504b;z-index:5}
+#track.paired .knot[data-point=leg]{top:55px;height:27px}
+#track:not(.paired) .knot{top:auto;bottom:1px;height:min(27px,70%)}
+#track:not(.paired) .knotTick{top:9px;height:4px}
+#track.paired b{z-index:3;width:2px}
 #track .mask{pointer-events:none}
 #track.paired canvas{opacity:.75}
 #track.paired em{z-index:1}

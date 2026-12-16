@@ -4,6 +4,31 @@ export function scaleView(view,duration,from,to,ratio){
   const span=clamp(view.span/ratio,Math.min(.1,duration),duration);
   return {span,a:clamp(view.a+from*view.span-to*span,0,duration-span)};
 }
+// Keep simultaneous edits individually grabbable. Only the buttons move,
+// the tick and the time used for dragging stay at the true position.
+export function placeKnots(row,width){
+  const knots=row.slice().sort((a,b)=>a.x-b.x);
+  const groups=[];
+  function group(first,last,sum){
+    const n=last-first+1;
+    // Limit the spread of a tight cluster in the full-song overview.
+    const span=Math.min(34*(n-1),knots[last].x-knots[first].x+68,width-32);
+    const left=clamp(sum/n-span/2,16,width-16-span);
+    return {first,last,sum,left,right:left+span,gap:span/Math.max(1,n-1)};
+  }
+  for(let i=0;i<knots.length;i++){
+    let g=group(i,i,knots[i].x);
+    while(groups.length&&groups.at(-1).right+34>g.left){
+      const prev=groups.pop();
+      g=group(prev.first,i,prev.sum+g.sum);
+    }
+    groups.push(g);
+  }
+  for(const g of groups)for(let i=g.first;i<=g.last;i++){
+    knots[i]={...knots[i],left:g.left+(i-g.first)*g.gap};
+  }
+  return knots;
+}
 export function bindTimeline(el,api){
   let drag,pinch,lastTap,pending,raf=0;
   const fingers=new Map();
@@ -21,7 +46,9 @@ export function bindTimeline(el,api){
     const [x,y]=fingers.values(),r=el.getBoundingClientRect();
     return {mid:((x+y)/2-r.left)/r.width,gap:Math.max(12,Math.abs(x-y))};
   };
-  el.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+  // A tap can replace its target before touchend. Block the synthetic click
+  // before a newly exposed control can receive it.
+  el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   el.onpointerdown=e=>{
     if(e.button||!api.ready()||fingers.has(e.pointerId))return;
     e.preventDefault();
@@ -40,7 +67,11 @@ export function bindTimeline(el,api){
     const y=e.clientY-r.top,v=view(),f=clamp((e.clientX-r.left)/r.width,0,1);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,handle,view:v,width:r.width,
       ruler:y<17,step:el.classList.contains('paired')&&y>=54,at:v.a+f*v.span};
-    if(handle){drag.point={...handle.dataset};drag.at=+handle.dataset.at;}
+    if(handle){
+      drag.point={...handle.dataset};drag.at=+handle.dataset.at;
+      const box=handle.getBoundingClientRect();
+      drag.center=box.left+box.width/2-r.left;
+    }
   };
   el.onpointermove=e=>{
     if(!fingers.has(e.pointerId))return;
@@ -58,7 +89,7 @@ export function bindTimeline(el,api){
     const dx=(e.clientX-d.x)/d.width;
     if(d.handle&&d.point.point!=='clip'){
       d.to=api.target(d.point,d.at+dx*d.view.span,d.view.span/d.width);
-      d.handle.style.left='clamp(16px,'+(d.to-d.view.a)*100/d.view.span+'%,calc(100% - 16px))';
+      d.handle.style.left=clamp(d.center+(d.to-d.at)*d.width/d.view.span,16,d.width-16)+'px';
       d.handle.classList.add('moving');
       api.preview(d.to,d.point);
     }else if(!d.ruler&&d.view.span<api.duration()){
