@@ -216,7 +216,7 @@ export function createVolley({ scene, root, me, camera, places, audio, wallet, h
   function quit() { if (!V) return; end(true); }
   function end(quitted) {
     const S = V.core.S, win = S.winner === 0;
-    for (const a of V.actors) { a.ch.ovl = null; a.ch.lookAt = null;
+    for (const a of V.actors) { if (a.ch.clearOverlay) a.ch.clearOverlay(); else a.ch.ovl = null; a.ch.lookAt = null;
       if (!a.human) { const s = a.save; a.ch.root.position.copy(s.pos); a.ch.root.rotation.y = s.ry; a.ch.pose = s.pose; a.ch.lieKind = s.lieKind; a.ch.seatH = s.seatH; a.ch.root.visible = s.vis; a.p.volley = false; } }
     me.ch.root.position.y = 0;
     for (const o of Object.values(V.objs)) { scene.remove(o); o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }

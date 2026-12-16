@@ -381,6 +381,15 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     if (strokes && poseQ.pet) poseQ.pet = poseQ.pet.filter(([bone]) => !petArm.includes(bone));
     let strokeTime = 0;
     const oA = new THREE.Vector3(), oB = new THREE.Vector3(), oD = new THREE.Vector3(), oQ = new THREE.Quaternion(), oW = new THREE.Quaternion(), oP = new THREE.Quaternion(), oR = new THREE.Quaternion();
+    // 静止中は Mixer が同じ回転を書き直さない。構えの補正だけを次の更新前に取り除く。
+    let ovBase = null, ovApplied = false;
+    const restoreOverlay = () => {
+      if (!ovApplied) return;
+      for (const [bone, q] of ovBase) bone.quaternion.copy(q);
+      ovApplied = false;
+      ch.legDrop = 0;
+    };
+    ch.clearOverlay = () => { ch.ovl = null; restoreOverlay(); };
     const ovAim = (b, c, d, k) => {
       if (!b || !c || !d) return;
       b.updateWorldMatrix(true, false); c.updateWorldMatrix(false, false);
@@ -391,7 +400,15 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     };
     const ovRot = (b, axis, ang) => { if (!b || !ang) return; oD.set(...axis).applyQuaternion(oR); oW.setFromAxisAngle(oD, ang); b.getWorldQuaternion(oP); oP.premultiply(oW); b.parent.getWorldQuaternion(oQ); b.quaternion.copy(oQ.invert().multiply(oP)); };
     ch._ovlApply = () => {
+      restoreOverlay();
       const O = ch.ovl; ch.legDrop = 0; if (!O || !(O.k > 0.001)) return;
+      if (!ovBase) {
+        const bones = [OV.spine, OV.spine1];
+        for (const side of [OV.L, OV.R]) for (const [bone] of Object.values(side)) bones.push(bone);
+        ovBase = bones.filter(Boolean).map(bone => [bone, new THREE.Quaternion()]);
+      }
+      for (const [bone, q] of ovBase) q.copy(bone.quaternion);
+      ovApplied = true;
       ch.root.updateWorldMatrix(true, false); ch.root.getWorldQuaternion(oR);
       if (O.lean) { ovRot(OV.spine, [1, 0, 0], O.lean * 0.55 * O.k); ovRot(OV.spine1, [1, 0, 0], O.lean * 0.45 * O.k); }
       if (O.twist) { ovRot(OV.spine, [0, 1, 0], O.twist * 0.5 * O.k); ovRot(OV.spine1, [0, 1, 0], O.twist * 0.5 * O.k); }
@@ -421,6 +438,7 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     ch.height = height; ch.glb = true; ch.hasLay = !!(act.lay || act.sleep);
     const base = ch.update;
     ch.update = (dt, speed) => {
+      restoreOverlay();
       const sitK = !!act.sit && (ch.pose === 'sit' || ch.pose === 'piano'), layK = !!(act.lay || act.sleep) && ch.pose === 'lie', goro = layK && ch.lieKind === 'goro' && !!act.lay, lieClip = goro ? 'lay' : act.sleep ? 'sleep' : 'lay';   // ゴロゴロ=lay(男:横向き寝 女:足パタパタ) ねる=sleep(あおむけ)
       const rideN = ch.pose === 'ride' ? (ch.rideKind === 'back' ? 'rideB' : 'rideF') : null, rideK = !!(rideN && act[rideN] && rideM[rideN]);
       if (ch.pose === 'carry' && !act.carryUp) ch._lazy('throwin');
