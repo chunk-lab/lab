@@ -1,4 +1,5 @@
 // エディターと事前書き出しで同じ補間を使う。町本体では実行しない。
+import {cycle} from './live.js';
 import {hands,easeHands} from './hands.js';
 export function mixer(T,poses,steps){
   const qa=new T.Quaternion(),qb=new T.Quaternion();
@@ -13,6 +14,7 @@ export function mixer(T,poses,steps){
     return out;
   }
   function join(a,b,t){
+    if(t>=1)return b.slice();
     if(hands(a[79]).swap!==hands(b[79]).swap){
       const mid=pose(90),lower=blend(a,b,t);
       for(let i=48;i<79;i++)mid[i]=lower[i];
@@ -84,14 +86,16 @@ export function mixer(T,poses,steps){
             out[78]+=sign*amount*(k===15?2:1)*Math.PI*(Math.floor(phase)+ease(phase%1));
             break;
           }
-          const beat=(effect.reverse?1-phase%1:phase)*(c.beats||8);
-          const elapsed=phase*c.duration;
-          const src=effect.clip?read(effect.clip,effect.reverse?effect.clip.duration-elapsed%effect.clip.duration:elapsed%effect.clip.duration):
+          const unit=c.single?cycle(k):{beats:c.beats||8,lead:0};
+          const progress=c.single?(phase>=effect.repeat?1:phase%1):phase;
+          const beat=unit.lead+(effect.reverse?1-progress%1:progress)*unit.beats;
+          const elapsed=c.single&&effect.clip?progress*effect.clip.duration:phase*c.duration;
+          const src=effect.clip?read(effect.clip,c.single?(effect.reverse?effect.clip.duration-elapsed:elapsed):effect.reverse?effect.clip.duration-elapsed%effect.clip.duration:elapsed%effect.clip.duration):
             sample({step:k,sequence:[92]},beat);
           const hip=k===36||k===37;
           const weight=Math.min(1,amount*(!feet||c.step===0?1:hip ? .78 : .5));
           const factor=weight*(effect.start?ease(Math.min(1,x*10)):1);
-          const mix=blend(out,src,factor);
+          const mix=factor===1?src:blend(out,src,factor);
           for(let i=0;i<75;i++)if(i<4||i>=48)out[i]=mix[i];
           for(let i=75;i<=78;i++)out[i]+=src[i]*amount*(i===75||i===78?sign:1);
           if(src.sway)out.sway={...src.sway,x:src.sway.x*factor};

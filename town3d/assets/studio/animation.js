@@ -21,6 +21,7 @@ export const trim=(clip,a,b)=>({item:copy(clip),in:a,length:round(b-a),at:0});
 export function clipTime(p,elapsed,last=false){
   const offset=p.in+elapsed*(p.rate||1),start=p.base?p.baseAt:0;
   const period=p.base?p.baseLength:p.item.duration;
+  if(p.once)return Math.min(offset,start+period);
   if(!period||offset<start+period||last&&offset<=start+period+.0001)return offset;
   return start+((offset-start)%period);
 }
@@ -47,6 +48,17 @@ export function addKey(clip,j,t,v){
 }
 export function times(c){return [...new Set([...performanceTimes(c),...Object.values(c.tracks).flat().map(k=>k[0])])].sort((a,b)=>a-b);}
 export function portion(p,j){return j<18?p.slice(j*4,j*4+4):j===18?p.slice(72,79):[p[79]];}
+// Packed floats keep mobile drafts and undo snapshots small. Decode only the clips in use.
+const samples=new WeakMap();
+function decoded(c){
+  let data=samples.get(c);
+  if(!data){
+    const bytes=Uint8Array.from(atob(c.data),ch=>ch.charCodeAt(0));
+    data=new Float32Array(bytes.buffer);
+    samples.set(c,data);
+  }
+  return data;
+}
 export function engine({T,score,stand,festival},binary){
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
@@ -112,13 +124,25 @@ export function engine({T,score,stand,festival},binary){
     t=clamp(t,0,c.duration);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
-    if(c.layer){
+    if(c.source==='capture'){
+      const data=decoded(c),stride=c.hasMic?85:80,last=data.length/stride-1;
+      const f=t/c.duration*last,i=Math.floor(f),j=Math.min(i+1,last),u=f-i;
+      const a=data.subarray(i*stride,(i+1)*stride),b=data.subarray(j*stride,(j+1)*stride);
+      p=danceMix.blend(Array.from(a.subarray(0,80)),b,u);
+      if(c.hasMic){
+        p.mic=Array.from(a.subarray(80));
+        for(let k=1;k<5;k++){
+          const d=b[80+k]-a[80+k];
+          p.mic[k]+=u*(k<4&&Math.abs(d)>180?d-Math.sign(d)*360:d);
+        }
+      }
+    }else if(c.layer){
       const {base,offset,over,ids}=c.layer;
       p=combine(read(base,Math.min(base.duration,offset+t)),read(over,t%over.duration),ids);
     }else if(part)p=read(part.item,clipTime(part,t-part.at,t===c.duration));
     else if(c.source==='combo'){
       p=danceMix.sample(c,t*(c.beats||8)/c.duration);
-      if(c.customStep)p=combine(p,read(c.customStep,t%c.customStep.duration),lower);
+      if(c.customStep)p=combine(p,read(c.customStep,c.single?t/c.duration*c.customStep.duration:t%c.customStep.duration),lower);
     }else if(c.source==='gap'){
       p=danceMix.sample({step:0,sequence:[92]},t*176/60);
     }else if(festival&&(c.revue&&lengths[c.source]||c.source.startsWith('d:')&&Number(c.source.slice(2))>=24)){
@@ -171,7 +195,15 @@ export function engine({T,score,stand,festival},binary){
       for(const k of ['pose','step',...rows.filter(k=>k!=='pose'&&k!=='step')]){
         const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
         if(!layer)continue;
-        const source=read(layer.item,clipTime(layer,t-layer.at,t===c.duration));
+        let item=layer.item;
+        const local=clipTime(layer,t-layer.at,t===c.duration);
+        if(item.single&&layer.count>1&&item.step!==16&&item.step>=0){
+          // Carry the phase through alternating feet and half turns, up to the range end.
+          const elapsed=(layer.in||0)+(t-layer.at)*(layer.rate||1);
+          const completed=Math.round((elapsed-local)/item.duration);
+          if(completed)item={...item,lead:(item.lead||0)+completed*item.beats};
+        }
+        const source=read(item,local);
         const fade=Math.min(.075,layer.length/4);
         const u=Math.min(1,layer.fadeIn===false?1:(t-layer.at)/fade,layer.fadeOut===false?1:(finish(layer)-t)/fade);
         const result=combine(p,source,layer.ids);
@@ -195,17 +227,52 @@ export function engine({T,score,stand,festival},binary){
     }
     return applyPerformance(c,t,p,danceMix,interpolate);
   }
-  function bake(shows,routes={},layers={}){
-    if(!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
+  function capture(c,a,b){
+    const d=round(b-a);
+    if(d<.029||a<0||b>c.duration+.001)throw Error('登録する範囲を確認してください');
+    const count=Math.ceil(d*30),clip=empty('capture',d),local={...c,route:undefined};
+    const frames=[];
+    for(let i=0;i<=count;i++){
+      // The last sample belongs to the selected interval, never the next placement.
+      const p=relative(sample(local,i===count?b-.00001:a+d*i/count));
+      frames.push(p);
+      if(p.mic)clip.hasMic=true;
+    }
+    const stride=clip.hasMic?85:80,data=new Float32Array(frames.length*stride);
+    frames.forEach((p,i)=>{
+      data.set(p,i*stride);
+      if(clip.hasMic)data.set(p.mic||defaultMic,i*stride+80);
+    });
+    const bytes=new Uint8Array(data.buffer);
+    let text='';
+    for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    clip.data=btoa(text);
+    samples.set(clip,data);
+    return clip;
+  }
+  function bake(shows,routes={},layers={},keys={}){
+    const keyTimes=k=>times({tracks:{},...keys[k]});
+    if(!keyTimes("short").length&&!keyTimes("long").length&&!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     // Keep legacy 80-value frames when a show does not use microphone automation.
-    const extended=/"(passes|micKeys)":\[\{/.test(JSON.stringify([shows,layers]));
+    const extended=/"(?:passes|micKeys)":\[\{|"hasMic":true/.test(JSON.stringify([shows,layers,keys]));
     index[0]=extended?2:1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
-      const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k]};
+      const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k],...keys[k]};
       const start=leadIn(routes[k]);
       const spans=[...shows[k],...allEntries(layers[k])];
+      const edits=keys[k];
+      if(edits){
+        for(const row of Object.values(edits.tracks))if(row.length)
+          spans.push({at:row[0][0],length:row.at(-1)[0]-row[0][0]+.00001});
+        for(const row of [...Object.values(edits.holds||{}),edits.micKeys||[],edits.passes||[]]){
+          for(const [i,x] of row.entries()){
+            const stop=Math.min(x.end??lengths[k],row[i+1]?.at??lengths[k]);
+            spans.push({at:x.at,length:stop-x.at});
+          }
+        }
+      }
       if(start!==Infinity)spans.push({at:start,length:lengths[k]-start});
       for(const part of spans){
         const end=Math.min(lengths[k],part.at+part.length);
@@ -222,5 +289,5 @@ export function engine({T,score,stand,festival},binary){
     }
     const data=new Float32Array(index.length+frames.length);data.set(index);data.set(frames,index.length);return data;
   }
-  return {sample,relative,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g)=>{hips=h;sex=g;}};
+  return {sample,relative,capture,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g)=>{hips=h;sex=g;}};
 }

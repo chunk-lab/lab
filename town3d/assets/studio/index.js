@@ -1,17 +1,18 @@
 import {hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline} from './timeline.js';
-import {movePoint,pointsFor,posePoint,sliceRows,writeRows,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
+import {movePoint,pointsFor,posePoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
 import {hands,encode,labels} from './hands.js';
-import {erase,sizePlan,blocks,storeBlocks,end,atTime,fit,boundary,rearrange,pushIn,split,snapTime,describe,visibleClip,childAt,targets,updateLinked} from './arrange.js';
+import {erase,sizePlan,blocks,storeBlocks,end,atTime,fit,rearrange,pushIn,split,snapTime,childAt} from './arrange.js';
 import {board,mapView} from './board.js';
 import {putCue,stagePose,location as locationAt} from './stage.js';
-import {songs,slots,replaceDance,uses,linkLegacy,danceOf,neutralChain,refOf,interval,originText} from './locations.js';
-import {joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,section,addKey,times,portion,engine} from './animation.js';
+import {songs,slots,uses,linkLegacy,neutralChain,refOf,interval} from './locations.js';
+import {joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine} from './animation.js';
 import {makeRig} from './rig.js';
 import {drafts,publish} from './store.js';
 
-const idol='paid:idol_hikari',modes={motion:'ポーズ・動き',routine:'ルーチン',live:'ライブ'};
+import {direct,resume,cycle,stepWindow,clearKeys,writeJoint} from './live.js';
+const idol='paid:idol_hikari';
 const names={sora:'そら',hana:'はな',hikari:'ヒカリ',mio:'ミオ',ren:'レン',baron:'ハッタリ男爵',koharu:'こはる先生',yuzu:'ゆず',shiori:'しおりさん',maru:'マルさん',mii:'ミイ',gon:'ひろい屋ゴン',choco:'大喜利チョコ',luna:'ルナ',tetsu:'哲学者',suna:'潮見さん'};
 const suffix={'paid:yk':'浴衣','paid:idol':'ライブ','paid:boy':'ボーイッシュ',paid:'水着',self:'自分',player:'主人公'};
 function label(key){
@@ -27,34 +28,23 @@ const poseOf=p=>{
   for(let i=0;i<20;i++)addKey(c,i,0,portion(p,i));
   return c;
 };
-function resizeClip(c,d){
-  const k=d/c.duration;
-  if(!(k>0))return;
-  for(const row of Object.values(c.tracks))for(const key of row)key[0]=round(key[0]*k);
-  for(const part of c.parts){part.at=round(part.at*k);part.length=round(part.length*k);part.rate=(part.rate||1)/k;}
-  for(const row of Object.values(c.layers||{}))for(const part of row){part.at=round(part.at*k);part.length=round(part.length*k);part.rate=(part.rate||1)/k;}
-  for(const e of [...Object.values(c.holds||{}).flat(),...c.micKeys||[],...c.passes||[]]){
-    e.at=round(k*e.at);if(e.end!=null)e.end=round(k*e.end);if(e.length)e.length=round(k*e.length);
-  }
-  c.duration=d;
-}
 function stageHTML(){
   return `<div id="app">
   <header>${btn('close','×','icon quiet','aria-label="編集を閉じる"')}<strong id="sync" class="grow ellip">端末の下書き</strong>
-  ${btn('undo','↶','icon','aria-label="元に戻す"')}${btn('redo','↷','icon','aria-label="やり直し"')}${btn('save','保存','accent')}${btn('publish','公開','violet')}</header>
-  <nav>${Object.entries(modes).map(([k,v])=>btn(k,v)).join('')}</nav>
+  ${btn('undo','↶','icon','aria-label="元に戻す"')}${btn('redo','↷','icon','aria-label="やり直し"')}${btn('save','辞書登録','accent')}${btn('publish','公開','violet')}</header>
+  <nav><select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
-  <div class="tools">${btn('ik','IK ON','on')}${btn('pins','関節','on')}${btn('focus','拡大')}${btn('help','？')}</div>
+  <div class="tools">${btn('ik','IK ON','on')}${btn('pins','操作点','on')}${btn('focus','拡大')}${btn('help','？')}</div>
   <div class="hud"><small>視点のみ</small>${btn('reset','正面')}${btn('side','横')}${btn('back','後ろ')}${btn('wide','全景')}</div>
   </div>
   <div id="transport"><div class="bar">
-  ${btn('prev','◀︎','', 'aria-label="前の点"')}${btn('play','▶ 再生','accent grow')}${btn('next','▶︎','','aria-label="次の点"')}${btn('loop','反復','on')}
+  ${btn('prev','‹','', 'aria-label="前の点"')}${btn('play','▶ 再生','accent grow')}${btn('next','›','','aria-label="次の点"')}${btn('loop','反復')}
   ${btn('sound','♫','on','aria-label="曲の音を切り替え"')}<select id="speed" aria-label="再生速度">${opts({'1':'1×','0.5':'0.5×','0.75':'0.75×','1.5':'1.5×'},1)}</select>
   ${btn('seek','0.00','quiet','id="clock"')}</div>
   <div id="track" aria-label="再生位置"></div>
-  <div id="range" class="row">${btn('start','始点')}${btn('end','終点')}<span class="grow ellip"></span>${btn('clear','解除')}${btn('saveRange','区間保存','violet')}</div></div>
+  <div id="range" class="row">${btn('start','始点')}${btn('end','終点')}<span class="grow ellip"></span>${btn('clear','解除')}${btn('saveRange','区間登録','violet')}</div></div>
   <div id="panel"></div></main><div id="status" role="status" hidden></div><div id="sheet" hidden></div></div>`;
 }
 export async function open(api){
@@ -79,16 +69,16 @@ export async function open(api){
     e.stopPropagation();
   }
   let jointOpen=false;
-  let s,t=0,axis=11,ik=true,show=true,loop=true,playing=false,lo=0,hi=null,pen,clipBoard,pose,anim,spec,cast,hips,src,preview,baseTime,started,zoom=false;
+  let s,t=0,axis=11,ik=true,show=true,loop=false,playing=false,lo=0,hi=null,pen,clipBoard,pose,anim,spec,cast,hips,src,preview,baseTime,started,zoom=false;
   let strip,magnet=true,space='joint',wide=false,readPoint,pendingInsert;
   const undo=[],redo=[],hipCache={};
   let published='',lastShows='',lastContext='',previewOnClose=false;
-  const live=()=>s.mode==='live',edit=()=>s.mode==='motion';
-  const songClip=k=>({...empty(k,lengths[k]),revue:true,parts:s.book.shows[k],layers:s.book.layers?.[k],crossfade:true,route:s.book.routes?.[k]});
-  const showClip=()=>songClip(s.song);
-  const current=()=>live()?showClip():s[s.mode];
+  const edits=()=>direct(s.book,s.song);
+  const songClip=k=>({...empty(k,lengths[k]),revue:true,parts:s.book.shows[k],layers:s.book.layers?.[k],
+    crossfade:true,route:s.book.routes?.[k],...s.book.keys?.[k]});
+  const current=()=>songClip(s.song);
   const rangeEnd=()=>hi??current().duration;
-  const defaultState=book=>({book,mode:'motion',motion:empty(),routine:empty('stand',1),song:'short',name:'新しい動き',actor:idol,mic:false});
+  const defaultState=book=>({book,mode:'live',song:'short',actor:idol,mic:true});
   const getHips=async k=>hipCache[k]??=(await read('../models/hips/'+cast[k].key+'.json')).t;
   const freshBook=()=>read('book.json');
   function message(text,ms=2600){
@@ -138,11 +128,11 @@ export async function open(api){
     s.actor=k;spec=cast[k];anim.cast(h,spec.sex);$('#cast').value=k;
   }
   function sample(){return anim.sample(current(),t);}
-  function normalized(){return anim.relative(sample());}
-  function pins(){rig.pins(show&&edit()&&!inLane()&&!playing&&!busy&&!stopDetail&&!stopPreview);}
+  function normalized(){return anim.relative(anim.sample({...current(),route:undefined},t));}
+  function pins(){rig.pins(show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   function draw(){
-    pose=sample();rig.apply(pose,live()||s.mic,spec.sex==='m');
-    if(jointOpen&&axis===20&&edit()){
+    pose=sample();rig.apply(pose,s.mic,spec.sex==='m');
+    if(jointOpen&&axis===20){
       const v=pose.mic||defaultMic;
       for(const el of root.querySelectorAll('.jointEditor [data-axis]')){
         const n=Math.round(v[[1,3,2][el.dataset.axis]]);
@@ -154,9 +144,9 @@ export async function open(api){
     const track=$('#track'),pct=(t-Number(track.dataset.a))/Number(track.dataset.span);
     if(pct>1.0001||pct<-.0001)timeline();
     else $('#track b').style.left=clamp(pct*100,0,99.65)+'%';
-    if(!edit()){context();strip?.show(t);}
+    context();strip?.show(t);
   }
-  const binding=()=>windowFor(s.mode,s.from,s.song,current().duration);
+  const binding=()=>windowFor('live',null,s.song,current().duration);
   const songTime=x=>toSong(binding(),x);
   const speed=()=>Number($('#speed').value);
   let audible=true,wave=false,compare=true,playingWindow=null,session=0;
@@ -198,7 +188,7 @@ export async function open(api){
   }
   function prepareSong(){
     const song=binding()?.song;
-    if(!song||song===src){if(wave&&song)loadWave();return;}
+    if(!song||song===src||!audible&&!wave){if(wave&&song)loadWave();return;}
     releaseAudio();src=song;
     const job=loadingSong=read('../bgm/theme_'+song+'.mp3','blob').then(blob=>{
       if(closed||loadingSong!==job)return;
@@ -210,7 +200,7 @@ export async function open(api){
       });
     }).catch(()=>{
       if(closed||loadingSong!==job)return;
-      releaseAudio();message('楽曲を読み込めませんでした。再生で再試行します');
+      releaseAudio();audible=false;refreshPlay();message('曲を読み込めないため消音で再生できます');
     }).finally(()=>{
       if(!closed&&loadingSong===job){loadingSong=null;refreshPlay();if(wave)loadWave();}
     });
@@ -234,7 +224,7 @@ export async function open(api){
   }
   function refreshPlay(){
     const sync=!!binding();
-    button('play').disabled=!!(sync&&loadingSong);
+    button('play').disabled=!!(audible&&sync&&loadingSong);
     button('play').textContent=button('play').disabled?'読込中':playing?'停止':'▶ 再生';
     button('sound').hidden=!sync;
     button('sound').textContent=audible?'♫':'消音';
@@ -242,7 +232,7 @@ export async function open(api){
   }
   async function play(context=false){
     if(playing){stop();locate(t);return;}
-    const w=binding(),n=++session;
+    const w=audible?binding():null,n=++session;
     let a=toSong(w,lo),b=toSong(w,rangeEnd());
     if(context&&w){a=Math.max(0,a-1);b=Math.min(lengths[w.song],b+1);}
     if(t<lo||t>=rangeEnd()-.003)t=lo;
@@ -257,14 +247,20 @@ export async function open(api){
   }
   let lane='all',part='右腕',beats=0;
   const rowKey=()=>lane==='part'?part:lane;
-  const inLane=()=>lane!=='all'&&(live()||edit());
+  const inLane=()=>lane!=='all';
   const layerRows=()=>current().layers||{};
   const rowNow=()=>lane==='pose'?upperRow():layerRows()[rowKey()]||[];
-  const written=()=>live()?((s.book.layers??={})[s.song]??={}):(s.motion.layers??={});
+  const written=()=>((s.book.layers??={})[s.song]??={});
   const laneAt=()=>rowNow().find(p=>contains(p,t));
   const laneMask=()=>laneIds(rowKey()).filter(i=>!scope.lock.includes(i));
-  const linkPose=()=>lane==='pose'&&(pointMode||(!binding()||!beats)&&
-    (hi==null&&!lo||t>lo+.001&&t<rangeEnd()-.029));
+  const linkPose=()=>lane==='pose'&&(pointMode||!beats&&hi==null);
+  const isStep=()=>lane==='step'||lane==='part'&&laneIds(part).every(j=>lower.includes(j));
+  let repeatStep=false;
+  function stepPlan(clip){
+    const a=hi!=null||lo?lo:t;
+    const stop=hi??(beats?spanAt(a,0,null,current().duration,[],localBeats(true),beats)[1]:current().duration);
+    return stepWindow(clip,a,stop,repeatStep&&hi!=null,!!beats||hi!=null);
+  }
   function laneSpan(row,a,b,entry){
     const clip=entry.item;
     return lane==='pose'&&clip.source==='combo'&&clip.sequence.length===1&&!clip.customStep?
@@ -278,7 +274,7 @@ export async function open(api){
       return [a,Math.min(next,hi!=null&&hi>a?hi:c.duration)];
     }
     const limits=[...row.flatMap(p=>[p.at,finish(p)]),...c.parts.flatMap(p=>[p.at,end(p)])];
-    if(live())for(const [at] of anim.bars[s.song].phrases)limits.push(at);
+    for(const [at] of anim.bars[s.song].phrases)limits.push(at);
     return spanAt(t,lo,hi,c.duration,limits.sort((x,y)=>x-y),beats?localBeats(true):[],binding()?beats:0);
   }
   function rangeLabel(a,b){return songTime(a).toFixed(2)+' 〜 '+songTime(b).toFixed(2)+'秒';}
@@ -290,9 +286,9 @@ export async function open(api){
   function laneControls(){
     const options=Object.fromEntries(partNames.map(n=>[n,n]));
     return '<div class="laneTools">'+(lane==='part'?'<select aria-label="対象部位" id="partPick">'+opts(options,part)+'</select>':'')+
-      '<select id="laneLength" aria-label="差し替える長さ">'+opts({'0':lane==='pose'?'次のポーズまで':'次の境目まで',...(binding()?{1:'1拍',2:'2拍',4:'4拍',8:'8拍'}:{}),...((lo||hi!=null)?{range:'選択区間'}:{})},lo||hi!=null?'range':binding()?beats:0)+'</select>'+
-      btn('laneMaker',lane==='step'?'ステップを選ぶ':lane==='pose'?'ポーズを選ぶ':'動きを選ぶ','accent')+'</div>'+
-      '<div id="laneHint"></div><div class="laneTools">'+btn('lanePrev','‹','', 'aria-label="前の区間"')+
+      '<select id="laneLength" aria-label="差し替える長さ">'+opts({'0':lane==='pose'?'次のポーズまで':isStep()?'1回':'次の境目まで',...(binding()?{1:'1拍',2:'2拍',4:'4拍',8:'8拍'}:{}),...((lo||hi!=null)?{range:'選択区間'}:{})},lo||hi!=null?'range':binding()?beats:0)+'</select>'+
+      (lane==='part'?btn('laneMaker','動きを選ぶ','accent'):'')+'<span id="laneHint"></span></div>'+
+      '<div class="laneTools">'+btn('lanePrev','‹','', 'aria-label="前の区間"')+
       btn('laneSelect','区間選択')+btn('laneSplit','分割')+btn('laneDrop','戻す','danger')+
       btn('laneNext','›','', 'aria-label="次の区間"')+'</div>';
   }
@@ -305,26 +301,22 @@ export async function open(api){
     }else if(select.querySelector('[value=range]')){
       select.querySelector('[value=range]').remove();select.value=binding()?beats:0;
     }
-    el.textContent=rangeLabel(a,b)+' ・ '+(p?.label||'元の振り');
+    el.textContent=(isStep()&&!beats&&hi==null?secs(lo||t)+' から1回':rangeLabel(a,b))+' ・ '+(p?.label||'元の振り');
     button('laneSplit').disabled=!p;button('laneSelect').disabled=!p;
     button('laneDrop').disabled=!p&&!lo&&hi==null;
-    button('laneMaker').disabled=b-a<.029;
+    if(button('laneMaker'))button('laneMaker').disabled=b-a<.029;
   }
   function addLayer(clip,name,a,b,ids){
     if(!ids.length)throw Error('選択した部位は固定中です。「全体」から固定を解除してください');
     const k=rowKey();
-    if(edit()&&ids.some(i=>s.motion.tracks[Math.min(19,i)]?.length||s.motion.holds?.[i]?.length||i>=6&&i<=11&&s.motion.passes?.length)){
-      // Existing manual keys become the underlying movement. New keys can still refine it.
-      const base=s.motion;
-      s.motion={...empty('stand',base.duration),parts:[trim(base,0,base.duration)]};
-    }
+    clearKeys(s.book.keys?.[s.song],a,b,ids);
     const rows=written();
     rows[k]=laneSpan(rows[k],a,b,{item:copy(clip),label:name,in:0,ids});
     // Keep an explicit range while switching from upper to lower (or back).
     t=a;zoom=true;
   }
   function laneAction(cmd,n){
-    if(cmd==='lane'){
+    if(cmd==='lane'){repeatStep=false;if(n!==lane)beats=0;
       lane=n;selecting=false;zoom=inLane()||zoom;
       render();$('#panel').scrollTop=0;return;
     }
@@ -348,6 +340,7 @@ export async function open(api){
         if(p?.point&&p.at===a&&finish(p)===b&&prev)
           written()[k]=posePoint(row,prev.at,b,prev);
         else written()[k]=replaceSpan(row,a,b);
+        clearKeys(s.book.keys?.[s.song],a,b,laneMask());
         resetTime(a);zoom=true;
       });
     }
@@ -357,7 +350,7 @@ export async function open(api){
     sheet('表示と同期',`<div class="row">${btn('compare',compare?'時間軸を1段にする':'ポーズとステップを2段で表示','grow')}${binding()?btn('wave',wave?'波形を隠す':'波形を表示','grow'):''}</div>
       ${binding()?'<div class="row">'+btn('around','前後１秒を含めて再生','accent grow')+btn('syncSnap','最寄りの拍へ')+'</div>':''}
       <p>上半身のポーズと下半身のステップは別々に配置できます。開始位置に合わせて拍数を選ぶか、始点・終点を指定してください。「戻す」は選んだ部位の追加分だけを外します。部位の指定はポーズ・ステップより優先します。</p>
-      <p>ライブから振りを開くと、曲の時刻と連動します。♫ で消音、もう一度押すと音が戻ります。</p>`);
+      <p>曲はタイミングの確認に使えます。♫ で消音、もう一度押すと音が戻ります。</p>`);
   }
   function drawGuides(track,a,span){
     const w=binding();if(!w)return;
@@ -384,7 +377,7 @@ export async function open(api){
   const phrase=()=>anim.bars[s.song].phrases.findLast(p=>p[0]<=t);
   let picked=null,pointMode=false;
   const upperRow=()=>pointsFor(layerRows().pose);
-  const pairedView=()=>!jointOpen&&!selecting&&(edit()||live())&&lane!=='part'&&compare;
+  const pairedView=()=>!selecting&&lane!=='part'&&compare;
   const manualIds=()=>jointOpen?(axis===19?[19,20]:[axis]):effective();
   function manualPoints(c){
     const map=new Map();
@@ -405,13 +398,11 @@ export async function open(api){
     };
     let html='<span class="poseBed">＋ ポーズ</span><span class="stepBed">＋ ステップ</span>';
     const points=upperRow(),steps=c.layers?.step||[];
-    if(edit()&&c.source==='combo'&&c.step>=0)
-      html+=rect(0,c.duration,'stepSpan baseStep',api.festival.catalog.steps[c.step]);
     for(const p of points)html+=rect(p.at,finish(p),'pointSpan');
-    if(live())for(const [i,[at,k]] of anim.bars[s.song].phrases.entries()){
+    for(const [i,[at,k]] of anim.bars[s.song].phrases.entries()){
       html+=rect(at,anim.bars[s.song].phrases[i+1]?.[0]??c.duration,'stepSpan baseStep',dances[k]);
     }
-    if(live())for(const p of c.parts)html+=rect(p.at,finish(p),'stepSpan baseStep',p.label);
+    for(const p of c.parts)html+=rect(p.at,finish(p),'stepSpan baseStep',p.label);
     for(const p of steps)html+=rect(p.at,finish(p),'stepSpan',p.label);
     for(const pass of c.passes||[])html+=rect(pass.at,pass.at+pass.length,'passBand');
     for(const p of points)html+=tile(p.at,p.point?'pose':'clip',p.item.thumb??p.item.sequence?.[0],p.label||'ポーズ');
@@ -448,10 +439,12 @@ export async function open(api){
   function editTime(data,to){
     const at=+data.at;
     change(()=>{
-      if(data.point==='manual')manualChange(s.motion,at,to);
+      if(data.point==='manual')manualChange(edits(),at,to);
       else if(data.point==='pose')written().pose=movePoint(upperRow(),at,to);
       else{
         const k=data.point==='step'?'step':'pose';
+        const entry=layerRows()[k].find(p=>p.at===at);
+        if(entry)clearKeys(s.book.keys?.[s.song],at,finish(entry),entry.ids);
         written()[k]=layerRows()[k].filter(p=>p.at!==at);
       }
       t=to??at;
@@ -464,25 +457,13 @@ export async function open(api){
     t=at;
     jointOpen=false;selecting=false;
     const p=k==='step'?layerRows().step?.find(p=>contains(p,t)):upperRow().find(p=>p.at===t);
-    if(k==='pose'&&edit()&&lane==='all'&&!upperRow().length&&
-      (manualPoints(current()).size||effective().length!==all.length||s.from?.slot))k='manual';
-    if(k==='manual'){
-      lane='all';render();return poseRoom();
-    }
-    if(k==='step'&&live()&&!p&&!replace){
-      const segment=atTime(lineup(),at);
-      if(segment){
-        locate(at);
-        return sheet(esc(segment.label||'振付')+' ・ '+rangeLabel(segment.at,end(segment)),
-          btn('fullClip','この動き全体を編集','accent full')+btn('stepHere','ここからステップを変更','full')+
-          btn('replaceClip','動き全体を差し替え','full'));
-      }
-    }
+    if(k==='manual'){lane='all';render();return poseRoom();}
+    if(k==='step'&&p&&!replace)return pickAt({point:'step',at:p.at});
     lane=k;
     if(replace&&p&&!p.point){lo=p.at;hi=finish(p);t=lo;beats=0;}
     else if(k==='step'){
       if(p)return pickAt({point:'step',at:p.at});
-      if(t<lo||t>=rangeEnd()){lo=0;hi=null;}else if(lo||hi!=null)lo=t;
+      if(t<lo||t>=rangeEnd()){lo=0;hi=null;}
     }
     render();$('#panel').scrollTop=0;
     pointMode=k==='pose'&&!(!p?.point&&replace);
@@ -499,33 +480,12 @@ export async function open(api){
   }
   function editPlaced(k,at){
     const p=(k==='pose'?upperRow():layerRows()[k]).find(v=>v.at===at);
-    const a=p.at,b=finish(p),w=binding();
-    const parent={mode:s.mode,motion:s.motion,from:s.from,name:s.name,editId:s.editId,loaded:s.loaded,mic:s.mic};
-    const slot={k,at,point:p.point,parent,lo,hi,lane,zoom,ids:scope.ids,lock:scope.lock};
-    const from={slot,a:songTime(a),b:songTime(b),song:w?.song};
-    const clip=p.point?poseOf(anim.relative(anim.sample(current(),a))):
-      {...empty('stand',p.length),parts:[{...copy(p),at:0}]};
-    change(()=>{
-      scope.ids=[...p.ids];scope.lock=[];lane='all';jointOpen=false;show=true;
-      loadMotion(clip,p.label||'動き',from);s.mic=!!w||parent.mic;
-    });
-  }
-  function finishPlaced(save){
-    const {slot}=s.from;
-    const {k,at,parent}=slot;
-    const clip=s.motion,pose=slot.point&&save?normalized():null,thumb=pose?rig.snapshot(true):null;
-    change(()=>{
-      Object.assign(s,parent);
-      scope.ids=slot.ids;scope.lock=slot.lock;lane=slot.lane;t=at;lo=slot.lo;hi=slot.hi;zoom=slot.zoom;jointOpen=false;
-      if(!save)return;
-      const row=k==='pose'?upperRow():layerRows()[k];
-      const p=row.find(q=>q.at===at);
-      if(!p)throw Error('元の配置を確認してください');
-      if(slot.point){
-        const item={...p.item,sequence:[pose],thumb};
-        written()[k]=posePoint(row,at,finish(p),{...p,item,label:p.label+'（編集）'});
-      }else written()[k]=replaceSpan(row,at,finish(p),{...p,in:0,rate:clip.duration/p.length,item:clip,label:p.label+'（編集）'});
-    });
+    if(!p)return;
+    lane=k;t=at;zoom=true;show=true;selecting=false;
+    if(k==='step'){lo=p.at;hi=finish(p);}
+    else{lo=0;hi=null;}
+    render();$('#panel').scrollTop=0;store();
+    message(k==='step'?'時間を動かして脚の関節を調整できます':'関節を動かすとこのポーズが変わります');
   }
   function timeline(){
     const c=current(),span=zoom?Math.min(8,c.duration):c.duration,a=clamp(t-span/2,0,c.duration-span);
@@ -536,7 +496,7 @@ export async function open(api){
     const paired=pairedView();
     if(paired)html+=pairedHTML(c,a,span,pct,rect);
     else{
-      if(live()&&!inLane()&&!compare)anim.bars[s.song].phrases.forEach(([x,k],i,arr)=>{
+      if(!inLane()&&!compare)anim.bars[s.song].phrases.forEach(([x,k],i,arr)=>{
         const hook=api.festival.catalog.hooks[s.song].some(([a,b])=>i>=a&&i<b);
         html+=rect(x,arr[i+1]?.[0]??c.duration,hook?'item chorus':'item original',dances[k]);
       });
@@ -550,7 +510,7 @@ export async function open(api){
       for(const row of Object.values(c.holds||{}))row.forEach((h,i)=>{html+=rect(h.at,Math.min(h.end??c.duration,row[i+1]?.at??c.duration),'holdBand');});
       for(const pass of c.passes||[])html+=rect(pass.at,pass.at+pass.length,'passBand');
       for(const x of times(c))html+=`<i class="key" style="left:${pct(x)}%"></i>`;
-      if(live())for(const cue of route())html+='<i class="cue" style="left:'+pct(cue.at)+'%"></i>';
+      for(const cue of route())html+='<i class="cue" style="left:'+pct(cue.at)+'%"></i>';
       if(!keys.length)for(const p of allEntries(c.layers))html+=rect(p.at,finish(p),'laneMark');
     }
     const el=$('#track');el.classList.toggle('paired',paired);el.classList.toggle('guides',!!binding());el.dataset.a=a;el.dataset.span=span;
@@ -560,13 +520,12 @@ export async function open(api){
     button('clear').classList.toggle('on',lo>0||hi!=null);
   }
   function lineup(){
-    return live()?blocks(s.book,anim.bars,s.song):s.routine.parts;
+    return blocks(s.book,anim.bars,s.song);
   }
   const selectedIndex=list=>list.indexOf(atTime(list,t));
   function finishList(next,focus){
-    if(live())storeBlocks(s.book,s.song,next);
-    else{s.routine.parts=next;s.routine.crossfade=true;pack();}
-    resetTime(focus);zoom=live();
+    storeBlocks(s.book,s.song,next);
+    resetTime(focus);zoom=true;
   }
   let stack=[],marks=[],selecting=false,mirrorArms=false;
   let selection=[],multi=false,chosenStep=1,spacing=2,filterGroup=-1,plan;
@@ -584,12 +543,10 @@ export async function open(api){
   }
   function mixClip(solo=false){
     const seq=solo||!selection.length?[92]:selection.map(v=>v.p);
-    const beats=seq.length===1?8:seq.length*spacing;
+    const unit=cycle(chosenStep),beats=customStep?8:unit.beats;
     const d=customStep?.duration||round(beats*60/176);
-    const use=lane==='step'&&inLane(),spanSeconds=use?round(span()[1]-span()[0]):d;
-    const scaled=use&&(stack.length||marks.length);
-    return {...empty('combo',scaled?spanSeconds:d),stack:copy(stack),marks:copy(marks),sequence:seq,titles:solo?[]:selection.map(v=>v.name),
-      step:customStep?-1:chosenStep,customStep:customStep&&copy(customStep),customLabel,spacing,beats:scaled?beats*spanSeconds/d:beats,loopPoses:true};
+    return {...empty('combo',d),stack:copy(stack),marks:copy(marks),sequence:seq,titles:solo?[]:selection.map(v=>v.name),
+      step:customStep?-1:chosenStep,customStep:customStep&&copy(customStep),customLabel,spacing,beats,lead:unit.lead,single:true,loopPoses:false};
   }
   function applyParts(clip,a,d,ids){
     if(!ids.length)throw Error('適用する部位を選んでください');
@@ -608,10 +565,8 @@ export async function open(api){
     let overlay;
     const nowClip=current();
     const startAt=lo||hi!=null||t>=rangeEnd()-.03?lo:t;
-    const w=binding(),[a,b]=inLane()?span():[startAt,rangeEnd()];
-    const limit=Math.max(.04,linkPose()?Math.min(b-a,3):b-a);
-    const stepTrack=inLane()&&(lane==='step'||lane==='part'&&lower.includes(laneIds(part)[0]));
-    const poseTrack=inLane()&&!stepTrack;
+    const w=binding(),stepTrack=isStep(),poseTrack=inLane()&&!stepTrack;
+    let [a,b]=inLane()?span():[startAt,rangeEnd()],limit;
     const article=$('#sheet article');
     const caption=article.querySelector('.head strong');
     let synced=false,repeatAt,repeatEnd;
@@ -631,9 +586,19 @@ export async function open(api){
     function togglePreview(){
       if(synced)return mutePreview();
       if(!media||src!==w?.song||loadingSong){prepareSong();error(Error('読込後にもう一度押してください'));return;}
-      synced=true;songButton.textContent='Ⅱ 同期';songButton.classList.add('on');seekPreview();
+      ended=false;synced=true;songButton.textContent='Ⅱ 同期';songButton.classList.add('on');seekPreview();
     }
     songButton.onclick=togglePreview;
+    const replay=document.createElement('button');
+    replay.textContent='再生';replay.onclick=()=>refresh();
+    songButton.after(replay);
+    let stepFit,ended=false;
+    if(stepTrack&&hi!=null){
+      const repeat=document.createElement('button');
+      repeat.textContent='区間で連続';
+      repeat.onclick=()=>{repeatStep=!repeatStep;repeat.classList.toggle('on',repeatStep);refresh();};
+      $('#mixModes').append(repeat);
+    }
     if(inLane()){
       caption.textContent=rangeLabel(a,b);
       article.classList.add(stepTrack?'stepsOnly':'posesOnly');
@@ -654,15 +619,23 @@ export async function open(api){
     }
     function refresh(){
       start=performance.now();last=-100;
-      solo=mixClip(true);combined=mixClip();
+      solo=mixClip(true);combined=mixClip();ended=false;
+      if(stepTrack){
+        stepFit=stepPlan(solo);a=stepFit.at;b=finish(stepFit);
+        caption.textContent=rangeLabel(a,b);
+        $('#useStep').textContent=stepFit.count+'回入れる ・ '+secs(stepFit.length);
+      }
+      limit=Math.max(.03,linkPose()?Math.min(b-a,3):b-a);
       if(poseTrack){combined.step=-1;delete combined.customStep;}
       const ids=inLane()?laneMask():currentStep();
       overlay=nowClip;
       if(inLane()&&(stepTrack||selection.length)&&ids.length){
         const k=rowKey();
-        overlay={...nowClip,layers:{...nowClip.layers,[k]:laneSpan(nowClip.layers?.[k],a,b,{in:0,item:stepTrack?solo:combined,ids})}};
+        const overrides=copy(s.book.keys?.[s.song]||{tracks:{}});
+        clearKeys(overrides,a,b,ids);
+        overlay={...nowClip,...overrides,layers:{...nowClip.layers,[k]:laneSpan(nowClip.layers?.[k],a,b,{...stepFit,in:0,item:stepTrack?solo:combined,ids})}};
       }else if(!inLane()&&ids.length&&chosenStep!==-1)overlay=applyParts(solo,a,solo.duration,ids);
-      if(lane==='step')$('#useStep').textContent=stack.length?'重ねたステップを適用':'ステップを適用';
+
       for(const b of rail.children)b.classList.toggle('on',+b.dataset.step===chosenStep);
       $('#mixScope').textContent=scopeLabel();
       for(const el of root.querySelectorAll('[data-preview]'))el.classList.toggle('on',el.dataset.preview===previewMode);
@@ -672,20 +645,23 @@ export async function open(api){
     const runPreview=now=>{
       if(closed||!slot.isConnected)return;
       raf=requestAnimationFrame(runPreview);
-      if(now-last<33)return;
+      if(ended||now-last<33)return;
       last=now;
-      if(synced&&(media.ended||media.currentTime>=repeatEnd))seekPreview();
+      if(synced&&(media.ended||media.currentTime>=repeatEnd))media.pause();
       const elapsed=synced?Math.max(0,toClip(w,media.currentTime)-a):(now-start)/1000*speed();
       const isSolo=previewMode==='solo',clip=isSolo?solo:combined;
-      const u=elapsed%(inLane()?limit:clip.duration);
+      const duration=inLane()?limit:clip.duration;
+      ended=elapsed>=duration-.0001||!!(synced&&media.ended);
+      if(ended&&synced)media.pause();
+      const u=Math.min(elapsed,duration);
       let p;
       if(inLane()&&!isSolo)p=anim.sample(overlay,a+u);
-      else if(isSolo)p=anim.sample({...clip,marks:[]},u%clip.duration);
+      else if(isSolo)p=anim.sample({...clip,marks:[]},stepFit?u>=limit?clip.duration:u*stepFit.rate%clip.duration:u);
       else if(previewMode==='base'){
         p=anim.sample(overlay,overlay===nowClip?(a+u)%nowClip.duration:u);
-        if(overlay!==nowClip&&live()&&nowClip.route?.length)stagePose(p,locationAt(nowClip.route,a+u));
+        if(overlay!==nowClip&&nowClip.route?.length)stagePose(p,locationAt(nowClip.route,a+u));
       }else p=combine(anim.sample(nowClip,(a+u)%nowClip.duration),anim.sample(clip,u),effective());
-      rig.apply(p,(previewMode==='base'||inLane())?live()||s.mic:true,spec.sex==='m');
+      rig.apply(p,(previewMode==='base'||inLane())?s.mic:true,spec.sex==='m');
     };
     function chooseStep(n){
       setStep(n);$('#legs').value=n;
@@ -699,7 +675,7 @@ export async function open(api){
     rail.onpointerdown=()=>swipe=true;
     rail.onpointerup=()=>swipe=false;
     rail.onscroll=()=>{
-      if(!swipe)return;
+      if(!swipe||stepTrack)return;
       const mid=rail.scrollLeft+rail.clientWidth/2;
       const candidate=[...rail.children].find(b=>b.offsetLeft<=mid&&b.offsetLeft+b.offsetWidth>mid);
       if(candidate&&+candidate.dataset.step!==chosenStep){
@@ -714,7 +690,7 @@ export async function open(api){
     };
     for(const b of root.querySelectorAll('[data-preview]'))b.onclick=()=>{previewMode=b.dataset.preview;refresh();};
     refresh();const first=rail.querySelector('.on');if(first)rail.scrollLeft=first.offsetLeft-30;
-    if(w&&audible&&media&&src===w.song&&!loadingSong)togglePreview();
+
     raf=requestAnimationFrame(runPreview);
     stopPreview=()=>{
       mutePreview();
@@ -797,12 +773,13 @@ export async function open(api){
     refresh();
   }
   function poseRoom(advanced=false){
-    previewMode='solo';
+    if(t>=current().duration-.029&&hi==null)throw Error('少し前の時刻を選んでください');
+    previewMode='solo';repeatStep=false;
     setStep(1);
     const {catalog}=api.festival;
-    const old=inLane()?rowNow().find(p=>contains(p,span()[0]))?.item:edit()?s.motion:atTime(lineup(),t)?.item;
+    const old=inLane()?rowNow().find(p=>contains(p,span()[0]))?.item:null;
     stack=copy(old?.stack||[]);marks=copy(old?.marks||[]);
-    if(inLane()){marks=[];if(lane!=='step')stack=[];}
+    if(inLane()){marks=[];if(!isStep())stack=[];}
     if(inLane())previewMode='base';
     if(old?.source==='combo'){
       selection=old.sequence.map((p,i)=>({p,name:old.titles?.[i]||catalog.poses[p]||'自作'}));
@@ -821,20 +798,20 @@ export async function open(api){
       <div class="row">${btn('multi','連続選択','grow')}<select id="filter" aria-label="ポーズの分類">${opts({'-1':'全100ポーズ','-2':'自作ポーズ',...groups},filterGroup)}</select></div>
       <div id="queue"></div>
       <div class="row"><select id="legs" class="grow" aria-label="ステップ"><option value="-1">全身そのまま</option>${opts(names,chosenStep)}</select><select id="spacing" aria-label="切替間隔">${opts({1:'1拍ずつ',2:'2拍ずつ',4:'4拍ずつ',8:'8拍ずつ'},spacing)}</select></div>
-      <div class="row">${btn('make','動きを作って再生','accent grow')}${btn('usePose',live()?'この枠に配置':edit()?'今の点に貼る':'末尾に追加','violet grow')}</div>
+      <div class="row">${btn('make','動きを作って再生','accent grow')}${btn('usePose','ここに配置','violet grow')}</div>
       <button id="useStep" data-a="useStep" class="on">今の振付にステップだけ適用</button><small id="mixTip" hidden></small></div>
       <div class="tiles" id="gallery"></div>`);
     const article=$('#sheet article');article.classList.add('picking');
     $('#legs').value=chosenStep;
     $('#filter').onchange=e=>{filterGroup=+e.target.value;fillGallery();};
-    if(linkPose()){selection=[];multi=false;}
-    if(edit()&&!inLane()&&!advanced){setStep(-1);stack=[];marks=[];selection=[];multi=false;previewMode='mix';}
+    if(linkPose()){selection=[];multi=false;setStep(-1);}
+    if(!inLane()&&!advanced){setStep(-1);stack=[];marks=[];selection=[];multi=false;previewMode='mix';}
     fillGallery();previewRoom();
-    if(edit()&&!inLane()&&!advanced||linkPose()){
+    if(!inLane()&&!advanced||linkPose()){
       article.classList.add('pointPicker');
       article.querySelector('.head strong').textContent='ポーズを選ぶ';
       $('#mixModes').hidden=$('#stepRail').hidden=button('make').hidden=$('#useStep').hidden=true;
-    }else if(!inLane()||lane==='step')mixOptions();
+    }else if(!inLane()||isStep())mixOptions();
   }
   function fillGallery(){
     const catalog=api.festival.catalog,own=s.book.library.filter(i=>i.type==='ポーズ');
@@ -849,7 +826,7 @@ export async function open(api){
       return btn('poseNo:'+i,'<i style="'+esc(style)+'"></i><small>'+esc(name)+'</small>','piece');
     });
     $('#gallery').innerHTML=(filterGroup<0?saved.join(''):'')+(filterGroup===-2?'':standard.join(''))||
-      '<p>ポーズを作り、保存 → 今のポーズで登録できます。</p>';
+      '<p>ポーズを作り、辞書登録 → 今の姿勢で登録できます。</p>';
     $('#gallery').scrollTop=0;updateQueue();
   }
   function updateQueue(){
@@ -859,7 +836,7 @@ export async function open(api){
     row.scrollLeft=row.scrollWidth;
     button('multi').classList.toggle('on',multi);
     button('multi').textContent=multi?'連続選択 ON':'1枚を選択';
-    if(edit()&&!inLane()||linkPose())button('usePose').textContent=multi?'先頭の姿勢を貼る':'この時刻に入れる';
+    if(!inLane()||linkPose())button('usePose').textContent=multi?'順につなぐ':'この時刻に入れる';
     button('usePose').disabled=button('make').disabled=!selection.length&&!marks.length;
     $('#spacing').disabled=selection.length<2;
     $('#mixTip').textContent=multi?'タップした順につなぎます。上の名前で取り消し。':'「連続選択」で複数の姿勢をつなげます。';
@@ -868,46 +845,53 @@ export async function open(api){
       tile.classList.toggle('on',selection.some(x=>k==='mine'?x.mine===+n:x.p===+n));
     }
   }
-  function createMix(direct,stepOnly=false){
-    if(inLane()){
-      const clip=mixClip(stepOnly),[a,b]=span();
-      if(!stepOnly){clip.step=-1;delete clip.customStep;}
-      const label=stepOnly?customLabel||api.festival.catalog.steps[chosenStep]:clip.titles.join(' → ');
-      if(!label)throw Error('動きを選んでください');
-      return change(()=>{
-        const extra=clip.stack.map(v=>v.name||api.festival.catalog.steps[v.step]||'動き');
-        addLayer(clip,[label,...extra].join(' ＋ '),a,b,laneMask());
-      });
-    }
-    const clip=mixClip(stepOnly),ids=effective().filter(i=>!stepOnly||marks.length||lower.includes(i));
-    if(!ids.length)throw Error('適用する部位を選んでください');
-    const name=(stepOnly?'':(clip.titles[0]||'ポーズ指定')+' × ')+(customLabel||api.festival.catalog.steps[chosenStep]||'全身');
-    const from=edit()?s.from:undefined;
+  function createMix(directPlacement,stepOnly=false){
+    const step=stepOnly||isStep(),clip=mixClip(step);
+    const name=step?customLabel||api.festival.catalog.steps[chosenStep]:clip.titles.join(' → ');
+    if(!name)throw Error('動きを選んでください');
+    if(!step&&inLane()){clip.step=-1;delete clip.customStep;}
     change(()=>{
-      if(!direct){
-        const partial=ids.length!==all.length,keepMic=live()||s.mic;
-        loadMotion(applyParts(clip,t,clip.duration,ids),name,from);s.mic=partial?keepMic:true;show=false;
-      }else if(live()){
-        const slot=atTime(lineup(),t);
-        const a=lo||hi!=null?lo:slot.gap?t:slot.at,b=lo||hi!=null?rangeEnd():slot.gap?Math.min(end(slot),a+clip.duration):end(slot);
-        place(applyParts(clip,a,round(b-a),ids),name,a,round(b-a),null,{key:'mix:'+id(),type:'動き'});resetTime(a);zoom=true;
-      }else if(stepOnly){
-        const base=current(),a=lo||hi!=null?lo:0,d=round(rangeEnd()-a);
-        if(d<=0)throw Error('適用範囲を選択してください');
-        const layer=applyParts(clip,a,d,ids);
-        const c=empty('stand',base.duration);
-        c.parts=insert([trim(base,0,base.duration)],{...trim(layer,0,d),at:a,label:name});
-        s[s.mode]=c;
-      }else if(edit()){
-        putPose(anim.relative(anim.sample(clip,0)));
-        if(typeof selection[0]?.p==='number')for(const id of effective()){
-          const key=activeHold(s.motion,id,t);
-          if(key?.at===t)key.thumb=selection[0].p;
+      if(!inLane()&&!step&&(clip.step!==-1||clip.customStep)){
+        const a=lo||hi!=null?lo:t,b=hi??Math.min(current().duration,a+clip.duration);
+        const plan=stepWindow(clip,a,b,false,true);
+        const rows=written(),ids=effective().filter(i=>lower.includes(i));
+        if(ids.length){
+          clearKeys(s.book.keys?.[s.song],a,b,ids);
+          rows.step=replaceSpan(rows.step,a,b,{...plan,item:clip,label:customLabel||api.festival.catalog.steps[clip.step],ids,in:0});
         }
-        s.mic=true;
-      }else append(applyParts(clip,t,clip.duration,ids),name);
+        lane='pose';t=a;
+        clip.step=-1;delete clip.customStep;
+      }
+      if(step){
+        const plan=stepPlan(clip),a=plan.at,b=finish(plan);
+        const ids=inLane()?laneMask():effective().filter(j=>lower.includes(j));
+        if(!ids.length)throw Error('下半身の固定を確認してください');
+        const key=inLane()?rowKey():'step';
+        const extra=clip.stack.map(v=>v.name||api.festival.catalog.steps[v.step]||'動き');
+        const label=[name,...extra].join(' ＋ ')+(plan.count>1?' ×'+plan.count:'');
+        clearKeys(s.book.keys?.[s.song],a,b,ids);
+        const rows=written();
+        rows[key]=replaceSpan(rows[key],a,b,{...plan,item:clip,label,ids,in:0});
+        t=a;zoom=true;repeatStep=false;
+      }else if(inLane()&&clip.sequence.length===1){
+        const [a,b]=span();
+        addLayer(clip,name,a,b,laneMask());
+      }else if(clip.sequence.length===1){
+        putPose(anim.relative(anim.sample(clip,0)));
+      }else{
+        const a=hi==null?t:lo,b=hi??Math.min(current().duration,a+round(clip.sequence.length*spacing*60/176));
+        const ids=effective().filter(i=>!lower.includes(i));
+        if(!ids.length)throw Error('上半身の固定を確認してください');
+        clearKeys(s.book.keys?.[s.song],a,b,ids);
+        const rows=written();
+        clip.sequence.forEach((p,i)=>{
+          const at=round(a+(b-a)*i/clip.sequence.length);
+          rows.pose=posePoint(pointsFor(rows.pose),at,b,{item:{...clip,sequence:[p]},ids,label:clip.titles[i]});
+        });
+        t=a;zoom=true;
+      }
     });
-    if(!direct){loop=true;button('loop').classList.add('on');return play();}
+    if(!directPlacement)return play();
   }
   function beatsAt(time){
     const list=anim.bars[s.song].edges;
@@ -931,12 +915,6 @@ export async function open(api){
   function requestSize(index,a,b){
     const list=lineup(),p=list[index];
     if(!Number.isFinite(a+b))throw Error('長さを指定してください');
-    if(!live()){
-      return change(()=>{
-        if(a!==p.at){list[index-1].length=round(a-list[index-1].at);}
-        p.length=round(b-a);pack();resetTime(p.at);
-      });
-    }
     const task=sizePlan(list,index,a,b);
     plan={task,a};
     if(!task.conflict.length)return resolveSize(false);
@@ -957,32 +935,27 @@ export async function open(api){
       ${btn('deleteAll','この曲の振りを全消去','danger full')}
       ${btn('removeSlot','選んだ枠を初期振付に戻す','full')}
       ${btn('resetSong','この曲を初期振付に戻す','full')}
-      <p>保存一覧と立ち位置は残ります。↶ で取り消せます。</p>`);
+      <p>辞書と立ち位置は残ります。↶ で取り消せます。</p>`);
   }
   function railUI(){
-    if(!live()&&!s.routine.parts.length)return '';
     return `<div class="stripRow"><button data-a="blockPrev" aria-label="前のブロック">‹</button><div id="board" aria-label="振付ブロック"></div><button data-a="blockNext" aria-label="次のブロック">›</button></div>
-      <div class="row commands">${btn('blockMenu','操作','grow')}${live()?btn('size','長さ','grow on'):''}${btn('addAt','＋ 挿入','violet grow')}${btn('cutBlock','分割','grow')}${live()?btn('magnet','拍吸着',magnet?'on':''):''}</div>`;
+      <div class="row commands">${btn('blockMenu','操作','grow')}${btn('size','長さ','grow on')}${btn('addAt','＋ 挿入','violet grow')}${btn('cutBlock','分割','grow')}${btn('magnet','拍吸着',magnet?'on':'')}</div>`;
   }
   function mountBoard(){
     strip?.clear();strip=null;
-    const node=$('#board');if(!node||inLane())return;
+    const node=$('#board');if(!node||jointOpen||selecting)return;
     const list=lineup();
     function select(i){
       // ブロックを選び直したら、前に設定したループ区間は編集対象にしない。
       lo=0;hi=null;timeline();locate(list[i].at);store();
     }
     strip=board(node,list,{
-      live:live(),snap:live()&&magnet,edges:anim.bars[s.song].edges,locked:()=>busy,
+      live:true,snap:magnet,edges:anim.bars[s.song].edges,locked:()=>busy,
       pause:stop,cancel:()=>draw(),
       select,
       menu:i=>{if(i!==selectedIndex(list))select(i);menuBlock();},
       resize:(i,side,at)=>run(()=>{
         const p=list[i];
-        if(!live()){
-          const n=side==='left'?i:i+1;
-          return change(()=>{const next=boundary(list,n,at);finishList(next,next[n].at);});
-        }
         requestSize(i,side==='left'?at:p.at,side==='right'?at:end(p));
       }),
       move:(from,to,swap)=>run(()=>{
@@ -996,20 +969,20 @@ export async function open(api){
   }
   function menuBlock(){
     const list=lineup(),p=atTime(list,t);if(!p)return;
-    const child=live()&&childAt(p,t);
+    const child=childAt(p,t);
     const mid=round((p.at+end(p))/2);
     sheet(p.label||'ブロック',`<p>${interval(p)}　・　${secs(p.length)}</p>
       <div class="row">${btn('parseBlock','振りを編集','accent grow')}${btn('dup','複製','grow')}${btn('cutBlock','分割','grow')}</div>
       ${child?btn('child','中の動きを編集 ／ '+esc(child.label||'動き'),'full on'):''}
       <div class="row">${btn('addAt','前に挿入','violet grow')}${btn('addAfter','後ろに挿入','violet grow')}</div>
       <p>分割点を指定（秒）</p><div class="row"><input id="splitTime" type="number" step="0.001" min="${p.at}" max="${end(p)}" value="${round(t>p.at+.08&&t<end(p)-.08?t:mid)}">${btn('cutHere','ここで分割')}</div>
-      ${live()?btn('size','拍数・秒数で長さを変更','full')+btn('unplace','削除・初期化','danger full'):btn('del:'+list.indexOf(p),'この動きを削除','danger full')}
+      ${btn('size','拍数・秒数で長さを変更','full')+btn('unplace','削除・初期化','danger full')}
       <p>左右にスワイプでスクロール。長押しして中央へ重ねると交換、境目で移動。両端で長さを調整します。</p>`);
   }
   function splitAt(value){
     const list=lineup(),i=selectedIndex(list),p=list[i];
     let at=value??(t<=p.at+.08||t>=end(p)-.08?(p.at+end(p))/2:t);
-    if(live()&&magnet&&value==null){
+    if(magnet&&value==null){
       const beat=snapTime(anim.bars[s.song].edges,at);
       if(beat>p.at+.08&&beat<end(p)-.08)at=beat;
     }
@@ -1022,81 +995,31 @@ export async function open(api){
     const start=lo||hi!=null?lo:p.at,finish=lo||hi!=null?rangeEnd():end(p);
     const at=after?end(p):p.at;
     pendingInsert={part,after,idx,start,finish,at,duplicate};
-    if(!live())return insertBlock(false);
+
     const can=at<lengths[s.song]-.08;
     sheet('「'+part.label+(duplicate?'」を複製':'」を挿入'),`<p>${secs(part.length)}の動きです。立ち位置と向きは曲の時刻に残ります。</p>
       ${duplicate?'':btn('fitIn','指定区間に収める','accent full')}
-      ${duplicate?'':'<p>'+start.toFixed(2)+'〜'+finish.toFixed(2)+'秒で切り取り・反復。速度と後ろの時刻を維持します。</p>'}
+      ${duplicate?'':'<p>'+start.toFixed(2)+'〜'+finish.toFixed(2)+'秒に1回分を収めます。</p>'}
       ${btn('pushIn','後ろにずらす','violet full',can?'':'disabled')}
       <p>${can?secs(at)+'に挿入します。曲の末尾からはみ出す '+secs(part.length)+'分は切れます。元に戻すこともできます。':'曲の最後には追加できません。'}</p>`);
   }
   function insertBlock(fitOnly){
     const {part,after,idx,start,finish,at}=pendingInsert;
     if(fitOnly){
-      const next=insert(s.book.shows[s.song],{...fit(part,start,round(finish-start)),soft:true});
-      change(()=>{clearSpan(s.book.layers?.[s.song],start,finish);s.book.shows[s.song]=next;resetTime(start);zoom=true;});
+      const next=insert(s.book.shows[s.song],{...fit(part,start,round(finish-start)),once:true,rate:part.item.duration/(finish-start),soft:true});
+      change(()=>{clearSpan(s.book.layers?.[s.song],start,finish);clearKeys(s.book.keys?.[s.song],start,finish);s.book.shows[s.song]=next;resetTime(start);zoom=true;});
     }else{
-      const next=pushIn(lineup(),idx+(after?1:0),part,live()?lengths[s.song]:Infinity);
+      const next=pushIn(lineup(),idx+(after?1:0),part,lengths[s.song]);
       change(()=>finishList(next,at));
     }
   }
-  function openClip(force,inside){
-    const list=lineup(),p=atTime(list,t),segment=inside?childAt(p,t):p;
-    if(!segment)throw Error('編集する動きを選んでください');
-    const a=force||!live()?segment.at:inLane()?span()[0]:lo||hi!=null?lo:segment.at;
-    const b=force||!live()?end(segment):inLane()?span()[1]:lo||hi!=null?rangeEnd():end(segment);
-    const exact=a===segment.at&&Math.abs(b-end(segment))<.001;
-    const clean={...empty(s.song,lengths[s.song]),revue:true,parts:s.book.shows[s.song].filter(x=>x.at<b&&end(x)>a)};
-    const touched=live()&&allEntries(layerRows()).some(x=>x.at<b&&finish(x)>a);
-    if(b-a<.029)throw Error('編集する時間を選んでください');
-    const clip=exact?visibleClip(segment):section(clean,a,b);
-    if(touched)clip.layers={...clip.layers,...sliceRows(layerRows(),a,b)};
-    const info=describe(segment,s.book);
-    const linked=exact&&!segment.gap&&!touched;
-    const from=live()?{a,b,song:s.song,link:linked?info:null}:{a,b,routine:true,index:list.indexOf(p)};
-    if(live())from.original=JSON.stringify({...clip,layers:undefined});
-    const time=t>=b-.001?0:round(clamp(t-a,0,b-a));
-    change(()=>{lane='all';loadMotion(clip,exact?segment.label:'選択区間',from);t=time;});
-  }
-  function optionsFor(from,saving){
-    if(from.routine)return btn(saving?'applySection':'single','ルーチンのこの枠に適用','accent full');
-    const link=from.link;
-    const hits=link?targets(s.book,anim.bars,link.key):[];
-    const what=link?.type==='ルーチン'?'ルーチン':'動き';
-    let html=btn(saving?'applySection':'single',(saving?'保存して':'')+'この区間だけに適用','accent full');
-    if(hits.length>1){
-      html+=btn(saving?'saveAllLinked':'allLinked',(saving?'保存して':'')+'同じ'+what+'全部に適用（'+hits.length+'か所）','violet full');
-      html+='<details><summary>対象を確認 ・ '+esc(link.name)+'</summary>'+hits.map(h=>'<p>'+songs[h.song]+'　'+secs(h.at)+'〜</p>').join('')+'</details>';
-    }else html+='<p>一括適用は、同じ保存元が複数あるときに、ブロック全体を選ぶと使えます。</p>';
-    return html;
-  }
-  function applyFrom(c,name,all,item){
-    const from=s.from,{a,b,song}=from;
-    let count=1;
-    if(from.routine){
-      const p=s.routine.parts[from.index];
-      if(!p||p.at!==a||end(p)!==b)throw Error('ルーチンの並びが変わりました。編集する動きを選び直してください');
-      s.routine.parts[from.index]=fit({...trim(c,0,c.duration),label:name,soft:true,...refOf(item)},a,round(b-a));
-      s.mode='routine';
-    }else{
-      s.song=song;
-      if(all){
-        count=updateLinked(s.book,anim.bars,from.link,c,name,item);
-        if(item)from.link={key:'ref:'+item.id,name,type:item.type};
-      }
-      else if(!item&&from.original&&from.original===JSON.stringify({...c,layers:undefined})&&c.layers){
-        const rows=(s.book.layers??={})[song]??={};
-        writeRows(rows,c.layers,a,b);
-      }
-      else {
-        const exact=Math.abs(c.duration-(b-a))<.001?c:{...empty('stand',round(b-a)),parts:[{...trim(c,0,c.duration),length:round(b-a),rate:c.duration/(b-a)}]};
-        place(exact,name,a,b-a,item,from.link);
-      }
-      s.mode='live';
-    }
-    lane='all';resetTime(a);lo=a;hi=round(b);zoom=!from.routine;
-    s.loaded=JSON.stringify(c);s.editId=item?.id;
-    return all?count+'か所に適用しました':'この区間だけに適用しました';
+  function focusBlock(inside){
+    const p=atTime(lineup(),t),segment=inside?childAt(p,t):p;
+    if(!segment)return;
+    hide();lane='all';show=true;jointOpen=false;zoom=true;
+    lo=segment.at;hi=end(segment);
+    if(t<lo||t>=hi)t=lo;
+    render();store();$('#panel').scrollTop=0;
   }
   const route=()=>s.book.routes?.[s.song]||[];
   function stageMap(at){
@@ -1122,25 +1045,25 @@ export async function open(api){
   function render(){
     const c=current();
     t=clamp(t,0,c.duration);
-    for(const k in modes)button(k).classList.toggle('on',k===s.mode);
     button('undo').disabled=!undo.length;button('redo').disabled=!redo.length;
     button('ik').textContent=ik?'IK ON':'IK OFF';button('ik').classList.toggle('on',ik);
     button('pins').classList.toggle('on',show);
-    for(const k of ['ik','pins','focus'])button(k).hidden=!edit()||inLane();
+    $('#song').value=s.song;
+    button('zoomTop').textContent=zoom?'全体表示':'8秒表示';
     updateStatus();context();
     const panel=$('#panel');
     if(panel.dataset.mode!==s.mode){panel.scrollTop=0;panel.dataset.mode=s.mode;}
-    if(edit()&&wide){wide=false;rig.wide(false);}
-    button('wide').hidden=edit();button('wide').classList.toggle('on',wide);
-
-    if(!edit()||inLane()||selecting)jointOpen=false;
+    button('wide').classList.toggle('on',wide);
+    if(selecting)jointOpen=false;
     panel.classList.toggle('jointOpen',jointOpen);
-    panel.classList.remove('laneEditing','selecting');
-    if(edit()){
+    panel.classList.toggle('selecting',selecting);
+    {
       const jointList=[...joints,'全体の位置','空いた手の形','マイク'];
       const angles=axis===20?['前後','左右','ひねり']:axis===19?[]:axis===18?['左右','高さ','前後','向き']:space==='screen'?['横軸 X','縦軸 Y','奥行 Z']:space==='world'?['舞台 X','高さ Y','前後 Z']:['曲げる','横に回す','ひねる'];
-      panel.innerHTML=`<div class="row primaryEdit">${btn('maker','ポーズを選ぶ','violet grow')}${btn('key','＋ 今の姿勢','accent grow')}${s.from?btn('return',s.from.slot?'反映…':'適用先…','on'):btn('load','読込')}</div>
-      <div id="quick"></div><div id="editExtras"></div><div id="scopeBox" hidden></div><div id="detail" hidden></div>
+      panel.innerHTML=laneBar()+`<div id="quick"></div>
+      <div class="row primaryEdit">${btn('quickPose','＋ ポーズ','accent grow')}${btn('quickStep','＋ ステップ','grow')}${btn('key','姿勢を記録','grow')}</div>
+      ${inLane()?laneControls():''}
+      <div id="editExtras"></div><div id="scopeBox" hidden></div><div id="detail" hidden></div>
       <div class="jointEditor" ${jointOpen?'':'hidden'}>
       <div class="row"><select id="joint" aria-label="部位" class="grow">${opts(jointList,axis)}</select>
       ${btn('neutral',axis<18?'先まで戻す':'初期値','on')}${axis===20?btn('switchHand','持ち替え','violet'):''}${btn('closeJoint','完了','accent')}</div>
@@ -1149,38 +1072,14 @@ export async function open(api){
       ${axis===19?'<div class="chips">'+['開く','指差し','握る','軽く指す'].map((n,i)=>btn('hand:'+i,n)).join('')+'</div>':''}
       ${axis===20?'<div class="chips">'+btn('autoMic','自動補正')+btn('flipMic','上下反転')+btn('clearMicKey','角度の点を削除')+'</div>':''}
       </div><details class="otherEdit"${$('#panel .otherEdit')?.open?' open':''}><summary>その他の編集</summary>
-      <div class="chips">${s.from?btn('load','読込'):''}${btn('duration',secs(c.duration))}${btn('remove','点を削除')}${btn('mirror','左右反転')}${btn('copy','コピー')}${btn('paste','貼る','',clipBoard?'':'disabled')}${btn('pose','ポーズ読込')}${btn('mic','マイク表示',s.mic?'on':'')}</div>
-      <div class="row"><small>点の間</small><select class="grow" id="curve">${opts({smooth:'なめらか',linear:'一定速度',hold:'切り替え'},c.curve||'smooth')}</select>${btn('restore','この部位の全編集を消す')}</div>
-      <div class="chips">${btn('compose','ポーズ × ステップ')}${btn('new','新しく作る')}${btn('batch','ルーチンに追加','violet')}${btn('trial','町の自分で試す')}</div>
-      <p>「ここから先を戻す」で今の時点の選択部位から先を基本姿勢に戻せます。「画面」は今の視点が基準。「X・Y・Z」はステージに固定した軸です。</p></details>`;
-    }else if(!live()){
-      panel.innerHTML=`<div class="row">${btn('add','＋ 動きを追加','accent grow')}${btn('loadRoutine','保存一覧')}${btn('empty','新規')}</div>
+      <div class="chips">${btn('remove','点を削除')}${btn('mirror','左右反転')}${btn('copy','コピー')}${btn('paste','貼る','',clipBoard?'':'disabled')}${btn('mic','マイク表示',s.mic?'on':'')}</div>
+      <div class="row"><small>点の間</small><select class="grow" id="curve">${opts({smooth:'なめらか',linear:'一定速度',hold:'切り替え'},c.curve||'smooth')}</select>${btn('restore','選択関節の編集を消す')}</div>
+      <div class="chips">${btn('compose','ポーズ × ステップ')}${btn('trial','町の自分で試す')}${btn('test','ビーチで試す')}</div></details>
+      <div class="arrangement">
       ${railUI()}
-      ${c.parts.length?c.parts.map((p,i)=>`<div class="entry row">${btn('goto:'+i,'<small>'+secs(p.at)+'</small> '+esc(p.label),'grow ellip')}${btn('up:'+i,'↑','',i?'':'disabled')}${btn('down:'+i,'↓','',i===c.parts.length-1?'disabled':'')}${btn('length:'+i,secs(p.length))}${btn('del:'+i,'×','danger')}</div>`).join(''):'<p>歩く → 手を振る → お辞儀など、使いたい順に動きを追加。秒数を押すと速さを変更できます。</p>'}
-      <div class="chips">${btn('editRoutine','ポーズ編集')}${btn('trial','町の自分で試す')}${btn('mic','マイク表示',s.mic?'on':'')}</div>`;
-    }else{
-      panel.innerHTML=`<div class="row"><select id="song" aria-label="曲" class="grow">${opts({short:'ショート',long:'ロング'},s.song)}</select>${btn('snap','拍に合わせる')}${btn('zoom','8秒表示',zoom?'on':'')}</div>
-      ${railUI()}
-      <div class="row blockActions">${btn('stage','立ち位置・向き'+(route().length?' '+route().length:''),'stageBtn')}${btn('extract','振りを編集','accent')}${btn('unplace','削除','danger')}</div>
-      <div class="row blockActions">${btn('place','ここに配置','violet')}${btn('list','配置一覧 '+(c.parts.length+allEntries(c.layers).length))}${btn('test','試す')}</div>
-      <p>スワイプで横送り。長押しして重ねると交換、境目に落とすと移動。ピンクはサビ、青は元の振り、緑はまとめて変更、紫は個別の配置。始点と終点を指定すると、選んだ範囲に長さを合わせて配置します。秒数から位置を直接指定できます。</p>`;
-    }
-    if(edit()||live())panel.insertAdjacentHTML('afterbegin',laneBar()+(inLane()?laneControls():''));
-    if(live()&&!inLane())panel.querySelector('.row').insertAdjacentHTML('afterend','<div class="showTools">'+btn('maker','ポーズ × ステップ','makeBar')+btn('jumpHook','サビへ','hookBtn')+'</div>');
-    if(s.mode==='routine')panel.insertAdjacentHTML('afterbegin',btn('maker','ポーズ × ステップ','makeBar'));
-    if(edit()&&inLane()){
-      if(s.from)panel.querySelector('.laneTools').append(button('return'));
-      button('load').dataset.a='laneLoad';
-    }
-    if(live()&&inLane()){
-      panel.querySelector('.row:has(#song)').hidden=true;
-      for(const el of panel.querySelectorAll('.stripRow,.commands,.blockActions,p'))el.hidden=true;
-      panel.insertAdjacentHTML('beforeend','<div class="row">'+btn('laneLoad','保存した動き','grow')+btn('extract','振りを編集','grow violet')+'</div>');
-    }
-    if(edit()){
-      panel.classList.toggle('laneEditing',inLane());
-      panel.classList.toggle('selecting',selecting);
-      if(inLane())$('#laneHint').nextElementSibling.append(button('laneLoad'));
+      <div class="row blockActions">${btn('stage','立ち位置・向き'+(route().length?' '+route().length:''),'stageBtn')}${btn('list','配置一覧')}${btn('unplace','削除','danger')}</div>
+      <div class="row">${btn('snap','最寄りの拍へ','grow')}${btn('jumpHook','サビへ','grow')}${btn('lines','表示設定','grow')}</div></div>`;
+      if(inLane())$('#laneHint').parentElement.nextElementSibling.insertAdjacentHTML('beforeend',btn('laneLoad','辞書'));
       quickTools();extras();
       if(jointOpen){
         const axes=panel.querySelector('.axes');
@@ -1209,7 +1108,7 @@ export async function open(api){
     if(!holdIds().length)throw Error('持続する部位を選んでください');
     const p=normalized();
     change(()=>{
-      for(const j of holdIds())hold(s.motion,j,a,portion(p,j),b);
+      for(const j of holdIds())hold(edits(),j,a,portion(p,j),b);
       selecting=false;
     });
     message(scopeLabel()+'を'+(b!=null&&b>a?secs(songTime(b))+'まで':'動きの最後まで')+'維持');
@@ -1238,7 +1137,7 @@ export async function open(api){
       <div class="row">${btn('holdNow','ここから持続','accent grow')}${btn('holdSpan','区間固定','grow')}</div>
       <div class="row">${btn('holdEnd','ここで元の動きへ','grow')}${btn('holdClear','持続を解除','danger grow')}</div>
       <p>選んだ部位だけ、次のポーズまで滑らかにつなぎます。最後の姿勢は終点まで続きます。</p>`);
-    const update=()=>{refreshPins();$('#holdLabel').textContent=scopeLabel()+' ・ 持続中 '+holdIds().filter(i=>activeHold(s.motion,i,t)).length+'点';};
+    const update=()=>{refreshPins();$('#holdLabel').textContent=scopeLabel()+' ・ 持続中 '+holdIds().filter(i=>activeHold(current(),i,t)).length+'点';};
     bodyPicker($('#holdParts'),scope,update);update();
     $('#holdParts').addEventListener('click',e=>{if(e.target.closest('[data-done]'))hide();});
   }
@@ -1262,7 +1161,7 @@ export async function open(api){
       if(el.dataset.length){$('#passLength').value=el.dataset.length;timing();return;}
       const k=el.id;
       if(k==='micCancel')return stopDetail();
-      const pass=k==='switchMic'||k==='doubleMic',c=s.motion;
+      const pass=k==='switchMic'||k==='doubleMic',c=edits();
       if(pass&&(!Number.isFinite(length)||length<0||length>10||length>rangeEnd()-t+.0001)){
         $('#micInfo').textContent='残り '+secs(Math.max(0,rangeEnd()-t))+' 以内で指定してください';return;
       }
@@ -1310,7 +1209,7 @@ export async function open(api){
     if(held){message('マイクを持つ手です。「マイク」→「持ち替え」で空けられます');return;}
     if(scope.lock.includes(neck?4:which==='l'?19:20)){message('この部位は固定中です');return;}
     const before=t,wasPlaying=playing;
-    const syncDetail=wasPlaying&&media&&binding();
+    const syncDetail=wasPlaying&&audible&&media&&binding();
     stop();rig.pins(false);$('#scopeBox').hidden=true;
     if(syncDetail){media.currentTime=songTime(before);media.play().catch(()=>message('再生を押して再開してください'));}
     const box=$('#detail'),lens=document.createElement('canvas');
@@ -1378,11 +1277,11 @@ export async function open(api){
       change(()=>{
         if(!moving)patch(patches,[which==="l"?19:20]);
         else{
-          const endTime=Math.min(s.motion.duration,t+1);
+          const endTime=Math.min(hi>t?hi:current().duration,t+1);
           if(endTime-t<.1)throw Error('動きを入れる時間が足りません');
-          endHold(s.motion,[4,5].filter(j=>!scope.lock.includes(j)),t);
+          endHold(edits(),[4,5].filter(j=>!scope.lock.includes(j)),t);
           for(let k=0;k<=8;k++)for(const j of [4,5])if(!scope.lock.includes(j))
-            addKey(s.motion,j,t+(endTime-t)*k/8,rig.neck(j,wave(k/8),male));
+            addKey(edits(),j,t+(endTime-t)*k/8,rig.neck(j,wave(k/8),male));
         }
       });
       if(wasPlaying)play();
@@ -1447,12 +1346,12 @@ export async function open(api){
   }
   function setMic(value){
     s.mic=true;
-    event(s.motion.micKeys??=[],{at:t,value});
+    event(edits().micKeys??=[],{at:t,value,end:hi>t?hi:null});
     timeline();draw();
   }
   function begin(){if(!pen){t=round(t);pen={prev:stamp(),start:normalized()};}}
   function patch(values,fingers=[19,20]){
-    const c=s.motion;
+    const base=normalized();
     if(mirrorArms&&pen){
       const ids=Object.keys(values).map(Number).filter(i=>i>=6&&i<=11);
       if(ids.length){
@@ -1476,30 +1375,30 @@ export async function open(api){
         after.swap=before.swap;v[0]=encode(after);
       }
       if(n===19){
-        for(const id of fingers)if(!scope.lock.includes(id))hold(c,id,t,v,hi);
-      }else hold(c,n,t,v,hi);
+        for(const id of fingers)if(!scope.lock.includes(id))writeJoint(s.book,s.song,t,id,v,hi,base);
+      }else writeJoint(s.book,s.song,t,n,v,hi,base);
+      base.splice(n===19?79:n*4,v.length,...v);
     }
     timeline();draw();
   }
-  function commit(){if(!pen)return;remember(pen.prev);pen=null;render();store();}
+  function commit(){
+    if(!pen)return;
+    remember(pen.prev);pen=null;
+    const key=layerRows().pose?.find(p=>p.point&&p.at===t);
+    if(key&&Array.isArray(key.item.sequence[0]))key.item.thumb=rig.snapshot(true);
+    render();store();
+  }
   function putPose(p){
     if(!effective().length)throw Error('適用する部位を選んでください');
     const ids=effective(),q=combine(normalized(),p,ids);
     patch(Object.fromEntries([...new Set(ids.map(j=>Math.min(19,j)))].map(j=>[j,portion(q,j)])),ids.filter(i=>i>=19));
   }
-  function pack(){
-    let at=0;for(const p of s.routine.parts){p.at=at;at=round(at+p.length);}
-    s.routine.duration=at||1;
-  }
-  function append(c,name,item){
-    const p={...trim(c,0,c.duration),label:name,...refOf(item),soft:true};
-    s.routine.parts.push(p);pack();s.mode='routine';resetTime(p.at);
-  }
   function place(c,name,at,d,item,link){
     const duration=Math.min(d||c.duration,lengths[s.song]-at);
     if(duration<.033)throw Error('もう少し前の位置を選んでください');
-    const p={...trim(c,0,c.duration),at,length:round(duration),label:name,...refOf(item),group:link?.key,kind:link?.type};
+    const p={...trim(c,0,c.duration),at,once:true,rate:c.duration/duration,length:round(duration),label:name,...refOf(item),group:link?.key,kind:link?.type};
     clearSpan(s.book.layers?.[s.song],at,round(at+duration));
+    clearKeys(s.book.keys?.[s.song],at,round(at+duration));
     s.book.shows[s.song]=insert(s.book.shows[s.song],p);
   }
   let choices=[],intent,saveItem,numberAction;
@@ -1508,56 +1407,58 @@ export async function open(api){
     const entry=(name,type,fn,item)=>btn('pick:'+choices.push({name,fn,item}),esc(name)+'<small>'+esc(type)+'</small>');
     const groups=[];
     const group=(title,list)=>list.length?`<h4 id="group${groups.push(title)}">${title} ・ ${list.length}</h4><div class="list">${list.join('')}</div>`:'';
-    const items=s.book.library.filter(i=>what==='loadRoutine'?i.type==='ルーチン':what==='pose'?i.type==='ポーズ':true);
-    let html=group('保存一覧',items.map(i=>entry(i.name,i.type+' ・ '+secs(i.clip.duration)+' ／ '+useText(i),()=>copy(i.clip),i)));
-    if(!['pose','loadRoutine'].includes(what)){
+    const items=s.book.library;
+    let html=group('辞書',items.map(i=>entry(i.name,i.type+' ・ '+secs(i.clip.duration)+' ／ '+useText(i),()=>copy(i.clip),i)));
+    if(s.recovered?.length)html+=group('以前の下書き',s.recovered.map(i=>entry(i.name,i.type,()=>copy(i.clip))));
+    {
       html+=group('日常',Object.entries(daily).map(([k,name])=>entry(name,secs(anim.motions.dur[k]),()=>empty(k,Math.max(.1,anim.motions.dur[k])))));
       html+=group('ライブの初期振付',dances.slice(24).map((n,i)=>entry(n,counts(i+24),()=>empty('d:'+(i+24),round(480/176)))));
       html+=group('旧振付',dances.slice(0,24).map((n,i)=>entry(n,'従来の8拍',()=>empty('d:'+i,round(480/176)))));
     }
     const jump=groups.length>1?'<div class="row jump">'+groups.map((n,i)=>btn('group:'+(i+1),n.startsWith('ライブ')?'ライブ':n,'grow')).join('')+'</div>':'';
-    sheet({laneLoad:'選んだ部位に適用',pose:'ここにポーズを貼る',load:'動きを読み込む',loadRoutine:'ルーチンを読み込む',place:'ライブに配置',add:'動きを追加',addAt:'前に挿入',addAfter:'後ろに挿入'}[what],jump+(html||'<p>「保存」で一覧に追加できます。</p>')+(items.length?btn('manage','使用場所の確認・削除','full'):''));
+    sheet({laneLoad:'選んだ部位に適用',place:'動きの辞書',addAt:'前に挿入',addAfter:'後ろに挿入'}[what],jump+(html||'<p>「辞書登録」で追加できます。</p>')+(items.length?btn('manage','使用場所の確認・削除','full'):''));
   }
-  function loadMotion(c,name,from,item){
-    s.loaded=JSON.stringify(c);s.mode='motion';s.name=name;s.motion=c;s.from=from;s.editId=item?.id;resetTime();
-    s.mic=!!from||c.source==='combo'||c.source.startsWith('d:')||!!lengths[c.source];
+  function useItem(c,name,item,partial=false){
+    const type=item?.type;
+    const ids=partial?laneMask():effective();
+    const at=lo||hi!=null?lo:t;
+    if(type==='ポーズ'&&!partial){
+      t=hi==null?t:lo;
+      putPose(anim.relative(anim.sample(c,0)));
+      return;
+    }
+    const step=partial?isStep():type==='ステップ';
+    const upper=!partial&&type==='上半身モーション';
+    if(step||upper||partial||ids.length!==all.length){
+      const k=partial?rowKey():step?'step':upper?'pose':'選択部位';
+      const mask=ids.filter(i=>step?lower.includes(i):upper?!lower.includes(i):true);
+      if(!mask.length)throw Error('適用する部位を選んでください');
+      if(partial&&type==='ポーズ'&&linkPose()){
+        const [a,b]=span();
+        return addLayer({...empty('combo',b-a),sequence:[anim.relative(anim.sample(c,0))],step:-1,titles:[name]},name,a,b,mask);
+      }
+      const plan=step?stepPlan(c):stepWindow(c,at,hi??current().duration,false,hi!=null);
+      const rows=written();
+      clearKeys(s.book.keys?.[s.song],at,finish(plan),mask);
+      rows[k]=replaceSpan(rows[k],at,finish(plan),{...plan,item:c,label:name,ids:mask,in:0,...refOf(item)});
+      repeatStep=false;
+    }else{
+      const duration=hi!=null?hi-at:Math.min(c.duration,current().duration-at);
+      place(c,name,at,duration,item);
+    }
+    t=at;zoom=true;
   }
   function pick(i){
-    const {fn,name,item}=choices[i-1],c=fn();
-    if(intent==='laneLoad'){
-      const [a,b]=span();
-      const clip=linkPose()&&item?.type==='ポーズ'?
-        {...empty('combo',b-a),sequence:[anim.relative(anim.sample(c,0))],step:-1,titles:[name]}:c;
-      addLayer(clip,name,a,b,laneMask());return;
-    }
-    if(intent==='load'){
-      if(effective().length===all.length)loadMotion(c,name,null,item);
-      else{
-        const a=lo||hi!=null?lo:0,d=round(rangeEnd()-a);
-        if(d<=0)throw Error('適用範囲を選択してください');
-        const layer=applyParts(c,a,d,effective()),prior=current();
-        const wrap=empty('stand',prior.duration);
-        wrap.parts=insert([trim(prior,0,prior.duration)],{...trim(layer,0,d),at:a,label:name});
-        s.motion=wrap;
-      }
-    }
-    if(intent==='pose')putPose(anim.relative(anim.sample(c,0)));
-    if(intent==='add')append(c,name,item);
-    if(intent==='loadRoutine'){s.routine=c;s.routineName=name;s.routineId=item.id;resetTime();}
-    if(intent==='place'){
-      if(lo||hi!=null){place(c,name,lo,rangeEnd()-lo,item);t=lo;}
-      else{
-        const p=atTime(lineup(),t);
-        const duration=p.gap?Math.min(c.duration,end(p)-t):end(p)-t;
-        place(c,name,t,duration,item);
-      }
-    }
+    const {fn,name,item}=choices[i-1];
+    useItem(fn(),name,item,intent==='laneLoad');
   }
   function counts(dance){
     return Object.keys(songs).map(k=>songs[k]+' '+slots(anim.bars,k,dance).length).join(' ／ ');
   }
   function useText(item){
     const list=uses(s.book,item);
+    for(const song in songs)for(const p of allEntries(s.book.layers?.[song]))
+      if(p.ref===item.id)list.push({...p,song,old:p.version!==item.version});
     if(!list.length)return 'ライブ未配置';
     const entries=Object.keys(songs).map(k=>{
       const n=list.filter(p=>p.song===k&&!p.old).length;
@@ -1568,7 +1469,7 @@ export async function open(api){
     return entries.join('・');
   }
   function updateStatus(){
-    const shows=JSON.stringify([s.book.shows,s.book.routes,s.book.layers]);
+    const shows=JSON.stringify([s.book.shows,s.book.routes,s.book.layers,s.book.keys]);
     if(lastShows!==shows){previewOnClose=true;lastShows=shows;}
     const sync=$('#sync'),unsent=published!==JSON.stringify(s.book);
     sync.textContent=unsent?'端末保存・未公開':published?'公開変更なし':'端末の下書き';
@@ -1576,29 +1477,13 @@ export async function open(api){
     lastContext='';
   }
   function context(){
-    const part=active(),ph=live()?phrase():null;
-    const key=live()?ph[0]+'-'+part?.at:edit()?'edit':'part'+part?.at;
-    if(lastContext===key)return;
-    lastContext=key;
-    let name,where;
-    if(live()){
-      name=part?.label||dances[ph[1]];
-      where=songs[s.song]+' ・ '+(part?(part.preset!=null?'一括変更':'個別配置')+' '+interval(part):'初期振付');
-    }else{
-      const item=s.book.library.find(x=>x.id===(edit()?s.editId:s.routineId));
-      const dance=edit()?danceOf(s.motion):null;
-      name=edit()?s.name:(s.routineName||'新規ルーチン')+(part?' ／ '+part.label:'');
-      const origin=edit()&&s.from?(s.from.slot?'配置を編集':s.from.routine?'ルーチン':originText(s.from)):item?'保存一覧':dance!=null?'初期振付':edit()&&daily[s.motion.source]?'日常':'下書き';
-      const signature=JSON.stringify(current());
-      const same=item&&JSON.stringify(item.clip)===signature;
-      const dirty=!same&&(item||(edit()?s.loaded?signature!==s.loaded:!!(times(s.motion).length||s.motion.layers):!!part));
-      if(dirty){
-        $('#sync').textContent='編集中・未保存';
-        $('#sync').classList.add('pending');
-      }
-      where=origin+' ・ '+(dirty?'変更は未適用':same?useText(item):dance!=null?counts(dance):'編集中');
-    }
-    $('#sourceName').textContent=name;$('#where').textContent=where;
+    const part=active(),ph=phrase(),upper=layerRows().pose?.find(p=>contains(p,t)),step=layerRows().step?.find(p=>contains(p,t));
+    const name=[upper?.label,step?.label].filter(Boolean).join(' ＋ ')||part?.label||dances[ph[1]];
+    const tag=name+'@'+part?.at;
+    if(lastContext===tag)return;
+    lastContext=tag;
+    $('#sourceName').textContent=name;
+    $('#where').textContent=part?interval(part):upper||step?'部分編集':'初期振付';
   }
   function placementRow(p,i){
     const item=s.book.library.find(x=>x.id===p.ref);
@@ -1609,92 +1494,62 @@ export async function open(api){
   function placementList(){
     const parts=current().parts;
     const partial=Object.entries(layerRows()).flatMap(([k,row])=>row.map(p=>btn('rowJump:'+k+':'+p.at,esc(laneNames[k]||k)+' ・ '+esc(p.label)+'　'+interval(p),'full location')));
+    for(const at of times(current()))partial.push(btn('rowJump:all:'+at,'関節・マイク　'+secs(at),'full location'));
     sheet(songs[s.song]+'の配置一覧',`<div class="row">${Object.entries(songs).map(([k,n])=>btn('songList:'+k,n+' '+(s.book.shows[k].length+allEntries(s.book.layers?.[k]).length),'grow '+(s.song===k?'on':''))).join('')}</div>
       <p>名前を押すとその位置へ移動します。「外す」で元の振付に戻ります。</p>`+
       (parts.length?parts.map(placementRow).join(''):partial.length?'':'<p>全区間が初期振付です。</p>')+partial.join(''));
   }
   function summary(){
     return Object.entries(songs).map(([k,n])=>{
-      const parts=s.book.shows[k];
-      return `<details><summary>${n}の変更 ・ ${parts.length}か所</summary>${parts.map(p=>`<p>${interval(p)}　${esc(p.label)}</p>`).join('')||'<p>すべて初期振付</p>'}</details>`;
+      const parts=s.book.shows[k],points=times(songClip(k)).length;
+      return `<details><summary>${n} ・ 全身 ${parts.length}区間 ／ 関節など ${points}点</summary>${parts.map(p=>`<p>${interval(p)}　${esc(p.label)}</p>`).join('')||'<p>全身ブロックの差し替えなし</p>'}</details>`;
     }).join('');
   }
   function whereUsed(item){
     const list=uses(s.book,item);
+    for(const song in songs)for(const p of allEntries(s.book.layers?.[song]))
+      if(p.ref===item.id)list.push({...p,song,old:p.version!==item.version});
     return list.length?list.map(p=>btn('locate:'+p.song+':'+p.at,
       songs[p.song]+'　'+interval(p)+'　'+(p.version==='live'?'ライブで編集':p.old?'旧版':p.preset!=null?'一括変更':'個別配置'),'full location')).join(''):'<p>ライブへの配置はありません。</p>';
   }
-  function details(){
-    if(live())return placementList();
-    const item=s.book.library.find(x=>x.id===(edit()?s.editId:s.routineId));
-    const dance=edit()?danceOf(s.motion):null;
-    const spots=dance!=null?Object.entries(songs).map(([k,title])=>`<h4>${title}の「${dances[dance]}」</h4>`+
-      slots(anim.bars,k,dance).map(({at,end})=>{
-        const ps=s.book.shows[k].filter(p=>p.at<end&&round(p.at+p.length)>at);
-        const label=ps.length?[...new Set(ps.map(p=>p.label))].join('、'):'初期振付';
-        return btn('locate:'+k+':'+at,originText({a:at,b:end,song:k})+'　'+esc(label),'full location');
-      }).join('')).join(''):'';
-    sheet('編集中の動き',`<h3>${esc($('#sourceName').textContent)}</h3><p>${esc($('#where').textContent)}</p>
-      ${item?'<h4>保存済みの動きの使用場所</h4>'+whereUsed(item):''}
-      ${item&&spots?'<details><summary>初期振付の場所と現在の配置</summary>'+spots+'</details>':spots}${btn('save','保存先を選ぶ','accent full')}${btn('manage','保存一覧を見る','full')}`);
-  }
   function save(range=false){
-    const loaded=s.book.library.find(v=>v.id===s.editId);
-    const type=range||live()?'区間':edit()?(s.from?.slot?(s.from.slot.point?'ポーズ':s.from.slot.k==='step'?'ステップ':'動き'):
-      loaded?.type|| (s.from?.link?.type==='ルーチン'?'ルーチン':'動き')):'ルーチン';
-    if(!edit()&&!live()&&!current().parts.length)throw Error('先に動きを追加してください');
-    saveItem={type,clip:type==='区間'?section({...current(),route:undefined},lo,rangeEnd()):copy(current())};
-    let suggested=live()?songs[s.song]+' '+$('#sourceName').textContent+' '+secs(lo):edit()?s.name:s.routineName||'ルーチン';
-    if(edit()&&s.from&&!s.editId&&!s.from.link?.key?.startsWith('ref:')&&s.book.library.some(x=>x.name===suggested))
-      suggested+=' ・ '+(songs[s.from.song]||'ルーチン')+' '+secs(s.from.a);
-    sheet('名前と保存先',`<div class="row"><select id="type">${opts(edit()&&!range?{動き:'動き',[type]:type,ポーズ:'今のポーズ',ステップ:'下半身をステップ登録'}:{[type]:type},type)}</select><input aria-label="名前" id="name" placeholder="名前" maxlength="64" value="${esc(suggested)}"></div><div id="options"></div>
-      <p>保存先はこの端末です。全員に反映するには「公開」から GitHub に送ってください。</p>`);
+    const segment=(inLane()&&!laneAt()?.point&&laneAt())||atTime(lineup(),t);
+    const a=lo||hi!=null?lo:segment.at,b=lo||hi!=null?rangeEnd():end(segment);
+    const type=range||hi!=null||lo?'動き':'ポーズ';
+    saveItem={a,b};
+    const types={ポーズ:'今の姿勢',ステップ:'下半身 ・ ステップ',上半身モーション:'上半身モーション',動き:'全身の動き',ルーチン:'ルーチン'};
+    sheet('辞書に登録',`<div class="row"><select id="type" aria-label="登録する種類" class="grow">${opts(types,type)}</select></div>
+      <input aria-label="名前" id="name" placeholder="名前" maxlength="64" value=""><p id="options"></p>${btn('register','登録する','accent full')}`);
     saveOptions();
   }
   function saveOptions(){
-    const dance=danceOf(saveItem.clip),motion=edit()&&['動き','ルーチン'].includes($('#type').value);
-    let html='';
-    if(motion&&s.from&&!s.from.slot){
-      html=`<h4>編集元 ・ ${s.from.routine?'ルーチン':originText(s.from)}</h4>${optionsFor(s.from,true)}`;
-    }else if(motion&&dance!=null&&dance>=24){
-      const all=Object.keys(songs).map(k=>slots(anim.bars,k,dance).length);
-      html=`<h4>「${dances[dance]}」の初期振付をまとめて変更</h4>
-      <p>ショート ${all[0]}か所 ／ ロング ${all[1]}か所。個別に配置した区間を優先します。</p>
-      ${btn('applyAll','保存してライブに一括適用','accent full')}`;
-    }
-    $('#options').innerHTML=html+btn('register','保存のみ（ライブは変更しない）',html?'full':'accent full')+'<small>一覧だけの保存では、配置済みの動きは変わりません。</small>';
+    const type=$('#type').value,{a,b}=saveItem;
+    $('#options').textContent=(type==='ポーズ'?secs(t)+' の姿勢':rangeLabel(a,b)+' の動き')+' ・ 全キャラ共通';
+    $('#name').placeholder=type+' '+secs(type==='ポーズ'?t:a);
   }
-  function register(cmd){
-    const name=$('#name').value.trim(),type=$('#type').value;
-    if(!name)throw Error('名前を付けてください');
-    const clip=type==='ポーズ'?poseOf(normalized()):saveItem.clip;
+  function register(){
+    const name=$('#name').value.trim()||$('#name').placeholder,type=$('#type').value;
     const prev=s.book.library.find(i=>i.name===name&&i.type===type);
-    if(prev&&!confirm('保存一覧の「'+name+'」を上書きしますか？'))return;
+    if(prev&&!confirm('辞書の「'+name+'」を上書きしますか？'))return;
+    const clip=type==='ポーズ'?poseOf(normalized()):anim.capture(current(),saveItem.a,saveItem.b);
     const item={id:prev?.id||id(),name,type,clip,version:id()};
     if(type==='ポーズ')item.image=rig.snapshot();
-    let messageText='保存一覧に保存しました。ライブの配置は変わりません';
     change(()=>{
       if(prev)s.book.library[s.book.library.indexOf(prev)]=item;
       else s.book.library.unshift(item);
-      if(edit()&&['動き','ルーチン'].includes(type)){s.name=name;s.editId=item.id;s.loaded=JSON.stringify(clip);}
-      if(type==='ルーチン'&&!edit()){s.routineName=name;s.routineId=item.id;}
-      if(cmd==='applyAll'){
-        replaceDance(s.book,anim.bars,danceOf(clip),item);
-        messageText=uses(s.book,item).some(x=>!x.old)?'ライブに適用 ・ '+useText(item):'全区間に個別配置があるため、一覧にだけ保存しました';
-      }
-      if(cmd==='applySection'||cmd==='saveAllLinked')messageText=applyFrom(clip,name,cmd==='saveAllLinked',item);
-    });message(messageText,3800);
+    });
+    message('辞書に「'+name+'」を登録しました');
   }
   function seconds(title,value,min,max,fn){
     numberAction=fn;
     sheet(title,`<div class="row"><input type="number" id="number" inputmode="decimal" step="0.001" min="${min}" max="${max}" value="${round(value)}">秒${btn('number','決定','accent')}</div>`);
   }
   function bake(){
-    const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w');return e.bake(s.book.shows,s.book.routes,s.book.layers);
+    const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w');return e.bake(s.book.shows,s.book.routes,s.book.layers,s.book.keys);
   }
   function publishDialog(){
     const key=api.ghToken.get();
-    sheet('公開内容の確認',`<p>保存一覧の ${s.book.library.length} 件とライブの配置（ショート ${s.book.shows.short.length} 件・ロング ${s.book.shows.long.length} 件）を polish に送ります。編集中の未保存の動きは送りません。ライブの配置は、下の内容で公開されます。</p>
+    sheet('公開内容の確認',`<p>辞書の ${s.book.library.length} 件とライブの配置（ショート ${s.book.shows.short.length} 件・ロング ${s.book.shows.long.length} 件）を polish に送ります。関節・手・首・マイクの直接編集も含みます。ライブの配置は、下の内容で公開されます。</p>
     <p>部分編集 ・ ショート ${allEntries(s.book.layers?.short).length}件 ／ ロング ${allEntries(s.book.layers?.long).length}件</p>
     <p>立ち位置 ・ ショート ${s.book.routes?.short?.length||0}点 ／ ロング ${s.book.routes?.long?.length||0}点</p>
     ${summary()}
@@ -1715,24 +1570,15 @@ export async function open(api){
     if(!ready)return;
     stopDetail?.();
     if(cmd==='sound'){
-      audible=!audible;if(media)media.muted=!audible;refreshPlay();return;
+      const resume=playing;stop();audible=!audible;if(audible)prepareSong();if(media)media.muted=!audible;refreshPlay();store();if(resume)return play();return;
     }
     if(cmd==='play'){closeJoint();return play();}
     if(cmd==='loop'){loop=!loop;button(cmd).classList.toggle('on',loop);return;}
     if(!stopPreview)stop();
     t=round(t);
     if(cmd==='dismiss'){hide();return;}
-    if(cmd==='fullClip'||cmd==='replaceClip'||cmd==='stepHere'){
-      const segment=atTime(lineup(),t);
-      hide();
-      if(cmd==='fullClip')return openClip(true,false);
-      if(cmd==='stepHere')return openAt('step',t,true);
-      lane='all';lo=segment.at;hi=end(segment);t=lo;render();
-      return picker('place');
-    }
     if(['timePoint','erasePointKey','replacePoint','refinePoint'].includes(cmd))return handlePoint(cmd);
-    if(cmd==='return'&&s.from?.slot)return sheet('この配置を編集',btn('applyPlaced','この配置に反映','accent full')+btn('discardPlaced','変更を破棄して戻る','full'));
-    if(cmd==='applyPlaced'||cmd==='discardPlaced')return finishPlaced(cmd==='applyPlaced');
+    if(cmd==='parseBlock'||cmd==='child')return focusBlock(cmd==='child');
     if(cmd==='lines')return displaySettings();
     if(cmd==='around'){hide();return play(true);}
     if(cmd==='syncSnap'){hide();const edges=localBeats();if(edges.length)locate(snapTime(edges,t));return;}
@@ -1743,23 +1589,22 @@ export async function open(api){
     }
     if(cmd==='laneLoad')return picker('laneLoad');
     if(cmd.startsWith('lane'))return laneAction(cmd,n);
-    if(cmd in modes){
-      if(edit()&&s.from?.slot&&cmd!=='motion')return action('return');
-      selecting=false;
-      if(cmd!==s.mode){lane='all';s.mode=cmd;resetTime();if(live()&&compare)zoom=true;$('#panel').scrollTop=0;render();store();}
-      return;
-    }
     if(['reset','side','back','focus'].includes(cmd))return rig.view(cmd);
-    if(['load','pose','add','loadRoutine','place'].includes(cmd))return picker(cmd);
+    if(cmd==='place')return picker(cmd);
     if(cmd==='undo')return history(undo,redo);
     if(cmd==='redo')return history(redo,undo);
     if(cmd==='jumpHook'){
       const hooks=api.festival.catalog.hooks[s.song].map(([i])=>anim.bars[s.song].phrases[i][0]);
       resetTime(hooks.find(x=>x>t+.02)??hooks[0]);zoom=true;render();store();return;
     }
-    if(cmd==='maker'&&edit()&&upperRow().some(p=>p.point)&&effective().length===all.length)
-      return openAt('pose',t,false);
-    if(cmd==='maker'||cmd==='compose')return poseRoom(cmd==='compose');
+    if(cmd==='quickPose'||cmd==='quickStep'){
+      if(t>=current().duration-.029&&hi==null)throw Error('少し前の時刻を選んでください');
+      const k=cmd==='quickPose'?'pose':'step';
+      if(lane!==k)beats=0;
+      lane=k;selecting=false;jointOpen=false;zoom=true;
+      pointMode=k==='pose'&&hi==null;render();return poseRoom();
+    }
+    if(cmd==='compose'){lane='all';render();return poseRoom(true);}
     if(cmd==='multi'){multi=!multi;if(!multi)selection=selection.slice(-1);updateQueue();return;}
     if(cmd==='poseNo'||cmd==='mine'){
       const item=cmd==='mine'?s.book.library.filter(x=>x.type==='ポーズ')[i]:null;
@@ -1771,7 +1616,7 @@ export async function open(api){
     if(cmd==='useStep')return createMix(true,true);
     if(cmd==='make'||cmd==='usePose')return createMix(cmd==='usePose');
     if(cmd==='save'||cmd==='saveRange')return save(cmd==='saveRange');
-    if(['register','applyAll','applySection','saveAllLinked'].includes(cmd))return register(cmd);
+    if(cmd==='register')return register();
     if(cmd==='publish')return publishDialog();
     if(cmd==='send')return send();
     if(cmd==='refresh'){
@@ -1779,28 +1624,28 @@ export async function open(api){
       const book=await freshBook();linkLegacy(book);published=JSON.stringify(book);change(()=>s.book=book);return;
     }
     if(cmd==='group'){$('#group'+i).scrollIntoView({block:'start'});return;}
-    if(cmd==='manage')return sheet('保存一覧',s.book.library.map((x,k)=>`<div class="entry row"><button data-a="saved:${k}" class="grow location">${esc(x.name)}<small>${x.type} ・ ${useText(x)}</small></button>${btn('erase:'+k,'削除','danger')}</div>`).join('')||'<p>保存した動きはまだありません。</p>');
+    if(cmd==='manage')return sheet('辞書',s.book.library.map((x,k)=>`<div class="entry row"><button data-a="saved:${k}" class="grow location">${esc(x.name)}<small>${x.type} ・ ${useText(x)}</small></button>${btn('erase:'+k,'削除','danger')}</div>`).join('')||'<p>保存した動きはまだありません。</p>');
     if(cmd==='saved'){
       const item=s.book.library[i];
       return sheet('保存した動き',`<h3>${esc(item.name)}</h3><p>${item.type} ・ ${secs(item.clip.duration)}</p>
-        ${btn('reopen:'+i,'読み込んで編集','accent full')}<h4>ライブでの使用場所</h4>${whereUsed(item)}`);
+        ${btn('reopen:'+i,'ここに呼び出す','accent full')}<h4>ライブでの使用場所</h4>${whereUsed(item)}`);
     }
     if(cmd==='reopen')return change(()=>{
       const item=s.book.library[i];
-      lane='all';jointOpen=false;scope.ids=[...all];
-      if(item.type==='ルーチン'){s.mode='routine';s.routine=copy(item.clip);s.routineName=item.name;s.routineId=item.id;resetTime();}
-      else loadMotion(copy(item.clip),item.name,null,item);
+      useItem(copy(item.clip),item.name,item);
     });
     if(cmd==='erase'){
-      if(confirm('「'+s.book.library[i].name+'」を保存一覧から削除しますか？ ライブの配置は残ります。'))change(()=>s.book.library.splice(i,1));
+      if(confirm('「'+s.book.library[i].name+'」を辞書から削除しますか？ ライブの配置は残ります。'))change(()=>s.book.library.splice(i,1));
       return;
     }
     if(cmd==='rowJump'){
       lane=partNames.includes(n)?'part':n;if(lane==='part')part=n;
       resetTime(Number(code.split(':')[2]));zoom=true;hide();render();store();return;
     }
-    if(cmd==='songList'){s.song=n;lane='all';resetTime();render();placementList();return;}
+    if(cmd==='songList'){s.song=n;lane='all';resetTime();zoom=compare;render();placementList();return;}
     if(cmd==='locate'){s.song=n;s.mode='live';resetTime(Number(code.split(':')[2]));zoom=true;hide();render();return;}
+    if(cmd==='pick'&&['addAt','addAfter'].includes(intent)&&['ステップ','上半身モーション','ポーズ'].includes(choices[i-1].item?.type))
+      return change(()=>pick(i));
     if(cmd==='pick'&&['addAt','addAfter'].includes(intent)){
       const {fn,name,item}=choices[i-1],clip=fn();
       return offerInsert({...trim(clip,0,clip.duration),label:name,soft:true,...refOf(item)},intent==='addAfter');
@@ -1812,19 +1657,12 @@ export async function open(api){
       hide();numberAction(round(v));return;
     }
     if(cmd==='seek')return seconds('位置を指定',songTime(t),songTime(0),songTime(c.duration),v=>locate(toClip(binding(),v)));
-    if(cmd==='duration')return seconds('動きの長さ',c.duration,.1,300,v=>change(()=>{resizeClip(c,v);resetTime();}));
-    if(cmd==='length'){
-      const p=c.parts[i];
-      return seconds('動きの長さ',p.length,.1,300,v=>change(()=>{
-        p.rate=(p.rate||1)*p.length/v;p.length=v;pack();resetTime(p.at);
-      }));
-    }
     if(cmd==='ik'){ik=!ik;show=true;message(ik?'手足を動かすと、ひじ・ひざも連動':'選んだ関節だけを回転');}
     if(cmd==='pins')show=!show;
     if(cmd==='mic')s.mic=!s.mic;
     if(cmd==='clearMicKey'){
       if(!c.micKeys?.some(v=>Math.abs(v.at-t)<=.001))return message('この時刻には角度の点がありません');
-      return change(()=>{c.micKeys=c.micKeys.filter(v=>Math.abs(v.at-t)>.001);});
+      return change(()=>{edits().micKeys=c.micKeys.filter(v=>Math.abs(v.at-t)>.001);});
     }
     if(cmd==='autoMic'||cmd==='flipMic')return change(()=>{
       const value=[...(sample().mic||defaultMic)];
@@ -1851,38 +1689,30 @@ export async function open(api){
     if(cmd==='holdEnd'||cmd==='holdClear')return change(()=>{
       if(!endHold(c,holdIds(),t,cmd==='holdClear'))throw Error('選択部位に持続中の点がありません');
     });
-    if(cmd==='start'){if(t>=rangeEnd()-.03)throw Error('終点より前を選んでください');lo=t;}
-    if(cmd==='end'){
+    if(cmd==='start'){
+      if(t>=c.duration-.03)throw Error('少し前の時刻を選んでください');
+      repeatStep=false;lo=t;hi=null;beats=0;
+    }
+    if(cmd==='end'){repeatStep=false;
       if(t<=lo+.03)throw Error('始点より後を選んでください');
-      if(!lo&&lane==='pose'&&laneAt()?.point&&laneAt().at<t&&finish(laneAt())-t>=.029){
-        const row=rowNow(),p=laneAt();
-        return change(()=>{
-          written().pose=replaceSpan(row,t,finish(p));
-          hi=t;message('ここで元の振付に戻ります');
-        });
-      }
-      if(edit()&&!inLane()){
-        const ids=holdIds().filter(j=>activeHold(c,j,t)?.at<t);
-        if(ids.length)return change(()=>{hi=t;endHold(c,ids,t);message('選択した部位の持続をここで終了');});
-      }
       hi=t;
     }
-    if(cmd==='clear'){lo=0;hi=null;zoom=inLane()||live()&&compare;}
-    if(cmd==='zoom')zoom=!zoom;
+    if(cmd==='clear'){repeatStep=false;beats=0;lo=0;hi=null;zoom=inLane()||compare;}
+    if(cmd==='zoomTop')zoom=!zoom;
     if(cmd==='snap')t=snapTime(anim.bars[s.song].edges,t);
     if(cmd==='prev'||cmd==='next'){
       const nodes=pairedView()?[...new Set([...times(c),...upperRow().map(v=>v.at),...layerRows().step?.map(v=>v.at)||[]])].sort((a,b)=>a-b):[];
-      const marks=nodes.length?nodes:edit()&&times(c).length?times(c):binding()?localBeats():c.parts.map(x=>x.at);
+      const marks=nodes.length?nodes:times(c).length?times(c):binding()?localBeats():c.parts.map(x=>x.at);
       t=cmd==='next'?marks.find(k=>k>t+.001)??c.duration:marks.findLast(k=>k<t-.001)??0;
     }
     if(cmd==='copy'){clipBoard=normalized();message('今の姿勢をコピーしました');}
     if(cmd==='paste')return change(()=>putPose(clipBoard));
     if(cmd==='key')return change(()=>{
       const thumb=rig.snapshot(true);putPose(normalized());
-      const key=effective().map(i=>activeHold(s.motion,i,t)).find(h=>h?.at===t);
+      const key=effective().map(i=>activeHold(current(),i,t)).find(h=>h?.at===t);
       if(key)key.thumb=thumb;
     });
-    if(cmd==='mirror')return change(()=>putPose(anim.relative(rig.mirror(pose))));
+    if(cmd==='mirror')return change(()=>putPose(anim.relative(rig.mirror(anim.sample({...c,route:undefined},t)))));
     if(cmd==='hand')return change(()=>{const h=hands(sample()[79]);h[h.swap?'r':'l']=i;patch({19:[encode(h)]},[h.swap?20:19]);});
     if(cmd==='neutral'&&axis===20)return change(()=>setMic([...defaultMic]));
     if(cmd==='neutral'){
@@ -1898,7 +1728,7 @@ export async function open(api){
       message((joints[axis]||'選択部位')+(ids.length>1?'から先':'')+'を基本姿勢に戻しました');
       return;
     }
-    if(cmd==='restore'&&axis===20)return change(()=>{delete c.micKeys;});
+    if(cmd==='restore'&&axis===20)return change(()=>{delete edits().micKeys;});
     if(cmd==='restore')return change(()=>{delete c.tracks[axis];if(c.holds){delete c.holds[axis];if(axis===19)delete c.holds[20];}});
     if(cmd==='remove'){
       const upper=upperRow().find(v=>v.point&&Math.abs(v.at-t)<.001);
@@ -1917,16 +1747,6 @@ export async function open(api){
         }
       });
     }
-    if(cmd==='new')return change(()=>loadMotion(empty(),'新しい動き'));
-    if(cmd==='batch')return change(()=>append(c,s.name,s.book.library.find(x=>x.id===s.editId&&JSON.stringify(x.clip)===JSON.stringify(c))));
-    if(cmd==='empty')return change(()=>{s.routine=empty('stand',1);s.routineName='';s.routineId=null;resetTime();});
-    if(cmd==='goto')t=c.parts[i].at;
-    if(['up','down','del'].includes(cmd))return change(()=>{
-      const [item]=c.parts.splice(i,1);
-      if(cmd!=='del')c.parts.splice(i+(cmd==='up'?-1:1),0,item);
-      pack();resetTime(cmd==='del'?0:item.at);
-    });
-    if(cmd==='editRoutine')return change(()=>loadMotion(copy(c),s.routineName||'ルーチン'));
     if(cmd==='trial'){
       const {actor,ch,renderTown}=api.player(),h=await getHips(actor);
       const e=engine(api,preview);e.setMotions(anim.motions);e.cast(h,cast[actor].sex);
@@ -1952,7 +1772,7 @@ export async function open(api){
       const p=atTime(lineup(),t),all=cmd==='deleteAll'||cmd==='resetSong';
       const a=all?0:cmd==='deleteRange'?lo:p.at,b=all?c.duration:cmd==='deleteRange'?rangeEnd():end(p);
       if(all&&!confirm(songs[s.song]+(cmd==='deleteAll'?'の振りを全消去しますか？':'の振りを初期状態に戻しますか？')))return;
-      change(()=>{clearSpan(s.book.layers?.[s.song],a,b);s.book.shows[s.song]=cmd==='resetSong'?[]:erase(c.parts,a,b);resetTime(a);});
+      change(()=>{clearSpan(s.book.layers?.[s.song],a,b);clearKeys(s.book.keys?.[s.song],a,b);s.book.shows[s.song]=cmd==='resetSong'?[]:erase(c.parts,a,b);resetTime(a);});
       return;
     }
     if(cmd==='drop'){
@@ -1960,19 +1780,12 @@ export async function open(api){
       if(!p)throw Error('緑か紫の区間を選んでください');
       return change(()=>c.parts.splice(c.parts.indexOf(p),1));
     }
-    if(cmd==='extract'||cmd==='parseBlock'||cmd==='child')return openClip(cmd!=='extract',cmd==='child');
-    if(cmd==='return')return sheet('適用先を選ぶ',`<h3>${esc(s.name)}</h3><p>${s.from.routine?'ルーチン':originText(s.from)}</p>${optionsFor(s.from,false)}<p>保存一覧は変更しません。両方を更新するときは「保存」から選べます。</p>`);
-    if(cmd==='single'||cmd==='allLinked'){
-      let result;
-      change(()=>{result=applyFrom(c,s.name,cmd==='allLinked');});
-      message(result);return;
-    }
     if(cmd==='axis'){space=n;render();store();return;}
     if(cmd==='wide'){wide=!wide;rig.wide(wide);button('wide').classList.toggle('on',wide);return;}
     if(cmd==='magnet'){magnet=!magnet;render();store();return;}
     if(cmd==='blockPrev'||cmd==='blockNext'){
       const list=lineup(),next=clamp(selectedIndex(list)+(cmd==='blockPrev'?-1:1),0,list.length-1);
-      resetTime(list[next].at);zoom=live();render();return;
+      resetTime(list[next].at);zoom=true;render();return;
     }
     if(cmd==='blockMenu')return menuBlock();
     if(cmd==='cutBlock'||cmd==='cutHere')return splitAt(cmd==='cutHere'?$('#splitTime').valueAsNumber:undefined);
@@ -1981,7 +1794,7 @@ export async function open(api){
     if(cmd==='fitIn'||cmd==='pushIn')return insertBlock(cmd==='fitIn');
     if(cmd==='removeSlot')return change(()=>{
       const p=atTime(lineup(),t);
-      clearSpan(s.book.layers?.[s.song],p.at,end(p));
+      clearSpan(s.book.layers?.[s.song],p.at,end(p));clearKeys(s.book.keys?.[s.song],p.at,end(p));
       const cut={...p,reset:true};
       s.book.shows[s.song]=insert(s.book.shows[s.song],cut).filter(slot=>!slot.reset);
       resetTime(p.at);
@@ -1995,11 +1808,11 @@ export async function open(api){
       if(!wide){wide=true;rig.wide(true);button('wide').classList.add('on');}
       message('本番の立ち位置を記録しました');return;
     }
-    if(cmd==='details')return details();
-    if(cmd==='help')return sheet('モーションの作り方',`<h4>時間軸で編集</h4><p>上段の空白にポーズを追加。画像を横にドラッグして時刻を変更。画像や下段の動きはタップで編集・差し替えできます。時刻の目盛りをなぞると再生位置が移動します。</p><h4>ポーズをつなぐ</h4><p>時刻を決めて姿勢を選ぶか「＋ 今の姿勢」を押します。次の点まで滑らかに移り、最後の姿勢は終点まで続きます。「全身」で部位を選択できます。</p><p>マイクの金色の点をドラッグして向きを変更。マイクを選ぶと角度と持ち替えを調整できます。ステップは「＋ 重ねる」から追加できます。</p><h4>曲の途中だけ変える</h4><p>ライブで時刻を押して開始位置を指定し「上半身 ポーズ」か「下半身 ステップ」を選択。拍数または始点・終点で範囲を決めて適用します。前後はそのままです。「部位」で片腕などを優先できます。部分編集は曲の時刻に残ります。</p><p>「振りを編集」でも同じ曲の時刻から再生します。♫ で消音、⋯ から波形・比較・前後１秒の確認ができます。</p><h4>手・首・部分適用</h4><p>右手・左手・首をタップ。何度でも試して「決定」で反映します。関節の点をタップすると角度を調整できます。マイク側は「マイク」→「持ち替え」で空けます。首の円は中央で正面、内側で上下左右、外周で傾き。うなずきと首振りは現在の点から最大1秒です。</p><p>「全身」で人型を開いて適用部位を指定。固定した部位は橙色です。固定は、別の動きの読込や貼り付けでも優先します。</p><h4>ポーズ × ステップ</h4><p>ステップ名で単独再生。「現在の振付」で脚だけを試し、「組み合わせ」で選んだポーズと確認。保存時に「下半身をステップ登録」を選ぶと★付きで再利用できます。</p><p>1枚を選び、ステップを指定して再生。「連続選択」で選んだ順に踊ります。「全身そのまま」は脚も含む姿勢を使います。自作は「保存」→「今のポーズ」から追加。</p><h4>① 手足をドラッグ</h4><p>「読み込む」で歩きやダンスを選びます。IK ON は手足の位置に合わせて腕・脚が曲がり、OFF は選んだ関節を回します。細かな角度は下のスライダーで調整します。</p>
-      <h4>② 点と点の間を自動でつなぐ</h4><p>最初の姿勢で「＋ 今の姿勢」。再生位置を動かして次の姿勢を作ります。関節を動かすとその部位の点が自動で付きます。◀ ▶ で移動、↶ で１つ戻ります。</p>
-      <h4>③ 登録して使う</h4><p>「保存」で動き・静止ポーズを保存。左上で別のキャラを選ぶと同じ動きを試せます。ルーチンでは動きを順に追加します。</p>
-      <h4>④ ライブに合わせる</h4><p>曲を止めて「この振りを編集」から直し、「適用先…」で１か所か同じ動き全部かを選べます。初期振付は「保存」から両曲にまとめて適用できます。「公開」でGitHubに送ります。ライブ本番のキャラはヒカリです。</p><h4>⑤ ブロックと立ち位置</h4><p>ブロックは横スワイプでスクロール、長押しで交換・移動。端をドラッグで長さを調整。長押しで複製や挿入ができます。ステージの位置は到着時刻で指定します。背景をドラッグすると視点が回転。2本指で視点の移動と拡大ができます。</p>`);
+    if(cmd==='details')return placementList();
+    if(cmd==='help')return sheet('ライブ編集',`<h4>その場で編集</h4><p>目盛りをなぞって時刻を決め、キャラの関節を動かします。手・首・マイクは下のボタンでも調整できます。変更は端末の下書きに入ります。↶ で取り消せます。</p>
+    <h4>ポーズとステップ</h4><p>上段にポーズを置くと、前後の姿勢が滑らかにつながります。下段のステップは1回で終了します。始点と終点を決めると、その範囲だけ連続にできます。再生バーの反復は確認用です。</p>
+    <h4>全キャラ共通の辞書</h4><p>今の姿勢や選んだ区間を「辞書登録」で残せます。区間を指定しなければ、動きは現在のブロックが対象です。左上でキャラを替えて同じ動きを確認できます。</p>
+    <p>「辞書を開く」で現在位置に呼び出せます。登録済みの動きは、配置後に直して同じ名前で再登録できます。公開は「公開」から行います。</p>`);
     render();store();
   }
   async function run(fn){
@@ -2036,11 +1849,15 @@ export async function open(api){
     try{db=await drafts();draft=await db.read();}catch{draft=JSON.parse(localStorage.getItem('town:studio:backup')||'null');}
     if(closed)return;
     linkLegacy(book);
-    s=draft?.state||defaultState(book);linkLegacy(s.book);
+    s=draft?.state||defaultState(book);
+    const prior=s.mode!=='live',origin=s.from?.a||0;
+    resume(s);if(prior)s.mic=true;
+    linkLegacy(s.book);
     published=s.book.revision===book.revision?JSON.stringify(book):(draft?.published||'');
-    lastShows=JSON.stringify([s.book.shows,s.book.routes,s.book.layers]);t=draft?.time||0;ik=draft?.ik??true;space=draft?.space||'joint';magnet=draft?.magnet??true;lo=draft?.lo||0;hi=draft?.hi??null;
+    lastShows=JSON.stringify([s.book.shows,s.book.routes,s.book.layers,s.book.keys]);t=draft?.time||0;ik=draft?.ik??true;space=draft?.space||'joint';magnet=draft?.magnet??true;lo=draft?.lo||0;hi=draft?.hi??null;
     if(draft?.scope){scope.ids=draft.scope.ids;scope.lock=draft.scope.lock;}
-    lane=draft?.lane||'all';part=draft?.part||'右腕';beats=draft?.beats||0;audible=draft?.audible??true;compare=draft?.paired??true;wave=!!draft?.wave;zoom=draft?.zoom??(live()&&compare);
+    lane=draft?.lane||'all';part=draft?.part||'右腕';beats=draft?.beats||0;audible=draft?.audible??true;compare=draft?.paired??true;wave=!!draft?.wave;zoom=draft?.zoom??(compare);
+    if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
     rig=makeRig(api,$('#view'),{stop,marked:j=>selecting?scope.ids.includes(j):undefined,
@@ -2049,13 +1866,14 @@ export async function open(api){
         if(selecting){
           togglePin(j);return true;
         }
-        if(inLane())lane='all';
+
         openJoint(j);return false;
       },begin,patch,commit,mic:setMic,background:closeJoint});
     hips=await getHips(idol);if(closed)return;
     await choose(s.actor);if(closed)return;
     ready=true;render();$('#status').hidden=true;
-    if(s.book.revision!==book.revision)message('下書きを復元しました。公開版と異なる場合は「反映」で確認できます。',4800);
+    if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
+    else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
     bindTimeline(tr,{
       ready:()=>!busy&&!pen,stop,
@@ -2093,7 +1911,7 @@ export async function open(api){
           draft={...c,holds:copy(c.holds)};
           try{manualChange(draft,at,x);}catch{draft=null;}
         }
-        if(draft)rig.apply(anim.sample(draft,x),live()||s.mic,spec.sex==='m');
+        if(draft)rig.apply(anim.sample(draft,x),s.mic,spec.sex==='m');
 
         $('#clock').textContent=songTime(x).toFixed(2);
         tr.querySelector('b').style.left=clamp((x-tr.dataset.a)*100/tr.dataset.span,0,99.65)+'%';
@@ -2166,8 +1984,8 @@ export async function open(api){
         try{await choose(el.value);}finally{$('#view').inert=false;el.value=s.actor;}
       }
       if(el.id==='joint'){axis=+el.value;if(axis===20)s.mic=true;if(axis<18||axis===20)rig.select(axis);}
-      if(el.id==='curve')return change(()=>s.motion.curve=el.value);
-      if(el.id==='song'){s.song=el.value;resetTime();zoom=compare;}
+      if(el.id==='curve')return change(()=>edits().curve=el.value);
+      if(el.id==='song'){repeatStep=false;lane='all';s.song=el.value;resetTime();zoom=compare;}
       render();store();
     }));
   };

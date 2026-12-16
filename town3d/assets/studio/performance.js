@@ -29,9 +29,34 @@ function between(c,row,t){
 export function applyPerformance(c,t,p,mixer,interpolate){
   let fingers;
   for(const [id,row] of Object.entries(c.holds||{})){
-    const pair=between(c,row,t);
+    const j=+id;
+    let pair=between(c,row,t);
+    // Blend a leg correction into the moving step on both sides of the edited keys.
+    // The source frame is sampled at t so that the other joints keep dancing.
+    if(!pair&&j<19&&c.curve!=='hold'){
+      const next=row.find(k=>k.at>t);
+      if(next?.stepStart!=null&&t>=Math.max(next.stepStart,next.at-.14)){
+        const d=Math.min(.14,next.at-next.stepStart),k=4*j;
+        pair=[{value:p.slice(k,k+next.value.length)},next,smooth(1-(next.at-t)/d)];
+      }
+    }
     if(!pair)continue;
-    const [a,b,u]=pair,j=+id;
+    let [a,b,u]=pair;
+    if(a===b&&c.curve!=='hold'&&a.end!=null){
+      if(a.stepStart!=null&&j<19){
+        const k=4*j,d=Math.min(.14,a.end-a.at);
+        interpolate(p,k,a.value,0,p,k,smooth(1-(a.end-t)/d),a.value.length,'linear');
+        continue;
+      }
+      // A manually recorded pose can precede a gallery pose on the same timeline.
+      const next=mixer&&c.layers?.pose?.find(v=>v.point&&v.at===a.end&&v.ids.includes(j));
+      if(next){
+        const target=mixer.pose(next.item.sequence[0]);
+        const alpha=smooth((t-a.at)/(a.end-a.at));
+        b={value:j<19?target.slice(4*j,4*j+a.value.length):[target[79]]};
+        u=alpha;
+      }
+    }
     if(j<19){
       const k=4*j,v=a.value;
       if(!u)p.splice(k,v.length,...v);
