@@ -1,4 +1,4 @@
-import {defaultMic,applyPerformance,performanceTimes} from './performance.js';
+import {defaultMic,applyPerformance,performanceTimes,heightAt} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
 import {easeHands} from './hands.js';
@@ -127,6 +127,8 @@ export function engine({T,score,stand,festival},binary){
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
       stagePose(p,point);
     }
+    const height=heightAt(c,t);
+    if(height!=null)p[76]=height;
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
     return p;
   }
@@ -276,9 +278,13 @@ export function engine({T,score,stand,festival},binary){
       if(edits){
         for(const row of Object.values(edits.tracks))if(row.length)
           spans.push({at:row[0][0],length:row.at(-1)[0]-row[0][0]+.00001});
-        for(const row of [...Object.values(edits.holds||{}),edits.micKeys||[],edits.passes||[]]){
+        for(const row of [...Object.values(edits.holds||{}),edits.heightKeys||[],edits.micKeys||[],edits.passes||[]]){
           for(const [i,x] of row.entries()){
             const stop=Math.min(x.end??lengths[k],row[i+1]?.at??lengths[k]);
+            if(row===edits.heightKeys&&!x.value&&!row[i+1]?.value){
+              spans.push({at:x.at,length:.000001});
+              continue;
+            }
             spans.push({at:x.at,length:stop-x.at});
           }
         }

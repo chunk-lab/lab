@@ -15,8 +15,33 @@ export function hold(c,j,t,value,end){
   const row=(c.holds??={})[j]??=[];
   event(row,{at:t,value:value.slice(),end:end!=null&&end>t?end:null});
 }
+// Local stage height in metres. Leave hips, travelling and facing to the dance.
+export function heightAt(c,t){
+  const row=c.heightKeys;
+  if(!row?.length)return;
+  const i=row.findLastIndex(k=>k.at<=t+.000001),a=row[i],b=row[i+1];
+  if(!a||a.end!=null&&t>=a.end)return;
+  if(t<=a.at+.000001)return a.value;
+  // Two landings delimit untouched choreography between jumps.
+  if(!b||a.end!=null&&a.end<b.at||!a.value&&!b.value)return a.value||undefined;
+  const u=(t-a.at)/(b.at-a.at);
+  const f=a.arc==='up'?u*(2-u):a.arc==='down'?u*u:
+    c.curve==='hold'?0:c.curve==='linear'?u:smooth(u);
+  return a.value+(b.value-a.value)*f;
+}
+export function jumpKeys(row,at,stop){
+  const end=Math.round(Math.min(stop,at+.5)*1000)/1000;
+  if(end-at<.1199)throw Error('ジャンプには0.12秒以上の空きが必要です');
+  if(row.some(k=>k.at>=at&&k.at<=end&&!(k.at===at&&!k.value)))
+    throw Error('高さの点があるので、空いている時間を選んでください');
+  const peak=Math.round((at+end)*500)/1000;
+  event(row,{at,value:0,arc:'up'});
+  event(row,{at:peak,value:.3,arc:'down'});
+  event(row,{at:end,value:0});
+  return peak;
+}
 export function performanceTimes(c){
-  return [...Object.values(c.holds||{}).flat(),...c.micKeys||[],...c.passes||[]].flatMap(k=>k.end==null?[k.at]:[k.at,k.end]);
+  return [...Object.values(c.holds||{}).flat(),...c.heightKeys||[],...c.micKeys||[],...c.passes||[]].flatMap(k=>k.end==null?[k.at]:[k.at,k.end]);
 }
 // Each edited joint has its own neighbours. Only explicit end points expose the base again.
 function between(c,row,t){

@@ -1,4 +1,4 @@
-import {hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
+import {jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline} from './timeline.js';
 import {movePoint,pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
@@ -128,10 +128,30 @@ export async function open(api){
     s.actor=k;spec=cast[k];anim.cast(h,spec.sex);$('#cast').value=k;
   }
   function sample(){return anim.sample(current(),t);}
-  function normalized(){return anim.relative(anim.sample({...current(),route:undefined},t));}
+  function normalized(includeHeight=true){
+    const clip={...current(),route:undefined};
+    if(!includeHeight)delete clip.heightKeys;
+    return anim.relative(anim.sample(clip,t));
+  }
   function pins(){rig.pins(show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
+  const heightMode=()=>jointOpen&&axis===18;
+  let headroom=0,heightWide=false;
+  function frameHeight(){
+    const row=current().heightKeys;
+    headroom=row?.length||heightMode()?Math.max(.4,...(row||[]).map(k=>k.value)):0;
+  }
+  function setHeight(cm){
+    const row=edits().heightKeys??=[],old=row.find(k=>k.at===t);
+    event(row,{...old,at:t,value:cm/100,end:hi>t?hi:old?.end});
+    frameHeight();timeline();draw();
+  }
   function draw(){
     pose=sample();rig.apply(pose,s.mic,spec.sex==='m');
+    if(heightMode()){
+      const el=$('.jointEditor [data-axis="1"]'),cm=Math.round(pose[76]*100);
+      el.value=cm;el.parentElement.nextElementSibling.textContent=cm+' cm';
+      button('deleteHeight').disabled=!current().heightKeys?.some(k=>k.at===t);
+    }
     if(jointOpen&&axis===20){
       const v=pose.mic||defaultMic;
       for(const el of root.querySelectorAll('.jointEditor [data-axis]')){
@@ -411,6 +431,7 @@ export async function open(api){
   }
   function pickAt(data){
     const at=+data.at;
+    if(data.point==='height')return locate(at);
     const p=data.point==='manual'?null:(data.point==='step'?layerRows().step:upperRow())?.find(x=>x.at===at);
     if(!p&&data.point!=='manual')return;
     picked={...data,at};locate(at);
@@ -439,7 +460,8 @@ export async function open(api){
   function editTime(data,to){
     const at=+data.at;
     change(()=>{
-      if(data.point==='manual')manualChange(edits(),at,to);
+      if(data.point==='height')edits().heightKeys.find(k=>k.at===at).at=to;
+      else if(data.point==='manual')manualChange(edits(),at,to);
       else if(data.point==='pose')written().pose=movePoint(upperRow(),at,to);
       else{
         const k=data.point==='step'?'step':'pose';
@@ -489,13 +511,19 @@ export async function open(api){
     message(k==='step'?'時間を動かして脚の関節を調整できます':'関節を動かすとこのポーズが変わります');
   }
   function timeline(){
-    const c=current(),span=zoom?Math.min(8,c.duration):c.duration,a=clamp(t-span/2,0,c.duration-span);
+    const c=current(),span=heightMode()?(heightWide?8:2):zoom?Math.min(8,c.duration):c.duration,a=clamp(t-span/2,0,c.duration-span);
     const pct=x=>100*(x-a)/span;
     const rect=(x,y,css,txt='')=>y>a&&x<a+span?`<span class="${css}" style="left:${pct(x)}%;width:${100*(y-x)/span}%">${esc(txt)}</span>`:'';
     let html='';
     for(let i=0;i<4;i++)html+=`<em style="left:${i*25+1}%">${songTime(a+span*i/4).toFixed(span>10?1:2)}</em>`;
-    const paired=pairedView();
-    if(paired)html+=pairedHTML(c,a,span,pct,rect);
+    const paired=!heightMode()&&pairedView();
+    if(heightMode()){
+      for(const k of c.heightKeys||[]){
+        if(k.at<a||k.at>a+span)continue;
+        const cm=Math.round(k.value*100);
+        html+='<button class="knot '+(k.at===t?'on':'')+'" data-point="height" data-at="'+k.at+'" aria-label="高さ '+cm+' cm '+secs(k.at)+'" style="left:clamp(16px,'+pct(k.at)+'%,calc(100% - 16px));padding:0;font-size:12px;top:50%;transform:translate(-50%,-50%)">'+cm+'</button>';
+      }
+    }else if(paired)html+=pairedHTML(c,a,span,pct,rect);
     else{
       if(!inLane()&&!compare)anim.bars[s.song].phrases.forEach(([x,k],i,arr)=>{
         const hook=api.festival.catalog.hooks[s.song].some(([a,b])=>i>=a&&i<b);
@@ -1050,19 +1078,20 @@ export async function open(api){
     button('ik').textContent=ik?'IK ON':'IK OFF';button('ik').classList.toggle('on',ik);
     button('pins').classList.toggle('on',show);
     $('#song').value=s.song;
-    button('zoomTop').textContent=zoom?'全体表示':'8秒表示';
+    button('zoomTop').textContent=heightMode()?(heightWide?'2秒表示':'8秒表示'):zoom?'全体表示':'8秒表示';
     updateStatus();context();
     const panel=$('#panel');
     if(panel.dataset.mode!==s.mode){panel.scrollTop=0;panel.dataset.mode=s.mode;}
     button('wide').classList.toggle('on',wide);
     if(selecting)jointOpen=false;
+    frameHeight();
     panel.classList.toggle('jointOpen',jointOpen);
     panel.classList.toggle('selecting',selecting);
     {
       const jointList=[...joints,'全体の位置','空いた手の形','マイク'];
       const angles=axis===20?['前後','左右','ひねり']:axis===19?[]:axis===18?['左右','高さ','前後','向き']:space==='screen'?['横軸 X','縦軸 Y','奥行 Z']:space==='world'?['舞台 X','高さ Y','前後 Z']:['曲げる','横に回す','ひねる'];
       panel.innerHTML=laneBar()+`<div id="quick"></div>
-      <div class="row primaryEdit">${btn('quickPose','＋ ポーズ','accent grow')}${btn('quickStep','＋ ステップ','grow')}${btn('key','姿勢を記録','grow')}</div>
+      <div class="row primaryEdit">${btn('quickPose','＋ ポーズ','accent grow')}${btn('quickStep','＋ ステップ','grow')}${btn('key','姿勢を記録','grow')}${btn('height','高さ')}</div>
       ${inLane()?laneControls():''}
       <div id="editExtras"></div><div id="scopeBox" hidden></div><div id="detail" hidden></div>
       <div class="jointEditor" ${jointOpen?'':'hidden'}>
@@ -1070,6 +1099,7 @@ export async function open(api){
       ${btn('neutral',axis<18?'先まで戻す':'初期値','on')}${axis===20?btn('switchHand','持ち替え','violet'):''}${btn('closeJoint','完了','accent')}</div>
       ${axis<18?'<div class="row axes"><small>回転軸</small>'+Object.entries({joint:'関節',screen:'画面',world:'X・Y・Z'}).map(([k,n])=>btn('axis:'+k,n,'grow '+(space===k?'on':''))).join('')+'</div>':''}
       ${angles.map((v,i)=>`<label class="angle">${v}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-180" max="180" value="0"></span><output>0${axis===18&&i<3?' cm':'°'}</output></label>`).join('')}
+      ${axis===18?'<div class="row">'+btn('jumpHeight','ジャンプ','accent grow')+btn('adjustHeight:-1','−1')+btn('adjustHeight:1','＋1')+btn('zeroHeight','0 cm')+btn('deleteHeight','点削除')+'</div>':''}
       ${axis===19?'<div class="chips">'+['開く','指差し','握る','軽く指す'].map((n,i)=>btn('hand:'+i,n)).join('')+'</div>':''}
       ${axis===20?'<div class="chips">'+btn('autoMic','自動補正')+btn('flipMic','上下反転')+btn('clearMicKey','角度の点を削除')+'</div>':''}
       </div><details class="otherEdit"${$('#panel .otherEdit')?.open?' open':''}><summary>その他の編集</summary>
@@ -1350,9 +1380,9 @@ export async function open(api){
     event(edits().micKeys??=[],{at:t,value,end:hi>t?hi:null});
     timeline();draw();
   }
-  function begin(){if(!pen){t=round(t);pen={prev:stamp(),start:normalized()};}}
+  function begin(){if(!pen){t=round(t);pen={prev:stamp(),start:normalized(false)};}}
   function patch(values,fingers=[19,20]){
-    const base=normalized();
+    const base=normalized(false);
     if(mirrorArms&&pen){
       const ids=Object.keys(values).map(Number).filter(i=>i>=6&&i<=11);
       if(ids.length){
@@ -1386,7 +1416,7 @@ export async function open(api){
     if(!pen)return;
     remember(pen.prev);pen=null;
     const key=layerRows().pose?.find(p=>p.point&&p.at===t);
-    if(key&&Array.isArray(pointPose(key)))key.item.thumb=rig.snapshot(true);
+    if(!heightMode()&&key&&Array.isArray(pointPose(key)))key.item.thumb=rig.snapshot(true);
     render();store();
   }
   function putPose(p){
@@ -1573,7 +1603,13 @@ export async function open(api){
     if(cmd==='sound'){
       const resume=playing;stop();audible=!audible;if(audible)prepareSong();if(media)media.muted=!audible;refreshPlay();store();if(resume)return play();return;
     }
-    if(cmd==='play'){closeJoint();return play();}
+    if(cmd==='play'){
+      if(heightMode()&&!playing){
+        const row=c.heightKeys,peak=row?.findIndex(k=>k.at===t&&k.arc==='down');
+        if(peak>0&&row[peak-1].arc==='up')t=row[peak-1].at;
+      }
+      closeJoint();return play();
+    }
     if(cmd==='loop'){loop=!loop;button(cmd).classList.toggle('on',loop);return;}
     if(!stopPreview)stop();
     t=round(t);
@@ -1672,6 +1708,16 @@ export async function open(api){
       value[4]=0;setMic(value);
     });
     if(cmd==='closeJoint')return closeJoint();
+    if(cmd==='height')return openJoint(18);
+    if(['jumpHeight','adjustHeight','zeroHeight','deleteHeight'].includes(cmd)){
+      if(scope.lock.includes(18))throw Error('腰の固定を解除してください');
+      return change(()=>{
+        if(cmd==='jumpHeight'){heightWide=false;t=jumpKeys(edits().heightKeys??=[],t,rangeEnd());}
+        else if(cmd==='adjustHeight')setHeight(clamp(Math.round(pose[76]*100)+i,-180,180));
+        else if(cmd==='zeroHeight')setHeight(0);
+        else edits().heightKeys=c.heightKeys.filter(k=>k.at!==t);
+      });
+    }
     if(cmd==='jointList')return openJoint(axis);
     if(cmd==='micJoint'){show=true;return openJoint(20);}
     if(cmd==='switchHand'||cmd==='micTools')return micTools();
@@ -1699,10 +1745,10 @@ export async function open(api){
       hi=t;
     }
     if(cmd==='clear'){repeatStep=false;beats=0;lo=0;hi=null;zoom=inLane()||compare;}
-    if(cmd==='zoomTop')zoom=!zoom;
+    if(cmd==='zoomTop'){if(heightMode())heightWide=!heightWide;else zoom=!zoom;}
     if(cmd==='snap')t=snapTime(anim.bars[s.song].edges,t);
     if(cmd==='prev'||cmd==='next'){
-      const nodes=pairedView()?[...new Set([...times(c),...upperRow().map(v=>v.at),...layerRows().step?.map(v=>v.at)||[]])].sort((a,b)=>a-b):[];
+      const nodes=heightMode()&&c.heightKeys?.length?c.heightKeys.map(k=>k.at):pairedView()?[...new Set([...times(c),...upperRow().map(v=>v.at),...layerRows().step?.map(v=>v.at)||[]])].sort((a,b)=>a-b):[];
       const marks=nodes.length?nodes:times(c).length?times(c):binding()?localBeats():c.parts.map(x=>x.at);
       t=cmd==='next'?marks.find(k=>k>t+.001)??c.duration:marks.findLast(k=>k<t-.001)??0;
     }
@@ -1725,7 +1771,7 @@ export async function open(api){
       if(sides.includes(20))now.r=rest.l;
       const edits=Object.fromEntries(ids.map(j=>[j,portion(base,j)]));
       if(sides.length)edits[19]=[encode(now)];
-      change(()=>patch(edits,sides));
+      change(()=>{patch(edits,sides);if(axis===18&&!scope.lock.includes(18))setHeight(0);});
       message((joints[axis]||'選択部位')+(ids.length>1?'から先':'')+'を基本姿勢に戻しました');
       return;
     }
@@ -1740,6 +1786,7 @@ export async function open(api){
         const ids=manualIds();
         for(const j in c.tracks)if(ids.includes(+j)||+j===19&&ids.includes(20))c.tracks[j]=c.tracks[j].filter(a=>a[0]!==k);
         const rows=ids.map(j=>c.holds?.[j]).filter(Boolean);
+        if(ids.includes(18))rows.push(c.heightKeys||[]);
         if(ids.length===all.length)rows.push(c.passes||[],c.micKeys||[]);
         for(const row of rows){
           for(let i=row.length-1;i>=0;i--){
@@ -1861,7 +1908,7 @@ export async function open(api){
     if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
-    rig=makeRig(api,$('#view'),{stop,marked:j=>selecting?scope.ids.includes(j):undefined,
+    rig=makeRig(api,$('#view'),{stop,headroom:()=>headroom,marked:j=>selecting?scope.ids.includes(j):undefined,
       select:j=>{
         axis=j;
         if(selecting){
@@ -1879,12 +1926,16 @@ export async function open(api){
     bindTimeline(tr,{
       ready:()=>!busy&&!pen,stop,
       scrub(time){
-        const near=times(current()).find(k=>Math.abs(time-k)<+tr.dataset.span*5/tr.clientWidth);
+        const near=(heightMode()?(current().heightKeys||[]).map(k=>k.at):times(current())).find(k=>Math.abs(time-k)<+tr.dataset.span*5/tr.clientWidth);
         locate(near??time);
       },
       target(data,x,scale){
         const row=upperRow(),at=+data.at,i=row.findIndex(p=>p.at===at);
         let min=0,max=current().duration;
+        if(data.point==='height'){
+          const keys=current().heightKeys,n=keys.findIndex(k=>k.at===at);
+          return round(clamp(x,(keys[n-1]?.at??-.001)+.001,Math.min(max,(keys[n+1]?.at??Infinity)-.001,(keys[n].end??Infinity)-.001)));
+        }
         if(data.point==='pose'&&i>=0){
           const prev=row[i-1];
           min=linkedPoint(prev)&&finish(prev)===at?prev.at+.03:prev?finish(prev):0;
@@ -1907,7 +1958,8 @@ export async function open(api){
       preview(x,data){
         const c=current(),at=+data.at;
         let draft;
-        if(data.point==='pose')draft={...c,layers:{...c.layers,pose:movePoint(upperRow(),at,x)}};
+        if(data.point==='height')draft={...c,heightKeys:c.heightKeys.map(k=>k.at===at?{...k,at:x}:k)};
+        else if(data.point==='pose')draft={...c,layers:{...c.layers,pose:movePoint(upperRow(),at,x)}};
         else if(data.point==='manual'){
           draft={...c,holds:copy(c.holds)};
           try{manualChange(draft,at,x);}catch{draft=null;}
@@ -1955,6 +2007,7 @@ export async function open(api){
     root.addEventListener('input',e=>{
       const el=e.target;
       if(!el.matches('[data-axis]')||busy)return;
+      if(heightMode()&&scope.lock.includes(18)){draw();message('腰の固定を解除してください');return;}
       stop();begin();
       const i=+el.dataset.axis,v=+el.value;
       el.parentElement.nextElementSibling.textContent=v+(axis===18&&i<3?' cm':'°');
@@ -1963,6 +2016,7 @@ export async function open(api){
         value[k]=v;value[4]=0;
         return setMic(value);
       }
+      if(axis===18&&i===1)return setHeight(v);
       const start=portion(pen.start,axis);
       if(axis===18){start[i+3]+=i===3?v*Math.PI/180:v/100;patch({18:start});}
       else patch({[axis]:rig.rotate(axis,start,i,v*Math.PI/180,space)});

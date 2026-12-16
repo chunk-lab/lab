@@ -39,6 +39,11 @@ export function stepWindow(clip,a,stop,repeat=false,fit=false){
 }
 export function clearKeys(keys,a,b,ids=all){
   if(!keys)return;
+  if(keys.heightKeys&&all.every(id=>ids.includes(id))){
+    const prev=keys.heightKeys.findLast(k=>k.at<a);
+    if(prev&&(prev.end==null||prev.end>a))prev.end=a;
+    keys.heightKeys=keys.heightKeys.filter(k=>k.at<a||k.at>=b);
+  }
   for(const j of ids){
     const row=keys.holds?.[j];
     if(row){

@@ -43,9 +43,10 @@ export function makeRig(api,box,callbacks){
     showPins();
   }
   function camera(){
-    const r=(wide?Math.max(4.55,7.15/cam.aspect):Math.max(2.29,1.98/cam.aspect))/zoom;
+    const headroom=wide?0:callbacks.headroom?.()||0;
+    const r=(wide?Math.max(4.55,7.15/cam.aspect):Math.max(2.29+headroom*1.85,1.98/cam.aspect))/zoom;
     const x=dx+(wide?0:(pose?.[75]||0)*.5),z=dz+(wide?0:(pose?.[77]||0)*.5);
-    const center=.506+dy+(wide?0:(pose?.[76]||0)*.44);
+    const center=.506+dy+(wide?0:headroom?headroom*.25:(pose?.[76]||0)*.44);
     cam.position.set(x+r*Math.sin(yaw)*Math.cos(pitch),center+r*Math.sin(pitch),z+r*Math.cos(yaw)*Math.cos(pitch));
     cam.lookAt(x,center,z);cam.updateMatrixWorld();draw();
   }
