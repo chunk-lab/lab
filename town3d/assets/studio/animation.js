@@ -1,4 +1,4 @@
-import {defaultMic,applyPerformance,performanceTimes,heightAt} from './performance.js';
+import {defaultMic,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
 import {easeHands} from './hands.js';
@@ -69,6 +69,14 @@ function compareLanes(a,b){
   return rank||(a<b?-1:a>b?1:0);
 }
 
+// The next step or full-body block takes ownership. Upper-body points can change
+// the arms while the feet and heading keep the landing.
+export function landingEnd(c,step){
+  const end=finish(step);
+  const next=c.layers.step.find(p=>p.at>=end);
+  const block=c.parts.find(p=>p.at>=end);
+  return Math.min(c.duration,next?.at??Infinity,block?.at??Infinity,step.releaseAt??Infinity);
+}
 export function engine({T,score,stand,festival},binary){
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
@@ -132,7 +140,24 @@ export function engine({T,score,stand,festival},binary){
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
     return p;
   }
-  function read(c,t){
+  function jumpLegs(c,t,p){
+    if(!festival||!c.heightKeys?.length)return;
+    const phase=jumpPhase(c,t);
+    if(phase==null)return;
+    const f=phase*48,i=Math.floor(f),offset=(14*96+i)*80;
+    const data=festival.steps;
+    if(data.length<offset+160)return;
+    const w=clamp(Math.min(phase,1-phase)*8,0,1);
+    const weight=w*w*(3-2*w);
+    if(weight>0)delete p.sway;
+    for(const j of [0,48,52,56,60,64,68,72]){
+      const n=j===72?3:4;
+      const v=[];
+      interpolate(v,0,data,offset+j,data,offset+80+j,f-i,n);
+      interpolate(p,j,p,j,v,0,weight,n);
+    }
+  }
+  function read(c,t,landingSample=false){
     t=clamp(t,0,c.duration);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
@@ -202,9 +227,23 @@ export function engine({T,score,stand,festival},binary){
       }
     }
     if(c.layers){
+      const last=landingSample?null:c.layers.step?.findLast(q=>finish(q)<=t);
+      const until=last?.keepLanding?landingEnd(c,last):-Infinity;
+      const held=t<until;
+      if(held)p=read(c,finish(last)-.00001,true);
+      else if(t<until+.075){
+        // Start a following step from the held landing, not the underlying dance.
+        const next=c.layers.step.find(q=>q.at===until&&contains(q,t));
+        if(next&&next.fadeIn!==false){
+          const u=clamp((t-until)/Math.min(.075,next.length/4),0,1);
+          const frozen=read(c,finish(last)-.00001,true);
+          blend(p,frozen,1-u*u*(3-2*u));
+          p=combine(p,frozen,next.ids);
+        }
+      }
       for(const k of Object.keys(c.layers).sort(compareLanes)){
         const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
-        if(!layer)continue;
+        if(!layer||held&&layer.at<finish(last))continue;
         let item=layer.item;
         const local=clipTime(layer,t-layer.at,t===c.duration,t);
         if(item.single&&layer.count>1&&item.step!==16&&item.step>=0){
@@ -217,7 +256,7 @@ export function engine({T,score,stand,festival},binary){
         // The legacy fade belongs to the whole stamped placement, not each visible point.
         const span=layer.fadeSpan||layer,fade=Math.min(.075,span.length/4);
         const u=Math.min(1,layer.fadeIn===false?1:Math.max(0,t-span.at)/fade,
-          layer.fadeOut===false?1:Math.max(0,finish(span)-t)/fade);
+          layer.keepLanding||layer.fadeOut===false?1:Math.max(0,finish(span)-t)/fade);
         const result=combine(p,source,layer.ids);
         if(u<1){
           const alpha=u*u*(3-2*u);
@@ -228,6 +267,8 @@ export function engine({T,score,stand,festival},binary){
         }else p=result;
       }
     }
+    if(landingSample)return p;
+    jumpLegs(c,t,p);
     for(const [key,row] of Object.entries(c.tracks)){
       if(!row.length)continue;
       if((c.layer||c.source!=='stand'||c.parts.length)&&(t<row[0][0]||t>row.at(-1)[0]))continue;
@@ -274,6 +315,9 @@ export function engine({T,score,stand,festival},binary){
       const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k],...keys[k]};
       const start=leadIn(routes[k]);
       const spans=[...shows[k],...allEntries(layers[k])];
+      for(const step of timeline.layers?.step||[]){
+        if(step.keepLanding)spans.push({at:finish(step),length:landingEnd(timeline,step)-finish(step)});
+      }
       const edits=keys[k];
       if(edits){
         for(const row of Object.values(edits.tracks))if(row.length)

@@ -47,3 +47,30 @@ test('Independent height survives capture, casting, walk blending and export',()
   clip.route=[{at:.5,duration:.5,x:1,z:0,yaw:0,mode:'walk'}];
   assert.equal(anim.sample(clip,.25)[76],.3);
 });
+
+test('Body jumps reserve floor contact before takeoff and after landing',()=>{
+  for(const d of [.2,.35,.5,.8,1]){
+    const clip={heightKeys:[]};
+    assert.equal(jumpKeys(clip.heightKeys,0,2,true,d),d/2);
+    assert.equal(heightAt(clip,d*.25),0);
+    assert.equal(heightAt(clip,d*.5),.3);
+    assert.equal(heightAt(clip,d*.75),0);
+  }
+});
+
+test('Landing can stay turned through a gap and release without modifying the source',()=>{
+  const api={T:{Quaternion:class{}},score:{short:[80,1],long:[80,1]}};
+  const anim=engine(api,new Float32Array(100));
+  anim.cast({idle:[[0],[0,0,0]]},'w');
+  const item=empty('short',1);
+  item.tracks[18]=[[0,[0,0,0,0,0,0,Math.PI]],[1,[0,0,0,0,0,0,Math.PI]]];
+  const step={item,at:0,length:1,in:0,ids:[18],fadeIn:false,keepLanding:true,releaseAt:2};
+  const c={...empty('short',3),layers:{step:[step]}};
+  for(const t of [.99,1,1.6])assert.equal(anim.sample(c,t)[78],Math.PI);
+  assert.equal(anim.sample(c,2)[78],0);
+  const data=anim.bake({short:[],long:[]},{},{short:c.layers});
+  assert.ok(Math.abs(data[data[46]+78]-Math.PI)<1e-5);
+  assert.equal(data[61],0);
+  step.keepLanding=false;
+  assert.equal(anim.sample(c,1.6)[78],0);
+});

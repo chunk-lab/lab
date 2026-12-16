@@ -7,7 +7,7 @@ import {erase,sizePlan,blocks,storeBlocks,end,atTime,fit,rearrange,pushIn,split,
 import {board,mapView} from './board.js';
 import {putCue,stagePose,location as locationAt} from './stage.js';
 import {songs,slots,uses,linkLegacy,neutralChain,refOf,interval} from './locations.js';
-import {joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine} from './animation.js';
+import {joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine,landingEnd} from './animation.js';
 import {makeRig} from './rig.js';
 import {drafts,publish} from './store.js';
 
@@ -135,7 +135,7 @@ export async function open(api){
   }
   function pins(){rig.pins(show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   const heightMode=()=>jointOpen&&axis===18;
-  let headroom=0,heightWide=false;
+  let headroom=0,heightWide=false,jumpDuration=.5;
   function frameHeight(){
     const row=current().heightKeys;
     headroom=row?.length||heightMode()?Math.max(.4,...(row||[]).map(k=>k.value)):0;
@@ -312,7 +312,20 @@ export async function open(api){
       btn('laneSelect','区間選択')+btn('laneSplit','分割')+btn('laneDrop','戻す','danger')+
       btn('laneNext','›','', 'aria-label="次の区間"')+'</div>';
   }
+  function turnAt(){
+    const c=current(),step=c.layers?.step?.findLast(p=>p.at<=t);
+    return step?.item.step===40&&t<=landingEnd(c,step)?step:null;
+  }
   function laneStatus(){
+    const toggle=button('keepLanding'),end=button('releaseLanding');
+    if(toggle){
+      const step=turnAt();
+      toggle.hidden=!step;
+      const label=step?.keepLanding?'着地姿勢を維持 ON':'着地姿勢を維持 OFF';
+      if(step&&toggle.textContent!==label)toggle.textContent=label;
+      toggle.classList.toggle('on',!!step?.keepLanding);
+      end.hidden=!step?.keepLanding||t<finish(step)||t>=landingEnd(current(),step);
+    }
     const el=$('#laneHint');if(!el)return;
     const p=laneAt(),[a,b]=span(),select=$('#laneLength');
     if(lo||hi!=null){
@@ -556,6 +569,7 @@ export async function open(api){
     storeBlocks(s.book,s.song,next);
     resetTime(focus);zoom=true;
   }
+  let keepLanding=true;
   let stack=[],marks=[],selecting=false,mirrorArms=false;
   let selection=[],multi=false,chosenStep=1,spacing=2,filterGroup=-1,plan;
   const scope={ids:[...all],lock:[]};
@@ -621,6 +635,9 @@ export async function open(api){
     const replay=document.createElement('button');
     replay.textContent='再生';replay.onclick=()=>refresh();
     songButton.after(replay);
+    const landing=document.createElement('button');
+    landing.onclick=()=>{keepLanding=!keepLanding;refresh();};
+    $('#mixModes').append(landing);
     let stepFit,ended=false;
     if(stepTrack&&hi!=null){
       const repeat=document.createElement('button');
@@ -649,8 +666,11 @@ export async function open(api){
     function refresh(){
       start=performance.now();last=-100;
       solo=mixClip(true);combined=mixClip();ended=false;
+      landing.hidden=lane!=='step'||chosenStep!==40;
+      landing.textContent='着地維持 '+(keepLanding?'ON':'OFF');
+      landing.classList.toggle('on',keepLanding);
       if(stepTrack){
-        stepFit=stepPlan(solo);a=stepFit.at;b=finish(stepFit);
+        stepFit=stepPlan(solo);if(!landing.hidden)stepFit.keepLanding=keepLanding;a=stepFit.at;b=finish(stepFit);
         caption.textContent=rangeLabel(a,b);
         $('#useStep').textContent=stepFit.count+'回入れる ・ '+secs(stepFit.length);
       }
@@ -807,6 +827,7 @@ export async function open(api){
     setStep(1);
     const {catalog}=api.festival;
     const old=inLane()?rowNow().find(p=>contains(p,span()[0]))?.item:null;
+    keepLanding=old?.step===40?(rowNow().find(p=>p.item===old)?.keepLanding??true):true;
     stack=copy(old?.stack||[]);marks=copy(old?.marks||[]);
     if(inLane()){marks=[];if(!isStep())stack=[];}
     if(inLane())previewMode='base';
@@ -900,6 +921,7 @@ export async function open(api){
         const label=[name,...extra].join(' ＋ ')+(plan.count>1?' ×'+plan.count:'');
         clearKeys(s.book.keys?.[s.song],a,b,ids);
         const rows=written();
+        if(key==='step'&&clip.step===40)plan.keepLanding=keepLanding;
         rows[key]=replaceSpan(rows[key],a,b,{...plan,item:clip,label,ids,in:0});
         t=a;zoom=true;repeatStep=false;
       }else if(inLane()&&clip.sequence.length===1){
@@ -1092,6 +1114,7 @@ export async function open(api){
       const angles=axis===20?['前後','左右','ひねり']:axis===19?[]:axis===18?['左右','高さ','前後','向き']:space==='screen'?['横軸 X','縦軸 Y','奥行 Z']:space==='world'?['舞台 X','高さ Y','前後 Z']:['曲げる','横に回す','ひねる'];
       panel.innerHTML=laneBar()+`<div id="quick"></div>
       <div class="row primaryEdit">${btn('quickPose','＋ ポーズ','accent grow')}${btn('quickStep','＋ ステップ','grow')}${btn('key','姿勢を記録','grow')}${btn('height','高さ')}</div>
+      <div style="display:flex;gap:6px">${btn('keepLanding','','grow','hidden')}${btn('releaseLanding','ここで解除','','hidden')}</div>
       ${inLane()?laneControls():''}
       <div id="editExtras"></div><div id="scopeBox" hidden></div><div id="detail" hidden></div>
       <div class="jointEditor" ${jointOpen?'':'hidden'}>
@@ -1099,7 +1122,7 @@ export async function open(api){
       ${btn('neutral',axis<18?'先まで戻す':'初期値','on')}${axis===20?btn('switchHand','持ち替え','violet'):''}${btn('closeJoint','完了','accent')}</div>
       ${axis<18?'<div class="row axes"><small>回転軸</small>'+Object.entries({joint:'関節',screen:'画面',world:'X・Y・Z'}).map(([k,n])=>btn('axis:'+k,n,'grow '+(space===k?'on':''))).join('')+'</div>':''}
       ${angles.map((v,i)=>`<label class="angle">${v}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-180" max="180" value="0"></span><output>0${axis===18&&i<3?' cm':'°'}</output></label>`).join('')}
-      ${axis===18?'<div class="row">'+btn('jumpHeight','ジャンプ','accent grow')+btn('adjustHeight:-1','−1')+btn('adjustHeight:1','＋1')+btn('zeroHeight','0 cm')+btn('deleteHeight','点削除')+'</div>':''}
+      ${axis===18?'<div class="row"><select aria-label="ジャンプの長さ" id="jumpDuration" class="grow">'+opts({'0.2':'一瞬 0.2秒','0.35':'短め 0.35秒','0.5':'標準 0.5秒','0.8':'長め 0.8秒','1':'ゆっくり 1秒'},jumpDuration)+'</select>'+btn('jumpHeight','ジャンプ','accent grow')+'</div><div class="row">'+btn('adjustHeight:-1','−1 cm','grow')+btn('adjustHeight:1','＋1 cm','grow')+btn('zeroHeight','0 cm')+btn('deleteHeight','点削除')+'</div>':''}
       ${axis===19?'<div class="chips">'+['開く','指差し','握る','軽く指す'].map((n,i)=>btn('hand:'+i,n)).join('')+'</div>':''}
       ${axis===20?'<div class="chips">'+btn('autoMic','自動補正')+btn('flipMic','上下反転')+btn('clearMicKey','角度の点を削除')+'</div>':''}
       </div><details class="otherEdit"${$('#panel .otherEdit')?.open?' open':''}><summary>その他の編集</summary>
@@ -1708,11 +1731,22 @@ export async function open(api){
       value[4]=0;setMic(value);
     });
     if(cmd==='closeJoint')return closeJoint();
+    if(cmd==='keepLanding'||cmd==='releaseLanding'){
+      const step=turnAt();if(!step)return;
+      return change(()=>{
+        if(cmd==='releaseLanding')step.releaseAt=t;
+        else{step.keepLanding=!step.keepLanding;delete step.releaseAt;}
+      });
+    }
     if(cmd==='height')return openJoint(18);
     if(['jumpHeight','adjustHeight','zeroHeight','deleteHeight'].includes(cmd)){
       if(scope.lock.includes(18))throw Error('腰の固定を解除してください');
       return change(()=>{
-        if(cmd==='jumpHeight'){heightWide=false;t=jumpKeys(edits().heightKeys??=[],t,rangeEnd());}
+        if(cmd==='jumpHeight'){
+          if(scope.lock.some(j=>lower.includes(j)))throw Error('ジャンプするには腰と両脚の固定を解除してください');
+          heightWide=false;
+          t=jumpKeys(edits().heightKeys??=[],t,rangeEnd(),true,jumpDuration);
+        }
         else if(cmd==='adjustHeight')setHeight(clamp(Math.round(pose[76]*100)+i,-180,180));
         else if(cmd==='zeroHeight')setHeight(0);
         else edits().heightKeys=c.heightKeys.filter(k=>k.at!==t);
@@ -2031,6 +2065,7 @@ export async function open(api){
         timeline();laneStatus();return;
       }
       if(el.id==='type'){saveOptions();return;}
+      if(el.id==='jumpDuration'){jumpDuration=+el.value;return;}
       if(el.id==='speed'){if(media)media.playbackRate=+el.value;baseTime=t;started=performance.now();return;}
       if(!['cast','joint','curve','song'].includes(el.id))return;
       stop();

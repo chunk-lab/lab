@@ -24,18 +24,32 @@ export function heightAt(c,t){
   if(t<=a.at+.000001)return a.value;
   // Two landings delimit untouched choreography between jumps.
   if(!b||a.end!=null&&a.end<b.at||!a.value&&!b.value)return a.value||undefined;
-  const u=(t-a.at)/(b.at-a.at);
+  let u=(t-a.at)/(b.at-a.at);
+  // Keep both feet grounded through the compression frames (14..34 are airborne).
+  if(jumpPhase(c,t)!=null)u=a.arc==='up'?Math.max(0,(24*u-14)/10):Math.min(1,u*24/10);
   const f=a.arc==='up'?u*(2-u):a.arc==='down'?u*u:
     c.curve==='hold'?0:c.curve==='linear'?u:smooth(u);
   return a.value+(b.value-a.value)*f;
 }
-export function jumpKeys(row,at,stop){
-  const end=Math.round(Math.min(stop,at+.5)*1000)/1000;
+// The stock two-foot jump spans frames 0..48, with knee compression at 12 and 36.
+export function jumpPhase(c,t){
+  const row=c.heightKeys;
+  if(!row?.length)return;
+  const i=row.findLastIndex(k=>k.at<=t+.000001);
+  const j=row[i]?.arc==='down'?i-1:i;
+  const a=row[j],peak=row[j+1],b=row[j+2];
+  if(!a?.legs||a.arc!=='up'||peak?.arc!=='down'||!b||peak.value<=0||
+    a.end!=null&&t>=a.end||peak.end!=null&&t>=peak.end)return;
+  const u=t<peak.at?(t-a.at)/(peak.at-a.at):1+(t-peak.at)/(b.at-peak.at);
+  return Math.max(0,Math.min(1,u/2));
+}
+export function jumpKeys(row,at,stop,legs=false,duration=.5){
+  const end=Math.round(Math.min(stop,at+duration)*1000)/1000;
   if(end-at<.1199)throw Error('ジャンプには0.12秒以上の空きが必要です');
   if(row.some(k=>k.at>=at&&k.at<=end&&!(k.at===at&&!k.value)))
     throw Error('高さの点があるので、空いている時間を選んでください');
   const peak=Math.round((at+end)*500)/1000;
-  event(row,{at,value:0,arc:'up'});
+  event(row,{at,value:0,arc:'up',...(legs?{legs:true}:{})});
   event(row,{at:peak,value:.3,arc:'down'});
   event(row,{at:end,value:0});
   return peak;
