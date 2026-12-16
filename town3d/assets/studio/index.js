@@ -192,6 +192,18 @@ export async function open(api){
       const b=button('ground'),on=groundAt()!=='off';
       b.textContent='接地 '+(on?'ON':'OFF');b.classList.toggle('on',on);
     }
+    if(easy&&jointOpen){
+      const shape=$('#ezShape');
+      if(shape){
+        const h=hands(pose[79]),side=axis===8?'r':'l';
+        const held=s.mic&&side===(h.swap?'l':'r');
+        if(held!==shape.disabled){
+          shape.disabled=held;
+          shape.innerHTML=held?'<option>マイク保持中</option>':opts(shapeNames,-1);
+        }
+        if(!held)shape.value=h[side];
+      }
+    }
     if(jointOpen&&axis===20){
       const v=pose.mic||defaultMic;
       for(const el of root.querySelectorAll('.jointEditor [data-axis]')){
@@ -1342,21 +1354,36 @@ export async function open(api){
   const slotLabel={entry:'入り',peak:'頂点',exit:'出'};
   const moveAt=()=>routine().steps.find(x=>inside(x,t))||routine().steps.find(x=>endOf(x)===t);
   const nowKey=()=>markerAt(routine(),t);
+  function angleMeters(angles){
+    return angles.map((v,i)=>`<label class="angle">${v}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-180" max="180" value="0"></span><output>0${axis===18&&i<3?' cm':'°'}</output></label>`).join('');
+  }
+  const shapeNames=[...labels,'自然'].map(n=>'手の形・'+n);
+  function easyJointPanel(){
+    const wrist=axis===8||axis===11;
+    const names=joints.map((name,j)=>j===8||j===11?name+'首':name);
+    const angles=axis===4||axis===5?['上下','左右を向く','傾き']:['曲げる','横に回す','ひねる'];
+    return '<div class="jointEditor"><div class="row" style="margin:0">'+
+      '<select id="joint" class="grow" aria-label="関節">'+opts(names,axis)+'</select>'+
+      (wrist?'<select id="ezShape" class="grow" aria-label="手の形">'+opts(shapeNames,-1)+'</select>':'')+
+      btn('closeJoint','完了','accent')+'</div>'+angleMeters(angles)+'</div>';
+  }
   function easyPanel(){
+    if(jointOpen)return easyJointPanel();
     return '<div id="easyHint"></div>'+
       '<div class="row">'+btn('ezGallery','ポーズ一覧','grow')+btn('ezKey','ここにポーズ','accent grow')+btn('ezRemove','削除','danger')+'</div>'+
       '<div class="row easyLinks">'+btn('ezTiming','静止 0秒','grow')+btn('ezStyle','ソフト','grow')+btn('ezParts','全身','grow')+btn('ezMore','調整')+'</div>'+
       '<div class="row">'+btn('ezJump','ジャンプ')+btn('ezSteps','ステップ')+btn('ezIso','アイソレ')+btn('ezLibrary','辞書')+'</div>';
   }
   function easyStatus(){
-    if(!easy||!$('#easyHint'))return;
+    if(!easy)return;
+    if(jointOpen||!$('#easyHint'))return;
     const tag=playing?'playing':[t,!!easy.pending,axis].join('/');
     if(easy.tag===tag)return;
     easy.tag=tag;
     const m=nowKey(),k=m?.key,s=moveAt();
     const label=m?.step?m.step.name+' ・ '+slotLabel[m.slot]:k?.name;
     $('#easyHint').textContent=playing?'再生中':easy.pending?'調整中 ・ 移動時にも確定します':
-      label?secs(t)+'　'+label:'時刻を選び、ポーズを置くか関節を動かしてください';
+      label?secs(t)+'　'+label:'関節をタップで角度調整、ドラッグで移動';
     button('ezKey').textContent=easy.pending?'この姿勢で確定':k?'ポーズを更新':'ここにポーズ';
     button('ezRemove').disabled=!k;
     const next=k?.rest&&markers(routine()).find(p=>p.at>t);
@@ -1665,6 +1692,7 @@ export async function open(api){
     if(easy){
       strip?.clear();strip=null;
       panel.innerHTML=easyPanel();panel.scrollTop=0;
+      if(jointOpen)for(const el of panel.querySelectorAll('.angle,.anglePad'))el.style.minHeight='clamp(30px,5dvh,37px)';
       prepareSong();refreshPlay();rig.setIK(ik);pins();timeline();draw();
       return;
     }
@@ -1680,7 +1708,7 @@ export async function open(api){
       <div class="row"><select id="joint" aria-label="部位" class="grow">${opts(jointList,axis)}</select>
       ${btn('neutral',axis<18?'先まで戻す':'初期値','on')}${axis===20?btn('switchHand','持ち替え','violet'):''}${btn('closeJoint','完了','accent')}</div>
       ${axis<18?'<div class="row axes"><small>回転軸</small>'+Object.entries({joint:'関節',screen:'画面',world:'X・Y・Z'}).map(([k,n])=>btn('axis:'+k,n,'grow '+(space===k?'on':''))).join('')+'</div>':''}
-      ${angles.map((v,i)=>`<label class="angle">${v}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-180" max="180" value="0"></span><output>0${axis===18&&i<3?' cm':'°'}</output></label>`).join('')}
+      ${angleMeters(angles)}
       ${axis===21?'<div class="row">'+btn('floor:back','仰向け','grow')+btn('floor:crawl','四つん這い','grow')+btn('ground','接地 ON','grow on')+'</div>':''}
       ${axis===18?'<div class="row"><select aria-label="ジャンプの長さ" id="jumpDuration" class="grow">'+opts({'0.2':'一瞬 0.2秒','0.35':'短め 0.35秒','0.5':'標準 0.5秒','0.8':'長め 0.8秒','1':'ゆっくり 1秒'},jumpDuration)+'</select>'+btn('jumpHeight','ジャンプ','accent grow')+'</div><div class="row">'+btn('adjustHeight:-1','−1 cm','grow')+btn('adjustHeight:1','＋1 cm','grow')+btn('zeroHeight','0 cm')+btn('deleteHeight','点削除')+'</div>':''}
       ${axis===19?'<div class="chips">'+['開く','指差し','握る','軽く指す'].map((n,i)=>btn('hand:'+i,n)).join('')+'</div>':''}
@@ -2022,7 +2050,12 @@ export async function open(api){
         for(let k=(foot-2)*4;k<(foot+1)*4;k++)base[k]=corrected[k];
       }
       const ids=all.filter(id=>!scope.lock.includes(id));
-      if(easy)authorPose(base,null,null,null,null,true);else applyBody(t,{pose:base,ids,limit:hi,ground:groundAt()||'contact'});
+      if(easy){
+        const prev=nowKey()?.key?.ids;
+        const changedIds=Object.keys(values).flatMap(j=>+j===19?fingers:[+j]);
+        const active=prev&&jointOpen?[...new Set([...prev,...changedIds])]:null;
+        authorPose(base,null,null,null,active,true);
+      }else applyBody(t,{pose:base,ids,limit:hi,ground:groundAt()||'contact'});
     }
     timeline();draw();
   }
@@ -2633,7 +2666,8 @@ export async function open(api){
         if(!easy&&routine())enterEasy(false);
         if(easy){
           if(t>=current().duration){message('曲の終わりより前を選んでください');return true;}
-          rig.select(j);return false;
+          if(j===20){closeJoint();rig.select(j);return false;}
+          openJoint(j);return false;
         }
         openJoint(j);return false;
       },begin,patch,commit,mic:setMic,background:closeJoint});
@@ -2773,6 +2807,7 @@ export async function open(api){
     root.addEventListener('input',e=>{
       const el=e.target;
       if(!el.matches('[data-axis]')||busy)return;
+      if(easy&&t>=current().duration){el.value=0;message('曲の終わりより前を選んでください');return;}
       if((heightMode()&&scope.lock.includes(18))||(axis===21&&(scope.lock.includes(0)||scope.lock.includes(18)))){draw();message('腰の固定を解除してください');return;}
       stop();begin();
       const i=+el.dataset.axis,v=+el.value;
@@ -2787,13 +2822,25 @@ export async function open(api){
         return writeRotation(p,groundAt()==='off'?'off':'pivot');
       }
       if(axis===18&&i===1)return setHeight(v);
-      const start=portion(pen.jumpStart||pen.start,axis);
+      const start=portion(pen.body||pen.jumpStart||pen.start,axis);
       if(axis===18){start[i+3]+=i===3?v*Math.PI/180:v/100;patch({18:start});}
-      else patch({[axis]:rig.rotate(axis,start,i,v*Math.PI/180,space)});
+      else if(easy&&(axis===4||axis===5)){
+        const {Quaternion,Vector3}=api.T;
+        const delta=new Quaternion().setFromAxisAngle(new Vector3().setComponent(i,1),v*Math.PI/180);
+        patch({[axis]:new Quaternion().fromArray(start).multiply(delta).normalize().toArray()});
+      }else patch({[axis]:rig.rotate(axis,start,i,v*Math.PI/180,easy?'joint':space)});
     });
     root.addEventListener('change',e=>run(async()=>{
       const el=e.target;
       if(el.matches('[data-axis]')){commit();return;}
+      if(easy&&el.id==='ezShape'){
+        stop();
+        if(t>=current().duration){draw();message('曲の終わりより前を選んでください');return;}
+        const h=hands(sample()[79]),side=axis===8?'r':'l';
+        if(s.mic&&side===(h.swap?'l':'r'))return;
+        h[side]=+el.value;
+        begin();patch({19:[encode(h)]},[axis===8?20:19]);commit();return;
+      }
       if(el.id==='laneLength'||el.id==='partPick'){
         stop();
         if(el.id==='laneLength'){if(el.value==='range')return;beats=+el.value;lo=0;hi=null;}
