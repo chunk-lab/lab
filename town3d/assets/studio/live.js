@@ -1,6 +1,6 @@
 // The show owns the edits. A dictionary entry is a portable snapshot, never a reference to a show.
 import {all,lower} from './parts.js';
-import {finish,contains,posePoint,pointsFor} from './lanes.js';
+import {finish,contains,posePoint,pointsFor,movePoint} from './lanes.js';
 import {hold} from './performance.js';
 
 const round=t=>Math.round(t*1000)/1000;
@@ -85,4 +85,56 @@ export function writeJoint(book,song,at,j,value,limit,base,thumb){
   const end=Math.min(limit>at?limit:Infinity,placement?finish(placement):Infinity,next?.at??Infinity);
   hold(keys,j,at,value,Number.isFinite(end)?end:null);
   if(placement&&lower.includes(j))keys.holds[j].find(k=>k.at===at).stepStart=placement.at;
+}
+
+// Store a single resolved, actor-relative pose per time. Do not carry over a source
+// clip's tracks, marks, loop clock, step or fades when constructing a new segment.
+function bodyEntry(pose,label,thumb,ids,order){
+  return {body:true,order,ids:[...ids],label,point:true,fadeIn:false,fadeOut:false,
+    item:{source:'combo',parts:[],tracks:{},sequence:[pose.slice()],step:-1,thumb}};
+}
+export function nextOrder(layers){
+  let n=0;
+  for(const row of Object.values(layers||{}))for(const p of row)n=Math.max(n,p.order||0);
+  return n+1;
+}
+// Older drafts may place A and C in different lanes (joint holds and gallery
+// poses). Resolve the neighbours against the untouched clip before writing B.
+export function bodyEdit(c,at,sample,{pose,to,label='姿勢',thumb,ids=all,limit}={}){
+  let row=pointsFor(c.layers?.pose);
+  const manual=Object.values(c.holds||{}).flat().filter(k=>!k.explicit);
+  const times=[...new Set([...row.filter(p=>p.point).map(p=>p.at),...manual.map(k=>k.at)])].sort((a,b)=>a-b);
+  const prev=times.findLast(x=>x<at),next=times.find(x=>x>at);
+  const moving=pose==null;
+  if(moving&&to!=null&&(to<0||to>=c.duration||to<=prev||to>=next))throw Error('前後の点の間を選んでください');
+  const changed=new Set(),rev=nextOrder(c.layers);
+  for(const x of [prev,at,next]){
+    if(x==null)continue;
+    const old=row.find(p=>p.at===x&&p.point);
+    const keys=manual.filter(k=>k.at===x);
+    if(!old&&!keys.length)continue;
+    // A newer step or part can change the actual endpoint since it was saved.
+    if(old?.body&&!keys.length&&!Object.values(c.layers).some(r=>
+      r.some(p=>(p.order||0)>(old.order||0)&&contains(p,x))))continue;
+    const end=old?finish(old):Math.min(c.duration,row.find(p=>p.at>x)?.at??Infinity,
+      times.find(t=>t>x)??Infinity,...keys.map(k=>k.end??Infinity));
+    if(end<=x)continue;
+    const value=sample(x);
+    const entry=bodyEntry(value,old?.label||'姿勢',old?.item.thumb??keys.find(k=>k.thumb)?.thumb,old?.body?old.ids:all,old?.order||0);
+    row=posePoint(row,x,end,entry);
+    if(keys.length)changed.add(x);
+  }
+  const holds=changed.size?Object.fromEntries(Object.entries(c.holds).map(([id,r])=>
+    [id,r.filter(k=>k.explicit||!changed.has(k.at))])):c.holds;
+  if(moving)row=movePoint(row,at,to);
+  else{
+    const here=row.find(p=>p.point&&contains(p,at));
+    const end=Math.min(limit>at?limit:Infinity,here?finish(here):Infinity,
+      row.find(p=>p.at>at)?.at??c.duration);
+    if(end<=at)throw Error('曲の終わりより前に点を置いてください');
+    row=posePoint(row,at,end,bodyEntry(pose,label,thumb,ids,rev));
+  }
+  const x=moving?(to??at):at;
+  row=row.map(p=>p.body&&(p.at===x||finish(p)===x||moving&&to==null&&p.at===prev)?{...p,order:rev}:p);
+  return {row,holds};
 }

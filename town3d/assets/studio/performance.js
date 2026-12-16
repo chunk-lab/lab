@@ -65,11 +65,13 @@ function between(c,row,t){
   const u=Math.max(0,Math.min(1,(t-a.at)/(b.at-a.at)));
   return [a,b,c.curve==='linear'?u:smooth(u)];
 }
-export function applyPerformance(c,t,p,mixer,interpolate){
+export function applyPerformance(c,t,p,mixer,interpolate,body){
   let fingers;
   for(const [id,row] of Object.entries(c.holds||{})){
     const j=+id;
     let pair=between(c,row,t);
+    // Older automatic joint holds must not reappear under a newly connected pose.
+    if(body?.ids.includes(j)&&(!pair||!pair[0].explicit&&pair[0].at<=body.at))continue;
     // Blend a leg correction into the moving step on both sides of the edited keys.
     // The source frame is sampled at t so that the other joints keep dancing.
     if(!pair&&j<19&&c.curve!=='hold'){

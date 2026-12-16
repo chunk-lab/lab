@@ -106,7 +106,7 @@ function sliceOrigin(p,a){
 }
 // Rebuild an edited interval, retaining an invisible anchor or destination if present.
 function retime(p,a,b,start,target,point=p.point){
-  const pose=pointPose(p),marks=[{at:0,p:pose}];
+  const pose=p.body?p.item.sequence[0]:pointPose(p),marks=[{at:0,p:pose}];
   if(target&&target.at>start)marks.push({at:1,p:target.pose});
   const duration=Math.max(.001,(marks.length===2?target.at:b)-start);
   const {stamped,pointMark,base,baseAt,baseLength,sourceClock,...placement}=p;
@@ -161,9 +161,10 @@ export function movePoint(row,time,to){
   if(i<0)throw Error('ポーズの点を選び直してください');
   const p=row[i],prev=row[i-1],b=finish(p);
   const join=linkedPoint(prev)&&finish(prev)===time;
-  const first=join?round(prev.at+.03):prev?finish(prev):0;
+  const gap=p.body ? .001 : .03;
+  const first=join?round(prev.at+gap):prev?finish(prev):0;
   if(to===time)return row;
-  if(to!=null&&(to<first||to>b-.029))throw Error('前後の点と重ならない時刻を選んでください');
+  if(to!=null&&(to<first||to>round(b-gap)))throw Error('前後の点と重ならない時刻を選んでください');
   const tail=targetAt(row,p,b),rest=row.filter(q=>q!==p);
   if(to==null){
     if(join)rest[i-1]=retime(prev,prev.at,b,anchor(prev),tail);

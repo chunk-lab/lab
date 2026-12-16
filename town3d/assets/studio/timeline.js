@@ -1,46 +1,95 @@
-// Timeline gestures stay outside the document until release. All edits use the editor's undo stack.
+// The viewport is in song seconds. Only horizontal coordinates affect the time scale.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function scaleView(view,duration,from,to,ratio){
+  const span=clamp(view.span/ratio,Math.min(.1,duration),duration);
+  return {span,a:clamp(view.a+from*view.span-to*span,0,duration-span)};
+}
 export function bindTimeline(el,api){
-  let drag;
-  // The compatibility click can land on the new sheet and dismiss it on touchscreens.
-  el.addEventListener("touchend",e=>e.preventDefault(),{passive:false});
-  const time=e=>{
-    const r=el.getBoundingClientRect();
-    return +el.dataset.a+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*Number(el.dataset.span);
+  let drag,pinch,lastTap,pending,raf=0;
+  const fingers=new Map();
+  const view=()=>({a:+el.dataset.a,span:+el.dataset.span});
+  const frame=()=>{
+    raf=0;
+    if(pending){api.viewport(pending);pending=null;}
   };
+  const queue=v=>{
+    pending=v;
+    if(!raf)raf=requestAnimationFrame(frame);
+  };
+  const flush=()=>{if(raf)cancelAnimationFrame(raf);frame();};
+  const pair=()=>{
+    const [x,y]=fingers.values(),r=el.getBoundingClientRect();
+    return {mid:((x+y)/2-r.left)/r.width,gap:Math.max(12,Math.abs(x-y))};
+  };
+  el.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   el.onpointerdown=e=>{
-    if(e.button||drag||!api.ready())return;
+    if(e.button||!api.ready()||fingers.has(e.pointerId))return;
     e.preventDefault();
-    api.stop();el.setPointerCapture(e.pointerId);
-    const handle=e.target.closest('[data-point]'),r=el.getBoundingClientRect();
-    const y=e.clientY-r.top;
-    const lane=el.classList.contains('paired')&&y>=17?(y<54?'pose':'step'):'';
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,handle,lane,at:time(e),span:+el.dataset.span,width:r.width};
-    if(handle){drag.point={...handle.dataset};drag.at=+handle.dataset.at;}
-    if(!lane&&!handle)api.scrub(time(e));
-  };
-  el.onpointermove=e=>{
-    const a=drag;if(!a||a.id!==e.pointerId)return;
-    if(!a.moved&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return;
-    a.moved=true;
-    if(a.handle&&a.point.point!=='clip'){
-      const dx=(e.clientX-a.x)*a.span/a.width;
-      a.to=api.target(a.point,a.at+dx,a.span/a.width);
-      a.handle.style.left='clamp(16px,'+(a.to-Number(el.dataset.a))*100/a.span+'%,calc(100% - 16px))';
-      a.handle.classList.add('moving');
-      api.preview(a.to,a.point);
-    }else api.scrub(time(e));
-  };
-  function end(e){
-    const a=drag;if(!a||e.pointerId!==a.id)return;
-    drag=null;
-    if(e.type!=='pointerup')return api.cancel();
-    if(a.moved){
-      if(a.to!=null&&a.to!==a.at)return api.move(a.point,a.to);
-      if(a.handle)return api.cancel();
+    el.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,e.clientX);
+    if(fingers.size===2){
+      flush();
+      if(drag?.handle&&drag.moved)api.cancel();
+      drag=lastTap=null;
+      pinch={...pair(),view:view()};
       return;
     }
-    if(a.handle)return api.open(a.point);
-    if(a.lane)return api.insert(a.lane,a.at);
+    if(fingers.size!==1)return;
+    api.stop();
+    const handle=e.target.closest('[data-point]'),r=el.getBoundingClientRect();
+    const y=e.clientY-r.top,v=view(),f=clamp((e.clientX-r.left)/r.width,0,1);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,handle,view:v,width:r.width,
+      ruler:y<17,step:el.classList.contains('paired')&&y>=54,at:v.a+f*v.span};
+    if(handle){drag.point={...handle.dataset};drag.at=+handle.dataset.at;}
+  };
+  el.onpointermove=e=>{
+    if(!fingers.has(e.pointerId))return;
+    fingers.set(e.pointerId,e.clientX);
+    if(pinch){
+      if(fingers.size!==2)return;
+      const p=pair();
+      queue(scaleView(pinch.view,api.duration(),pinch.mid,p.mid,p.gap/pinch.gap));
+      return;
+    }
+    const d=drag;
+    if(!d||d.id!==e.pointerId)return;
+    if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+    d.moved=true;lastTap=null;
+    const dx=(e.clientX-d.x)/d.width;
+    if(d.handle&&d.point.point!=='clip'){
+      d.to=api.target(d.point,d.at+dx*d.view.span,d.view.span/d.width);
+      d.handle.style.left='clamp(16px,'+(d.to-d.view.a)*100/d.view.span+'%,calc(100% - 16px))';
+      d.handle.classList.add('moving');
+      api.preview(d.to,d.point);
+    }else if(!d.ruler&&d.view.span<api.duration()){
+      queue(scaleView(d.view,api.duration(),0,dx,1));
+    }else api.scrub(clamp(d.at+dx*d.view.span,0,api.duration()));
+  };
+  function end(e){
+    if(!fingers.delete(e.pointerId))return;
+    if(pinch){
+      flush();
+      if(fingers.size===2)pinch={...pair(),view:view()};
+      if(!fingers.size)pinch=null;
+      return;
+    }
+    const d=drag;drag=null;
+    if(!d)return;
+    flush();
+    if(e.type!=='pointerup')return api.cancel();
+    if(d.moved){
+      if(d.to!=null&&d.to!==d.at)return api.move(d.point,d.to);
+      if(d.handle)return api.cancel();
+      return;
+    }
+    if(d.handle){lastTap=null;return api.open(d.point);}
+    if(lastTap&&e.timeStamp-lastTap.at<320&&Math.hypot(d.x-lastTap.x,d.y-lastTap.y)<20){
+      lastTap=null;
+      return api.viewport({a:0,span:api.duration()});
+    }
+    lastTap={at:e.timeStamp,x:d.x,y:d.y};
+    api.scrub(d.at);
+    if(d.step)api.stepAt(d.at);
   }
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=end;
 }

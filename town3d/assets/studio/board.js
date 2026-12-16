@@ -4,6 +4,8 @@ import {center,limits,location} from './stage.js';
 
 export function board(node,list,api){
   const scale=api.live?49:59;
+  let secondsWidth=api.secondsWidth,playhead=0,pinch;
+  const fingers=new Map();
   const tiles=[],starts=[];
   let width=0,selected=-1,drag,timer,auto;
   const rail=document.createElement('div');
@@ -27,8 +29,24 @@ export function board(node,list,api){
   });
   rail.style.width=width+'px';
   const cursor=document.createElement('b');rail.append(cursor);node.replaceChildren(rail);
+  function resizeRail(pps){
+    secondsWidth=pps;
+    width=0;
+    tiles.forEach(({dom},i)=>{
+      const w=pps*list[i].length;
+      starts[i]=width;width+=w;tiles[i].w=w;
+      dom.style.width=w+'px';
+      dom.style.minWidth='0';
+      dom.style.paddingInline=Math.max(0,Math.min(10,(w-2)/3))+'px';
+      dom.style.borderInlineWidth=w<3?'0':'1px';
+    });
+    rail.style.width=width+'px';
+    cursor.style.left=railAt(playhead)+'px';
+  }
+  if(secondsWidth&&list.length)resizeRail(secondsWidth);
   const show=(t,scroll=true)=>{
-    if(!list.length||drag)return;
+    playhead=t;
+    if(!list.length||drag||pinch)return;
     let i=list.findIndex(p=>t<end(p));if(i<0)i=list.length-1;
     if(i!==selected){
       tiles[selected]?.dom.classList.remove('chosen');selected=i;
@@ -76,9 +94,23 @@ export function board(node,list,api){
     if(speed){node.scrollLeft+=speed;update();}
     auto=requestAnimationFrame(scroll);
   }
+  const pair=()=>{
+    const [x,y]=fingers.values();
+    return {x:(x+y)/2,gap:Math.max(12,Math.abs(x-y))};
+  };
+  node.style.touchAction='none';
   node.onpointerdown=e=>{
-    const tile=e.target.closest('.tile');if(!tile||drag||api.locked())return;
+    if(e.button||!list.length||api.locked())return;
+    const tile=e.target.closest('.tile');
     e.preventDefault();api.pause();node.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,e.clientX);
+    if(fingers.size===2){
+      clear();
+      const {x,gap}=pair(),anchor=hit(x);
+      pinch={gap,at:anchor.time,scale:secondsWidth||width/end(list.at(-1))};
+      return;
+    }
+    if(!tile||fingers.size!==1||pinch)return;
     const i=+tile.dataset.i,side=e.target.dataset.edge;
     drag={i,x:e.clientX,initial:e.clientX,y:e.clientY,id:e.pointerId,edge:!!side,side,left:node.scrollLeft};
     timer=setTimeout(()=>{if(drag&&!drag.moved){
@@ -86,6 +118,17 @@ export function board(node,list,api){
     }},370);
   };
   node.onpointermove=e=>{
+    if(!fingers.has(e.pointerId))return;
+    fingers.set(e.pointerId,e.clientX);
+    if(pinch){
+      if(fingers.size!==2)return;
+      const {x,gap}=pair(),w=node.clientWidth;
+      const pps=clamp(pinch.scale*gap/pinch.gap,w/end(list.at(-1)),w/.1);
+      resizeRail(pps);
+      node.scrollLeft=railAt(pinch.at)-(x-node.getBoundingClientRect().left);
+      api.scale?.(pps,pinch.at,(x-node.getBoundingClientRect().left)/w);
+      return;
+    }
     if(!drag||drag.id!==e.pointerId)return;
     drag.x=e.clientX;
     if(!drag.moved&&Math.abs(drag.x-drag.initial)<6)return;
@@ -102,6 +145,8 @@ export function board(node,list,api){
     update();
   };
   node.onpointerup=e=>{
+    if(!fingers.delete(e.pointerId))return;
+    if(pinch){if(!fingers.size)pinch=null;return;}
     if(!drag||drag.id!==e.pointerId)return;
     const d=drag;
     clear();
@@ -111,7 +156,11 @@ export function board(node,list,api){
     else if(d.edge)api.resize(d.i,d.side,d.at);
     else api.move(d.i,d.to,d.swap);
   };
-  node.onlostpointercapture=node.onpointercancel=()=>{if(drag){clear();api.cancel();}};
+  node.onlostpointercapture=node.onpointercancel=e=>{
+    if(!fingers.delete(e.pointerId))return;
+    if(!fingers.size)pinch=null;
+    if(drag){clear();api.cancel();}
+  };
   return {show,clear};
 }
 

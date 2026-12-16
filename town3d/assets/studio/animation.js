@@ -1,7 +1,7 @@
 import {defaultMic,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
-import {easeHands} from './hands.js';
+import {easeHands,hands} from './hands.js';
 import {mixer} from './combo.js';
 import {leadIn,location,shortest,stagePose} from './stage.js';
 export const joints=['腰','背中','胸','上胸','首','頭','右肩','右ひじ','右手','左肩','左ひじ','左手','右股関節','右ひざ','右足','左股関節','左ひざ','左足'];
@@ -140,6 +140,21 @@ export function engine({T,score,stand,festival},binary){
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
     return p;
   }
+  // Full poses own every interpolated channel. Sample the two actual endpoints
+  // directly, never the underlying dance or its former A→C blend.
+  function bodyPose(layer,local,curve){
+    const item=layer.item,a=item.sequence[0],target=item.marks?.[1]?.p;
+    if(target==null||local<=0||curve==='hold')return a.slice();
+    const b=Array.isArray(target)?target:danceMix.pose(target);
+    let u=clamp(local/item.duration,0,1);
+    if(u>=1)return b.slice();
+    if(danceMix&&hands(a[79]).swap!==hands(b[79]).swap)return danceMix.join(a,b,u);
+    if(curve!=='linear')u=u*u*(3-2*u);
+    const p=a.slice();
+    blend(p,b,u);
+    p[79]=easeHands(a[79],b[79],u);
+    return p;
+  }
   function jumpLegs(c,t,p){
     if(!festival||!c.heightKeys?.length)return;
     const phase=jumpPhase(c,t);
@@ -226,6 +241,7 @@ export function engine({T,score,stand,festival},binary){
         }
       }
     }
+    let body;
     if(c.layers){
       const last=landingSample?null:c.layers.step?.findLast(q=>finish(q)<=t);
       const until=last?.keepLanding?landingEnd(c,last):-Infinity;
@@ -241,9 +257,16 @@ export function engine({T,score,stand,festival},binary){
           p=combine(p,frozen,next.ids);
         }
       }
-      for(const k of Object.keys(c.layers).sort(compareLanes)){
+      const active=[];
+      for(const k of Object.keys(c.layers)){
         const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
         if(!layer||held&&layer.at<finish(last))continue;
+        if(layer.body)body=layer;
+        active.push({k,layer});
+      }
+      // Only deliberate later placements can override a rebuilt full-body segment.
+      active.sort((a,b)=>(body&&((a.layer.order||0)-(b.layer.order||0)))||compareLanes(a.k,b.k));
+      for(const {layer} of active){
         let item=layer.item;
         const local=clipTime(layer,t-layer.at,t===c.duration,t);
         if(item.single&&layer.count>1&&item.step!==16&&item.step>=0){
@@ -252,7 +275,7 @@ export function engine({T,score,stand,festival},binary){
           const completed=Math.round((elapsed-local)/item.duration);
           if(completed)item={...item,lead:(item.lead||0)+completed*item.beats};
         }
-        const source=read(item,local);
+        const source=layer.body?bodyPose(layer,local,c.curve):read(item,local);
         // The legacy fade belongs to the whole stamped placement, not each visible point.
         const span=layer.fadeSpan||layer,fade=Math.min(.075,span.length/4);
         const u=Math.min(1,layer.fadeIn===false?1:Math.max(0,t-span.at)/fade,
@@ -278,7 +301,7 @@ export function engine({T,score,stand,festival},binary){
       if(j===19)p[79]=c.curve==='hold'||b===a?v[0]:easeHands(v[0],w[0],clamp(1-(b-t)/Math.min(.14,b-a),0,1));
       else interpolate(p,j===18?72:j*4,v,0,w,0,(t-a)/(b-a||1),v.length,c.curve||'smooth');
     }
-    return applyPerformance(c,t,p,danceMix,interpolate);
+    return applyPerformance(c,t,p,danceMix,interpolate,body);
   }
   function capture(c,a,b){
     const d=round(b-a);
