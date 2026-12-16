@@ -1,3 +1,4 @@
+import {player,rangeTimes} from './routine.js';
 import {defaultMic,applyJumpLegs,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
 import {combine,lower} from './parts.js';
@@ -134,10 +135,18 @@ export function engine({T,score,stand,festival},binary){
     if(!walking)p[78]+=shortest(other[78]-p[78])*u;
     else p[76]*=1-u;
   }
+  const perform=player(T);
   const walk=empty('Standard Walk',1);
   function sample(c,t){
-    const p=read(c,t);
+    let p=read(c,t);
     if(p.sway)danceMix.stabilize(p);
+    const routine=c.routine;
+    if(routine){
+      if(c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
+      const y=heightAt(c,t);if(y!=null)p[76]=y;
+      p=perform({...c,floorMode:true},t,p,read);
+      if(p.sway)danceMix.stabilize(p);
+    }
     // Keep stage position and walking phase fixed too, without editing the route.
     const still=c.route?.length&&c.parts.find(k=>k.item.source==='gap'&&!k.item.beat&&
       (contains(k,t)||t===c.duration&&finish(k)===t));
@@ -155,11 +164,14 @@ export function engine({T,score,stand,festival},binary){
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
       stagePose(p,point);
     }
-    if(c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
-    const height=heightAt(c,t);
+    if(!routine&&c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
+    const height=routine?null:heightAt(c,t);
     if(height!=null)p[76]=height;
     for(let i=0;i<3;i++)p[72+i]+=hips.idle[1][i]-origin[i];
-    if(contactRig&&c.layers?.pose?.length&&jumpPhase(c,t)==null){
+    if(contactRig&&routine&&p[76]<=.00001){
+      const mode=p.ground;
+      if(mode&&mode!=='off')contactRig.contact(p,mode);
+    }else if(!routine&&contactRig&&c.layers?.pose?.length&&jumpPhase(c,t)==null){
       const row=c.layers.pose,i=row.findIndex(k=>k.body&&(contains(k,t)||t===c.duration&&finish(k)===t));
       if(i>=0){
         const a=row[i],b=row[i+1],step=c.layers.step?.find(k=>contains(k,t));
@@ -377,11 +389,11 @@ export function engine({T,score,stand,festival},binary){
     return clip;
   }
   function bake(shows,routes={},layers={},keys={}){
-    const keyTimes=k=>times({tracks:{},...keys[k]});
+    const keyTimes=k=>[...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
     if(!keyTimes("short").length&&!keyTimes("long").length&&!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     // Keep legacy 80-value frames when a show does not use microphone automation.
-    const extended=/"(?:passes|micKeys)":\[\{|"hasMic":true/.test(JSON.stringify([shows,layers,keys]));
+    const extended=/"mic":\[|"(?:passes|micKeys)":\[\{|"hasMic":true/.test(JSON.stringify([shows,layers,keys]));
     index[0]=extended?2:1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
@@ -397,6 +409,10 @@ export function engine({T,score,stand,festival},binary){
         if(step.keepLanding)spans.push({at:finish(step),length:landingEnd(timeline,step)-finish(step)});
       }
       const edits=keys[k];
+      if(edits?.routine){
+        const at=rangeTimes(edits.routine)[0];
+        if(at!=null)spans.push({at,length:lengths[k]-at});
+      }
       if(edits){
         for(const row of Object.values(edits.tracks))if(row.length)
           spans.push({at:row[0][0],length:row.at(-1)[0]-row[0][0]+.00001});

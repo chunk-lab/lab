@@ -89,7 +89,9 @@ export function bindTimeline(el,api){
     const dx=(e.clientX-d.x)/d.width;
     if(d.handle&&d.point.point!=='clip'){
       d.to=api.target(d.point,d.at+dx*d.view.span,d.view.span/d.width);
-      d.handle.style.left=clamp(d.center+(d.to-d.at)*d.width/d.view.span,16,d.width-16)+'px';
+      const offset=(d.to-d.at)*d.width/d.view.span;
+      if(d.handle.matches('span'))d.handle.style.transform='translateX('+offset+'px)';
+      else d.handle.style.left=clamp(d.center+offset,16,d.width-16)+'px';
       d.handle.classList.add('moving');
       api.preview(d.to,d.point);
     }else if(!d.ruler&&d.view.span<api.duration()){

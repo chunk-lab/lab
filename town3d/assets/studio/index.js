@@ -1,4 +1,7 @@
-import {songData,setSongData,selectedJump,editJump} from './easy.js';
+import {groups as idolGroups,idols} from './idol-poses.js';
+import {trackHTML,movedTime,moveMark} from './compose.js';
+import {jumpOffset,keyOf,markers,markerAt,writeKey,timing,rangeTimes,peakTime,endOf,inside,ms,placeStep,isJump,byTime,isolations,isoIds,migrate} from './routine.js';
+import {songData,setSongData} from './easy.js';
 import {jumpAt,legPoints,setJumpLegs,moveJumpLegs,jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline,placeKnots} from './timeline.js';
 import {pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
@@ -45,7 +48,7 @@ function stageHTML(){
   ${btn('sound','♫','on','aria-label="曲の音を切り替え"')}<select id="speed" aria-label="再生速度">${opts({'1':'1×','0.5':'0.5×','0.75':'0.75×','1.5':'1.5×'},1)}</select>
   ${btn('seek','0.00','quiet','id="clock"')}</div>
   <div id="track" aria-label="再生位置"></div>
-  <div class="row easyOnly" id="nudge">${btn('ezNudge:-1','−0.1秒')}${btn('ezTime','時刻を指定','grow')}${btn('ezNudge:1','＋0.1秒')}</div>
+  <div class="row easyOnly" id="nudge">${btn('ezNudge:-1','−0.1秒')}${btn('ezTime','時刻','grow')}${btn('ezNudge:1','＋0.1秒')}${btn('ezCopy','コピー','violet')}${btn('ezPaste','貼り付け','on')}</div>
   <div id="range" class="row">${btn('start','始点')}${btn('end','終点')}<span class="grow ellip"></span>${btn('clear','解除')}${btn('fillMenu','静止','on')+btn('saveRange','区間登録','violet')}</div></div>
   <div id="panel"></div></main><div id="status" role="status" hidden></div><div id="sheet" hidden></div></div>`;
 }
@@ -103,7 +106,7 @@ export async function open(api){
   const sessionState=()=>({state:s,time:t,ik,lo,hi,zoom,scope,published,space,magnet,lane,part,beats,audible,paired:compare,wave});
   function store(){
     if(!ready)return;
-    const v=easy?{...easy.base,trial:{time:t,actor:s.actor,blank:easy.blank,data:songData(s.book,s.song)}}:sessionState();
+    const v=easy?{...easy.base,trial:{time:t,actor:s.actor,blank:easy.blank,library:s.book.library.slice(easy.base.state.book.library.length),data:songData(s.book,s.song)}}:sessionState();
     try{
       if(db)db.write(v).catch(()=>message('端末への保存に失敗しました',6000));
       else localStorage.setItem('town:studio:backup',JSON.stringify(v));
@@ -121,8 +124,10 @@ export async function open(api){
   function resetTime(time=0){lo=0;hi=null;t=time;zoom=false;}
   function change(fn){
     const prev=stamp();
+    const model=easy?.form?.old;
+    const idx=model?(model.kind!=null?routine().isolations:routine().steps).indexOf(model):-1;
     try{fn();hide();render();}
-    catch(e){({s,t,lo,hi,lane,part,zoom,ids:scope.ids,lock:scope.lock}=prev);render();throw e;}
+    catch(e){({s,t,lo,hi,lane,part,zoom,ids:scope.ids,lock:scope.lock}=prev);if(idx>=0)easy.form.old=(model.kind!=null?routine().isolations:routine().steps)[idx];render();throw e;}
     remember(prev);button('undo').disabled=false;button('redo').disabled=true;store();
   }
   async function choose(k){
@@ -162,8 +167,9 @@ export async function open(api){
     return span;
   }
   function frameHeight(){
+    const jumps=current().routine?.steps.filter(s=>s.jump)||[];
     const row=current().heightKeys;
-    headroom=row?.length||heightMode()?Math.max(.4,...(row||[]).map(k=>k.value)):0;
+    headroom=row?.length||heightMode()||jumps.length?Math.max(.4,...(row||[]).map(k=>k.value),...jumps.map(k=>k.cm/100)):0;
   }
   function setHeight(cm){
     const row=edits().heightKeys??=[],old=row.find(k=>k.at===t);
@@ -655,7 +661,8 @@ export async function open(api){
     let html='';
     for(let i=0;i<4;i++)html+=`<em style="left:${i*25+1}%">${songTime(a+span*i/4).toFixed(span>10?1:span<1?3:2)}</em>`;
     const paired=!heightMode()&&pairedView();
-    if(easy)html+=easyTrack(c,rect,a,span);
+    $('#track').classList.toggle('authored',!!c.routine&&paired);
+    if(c.routine&&paired)html+=trackHTML(c.routine,a,span,Math.max(34,$('#track').clientWidth),esc,asset);
     else if(paired)html+=pairedHTML(c,rect);
     else if(!heightMode()){
       if(!inLane()&&!compare)anim.bars[s.song].phrases.forEach(([x,k],i,arr)=>{
@@ -676,7 +683,7 @@ export async function open(api){
       if(!keys.length)for(const p of allEntries(c.layers))html+=rect(p.at,finish(p),'laneMark');
     }
     const el=$('#track');el.classList.toggle('paired',paired);el.classList.toggle('guides',!!binding());el.dataset.a=a;el.dataset.span=span;
-    html+=pointButtons(c,a,span,paired,Math.max(34,el.clientWidth));
+    if(!c.routine||!paired)html+=pointButtons(c,a,span,paired,Math.max(34,el.clientWidth));
     el.innerHTML=html+rect(0,lo,'mask')+rect(rangeEnd(),c.duration,'mask')+`<b style="left:${clamp(pct(t),0,99.65)}%"></b>`;
     el.querySelector('b').hidden=t<a-.0005||t>a+span+.0005;
     drawGuides(el,a,span);
@@ -989,7 +996,7 @@ export async function open(api){
       if(old.customStep){customStep=old.customStep;customLabel=old.customLabel;chosenStep=-10000;}
       spacing=old.spacing;multi=selection.length>1;
     }else selection=[];
-    const groups=['歌唱','キュート','ジャンプ','大きく','クール','客席へ','低い姿勢','ターン','左マイク','決め'];
+    const groups=['歌唱','キュート','ジャンプ','大きく','クール','客席へ','低い姿勢','ターン','左マイク','決め',...idolGroups.map(n=>'新作・'+n)];
     const names=Object.fromEntries(catalog.steps.map((n,i)=>[i,n]));
     s.book.library.filter(x=>x.type==='ステップ').forEach((x,i)=>names[-2-i]='★ '+x.name);
     if(customStep)names[-10000]='★ '+customLabel;
@@ -1032,7 +1039,14 @@ export async function open(api){
       const image=rig.floorThumb(k);
       return btn('floorPick:'+k,(image?'<img alt="" src="'+image+'">':'<b>床</b>')+'<small>'+name+'</small>','piece');
     }).join('');
-    $('#gallery').innerHTML=(easy||[-1,-3].includes(filterGroup)?floor:'')+(easy||[-1,-2].includes(filterGroup)?saved.join(''):'')+(!easy&&filterGroup===-2?'':standard.join(''))||
+    const f=easy?easy.category??-1:filterGroup;
+    const added=idols.map(({name,group},i)=>{
+      if(f!==-1&&f!==group+(easy?0:10))return '';
+      const style='background-image:url('+asset('idol-gallery.webp').href+');background-size:1000% 1200%;background-position:'+i%10*100/9+'% '+Math.floor(i/10)*100/11+'%';
+      return btn('idol:'+i,'<i style="'+esc(style)+'"></i><small>'+esc(name)+'</small>','piece');
+    }).join('');
+    $('#gallery').innerHTML=([-1,-3].includes(f)?floor:'')+([-1,-2].includes(f)?saved.join(''):'')+added+
+      ((easy?f===-1||f===-4:f!==-2)?standard.join(''):'')||
       '<p>ポーズを作り、辞書登録 → 今の姿勢で登録できます。</p>';
     $('#gallery').scrollTop=0;if(!easy)updateQueue();
   }
@@ -1049,7 +1063,7 @@ export async function open(api){
     $('#mixTip').textContent=multi?'タップした順につなぎます。上の名前で取り消し。':'「連続選択」で複数の姿勢をつなげます。';
     for(const tile of root.querySelectorAll('#gallery .piece')){
       const [k,n]=tile.dataset.a.split(':');
-      tile.classList.toggle('on',selection.some(x=>k==='floorPick'?x.ground===n:k==='mine'?x.mine===+n:x.p===+n));
+      tile.classList.toggle('on',selection.some(x=>k==='idol'?x.idol===+n:k==='floorPick'?x.ground===n:k==='mine'?x.mine===+n:x.p===+n));
     }
   }
   function createMix(directPlacement,stepOnly=false){
@@ -1291,6 +1305,13 @@ export async function open(api){
       const duration=current().duration;
       setSongData(s.book,s.song,{shows:[gap(0,duration,anim.danceMix.pose(92))]});
     }
+    if(resumeTrial?.library)s.book.library.push(...resumeTrial.library);
+    if(!current().routine){
+      const clip=current();
+      const readAt=x=>anim.relative(anim.sample({...clip,route:undefined},x));
+      try{edits().routine=migrate(clip,readAt,jumpAt,legPoints,blank);}
+      catch(e){finishEasy(false);throw e;}
+    }
     selecting=jointOpen=false;show=ik=compare=zoom=true;magnet=wave=false;
     lane='all';lo=beats=0;hi=null;scope.ids=[...all];scope.lock=[];
     t=resumeTrial?.time??(blank?0:t);
@@ -1300,14 +1321,14 @@ export async function open(api){
   }
   function finishEasy(apply){
     hide();stop();
-    const trial=easy,base=trial.base,data=songData(s.book,s.song),time=t,actor=s.actor;
+    const trial=easy,base=trial.base,added=s.book.library.slice(base.state.book.library.length),data=songData(s.book,s.song),time=t,actor=s.actor;
     easy=null;undo.length=redo.length=0;undo.push(...trial.undo);redo.push(...trial.redo);
     ({state:s,time:t,lo,hi,ik,zoom,space,magnet,lane,part,beats,paired:compare,wave}=base);
     ({viewport,show,selecting,jointOpen,axis}=trial);
     Object.assign(scope,base.scope);s.actor=actor;
     rig.select(jointOpen&&axis<18?axis:-1);
     if(apply){
-      change(()=>{setSongData(s.book,s.song,data);t=time;revealPoint(t);});
+      change(()=>{setSongData(s.book,s.song,data);s.book.library.push(...added);t=time;revealPoint(t);});
       message('下書きに反映しました。↶ で元に戻せます');
     }else{render();store();}
   }
@@ -1317,133 +1338,306 @@ export async function open(api){
     button('undo').disabled=false;button('redo').disabled=true;
     return true;
   }
+  const routine=()=>current().routine;
+  const slotLabel={entry:'入り',peak:'頂点',exit:'出'};
+  const moveAt=()=>routine().steps.find(x=>inside(x,t))||routine().steps.find(x=>endOf(x)===t);
+  const nowKey=()=>markerAt(routine(),t);
   function easyPanel(){
     return '<div id="easyHint"></div>'+
-      '<div class="row">'+btn('ezGallery','ポーズ一覧','grow')+btn('ezKey','ポーズを確定','accent grow')+btn('ezRemove','削除','danger')+'</div>'+
-      '<div class="row easyLinks"><span id="easySpan" class="grow"></span>'+btn('ezLink:yes','動く')+btn('ezLink:no','止まる')+'</div>'+
-      '<div class="row">'+btn('ezJump','ジャンプ','grow')+btn('ezSteps','ステップ','grow')+btn('ezLibrary','辞書','grow')+'</div>';
+      '<div class="row">'+btn('ezGallery','ポーズ一覧','grow')+btn('ezKey','ここにポーズ','accent grow')+btn('ezRemove','削除','danger')+'</div>'+
+      '<div class="row easyLinks">'+btn('ezTiming','静止 0秒','grow')+btn('ezStyle','ソフト','grow')+btn('ezParts','全身','grow')+btn('ezMore','調整')+'</div>'+
+      '<div class="row">'+btn('ezJump','ジャンプ')+btn('ezSteps','ステップ')+btn('ezIso','アイソレ')+btn('ezLibrary','辞書')+'</div>';
   }
   function easyStatus(){
     if(!easy||!$('#easyHint'))return;
     const tag=playing?'playing':[t,!!easy.pending,axis].join('/');
     if(easy.tag===tag)return;
     easy.tag=tag;
-    const row=layerRows().pose||[],key=row.find(p=>p.body&&p.at===t);
-    const point=row.find(p=>p.body&&contains(p,t));
-    const next=point&&row.find(p=>p.point&&p.at===finish(point));
-    const on=point?.connect??(current().curve!=='hold');
-    const selected=easy.pending?'調整中 ・ 時刻を移動しても確定します':
-      key?'四角を横に動かすと時刻を変更できます':'関節をドラッグするか、ポーズを選んでください';
-    $('#easyHint').textContent=playing?'再生中 ・ 停止して編集できます':selected;
-    $('#easySpan').textContent=point?(next?secs(point.at)+' → '+secs(next.at):'次のポーズまで'):'ポーズ間の動き';
-    for(const id of ['yes','no']){
-      const b=button('ezLink:'+id),active=!!point&&on===(id==='yes');
-      b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
-      b.disabled=!point;
-    }
-    button('ezKey').textContent=easy.pending?'この姿勢で確定':key?'ポーズを更新':'ポーズを確定';
-    button('ezRemove').disabled=!key&&!legPoints(current()).some(k=>k.at===t);
-    button('ezJump').textContent=selectedJump(current(),t)?'ジャンプ調整':'ジャンプ';
-    const active=$('#track [data-point="pose"][data-at="'+t+'"]');
+    const m=nowKey(),k=m?.key,s=moveAt();
+    const label=m?.step?m.step.name+' ・ '+slotLabel[m.slot]:k?.name;
+    $('#easyHint').textContent=playing?'再生中':easy.pending?'調整中 ・ 移動時にも確定します':
+      label?secs(t)+'　'+label:'時刻を選び、ポーズを置くか関節を動かしてください';
+    button('ezKey').textContent=easy.pending?'この姿勢で確定':k?'ポーズを更新':'ここにポーズ';
+    button('ezRemove').disabled=!k;
+    const next=k?.rest&&markers(routine()).find(p=>p.at>t);
+    const rest=next?timing(k,next.key,next.at-t).rest:k?.rest||0;
+    button('ezTiming').textContent=k?.rest==='auto'?'直前まで':'静止 '+rest+'秒';
+    button('ezStyle').textContent=k?.style==='sharp'?'キレ':'ソフト';
+    button('ezParts').textContent=k?scopeName(k.ids):'全身';
+    button('ezJump').textContent=s?.jump?'高さ・時間':'ジャンプ';
+    button('ezPaste').disabled=!poseCopy;
     $('#track [aria-current]')?.removeAttribute('aria-current');
-    active?.setAttribute('aria-current','true');
+    $('#track [data-point=pose][data-at="'+t+'"]')?.setAttribute('aria-current','true');
   }
-  function easyTrack(c,rect,a,span){
-    const poses=upperRow(),steps=c.layers?.step||[];
-    const label=(first,last,name)=>Math.min(a+span,last)-Math.max(first,a)>span*.32?name:'';
-    let html='<span class="poseBed">'+(poses.length?'':'ポーズ')+'</span>'+
-      '<span class="stepBed">'+(steps.length||c.heightKeys?.length?'':'ステップ・ジャンプ')+'</span>';
-    for(const p of poses){
-      const move=(p.connect??(c.curve!=='hold'))&&p.item.marks?.length>1;
-      html+=rect(p.at,finish(p),'pointSpan '+(move?'motion':'rest'),label(p.at,finish(p),p.body?(move?'動く':p.item.marks?.length>1?'止まる':''):p.label));
-    }
-    for(const p of steps)html+=rect(p.at,finish(p),'stepSpan',p.label);
-    for(const k of c.heightKeys||[]){
-      const jump=k.legs&&jumpAt(c,k.at);
-      if(jump)html+=rect(k.at,jump.end.at,'stepSpan flight','ジャンプ');
-    }
-    return html;
+  let poseCopy=null;
+  const scopeName=ids=>Object.keys(subsets).find(n=>ids.length===subsets[n].length&&ids.every(j=>subsets[n].includes(j)))||ids.length+'部位';
+  const field=(label,id,v,min,max,step=.01,unit='秒')=>'<label class="row">'+label+'<input id="'+id+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" inputmode="decimal">'+unit+'</label>';
+  const number=id=>{
+    const el=$('#'+id),value=el.valueAsNumber;
+    if(!Number.isFinite(value)||value<+el.min||value>+el.max)throw Error(el.parentNode.firstChild.textContent+'は '+el.min+'〜'+el.max+' で指定してください');
+    return value;
+  };
+  // Keep exact authored joints: floor fitting, jump height and isolation are playback effects.
+  function storedBody(){
+    const k=nowKey()?.key;
+    if(!k||k.ids.length!==all.length||moveAt()?.jump||routine().isolations.some(x=>inside(x,t)))return;
+    const p=k.p.slice();
+    if(k.mic)p.mic=k.mic.slice();
+    return p;
   }
-  function jumpSheet(){
-    const j=selectedJump(current(),t),cm=j?Math.round(j.peak.value*100):30;
-    const duration=j?round(j.end.at-j.start.at):.6;
-    sheet('ジャンプ ・ '+secs(j?.start.at??t)+' から',
-      '<label class="row">高さ<input class="grow" type="number" id="ezHeight" value="'+cm+'" min="1" max="180" inputmode="decimal">cm</label>'+
-      '<label class="row">離陸から着地まで<input class="grow" type="number" id="ezDuration" value="'+duration+'" min="0.12" step="0.01" inputmode="decimal">秒</label>'+
-      '<p>決定すると頂点に移ります。そこで足首を引くと空中の脚を調整できます。</p>'+
-      btn('ezFlight',j?'変更を確定':'ジャンプを追加','accent full')+
-      (j?.end.at===t?btn('ezFlight:add','ここから次のジャンプを追加','full'):'')+
-      (j?btn('ezFlight:remove','ジャンプを削除','danger full'):''));
+  function withoutOverlay(p){
+    const c=current();
+    if(!c.routine.isolations.some(x=>inside(x,t)))return p;
+    const before=anim.relative(anim.sample({...c,route:undefined,routine:{...c.routine,isolations:[]}},t));
+    const after=normalized();
+    const q=()=>new api.T.Quaternion();
+    for(let i=0;i<72;i+=4){
+      if(p.slice(i,i+4).every((v,j)=>v===after[i+j]))p.splice(i,4,...before.slice(i,i+4));
+      else q().fromArray(p,i).multiply(q().fromArray(after,i).invert()).multiply(q().fromArray(before,i)).normalize().toArray(p,i);
+    }
+    for(let j=72;j<79;j++)p[j]+=before[j]-after[j];
+    return p;
+  }
+  function authorPose(value,name,thumb,ground,ids,fromScreen=false){
+    const row=routine(),m=nowKey(),prev=m?.key;
+    const key={...keyOf(value,name||prev?.name,ids||prev?.ids||all),thumb,ground:ground||prev?.ground||'contact',
+      rest:prev?.rest??0,style:prev?.style||'soft',travel:prev?.travel||0};
+    if(m?.step?.jump||moveAt()?.jump)key.p[76]=0;
+    if(fromScreen){withoutOverlay(key.p);key.p[78]-=jumpOffset(moveAt(),t);}
+    writeKey(row,t,key,m);revealPoint(t);
+  }
+  function currentKey(){
+    const m=nowKey();
+    if(m?.key)return m.key;
+    const k=keyOf(withoutOverlay(normalized()),'姿勢');
+    k.p[78]-=jumpOffset(moveAt(),t);
+    if(moveAt()?.jump)k.p[76]=0;
+    return k;
+  }
+  function updateKey(fn){
+    const key=copy(currentKey());fn(key);
+    writeKey(routine(),t,key);
+  }
+  function timingMenu(){
+    const k=currentKey(),next=markers(routine()).find(v=>v.at>t);
+    const dt=round((next?.at??current().duration)-t),limit=timing(k,next?.key,dt).max;
+    sheet('静止と移行 ・ '+secs(t),
+      '<p>'+(next?'次の点は '+secs(next.at):'次の点が未指定です。追加時に再計算します。')+'</p>'+
+      '<label class="row">静止<select id="waitMode">'+opts({pass:'止まらず通過',fixed:'秒数で指定',auto:'次の動きの直前まで'},k.rest==='auto'?'auto':k.rest?'fixed':'pass')+'</select></label>'+
+      field('静止時間','restSec',Math.min(limit,+k.rest||0),0,limit,.001)+
+      '<label class="row">移行時間<select id="travelMode">'+opts({auto:'変化量から自動計算',fixed:'秒数で指定'},k.travel?'fixed':'auto')+'</select></label>'+
+      field('移行に使う時間','travelSec',Math.min(dt,k.travel||ms(dt-limit)),Math.min(.001,dt),dt,.001)+
+      '<p id="timingText"></p>'+btn('ezSetTiming','決定','accent full'));
+    function sync(){
+      const fixed=$('#travelMode').value==='fixed';
+      $('#travelMode').parentElement.hidden=$('#waitMode').value!=='auto';
+      $('#travelSec').parentElement.hidden=!fixed||$('#waitMode').value!=='auto';
+      const max=timing({...k,rest:$('#waitMode').value==='auto'?'auto':0,travel:fixed&&$('#waitMode').value==='auto'?+$('#travelSec').value:0},next?.key,dt).max;
+      $('#restSec').max=max;$('#restSec').parentElement.hidden=$('#waitMode').value!=='fixed';
+      $('#timingText').textContent='静止の上限 '+max+'秒 ・ '+ms(t+max)+'秒までに動き始めます';
+    }
+    $('#waitMode').onchange=$('#travelMode').onchange=$('#travelSec').oninput=sync;sync();
+  }
+  function partMenu(){
+    const state={ids:currentKey().ids.slice(),lock:[]};
+    sheet('このポーズの適用部位','<div id="poseParts"></div><p>選んだ部位だけを動かし、それ以外は下段の動きを保ちます。</p>'+btn('ezSetParts','決定','accent full'));
+    easy.parts=state;bodyPicker($('#poseParts'),state,()=>{});
+  }
+  function poseSettings(){
+    const k=currentKey(),angles=rig.profile().angles(k.p);
+    sheet('全身と手の調整',field('前後 X','rx',angles[0],-180,180,1,'°')+
+      field('向き Y','ry',angles[1],-180,180,1,'°')+field('左右 Z','rz',angles[2],-180,180,1,'°')+
+      (moveAt()?.jump?'<p>ジャンプの高さは「高さ・時間」で変更できます。</p>':field('高さ','lift',Math.round(k.p[76]*100),0,180,1,'cm'))+
+      '<label class="row">接地<select id="ezGround">'+opts({contact:'足先を補正',pivot:'床に合わせる',off:'オフ'},k.ground||'contact')+'</select></label>'+
+      ['l','r'].map((side,i)=>'<label class="row">'+(i?'右':'左')+'手<select id="hand'+side+'">'+opts({...labels,18:'マイク'},hands(k.p[79])[side])+'</select></label>').join('')+
+      '<div class="row">'+btn('mic','マイク表示切替','grow')+btn('ezSetMore','決定','accent grow')+'</div>');
+  }
+  function newStep(i){
+    const spec=cycle(i),length=round(spec.beats*60/176);
+    const item={...empty('combo',length),sequence:[92],step:i,beats:spec.beats,lead:spec.lead,single:true,spacing:2};
+    const p=storedBody()||withoutOverlay(normalized());p[76]=0;
+    if(swayStep(i))item.swayAmount=1;
+    return {name:api.festival.catalog.steps[i],item,ids:lower.slice(),base:p,at:t,length,count:1,amp:swayStep(i) ? .5:1};
+  }
+  function newFlight(i=14){
+    const s=newStep(i),p=s.base,peak=p.slice();
+    const jump=anim.danceMix.sample({step:i,sequence:[92]},i===16?6:2);
+    for(let k=48;k<72;k++)peak[k]=jump[k];
+    const exit=p.slice();
+    return {...s,jump:true,cm:30,length:.6,turn:i===40||i===16?180:0,entry:keyOf(p,'入り'),peak:keyOf(peak,'頂点'),exit:keyOf(exit,'着地')};
+  }
+  function editMove(s,old=null){
+    const jump=s.jump,iso=s.kind!=null;
+    easy.form={s,old};
+    const steps=api.festival.catalog.steps;
+    const extra=s.item?.stack?.find(v=>v.easyExtra);
+    const speed=(s.item?.duration||1)*s.count/s.length;
+    const bounds=old&&!iso?'<div class="row">'+[['entry','入り'],...(jump?[['peak','頂点']]:[]),['exit','出']].map(([slot,label])=>
+      btn('ezBound:'+slot,label+' ・ '+(s[slot]?'指定済':'自動'),'grow')).join('')+'</div><p>上のボタンでその時刻に移動し、一覧・貼り付け・関節操作で姿勢を指定できます。</p>':'';
+    sheet(esc(s.name)+(old?'を編集':'を追加'),bounds+
+      field('開始','ezAt',s.at,0,current().duration,.001)+
+      field(jump?'離陸から着地まで':'持続時間','ezDuration',s.length,jump ? .12:.04,current().duration,.001)+
+      (jump?field('最高点の高さ','ezHeight',s.cm,1,180,1,'cm')+field('回転','ezTurn',s.turn||0,0,720,1,'°'):
+        field('回数','ezCount',s.count,1,64,1,'回')+field('速度','ezSpeed',+speed.toFixed(3),.001,100,.001,'倍')+
+        '<label class="row">振幅<input type="range" id="ezAmp" min="0" max="100" step="1" value="'+Math.round(s.amp*100)+'"><output id="ezAmpValue">'+Math.round(s.amp*100)+'%</output></label>'+
+        (iso?field('１回ごとの静止','ezWait',ms((s.wait||0)*s.length/s.count),0,s.length,.001)+
+        '<label class="row">質感<select id="ezQuality">'+opts({soft:'ソフト',sharp:'キレ'},s.style||'soft')+'</select></label>':
+        '<label class="row">重ねるステップ<select id="ezExtra"><option value="-1">なし</option>'+opts({...steps},extra?.step??-1)+'</select></label>'+
+        '<label class="row">適用<select id="ezGroup">'+opts(Object.fromEntries(['下半身','全身','上半身','腰','両脚','右脚','左脚','両腕','右腕','左腕'].map(v=>[v,v])),scopeName(s.ids))+'</select></label>'))+
+      '<label class="row">方向<select id="ezReverse">'+opts({0:'通常',1:'逆方向'},s.reverse?1:0)+'</select></label>'+
+      (old&&jump&&endOf(s)===t?btn('ezNextJump','着地から次のジャンプを追加','full'):'')+btn('ezSaveMove',old?'変更を確定':'追加','accent full')+(old?btn('ezRemoveMove','この動作を削除','danger full'):''));
+    if(!jump){
+      $('#ezAmp').oninput=e=>$('#ezAmpValue').textContent=e.target.value+'%';
+      const d=$('#ezDuration'),speed=$('#ezSpeed'),count=$('#ezCount');
+      const period=()=>s.item?.duration||1;
+      d.oninput=()=>{if(+d.value)speed.value=ms(period()*count.value/d.value);};
+      speed.oninput=count.oninput=()=>{if(+speed.value)d.value=ms(period()*count.value/speed.value);};
+    }
+  }
+  function saveMove(){
+    const {s:spec,old}=easy.form,row=routine(),v=copy(spec),duration=current().duration;
+    v.at=round(number('ezAt'));v.length=round(number('ezDuration'));v.reverse=$('#ezReverse').value==='1';
+    if(endOf(v)>duration)throw Error('終了が曲の長さを越えています');
+    if(v.jump){
+      v.cm=number('ezHeight');v.turn=number('ezTurn');
+    }else{
+      v.count=number('ezCount');v.amp=number('ezAmp')/100;
+      if(!Number.isInteger(v.count))throw Error('回数は整数で指定してください');
+      if(v.kind!=null){
+        v.wait=number('ezWait')*v.count/v.length;
+        if(v.wait>.9)throw Error('動く時間を１回の長さの10%以上残してください');
+        v.style=$('#ezQuality').value;
+      }else{
+        if(v.length!==spec.length||v.count!==spec.count)delete v.rate;
+        const extra=+$('#ezExtra').value;
+        v.ids=subsets[$('#ezGroup').value].slice();
+        v.item.stack=(v.item.stack||[]).filter(e=>!e.easyExtra);
+        if(extra>=0)v.item.stack.push({kind:'step',step:extra,amount:.6,repeat:1,speed:1,start:0,easyExtra:true});
+      }
+    }
+    change(()=>{
+      if(v.kind!=null)row.isolations=row.isolations.filter(p=>p!==old).concat(v).sort(byTime);
+      else placeStep(row,v,old,duration);
+      t=v.jump?peakTime(v):v.at;revealPoint(t);
+      if(v.jump)viewport={song:s.song,span:Math.min(duration,Math.max(.4,v.length*1.5)),a:0};
+      if(v.jump)viewport.a=clamp(t-viewport.span/2,0,duration-viewport.span);
+    });
+  }
+  function moveList(iso){
+    const list=iso?routine().isolations:routine().steps;
+    const names=iso?isolations:api.festival.catalog.steps;
+    sheet(iso?'アイソレーション':'ステップ',
+      list.map((p,i)=>btn('ezEdit'+(iso?'I':'S')+':'+i,esc(p.name)+'　'+rangeLabel(p.at,endOf(p)),'full '+(inside(p,t)?'on':''))).join('')+
+      '<h4>'+secs(t)+' に追加</h4><div class="easyList">'+names.map((name,j)=>btn((iso?'ezIsoNew:':'ezStep:')+j,esc(name))).join('')+'</div>');
   }
   function easyChoice(cmd,n){
-    const i=Number(n),c=current();
+    const i=Number(n),c=current(),r=routine();
     if(cmd==='ezBack')return sheet('通常編集に戻る',
-      '<p>'+(easy.blank?'反映すると、この曲全体が白紙から作った内容に置き換わります。':'試した内容はまだ元の下書きに反映されていません。')+'</p>'+
+      '<p>反映するまで元の振付は変わりません。反映するとこの曲の下書きを置き換えます。</p>'+
       btn('ezKeep','下書きに反映して戻る','accent full')+btn('ezDiscard','試した変更を破棄して戻る','danger full'));
     if(cmd==='ezApply')return sheet('下書きに反映',
-      '<p>'+esc(songs[s.song])+'の振付を、今の内容で置き換えます。通常編集の ↶ で取り消せます。公開はされません。</p>'+
+      '<p>'+esc(songs[s.song])+'の振付を今の内容で置き換えます。通常編集の ↶ で取り消せます。公開はされません。</p>'+
       btn('ezKeep','反映して通常編集に戻る','accent full'));
     if(cmd==='ezKeep'||cmd==='ezDiscard')return finishEasy(cmd==='ezKeep');
     if(cmd==='ezTime')return action('seek');
-    if(cmd==='ezNudge'){locate(t+i/10);return;}
+    if(cmd==='ezNudge')return locate(t+i/10);
     if(cmd==='ezPreview'){locate(0);return play();}
+    if(cmd==='ezCopy'){
+      poseCopy={p:storedBody()||normalized(),thumb:rig.snapshot(true),name:nowKey()?.key?.name||'コピー',ground:nowKey()?.key?.ground};
+      clipBoard=poseCopy.p.slice();button('ezPaste').disabled=false;message(secs(t)+' の全身をコピーしました',1200);return;
+    }
+    if(cmd==='ezPaste'&&poseCopy)return change(()=>authorPose(poseCopy.p,poseCopy.name,poseCopy.thumb,poseCopy.ground,all));
     if(cmd==='ezKey'){
-      if(confirmPose()){render();store();message('この姿勢を確定しました');return;}
-      return action('key');
+      if(confirmPose()){render();store();return;}
+      return change(()=>authorPose(storedBody()||normalized(),null,rig.snapshot(true),null,null,true));
     }
-    if(cmd==='ezLink'){
-      const p=layerRows().pose?.find(p=>p.body&&contains(p,t));
-      if(p)return change(()=>{p.connect=n==='yes';});
-      return;
+    if(cmd==='ezTiming')return timingMenu();
+    if(cmd==='ezSetTiming')return change(()=>updateKey(k=>{
+      k.travel=$('#waitMode').value==='auto'&&$('#travelMode').value==='fixed'?number('travelSec'):0;
+      k.rest=$('#waitMode').value==='auto'?'auto':$('#waitMode').value==='pass'?0:number('restSec');
+    }));
+    if(cmd==='ezStyle')return change(()=>updateKey(k=>k.style=k.style==='sharp'?'soft':'sharp'));
+    if(cmd==='ezParts')return partMenu();
+    if(cmd==='ezSetParts'){
+      if(!easy.parts.ids.length)throw Error('適用する部位を選んでください');
+      return change(()=>updateKey(k=>k.ids=easy.parts.ids.slice()));
     }
+    if(cmd==='ezMore')return poseSettings();
+    if(cmd==='ezSetMore')return change(()=>updateKey(k=>{
+      for(const [j,id] of ['rx','ry','rz'].entries()){
+        if(number(id)!==+$('#'+id).defaultValue)k.p=rig.profile().turn(k.p,j,number(id));
+      }
+      if($('#lift')&&number('lift')!==+$('#lift').defaultValue)k.p[76]=number('lift')/100;
+      k.ground=$('#ezGround').value;
+      const h=hands(k.p[79]);h.l=+$('#handl').value;h.r=+$('#handr').value;k.p[79]=encode(h);delete k.thumb;
+    }));
     if(cmd==='ezRemove'){
-      if(legPoints(c).some(k=>k.at===t)&&layerRows().pose?.some(p=>p.body&&p.at===t))
-        return sheet('削除する点',btn('ezDelete:pose','全身のポーズ','full danger')+btn('ezDelete:leg','脚の修正だけ','full danger'));
-      return action('remove');
+      const m=nowKey();
+      if(!m?.key)return;
+      return change(()=>{
+        if(m.step?.jump){
+          const p=m.step.base.slice();
+          if(m.slot==='peak')p.splice(48,24,...anim.danceMix.sample({step:14,sequence:[92]},2).slice(48,72));
+          writeKey(r,t,keyOf(p,slotLabel[m.slot]),m);
+        }else writeKey(r,t,null);
+      });
     }
-    if(cmd==='ezDelete')return editTime({at:t,point:n},null);
-    if(cmd==='ezJump')return jumpSheet();
-    if(cmd==='ezFlight')return change(()=>{
-      const {row,at}=editJump(c,t,$('#ezHeight').valueAsNumber,$('#ezDuration').valueAsNumber,n);
-      edits().heightKeys=row;t=at;focusJump();
+    if(cmd==='ezNextJump')return editMove(newFlight());
+    if(cmd==='ezJump'){
+      const jump=moveAt();
+      if(jump?.jump)return editMove(jump,jump);
+      return editMove(newFlight());
+    }
+    if(cmd==='ezSteps'||cmd==='ezIso')return moveList(cmd==='ezIso');
+    if(cmd==='ezStep')return editMove(isJump(i)?newFlight(i):newStep(i));
+    if(cmd==='ezIsoNew')return editMove({kind:i,name:isolations[i],ids:isoIds(i),at:t,length:1,count:1,amp:.5});
+    if(cmd==='ezEditS'||cmd==='ezEditI'){
+      const v=(cmd==='ezEditS'?r.steps:r.isolations)[i];return editMove(v,v);
+    }
+    if(cmd==='ezBound'){
+      const s=easy.form.old;
+      hide();locate(n==='entry'?s.at:n==='peak'?peakTime(s):endOf(s));
+      message(slotLabel[n]+'のポーズを選ぶか、関節を動かしてください',1700);return;
+    }
+    if(cmd==='ezSaveMove')return saveMove();
+    if(cmd==='ezRemoveMove')return change(()=>{
+      const old=easy.form.old;
+      if(old.kind!=null)r.isolations=r.isolations.filter(x=>x!==old);
+      else r.steps=r.steps.filter(x=>x!==old);
+      t=old.at;revealPoint(t);
     });
     if(cmd==='ezGallery'){
-      sheet('ポーズを選ぶ ・ '+secs(t),'<div id="gallery" class="tiles"></div>');
+      sheet('ポーズを選ぶ ・ '+secs(t),'<select id="ezCategory" aria-label="分類">'+opts({'-1':'全部 ・ 215ポーズ＋床と自作','-2':'自作','-3':'床のポーズ','-4':'従来の100ポーズ',...idolGroups},easy.category??-1)+'</select><div id="gallery" class="tiles"></div>');
+      $('#ezCategory').onchange=e=>{easy.category=+e.target.value;fillGallery();};
       fillGallery();return;
     }
-    if(cmd==='poseNo'||cmd==='floorPick'||cmd==='mine'){
+    if(cmd==='poseNo'||cmd==='floorPick'||cmd==='mine'||cmd==='idol'){
       const item=cmd==='mine'?s.book.library.filter(x=>x.type==='ポーズ')[i]:null;
-      const value=item?anim.relative(anim.sample(item.clip,0)):cmd==='floorPick'?floorPreset(n):i;
-      const name=item?.name||floorNames[n]||api.festival.catalog.poses[i];
-      return change(()=>applyBody(t,galleryPoint(c,t,{sequence:[value],ground:item?.clip.ground||floorNames[n]&&n},name,null)));
-    }
-    if(cmd==='ezSteps'){
-      const step=c.layers?.step?.find(p=>contains(p,t));
-      return sheet('ステップ ・ '+secs(t)+' から1回',
-        (step?btn('ezDropStep','「'+esc(step.label)+'」を外す','full danger'):'')+
-        '<div class="easyList">'+api.festival.catalog.steps.map((name,j)=>btn('ezStep:'+j,esc(name))).join('')+'</div>');
-    }
-    if(cmd==='ezDropStep'){
-      const p=c.layers.step.find(p=>contains(p,t));
-      return editTime({point:'step',at:p.at},null);
-    }
-    if(cmd==='ezStep'){
-      const {beats,lead}=cycle(i),clip={...empty('combo',round(beats*60/176)),sequence:[92],step:i,beats,lead,single:true,spacing:2};
-      return change(()=>useItem(clip,api.festival.catalog.steps[i],{type:'ステップ'}));
+      const custom=cmd==='idol'?idols[i]:null;
+      const value=item?anim.relative(anim.sample(item.clip,0)):cmd==='floorPick'?floorPreset(n):custom?custom.p:anim.danceMix.pose(i);
+      const name=item?.name||floorNames[n]||custom?.name||api.festival.catalog.poses[i];
+      const thumb=custom?100+i:cmd==='poseNo'?i:cmd==='floorPick'?rig.floorThumb(n):item?.image;
+      return change(()=>authorPose(value,name,thumb,item?.clip.ground||(floorNames[n]?n:'contact')));
     }
     if(cmd==='ezLibrary'){
-      const list=s.book.library.map((v,j)=>['ポーズ','ステップ'].includes(v.type)?btn('ezLoad:'+j,esc(v.name)+' ・ '+v.type,'full'):'').join('');
-      return sheet('辞書から選ぶ',list||'<p>登録済みのポーズとステップがここに並びます。</p>');
+      const list=s.book.library.map((v,j)=>['ポーズ','ステップ','動き'].includes(v.type)?btn('ezLoad:'+j,esc(v.name)+' ・ '+v.type,'full'):'').join('');
+      return sheet('辞書から選ぶ',btn('ezSavePose','今のポーズを辞書に登録','accent full')+list);
+    }
+    if(cmd==='ezSavePose')return sheet('ポーズを登録','<input id="poseName" placeholder="ポーズ名" maxlength="64">'+btn('ezStorePose','試作の辞書に追加','accent full'));
+    if(cmd==='ezStorePose'){
+      const name=$('#poseName').value.trim();if(!name)throw Error('名前を入力してください');
+      return change(()=>s.book.library.push({id:id(),name,type:'ポーズ',clip:poseOf(normalized()),image:rig.snapshot(true)}));
     }
     if(cmd==='ezLoad'){
       const v=s.book.library[i];
-      return change(()=>useItem(copy(v.clip),v.name,v));
+      if(v.type==='ポーズ')return change(()=>authorPose(anim.relative(anim.sample(v.clip,0)),v.name,v.image,v.clip.ground));
+      return editMove({at:t,length:v.clip.duration,name:v.name,base:normalized(),ids:v.type==='ステップ'?lower.slice():all.slice(),count:1,amp:1,item:copy(v.clip)});
     }
-    if(cmd==='ezHelp')return sheet('かんたん編集',
-      '<p>① 時刻を選び、関節を動かすか一覧からポーズを置きます。時刻の数字を押すと秒数を入力できます。</p>'+
-      '<p>② 関節を動かしたら「この姿勢で確定」。別の時刻へ移っても記録されます。四角は横にドラッグできます。</p>'+
-      '<p>③ 前の四角を選び、「動く」で次の姿勢へつなぐか、「止まる」でそのまま待つかを選びます。ジャンプとステップは別に追加できます。</p>'+
-      '<p>「反映」まで通常編集の下書きは変わりません。</p>');
+    if(cmd==='ezHelp')return sheet('振付の作り方',
+      '<p>上段がポーズ、下段がステップです。時刻を選び、関節を動かすか一覧からポーズを置きます。「コピー」→別の時刻→「貼り付け」で全身を複製できます。</p>'+
+      '<p>前の点で静止時間、キレ／ソフト、適用部位を選びます。静止０秒は通過。「直前まで」は必要な移行時間を残します。</p>'+
+      '<p>下段の帯をタップすると長さや入り・出を編集できます。ジャンプの頂点も同じ方法です。アイソレは複数重ねられます。</p>'+
+      '<p>横にドラッグで時刻変更、２本指で時間軸の拡大縮小。反映まで元の下書きは変わりません。</p>');
   }
   function render(){
     const c=current();
@@ -1776,21 +1970,23 @@ export async function open(api){
   function begin(){
     if(pen)return;
     t=round(t);
-    const native=anim.sample({...current(),route:undefined,heightKeys:undefined},t);
+    const native=anim.sample({...current(),route:undefined,...(easy?{}:{heightKeys:undefined})},t);
     const start=anim.relative(native.slice());
     // The slider must start at the leg angles actually visible on screen.
     const jumpStart=axis>=12&&axis<=17&&jumpAt(current(),t)?sample():null;
     if(native.mic)start.mic=native.mic;
-    pen={prev:stamp(),start,native,jumpStart};
+    pen={prev:stamp(),start,native,jumpStart,body:easy?storedBody():null};
   }
+  const moveAtSafe=()=>easy&&moveAt()?.jump;
   function patch(values,fingers=[19,20]){
     const unlocked=Object.fromEntries(Object.entries(values).filter(([j])=>!scope.lock.includes(+j)));
-    if(setJumpLegs(current(),t,unlocked)){
+    if(!easy&&setJumpLegs(current(),t,unlocked)){
       if(!viewport)focusJump();else revealPoint(t);
       if(pen)pen.jumpLeg=true;
       timeline();draw();return;
     }
-    const base=pen?pen.start.slice():normalized(false);
+    const base=pen?(pen.body||pen.start).slice():normalized(false);
+    if(pen?.start.mic)base.mic=pen.start.mic.slice();
     let changed=false;
     if(mirrorArms&&pen){
       const ids=Object.keys(values).map(Number).filter(i=>i>=6&&i<=11);
@@ -1820,13 +2016,13 @@ export async function open(api){
     }
     if(changed){
       const foot=[14,17].find(id=>values[id]&&Object.keys(values).length===1);
-      if(foot&&groundAt()!=='off'&&!scope.lock.some(i=>i>=foot-2&&i<=foot)){
+      if(foot&&!moveAtSafe()&&groundAt()!=='off'&&!scope.lock.some(i=>i>=foot-2&&i<=foot)){
         const local=pen?.native||anim.sample({...current(),route:undefined,heightKeys:undefined},t);
         const corrected=rig.profile().pivot(local,foot,values[foot]);
         for(let k=(foot-2)*4;k<(foot+1)*4;k++)base[k]=corrected[k];
       }
       const ids=all.filter(id=>!scope.lock.includes(id));
-      applyBody(t,{pose:base,ids,limit:hi,ground:groundAt()||'contact'});
+      if(easy)authorPose(base,null,null,null,null,true);else applyBody(t,{pose:base,ids,limit:hi,ground:groundAt()||'contact'});
     }
     timeline();draw();
   }
@@ -1835,6 +2031,7 @@ export async function open(api){
     const {jumpLeg}=pen;
     if(easy)easy.pending??=pen.prev;else remember(pen.prev);
     pen=null;
+    if(easy&&nowKey()?.key)nowKey().key.thumb=rig.snapshot(true);
     const key=layerRows().pose?.find(p=>p.point&&p.at===t);
     if(!jumpLeg&&!heightMode()&&key&&Array.isArray(pointPose(key)))key.item.thumb=rig.snapshot(true);
     render();store();
@@ -1998,7 +2195,7 @@ export async function open(api){
     sheet(title,`<div class="row"><input type="number" id="number" inputmode="decimal" step="0.001" min="${min}" max="${max}" value="${round(value)}">秒${btn('number','決定','accent')}</div>`);
   }
   async function bake(){
-    const needsFloor=Object.values(s.book.layers||{}).some(layer=>layer.pose?.some(p=>p.ground&&p.ground!=='off'));
+    const needsFloor=Object.values(s.book.keys||{}).some(v=>v.routine)||Object.values(s.book.layers||{}).some(layer=>layer.pose?.some(p=>p.ground&&p.ground!=='off'));
     const profile=needsFloor?await rig.reference(cast[idol]):null;
     const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w',profile);return e.bake(s.book.shows,s.book.routes,s.book.layers,s.book.keys);
   }
@@ -2046,7 +2243,7 @@ export async function open(api){
       '<p>白紙では曲の最初から静止した状態で始めます。</p>');
     if(cmd==='ezStart')return enterEasy(n==='blank');
     if(easy&&cmd==='help')return easyChoice('ezHelp');
-    if(easy&&(cmd.startsWith('ez')||['poseNo','floorPick','mine'].includes(cmd)))return easyChoice(cmd,n);
+    if(easy&&(cmd.startsWith('ez')||['poseNo','floorPick','mine','idol'].includes(cmd)))return easyChoice(cmd,n);
     if(['timePoint','erasePointKey','replacePoint','refinePoint'].includes(cmd))return handlePoint(cmd);
     if(cmd==='parseBlock'||cmd==='child')return focusBlock(cmd==='child');
     if(cmd==='lines')return displaySettings();
@@ -2067,6 +2264,9 @@ export async function open(api){
       const hooks=api.festival.catalog.hooks[s.song].map(([i])=>anim.bars[s.song].phrases[i][0]);
       resetTime(hooks.find(x=>x>t+.02)??hooks[0]);zoom=true;render();store();return;
     }
+    if(c.routine&&['quickPose','quickStep','key','rotateBody'].includes(cmd)){
+      enterEasy(false);return easyChoice(({quickPose:'ezGallery',quickStep:'ezSteps',key:'ezKey',rotateBody:'ezMore'})[cmd]);
+    }
     if(cmd==='quickPose'||cmd==='quickStep'){
       if(t>=current().duration-.029&&hi==null)throw Error('少し前の時刻を選んでください');
       const k=cmd==='quickPose'?'pose':'step';
@@ -2075,6 +2275,11 @@ export async function open(api){
       pointMode=k==='pose'&&hi==null;render();return poseRoom();
     }
     if(cmd==='compose'){lane='all';render();return poseRoom(true);}
+    if(cmd==='idol'){
+      if(!multi)selection=[];
+      selection.push({name:idols[i].name,p:idols[i].p.slice(),idol:i});
+      previewMode='mix';updateQueue();return;
+    }
     if(cmd==='multi'){multi=!multi;if(!multi)selection=selection.slice(-1);updateQueue();return;}
     if(cmd==='floorPick'){
       if(!multi)selection=[];
@@ -2169,6 +2374,7 @@ export async function open(api){
         }
       });
     }
+    if(cmd==='height'&&c.routine){enterEasy(false);return moveAt()?.jump?easyChoice('ezJump'):poseSettings();}
     if(cmd==='height')return openJoint(18);
     if(['jumpHeight','adjustHeight','zeroHeight','deleteHeight'].includes(cmd)){
       if(scope.lock.includes(18))throw Error('腰の固定を解除してください');
@@ -2218,12 +2424,13 @@ export async function open(api){
     }
     if(cmd==='snap')t=snapTime(anim.bars[s.song].edges,t);
     if(cmd==='prev'||cmd==='next'){
-      const nodes=heightMode()&&c.heightKeys?.length?c.heightKeys.map(k=>k.at):pairedView()||c.layers?.pose?.some(p=>p.body)?[...new Set([...times(c),...upperRow().map(v=>v.at),...layerRows().step?.map(v=>v.at)||[]])].sort((a,b)=>a-b):[];
+      const nodes=c.routine?rangeTimes(c.routine):heightMode()&&c.heightKeys?.length?c.heightKeys.map(k=>k.at):pairedView()||c.layers?.pose?.some(p=>p.body)?[...new Set([...times(c),...upperRow().map(v=>v.at),...layerRows().step?.map(v=>v.at)||[]])].sort((a,b)=>a-b):[];
       const marks=nodes.length?nodes:times(c).length?times(c):binding()?localBeats():c.parts.map(x=>x.at);
       t=cmd==='next'?marks.find(k=>k>t+.001)??c.duration:marks.findLast(k=>k<t-.001)??0;
       if(viewport)timeline(true);
     }
-    if(cmd==='copy'){clipBoard=normalized();message('今の姿勢をコピーしました');}
+    if(cmd==='copy'){clipBoard=normalized();poseCopy={p:clipBoard.slice(),name:'コピー',thumb:rig.snapshot(true)};message('今の姿勢をコピーしました');}
+    if(cmd==='paste'&&c.routine){enterEasy(false);return easyChoice('ezPaste');}
     if(cmd==='paste')return change(()=>putPose(clipBoard));
     if(cmd==='key')return change(()=>{
       if(!effective().length)throw Error('記録する部位を選んでください');
@@ -2280,7 +2487,7 @@ export async function open(api){
     if(cmd==='trial'){
       const {actor,ch,renderTown}=api.player(),h=await getHips(actor);
       const e=engine(api,preview);e.setMotions(anim.motions);
-      const profile=current().layers?.pose?.some(p=>p.ground&&p.ground!=='off')?await rig.reference(cast[actor]):null;
+      const profile=current().routine||current().layers?.pose?.some(p=>p.ground&&p.ground!=='off')?await rig.reference(cast[actor]):null;
       e.cast(h,cast[actor].sex,profile);
       const {trial}=await import('./trial.js');
       await trial(api,root,ch,renderTown,e,current(),lo,rangeEnd());
@@ -2423,6 +2630,7 @@ export async function open(api){
           togglePin(j);return true;
         }
 
+        if(!easy&&routine())enterEasy(false);
         if(easy){
           if(t>=current().duration){message('曲の終わりより前を選んでください');return true;}
           rig.select(j);return false;
@@ -2441,12 +2649,13 @@ export async function open(api){
     bindTimeline(tr,{
       ready:()=>!busy&&!pen,stop:()=>{stop();confirmPose();},duration:()=>current().duration,viewport:panTo,
       scrub(time){
-        const candidates=heightMode()?(current().heightKeys||[]).map(k=>k.at):[...times(current()),...upperRow().map(k=>k.at)];
+        const candidates=current().routine?rangeTimes(routine()):heightMode()?(current().heightKeys||[]).map(k=>k.at):[...times(current()),...upperRow().map(k=>k.at)];
         let near,dist=+tr.dataset.span*5/tr.clientWidth;
         for(const k of candidates)if(Math.abs(time-k)<dist){near=k;dist=Math.abs(time-k);}
         locate(near??time);
       },
       target(data,x,scale){
+        if(data.index!=null&&routine())return movedTime(routine(),data,x,current().duration);
         const row=upperRow(),at=+data.at,i=row.findIndex(p=>p.at===at);
         let min=0,max=current().duration;
         if(data.point==='leg'){
@@ -2484,7 +2693,10 @@ export async function open(api){
       preview(x,data){
         const c=current(),at=+data.at;
         let draft;
-        if(data.point==='leg'){
+        if(data.index!=null&&c.routine){
+          draft={...c,routine:copy(c.routine)};
+          try{moveMark(draft.routine,data,x,c.duration);}catch{return;}
+        }else if(data.point==='leg'){
           draft={...c,heightKeys:copy(c.heightKeys)};
           moveJumpLegs(draft,at,x);
         }
@@ -2506,15 +2718,25 @@ export async function open(api){
       },
       cancel(){timeline();draw();},
       open:data=>run(()=>{
-        if(!easy)return pickAt(data);
-        locate(+data.at);
-        if(data.point==='height'&&selectedJump(current(),t))return jumpSheet();
-        if(data.point==='leg'||data.point==='manual')return pickAt(data);
+        if(data.index!=null&&routine()){
+          if(!easy)enterEasy(false);
+          locate(+data.at);
+          if(data.point!=='pose'){
+            const v=(data.point==='stepBar'?routine().steps:routine().isolations)[+data.index];
+            editMove(v,v);
+          }
+          return;
+        }
+        return pickAt(data);
       }),
-      move:(data,x)=>run(()=>editTime(data,x)),
+      move:(data,x)=>run(()=>{
+        if(data.index==null||!routine())return editTime(data,x);
+        if(!easy)enterEasy(false);
+        change(()=>{moveMark(routine(),data,x,current().duration);t=x;revealPoint(x);});
+      }),
       stepAt:x=>{
         const p=layerRows().step?.find(p=>contains(p,x));
-        if(p&&easy){run(()=>easyChoice('ezSteps'));return;}
+        if(easy)return;
         if(p&&!jointOpen)run(()=>pickAt({point:'step',at:p.at}));
       }
     });
