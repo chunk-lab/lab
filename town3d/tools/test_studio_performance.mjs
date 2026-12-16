@@ -4,7 +4,7 @@ import * as T from 'three';
 import {engine,empty,lengths} from '../assets/studio/animation.js';
 import {hold,event,activeHold,passAt,orientMic} from "../assets/studio/performance.js";
 import {hands,encode} from "../assets/studio/hands.js";
-import {posePoint,laneIds,movePoint,pointsFor} from "../assets/studio/lanes.js";
+import {posePoint,laneIds,movePoint,pointsFor,finish,sliceRows,writeRows,pointPose} from "../assets/studio/lanes.js";
 const file=name=>readFileSync(new URL('../'+name,import.meta.url));
 const json=name=>JSON.parse(file(name));
 const floats=name=>new Float32Array(Uint8Array.from(file('assets/'+name+'.bin')).buffer);
@@ -131,7 +131,7 @@ for(let i=0;i<=60;i++){
   close(sampleRow(shifted).slice(48,79),e.sample(basic,t).slice(48,79));
 }
 close(upper(e.sample({...basic,layers:{pose:restored}},2.99)),upper(next));
-const old=[{item:{...dance,step:-1,stack:[]},ids:laneIds('pose'),in:0,at:0,length:3,stamped:true}];
+const old=[{item:{...dance,step:-1,stack:[]},ids:laneIds('pose'),in:0,at:0,length:3,stamped:true,fadeIn:false,fadeOut:false}];
 const migrated=pointsFor(old);
 assert.deepEqual(migrated.map(x=>x.at),[0,1.5,2.55]);
 for(let i=0;i<90;i++){
@@ -139,3 +139,118 @@ for(let i=0;i<90;i++){
   close(upper(e.sample({...basic,layers:{pose:migrated}},t)),upper(e.sample(dance,t)));
 }
 console.log('OK: insert, retime and delete between neighbouring poses, legacy annotations');
+
+// Legacy annotations retain their original source clock even when the last mark is hidden.
+const legacyItem={...empty('combo',4),step:-1,sequence:[2],marks:[
+  {at:0,p:2,name:'A'},{at:.5,p:9,name:'B'},{at:.85,p:21,name:'C'}
+]};
+const legacy=(props={})=>[{at:0,length:4,in:0,item:structuredClone(legacyItem),
+  ids:laneIds('pose'),stamped:true,...props}];
+const previewClip=(row,duration)=>({...basic,duration,layers:{pose:row}});
+function sameFrame(a,b,label){
+  assert.equal(a.length,b.length,label);
+  a.forEach((x,j)=>assert.ok(Math.abs(x-b[j])<1e-5,
+    label+' channel '+j+': '+x+' != '+b[j]));
+}
+function compareMigration(source,expectedPoints){
+  const snapshot=JSON.parse(JSON.stringify(source)),converted=pointsFor(source);
+  const end=finish(source[0]),clip=previewClip(source,end),convertedClip=previewClip(converted,end);
+  assert.deepEqual(converted.filter(p=>p.point).map(p=>p.at),expectedPoints);
+  assert.deepEqual(source,snapshot,'migration modified the saved draft');
+  assert.deepEqual(pointsFor(converted),converted,'migration is not idempotent');
+  // Dense sub-frame preview + the exact cut boundary.
+  for(let i=0;i<=Math.ceil(end*120);i++){
+    const t=Math.min(end,i/120);
+    sameFrame(e.sample(convertedClip,t),e.sample(clip,t),'preview '+t);
+  }
+  const restored=JSON.parse(JSON.stringify(converted));
+  for(const t of [source[0].at,end-.001,end])
+    sameFrame(e.sample(previewClip(restored,end),t),e.sample(clip,t),'reload '+t);
+  // The actual show exporter (overlay lanes, rather than an isolated pose item).
+  const bake=row=>e.bake({short:[],long:[]},{},{short:{pose:row}});
+  const a=bake(source),b=bake(restored);
+  assert.equal(a[0],b[0]);
+  for(let i=0;i<Math.ceil(end*30);i++){
+    const x=a[1+i],y=b[1+i];
+    assert.equal(!!x,!!y,'export coverage '+i);
+    if(x){
+      assert.ok(x>=8911&&y>=8911);
+      sameFrame(a.slice(x,x+80),b.slice(y,y+80),'export '+i);
+    }
+  }
+  return converted;
+}
+const cropped=compareMigration(legacy({length:3,fadeIn:false,fadeOut:false}),[0,2]);
+compareMigration(legacy(),[0,2,3.4]);
+assert.deepEqual(cropped.map(pointPose),[2,9]);
+close(upper(e.sample(previewClip(cropped,3),2.7)),upper(e.danceMix.join(e.danceMix.pose(9),e.danceMix.pose(21),.5)));
+compareMigration(legacy({length:3}),[0,2]); // default legacy fades
+compareMigration(legacy({length:3.4}),[0,2]); // mark exactly at the exclusive end
+compareMigration(legacy({length:3.41}),[0,2,3.4]); // fade across a very short final interval
+compareMigration(legacy({in:2.3,length:1.5}),[1.1]);
+compareMigration(legacy({in:2.3,length:.5}),[]); // no visible mark
+compareMigration(legacy({in:3.6,length:.4}),[]);
+compareMigration(legacy({length:5,once:true}),[0,2,3.4]); // after last mark
+compareMigration(legacy({at:.4,in:.7,rate:1.5,length:1.5}),[1.267]);
+for(const rate of [.5,1.5,2]){
+  compareMigration(legacy({rate,length:Math.round(3000/rate)/1000,fadeIn:false,fadeOut:false}),
+    [0,Math.round(2000/rate)/1000]);
+}
+const early=legacy({length:3});
+early[0].item.marks[0].at=.2;
+compareMigration(early,[.8,2]); // the original pose before the first mark
+assert.deepEqual(pointsFor(legacy({length:5})),legacy({length:5}),'looping legacy source is not destructively converted');
+
+// The hidden C at 3.4 s remains the target when moving/deleting visible B.
+const A=e.danceMix.pose(2),B=e.danceMix.pose(9),C=e.danceMix.pose(21);
+const movedCrop=movePoint(cropped,2,1.5),deletedCrop=movePoint(cropped,2,null);
+assert.deepEqual(movedCrop.map(p=>p.at),[0,1.5]);
+assert.deepEqual(deletedCrop.map(p=>p.at),[0]);
+assert.equal(movePoint(cropped,2,2),cropped);
+assert.throws(()=>movePoint(cropped,2,3));
+for(let i=0;i<=360;i++){
+  const t=i/120;
+  const moved=e.sample(previewClip(movedCrop,3),t),deleted=e.sample(previewClip(deletedCrop,3),t);
+  close(upper(moved),upper(t<1.5?e.danceMix.join(A,B,t/1.5):e.danceMix.join(B,C,(t-1.5)/1.9)));
+  close(upper(deleted),upper(e.danceMix.join(A,C,t/3.4)));
+  close(moved.slice(48,79),e.sample({...basic,duration:3},t).slice(48,79));
+  close(deleted.slice(48,79),e.sample({...basic,duration:3},t).slice(48,79));
+}
+// Retiming with a hidden preceding anchor must not expose the source in the prefix.
+const partial=pointsFor(legacy({in:1,length:2,fadeIn:false,fadeOut:false}));
+assert.deepEqual(partial.map(p=>[p.at,p.point]),[[0,false],[1,true]]);
+const partialMoved=movePoint(partial,1,.5),partialDeleted=movePoint(partial,1,null);
+for(let i=0;i<=240;i++){
+  const t=i/120;
+  close(upper(e.sample(previewClip(partialMoved,2),t)),
+    upper(t<.5?e.danceMix.join(A,B,(t+1)/1.5):e.danceMix.join(B,C,(t-.5)/1.9)));
+  close(upper(e.sample(previewClip(partialDeleted,2),t)),upper(e.danceMix.join(A,C,(t+1)/3.4)));
+}
+// Moving or deleting after JSON persistence must use the same edit/preview/export path.
+for(const edited of [movedCrop,deletedCrop,partialMoved,partialDeleted]){
+  const restored=JSON.parse(JSON.stringify(edited));
+  const show={short:[],long:[]},layers={short:{pose:restored}};
+  const data=e.bake(show,{},layers);
+  const timeline={...empty('short',lengths.short),revue:true,crossfade:true,layers:layers.short};
+  for(let i=0;i<Math.ceil(finish(edited.at(-1))*30);i++){
+    const f=data[i+1];
+    assert.ok(f>=8911);
+    sameFrame(Array.from(data.slice(f,f+80)),e.sample(timeline,i/30),'edited export '+i);
+  }
+}
+// Cropping already-converted data retains the same source motion, too.
+const original=legacy({fadeIn:false,fadeOut:false});
+const cutOriginal=sliceRows({pose:original},1,3).pose;
+const cutConverted=sliceRows({pose:pointsFor(original)},1,3).pose;
+for(let i=0;i<=240;i++)sameFrame(e.sample(previewClip(cutOriginal,2),i/120),
+  e.sample(previewClip(cutConverted,2),i/120),'slice after migration '+i);
+const pasted={};writeRows(pasted,{pose:cutConverted},.5,2.5);
+const pastedOriginal={};writeRows(pastedOriginal,{pose:cutOriginal},.5,2.5);
+for(let i=0;i<=300;i++)sameFrame(e.sample(previewClip(pasted.pose,2.5),i/120),
+  e.sample(previewClip(pastedOriginal.pose,2.5),i/120),'paste after migration '+i);
+const inserted=posePoint(cropped,2.5,3,entry(5));
+assert.deepEqual(inserted.map(pointPose),[2,9,5]);
+close(upper(e.sample(previewClip(inserted,3),2.95)),upper(e.danceMix.join(cPose,C,.5)));
+const replaced=posePoint(cropped,2,3,entry(5));
+close(upper(e.sample(previewClip(replaced,3),2.7)),upper(e.danceMix.join(cPose,C,.5)));
+console.log('OK: legacy crop, offset, speed, hidden anchors, edits, preview, JSON and export');

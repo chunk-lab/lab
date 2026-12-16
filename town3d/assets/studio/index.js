@@ -1,6 +1,6 @@
 import {hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline} from './timeline.js';
-import {movePoint,pointsFor,posePoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
+import {movePoint,pointsFor,posePoint,pointPose,linkedPoint,laneNames,partNames,laneIds,allEntries,contains,finish,replaceSpan,splitLane,clearSpan,spanAt,windowFor,toSong,toClip} from './lanes.js';
 import {bodyPicker,all,subsets,lower,combine} from './parts.js';
 import {hands,encode,labels} from './hands.js';
 import {erase,sizePlan,blocks,storeBlocks,end,atTime,fit,rearrange,pushIn,split,snapTime,childAt} from './arrange.js';
@@ -336,9 +336,9 @@ export async function open(api){
     if(cmd==='laneDrop'){
       const [a,b]=lo||hi!=null?[lo,rangeEnd()]:[p.at,finish(p)];
       return change(()=>{
-        const prev=row.find(v=>v.point&&finish(v)===a);
+        const prev=row.find(v=>linkedPoint(v)&&finish(v)===a);
         if(p?.point&&p.at===a&&finish(p)===b&&prev)
-          written()[k]=posePoint(row,prev.at,b,prev);
+          written()[k]=movePoint(row,a,null);
         else written()[k]=replaceSpan(row,a,b);
         clearKeys(s.book.keys?.[s.song],a,b,laneMask());
         resetTime(a);zoom=true;
@@ -405,7 +405,7 @@ export async function open(api){
     for(const p of c.parts)html+=rect(p.at,finish(p),'stepSpan baseStep',p.label);
     for(const p of steps)html+=rect(p.at,finish(p),'stepSpan',p.label);
     for(const pass of c.passes||[])html+=rect(pass.at,pass.at+pass.length,'passBand');
-    for(const p of points)html+=tile(p.at,p.point?'pose':'clip',p.item.thumb??p.item.sequence?.[0],p.label||'ポーズ');
+    for(const p of points)html+=tile(p.at,p.point?'pose':'clip',p.item.thumb??pointPose(p),p.label||'ポーズ');
     for(const [at,n] of manualPoints(c))html+=tile(at,'manual',n,'姿勢');
     return html;
   }
@@ -443,9 +443,10 @@ export async function open(api){
       else if(data.point==='pose')written().pose=movePoint(upperRow(),at,to);
       else{
         const k=data.point==='step'?'step':'pose';
-        const entry=layerRows()[k].find(p=>p.at===at);
+        const row=k==='pose'?upperRow():layerRows()[k];
+        const entry=row.find(p=>p.at===at);
         if(entry)clearKeys(s.book.keys?.[s.song],at,finish(entry),entry.ids);
-        written()[k]=layerRows()[k].filter(p=>p.at!==at);
+        written()[k]=row.filter(p=>p.at!==at);
       }
       t=to??at;
     });
@@ -1385,7 +1386,7 @@ export async function open(api){
     if(!pen)return;
     remember(pen.prev);pen=null;
     const key=layerRows().pose?.find(p=>p.point&&p.at===t);
-    if(key&&Array.isArray(key.item.sequence[0]))key.item.thumb=rig.snapshot(true);
+    if(key&&Array.isArray(pointPose(key)))key.item.thumb=rig.snapshot(true);
     render();store();
   }
   function putPose(p){
@@ -1886,7 +1887,7 @@ export async function open(api){
         let min=0,max=current().duration;
         if(data.point==='pose'&&i>=0){
           const prev=row[i-1];
-          min=prev?.point&&finish(prev)===at?prev.at+.03:prev?finish(prev):0;
+          min=linkedPoint(prev)&&finish(prev)===at?prev.at+.03:prev?finish(prev):0;
           max=finish(row[i])-.03;
         }
         if(data.point==='manual'){

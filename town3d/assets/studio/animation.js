@@ -18,8 +18,9 @@ export const round=t=>Math.round(t*1000)/1000;
 export const empty=(source='stand',duration=2)=>({source,duration,tracks:{},parts:[]});
 export const trim=(clip,a,b)=>({item:copy(clip),in:a,length:round(b-a),at:0});
 // クリップの枠と素材の長さを分離。既存データの明示的な速度は維持。
-export function clipTime(p,elapsed,last=false){
-  const offset=p.in+elapsed*(p.rate||1),start=p.base?p.baseAt:0;
+export function clipTime(p,elapsed,last=false,time){
+  const clock=time!=null?p.sourceClock:null;
+  const offset=(clock?.in??p.in)+(clock?time-clock.at:elapsed)*(p.rate||1),start=p.base?p.baseAt:0;
   const period=p.base?p.baseLength:p.item.duration;
   if(p.once)return Math.min(offset,start+period);
   if(!period||offset<start+period||last&&offset<=start+period+.0001)return offset;
@@ -196,7 +197,7 @@ export function engine({T,score,stand,festival},binary){
         const layer=c.layers[k]?.find(q=>contains(q,t)||t===c.duration&&finish(q)===t);
         if(!layer)continue;
         let item=layer.item;
-        const local=clipTime(layer,t-layer.at,t===c.duration);
+        const local=clipTime(layer,t-layer.at,t===c.duration,t);
         if(item.single&&layer.count>1&&item.step!==16&&item.step>=0){
           // Carry the phase through alternating feet and half turns, up to the range end.
           const elapsed=(layer.in||0)+(t-layer.at)*(layer.rate||1);
@@ -204,8 +205,10 @@ export function engine({T,score,stand,festival},binary){
           if(completed)item={...item,lead:(item.lead||0)+completed*item.beats};
         }
         const source=read(item,local);
-        const fade=Math.min(.075,layer.length/4);
-        const u=Math.min(1,layer.fadeIn===false?1:(t-layer.at)/fade,layer.fadeOut===false?1:(finish(layer)-t)/fade);
+        // The legacy fade belongs to the whole stamped placement, not each visible point.
+        const span=layer.fadeSpan||layer,fade=Math.min(.075,span.length/4);
+        const u=Math.min(1,layer.fadeIn===false?1:Math.max(0,t-span.at)/fade,
+          layer.fadeOut===false?1:Math.max(0,finish(span)-t)/fade);
         const result=combine(p,source,layer.ids);
         if(u<1){
           const alpha=u*u*(3-2*u);
