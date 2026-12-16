@@ -89,3 +89,27 @@ test('Hip sway defaults to half amplitude, preserving the rear turn',()=>{
     assert.ok(Math.abs(range(.25)/range(1)-.25)<1e-6);
   }
 });
+
+import {idols} from './idol-poses.js';
+import {newRoutine,keyOf,writeKey,placeStep} from './routine.js';
+
+for(const key of ['paid:idol_hikari','sora'])test(key+' fits idol poses to the floor and exports the edited jump',async()=>{
+  const {solver,p}=await rig(key);
+  const e=engine({T,score:{short:[80,1],long:[80,1]}},new Float32Array(90));
+  e.cast({idle:[[0],p.slice(72,75)]},json('cast.json')[key].sex,solver);
+  const routine={...newRoutine(),blank:true};
+  const c={...empty('short',6),layers:{},routine};
+  for(const [i,v] of idols.entries())writeKey(routine,i/30,{...keyOf(v.p),ground:v.ground});
+  const entry=keyOf(idols[43].p);
+  placeStep(routine,{at:4,length:1,cm:24,jump:true,turn:180,entry,peak:keyOf(idols[34].p),exit:entry},null,6);
+  const data=e.bake({short:[],long:[]},{},{},{short:{routine,tracks:{}}});
+  for(let i=0;i<170;i++){
+    const frame=e.sample(c,i/30);
+    if(i<idols.length){
+      const low=Math.min(...solver.measure(frame));
+      assert.ok(low>-.005&&low<.012,idols[i].name+' floor gap '+low);
+    }
+    if(i===135)assert.equal(frame[76],.24);
+    assert.deepEqual(Array.from(data.slice(data[1+i],data[1+i]+80)),Array.from(new Float32Array(frame)));
+  }
+});

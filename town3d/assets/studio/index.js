@@ -1617,7 +1617,7 @@ export async function open(api){
       const value=item?anim.relative(anim.sample(item.clip,0)):cmd==='floorPick'?floorPreset(n):custom?custom.p:anim.danceMix.pose(i);
       const name=item?.name||floorNames[n]||custom?.name||api.festival.catalog.poses[i];
       const thumb=custom?100+i:cmd==='poseNo'?i:cmd==='floorPick'?rig.floorThumb(n):item?.image;
-      return change(()=>authorPose(value,name,thumb,item?.clip.ground||(floorNames[n]?n:'contact')));
+      return change(()=>authorPose(value,name,thumb,item?.clip.ground||custom?.ground||(floorNames[n]?n:'contact')));
     }
     if(cmd==='ezLibrary'){
       const list=s.book.library.map((v,j)=>['ポーズ','ステップ','動き'].includes(v.type)?btn('ezLoad:'+j,esc(v.name)+' ・ '+v.type,'full'):'').join('');
@@ -2277,7 +2277,7 @@ export async function open(api){
     if(cmd==='compose'){lane='all';render();return poseRoom(true);}
     if(cmd==='idol'){
       if(!multi)selection=[];
-      selection.push({name:idols[i].name,p:idols[i].p.slice(),idol:i});
+      selection.push({name:idols[i].name,p:idols[i].p.slice(),ground:idols[i].ground,idol:i});
       previewMode='mix';updateQueue();return;
     }
     if(cmd==='multi'){multi=!multi;if(!multi)selection=selection.slice(-1);updateQueue();return;}
