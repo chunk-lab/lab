@@ -136,6 +136,18 @@ export async function open(api){
   function pins(){rig.pins(show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   const heightMode=()=>jointOpen&&axis===18;
   let headroom=0,heightWide=false,jumpDuration=.5;
+  // Keep the three touch targets separate, even when the first point is at song time 0.
+  function heightSpan(){
+    const row=current().heightKeys||[];
+    let span=2;
+    for(let i=1;i<row.length;i++){
+      if(row[i-1].arc&&Math.abs(row[i].at-t)<=1){
+        const gap=row[i].at-row[i-1].at;
+        span=Math.min(span,gap<.09 ? .3 : gap<.2 ? .5 : gap<.38 ? 1 : 2);
+      }
+    }
+    return span;
+  }
   function frameHeight(){
     const row=current().heightKeys;
     headroom=row?.length||heightMode()?Math.max(.4,...(row||[]).map(k=>k.value)):0;
@@ -524,7 +536,7 @@ export async function open(api){
     message(k==='step'?'時間を動かして脚の関節を調整できます':'関節を動かすとこのポーズが変わります');
   }
   function timeline(){
-    const c=current(),span=heightMode()?(heightWide?8:2):zoom?Math.min(8,c.duration):c.duration,a=clamp(t-span/2,0,c.duration-span);
+    const c=current(),span=heightMode()?(heightWide?8:heightSpan()):zoom?Math.min(8,c.duration):c.duration,a=clamp(t-span/2,0,c.duration-span);
     const pct=x=>100*(x-a)/span;
     const rect=(x,y,css,txt='')=>y>a&&x<a+span?`<span class="${css}" style="left:${pct(x)}%;width:${100*(y-x)/span}%">${esc(txt)}</span>`:'';
     let html='';
@@ -1100,7 +1112,7 @@ export async function open(api){
     button('ik').textContent=ik?'IK ON':'IK OFF';button('ik').classList.toggle('on',ik);
     button('pins').classList.toggle('on',show);
     $('#song').value=s.song;
-    button('zoomTop').textContent=heightMode()?(heightWide?'2秒表示':'8秒表示'):zoom?'全体表示':'8秒表示';
+    button('zoomTop').textContent=heightMode()?(heightWide?'高さを拡大':'8秒表示'):zoom?'全体表示':'8秒表示';
     updateStatus();context();
     const panel=$('#panel');
     if(panel.dataset.mode!==s.mode){panel.scrollTop=0;panel.dataset.mode=s.mode;}
