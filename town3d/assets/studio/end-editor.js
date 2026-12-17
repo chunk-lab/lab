@@ -1,0 +1,176 @@
+import {all,bodyPicker} from './parts.js';
+import {edgeWindow,posePad} from './ends.js';
+import {compass,bindCompass} from './heading.js';
+import {previewGrid} from './preview-grid.js';
+import {minimumSpan,transfer} from './pace.js';
+const ms=x=>Math.round(x*1000)/1000;
+const names={entry:'入り',peak:'頂点',exit:'終わり'};
+const slots=v=>v.jump?['entry','peak','exit']:['entry','exit'];
+const moment=(v,k,duration)=>Math.max(0,Math.min(v.length-.00001,
+  edgeWindow(v,k).at+(k==='exit'?-1:1)*posePad(v,k,duration)));
+export function cards(v,attr='data-edge'){
+  return '<div class="endCards">'+slots(v).map(k=>'<button '+attr+'="'+(attr==='data-pick'?'edge:':'')+k+'"><canvas width="112" height="112"></canvas><span>'+names[k]+'<small></small></span></button>').join('')+'</div>';
+}
+export function drawCards(box,v,frame,paint,selected,duration=Infinity){
+  const buttons=box.querySelectorAll('.endCards button');
+  slots(v).forEach((k,i)=>{
+    const b=buttons[i];if(!b)return;
+    const e=v.ends?.[k];
+    b.classList.toggle('on',selected===k);
+    b.querySelector('small').textContent=[e?.name||'自動',e?.yaw!=null?e.yaw+'°':k==='exit'&&v.landing!=null?v.landing+'°':''].filter(Boolean).join(' ');
+    paint(b.querySelector('canvas'),frame(moment(v,k,duration)));
+  });
+}
+export function editEnds(api,source,preview,save,cancel,initial){
+  const {$,esc,run,live,paint,sample,relative,poses,rig,control}=api;
+  const v=structuredClone(source);
+  if(v.jump&&v.landing!=null){
+    v.ends??={};v.ends.exit??={ids:all.slice(),style:'soft'};
+    v.ends.exit.yaw??=v.landing;
+  }
+  v.ends??={};
+  let slot=initial||'entry',page=initial?'gallery':'pose',grid,dirty=true;
+  const key=()=>v.ends[slot]??={ids:(v.type==='travel'||v.type==='step'&&!v.isolation?all:v.ids||all).slice(),style:'soft'};
+  const duration=preview(v).duration;
+  const at=()=>moment(v,slot,duration);
+  const clock=live(v.name+' ・ 入りと終わり',()=>({c:preview(v),at:v.at,length:v.length}),
+    '<div id="edgeHead">'+cards(v)+'</div><div id="edgeNav"></div><div id="edgePanel"></div><div class="workActions fixedActions"><button data-edge="reset">この指定を解除</button><button class="on" data-edge="save">決定</button></div>',false);
+  const box=$('#work'),panel=$('#edgePanel'),stage=$('#liveStage');
+  const frame=x=>sample(preview(v),v.at+x);
+  const seek=()=>clock.seek(at());
+  const msg=s=>$('#alert').textContent=s;
+  const btn=(op,label,on=false)=>'<button type="button" data-edge="'+op+'" class="'+(on?'on':'')+'">'+label+'</button>';
+  const row=html=>'<div class="workActions">'+html+'</div>';
+  const input=(k,label,n,max)=>'<label class="miniField">'+label+'<input type="number" min="0" max="'+max+'" step=".01" inputmode="decimal" data-end-field="'+k+'" value="'+ms(n)+'"></label>';
+  function redraw(){drawCards(box,v,frame,paint,slot,duration);dirty=false;}
+  function clean(){
+    grid?.dispose();grid=null;clock.before=null;
+    control(null);stage.classList.remove('editPins');rig.pins(false);
+  }
+  clock.dispose=clean;
+  if(cancel){
+    const back=$('#sheet [data-a=dismiss]');
+    back.removeAttribute('data-a');back.textContent='‹ 戻る';back.onclick=cancel;
+  }
+  function snapshot(){
+    const e=key();
+    if(!e.p){e.p=relative(frame(at()).slice());e.name='現在の姿勢';}
+    return e;
+  }
+  function gallery(){
+    const list=poses();
+    panel.innerHTML='<div id="edgeGrid">'+list.map((p,i)=>'<button data-end-pose="'+i+'" data-slot="'+i+'"><canvas width="112" height="112"></canvas><small>'+esc(p.name)+'</small></button>').join('')+'</div>';
+    const node=$('#edgeGrid');
+    grid=previewGrid(node,(item,f,canvas)=>paint(canvas,item.make()),e=>msg(e.message));
+    grid.reset(list);
+    clock.before=now=>grid?.tick(now);
+    node.onclick=event=>{
+      const b=event.target.closest('[data-end-pose]');if(!b)return;
+      const item=list[+b.dataset.endPose],e=key(),p=item.make();
+      if(e.fade==null)e.fade=ms(Math.min(v.length/2,transfer(frame(at()),p,e.ids)));
+      e.p=p.slice();e.name=item.name;e.ground=item.ground;page='pose';show();
+    };
+  }
+  function direct(){
+    const e=snapshot();
+    panel.innerHTML=row(btn('pose','‹ 戻る')+btn('parts','部位を選択')+btn('pose','調整完了',true));
+    stage.classList.add('editPins');
+    control({active:()=>true,marked:j=>e.ids.includes(j),
+      select:j=>!e.ids.includes(j),
+      patch:values=>{
+        for(const [j,q] of Object.entries(values))if(e.ids.includes(+j))e.p.splice(4*j,4,...q);
+        e.name='直接調整';dirty=true;seek();
+      }});
+    rig.pins(true);
+  }
+  function show(){
+    clean();seek();msg('');box.scrollTop=0;panel.scrollTop=0;
+    const e=key(),travel=v.type==='travel',arrival=travel&&slot==='exit';
+    if(slot==='exit'&&v.jump&&e.yaw!=null)v.landing=e.yaw;
+    redraw();
+    $('#edgeNav').innerHTML=row([['pose','ポーズ'],['face','向き'],['parts','部位'],['time','時間']].map(([k,n])=>btn(k,n,page===k||k==='pose'&&['direct','gallery'].includes(page))).join(''));
+    if(page==='gallery')return gallery();
+    if(page==='direct')return direct();
+    if(page==='pose'){
+      panel.innerHTML=row(btn('gallery','画像から選ぶ',true)+btn('direct','関節を動かす'))+
+        row(btn('capture','今の姿勢を使う')+btn('autoPose','ポーズ自動',!e.p));
+    }
+    if(page==='parts'){
+      const state={ids:e.ids,lock:[]};
+      panel.innerHTML='<div id="edgeParts"></div>';
+      bodyPicker($('#edgeParts'),state,()=>{e.ids=state.ids;seek();redraw();});
+    }
+    if(page==='face'){
+      panel.innerHTML='<div class="directionBox">'+compass(e.yaw)+'<div>↓ 客席　<output id="edgeDegrees">'+(e.yaw==null?'自動':e.yaw+'°')+'</output>'+
+        row(btn('autoYaw','自動',e.yaw==null)+btn('front','正面',e.yaw===0))+
+        (slot==='exit'?row(btn('startYaw','入りと同じ')):'')+'</div></div>'+
+        (arrival?row(btn('beforeTurn','移動中に向く',!e.after)+btn('afterTurn','到着後に向く',e.after))+
+        input('fade','方向転換 秒',e.fade??.24,v.length):'');
+      bindCompass(panel,(d,done)=>{
+        if(d!=null){e.yaw=d;if(v.jump&&slot==='exit')v.landing=d;delete e.same;$('#edgeDegrees').textContent=d+'°';seek();}
+        if(done)show();
+      });
+    }
+    if(page==='time'){
+      panel.innerHTML=row(input('hold','静止 秒',e.hold||0,v.length)+input('fade','補間 秒',e.fade??.24,v.length))+
+        row(btn('soft','ソフト',e.style!=='sharp')+btn('sharp','キレ',e.style==='sharp'))+
+        '<small>持続 '+ms(v.length)+'秒 ・ 静止と補間は帯の中に収めます。</small>';
+    }
+  }
+  function validate(){
+    if(v.at+v.length>preview(v).duration+.00001)throw Error('曲の終わりを越えています。静止時間を短くしてください');
+    const n=minimumSpan(v);
+    if(v.type==='travel'&&(v.ends.entry?.hold||0)+Math.max(v.hold||0,(v.ends.exit?.hold||0)+(v.ends.exit?.after&&v.ends.exit.yaw!=null?v.ends.exit.fade??.24:0))>=v.length)
+      throw Error('移動の時間が残るように静止・方向転換の秒数を短くしてください');
+    if(n>v.length+.0001)throw Error('静止時間を含めるには、先に持続時間を'+n+'秒以上にしてください');
+    for(const k of slots(v)){
+      const e=v.ends[k];if(!e)continue;
+      if(e.p&&!e.ids.length)throw Error(names[k]+'の部位を選択してください');
+      if(e.after&&e.yaw!=null&&(e.fade??.24)>=v.length)throw Error('方向転換の秒数を持続時間より短くしてください');
+    }
+  }
+  panel.oninput=event=>{
+    const el=event.target,k=el.dataset.endField;if(!k||!Number.isFinite(el.valueAsNumber))return;
+    const e=key();e[k]=ms(Math.max(0,Math.min(v.length,el.valueAsNumber)));
+    if(k==='hold'&&e.hold&&!e.p)snapshot();
+    if(v.jump&&k==='hold'){
+      v.length=Math.max(source.length,minimumSpan(v));
+      const text=panel.querySelector('small');if(text)text.textContent='静止を含む持続 '+ms(v.length)+'秒';
+    }
+    msg('');seek();dirty=true;
+  };
+  panel.onchange=event=>{
+    const k=event.target.dataset.endField;
+    if(k)event.target.value=key()[k]??0;
+    if(dirty)redraw();
+  };
+  box.onclick=event=>{
+    const action=event.target.closest('[data-edge]')?.dataset.edge;if(!action)return;
+    run(()=>{
+      const e=key();
+      if(action in names){slot=action;page='gallery';}
+      else if(action==='reset'){delete v.ends[slot];if(slot==='exit')delete v.landing;page='pose';}
+      else if(action==='save'){
+        validate();
+        for(const [k,o] of Object.entries(v.ends))if(!o.p&&o.yaw==null&&!o.hold)delete v.ends[k];
+        if(v.jump){
+          if(v.ends.exit?.yaw==null)delete v.landing;
+          else v.landing=v.ends.exit.yaw;
+        }
+        if(!Object.keys(v.ends).length)delete v.ends;
+        return save(v);
+      }else if(action==='capture'){
+        e.p=relative(frame(clock.time()).slice());e.name='現在の姿勢';delete e.ground;
+      }else if(action==='autoPose'){delete e.p;delete e.name;delete e.ground;e.hold=0;}
+      else if(action==='autoYaw'){delete e.yaw;delete e.after;delete e.same;if(slot==='exit')delete v.landing;}
+      else if(action==='front'){e.yaw=0;delete e.same;}
+      else if(action==='startYaw'){e.yaw=Math.round((frame(0)[78]*180/Math.PI+3600)%360);e.same=true;}
+      else if(action==='beforeTurn'||action==='afterTurn')e.after=action==='afterTurn';
+      else if(action==='soft'||action==='sharp')e.style=action;
+      else page=action;
+      if(v.ends.exit?.same)v.ends.exit.yaw=Math.round((frame(0)[78]*180/Math.PI+3600)%360);
+      show();
+    });
+  };
+  show();
+}

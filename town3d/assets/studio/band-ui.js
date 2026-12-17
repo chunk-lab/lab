@@ -59,7 +59,7 @@ export function bandUI(el,api){
     $('#nudge').classList.toggle('withBands',!!active);
     tools.innerHTML=(deep?button('up','‹ 上へ'):'')+
       (multi?button('done','選択終了 '+selected.length):selected.length?button('clear','解除'):'')+
-      (single?button('duration','持続時間')+button('adjust',single.snap?'部位':expandable?'中を開く':'調整'):'')+
+      (single?button('edges','入り・終わり')+button('duration','持続時間')+button('adjust',single.snap?'部位':expandable?'中を開く':'調整'):'')+
       (single?.type==='pose'&&!single.shapeSide&&!single.manual?button('plan','＋ 追加'):'')+
       (multi?button('join','まとめる'):'')+
       (selected.length?button('menu','•••'):'')+
@@ -270,6 +270,14 @@ export function bandUI(el,api){
       clear();selected=lifted.map((_,j)=>key(i+(rest.length?1:0)+j));multi=selected.length>1;
     });
   }
+  function endpoints(k){
+    const source=value(k);
+    const preview=v=>{
+      const c=clip();
+      return {...c,routine:{...c.routine,regions:replaceAt(root(),path,items=>splice(items,[k],[v]))}};
+    };
+    api.ends(source,preview,v=>update([k],[v],true));
+  }
   function menu(){
     if(!selected.length)return;
     const keys=selected.slice(),k=keys[0],v=get(k),one=keys.length===1,deep=path.length;
@@ -278,6 +286,7 @@ export function bandUI(el,api){
     if(deep)choices.push(['multi',multi?'✓ 選択終了':'☷ 複数選択',()=>{hide();multi=!multi;if(!multi)selected=[k];paint();}]);
     else if(group)choices.push(['edit','✎ 編集',()=>{hide();enter(k,true);}]);
     if(one&&v.type==='pose'&&!v.manual&&!v.shapeSide)choices.push(['plan','静止時間・途中に追加',()=>api.plan(v,path.slice(),index(k))]);
+    if(one)choices.push(['edges','入り・終わり',()=>endpoints(k)]);
     if(one)choices.push(['duration','持続時間 ・ '+v.length+'秒',()=>durationDialog(k)]);
     if(one&&v.mixSet&&v.children?.length)choices.push(['mix','混合を調整',()=>api.mix(v,path.slice(),index(k),false)]);
     if(one&&!v.children&&!v.snap&&!v.shapeSide&&v.type!=='travel'&&v.type!=='link')
@@ -312,6 +321,7 @@ export function bandUI(el,api){
       if(k==='join')join();
       if(k==='menu')menu();
       if(k==='plan')api.plan(get(selected[0]),path.slice(),index(selected[0]));
+      if(k==='edges')endpoints(selected[0]);
       if(k==='duration')durationDialog(selected[0]);
       if(k==='adjust')enter(selected[0]);
     });

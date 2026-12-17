@@ -24,8 +24,8 @@ export function poseEditor(api,{old,replacement,slot,path=[],at,p,ids=all,name='
   let automatic=!old||old.insert||old.autoEase!==false;
   const cues=[...source().poses,...source().steps,...markers(c.routine),...base,...c.routine.isolations].map(k=>k.at).concat(duration).sort((a,b)=>a-b);
   const next=x=>cues.find(n=>n>x+.0005)??duration;
-  const scenes=()=>replaceAt(root,path,rows=>{
-    const a=rows.slice();if(old)a[slot]=v;else a.push(v);return a;
+  const scenes=(value=v)=>replaceAt(root,path,rows=>{
+    const a=rows.slice();if(old)a[slot]=value;else a.push(value);return a;
   });
   function set(a,n){
     if(mode==='next')n=next(a)-a;
@@ -57,7 +57,7 @@ export function poseEditor(api,{old,replacement,slot,path=[],at,p,ids=all,name='
   const range=(k,title,value,lo,max)=>'<label class="workSlider">'+title+'<input type="range" data-hold-field="'+k+'" min="'+lo+'" max="'+max+'" step=".001" value="'+value+'"><output>'+value+'</output></label>';
   live(v.name||'ポーズ',preview,'<div id="holdTabs"></div><div id="holdBody"></div><div id="holdFoot" class="workActions fixedActions"></div>',false);
   function show(){
-    $('#holdTabs').innerHTML=row(btn('time','持続時間',tab==='time'),btn('fade','つなぎ',tab==='fade'),btn('add','＋ 途中に追加',tab==='add'));
+    $('#holdTabs').innerHTML=row(btn('time','持続時間',tab==='time'),btn('fade','つなぎ',tab==='fade'),btn('ends','入り・終わり'),btn('add','＋ 途中に追加',tab==='add'));
     if(tab==='time'){
       $('#holdBody').innerHTML=row(input('at','開始 秒',v.at,0,duration),input('length','静止 秒',v.length,.001,duration))+
         row(btn('seconds','秒数指定',mode==='seconds'),btn('next','次の動きまで',mode==='next'),btn('end','曲の最後まで',mode==='end'))+
@@ -107,6 +107,10 @@ export function poseEditor(api,{old,replacement,slot,path=[],at,p,ids=all,name='
   $('#work').onclick=e=>{
     const k=e.target.closest('[data-hold]')?.dataset.hold;if(!k)return;
     run(()=>{
+      if(k==='ends'){
+        const back=value=>poseEditor(api,{old,slot,path,at:v.at,replacement:value||v,length:v.length});
+        return api.ends(v,value=>({...c,routine:{...c.routine,regions:scenes(value)}}),back,()=>back());
+      }
       if(k==='save')return change(()=>{c.routine.regions=scenes();time(v.finishHold?duration:v.at);});
       if(k==='replace')return choose('pose',{at:v.at,length:v.length,path:path.length?path:null,slot,edit:old,replaceHold:v});
       if(['step','iso','pose'].includes(k))return choose(k,{at:addAt,limit:endOf(v),prepared:scenes(),overlay:true});

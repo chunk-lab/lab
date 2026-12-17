@@ -119,23 +119,24 @@ export function workshop(api){
     for(const el of $('#work').querySelectorAll('[data-lane-name=step],[data-lane-name=pose]'))el.onchange=chooseMask;
     chooseMask();
   }
-  function sequence(item){
+  function sequence(item,resume){
     const c=clip(),at=now(),max=ms(c.duration-at);
     if(max<.03)throw Error('曲の終わりより前に移動してください');
     const anchor=anchorAt(c,at);
-    let group=placeSequence({...item.data,name:item.name},at,Math.min(item.data.length,max),anchor);
+    let group=resume||placeSequence({...item.data,name:item.name},at,Math.min(item.data.length,max),anchor);
     const preview=()=>({c:api.overlay([group]),at,length:group.length});
-    live(item.name,preview,'<div class="workActions">'+field('duration','持続 秒',group.length,.03,max,.001)+button('back','一覧')+button('place','ここに配置',true)+'</div>'+
+    live(item.name,preview,'<div class="workActions">'+field('duration','持続 秒',group.length,.03,max,.001)+button('back','一覧')+button('place','ここに配置',true)+'</div>'+button('ends','入り・終わり')+
       '<p>'+group.children.length+'本 ・ 配置後は長押しの「編集」で中の動きを変更できます。</p>',true);
     const read=()=>{
       const n=$('[data-field=duration]').valueAsNumber;
-      if(n>=.03&&n<=max){group=placeSequence({...item.data,name:item.name},at,ms(n),anchor);return true;}
+      if(n>=.03&&n<=max){if(ms(n)!==group.length)group=fitBand(group,at,ms(n));return true;}
       return false;
     };
     $('#work').oninput=read;
     bind(k=>{
       if(k==='back')return shelf('sequence');
       if(!read())throw Error('持続時間は残り '+max+'秒以内で指定してください');
+      if(k==='ends')return api.ends(group,v=>api.overlay([v]),v=>sequence(item,v),()=>sequence(item,group));
       api.place(group);
     });
   }
@@ -178,7 +179,7 @@ export function workshop(api){
     }
     function form(){
       const kind=v.kind,round=['circle','arc','eight','ellipse','zig','side'].includes(kind);
-      $('#pathTabs').innerHTML=[['patterns','経路'],['distance','距離'],['time','時間'],['face','向き・足']].map(([k,label])=>button('tab:'+k,label,mode===k)).join('');
+      $('#pathTabs').innerHTML=[['patterns','経路'],['distance','距離'],['time','時間'],['face','向き・足'],['ends','入り・終わり']].map(([k,label])=>button('tab:'+k,label,mode===k)).join('');
       const select=(k,items)=>'<div class="workActions">'+items.map(([value,label])=>button(k+':'+value,label,v[k]===value)).join('')+'</div>';
       const lock='<label class="lockFront"><input id="frontLock" type="checkbox" '+(v.frontLock?'checked':'')+'>前向きロック</label>';
       if(mode==='patterns')fields.innerHTML=button('path:center','◎ センターに戻る',kind==='center')+'<div class="pathGrid">'+routes.filter(([k])=>k!=='center').map(([k,n,s])=>{
@@ -262,9 +263,14 @@ export function workshop(api){
     svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);trace(e,true);};
     svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))trace(e,false);};
     bind((k,n)=>{
+      if(k==='tab'&&n==='ends'){
+        const test=value=>{const prior=v;v=value;const scene=preview().c;v=prior;return scene;};
+        const back=value=>travelEditor(old,path,slot,value||v,mix);
+        return api.ends(v,test,back,()=>back());
+      }
       if(k==='tab'){mode=n;$('#work').scrollTop=0;}
       else if(k==='path'){$('#work').scrollTop=0;$('#alert').textContent='';
-        const prev=v;v=create(n);anchor=false;
+        const prev=v;v=create(n);anchor=false;if(prev.ends)v.ends=prev.ends;
         if(prev.frontLock)v.frontLock=true;
         if(mix&&old&&prev.followStep===false){v.length=prev.length;v.followStep=false;}
         mode=n==='center'?'time':'distance';}

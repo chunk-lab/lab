@@ -1,3 +1,4 @@
+import {travelWindow} from './ends.js';
 // Stage units are in the same coordinate system as stage.js.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const tau=Math.PI*2,rad=Math.PI/180;
@@ -37,7 +38,9 @@ export function offset(v,u){
   }
 }
 export function pathPoint(v,start,time){
-  const len=Math.max(.001,(v.period||v.length)-(v.hold||0)),f=clamp(time/len,0,1);
+  const {delay,duration:len,arrival}=travelWindow(v);
+  const elapsed=time;time=Math.max(0,time-delay);
+  const f=clamp(time/len,0,1);
   const u=v.pace==='ease'?ease(f):v.pace==='in'?f*f:v.pace==='out'?1-(1-f)**2:f;
   const theta=v.basis==='stage'?0:start.yaw*rad;
   function point(x){
@@ -50,7 +53,7 @@ export function pathPoint(v,start,time){
   let yaw=start.yaw;
   const delta=(from,to)=>Math.atan2(Math.sin((to-from)*rad),Math.cos((to-from)*rad))/rad;
   const lock=!!v.frontLock;
-  const directed=v.frontLock!=null||v.headings?.length;
+  const directed=v.frontLock!=null||v.headings?.length||v.ends?.entry?.yaw!=null||v.ends?.exit?.yaw!=null;
   const blend=(a,b,r)=>a+delta(a,b)*ease(clamp(r,0,1));
   const facing=(face,angle)=>{
     if(face==='front')return 0;
@@ -96,6 +99,13 @@ export function pathPoint(v,start,time){
     const angle=(yaw-start.yaw)*rad;
     yaw=start.yaw+Math.atan2(Math.sin(angle),Math.cos(angle))/rad*ease(time/v.enter);
   }
+  }
+  const first=v.ends?.entry,last=v.ends?.exit;
+  if(first?.yaw!=null)yaw=blend(first.yaw,yaw,time/Math.max(.001,first.fade??.24));
+  if(last?.yaw!=null){
+    const span=Math.max(.001,Math.min(last.fade??.24,last.after?(v.period||v.length)-arrival:len));
+    const u=clamp((elapsed-arrival+(last.after?0:span))/span,0,1);
+    yaw+=delta(yaw,last.yaw)*(last.style==='sharp'?u:ease(u));
   }
   const edge=Math.min(1,v.enter?time/v.enter:1,v.leave?(len-time)/v.leave:1);
   return {directed:!!directed,center:v.kind==='center'?ease(f):0,x:clamp(x,-2.65,2.65),z:clamp(z,-1.05,.95),yaw,walk:0,weight:f>=1?0:v.style==='sharp'?clamp(edge,0,1):ease(clamp(edge,0,1)),

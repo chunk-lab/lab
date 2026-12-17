@@ -1,3 +1,4 @@
+import {edgeYaw} from './ends.js';
 import {landingYaw} from './heading.js';
 import {isSkip,prepareSkips} from './skip.js';
 import {prepareRevue} from './gestures.js';
@@ -211,7 +212,9 @@ export function engine({T,score,stand,festival},binary){
         if(mode&&mode!=='off'&&(!step||(step.order||0)<(a.order||0)))contactRig.contact(p,mode);
       }
     }
-    return held?combine(p,held,mask):p;
+    const result=held?combine(p,held,mask):p;
+    if(routine?.regions)result[78]=edgeYaw(routine.regions,t,result[78]);
+    return result;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
   // directly, never the underlying dance or its former A→C blend.

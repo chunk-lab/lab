@@ -1,3 +1,5 @@
+import {editEnds,cards,drawCards} from './end-editor.js';
+import {playbackView} from './playback.js';
 import {compass,bindCompass} from './heading.js';
 import {isSkip} from './skip.js';
 import {gestureNames,gestureStep,armIds,heartPose} from './gestures.js';
@@ -75,11 +77,12 @@ export async function open(api){
     if(!r.ok)throw Error('読込失敗 '+p);
     return r[type]();
   };
-  let resolve,rig,db,media,frame,timer,closed=false,ready=false,busy=false;
+  let watch,resolve,rig,db,media,frame,timer,closed=false,ready=false,busy=false;
   const done=new Promise(r=>resolve=r);
   function close(){if(closed)return;closed=true;resolve();}
   api.signal.addEventListener('abort',close,{once:true});
   function keys(e){
+    if(e.key==='Escape'&&e.type==='keydown'&&watch?.escape()){e.preventDefault();return;}
     if(e.key==='Escape'&&stopDetail){e.preventDefault();stopDetail(true);return;}
     if(e.key==='Escape'&&$('#trial')){$('#trial').click();return;}
     if(e.key==='Escape'){e.preventDefault();if(!busy){if($('#sheet').hidden)run(()=>action('close'));else hide();}}
@@ -251,7 +254,7 @@ export async function open(api){
   };
   function stop(){
     session++;cancelAnimationFrame(frame);media?.pause();playing=false;playingWindow=null;
-    $('#view').classList.remove('watching');button('play').textContent='▶ 再生';pins();
+    watch?.stop();button('play').textContent='▶ 再生';pins();
   }
   function locate(time){t=round(clamp(time,0,current().duration));draw(true);}
   function tick(){
@@ -337,7 +340,7 @@ export async function open(api){
       try{await media.play();}catch{if(n===session)throw Error('楽曲を再生できませんでした');return;}
       if(closed||n!==session){if(!playing)media?.pause();return;}
     }
-    playingWindow={w,a,b};baseTime=start;started=performance.now();playing=true;$('#view').classList.add('watching');pins();refreshPlay();tick();
+    playingWindow={w,a,b};baseTime=start;started=performance.now();playing=true;watch.start(()=>{stop();locate(t);});pins();refreshPlay();tick();
   }
   let lane='all',part='右腕',beats=0;
   const rowKey=()=>lane==='part'?part:lane;
@@ -693,13 +696,15 @@ export async function open(api){
         const {c,at,length,track}=get();
         if(!paused)elapsed=((now-start)/1000)%length;
         const time=at+clamp(elapsed,0,Math.max(0,length-.00001));
-        rig.cue(s.song,time);rig.apply(anim.sample(c,time),s.mic,spec.sex==='m');
+        controls.before?.(now);rig.cue(s.song,time);rig.apply(anim.sample(c,time),s.mic,spec.sex==='m');
         seek.value=1000*(time-at)/length;
         $('#liveClock').textContent=secs(time);track?.(time-at);
       }catch(e){cancelAnimationFrame(raf);$('#alert').textContent=e.message;}
     }
-    stopPreview=()=>{cancelAnimationFrame(raf);home.prepend(view);restore();stopPreview=null;pins();draw();};
+    const controls={seek(x){elapsed=x;paused=true;toggle.textContent='▶';},time:()=>elapsed};
+    stopPreview=()=>{cancelAnimationFrame(raf);controls.dispose?.();home.prepend(view);restore();stopPreview=null;pins();draw();};
     raf=requestAnimationFrame(tick);
+    return controls;
   }
   function timeline(follow=false){
     const c=current();
@@ -1739,8 +1744,28 @@ export async function open(api){
     return {...base,routine:{...base.routine,regions}};
   }
   const normalizedAt=x=>anim.relative(anim.sample(current(),x).slice());
+  function edgeGallery(){
+    const list=[];
+    const add=(name,make,ground)=>list.push({name,make,ground,still:true});
+    for(const v of s.book.library.filter(v=>v.type==='ポーズ'))add(v.name,()=>anim.relative(anim.sample(v.clip,0)),v.clip.ground);
+    for(const [k,n] of Object.entries(floorNames))add(n,()=>floorPreset(k),k);
+    const first=list.length;
+    idols.forEach(v=>add(v.name,()=>heartPose(api.T,v.p.slice(),v.name),v.ground));
+    api.festival.catalog.poses.forEach((n,i)=>add(n,()=>anim.danceMix.pose(i)));
+    return list.slice(0,first).concat(list.slice(first).sort((a,b)=>poseRank(a.name)-poseRank(b.name)));
+  }
+  function paintEdge(canvas,p){
+    const body=p.slice();body[75]=body[77]=0;
+    rig.card(canvas,body,s.mic,spec.sex==='m');
+  }
+  function ends(v,preview,save,cancel,slot){
+    return editEnds({$,esc,run,live,rig,paint:paintEdge,poses:edgeGallery,
+      sample:(c,x)=>anim.sample(c,Math.min(c.duration,x)),relative:p=>anim.relative(p),
+      control:handler=>{pickRig=handler;rig.setIK(handler?ik&&handler.marked(6)&&handler.marked(9):ik);}
+    },v,preview,save,cancel,slot);
+  }
   function planPose(config){
-    poseEditor({$,live,clip:current,now:()=>t,run,change,source:nativeScore,
+    poseEditor({$,live,ends,clip:current,now:()=>t,run,change,source:nativeScore,
       sample:(c,x)=>anim.relative(anim.sample(c,Math.min(x,c.duration-.000001)).slice()),
       time:x=>{bands.clear();t=x;revealPoint(x);},choose:openChooser},config);
   }
@@ -1803,6 +1828,7 @@ export async function open(api){
       const first=draft[0];
       return bundle(draft,false,first,{name:draft.map(v=>v.name).join(' ＋ '),mixSet:true,
         isolation:!draft.some(v=>v.type==='step'||v.type==='motion'),
+        ...(old?.ends?{ends:old.ends}:{}),
         enter:old?.mixSet?old.enter:0,leave:old?.mixSet?old.leave:0,style:old?.style||'soft'});
     }
     function sharedIds(v,i){
@@ -1919,7 +1945,7 @@ export async function open(api){
       rig.card(canvas,p,s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
     },report);
     let isGroup=snap||!!options.member||tab==='iso'||!!old?.isolation||!!options.parts||!!options.ids||old?.type==='pose'&&!old.insert&&old.ids.length<all.length;
-    if(resume||options.remix||options.replaceHold)isGroup=false;
+    if(resume||options.remix||options.replaceHold)isGroup=!!resume?.group;
     const member=options.member;
     let reached=0,page='',scopeIds=options.remix?currentDraft().ids.slice():member?.slice()||options.ids?.slice()||old?.ids.slice()||[],direct=false;
     const phaseNames={parts:'部位',motion:'動き',placement:'入れ方',time:'時間',finish:'仕上げ',link:'つなぎ'};
@@ -2087,6 +2113,9 @@ export async function open(api){
       const replace=append?-1:editing||replaceLayer||draft.length>1?selected:draft.findIndex(d=>d.type===v.type);
       if(replace>=0){
         const prev=draft[replace];
+        if(prev.ends&&!v.ends){
+          v.ends=copy(prev.ends);if(!v.jump)delete v.ends.peak;
+        }
         if(prev.ratio!=null){v.ratio=prev.ratio;v.mixIds=prev.mixIds;}
         replaceLayer=false;
         if(prev.pickedParts){v.ids=prev.ids.slice();v.pickedParts=true;}
@@ -2200,9 +2229,13 @@ export async function open(api){
         (member?'':'<div class="row">'+buttonHTML('register','辞書登録')+(old||draft.length>1?buttonHTML('remove','削除','class="danger"'):'')+'</div>');
       formPage(snap?(page==='finish'?'<div class="row">'+buttonHTML('soft','ソフト','class="grow"')+buttonHTML('sharp','キレ','class="grow"')+'</div>'+edges:
         '<div class="row">'+buttonHTML('toNext','次の動きまで','class="grow"')+buttonHTML('toEnd','曲の最後まで','class="grow '+(v.finishHold?'on':'')+'"')+'</div>'+fields+slider('length',v.length,Math.min(duration,Math.max(5,Math.ceil(v.length))),'静止 秒',.001,.001)):v.children?fields+slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))),'持続 秒',.01):page==='finish'?finish:time);
+      if(page==='time'&&!member&&!options.extra){
+        form.insertAdjacentHTML('afterbegin',cards(v,'data-pick'));
+        drawCards(form,v,x=>anim.sample(adjusted(),v.at+x),paintEdge,null,duration);
+      }
       if(v.jump)bindCompass(form,(d,done)=>{
         if(d!=null){
-          v.landing=d;v.takeoff=anim.sample(clean,v.at)[78]*180/Math.PI;
+          if(v.ends?.exit)v.ends.exit.yaw=d;v.landing=d;v.takeoff=anim.sample(clean,v.at)[78]*180/Math.PI;
           $('#landAngle').textContent=d+'°';
         }
         if(done){optionsPage();refresh();}
@@ -2327,7 +2360,7 @@ export async function open(api){
           if(!item.ids.length)throw Error(item.kind===30?'振る腕を選んでください':'振る手を選んでください');
         }
         const r=routine();
-        if(!old&&!options.overlay&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
+        if(!old&&!options.overlay&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.ends&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
           authorPose(v.p,v.name,v.thumb,v.ground,v.ids);
         }else{
           r.regions=assemble([mixed()]);
@@ -2341,6 +2374,17 @@ export async function open(api){
     function pick(op,n){
       const v=currentDraft();
       const path=stages(),index=path.indexOf(page);
+      if(op==='edge'){
+        const preview=value=>{
+          const next=draft.slice();next[selected]=value;
+          return regionClip(clip,assemble(next.length===1?next:[bundle(next,false,next[0],{mixSet:true})]));
+        };
+        const back=value=>{
+          if(value)draft[selected]=value;
+          openChooser(tab,{...options,flight:null,fixed:false,mixStart:false,resume:{draft,selected,group:isGroup}});
+        };
+        return ends(v,preview,back,()=>back(null),n);
+      }
       if(op==='once'||op==='loopStep'){v.repeatMotion=op==='loopStep';optionsPage();refresh();return;}
       if(op==='poseTime')return planPose({at:v.at,length:v.length,p:v.p,ids:v.ids,name:v.name,thumb:v.thumb,old,replacement:v,slot:options.slot??original.indexOf(old),path:options.path||[]});
       if(op==='toEnd'||op==='toNext'){
@@ -2351,7 +2395,7 @@ export async function open(api){
       }
       if(op==='lens'){lens=(lens+1)%3;return setLens();}
       if(op==='addTravel')return mixMove();
-      if(op==='landAuto'){delete v.landing;delete v.takeoff;delete v.spins;delete v.spinSign;optionsPage();refresh();return;}
+      if(op==='landAuto'){if(v.ends?.exit)delete v.ends.exit.yaw;delete v.landing;delete v.takeoff;delete v.spins;delete v.spinSign;optionsPage();refresh();return;}
       if(op==='spinSign'){v.spinSign=+n;optionsPage();refresh(false);return;}
       if(op==='prev'&&pending){
         const back=pending;pending=null;stack=replaceLayer=false;
@@ -2515,8 +2559,8 @@ export async function open(api){
     };
     stopPreview.pause=()=>{};
     if(options.fixedCopy&&old){draft[0].mode='hold';draft[0].p=regionSample(clip,at);}
-    if(tab==='link'&&!old){draft=[linkItem()];selected=0;}
-    if(snap&&!old){
+    if(tab==='link'&&!old&&!resume){draft=[linkItem()];selected=0;}
+    if(snap&&!old&&!resume){
       const frame=sample(),p=anim.relative(frame.slice());
       draft=[entry('pose','スナップ',{p,mode:'hold',snap:true,thumb:options.thumb,snapMic:frame.mic?.slice(),pickedParts:true,outerFade:true,enter:ms(Math.min(.16,at)),leave:.18,ground:'off',period:undefined},1,all)];
       selected=0;
@@ -2526,7 +2570,7 @@ export async function open(api){
       held.leave=terminal?0:transfer(held.p,regionSample(clean,endOf(held)),held.ids);
     }
     if(options.flight){draft=[stepItem(options.flight)];selected=0;}
-    if(options.fixed){draft=[entry('pose','部分固定',{p:before.slice(),period:undefined},span,options.ids)];selected=0;}
+    if(options.fixed&&!resume){draft=[entry('pose','部分固定',{p:before.slice(),period:undefined},span,options.ids)];selected=0;}
     if(!scopeIds.length&&currentDraft())scopeIds=currentDraft().ids.slice();
     phase(resume?'time':options.replaceHold?'motion':options.flight?'time':snap?'parts':tab==='link'?'link':member?'motion':options.parts?'parts':old||options.fixed?'time':isGroup?'parts':'motion');
     if(!resume&&options.remix)phase('parts');
@@ -3810,6 +3854,7 @@ export async function open(api){
     if(closed)return;
     root.innerHTML='<style>'+css+'</style>'+stageHTML();
     (document.fullscreenElement||document.body).append(host);
+    watch=playbackView($('#view'));
     host.tabIndex=-1;host.focus({preventScroll:true});
     host.onkeydown=host.onkeyup=keys;
     root.addEventListener('pointerdown',e=>{
@@ -3872,7 +3917,7 @@ export async function open(api){
     if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
     else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
-    work=workshop({$,esc,change,run,sheet,hide,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
+    work=workshop({$,esc,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
       reset:x=>{bands?.reset();easy.anchor=null;easy.blank=!!routine()?.blank;t=x;viewport={a:x,span:Math.min(4,current().duration),song:s.song};},
       mark:()=>{easy.anchor=t;render();message('終点へ移動して「終点」をタップ');},
       overlay:items=>regionClip(current(),[...(routine().regions||[]),...items]),
@@ -3899,7 +3944,7 @@ export async function open(api){
           period:v.length,ids:v.ids?.slice()||all.slice(),strength:1,style:'soft'};
       },
       shape:(side,at)=>{locate(at);openJoint(side==='l'?11:8);detail(side);},
-      plan:planBand,transition:work.transition,travel:work.travelEditor,savePath:work.savePath,
+      ends,plan:planBand,transition:work.transition,travel:work.travelEditor,savePath:work.savePath,
       mix:(v,path,slot,native)=>openChooser(v.type,{mixStart:!v.mixSet,remix:!!v.mixSet,at:v.at,...(native?{seed:v}:{edit:v,path:path.length?path:null,slot})}),
       adjust:(v,path,slot)=>openChooser(v.type,{edit:v,path:path.length?path:null,slot}),
       editSource:(point,i,v)=>point.startsWith('base')?menuTarget({point,ref:i}):editMove(v,v),
@@ -4107,6 +4152,6 @@ export async function open(api){
   }finally{
     closed=true;document.removeEventListener('visibilitychange',visibility);api.signal.removeEventListener('abort',close);cancelAnimationFrame(frame);clearTimeout(timer);
     stopPreview?.();stopDetail?.();releaseAudio();
-    bands?.reset();strip?.clear();store();db?.close();rig?.dispose();host.remove();
+    watch?.stop();bands?.reset();strip?.clear();store();db?.close();rig?.dispose();host.remove();
   }
 }

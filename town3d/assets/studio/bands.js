@@ -1,3 +1,4 @@
+import {cropEnds} from './ends.js';
 import {paced,cycleSeconds,multiplier} from './pace.js';
 import {ms,endOf} from './routine.js';
 import {partSets,memberValue} from './flow.js';
@@ -20,6 +21,13 @@ export function fitBand(v,at,length){
   });
   if(v.children)out.children=transform(v.children,v,out);
   if(v.type==='travel'&&!out.period)out.period=out.length;
+  if(v.ends){
+    out.ends=structuredClone(v.ends);
+    for(const e of Object.values(out.ends)){
+      if(e.hold!=null)e.hold=ms(e.hold*ratio);
+      if(e.fade!=null)e.fade=ms(e.fade*ratio);
+    }
+  }
   return out;
 }
 export function transform(items,from,to){
@@ -76,11 +84,11 @@ export function splitBand(v,at){
       else if(k.at>=at)b.push(k);
       else {const [x,y]=splitBand(k,at);a.push(x);b.push(y);}
     }
-    return [a,b].filter(p=>p.length).map(p=>bundle(p,false,p[0],{...v,separated:true}));
+    return [a,b].filter(p=>p.length).map(p=>{const part=bundle(p,false,p[0],{...v,separated:true});return cropEnds(part,part.at,endOf(part),v);});
   }
   if(v.type==='travel'&&!v.period)v={...v,period:v.length};
   return [{...v,length:ms(at-v.at),leave:0,separated:true},
-    {...v,at,length:ms(endOf(v)-at),offset:ms((v.offset||0)+at-v.at),enter:0,separated:true}];
+    {...v,at,length:ms(endOf(v)-at),offset:ms((v.offset||0)+at-v.at),enter:0,separated:true}].map(part=>cropEnds(part,part.at,endOf(part),v));
 }
 
 // A hand choice owns only the fingers. Keep the wrist, the other hand and the mic live.

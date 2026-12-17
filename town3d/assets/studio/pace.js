@@ -12,21 +12,25 @@ export function cycleSeconds(v){
   return Math.max(.001,round(normal/multiplier(v)));
 }
 export function motionClock(v,elapsed){
-  const period=cycleSeconds(v),time=Math.max(0,elapsed+(v.offset||0));
-  const repeat=loops(v),cycles=Math.floor(time/period+1e-9);
-  const count=v.jump?Math.max(1,Math.floor((v.length+(v.offset||0)+.0001)/period)):Infinity;
+  const period=cycleSeconds(v),begin=v.ends?.entry?.hold||0,finish=v.ends?.exit?.hold||0;
+  const peak=v.jump?v.ends?.peak?.hold||0:0,span=period+peak;
+  const time=Math.max(0,Math.min(elapsed,v.length-finish)-begin+(v.offset||0));
+  const repeat=loops(v),cycles=Math.floor(time/span+1e-9);
+  const count=v.jump?Math.max(1,Math.floor((v.length-begin-finish+(v.offset||0)+.0001)/span)):Infinity;
   const ended=(!repeat&&cycles>=1)||cycles>=count;
-  const unit=ended?1:Math.max(0,(time-period*cycles)/period);
+  const local=time-span*cycles;
+  const unit=ended?1:Math.max(0,(local-Math.min(peak,Math.max(0,local-period/2)))/period);
   return {unit,period,progress:v.reverse?1-unit:unit,turns:repeat?Math.min(cycles,Math.max(0,count-1)):0};
 }
 export function minimumSpan(v){
   if(v.children)return Math.max(.001,...v.children.map(x=>minimumSpan(x)*v.length/Math.max(.001,x.length)));
-  if(v.jump&&paced(v)&&!v.offset&&!v.separated)return cycleSeconds(v);
-  return .001;
+  const holds=(v.ends?.entry?.hold||0)+(v.ends?.exit?.hold||0);
+  if(v.jump&&paced(v)&&!v.offset&&!v.separated)return round(holds+cycleSeconds(v)+(v.ends?.peak?.hold||0));
+  return round(holds+.001);
 }
 export function checkSpan(v){
   const min=Math.ceil(minimumSpan(v)*1000-1e-6)/1000;
-  if(v.length+.00001<min)throw Error('着地まで最低 '+min+'秒必要です。持続時間か倍率を調整してください');
+  if(v.length+.00001<min)throw Error((v.jump?'着地まで':'静止を含めて')+'最低 '+min+'秒必要です。持続時間か倍率を調整してください');
 }
 // Heuristics for eased, shortest-arc transfers, in seconds. Do not count wraps as full turns.
 export function transfer(a,b,ids,sharp=false){

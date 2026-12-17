@@ -1,3 +1,4 @@
+import {cropEnds} from './ends.js';
 import {ms,endOf} from './routine.js';
 import {bundle,fitBand,transform} from './bands.js';
 import {all,lower} from './parts.js';
@@ -14,7 +15,7 @@ export function sliceBand(v,a,b,lanes){
   if(end<=start)return null;
   if(v.children){
     const parts=v.children.map(o=>sliceBand(o,a,b,lanes)).filter(Boolean);
-    return parts.length?bundle(parts,false,parts[0],v):null;
+    return parts.length?cropEnds(bundle(parts,false,parts[0],v),start,end,v):null;
   }
   if(!lanes.includes(laneOf(v)))return null;
   const out={...v,at:start,length:ms(end-start)};
@@ -22,7 +23,7 @@ export function sliceBand(v,a,b,lanes){
   if(v.at<a){out.enter=0;out.offset=ms((v.offset||0)+a-v.at);}
   if(endOf(v)>b)out.leave=0;
   if(!v.insert&&out.length!==v.length)out.period=v.period||v.length;
-  return out;
+  return cropEnds(out,start,end,v);
 }
 export function anchorAt(c,t){
   return travelAt(c.routine?.regions,t,x=>location(c.route,x))||location(c.route,t);

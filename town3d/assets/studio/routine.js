@@ -1,3 +1,4 @@
+import {edgePose} from './ends.js';
 import {heart,armIds} from './gestures.js';
 import {motionClock,transfer} from './pace.js';
 import {stagePose} from './stage.js';
@@ -240,15 +241,16 @@ export function player(T){
         if(t>=s.at&&next&&t<next.at)amount=1;
         if(t>=s.at&&next&&t>=next.at)continue;
         if(endOf(s)===c.duration&&t>=s.at)amount=1;
-        if(amount<=0)continue;
+        if(amount<=0){out=edgePose(out,s,t,blend,c.duration);continue;}
         const ease=s.style==='sharp'?amount:amount*amount*(3-2*amount);
         const target=s.mirror?reflect(s.p,s.mirror):s.p;
         const ground=out.ground;
         out=combine(out,blend(out,target,ease*(s.strength??1),'sharp'),s.ids);
+        out=edgePose(out,s,t,blend,c.duration);
         if(ground)out.ground=ground;
         continue;
       }
-      if(s.type==='travel')continue;
+      if(s.type==='travel'){if(inside(s,t)||final)out=edgePose(out,s,t,blend,c.duration);continue;}
       const outside=s.snap&&s.outerFade;
       if(s.children&&!final&&!inside(s,t)&&!s.enter&&!s.leave){
         if(s.children.some(v=>v.outerFade))out=applyRegions(c,t,out,read,s.children);
@@ -260,6 +262,7 @@ export function player(T){
         out=applyRegions(c,t,out,read,s.children);
         const edge=Math.min(1,s.enter?(t-s.at)/s.enter:1,s.leave?(endOf(s)-t)/s.leave:1);
         if(edge<1)out=combine(base,blend(base,out,edge,s.style,s.style!=='sharp'),s.ids);
+        out=edgePose(out,s,t,blend,c.duration);
         continue;
       }
       if(s.overrides?.length){
@@ -324,7 +327,7 @@ export function player(T){
       if(s.nextPose&&elapsed>=s.length&&s.leave>0){
         target=blend(target,s.nextPose,clamp((elapsed-s.length)/s.leave,0,1),s.style,true);
       }else weight*=s.style==='sharp'?edge:edge*edge*(3-2*edge);
-      if(weight<=0)continue;
+      if(weight<=0){out=edgePose(out,s,t,blend,c.duration);continue;}
       if(s.snap&&s.ids.includes(18)&&weight<1&&c.stagePosition&&!c.snapIds?.has(18)){
         const base=out.slice();base.ground=out.ground;stagePose(base,c.stagePosition);out=base;
       }
@@ -346,7 +349,7 @@ export function player(T){
         const shared=s.ids.filter(j=>s.mixIds.includes(j)&&(!peers.length||peers.some(o=>inside(o,t)&&o.ids.includes(j))));
         target=combine(target,blend(previous,target,s.ratio,'sharp'),shared);
       }
-      out=combine(previous,target,s.ids);
+      out=edgePose(combine(previous,target,s.ids),s,t,blend,c.duration);
       if(s.snap){
         // Preserve only the captured channels through stage travel and floor fitting.
         if(c.snapIds===null)c.snapIds=new Set();

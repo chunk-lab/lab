@@ -22,7 +22,7 @@ export function landingYaw(regions,t,base){
   takeover(regions);
   if(t>=after+.28)return base;
   const clock=motionClock(s,t-s.at);
-  const from=(s.takeoff??(s.jump.entry?.p[78]||0)/rad)*rad;
+  const from=(s.ends?.entry?.yaw??s.takeoff??(s.jump.entry?.p[78]||0)/rad)*rad;
   const target=s.landing*rad;
   const sign=s.spinSign||0;
   let turn=wrap(target-from);
