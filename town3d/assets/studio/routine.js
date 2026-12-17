@@ -303,6 +303,12 @@ export function player(T){
         target=mixed;
       }
       out=combine(previous,target,s.ids);
+      if(s.snap){
+        // Preserve only the captured channels through stage travel and floor fitting.
+        if(c.snapIds===null)c.snapIds=new Set();
+        if(c.snapIds)for(const id of s.ids)c.snapIds.add(id);
+        if(s.snapMic&&s.ids.includes(19)&&s.ids.includes(20))out.mic=s.snapMic.slice();
+      }
       if(ground||s.ground)out.ground=s.ids.includes(18)&&s.ground||ground;
     }
     return out;

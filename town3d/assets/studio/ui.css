@@ -837,3 +837,16 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #app .alignFuture input{width:21px;height:21px;accent-color:#58dcc8}
 #app.easy #track.authored[data-measure]:after{content:attr(data-measure);position:absolute;inset:0 0 auto;height:17px;z-index:10;color:#8bffeb;background:#101329;font:600 11px/17px sans-serif;text-align:center;pointer-events:none}
 #track.authored.deepBands.isoUp:before{top:18px}
+
+#app.easy #panel .mainActions{gap:4px}
+#app.easy #panel .mainActions button{padding-inline:4px;font-size:clamp(11px,3.3vw,14px);white-space:nowrap;min-width:0}
+#app.easy #panel .mainActions [data-a=ezSnap]{border-color:#409e89;color:#9fffe8}
+#app.easy #nudge #bandTools button{padding-inline:4px;font-size:clamp(11px,3.2vw,13px)}
+#app.easy #nudge #bandTools [data-band-action=duration]{background:#275455;color:#acfff1}
+#durationForm{display:grid;gap:10px;padding:10px 0 14px}
+#durationForm .row{justify-content:space-between;gap:4px}
+#durationForm button{font-size:12px;min-height:42px;padding-inline:8px}
+#app #durationForm #bandDuration{width:clamp(78px,26vw,126px);text-align:center;font-size:17px}
+#durationForm input[type=range]{width:100%;height:34px;accent-color:#74eed8}
+#durationForm output{text-align:center;color:#acecdf;font-variant-numeric:tabular-nums}
+#app #regionMenu [data-band-action=applyDuration]{grid-column:1/-1;background:#73e9d5;color:#111a2e}

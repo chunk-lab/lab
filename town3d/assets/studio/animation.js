@@ -138,14 +138,21 @@ export function engine({T,score,stand,festival},binary){
   const perform=player(T);
   const walk=empty('Standard Walk',1);
   function sample(c,t){
-    let p=read(c,t);
+    let p=read(c,t),held,mask;
     if(p.sway)danceMix.stabilize(p);
     const routine=c.routine;
     if(routine){
       if(c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
       const y=heightAt(c,t);if(y!=null)p[76]=y;
-      p=perform({...c,floorMode:true,swing:contactRig?.swing},t,p,read);
+      const frame={...c,floorMode:true,swing:contactRig?.swing,snapIds:null};
+      p=perform(frame,t,p,read);
       if(p.sway)danceMix.stabilize(p);
+      if(frame.snapIds){
+        // Sample after the isolations so they can move selected parts of a held pose.
+        mask=[...frame.snapIds];held=p.slice();
+        if(p.mic)held.mic=p.mic.slice();
+        for(let i=0;i<3;i++)held[72+i]+=hips.idle[1][i]-origin[i];
+      }
     }
     // Keep stage position and walking phase fixed too, without editing the route.
     const still=c.route?.length&&c.parts.find(k=>k.item.source==='gap'&&!k.item.beat&&
@@ -185,7 +192,7 @@ export function engine({T,score,stand,festival},binary){
         if(mode&&mode!=='off'&&(!step||(step.order||0)<(a.order||0)))contactRig.contact(p,mode);
       }
     }
-    return p;
+    return held?combine(p,held,mask):p;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
   // directly, never the underlying dance or its former A→C blend.

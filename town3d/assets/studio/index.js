@@ -1433,7 +1433,7 @@ export async function open(api){
   function easyPanel(){
     if(jointOpen)return easyJointPanel();
     return '<div id="easyHint" hidden></div>'+
-      '<div class="row mainActions">'+btn('ezGallery','ポーズ','grow')+btn('ezSteps','ステップ','grow')+btn('ezIso','アイソレ','grow')+btn('ezLibrary','辞書')+'</div>'+
+      '<div class="row mainActions">'+btn('ezGallery','ポーズ','grow')+btn('ezSteps','ステップ','grow')+btn('ezIso','アイソレ','grow')+btn('ezSnap','スナップ','grow')+btn('ezLibrary','辞書')+'</div>'+
       '<div class="row easyLinks">'+btn('ezKey','差し込み','grow')+btn('ezTiming','つなぎ','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','部位','grow')+btn('ezJump','ジャンプ')+btn('ezMore','調整')+btn('ezRemove','削除','danger')+'</div>';
   }
   function easyStatus(){
@@ -1674,6 +1674,7 @@ export async function open(api){
     const clip=current(),duration=clip.duration,cat=api.festival.catalog;
     const parentPath=!options.edit&&bands?.path();
     const old=options.edit,at=old?.at??options.at??t;
+    let snap=!!(options.snap||old?.snap);
     if(at>=duration)return message('曲の終わりより前を選んでください');
     const original=clip.routine.regions||[];
     const nested=values=>replaceAt(original,options.path,items=>{
@@ -1700,7 +1701,7 @@ export async function open(api){
     const adjusted=()=>regionClip(clip,assemble(draft));
     const poseDefault=()=>options.length??(clip.routine.blank?1:span);
     function entry(type,name,d,length,ids){
-      const len=Math.min(duration-at,options.length??length);
+      const len=Math.min((options.limit??duration)-at,options.length??length);
       return {type,name,at,length:ms(len),period:ms(length),ids:(options.ids||ids).slice(),style:'soft',
         strength:1,enter:0,leave:Math.min(.1,len/4),...d};
     }
@@ -1716,7 +1717,7 @@ export async function open(api){
     function swingSpan(x){
       const edges=[...(clip.routine.regions||[]),...clip.routine.isolations].filter(v=>v!==old)
         .flatMap(v=>[v.at,endOf(v)]).filter(n=>n>x+.0005);
-      return ms(Math.min(nextCue(x),...edges,duration)-x);
+      return ms(Math.min(nextCue(x),...edges,options.limit??duration)-x);
     }
     function isoItem(i){
       if(i===30||i===31){
@@ -1778,12 +1779,13 @@ export async function open(api){
       const p=anim.sample(demo,v.at+(v.period||v.length)*f);
       rig.card(canvas,p,s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
     },report);
-    const isGroup=!!options.member||tab==='iso'||!!old?.isolation||!!options.parts||!!options.ids||old?.type==='pose'&&!old.insert&&old.ids.length<all.length;
+    const isGroup=snap||!!options.member||tab==='iso'||!!old?.isolation||!!options.parts||!!options.ids||old?.type==='pose'&&!old.insert&&old.ids.length<all.length;
     const member=options.member;
     let reached=0,page='',scopeIds=member?.slice()||options.ids?.slice()||old?.ids.slice()||[],direct=false;
     const phaseNames={parts:'部位',motion:'動き',placement:'入れ方',time:'時間',finish:'仕上げ',link:'つなぎ'};
     function stages(){
       const v=currentDraft();
+      if(snap)return ['parts','time'];
       if(options.extra)return ['motion'];
       if(v?.children)return ['motion','time'];
       if(v?.type==='link'||tab==='link')return ['link','finish'];
@@ -1813,7 +1815,7 @@ export async function open(api){
       control('apply').disabled=!valid;
       control('apply').textContent=options.extra?'選択':old?'変更を確定':'決定';
       control('prev').hidden=index<=0;
-      const title=member?partsTitle(member):isGroup?'アイソレ':regionNames[tab]||'振付';
+      const title=snap?'スナップ':member?partsTitle(member):isGroup?'アイソレ':regionNames[tab]||'振付';
       article.querySelector('.head strong').textContent=title+' ・ '+secs(v?.at??at);
       $('#layers').hidden=draft.length<2;
       control('only').disabled=!valid;
@@ -1857,7 +1859,7 @@ export async function open(api){
       const unit=partSets(all).find(g=>g.ids.includes(j));
       if(page==='parts'){
         const list=unit?.ids||[j];
-        scopeIds=list.every(i=>scopeIds.includes(i))?scopeIds.filter(i=>!list.includes(i)):[...new Set([...scopeIds,...list])];
+        scopeIds=snap&&scopeIds.length===all.length?list.slice():list.every(i=>scopeIds.includes(i))?scopeIds.filter(i=>!list.includes(i)):[...new Set([...scopeIds,...list])];
         if(currentDraft()){currentDraft().ids=scopeIds.slice();currentDraft().pickedParts=true;}
         showParts();refresh(false);return true;
       }
@@ -1925,7 +1927,7 @@ export async function open(api){
         draft[replace]=v;selected=replace;
       }
       else{draft.push(v);selected=draft.length-1;}
-      if(v.type==='pose'&&!options.extra)setInsert(v,old?!!old.insert:!options.length&&!options.fixed&&!clip.routine.blank);
+      if(v.type==='pose'&&!v.snap&&!v.shapeSide&&!options.extra)setInsert(v,old?!!old.insert:!options.length&&!options.fixed&&!clip.routine.blank);
       scopeIds=v.ids.slice();
       mode='mix';paused=false;control('play').textContent='❚❚';refresh();
     }
@@ -1950,7 +1952,7 @@ export async function open(api){
     }
     function showParts(){
       const v=currentDraft();
-      if(!isGroup&&v)scopeIds=v.ids.slice();
+      if(!isGroup&&!snap&&v)scopeIds=v.ids.slice();
       formPage('<div id="maskBody"></div>');
       const state={ids:scopeIds.slice(),lock:[]};
       const update=()=>{
@@ -1960,12 +1962,16 @@ export async function open(api){
       };
       const body=$('#maskBody');
       bodyPicker(body,state,update);
-      if(isGroup)body.addEventListener('click',e=>{
+      if(isGroup||snap)body.addEventListener('click',e=>{
         const name=e.target.closest('[data-group]')?.dataset.group;
+        const part=e.target.closest('[data-part]')?.dataset.part;
+        if(snap&&part!=null&&scopeIds.length===all.length){
+          e.stopImmediatePropagation();scopeIds=[];selectBody(partSets(all)[+part].ids[0]);return;
+        }
         if(!name)return;
         e.stopImmediatePropagation();
         const ids=subsets[name];
-        scopeIds=ids.every(i=>scopeIds.includes(i))?scopeIds.filter(i=>!ids.includes(i)):[...new Set([...scopeIds,...ids])];
+        scopeIds=snap&&(scopeIds.length===all.length||name==='全身')?ids.slice():ids.every(i=>scopeIds.includes(i))?scopeIds.filter(i=>!ids.includes(i)):[...new Set([...scopeIds,...ids])];
         if(v){v.ids=scopeIds.slice();v.pickedParts=true;}
         showParts();refresh(false);
       },true);
@@ -1998,7 +2004,13 @@ export async function open(api){
         slider('speed',ms((v.originalPeriod||v.period)/v.period),3,'速さ',.15,.05)+'<div class="row">'+buttonHTML('reverse','逆方向')+(member?'':buttonHTML('repeat','回数を指定'))+'</div>')+
         (member?'':'<div class="row">'+buttonHTML('mirror','左右反転')+(isGroup?'':buttonHTML('stack','動きを重ねる'))+'</div>'))+
         (member?'':'<div class="row">'+buttonHTML('register','辞書登録')+(old||draft.length>1?buttonHTML('remove','削除','class="danger"'):'')+'</div>');
-      formPage(v.children?fields+slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))),'持続 秒',.01):page==='finish'?finish:time);
+      formPage(snap?fields+slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))),'静止 秒',.001,.001):v.children?fields+slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))),'持続 秒',.01):page==='finish'?finish:time);
+      if(snap){
+        for(const input of form.querySelectorAll('input[type=number]')){
+          input.step='.001';
+          if(input.dataset.set==='length')input.min='.001';
+        }
+      }
       if(link&&page!=='finish'){
         const info=timing({p:v.p,style:v.style,rest:v.rest,travel:v.travel,ids:v.ids},{p:v.to},v.length);
         $('#transition').innerHTML='<div class="ends"><canvas width="100" height="100"></canvas><div class="splitMeter"><span>静止</span><span>移行</span></div><canvas width="100" height="100"></canvas></div>'+
@@ -2034,6 +2046,18 @@ export async function open(api){
       const v=currentDraft(),k=el.dataset.set;
       if(!v||!k||el.value==='')return;
       const n=clamp(+el.value,+el.min,+el.max);
+      if(snap&&(k==='at'||k==='length')){
+        if(k==='at')v.at=ms(clamp(n,0,duration-v.length));
+        else v.length=ms(clamp(n,.001,duration-v.at));
+        v.timed=true;
+        const range=form.querySelector('input[type=range][data-set=length]');
+        const length=form.querySelector('input[type=number][data-set=length]');
+        range.max=Math.min(duration-v.at,Math.max(5,Math.ceil(v.length)));
+        range.value=v.length;range.nextElementSibling.textContent=v.length;
+        if(el!==length||commit)length.value=v.length;
+        if(commit&&k==='at')el.value=v.at;
+        return refresh(commit);
+      }
       if(k==='speed'){v.originalPeriod??=v.period;v.period=v.originalPeriod/n;}
       else if(k==='strength'||k==='amp')v[k]=n/100;
       else if(k==='at'||k==='length'){
@@ -2083,7 +2107,7 @@ export async function open(api){
           r.regions=assemble(draft);
           if(v.insert)r.regions=r.regions.filter(o=>o===v||!o.insert||o.at!==v.at);
           if(!old)bands?.clear();
-          easy.focusLast=!old&&v.isolation;
+          easy.focusLast=!old&&(v.isolation||v.snap&&v.ids.length<all.length);
         }
         t=v.at;revealPoint(t);
       });
@@ -2158,6 +2182,7 @@ export async function open(api){
           const item=items[+b.dataset.slot],v=item.make();
           if(options.extra&&v.type!=='step')return;
           item.picked=v;choose(v,stack);stack=false;
+          if(v.snap){snap=true;return phase('parts');}
           if(v.children)return phase('time');
           if(!options.extra)phase(isGroup?(member?'finish':'time'):v.type==='pose'?'placement':'parts');
           return;
@@ -2199,9 +2224,14 @@ export async function open(api){
     stopPreview.pause=()=>{};
     if(options.fixedCopy&&old){draft[0].mode='hold';draft[0].p=regionSample(clip,at);}
     if(tab==='link'&&!old){draft=[linkItem()];selected=0;}
+    if(snap&&!old){
+      const frame=sample(),p=anim.relative(frame.slice());
+      draft=[entry('pose','スナップ',{p,mode:'hold',snap:true,thumb:options.thumb,snapMic:frame.mic?.slice(),pickedParts:true,enter:0,leave:0,ground:'off',period:undefined},1,all)];
+      selected=0;
+    }
     if(options.fixed){draft=[entry('pose','部分固定',{p:before.slice(),period:undefined},span,options.ids)];selected=0;}
     if(!scopeIds.length&&currentDraft())scopeIds=currentDraft().ids.slice();
-    phase(tab==='link'?'link':member?'motion':options.parts?'parts':old||options.fixed?'time':isGroup?'parts':'motion');
+    phase(snap?'parts':tab==='link'?'link':member?'motion':options.parts?'parts':old||options.fixed?'time':isGroup?'parts':'motion');
     raf=requestAnimationFrame(loopFrame);
   }
   let registration,regionCopy;
@@ -2367,7 +2397,11 @@ export async function open(api){
       if(jump?.jump)return editMove(jump,jump);
       return editMove(newFlight());
     }
-    if(cmd==='ezSteps'||cmd==='ezIso')return openChooser(cmd==='ezIso'?'iso':'step');
+    if(cmd==='ezIso'){
+      const hold=r.regions?.findLast(v=>v.snap&&inside(v,t));
+      return openChooser('iso',hold?{limit:endOf(hold)}:{});
+    }
+    if(cmd==='ezSteps')return openChooser('step');
     if(cmd==='ezRegister')return registerNow();
     if(cmd==='ezPin'){
       const edited=r.regions?.findLast(v=>v.at===t&&v.manual&&v.ids.includes(axis));
@@ -2403,6 +2437,7 @@ export async function open(api){
       else r.steps=r.steps.filter(x=>x!==old);
       t=old.at;revealPoint(t);
     });
+    if(cmd==='ezSnap')return openChooser('pose',{snap:true,thumb:rig.snapshot(true)});
     if(cmd==='ezGallery')return openChooser('pose');
     if(cmd==='ezLibrary')return openChooser('library');
     if(cmd==='ezSavePose')return sheet('ポーズを登録','<input id="poseName" placeholder="ポーズ名" maxlength="64">'+btn('ezStorePose','試作の辞書に追加','accent full'));
@@ -2411,7 +2446,7 @@ export async function open(api){
       return change(()=>s.book.library.push({id:id(),name,type:'ポーズ',clip:poseOf(normalized()),image:rig.snapshot(true)}));
     }
     if(cmd==='ezHelp')return sheet('振付の作り方',
-      '<p>帯をタップで選択。両端で長さ、中央で位置を調整。２本指を左右に広げると伸びます。長押しで編集・分割・登録。中では長押しの複数選択で、続けて帯を選べます。選択した帯を上下に重ねるか、上下からつまむとまとまります。範囲を押してから移動して終点を指定できます。</p>'+
+      '<p>帯をタップして「持続時間」で秒数を変更。両端で長さ、中央で位置を調整。「スナップ」で今の姿勢を全身または一部だけ固定。途中で「アイソレ」を加えると、選択した部位だけ動きます。２本指を左右に広げると伸びます。長押しで編集・分割・登録。中では長押しの複数選択で、続けて帯を選べます。選択した帯を上下に重ねるか、上下からつまむとまとまります。範囲を押してから移動して終点を指定できます。</p>'+
       '<p>「つなぎ」で静止と移行の境目を調整します。部位を選ぶと選んだ関節だけが変わります。関節を直接動かし「固定」で長さを指定できます。</p>'+
       '<p>関節をタップして回転の基準を選びます。関節はその部位、キャラは体、画面はカメラ、舞台は固定の向きが基準です。「先まで戻す」で選んだ関節とその先を基本姿勢に戻します。</p>'+
       '<p>ピンクの指先を引くと手首だけが回ります。手首の「手の形」は画像から、首・頭の「首の向き」はパッドで選べます。</p>'+

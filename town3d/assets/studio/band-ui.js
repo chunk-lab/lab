@@ -56,7 +56,7 @@ export function bandUI(el,api){
     $('#nudge').classList.toggle('withBands',!!active);
     tools.innerHTML=(deep?button('up','‹ 上へ'):'')+
       (multi?button('done','選択終了 '+selected.length):selected.length?button('clear','解除'):'')+
-      (single?button('adjust',expandable?'中を開く':'調整'):'')+
+      (single?button('duration','持続時間')+button('adjust',single.snap?'部位':expandable?'中を開く':'調整'):'')+
       (multi?button('join','まとめる'):'')+
       (selected.length?button('menu','•••'):'')+
       (deep&&!selected.length?'<small>'+deep+'階層目 ・ 長押しで複数選択</small>':'');
@@ -94,14 +94,47 @@ export function bandUI(el,api){
     }else selected=[k];
     paint();
   }
-  function enter(k){
+  function enter(k,expand=false){
     const v=get(k);
+    if(v.snap&&!expand)return adjust(k);
     if(split(k)!=='region'||!v.children&&members(v).length<2)return adjust(k);
     views.push(api.view());path.push(index(k));clear();api.focus(v);refresh();
     el.querySelector('.isoScroll').scrollTop=0;
   }
   function up(){
     const i=path.pop();api.restore(views.pop());clear();selected=[key(i)];refresh();
+  }
+  function durationDialog(k){
+    const v=get(k),max=ms(clip().duration-v.at);
+    const clamp=n=>ms(Math.max(.001,Math.min(max,n)));
+    function apply(){
+      const length=field.valueAsNumber;
+      if(!Number.isFinite(length)||length<.001||length>max)throw Error('0.001〜'+max+'秒の範囲で指定してください');
+      if(ms(length)===v.length)return hide();
+      const item=fitBand(value(k),v.at,ms(length));
+      item.customLength=true;item.timed=true;
+      update([k],[item],true);
+    }
+    dialog('持続時間 ・ '+title(v),[['applyDuration','変更を確定',apply]]);
+    $('#regionMenu').insertAdjacentHTML('beforebegin',
+      '<div id="durationForm"><div class="row"><button id="shorter">−0.1秒</button>'+
+      '<label><input id="bandDuration" aria-label="持続時間（秒）" type="number" inputmode="decimal" min=".001" step=".001" max="'+max+'" value="'+v.length+'"> 秒</label>'+
+      '<button id="longer">＋0.1秒</button></div>'+
+      '<input id="bandRange" aria-label="持続時間を調整" type="range" min="0" max="'+Math.min(max,Math.max(5,Math.ceil(v.length)))+'" step=".001">'+
+      '<output id="bandEnd"></output></div>');
+    const field=$('#bandDuration'),range=$('#bandRange');
+    function show(n){
+      if(!Number.isFinite(n)||n<=0||n>max){$('#bandEnd').textContent='最長 '+max+'秒';return;}
+      if(n>+range.max)range.max=Math.min(max,Math.ceil(n));
+      range.value=n;$('#bandEnd').textContent=v.at+'秒  →  '+ms(v.at+n)+'秒';
+    }
+    function set(n){field.value=clamp(n);show(+field.value);}
+    field.oninput=()=>show(field.valueAsNumber);
+    field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(apply);}};
+    range.oninput=()=>set(+range.value);
+    $('#shorter').onclick=()=>set(+field.value-.1);
+    $('#longer').onclick=()=>set(+field.value+.1);
+    show(v.length);
   }
   function adjust(k){
     const v=get(k);
@@ -203,11 +236,12 @@ export function bandUI(el,api){
     const group=one&&split(k)==='region'&&(v.children||members(v).length>1);
     const choices=[];
     if(deep)choices.push(['multi',multi?'✓ 選択終了':'☷ 複数選択',()=>{hide();multi=!multi;if(!multi)selected=[k];paint();}]);
-    else if(group)choices.push(['edit','✎ 編集',()=>{hide();enter(k);}]);
+    else if(group)choices.push(['edit','✎ 編集',()=>{hide();enter(k,true);}]);
+    if(one)choices.push(['duration','持続時間 ・ '+v.length+'秒',()=>durationDialog(k)]);
     if(group)choices.push(['divide','⑂ 分割',()=>update(keys,separate(v))]);
     if(!group||deep||nodes().length>1)choices.push(['join','⊞ まとめる',()=>join(keys)]);
     if(deep)choices.push(['extract','↗ 外に分離',()=>extract(keys)]);
-    if(one)choices.push(['adjust',v.children?'時間・仕上げ':'調整・差し替え',()=>{hide();adjust(k);}]);
+    if(one)choices.push(['adjust',v.snap?'スナップの部位':v.children?'時間・仕上げ':'調整・差し替え',()=>{hide();adjust(k);}]);
     if(one&&v.length>.08){
       const cut=now()>v.at+.04&&now()<endOf(v)-.04?now():ms(v.at+v.length/2);
       choices.push(['cut','✂ '+cut+'秒で区切る',()=>update(keys,splitBand(value(k),cut))]);
@@ -231,6 +265,7 @@ export function bandUI(el,api){
       if(k==='done'||k==='clear'){clear();paint();}
       if(k==='join')join();
       if(k==='menu')menu();
+      if(k==='duration')durationDialog(selected[0]);
       if(k==='adjust')enter(selected[0]);
     });
   };
