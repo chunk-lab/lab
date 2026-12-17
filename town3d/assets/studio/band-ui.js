@@ -1,4 +1,4 @@
-import {bounds,bundle,dragBounds,fitBand,members,protectedBand,replaceAt,separate,splitBand,transform} from './bands.js';
+import {bounds,bundle,dragBounds,fitBand,members,protectedBand,replaceAt,separate,splitBand,transform,withFingers} from './bands.js';
 import {all} from './parts.js';
 import {partsTitle} from './flow.js';
 import {endOf,ms} from './routine.js';
@@ -106,6 +106,7 @@ export function bandUI(el,api){
   function adjust(k){
     const v=get(k);
     if(split(k)==='region'){
+      if(v.shapeSide)return api.shape(v.shapeSide,v.at);
       if(v.children){
         const setStyle=(o,style)=>({...o,...(style?{style}:{}),
           ...(o.children?{children:o.children.map(c=>setStyle(c,style))}:{}),
@@ -366,5 +367,18 @@ export function bandUI(el,api){
   }
   for(const [type,fn] of Object.entries({pointerdown:down,pointermove:move,pointerup:end,pointercancel:end,lostpointercapture:end}))
     el.addEventListener(type,fn,true);
-  return {render,clear,enter:i=>enter(key(i)),path:()=>path.slice(),reset(){views.length=0;clearTimeout(timer);gesture=null;pointers.clear();background.clear();path=[];clear();}};
+  function fingers(shape){
+    const keys=selected.slice();
+    const native=keys.filter(k=>split(k)!=='region').map(get);
+    const rows=list().map((v,i)=>keys.includes(key(i))?withFingers(v,shape):v);
+    for(const v of native)rows.push({...shape,at:v.at,length:v.length});
+    if(!keys.length){
+      const i=rows.findLastIndex(v=>v.shapeSide===shape.shapeSide&&v.at===shape.at);
+      if(i>=0)rows[i]=withFingers(rows[i],shape);
+      else rows.push(shape);
+    }
+    data().regions=replaceAt(root(),path,()=>rows);
+    if(keys.length){const v=get(keys[0]);if(now()<v.at||now()>=endOf(v))api.time(v.at);}
+  }
+  return {render,clear,fingers,enter:i=>enter(key(i)),path:()=>path.slice(),reset(){views.length=0;clearTimeout(timer);gesture=null;pointers.clear();background.clear();path=[];clear();}};
 }

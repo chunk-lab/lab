@@ -112,6 +112,23 @@ export function floorRig(T,model,source,stand){
     b.quaternion.copy(rot(b.parent).invert().multiply(r)).normalize();
     b.updateMatrixWorld(true);
   }
+  // Use the performer's own lateral axis, even with a raised or twisted arm.
+  function swing(p,ids,degrees){
+    if(!degrees)return;
+    apply(p);
+    const right=pos(bones[6]).sub(pos(bones[9])).normalize();
+    for(const j of ids){
+      const b=bones[j],tipBone=j===8||j===11?tip(j,'Middle1'):bones[j+1];
+      if(!tipBone)continue;
+      const direction=pos(tipBone).sub(pos(b)).normalize();
+      const axis=direction.cross(right);
+      // Fade at full lateral extension rather than flipping the rotation axis.
+      const scale=Math.min(1,axis.length()/.25);
+      if(!scale)continue;
+      const turn=q().setFromAxisAngle(axis.normalize(),degrees*scale*Math.PI/180);
+      put(b,turn.multiply(rot(b)));b.quaternion.toArray(p,j*4);
+    }
+  }
   function aim(i,dir){
     const b=bones[i],from=pos(bones[i+1]).sub(pos(b)).normalize();
     put(b,q().setFromUnitVectors(from,dir.normalize()).multiply(rot(b)));
@@ -268,5 +285,5 @@ export function floorRig(T,model,source,stand){
     }
     p[76]=Math.max(0,p[76]);
   }
-  return {angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
+  return {swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
 }

@@ -1,3 +1,5 @@
+import {withFingers,fitBand} from './bands.js';
+import {hands,encode} from './hands.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -82,11 +84,11 @@ test('step entry/exit and partial overlays keep the original leg cycle',()=>{
   equal(show(r,1)[73],.2);equal(show(r,1.6)[73],.6);equal(show(r,2.3)[73],.3);equal(show(r,3)[73],.5);
   assert.throws(()=>placeStep(r,{...s,at:2},null,12));
 });
-test('30 isolation patterns only affect their own intervals and can overlap',()=>{
-  assert.equal(isolations.length,30);
+test('32 isolation patterns only affect their own intervals and can overlap',()=>{
+  assert.equal(isolations.length,32);
   const r=create();
   writeKey(r,0,keyOf(pose()));
-  for(let kind=0;kind<30;kind++){
+  for(let kind=0;kind<isolations.length;kind++){
     r.isolations=[{at:1,length:1,kind,ids:isoIds(kind)}];
     assert.deepEqual(show(r,.9),pose());assert.deepEqual(show(r,2),pose());
     assert.notDeepEqual(show(r,1.23),pose(),isolations[kind]);
@@ -109,4 +111,31 @@ test('new gallery contains 115 different, finite full-body poses across 9 catego
     assert.equal(p.length,80);assert.ok(p.every(Number.isFinite));
     for(let i=0;i<72;i+=4)assert.ok(Math.abs(Math.hypot(...p.slice(i,i+4))-1)<.00001);
   }
+});
+
+test('waves use separate left/right limits and return to the underlying pose',()=>{
+  for(const [kind,j] of [[30,6],[31,11]]){
+    const v={type:'iso',kind,ids:[j],at:1,period:2,length:2,leftDeg:40,rightDeg:10,amp:1};
+    const at=t=>run({routine:{...newRoutine(),regions:[v]}},t,pose());
+    const degree=t=>2*Math.asin(at(t)[4*j+2])*180/Math.PI;
+    equal(degree(1.5),10);equal(degree(2.5),-40);
+    v.reverse=true;equal(degree(1.5),-40);equal(degree(2.5),10);
+    v.leftDeg=0;equal(degree(1.5),0);
+    assert.deepEqual(at(3),pose());
+  }
+});
+test('finger choice follows a resized band without changing wrist or opposite fingers',()=>{
+  const shape={type:'pose',shapeSide:'l',at:0,length:1,ids:[19],p:pose()};
+  shape.p[79]=encode({l:7,r:2,swap:false});
+  const v={type:'iso',at:2,length:2,period:2,ids:[11],kind:31};
+  const group=fitBand(withFingers(v,shape),3,4);
+  const base=pose();base[79]=encode({l:1,r:9,swap:false});
+  const at=(v,t)=>run({routine:{...newRoutine(),regions:[v]}},t,base);
+  for(const t of [3,3.767,4.5,6.999]){
+    const p=at(group,t);
+    assert.deepEqual(p.slice(0,79),at(group.children[0],t).slice(0,79));
+    assert.deepEqual(hands(p[79]),{l:7,r:9,swap:false});
+  }
+  assert.deepEqual(at(group,7),base);
+  assert.equal(withFingers(group,shape).children.length,2);
 });

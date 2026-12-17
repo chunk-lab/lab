@@ -77,3 +77,13 @@ export function splitBand(v,at){
   return [{...v,length:ms(at-v.at),leave:0,separated:true},
     {...v,at,length:ms(endOf(v)-at),offset:ms((v.offset||0)+at-v.at),enter:0,separated:true}];
 }
+
+// A hand choice owns only the fingers. Keep the wrist, the other hand and the mic live.
+export function withFingers(v,shape){
+  const same=o=>o.shapeSide===shape.shapeSide;
+  const item={...shape,at:v.at,length:v.length};
+  if(same(v))return {...v,...item};
+  const children=v.children||[v];
+  return bundle([...children.filter(o=>!same(o)),item],false,v,
+    v.children?v:{name:v.name,isolation:v.isolation??v.type!=='step',separated:v.separated});
+}

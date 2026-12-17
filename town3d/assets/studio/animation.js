@@ -144,7 +144,7 @@ export function engine({T,score,stand,festival},binary){
     if(routine){
       if(c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
       const y=heightAt(c,t);if(y!=null)p[76]=y;
-      p=perform({...c,floorMode:true},t,p,read);
+      p=perform({...c,floorMode:true,swing:contactRig?.swing},t,p,read);
       if(p.sway)danceMix.stabilize(p);
     }
     // Keep stage position and walking phase fixed too, without editing the route.

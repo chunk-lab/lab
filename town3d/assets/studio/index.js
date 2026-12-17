@@ -5,7 +5,7 @@ import {sourceCues,splitCues,nextTime,resizeRegion,scoreHTML} from './scoreboard
 import {previewGrid} from './preview-grid.js';
 import {groups as idolGroups,idols} from './idol-poses.js';
 import {trackHTML,movedTime,moveMark} from './compose.js';
-import {jumpOffset,keyOf,markers,markerAt,writeKey,timing,rangeTimes,peakTime,endOf,inside,ms,placeStep,isJump,byTime,isolations,isoIds,migrate} from './routine.js';
+import {jumpOffset,keyOf,markers,markerAt,writeKey,timing,rangeTimes,peakTime,endOf,inside,ms,placeStep,isJump,byTime,isolations,isoIds,isSwing,migrate} from './routine.js';
 import {songData,setSongData} from './easy.js';
 import {jumpAt,legPoints,setJumpLegs,moveJumpLegs,jumpKeys,hold,activeHold,event,passAt,defaultMic,latest} from './performance.js';
 import {bindTimeline,placeKnots} from './timeline.js';
@@ -1713,7 +1713,18 @@ export async function open(api){
       const data=v.jump?{jump:v}:{item:v.item};
       return entry('step',v.name,{...data,step:i},v.length,lower);
     }
+    function swingSpan(x){
+      const edges=[...(clip.routine.regions||[]),...clip.routine.isolations].filter(v=>v!==old)
+        .flatMap(v=>[v.at,endOf(v)]).filter(n=>n>x+.0005);
+      return ms(Math.min(nextCue(x),...edges,duration)-x);
+    }
     function isoItem(i){
+      if(i===30||i===31){
+        const length=options.length??old?.length??swingSpan(at);
+        const angle=i===30?30:25;
+        return entry('iso',isolations[i],{kind:i,amp:1,count:1,wait:0,leave:0,period:length,
+          leftDeg:angle,rightDeg:angle},length,isoIds(i));
+      }
       return entry('iso',isolations[i],{kind:i,amp:1,count:1,wait:0},1,isoIds(i));
     }
     function linkItem(){
@@ -1820,9 +1831,11 @@ export async function open(api){
     }
     function motionPage(){
       if(isGroup){
+        const waves=[30,31].filter(k=>isoIds(k).some(j=>scopeIds.includes(j))).map(k=>
+          buttonHTML('swing:'+k,'<span>'+(k===30?'↔':'✋')+'</span>'+isolations[k])).join('');
         formPage('<div class="actionCards">'+buttonHTML('joint','<span>✥</span>直接動かす')+
           buttonHTML('fixed','<span>Ⅱ</span>今の姿勢を固定')+buttonHTML('tab:pose','<span>▧</span>ポーズから')+
-          buttonHTML('tab:iso','<span>↝</span>アイソレ辞書')+buttonHTML('tab:step','ステップから')+buttonHTML('tab:library','自作辞書')+'</div>');
+          buttonHTML('tab:iso','<span>↝</span>アイソレ辞書')+waves+buttonHTML('tab:step','ステップから')+buttonHTML('tab:library','自作辞書')+'</div>');
       }else gallery(segment==='motion'?'library':segment);
     }
     function phase(k){
@@ -1884,7 +1897,8 @@ export async function open(api){
       if(!v)return;
       if(old?.separated)v.separated=true;
       if(isGroup){
-        v.ids=scopeIds.slice();v.pickedParts=true;v.isolation=true;
+        v.ids=isSwing(v)?isoIds(v.kind).filter(j=>scopeIds.includes(j)):scopeIds.slice();
+        v.pickedParts=true;v.isolation=true;
         if(member){v.at=old.at;v.length=old.length;}
         draft=[v];selected=0;
         mode='mix';paused=false;control('play').textContent='❚❚';refresh();return;
@@ -1970,12 +1984,16 @@ export async function open(api){
       const fields='<div class="row values"><label>開始<input type="number" step="0.01" min="0" max="'+duration+'" data-set="at" value="'+v.at+'"></label>'+
         (v.insert?'':'<label>秒数<input type="number" step="0.01" min="0.01" max="'+duration+'" data-set="length" value="'+v.length+'"></label>')+'</div>';
       const edges=slider('enter',v.enter||0,ms(v.length/2),'入り 秒')+slider('leave',v.leave||0,ms(v.length/2),'抜け 秒');
-      const time=fields+(link?'<div class="row">'+buttonHTML('pass','通過')+buttonHTML('auto','直前まで')+buttonHTML('fixedTime','秒数指定')+'</div><div id="transition"></div>':
+      const wave=isSwing(v)?slider('leftDeg',v.leftDeg, v.kind===30?90:60,'左振幅 °',0,1)+
+        slider('rightDeg',v.rightDeg,v.kind===30?90:60,'右振幅 °',0,1)+
+        '<div class="row">'+buttonHTML('leftFirst','キャラの左から','class="'+(v.reverse?'on':'')+' grow"')+
+        buttonHTML('rightFirst','キャラの右から','class="'+(!v.reverse?'on':'')+' grow"')+'</div>':'';
+      const time=wave+fields+(link?'<div class="row">'+buttonHTML('pass','通過')+buttonHTML('auto','直前まで')+buttonHTML('fixedTime','秒数指定')+'</div><div id="transition"></div>':
         v.insert?'<p>前の姿勢から '+secs(v.at)+' に到着し、'+secs(endOf(v))+' の姿勢へつなぎます。</p>':
         slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))), '持続 秒',.01)+edges);
-      const finish='<div class="row">'+buttonHTML('soft','ソフト','class="grow"')+buttonHTML('sharp','キレ','class="grow"')+'</div>'+
+      const finish=(member?wave:'')+'<div class="row">'+buttonHTML('soft','ソフト','class="grow"')+buttonHTML('sharp','キレ','class="grow"')+'</div>'+
         (link?'':slider('strength',Math.round(100*(v.strength??1)),100,'強さ %',0,1)+
-        (v.type==='iso'?slider('amp',Math.round((v.amp??1)*100),100,'振幅 %',0,1):'')+
+        (v.type==='iso'&&!isSwing(v)?slider('amp',Math.round((v.amp??1)*100),100,'振幅 %',0,1):'')+
         (pose?(v.insert?'':'<div class="row">'+buttonHTML('hold','姿勢を維持')+buttonHTML('delta','差分を重ねる')+'</div>'):
         slider('speed',ms((v.originalPeriod||v.period)/v.period),3,'速さ',.15,.05)+'<div class="row">'+buttonHTML('reverse','逆方向')+(member?'':buttonHTML('repeat','回数を指定'))+'</div>')+
         (member?'':'<div class="row">'+buttonHTML('mirror','左右反転')+(isGroup?'':buttonHTML('stack','動きを重ねる'))+'</div>'))+
@@ -2025,8 +2043,16 @@ export async function open(api){
         }
         v.timed=true;
         if(v.children){Object.assign(v,fitBand(v,k==='at'?clamp(n,0,duration-v.length):v.at,k==='length'?Math.min(n,duration-v.at):v.length));optionsPage();refresh();return;}
-        if(k==='at')v.at=ms(clamp(n,0,duration-(v.insert ? .001 : v.length)));
+        const prevLength=v.length;
+        if(k==='at'&&isSwing(v)&&!v.customLength){
+          v.at=ms(clamp(n,0,duration-.001));v.length=swingSpan(v.at);
+        }else if(k==='at')v.at=ms(clamp(n,0,duration-(v.insert ? .001 : v.length)));
         else v.length=ms(Math.min(n,duration-v.at));
+        if(isSwing(v)){
+          if(k==='length')v.customLength=true;
+          v.period*=v.length/prevLength;
+          if(v.originalPeriod)v.originalPeriod*=v.length/prevLength;
+        }
         if(v.insert)setWindow(v,nativeScore(),markers(clip.routine),duration);
         if(v.type==='link'){v.period=v.length;v.p=regionSample(clean,v.at);v.to=regionSample(clean,endOf(v));}
         for(const edge of ['enter','leave'])v[edge]=Math.min(v[edge]||0,v.length/2);
@@ -2046,6 +2072,10 @@ export async function open(api){
       if(options.extra){const step=currentDraft().step;hide();options.extra(step);return;}
       const v=currentDraft();
       change(()=>{
+        for(const item of draft)if(isSwing(item)){
+          item.ids=isoIds(item.kind).filter(j=>item.ids.includes(j));
+          if(!item.ids.length)throw Error(item.kind===30?'振る腕を選んでください':'振る手を選んでください');
+        }
         const r=routine();
         if(!old&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
           authorPose(v.p,v.name,v.thumb,v.ground,v.ids);
@@ -2086,6 +2116,7 @@ export async function open(api){
       if(op==='savePose'){hide();return easyChoice('ezSavePose');}
       if(op==='saveRange'){hide();return registerInterval(at,span);}
       if(op==='register'){const value=copy(v);hide();return registerInterval(value.at,value.length,value);}
+      if(op==='swing'){choose(isoItem(+n));return phase(member?'finish':'time');}
       if(op==='joint')return directPage();
       if(op==='fixed'||op==='isoParts'){
         choose(entry('pose','部分固定',{p:before.slice(),period:undefined},Math.min(1,duration-at),scopeIds),true);phase(member?'finish':'time');return;
@@ -2106,6 +2137,7 @@ export async function open(api){
       if(op==='fixedTime'){v.travel=0;v.rest=ms(v.length*.5);}
       if(op==='sharp'||op==='soft')v.style=op;
       if(op==='hold'||op==='delta'){v.mode=op;v.reference=regionSample(clean,v.at);}
+      if(op==='leftFirst'||op==='rightFirst')v.reverse=op==='leftFirst';
       if(op==='reverse')v.reverse=!v.reverse;
       if(op==='mirror'){
         const map=v.mirror||rig.reflection();
@@ -2294,6 +2326,7 @@ export async function open(api){
     if(cmd==='ezParts'){
       const v=regionAt();
       if(v?.children)return bands.enter(r.regions.indexOf(v));
+      if(v?.shapeSide){openJoint(v.shapeSide==='l'?11:8);return detail(v.shapeSide);}
       if(v)return openChooser(v.type,{edit:v,parts:true});
       return nowKey()?.key?partMenu():openChooser('pose',{fixed:true,parts:true,ids:all.slice()});
     }
@@ -2665,6 +2698,14 @@ export async function open(api){
           routine().isolations.push({at:t,length:ms(length),kind,name:isolations[kind],ids:[4,5],amp:1,count:1});
           routine().isolations.sort(byTime);
         });
+      }
+      if(easy&&!neck){
+        confirmPose();
+        const p=base.slice();p[79]=encode(hand);
+        const shape={type:'pose',shapeSide:which,name:labels[hand[which]],p,ids:[which==='l'?19:20],
+          at:t,length:ms(Math.min(1,current().duration-t)),isolation:true,strength:1,enter:0,leave:0};
+        if(!shape.length)return message('曲の終わりより前を選んでください');
+        return change(()=>{bands.fingers(shape);easy.focusLast=true;});
       }
       if(easy){
         confirmPose();begin();patch(patches,neck?[]:[which==='l'?19:20]);commit();
@@ -3498,6 +3539,7 @@ export async function open(api){
         return {type:'step',item,name:v.label||v.name||'区間',at:v.at,length:v.length,
           period:v.length,ids:v.ids?.slice()||all.slice(),strength:1,style:'soft'};
       },
+      shape:(side,at)=>{locate(at);openJoint(side==='l'?11:8);detail(side);},
       adjust:(v,path,slot)=>openChooser(v.type,{edit:v,path:path.length?path:null,slot}),
       editSource:(point,i,v)=>point.startsWith('base')?menuTarget({point,ref:i}):editMove(v,v),
       motion:(v,save)=>{
