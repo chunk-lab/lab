@@ -1,3 +1,5 @@
+import {bandUI} from './band-ui.js';
+import {fitBand,replaceAt} from './bands.js';
 import {partSets,partsTitle,memberValue,replaceMember,setWindow} from './flow.js';
 import {sourceCues,splitCues,nextTime,resizeRegion,scoreHTML} from './scoreboard.js';
 import {previewGrid} from './preview-grid.js';
@@ -119,7 +121,7 @@ export async function open(api){
   function remember(prev=stamp()){undo.push(prev);if(undo.length>40)undo.shift();redo.length=0;}
   function history(from,to){
     if(!from.length)return;
-    to.push(stamp());
+    bands?.reset();to.push(stamp());
     const actor=s.actor,revision=s.book.revision;
     ({s,t,lo,hi,lane,part,zoom,ids:scope.ids,lock:scope.lock}=from.pop());jointOpen=false;s.actor=actor;s.book.revision=revision;
     render();store();
@@ -661,6 +663,7 @@ export async function open(api){
     viewport={...v,song:s.song};
     timeline();
   }
+  let bands,bandScroll=0;
   function timeline(follow=false){
     const c=current();
     if(viewport?.song!==s.song)viewport=null;
@@ -705,6 +708,7 @@ export async function open(api){
     const el=$('#track');el.classList.toggle('paired',paired);el.classList.toggle('guides',!!binding());el.dataset.a=a;el.dataset.span=span;
     if(!c.routine||!paired)html+=pointButtons(c,a,span,paired,Math.max(34,el.clientWidth));
     const top=el.querySelector('.isoScroll')?.scrollTop||0;
+    bandScroll=top;
     el.innerHTML=html+rect(0,lo,'mask')+rect(rangeEnd(),c.duration,'mask')+`<b style="left:${clamp(pct(t),0,99.65)}%"></b>`;
     if(showScore){
       const scroll=document.createElement('div');scroll.className='isoScroll';
@@ -721,6 +725,7 @@ export async function open(api){
       const more=()=>{el.classList.toggle('isoUp',scroll.scrollTop>1);el.classList.toggle('isoDown',scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop>1);};
       scroll.onscroll=more;more();
     }
+    bands?.render(showScore?easy:null);
     el.querySelector('b').hidden=t<a-.0005||t>a+span+.0005;
     drawGuides(el,a,span);
     if(easy){easy.tag=null;easyStatus();}
@@ -1667,9 +1672,14 @@ export async function open(api){
   }
   function openChooser(tab,options={}){
     const clip=current(),duration=clip.duration,cat=api.festival.catalog;
+    const parentPath=!options.edit&&bands?.path();
     const old=options.edit,at=old?.at??options.at??t;
     if(at>=duration)return message('曲の終わりより前を選んでください');
-    const original=clip.routine.regions||[],origin=original.filter(v=>v!==old);
+    const original=clip.routine.regions||[];
+    const nested=values=>replaceAt(original,options.path,items=>{
+      const next=items.slice();next.splice(options.slot,1,...values);return next;
+    });
+    const origin=options.path?nested([]):original.filter(v=>v!==old);
     const clean=regionClip(clip,origin),before=regionSample(clean,at);
     const span=ms(Math.min(duration-at,options.length??old?.length??(nextCue(at)-at)));
     let draft=old?[copy(old)]:[],items=[],raf,mode='mix',paused=false,elapsed=0,last=0;
@@ -1679,6 +1689,8 @@ export async function open(api){
     const buttonHTML=(op,text,extra='')=>'<button type="button" data-pick="'+op+'" '+extra+'>'+text+'</button>';
 
     function assemble(values){
+      if(options.path)return nested(values);
+      if(parentPath?.length)return replaceAt(original,parentPath,items=>items.concat(values));
       if(!old)return origin.concat(values);
       const a=original.slice();
       if(options.member)a[a.indexOf(old)]=replaceMember(old,options.member,values[0]);
@@ -1713,6 +1725,8 @@ export async function open(api){
         const p=Array.from({length:20},(_,j)=>v.clip.tracks?.[j]?.[0]?.[1]||[]).flat();
         return poseItem(v.name,p.length===80?p:anim.relative(anim.sample(v.clip,0)),v.image,v.clip.ground);
       }
+      if(v.region?.children&&!isGroup)return fitBand({...copy(v.region),name:v.name},at,Math.min(duration-at,v.region.length));
+      if(v.region?.children)return {type:'motion',name:v.name,item:v.clip,ids:v.region.ids.slice(),at,length:Math.min(duration-at,v.clip.duration),period:v.clip.duration,strength:1,style:'soft'};
       if(v.region)return {...copy(v.region),name:v.name,ids:(options.ids||v.region.ids).slice(),at,length:Math.min(duration-at,options.length??v.region.length)};
       return entry(v.type==='ステップ'?'step':'motion',v.name,{item:v.clip},v.clip.duration,v.type==='ステップ'?lower:all);
     }
@@ -1760,6 +1774,7 @@ export async function open(api){
     function stages(){
       const v=currentDraft();
       if(options.extra)return ['motion'];
+      if(v?.children)return ['motion','time'];
       if(v?.type==='link'||tab==='link')return ['link','finish'];
       if(isGroup)return [...(member?[]:['parts']),'motion',...(member?[]:['time']),'finish'];
       if(v?.type==='pose'||(!v&&tab==='pose'))return ['motion','placement','parts','time','finish'];
@@ -1795,7 +1810,7 @@ export async function open(api){
     }
     function setInsert(v,yes){
       if(!v||v.type!=='pose')return;
-      if(yes){
+      if(yes&&!parentPath?.length){
         v.insert=true;v.enter=v.leave=0;
         setWindow(v,nativeScore(),markers(clip.routine),duration);
       }else{
@@ -1867,6 +1882,7 @@ export async function open(api){
     }
     function choose(v,append=false){
       if(!v)return;
+      if(old?.separated)v.separated=true;
       if(isGroup){
         v.ids=scopeIds.slice();v.pickedParts=true;v.isolation=true;
         if(member){v.at=old.at;v.length=old.length;}
@@ -1964,7 +1980,7 @@ export async function open(api){
         slider('speed',ms((v.originalPeriod||v.period)/v.period),3,'速さ',.15,.05)+'<div class="row">'+buttonHTML('reverse','逆方向')+(member?'':buttonHTML('repeat','回数を指定'))+'</div>')+
         (member?'':'<div class="row">'+buttonHTML('mirror','左右反転')+(isGroup?'':buttonHTML('stack','動きを重ねる'))+'</div>'))+
         (member?'':'<div class="row">'+buttonHTML('register','辞書登録')+(old||draft.length>1?buttonHTML('remove','削除','class="danger"'):'')+'</div>');
-      formPage(page==='finish'?finish:time);
+      formPage(v.children?fields+slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))),'持続 秒',.01):page==='finish'?finish:time);
       if(link&&page!=='finish'){
         const info=timing({p:v.p,style:v.style,rest:v.rest,travel:v.travel,ids:v.ids},{p:v.to},v.length);
         $('#transition').innerHTML='<div class="ends"><canvas width="100" height="100"></canvas><div class="splitMeter"><span>静止</span><span>移行</span></div><canvas width="100" height="100"></canvas></div>'+
@@ -2008,6 +2024,7 @@ export async function open(api){
           return;
         }
         v.timed=true;
+        if(v.children){Object.assign(v,fitBand(v,k==='at'?clamp(n,0,duration-v.length):v.at,k==='length'?Math.min(n,duration-v.at):v.length));optionsPage();refresh();return;}
         if(k==='at')v.at=ms(clamp(n,0,duration-(v.insert ? .001 : v.length)));
         else v.length=ms(Math.min(n,duration-v.at));
         if(v.insert)setWindow(v,nativeScore(),markers(clip.routine),duration);
@@ -2030,11 +2047,12 @@ export async function open(api){
       const v=currentDraft();
       change(()=>{
         const r=routine();
-        if(!old&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
+        if(!old&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
           authorPose(v.p,v.name,v.thumb,v.ground,v.ids);
         }else{
           r.regions=assemble(draft);
           if(v.insert)r.regions=r.regions.filter(o=>o===v||!o.insert||o.at!==v.at);
+          if(!old)bands?.clear();
           easy.focusLast=!old&&v.isolation;
         }
         t=v.at;revealPoint(t);
@@ -2108,6 +2126,7 @@ export async function open(api){
           const item=items[+b.dataset.slot],v=item.make();
           if(options.extra&&v.type!=='step')return;
           item.picked=v;choose(v,stack);stack=false;
+          if(v.children)return phase('time');
           if(!options.extra)phase(isGroup?(member?'finish':'time'):v.type==='pose'?'placement':'parts');
           return;
         }
@@ -2180,6 +2199,7 @@ export async function open(api){
     const type=native?(isPose?'pose':'step'):v.type;
     const edit=native?null:v;
     const opts={at:v.at,length:v.length,edit};
+    if(v.children)return bands.enter(index);
     if(!long)return openChooser(type,opts);
     const cmd=(label,fn)=>{
       const b=document.createElement('button');b.className='full';b.textContent=label;
@@ -2273,6 +2293,7 @@ export async function open(api){
     if(cmd==='ezStyle')return change(()=>updateKey(k=>k.style=k.style==='sharp'?'soft':'sharp'));
     if(cmd==='ezParts'){
       const v=regionAt();
+      if(v?.children)return bands.enter(r.regions.indexOf(v));
       if(v)return openChooser(v.type,{edit:v,parts:true});
       return nowKey()?.key?partMenu():openChooser('pose',{fixed:true,parts:true,ids:all.slice()});
     }
@@ -2329,10 +2350,10 @@ export async function open(api){
       locate(at);render();return openChooser('pose',{at,length});
     }
     if(cmd==='ezPaste'&&regionCopy){
-      const v={...copy(regionCopy),at:t,length:Math.min(regionCopy.length,c.duration-t)};
+      const v=fitBand(copy(regionCopy),t,Math.min(regionCopy.length,c.duration-t));
       if(v.insert)setWindow(v,nativeScore(),markers(r),c.duration);
       if(v.length<.01)return message('曲の終わりより前を選んでください');
-      return change(()=>{if(v.insert)r.regions=(r.regions||[]).filter(o=>!o.insert||o.at!==v.at);(r.regions??=[]).push(v);});
+      return change(()=>{if(v.insert)r.regions=(r.regions||[]).filter(o=>!o.insert||o.at!==v.at);(r.regions??=[]).push(v);easy.focusLast=true;});
     }
     if(cmd==='ezEditS'||cmd==='ezEditI'){
       const v=(cmd==='ezEditS'?r.steps:r.isolations)[i];return editMove(v,v);
@@ -2357,7 +2378,7 @@ export async function open(api){
       return change(()=>s.book.library.push({id:id(),name,type:'ポーズ',clip:poseOf(normalized()),image:rig.snapshot(true)}));
     }
     if(cmd==='ezHelp')return sheet('振付の作り方',
-      '<p>元の画像と青い帯をタップして動きを試し、決定で反映。色付きの編集区間は横に動かせます。両端で長さを調整、長押しでコピー・分割・登録。範囲を押してから移動して終点を指定できます。</p>'+
+      '<p>帯をタップで選択。両端で長さ、中央で位置を調整。２本指を左右に広げると伸びます。長押しで編集・分割・登録。中では長押しの複数選択で、続けて帯を選べます。選択した帯を上下に重ねるか、上下からつまむとまとまります。範囲を押してから移動して終点を指定できます。</p>'+
       '<p>「つなぎ」で静止と移行の境目を調整します。部位を選ぶと選んだ関節だけが変わります。関節を直接動かし「固定」で長さを指定できます。</p>'+
       '<p>関節をタップして回転の基準を選びます。関節はその部位、キャラは体、画面はカメラ、舞台は固定の向きが基準です。「先まで戻す」で選んだ関節とその先を基本姿勢に戻します。</p>'+
       '<p>ピンクの指先を引くと手首だけが回ります。手首の「手の形」は画像から、首・頭の「首の向き」はパッドで選べます。</p>'+
@@ -3459,6 +3480,38 @@ export async function open(api){
     if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
     else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
+    bands=bandUI(tr,{
+      $,esc,change,run,sheet,hide,locate,clip:current,now:()=>t,source:nativeScore,
+      view:()=>viewport&&{...viewport},restore:v=>{viewport=v;revealPoint(t);},
+      ready:()=>!busy&&!pen&&$('#sheet').hidden,stop:()=>{stop();confirmPose();},
+      scrollTop:()=>bandScroll,refresh:()=>{timeline();draw();},note:message,
+      time:x=>{t=x;revealPoint(t);},
+      focus:v=>{
+        const span=Math.min(current().duration,Math.max(.25,v.length*1.25));
+        viewport={a:clamp(v.at-(span-v.length)/2,0,current().duration-span),span,song:s.song};
+        t=v.at;
+      },
+      still:x=>regionSample(regionClip(current(),[]),x),
+      capture:v=>{
+        const c=current(),source=regionClip(c,[]);
+        const item=anim.capture(source,v.at,endOf(v));
+        return {type:'step',item,name:v.label||v.name||'区間',at:v.at,length:v.length,
+          period:v.length,ids:v.ids?.slice()||all.slice(),strength:1,style:'soft'};
+      },
+      adjust:(v,path,slot)=>openChooser(v.type,{edit:v,path:path.length?path:null,slot}),
+      editSource:(point,i,v)=>point.startsWith('base')?menuTarget({point,ref:i}):editMove(v,v),
+      motion:(v,save)=>{
+        if(save)return registerInterval(v.at,v.length,v);
+        poseCopy=null;regionCopy=copy(v);bands.reset();render();message('貼り付け先の時刻を選んでください');
+      },
+      pose:save=>{bands.reset();render();easyChoice(save?'ezSavePose':'ezCopy');},
+      preview:(keys,items,box,right,path)=>{
+        const c=current(),at=right?endOf(box)-.001:box.at;
+        const regions=replaceAt(c.routine.regions||[],path,rows=>rows.map((v,i)=>items[keys.indexOf('region:'+i)]||v));
+        rig.apply(anim.sample(regionClip(c,regions),at),s.mic,spec.sex==='m');
+        $('#clock').textContent=secs(at);
+      }
+    });
     bindTimeline(tr,{
       ready:()=>!busy&&!pen,stop:()=>{stop();confirmPose();},duration:()=>current().duration,viewport:panTo,
       scrub(time){
@@ -3646,6 +3699,6 @@ export async function open(api){
   }finally{
     closed=true;document.removeEventListener('visibilitychange',visibility);api.signal.removeEventListener('abort',close);cancelAnimationFrame(frame);clearTimeout(timer);
     stopPreview?.();stopDetail?.();releaseAudio();
-    strip?.clear();store();db?.close();rig?.dispose();host.remove();
+    bands?.reset();strip?.clear();store();db?.close();rig?.dispose();host.remove();
   }
 }

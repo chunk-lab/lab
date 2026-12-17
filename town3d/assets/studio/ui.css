@@ -813,3 +813,27 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
  .audition .tryFooter{grid-area:5/2}
 }
 #app .audition #tryStage .tryTools button{flex:none;white-space:nowrap}
+/* Band selection and nested timeline */
+#app.easy #nudge.withBands>button,#nudge:not(.withBands) #bandTools{display:none}
+#bandTools{width:100%;display:flex;align-items:center;gap:4px;min-height:32px;overflow-x:auto}
+#bandTools small{font-size:11px;color:#d1cfe8}
+#app.easy #bandTools button{white-space:nowrap;border-radius:9px;flex:1;min-width:max-content;padding:4px 8px}
+#app.easy #bandTools :is([data-band-action=join],[data-band-action=adjust]){background:#67e3d0;color:#13233a}
+#app.easy #track [data-band] .edge{display:none}
+#app.easy #track [data-band].bandOn{background:#86efdb;color:#10192d;border:1px solid #c2fff7;box-shadow:inset 4px 0 #27847c,inset -4px 0 #27847c;z-index:7}
+#app.easy #track [data-band].bandOn small{color:#10192d}
+#app.easy #track [data-band].dropBand,#app.easy #track.liftBand,#app.easy #bandTools.liftBand{outline:2px solid #ffd18a;outline-offset:-2px;background:#855535;color:white}
+#app.easy #track.deepBands{height:clamp(125px,23dvh,205px);background:#18172f}
+#track.deepBands>:not(.isoScroll,b,em){display:none!important}
+#track.authored.deepBands .isoScroll{inset:18px 0 0;background:repeating-linear-gradient(#24233d 0 34px,#15162c 34px 36px)}
+#track.authored.deepBands .isoScroll>.section{top:calc(2px + var(--lane,0)*36px);height:32px;line-height:30px;background:#684482;border-color:#ce9eee}
+#track.authored.deepBands .isoScroll>.section:nth-child(even){background:#355783;border-color:#94bef8}
+#track.deepBands .isoScroll:before{display:block;content:"";height:calc(var(--count,1)*36px);pointer-events:none}
+#app #regionMenu.bandMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#app #regionMenu.bandMenu button{min-height:44px;padding:6px;font-size:13px;white-space:normal}
+#app #regionMenu.bandMenu [data-band-action=delete]{color:#ff99b0}
+#app #regionMenu.bandMenu :is([data-band-action=edit],[data-band-action=multi],[data-band-action=align]){background:#225359;color:#91fff1}
+#app .alignFuture{display:flex;align-items:center;gap:8px;margin:15px 0;font-size:13px}
+#app .alignFuture input{width:21px;height:21px;accent-color:#58dcc8}
+#app.easy #track.authored[data-measure]:after{content:attr(data-measure);position:absolute;inset:0 0 auto;height:17px;z-index:10;color:#8bffeb;background:#101329;font:600 11px/17px sans-serif;text-align:center;pointer-events:none}
+#track.authored.deepBands.isoUp:before{top:18px}

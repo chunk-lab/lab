@@ -50,11 +50,13 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
     html+='<button class="sourcePose" '+attr('basePose',p.at,i)+' title="'+title+'" aria-label="'+title+'" style="'+pos(p)+'">'+
       (p.length*width/span>11?'<i style="'+sprite(p.id)+'"></i>':'')+'</button>';
   }
+  const muted=(p,kind)=>data.muted?.some(h=>h.kind===kind&&inside(h,p.at));
   for(const [i,p] of source.steps.entries()){
+    if(muted(p,"baseStep"))continue;
     if(!visible(p))continue;
     html+='<button class="sourceStep" '+attr('baseStep',p.at,i)+' style="'+pos(p)+'" aria-label="'+esc(p.name+' '+p.label)+'">'+esc(p.label)+'</button>';
   }
-  for(const [i,p] of parts.entries())if(visible(p))html+='<button class="sourceStep customBlock" '+attr('baseBlock',p.at,i)+' style="'+pos(p)+'">'+esc(p.label||'配置済み')+'</button>';
+  for(const [i,p] of parts.entries())if(visible(p)&&!muted(p,"baseBlock"))html+='<button class="sourceStep customBlock" '+attr('baseBlock',p.at,i)+' style="'+pos(p)+'">'+esc(p.label||'配置済み')+'</button>';
   const lanes=[],rows={step:[],pose:[]};
   isoLanes(data).forEach((row,i)=>(lanes[row]??=[]).push(data.isolations[i]));
   const overlaps=(v,p)=>endOf(v)>p.at&&v.at<endOf(p);
@@ -69,12 +71,12 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
       html+='<button class="knot insertKey" '+attr('region',p.at,i)+' style="left:clamp(16px,'+pct(p.at)+'%,calc(100% - 16px));'+image+'" aria-label="差し込み '+esc(p.name)+'">'+(image?'':'◆')+'</button>';
       continue;
     }
-    let row=p.isolation?'iso':p.type==='link'?'link':p.type==='step'||p.type==='motion'?'step':p.type==='pose'&&p.ids.length===21?'pose':'iso';
+    let row=p.children&&!p.isolation?'step':p.isolation?'iso':p.type==='link'?'link':p.type==='step'||p.type==='motion'?'step':p.type==='pose'&&p.ids.length===21?'pose':'iso';
     if(rows[row]){
       if(rows[row].some(v=>overlaps(v,p))||row==='step'&&data.steps.some(v=>overlaps(v,p)))row='iso';
       else rows[row].push(p);
     }
-    const label=esc(row==='iso'?partsTitle(p.ids)+' ・ '+(p.name||'調整'):p.name||'調整');
+    const label=esc(p.children?'▣ '+p.name+' ×'+p.children.length:row==='iso'?partsTitle(p.ids)+' ・ '+(p.name||'調整'):p.name||'調整');
     let track=0;
     if(row==='iso'||row==='link'){
       while(lanes[track]?.some(v=>endOf(v)>p.at&&v.at<endOf(p)))track++;

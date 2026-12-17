@@ -242,6 +242,7 @@ export function player(T){
         continue;
       }
       if(!inside(s,t))continue;
+      if(s.children){out=applyRegions(c,t,out,read,s.children);continue;}
       if(s.overrides?.length){
         const {overrides,...base}=s;
         const extra=overrides.map(v=>({...v,ids:v.ids.filter(i=>s.ids.includes(i)),at:s.at,length:s.length,offset:s.offset})).filter(v=>v.ids.length);
@@ -302,6 +303,7 @@ export function player(T){
     const data=c.routine;
     if(!data)return base;
     let out=base;
+    for(const hole of data.muted||[])if(inside(hole,t))out=hole.p.slice();
     const active=data.steps.find(s=>inside(s,t));
     const list=markers(data);
     let a,b;
@@ -401,7 +403,8 @@ export function player(T){
 }
 
 export function rangeTimes(data){
-  return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[])].flatMap(s=>s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:[s.at,endOf(s)])])].sort((a,b)=>a-b);
+  const times=s=>s.children?[s.at,endOf(s),...s.children.flatMap(times)]:s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:[s.at,endOf(s)];
+  return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[]),...(data.muted||[])].flatMap(times)])].sort((a,b)=>a-b);
 }
 // In the editing copy replace migrated records, never layer them under their replacements.
 export function migrate(c,sample,jumpAt,legPoints,blank=false){
