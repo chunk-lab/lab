@@ -1,3 +1,4 @@
+import {checkSpan,minimumSpan,paced,cycleSeconds,multiplier,loops} from './pace.js';
 import {bounds,bundle,dragBounds,fitBand,members,protectedBand,replaceAt,separate,splitBand,transform,withFingers} from './bands.js';
 import {all} from './parts.js';
 import {partsTitle} from './flow.js';
@@ -40,6 +41,8 @@ export function bandUI(el,api){
   function value(k){
     const v=get(k);
     if(split(k)==='region')return v;
+    if(split(k)==='stepBar'&&v.jump)return {type:'step',jump:structuredClone(v),speed:v.speed||1,period:v.length,at:v.at,length:v.length,ids:all.slice(),name:v.name,reverse:v.reverse};
+    if(split(k)==='stepBar'&&v.item)return {...v,type:'step',period:v.item.duration,speed:v.rate||1,repeatMotion:!v.once};
     if(split(k)==='isoBar')return {...v,type:'iso',period:v.length,isolation:true};
     return api.capture(v,split(k));
   }
@@ -57,6 +60,7 @@ export function bandUI(el,api){
     tools.innerHTML=(deep?button('up','‹ 上へ'):'')+
       (multi?button('done','選択終了 '+selected.length):selected.length?button('clear','解除'):'')+
       (single?button('duration','持続時間')+button('adjust',single.snap?'部位':expandable?'中を開く':'調整'):'')+
+      (single?.type==='pose'&&!single.shapeSide&&!single.manual?button('plan','＋ 追加'):'')+
       (multi?button('join','まとめる'):'')+
       (selected.length?button('menu','•••'):'')+
       (deep&&!selected.length?'<small>'+deep+'階層目 ・ 長押しで複数選択</small>':'');
@@ -105,13 +109,25 @@ export function bandUI(el,api){
     const i=path.pop();api.restore(views.pop());clear();selected=[key(i)];refresh();
   }
   function durationDialog(k){
-    const v=get(k),max=ms(clip().duration-v.at);
+    const v=get(k),end=clip().duration,anchor=!!v.finishHold,initialMax=anchor?end:ms(end-v.at);
+    let pin=anchor,max=initialMax;
+    const tempo=paced(v)||split(k)==='stepBar'||split(k)==='baseStep';
     const clamp=n=>ms(Math.max(.001,Math.min(max,n)));
     function apply(){
       const length=field.valueAsNumber;
       if(!Number.isFinite(length)||length<.001||length>max)throw Error('0.001〜'+max+'秒の範囲で指定してください');
-      if(ms(length)===v.length)return hide();
-      const item=fitBand(value(k),v.at,ms(length));
+      if(ms(length)===v.length&&!tempo&&pin===anchor)return hide();
+      const item=fitBand(value(k),pin?ms(end-length):v.at,ms(length));
+      if(tempo){
+        item.speed=+$('#bandSpeed').value;item.repeatMotion=$('#bandCycle').value==='loop';
+        item.period=cycleSeconds(item);
+      }
+      if(item.type==='pose'){
+        item.finishHold=pin||endOf(item)===end;
+        if(item.finishHold)item.leave=0;
+        else if(anchor)item.leave=.2;
+      }
+      checkSpan(item);
       item.customLength=true;item.timed=true;
       update([k],[item],true);
     }
@@ -123,10 +139,31 @@ export function bandUI(el,api){
       '<input id="bandRange" aria-label="持続時間を調整" type="range" min="0" max="'+Math.min(max,Math.max(5,Math.ceil(v.length)))+'" step=".001">'+
       '<output id="bandEnd"></output></div>');
     const field=$('#bandDuration'),range=$('#bandRange');
+    if(tempo){
+      const model=split(k)==='region'?v:split(k)==='stepBar'?value(k):{length:v.length,type:'step',step:v.step};
+      $('#durationForm').insertAdjacentHTML('beforeend','<div class="row"><select id="bandCycle" aria-label="再生方式"><option value="loop">繰り返す</option><option value="once">１回</option></select><label class="grow">倍率 <input type="range" id="bandSpeed" min=".25" max="3" step=".05"><output id="speedLabel"></output></label></div>');
+      $('#bandCycle').value=loops(model)?'loop':'once';
+      const speed=$('#bandSpeed');speed.value=multiplier(model);
+      speed.oninput=()=>{
+        $('#speedLabel').textContent=speed.value+'倍';
+        const min=minimumSpan({...model,speed:+speed.value});
+        if(min>+field.value&&min<=max)set(min);
+      };
+      $('#speedLabel').textContent=speed.value+'倍';
+    }
+    if(v.type==='pose'&&!v.manual&&!v.shapeSide){
+      $('#durationForm').insertAdjacentHTML('beforeend','<div class="row"><button id="pinEnd" class="grow">曲の最後まで</button><button id="planPose" class="grow">途中に追加</button></div>');
+      $('#pinEnd').onclick=()=>{pin=true;max=end;field.max=end;range.max=end;set(end-v.at);};
+      $('#planPose').onclick=()=>run(()=>{
+        const length=field.valueAsNumber;
+        if(!Number.isFinite(length)||length<=0||length>max)throw Error('持続時間を確認してください');
+        api.plan(v,path.slice(),index(k),{...v,length:ms(length),at:pin?ms(end-length):v.at,finishHold:pin});
+      });
+    }
     function show(n){
       if(!Number.isFinite(n)||n<=0||n>max){$('#bandEnd').textContent='最長 '+max+'秒';return;}
       if(n>+range.max)range.max=Math.min(max,Math.ceil(n));
-      range.value=n;$('#bandEnd').textContent=v.at+'秒  →  '+ms(v.at+n)+'秒';
+      range.value=n;$('#bandEnd').textContent=(pin?ms(end-n):v.at)+'秒  →  '+(pin?end:ms(v.at+n))+'秒';
     }
     function set(n){field.value=clamp(n);show(+field.value);}
     field.oninput=()=>show(field.valueAsNumber);
@@ -181,6 +218,7 @@ export function bandUI(el,api){
     }
   }
   function update(keys,values,keep=false){
+    values.forEach(checkSpan);
     change(()=>{
       detachSources(keys);
       const before=list(),next=splice(before,keys,values);
@@ -239,6 +277,7 @@ export function bandUI(el,api){
     const choices=[];
     if(deep)choices.push(['multi',multi?'✓ 選択終了':'☷ 複数選択',()=>{hide();multi=!multi;if(!multi)selected=[k];paint();}]);
     else if(group)choices.push(['edit','✎ 編集',()=>{hide();enter(k,true);}]);
+    if(one&&v.type==='pose'&&!v.manual&&!v.shapeSide)choices.push(['plan','静止時間・途中に追加',()=>api.plan(v,path.slice(),index(k))]);
     if(one)choices.push(['duration','持続時間 ・ '+v.length+'秒',()=>durationDialog(k)]);
     if(one&&v.mixSet&&v.children?.length)choices.push(['mix','混合を調整',()=>api.mix(v,path.slice(),index(k),false)]);
     if(one&&!v.children&&!v.snap&&!v.shapeSide&&v.type!=='travel'&&v.type!=='link')
@@ -272,6 +311,7 @@ export function bandUI(el,api){
       if(k==='done'||k==='clear'){clear();paint();}
       if(k==='join')join();
       if(k==='menu')menu();
+      if(k==='plan')api.plan(get(selected[0]),path.slice(),index(selected[0]));
       if(k==='duration')durationDialog(selected[0]);
       if(k==='adjust')enter(selected[0]);
     });
@@ -363,7 +403,13 @@ export function bandUI(el,api){
     clearTimeout(timer);g.moved=true;
     if(g.mode==='scroll'){g.scroller.scrollTop=g.top-dy;return;}
     if(g.mode==='drop'){markDrop(g,e.clientX,e.clientY);return;}
-    const next=dragBounds(g.box,g.start?'move':g.edge,dx*g.scale,ratio,clip().duration);
+    const edge=g.start?'move':g.edge;
+    const next=dragBounds(g.box,edge,dx*g.scale,ratio,clip().duration);
+    const min=Math.min(g.box.length,Math.max(...g.keys.map(k=>minimumSpan(get(k))*g.box.length/get(k).length)));
+    if(next.length<min){
+      next.length=ms(min);
+      next.at=ms(Math.max(0,Math.min(clip().duration-next.length,edge==='left'?endOf(g.box)-next.length:next.at)));
+    }
     g.out=next;
     el.dataset.measure=next.at+'秒 〜 '+endOf(next)+'秒　'+next.length+'秒間';
     const preview=transform(g.keys.map(get),g.box,next);
@@ -399,6 +445,7 @@ export function bandUI(el,api){
       }
       if(!g.out||g.out.at===g.box.at&&g.out.length===g.box.length)return refresh();
       const items=transform(g.keys.map(value),g.box,g.out);
+      for(const item of items)if(item.type==='pose'&&item.finishHold&&endOf(item)!==clip().duration){item.finishHold=false;item.leave=.2;}
       if(g.keys.every(k=>split(k)==='region')){
         change(()=>{
           data().regions=replaceAt(root(),path,list=>list.map((v,i)=>items[g.keys.indexOf(key(i))]||v));

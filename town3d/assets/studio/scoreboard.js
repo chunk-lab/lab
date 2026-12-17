@@ -63,7 +63,7 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
   for(const [i,p] of (data.regions||[]).entries()){
     if(!visible(p))continue;
     if(p.insert){
-      if(p.at<a||p.at>=a+span)continue;
+      if(p.at<a||p.at>a+span)continue;
       const id=p.thumb;
       let image='';
       if(Number.isInteger(id))image=id<100?sprite(id):'background-image:url('+esc(asset('idol-gallery.webp').href)+');background-size:1000% 1200%;background-position:'+(id-100)%10*100/9+'% '+Math.floor((id-100)/10)*100/11+'%';

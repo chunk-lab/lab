@@ -1,3 +1,4 @@
+import {motionClock,transfer} from './pace.js';
 import {stagePose} from './stage.js';
 // Times are on the song clock. A step owns its boundary poses; timeline markers
 // are views of those same objects. No interpolated frames are stored in the book.
@@ -7,7 +8,7 @@ export const ms=n=>Math.round(n*1000)/1000;
 export const endOf=s=>ms(s.at+s.length);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export const isJump=n=>[13,14,16,21,40].includes(n);
-export const peakTime=s=>ms(s.at+s.length*(s.peakAt??.5));
+export const peakTime=s=>ms(s.at+(s.flightPeriod||s.length)*(s.peakAt??.5));
 export const newRoutine=()=>({poses:[],steps:[],isolations:[]});
 export const keyOf=(p,name='姿勢',ids=all)=>({p:p.slice(),ids:ids.slice(),name,rest:0,style:'soft',...(p.mic?{mic:p.mic.slice()}:{})});
 export const byTime=(a,b)=>a.at-b.at;
@@ -35,7 +36,7 @@ export const markerAt=(r,t)=>markers(r).find(k=>k.at===t);
 export function jumpOffset(s,t){
   if(!s?.jump)return 0;
   const mid=peakTime(s);
-  const f=t<mid?(t-s.at)/(mid-s.at):1+(t-mid)/(endOf(s)-mid);
+  const f=t<mid?(t-s.at)/(mid-s.at):1+(t-mid)/(s.at+(s.flightPeriod||s.length)-mid);
   const u=clamp((f-.2)/1.6,0,1);
   return (s.turn||0)*Math.PI/180*(s.reverse?-1:1)*u*u*(3-2*u);
 }
@@ -85,18 +86,10 @@ export function placeStep(r,s,old,duration){
 }
 export function minimumMove(a,b){
   if(!a||!b)return .12;
-  let arc=0;
-  for(const id of a.ids){
-    if(id>=18)continue;
-    let d=0;
-    for(let j=id*4;j<id*4+4;j++)d+=a.p[j]*b.p[j];
-    arc=Math.max(arc,2*Math.acos(Math.min(1,Math.abs(d))));
-  }
-  if(a.ids.includes(18))arc=Math.max(arc,Math.abs(a.p[78]-b.p[78]),Math.abs(a.p[76]-b.p[76])*3);
-  return ms(clamp(.04+arc*(a.style==='sharp' ? .065:.14),.04,.65));
+  return transfer(a.p,b.p,a.ids,a.style==='sharp');
 }
 export function timing(a,b,dt){
-  const min=Math.min(dt,a.rest==='auto'&&a.travel>0?a.travel:minimumMove(a,b));
+  const min=Math.min(dt,Math.max(a.rest==='auto'&&a.travel>0?a.travel:0,minimumMove(a,b)));
   const max=ms(Math.max(0,dt-min));
   const rest=a.rest==='auto'?max:clamp(+a.rest||0,0,max);
   return {max,rest,travel:ms(dt-rest)};
@@ -187,7 +180,7 @@ export function player(T){
   function blend(a,b,u,style,fromRest=false){
     if(u<=0)return a.slice();
     if(u>=1)return b.slice();
-    const soft=style!=='sharp',v=soft&&fromRest?u*u*(2-u):u;
+    const soft=style!=='sharp',v=soft&&fromRest?u*u*(3-2*u):u;
     const out=a.slice();
     for(let j=0;j<18;j++){
       const i=4*j;
@@ -210,7 +203,7 @@ export function player(T){
     const a=left.key,b=right.key;
     if(t<=left.at)return a.p.slice();
     const {rest,travel}=timing(a,b,right.at-left.at);
-    return blend(a.p,b.p,clamp((t-left.at-rest)/travel,0,1),a.style,rest>0);
+    return blend(a.p,b.p,clamp((t-left.at-rest)/travel,0,1),a.style,rest>0||transfer(a.p,b.p,a.ids.filter(j=>j<18))>.32);
   }
   function reflect(p,{map,transforms,rest}){
     const result=p.slice(),basis=new T.Quaternion();
@@ -233,8 +226,9 @@ export function player(T){
     let cursor=0;
     for(const layer of regions){
       const s=layer.insert?keys[cursor++]:layer;
+      const final=t===c.duration&&endOf(s)===c.duration;
       if(s.insert){
-        if(t<s.at-s.lead||t>=endOf(s))continue;
+        if(t<s.at-s.lead||t>=endOf(s)&&!final)continue;
         const same=o=>o.ids.length===s.ids.length&&o.ids.every(i=>s.ids.includes(i));
         const previous=keys.findLast(o=>same(o)&&o.at<s.at&&endOf(o)>s.at);
         const next=keys.find(o=>same(o)&&o.at>s.at&&o.at<endOf(s));
@@ -242,6 +236,7 @@ export function player(T){
         if(t<s.at&&previous)amount=Math.max(0,(t-previous.at)/(s.at-previous.at));
         if(t>=s.at&&next&&t<next.at)amount=1;
         if(t>=s.at&&next&&t>=next.at)continue;
+        if(endOf(s)===c.duration&&t>=s.at)amount=1;
         if(amount<=0)continue;
         const ease=s.style==='sharp'?amount:amount*amount*(3-2*amount);
         const target=s.mirror?reflect(s.p,s.mirror):s.p;
@@ -252,11 +247,11 @@ export function player(T){
       }
       if(s.type==='travel')continue;
       const outside=s.snap&&s.outerFade;
-      if(s.children&&!inside(s,t)&&!s.enter&&!s.leave){
+      if(s.children&&!final&&!inside(s,t)&&!s.enter&&!s.leave){
         if(s.children.some(v=>v.outerFade))out=applyRegions(c,t,out,read,s.children);
         continue;
       }
-      if(!inside(s,t)&&!(outside&&t>=ms(s.at-(s.enter||0))&&t<ms(endOf(s)+(s.leave||0))))continue;
+      if(!final&&!inside(s,t)&&!(outside&&t>=ms(s.at-(s.enter||0))&&t<ms(endOf(s)+(s.leave||0))))continue;
       if(s.children){
         const base=out;
         out=applyRegions(c,t,out,read,s.children);
@@ -273,8 +268,7 @@ export function player(T){
       }
       const elapsed=t-s.at;
       const f=s.offset||0,period=s.period||s.length;
-      const phase=(elapsed+f)/period,unit=phase%1;
-      const progress=s.reverse?1-unit:unit;
+      const unit=((elapsed+f)/period)%1;
       let target,weight=s.strength??1;
       if(s.type==='link'){
         const k=timing({p:s.p,style:s.style,rest:s.rest,travel:s.travel,ids:s.ids},{p:s.to},period);
@@ -283,11 +277,16 @@ export function player(T){
         target=out.slice();
         isolate(target,s,unit,rotate,c.swing);
       }else if(s.type==='step'||s.type==='motion'){
+        const clock=motionClock(s,elapsed);
         if(s.jump){
-          const local={...s.jump,at:0,length:period,reverse:s.reverse};
-          target=body({duration:period,routine:{blank:true,steps:[local],poses:[],isolations:[]}},unit*period,out,read);
+          const local={...s.jump,at:0,length:clock.period,flightPeriod:clock.period,reverse:s.reverse};
+          if(clock.unit>=1){
+            target=local.exit.p.slice();target[76]=0;target[78]+=jumpOffset(local,clock.period);
+          }else target=body({duration:clock.period,routine:{blank:true,steps:[local],poses:[],isolations:[]}},clock.unit*clock.period,out,read);
+          target[78]+=clock.turns*jumpOffset(local,clock.period);
         }else{
-          target=read(s.item,progress*s.item.duration);
+          target=read(s.item,Math.min(s.item.duration-.000001,clock.progress*s.item.duration));
+          if(clock.turns&&(s.step===15||s.step===27))target[78]+=clock.turns*(s.reverse?-1:1)*(s.step===15?2:1)*Math.PI;
           if(s.sourceLane)c.applyGait?.(target);
         }
       }else target=s.p;
@@ -308,9 +307,12 @@ export function player(T){
       const next=sequence&&s.leave&&elapsed>s.length-s.leave&&regions.find(o=>o.at===endOf(s)&&o.enter&&adjacent(o));
       const prior=sequence&&s.enter&&elapsed<s.enter&&regions.findLast(o=>endOf(o)===s.at&&o.leave&&adjacent(o));
       if(prior)out=applyRegions(c,prior.at+prior.length-.00001,out,read,[{...prior,enter:0,leave:0}]);
+      const terminal=s.type==='pose'&&endOf(s)===c.duration;
       const edge=outside?Math.min(1,s.enter?1+elapsed/s.enter:1,s.leave?1+(s.length-elapsed)/s.leave:1):
-        Math.min(1,s.enter?elapsed/s.enter:1,s.leave&&!next?(s.length-elapsed)/s.leave:1);
-      weight*=s.style==='sharp'?edge:edge*edge*(3-2*edge);
+        Math.min(1,s.enter?elapsed/s.enter:1,s.leave&&!next&&!terminal?(s.length-elapsed)/s.leave:1);
+      if(s.nextPose&&elapsed>=s.length&&s.leave>0){
+        target=blend(target,s.nextPose,clamp((elapsed-s.length)/s.leave,0,1),s.style,true);
+      }else weight*=s.style==='sharp'?edge:edge*edge*(3-2*edge);
       if(weight<=0)continue;
       if(s.snap&&s.ids.includes(18)&&weight<1&&c.stagePosition&&!c.snapIds?.has(18)){
         const base=out.slice();base.ground=out.ground;stagePose(base,c.stagePosition);out=base;
@@ -322,7 +324,9 @@ export function player(T){
           const i=j*4;
           q.fromArray(out,i).slerp(r.fromArray(target,i),weight).normalize().toArray(mixed,i);
         }
-        for(let i=72;i<79;i++)mixed[i]+=weight*(target[i]-out[i]);
+        for(let i=72;i<78;i++)mixed[i]+=weight*(target[i]-out[i]);
+        const yaw=target[78]-out[78];
+        mixed[78]+=weight*(s.type==='pose'?Math.atan2(Math.sin(yaw),Math.cos(yaw)):yaw);
         mixed[79]=easeHands(out[79],target[79],weight);
         target=mixed;
       }
@@ -370,12 +374,16 @@ export function player(T){
     if(move){
       const s=move,u=(t-s.at)/s.length;
       if(s.jump){
-        const peak=(peakTime(s)-s.at)/s.length;
-        const f=u<peak?u/peak:1+(u-peak)/(1-peak);
+        const length=s.flightPeriod||s.length;
+        const fraction=clamp((t-s.at)/length,0,1),peak=(peakTime(s)-s.at)/length;
+        const f=fraction<peak?fraction/peak:1+(fraction-peak)/(1-peak);
         const air=clamp((f-.20)/1.60,0,1);
         height=s.cm/100*4*air*(1-air);
         angle=jumpOffset(s,t);
-        if(a?.key&&b?.key)out=interpolate(a,b,t);
+        if(a?.key&&b?.key){
+          const landing=s.flightPeriod&&b.at===endOf(s)&&a.at<s.at+length?{...b,at:s.at+length}:b;
+          out=interpolate(a,landing,Math.min(t,landing.at));
+        }
         else out=s.base.slice();
         const dip=Math.sin(Math.PI*clamp(Math.min(f,2-f)/.26,0,1))**2;
         if(dip>0){
@@ -385,8 +393,9 @@ export function player(T){
         out[76]=height;
         out[78]+=angle;
       }else{
-        const phase=(s.offset||0)/s.item.duration+u*(s.rate?s.length*s.rate/s.item.duration:s.count);
-        const f=s.reverse?1-phase%1:phase%1;
+        const phase=(s.offset||0)/s.item.duration+(t-s.at)*(s.rate||1)/s.item.duration;
+        const unit=s.once?Math.min(.999999,phase):phase%1;
+        const f=s.reverse?1-unit:unit;
         const native=read(s.item,f*s.item.duration);
         let layer=native;
         if(s.base&&s.amp!==1){

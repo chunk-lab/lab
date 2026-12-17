@@ -1,3 +1,4 @@
+import {paced,cycleSeconds,multiplier} from './pace.js';
 import {ms,endOf} from './routine.js';
 import {partSets,memberValue} from './flow.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -9,8 +10,10 @@ export function bounds(items){
 export function fitBand(v,at,length){
   const ratio=length/v.length;
   const out={...v,at:ms(at),length:ms(length)};
-  for(const k of ['period','originalPeriod','offset','hold','lead','enter','leave','travel','rest'])
+  if(paced(v)){out.speed=multiplier(v);out.period=cycleSeconds(v);}
+  for(const k of paced(v)?[]:['period','originalPeriod','offset','hold','lead','enter','leave','travel','rest'])
     if(typeof v[k]==='number')out[k]=ms(v[k]*ratio);
+  if(v.type==='pose'&&v.snap){out.enter=v.enter;out.leave=v.leave;}
   if(v.overrides)out.overrides=v.overrides.map(o=>{
     const {at:a,length:l,...other}=fitBand({...o,at:v.at,length:v.length},at,length);
     return other;
