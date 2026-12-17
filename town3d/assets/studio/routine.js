@@ -1,3 +1,4 @@
+import {heart,armIds} from './gestures.js';
 import {motionClock,transfer} from './pace.js';
 import {stagePose} from './stage.js';
 // Times are on the song clock. A step owns its boundary poses; timeline markers
@@ -98,10 +99,11 @@ export const isolations=[
   '首・左右スライド','首・前後','首回し','首かしげ','右肩アップ','左肩アップ','肩・交互','肩・前回し','肩・後ろ回し',
   '胸・前後','胸・左右','胸・円運動','胸打ち','腰・左右','腰・前後','腰・円運動','腰・８の字','ヒップバウンス',
   'ボディウェーブ','逆ウェーブ','胴体ツイスト','右腕ウェーブ','左腕ウェーブ','左右連続ウェーブ','両腕巻き上げ',
-  'ヒップウォーク','ボディロール','肩と腰の連動','うなずき','左右に振る','腕を振る','手を振る'
+  'ヒップウォーク','ボディロール','肩と腰の連動','うなずき','左右に振る','腕を振る','手を振る','両手ハート','キュン'
 ];
 export const isSwing=v=>v?.type==='iso'&&(v.kind===30||v.kind===31);
 export function isoIds(n){
+  if(n===32||n===33)return armIds.slice();
   if(n===30)return [6,9];
   if(n===31)return [8,11];
   if(n<4||n===28||n===29)return [4,5];
@@ -114,7 +116,8 @@ export function isoIds(n){
   return [0,1,2,3,6,9,18];
 }
 const tau=2*Math.PI;
-function isolate(p,s,u,rotate,swing){
+function isolate(T,p,s,u,rotate,swing){
+  if(s.kind===32||s.kind===33)return heart(T,p,s.kind===32?'half':'kyun',.057,.012,.17,.025*(s.amp??1)*Math.sin(tau*u*(s.reverse?-1:1)));
   const n=s.kind,cycles=s.count||1;
   const elapsed=u*cycles,phase=(elapsed%1);
   const wait=clamp(s.wait||0,0,.9);
@@ -275,7 +278,7 @@ export function player(T){
         target=blend(s.p,s.to,clamp((elapsed+f-k.rest)/Math.max(.001,k.travel),0,1),s.style,k.rest>0);
       }else if(s.type==='iso'){
         target=out.slice();
-        isolate(target,s,unit,rotate,c.swing);
+        isolate(T,target,s,unit,rotate,c.swing);
       }else if(s.type==='step'||s.type==='motion'){
         const clock=motionClock(s,elapsed);
         if(s.jump){
@@ -286,6 +289,14 @@ export function player(T){
           target[78]+=clock.turns*jumpOffset(local,clock.period);
         }else{
           target=read(s.item,Math.min(s.item.duration-.000001,clock.progress*s.item.duration));
+          if(s.item.step===45||s.item.step===46){
+            // Match the torso used by this mix, including partial arm isolations.
+            const body=combine(out,target,s.ids);
+            const pulse=.023*(s.item.waveAmount??.72)*Math.sin(tau*clock.progress*(s.item.step===45?1:2));
+            body[79]=out[79];
+            heart(T,body,s.item.step===45?'half':'kyun',.057,.012,.17,pulse);
+            target=combine(target,body,armIds);
+          }
           if(clock.turns&&(s.step===15||s.step===27))target[78]+=clock.turns*(s.reverse?-1:1)*(s.step===15?2:1)*Math.PI;
           if(s.sourceLane)c.applyGait?.(target);
         }
@@ -446,7 +457,7 @@ export function player(T){
     for(const s of data.isolations){
       if(!inside(s,t))continue;
       const applied=out.slice();
-      isolate(applied,s,(t-s.at)/s.length,rotate,c.swing);
+      isolate(T,applied,s,(t-s.at)/s.length,rotate,c.swing);
       const ground=out.ground;out=combine(out,applied,s.ids);if(c.floorMode)out.ground=ground||'contact';
     }
     return applyRegions(c,t,out,read);

@@ -1,10 +1,15 @@
 // エディターと事前書き出しで同じ補間を使う。町本体では実行しない。
+import {gesture,gestureStep,heartPose} from './gestures.js';
 import {cycle} from './live.js';
 import {hands,easeHands} from './hands.js';
 export function mixer(T,poses,steps){
   const qa=new T.Quaternion(),qb=new T.Quaternion();
   const ease=u=>u*u*(3-2*u);
-  const pose=i=>typeof i==='number'?Array.from(poses.subarray(i*80,i*80+80)):i.slice();
+  const pose=i=>{
+    if(typeof i!=='number')return i.slice();
+    const p=Array.from(poses.subarray(i*80,i*80+80));
+    return i===22||i===87?heartPose(T,p,i===22?'エアハート':'半分ハート'):p;
+  };
   const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
   function blend(a,b,t){
     const out=a.slice();
@@ -30,6 +35,10 @@ export function mixer(T,poses,steps){
     const transition=Math.min(.94,spacing*.83),u=1-((i+1)*spacing-beat)/transition;
     let out=next==null||u<=0?a:join(a,pose(next),Math.min(u,1));
     if(step<0)return out;
+    if(gestureStep(step)){
+      const base=sample({...c,step:[1,2,10,5,1,2][step-41]},beat);
+      return gesture(T,base,step,beat/(step===41||step===45?4:2),c.waveAmount??c.swayAmount??.72);
+    }
     const phase=((beat+(c.lead||0))%8)*12,k=Math.floor(phase);
     const frame=n=>Array.from(steps.subarray((96*step+n)*80,(96*step+n+1)*80));
     let lower=blend(frame(k),frame((k+1)%96),phase-k);
@@ -104,6 +113,11 @@ export function mixer(T,poses,steps){
           const factor=weight*(effect.start?ease(Math.min(1,x*10)):1);
           const mix=factor===1?src:blend(out,src,factor);
           for(let i=0;i<75;i++)if(i<4||i>=48)out[i]=mix[i];
+          if(gestureStep(k)){
+            const arms=gesture(T,out.slice(),k,beat/(k===41||k===45?4:2),amount);
+            const add=effect.start?blend(out,arms,ease(Math.min(1,x*10))):arms;
+            out.splice(24,24,...add.slice(24,48));out[79]=add[79];
+          }
           for(let i=75;i<=78;i++)out[i]+=src[i]*amount*(i===75||i===78?sign:1);
           if(src.sway)out.sway={...src.sway,x:src.sway.x*factor};
           else if(out.sway)out.sway.x*=1-factor;

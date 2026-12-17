@@ -958,3 +958,7 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 @media(orientation:landscape) and (max-height:560px){
  #app .liveSheet:has(#holdTabs) #liveStage{height:100%}
 }
+
+#detail.handChoices #picks{grid-template:repeat(4,minmax(0,1fr))/repeat(5,minmax(0,1fr))}
+#detail.handChoices #picks.gripChoices{grid-template:1fr/repeat(3,minmax(0,1fr))}
+#app.easy #panel #detail.handChoices #picks.gripChoices span{display:block}

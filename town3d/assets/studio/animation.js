@@ -1,3 +1,4 @@
+import {prepareRevue} from './gestures.js';
 import {travelAt} from './travel.js';
 import {player,rangeTimes} from './routine.js';
 import {defaultMic,applyJumpLegs,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
@@ -88,6 +89,8 @@ function pointCurve(layer,curve){
   return layer.connect===false?'hold':layer.connect&&curve==='hold'?'smooth':curve;
 }
 export function engine({T,score,stand,festival},binary){
+  if(festival?.revue?.length===489420&&festival.catalog.acts[25]?.name==='左のハート')
+    prepareRevue(T,festival.revue);
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
   let motions,hips,contactRig,sex='w';

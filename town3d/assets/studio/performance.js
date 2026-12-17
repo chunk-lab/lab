@@ -268,6 +268,7 @@ export function passAt(c,t,length,both,start,mixer){
 // The editor and live show use exactly the same wrist-relative mount and world-up correction.
 export function orientMic(T,mic,mount,settings=defaultMic){
   const [auto,x,y,z]=settings;
+  mic.position.fromArray(mount.p);
   const q=mic.quaternion.fromArray(mount.q),v=()=>new T.Vector3(),Q=()=>new T.Quaternion();
   if(auto){
     const wrist=mic.parent.getWorldQuaternion(Q());
@@ -277,6 +278,14 @@ export function orientMic(T,mic,mount,settings=defaultMic){
       const correction=Q().setFromUnitVectors(axis,up);
       q.premultiply(wrist.clone().invert().multiply(correction).multiply(wrist));
     }
+  }
+  const grip=mic.parent.userData?.heartGrip;
+  if(grip&&(grip.half||grip.kyun)){
+    const s=grip.left?1:-1,amount=grip.half+grip.kyun;
+    mic.position.lerp(v().set(-s*(.009+.012*grip.kyun),.051,-.023),amount);
+    // Keep the grille outside the silhouette of the index and thumb.
+    const axis=v().set(s*(grip.half-.95*grip.kyun),-.34*grip.half+.38*grip.kyun,-.83*grip.half+.25*grip.kyun).normalize();
+    if(axis.lengthSq())q.slerp(Q().setFromUnitVectors(v().set(0,1,0),axis),amount);
   }
   for(const [angle,axis] of [[x,[1,0,0]],[z,[0,0,1]],[y,[0,1,0]]]){
     if(angle)q.multiply(Q().setFromAxisAngle(v().set(...axis),angle*Math.PI/180));

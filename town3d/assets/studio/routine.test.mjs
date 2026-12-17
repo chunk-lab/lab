@@ -84,8 +84,8 @@ test('step entry/exit and partial overlays keep the original leg cycle',()=>{
   equal(show(r,1)[73],.2);equal(show(r,1.6)[73],.6);equal(show(r,2.3)[73],.3);equal(show(r,3)[73],.5);
   assert.throws(()=>placeStep(r,{...s,at:2},null,12));
 });
-test('32 isolation patterns only affect their own intervals and can overlap',()=>{
-  assert.equal(isolations.length,32);
+test('34 isolation patterns only affect their own intervals and can overlap',()=>{
+  assert.equal(isolations.length,34);
   const r=create();
   writeKey(r,0,keyOf(pose()));
   for(let kind=0;kind<isolations.length;kind++){

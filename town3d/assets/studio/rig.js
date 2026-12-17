@@ -1,3 +1,4 @@
+import {arms} from './gesture-data.js';
 import {floorRig} from './floor.js';
 import {orientMic,defaultMic} from './performance.js';
 import {handRig,encode,hands} from './hands.js';
@@ -361,10 +362,14 @@ export function makeRig(api,box,callbacks){
     closeup(canvas,which,tile=false){
       const face=which==='neck',bone=bones[face?5:which==='r'?8:11];
       const a=pos(bone),q=face?rot(stage):rot(bone);
+      const id=!face&&hands(pose[79])[which],special=id===19||id===20;
       const distance=face?.82:.34;
-      a.add(vec().set(0,face?.096:.058,0).applyQuaternion(q));
+      if(special){
+        q.multiply(quat().fromArray(arms[which==='l'?1:0][id===20?'half':'kyun'].frame).invert());
+        a.add((id===20?vec().set(which==='l'?-.033:.033,.016,-.022):vec().set(0,.056,0)).applyQuaternion(q));
+      }else a.add(vec().set(0,face?.096:.058,0).applyQuaternion(q));
       const lens=new T.PerspectiveCamera(30,1,face?.36:.225,face?1.3:.45);
-      lens.position.copy(a).add(vec().set(0,0,face?distance:-distance).applyQuaternion(q));
+      lens.position.copy(a).add(vec().set(0,0,face||special?distance:-distance).applyQuaternion(q));
       lens.up.set(0,1,0).applyQuaternion(q);lens.lookAt(a);
       const n=Math.min(w,h,canvas.width);
       renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.setScissorTest(true);
@@ -380,7 +385,7 @@ export function makeRig(api,box,callbacks){
       const before=pose,wasMic=micro,base=before.slice();
       bones.forEach((b,i)=>base.splice(4*i,4,...stand[sex][b.name]));
       const hand=hands(before[79]);hand[which]=id;
-      base[79]=encode(hand);apply(base,false,sex==='m',true);
+      base[79]=encode(hand);apply(base,wasMic&&which===(hand.swap?'l':'r'),sex==='m',true);
       this.closeup(canvas,which,true);
       apply(before,wasMic,sex==='m');
     },

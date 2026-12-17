@@ -1,6 +1,7 @@
 // ビーチ専用。encore.bin は衣装の骨で事前に作成した8拍×24フレーズと
 // 客席の4拍×6フレーズ、照明、音源別の時刻表。各拍を16分割。音は解析しない。
 import * as THREE from 'three';
+import {prepareRevue} from '../../assets/studio/gestures.js';
 import {orientMic} from '../../assets/studio/performance.js';
 import {handRig,validHand} from '../../assets/studio/hands.js';
 import score from './encore.json';
@@ -27,7 +28,7 @@ export function loadEncore(){
   if(!revueLoad)revueLoad=fetch(new URL('revue.bin',url),{cache:'no-cache'}).then(async r=>{
     if(!r.ok)throw Error('revue '+r.status);
     const data=new Float32Array(await r.arrayBuffer());
-    if(data.length===489420)revue=data;
+    if(data.length===489420)revue=prepareRevue(THREE,data);
   }).catch(()=>{revueLoad=null;});
   return Promise.all([loading,takeLoad,revueLoad]);
 }
@@ -58,6 +59,7 @@ function costume(ch){
       mic.visible=true;
     },
     hold(){
+      delete bones[8].userData.heartGrip;
       if(mic.parent!==bones[8])bones[8].add(mic);
       orientMic(THREE,mic,score.mount);
       grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
