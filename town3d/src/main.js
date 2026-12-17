@@ -44,7 +44,7 @@ import { createRecords } from './game/records.js';
 import { openLobby } from './ui/lobby.js';
 import { createBusCar } from './world/bus.js';
 import { createVolley } from './world/volley.js';
-import { createPlaces, GOLF_LIST } from './world/places.js';
+import { createPlaces, GOLF_LIST, studioStage } from './world/places.js';
 import { hikariStory } from './game/stories/hikari.js';
 import { hikariDressing } from './game/stories/hikari_dressing.js';
 import { setPortraitAlias } from './ui/portraits.js';
@@ -1946,7 +1946,7 @@ export function mount(container, opt = {}) {
       await open({base,signal:session.signal,score,stand,ghToken,setTake,microphone,GLTFLoader,
         admin:()=>!!opt.openAdmin||social.admin(),
         player:()=>({actor:settings.look==='ren'?'self:ren':'self:mio',ch:me.ch,renderTown:cam=>renderer.render(scene,cam||camera)}),
-        T:studioThree});
+        studioStage,T:studioThree});
     }catch(e){if(!session.signal.aborted){console.warn('モーション編集',e);hud.toast('編集画面を読み込めませんでした');}}
     finally{studio=null;if(!session.signal.aborted){input.clear();input.enabled=true;timer.update();if(!held&&!paused)audio.resume();}}
   }

@@ -30,7 +30,15 @@ export function makeRig(api,box,callbacks){
     return {pin,j};
   });
   let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false;
-  let moving,pose,wide=false;
+  let moving,pose,wide=false,concert=false,venue,frame={time:0};
+  function cue(song,time){
+    if(!concert||!api.preview||!score[song])return;
+    const [start,n]=score[song],data=api.preview;
+    const tick=data[start+Math.min(n-1,Math.max(0,Math.floor(time*60)))],light=score.lightOffset+tick*8;
+    const phrase=api.bars[song].phrases.findLastIndex(v=>v[0]<=time);
+    frame={time,move:score.moves[Math.floor(tick/128)],levels:data.subarray(light+3,light+7),
+      hook:song==='long'?(phrase>=21&&phrase<29||phrase>=47&&phrase<55||phrase>=68&&phrase<76):phrase>=15&&phrase<19};
+  }
   // 全景の位置確認用。床の中心はヒカリの基準点より0.2m後ろ。
   const deck=new T.Mesh(new T.CircleGeometry(1,4,Math.PI/4),new T.MeshBasicMaterial({color:0x8272bb,transparent:true,opacity:.55}));
   deck.rotation.x=-Math.PI/2;deck.scale.set(3.5/Math.SQRT2,1.8/Math.SQRT2,1);
@@ -77,7 +85,14 @@ export function makeRig(api,box,callbacks){
   }
   function draw(){
     if(dead)return;
+    const showStage=(wide||concert)&&api.studioStage;
+    if(showStage&&!venue)venue=api.studioStage(scene);
+    if(venue)venue.root.visible=!!showStage;
+    deck.visible=wide&&!venue;floor.visible=!showStage;
+    const fov=concert?(cam.aspect<.75?62:55):31;
+    if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
     scene.updateMatrixWorld(true);
+    if(showStage&&model)venue.update(renderer,model,cam,frame,concert);
     renderer.render(scene,cam);
     showPins();
   }
@@ -346,9 +361,9 @@ export function makeRig(api,box,callbacks){
     floorView(){if(!wide){yaw=1.06;pitch=.34;dy=-.18;zoom=1;camera();}},
     select(j){selected=j;showPins();},setIK(on){ik=on;showPins();},pins(v){visible=v;showPins();},
     frameView(){
-      const state=[yaw,pitch,zoom,dx,dy,dz,wide];
+      const state=[yaw,pitch,zoom,dx,dy,dz,wide,concert];concert=false;
       yaw=pitch=dx=dy=dz=0;zoom=1;wide=deck.visible=false;resize();
-      return ()=>{[yaw,pitch,zoom,dx,dy,dz,wide]=state;deck.visible=wide;resize();};
+      return ()=>{[yaw,pitch,zoom,dx,dy,dz,wide,concert]=state;deck.visible=wide;resize();};
     },
     neck(j,[x,y,z],male){
       const r=Math.PI/180*(j===4?.57:.43);
@@ -389,7 +404,7 @@ export function makeRig(api,box,callbacks){
       this.closeup(canvas,which,true);
       apply(before,wasMic,sex==='m');
     },
-    wide(on){wide=deck.visible=on;yaw=dx=dy=dz=0;pitch=wide?.45:0;zoom=1;camera();},
+    cue,wide(on,show=false){concert=show;wide=deck.visible=on;yaw=dx=dy=dz=0;pitch=wide?.45:0;zoom=1;camera();},
     view(cmd){
       if(cmd==='reset'){yaw=pitch=dx=dy=dz=0;zoom=1;}
       if(cmd==='side')yaw=1.571;
@@ -450,6 +465,7 @@ export function makeRig(api,box,callbacks){
     // large live preview after each batch. No extra GL contexts or model copies.
     card(canvas,p,m,male,close=false){
       const n=Math.min(w,h,canvas.width),before=pose,wasMic=micro,wasMale=sex==='m';
+      const shown=venue?.root.visible;if(shown)venue.root.visible=false;
       const lens=new T.PerspectiveCamera(31,1,.01,12);
       try{
         apply(p,m,male,true);
@@ -464,7 +480,7 @@ export function makeRig(api,box,callbacks){
         ctx.drawImage(renderer.domElement,0,renderer.domElement.height-size,size,size,0,0,canvas.width,canvas.height);
       }finally{
         renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
-        apply(before,wasMic,wasMale,true);
+        if(shown)venue.root.visible=true;apply(before,wasMic,wasMale,true);
       }
     },
     snapshot(crop=false){
@@ -474,6 +490,6 @@ export function makeRig(api,box,callbacks){
       c.getContext('2d').drawImage(renderer.domElement,(108-w*z)/2,(120-h*z)/2,w*z,h*z);
       return c.toDataURL('image/webp',.78);
     },
-    dispose(){dead=true;serial++;ro.disconnect();release(model);release(deck);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
+    dispose(){dead=true;serial++;ro.disconnect();venue?.dispose();release(venue?.root);release(model);release(deck);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
   };
 }

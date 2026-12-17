@@ -26,7 +26,7 @@ export function resume(s){
 
 // Source strips contain 8 beats, often multiple copies of one action.
 // The turning leap is the SECOND jump. Side hops begin at ground contact.
-const beats=[1,4,4,1,4,2,2,2,2,2,4,2,4,4,4,8,4,8,4,4,4,2,8,4,2,1,2,8,8,8,1,2,4,4,4,8,2,8,4,1,4,4,4,4,4,4,4];
+const beats=[1,4,4,2,4,2,2,2,2,2,4,2,4,4,4,8,4,8,4,4,4,2,8,4,2,2,2,8,8,8,1,2,4,4,4,8,2,8,4,1,4,4,4,4,4,4,4];
 export function cycle(step){
   return {beats:beats[step]??8,lead:step===16?4:step===21?1:0};
 }

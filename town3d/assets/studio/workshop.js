@@ -1,3 +1,4 @@
+import {compass,bindCompass} from './heading.js';
 import {all,lower,bodyPicker} from './parts.js';
 import {partsTitle} from './flow.js';
 import {routes,travel,travelAt,pathPoint} from './travel.js';
@@ -138,36 +139,49 @@ export function workshop(api){
       api.place(group);
     });
   }
-  function travelEditor(old=null,path=[],slot=null,preset=null){
-    const c=clip(),at=old?.at??now(),max=ms(c.duration-at);
+  function travelEditor(old=null,path=[],slot=null,preset=null,mix=null){
+    const c=mix?.clip||clip(),at=old?.at??mix?.at??now(),max=ms(c.duration-at);
+    let playTime=0,anchor=false;
+    const create=kind=>{
+      const value=travel(kind,at,max);
+      if(mix){value.length=Math.min(max,mix.length);value.gait='dance';value.followStep=true;}
+      return value;
+    };
     if(max<.05)throw Error('曲の終わりより前に移動してください');
-    let v=preset?fitBand(preset,at,Math.min(max,preset.length)):old?structuredClone(old):travel('circle',at,max);
+    let v=preset?fitBand(preset,at,Math.min(max,preset.length)):old?structuredClone(old):create('circle');
     let mode=old||preset?'distance':'patterns';
     const start=travelAt(c.routine.regions,at-.0001,x=>location(c.route,x))||location(c.route,at);
-    const regions=()=>replaceAt(c.routine.regions||[],path,rows=>{
+    const regions=()=>mix?mix.regions(v):replaceAt(c.routine.regions||[],path,rows=>{
       const list=rows.slice();if(old)list[slot]=v;else list.push(v);return list;
     });
     const track=time=>{
+      playTime=time;
       const point=pathPoint(v,start,(v.offset||0)+time),dot=$('#mapDot');
+      $('#mapDir')?.setAttribute('transform','translate('+(150+point.x*52)+' '+(63+point.z*53)+') rotate('+(-point.yaw)+')');
       if(dot){dot.setAttribute('cx',150+point.x*52);dot.setAttribute('cy',63+point.z*53);}
     };
     const preview=()=>({c:{...c,routine:{...c.routine,regions:regions()}},at,length:v.length,track});
     live('移動 ・ '+sec(at),preview,'<div id="pathTop"><svg id="pathMap" viewBox="0 0 300 122" aria-label="上から見たステージ"></svg><div id="pathSummary"></div></div>'+
       '<div class="workActions" id="pathTabs"></div><div id="pathFields"></div>'+
-      '<div class="workActions fixedActions">'+button('store','☆ 登録')+button('saved','移動辞書')+button('apply','決定',true)+'</div>',true);
+      '<div class="workActions fixedActions">'+(mix?button('cancel','‹ 戻る')+button('saved','移動辞書'):button('store','☆ 登録')+button('saved','移動辞書'))+button('apply',mix?'組み合わせに戻る':'決定',true)+'</div>',true);
+    if(mix){
+      const back=$('#sheet [data-a=dismiss]');
+      back.removeAttribute('data-a');back.textContent='取消';back.onclick=()=>mix.done(null);
+    }
     const svg=$('#pathMap'),fields=$('#pathFields');
     function draw(){
       const xy=p=>[150+p.x*52,63+p.z*53];
       const pts=Array.from({length:81},(_,i)=>xy(pathPoint(v,start,(v.offset||0)+v.length*i/80)));
       const [x,y]=pts.at(-1);
-      svg.innerHTML='<path d="M150 0V122M0 63H300" stroke="#45526b" stroke-dasharray="4 4"/><polyline fill="none" points="'+pts.map(p=>p.join(',')).join(' ')+'" stroke="#70ead4" stroke-width="3"/><circle cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" r="5" fill="#fff"/><circle cx="'+x+'" cy="'+y+'" r="7" stroke="#ffc477" fill="none" stroke-width="3"/><circle id="mapDot" r="4" fill="#ff93bd"/><text x="8" y="115" font-size="11" fill="#b6bacb">客席</text>';
+      svg.innerHTML='<path d="M150 0V122M0 63H300" stroke="#45526b" stroke-dasharray="4 4"/><polyline fill="none" points="'+pts.map(p=>p.join(',')).join(' ')+'" stroke="#70ead4" stroke-width="3"/><circle cx="'+pts[0][0]+'" cy="'+pts[0][1]+'" r="5" fill="#fff"/><circle cx="'+x+'" cy="'+y+'" r="7" stroke="#ffc477" fill="none" stroke-width="3"/><path id="mapDir" d="M-6 5L0 17L6 5Z" fill="#ffe68b" stroke="#423554"/><circle id="mapDot" r="4" fill="#ff93bd"/><text x="8" y="115" font-size="11" fill="#b6bacb">客席</text>';
       $('#pathSummary').innerHTML='<strong>'+esc(v.name)+'</strong><br>'+sec(v.length)+'<br><small>'+(v.kind==='draw'?'地図に描く':'地図をドラッグ')+'</small>';
     }
     function form(){
       const kind=v.kind,round=['circle','arc','eight','ellipse','zig','side'].includes(kind);
       $('#pathTabs').innerHTML=[['patterns','経路'],['distance','距離'],['time','時間'],['face','向き・足']].map(([k,label])=>button('tab:'+k,label,mode===k)).join('');
       const select=(k,items)=>'<div class="workActions">'+items.map(([value,label])=>button(k+':'+value,label,v[k]===value)).join('')+'</div>';
-      if(mode==='patterns')fields.innerHTML='<div class="pathGrid">'+routes.map(([k,n,s])=>{
+      const lock='<label class="lockFront"><input id="frontLock" type="checkbox" '+(v.frontLock?'checked':'')+'>前向きロック</label>';
+      if(mode==='patterns')fields.innerHTML=button('path:center','◎ センターに戻る',kind==='center')+'<div class="pathGrid">'+routes.filter(([k])=>k!=='center').map(([k,n,s])=>{
         const demo=travel(k,0,5),at={x:k==='center'?-1.4:0,z:0,yaw:0};
         const points=Array.from({length:42},(_,i)=>pathPoint(demo,at,i*demo.length/41));
         const x=points.map(o=>o.x),z=points.map(o=>o.z);
@@ -176,7 +190,7 @@ export function workshop(api){
         const graph=k==='turn'?s:'<svg viewBox="0 0 36 36" width="31" height="31"><polyline points="'+points.map((_,i)=>xy(i).join(',')).join(' ')+'" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="'+xy(41)[0]+'" cy="'+xy(41)[1]+'" r="3" fill="#ef92af"/></svg>';
         return '<button data-work="path:'+k+'" class="'+(k===kind?'on':'')+'">'+graph+n+'</button>';
       }).join('')+'</div>';
-      if(mode==='distance')fields.innerHTML=
+      if(mode==='distance')fields.innerHTML=lock+
         (round?slider('radius',kind==='ellipse'?'横半径':'半径・幅',v.radius,.02,2.65):'')+
         (['ellipse','eight'].includes(kind)?slider('depth','縦半径',v.depth,.02,1):'')+
         (['left','right','line','point','back','zig'].includes(kind)?slider('dx','左右',v.dx,-5.3,5.3)+slider('dz','前後',v.dz,-2,2):'')+
@@ -185,21 +199,41 @@ export function workshop(api){
         (round?button('reverse',v.reverse?'↺ 逆方向':'↻ 正方向',v.reverse):'')+
         (kind==='center'?'<p>現在地からステージ中央へ戻ります。</p>':kind==='draw'?'<p>地図を指でなぞって経路を描き直せます。</p>':'')+
         (['point','center','turn'].includes(kind)?'':select('basis',[['relative','キャラ基準'],['stage','ステージ基準']]));
-      if(mode==='time')fields.innerHTML='<div class="workActions">'+field('move','移動 秒',v.length-v.hold,.03,max,.001)+field('hold','到着後の静止 秒',v.hold,0,max,.001)+'</div>'+
+      if(mode==='time')fields.innerHTML=(mix?button('sync','ステップと同じ長さ',v.followStep):'')+'<div class="workActions">'+field('move','移動 秒',v.length-v.hold,.03,max,.001)+field('hold','到着後の静止 秒',v.hold,0,max,.001)+'</div>'+
         slider('move','移動 秒',v.length-v.hold,.03,Math.min(max,Math.max(8,v.length)),.01)+
         select('pace',[['linear','一定'],['ease','加減速'],['in','加速'],['out','減速']])+
         slider('enter','入り 秒',v.enter||0,0,v.length/2)+slider('leave','抜け 秒',v.leave||0,0,v.length/2)+
         select('style',[['soft','ソフト'],['sharp','キレ']]);
-      if(mode==='face')fields.innerHTML=select('face',[['keep','向き維持'],['front','正面'],['path','進行方向'],['fixed','指定']])+
-        (v.face==='fixed'?slider('yaw','向き °',v.yaw,-180,180,1):'')+
-        select('gait',[['dance','振付を維持'],['walk','歩く'],['run','走る']]);
+      if(mode==='face'){
+        const choices=[['path','進行方向'],['backward','後ろ向き'],['keep','向き維持'],['inward','中心向き'],['outward','外向き'],['spin','回転'],['fixed','方向指定']];
+        fields.innerHTML=lock+(v.frontLock?'':select('face',choices)+
+          (v.face==='fixed'?'<div class="directionBox">'+compass(v.yaw)+'<div>↓ 客席<br><output id="pathAngle">'+v.yaw+'°</output></div></div>':'')+
+          (v.face==='spin'?slider('turn','回転 °',v.turn,-1080,1080,1):''))+
+          select('gait',[['dance','振付を維持'],['walk','歩く'],['run','走る']])+
+          '<div class="workActions">'+button('anchor',anchor?'取消':'＋ 現在位置で向き変更',anchor)+'</div>'+
+          (anchor?'<div class="workActions">'+button('key:front','前向きロック')+button('key:path','進行方向')+button('key:backward','後ろ向き')+'</div>'+compass(null):'')+
+          (v.headings||[]).map((key,i)=>button('deleteKey:'+i,sec(key.f*(v.length-v.hold))+' '+(key.face==='front'?'正面':key.face==='fixed'?key.yaw+'°':choices.find(x=>x[0]===key.face)?.[1])+' ×')).join('');
+        if(anchor)bindCompass(fields,(d,done)=>{if(d!=null)v.keyAngle=d;if(done)addHeading('fixed',v.keyAngle);});
+        else if(!v.frontLock&&v.face==='fixed')bindCompass(fields,(d,done)=>{
+          if(d!=null)v.yaw=d;$('#pathAngle').textContent=v.yaw+'°';if(done)form();
+        });
+      }
+      if(mode==='saved')fields.innerHTML=saved.map((o,i)=>o.type==='path'?button('usePath:'+i,o.name):'').join('')||'<p>まだ登録した経路はありません</p>';
+      const check=fields.querySelector('#frontLock');
+      if(check)check.onchange=()=>{v.frontLock=check.checked;if(!check.checked&&(!v.face||v.face==='front'||v.face==='keep'))v.face='path';form();};
       draw();
+    }
+    function addHeading(face,yaw=0){
+      const f=clamp(playTime/Math.max(.01,v.length-v.hold),0,.98);
+      v.headings=[...(v.headings||[]).filter(h=>Math.abs(h.f-f)>.005),{f,face,yaw}].sort((a,b)=>a.f-b.f);
+      delete v.keyAngle;anchor=false;form();
     }
     form();
     fields.oninput=e=>{
       const target=e.target,k=target.dataset.field,n=target.valueAsNumber;
       if(!k||!Number.isFinite(n))return;
       if(k==='move'||k==='hold'){
+        v.followStep=false;fields.querySelector('[data-work=sync]')?.classList.remove('on');
         const move=k==='move'?n:v.length-v.hold,hold=k==='hold'?n:v.hold;
         if(move<.03||hold<0||ms(move+hold)>max){$('#alert').textContent='移動と静止の合計は '+max+'秒までです';return;}
         $('#alert').textContent='';v.hold=ms(hold);v.length=ms(move+hold);delete v.period;delete v.offset;
@@ -229,14 +263,29 @@ export function workshop(api){
     svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))trace(e,false);};
     bind((k,n)=>{
       if(k==='tab'){mode=n;$('#work').scrollTop=0;}
-      else if(k==='path'){$('#work').scrollTop=0;$('#alert').textContent='';v=travel(n,at,max);mode=n==='center'?'time':'distance';}
+      else if(k==='path'){$('#work').scrollTop=0;$('#alert').textContent='';
+        const prev=v;v=create(n);anchor=false;
+        if(prev.frontLock)v.frontLock=true;
+        if(mix&&old&&prev.followStep===false){v.length=prev.length;v.followStep=false;}
+        mode=n==='center'?'time':'distance';}
       else if(k==='reverse')v.reverse=!v.reverse;
+      else if(k==='anchor'){
+        if(!anchor&&$('#livePause').textContent!=='▶')$('#livePause').click();
+        anchor=!anchor;
+      }
+      else if(k==='key')return addHeading(n);
+      else if(k==='deleteKey')v.headings.splice(+n,1);
+      else if(k==='cancel')return mix.done(null);
+      else if(k==='sync'){v=fitBand(v,at,mix.length);v.followStep=true;}
+      else if(k==='saved'&&mix)mode='saved';
+      else if(k==='usePath'){v=fitBand(saved[n].data,at,mix.length);v.followStep=true;v.gait='dance';mode='distance';}
       else if(k==='saved')return shelf('path');
       else if(k==='store')return saveAs(make('path',v.name,v),()=>travelEditor(old,path,slot,v));
       else if(k==='apply'){
         if($('#alert').textContent)return;
+        if(mix)return mix.done(v);
         const next=regions();return change(()=>{clip().routine.regions=next;api.time(at);});
-      }else v[k]=n;
+      }else{v[k]=n;if(k==='face')v.frontLock=false;}
       form();
     });
   }

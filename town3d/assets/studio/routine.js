@@ -404,7 +404,8 @@ export function player(T){
         out[76]=height;
         out[78]+=angle;
       }else{
-        const phase=(s.offset||0)/s.item.duration+(t-s.at)*(s.rate||1)/s.item.duration;
+        const unitDuration=s.item.duration*(s.item.beats===1&&[3,25].includes(s.item.step)?2:1);
+        const phase=((s.offset||0)+(t-s.at)*(s.rate||1))/unitDuration;
         const unit=s.once?Math.min(.999999,phase):phase%1;
         const f=s.reverse?1-unit:unit;
         const native=read(s.item,f*s.item.duration);

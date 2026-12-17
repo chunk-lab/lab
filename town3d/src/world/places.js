@@ -300,6 +300,51 @@ function buildStage(g) {
   return { group: st, lights, sign };
 }
 
+function concertCamera(camera,move,live,tx,tz,actorX){
+    const wide=live&&(move==='echo'||move==='ripple'||move==='side');
+    const side=live&&(move==='sway'||move==='cross'||move==='twist');
+    const portrait=camera.aspect<.85;
+    const focusX=tx+(actorX-tx)*.81;
+    if(wide&&move!=='echo'){
+      camera.position.set(tx,7.35,tz+(portrait?19.8:14.5));
+      camera.lookAt(tx,1.14,tz+3.49);
+    }else if(wide){
+      camera.position.set(tx-.35,4.18,tz+(portrait?10.83:11.96));
+      camera.lookAt(tx,1.67,tz+2.18);
+    }else{
+      camera.position.set(tx+(side?2.13:0),2.46,tz+(portrait?4.58:5.82));
+      camera.lookAt(focusX,1.944,tz+.2);
+    }
+}
+
+// Same stage, projection and cuts as the beach concert. Editor units are half scale.
+export function studioStage(scene){
+  const stage=buildStage(scene);
+  stage.group.traverse(o=>{if(o.geometry?.type==='RoundedBoxGeometry')o.geometry=o.geometry.clone();});
+  stage.group.position.set(0,-STAGE_H/2,-.1);
+  stage.group.scale.setScalar(.5);
+  let feed,model;
+  return {
+    root:stage.group,
+    update(renderer,actor,camera,frame,concert){
+      if(model!==actor){feed?.release();model=actor;feed=actor&&screenFeed(stage.sign,actor);}
+      const {move,time,levels,hook}=frame;
+      if(concert){
+        concertCamera(camera,move,true,0,0,actor.parent.position.x*2);
+        camera.position.multiplyScalar(.5).add(stage.group.position);
+        camera.updateMatrixWorld();
+      }
+      stage.lights.forEach((light,i)=>{
+        light.visible=concert;
+        light.material.opacity=levels?.[i]??.22;
+        light.rotation.z=(i%2?1:-1)*(light.material.opacity-.14)*.71;
+      });
+      if(concert)feed?.render(renderer,camera,time,hook,true);
+    },
+    dispose(){feed?.release();}
+  };
+}
+
 // ================= まとめ =================
 export function createPlaces({ scene, hud, wallet, audio, warp, dressing, spectator }) {
   let golf = null, beach = null, cur = null, t = 0, golfNo = 0;
@@ -469,20 +514,7 @@ export function createPlaces({ scene, hud, wallet, audio, warp, dressing, specta
     if(cancel||!idol||cur!=='beach')watching=false;
     if(!watching)return;
     const move=encore.move(),tx=BEACH_AT[0]+STAGE[0],tz=BEACH_AT[1]+STAGE[1];
-    const wide=live&&(move==='echo'||move==='ripple'||move==='side');
-    const side=live&&(move==='sway'||move==='cross'||move==='twist');
-    const portrait=camera.aspect<.85;
-    const focusX=tx+(idol.ch.root.position.x-tx)*.81;
-    if(wide&&move!=='echo'){
-      camera.position.set(tx,7.35,tz+(portrait?19.8:14.5));
-      camera.lookAt(tx,1.14,tz+3.49);
-    }else if(wide){
-      camera.position.set(tx-.35,4.18,tz+(portrait?10.83:11.96));
-      camera.lookAt(tx,1.67,tz+2.18);
-    }else{
-      camera.position.set(tx+(side?2.13:0),2.46,tz+(portrait?4.58:5.82));
-      camera.lookAt(focusX,1.944,tz+.2);
-    }
+    concertCamera(camera,move,live,tx,tz,idol.ch.root.position.x);
     camera.updateMatrixWorld();
   }
   function stepPeople(dt) {

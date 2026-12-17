@@ -1,3 +1,5 @@
+import {landingYaw} from './heading.js';
+import {isSkip,prepareSkips} from './skip.js';
 import {prepareRevue} from './gestures.js';
 import {travelAt} from './travel.js';
 import {player,rangeTimes} from './routine.js';
@@ -91,6 +93,7 @@ function pointCurve(layer,curve){
 export function engine({T,score,stand,festival},binary){
   if(festival?.revue?.length===489420&&festival.catalog.acts[25]?.name==='左のハート')
     prepareRevue(T,festival.revue);
+  if(festival?.revue?.length===489420)prepareSkips(T,festival.revue);
   const danceMix=festival?mixer(T,festival.poses,festival.steps):null;
   if(festival)dances.splice(24,Infinity,...festival.catalog.acts.map(a=>a.name));
   let motions,hips,contactRig,sex='w';
@@ -186,6 +189,7 @@ export function engine({T,score,stand,festival},binary){
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
       stagePose(p,point);
     }
+    if(routine?.regions)p[78]=landingYaw(routine.regions,t,p[78]);
     if(!routine&&c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
     const height=routine?null:heightAt(c,t);
     if(height!=null)p[76]=height;
@@ -274,7 +278,7 @@ export function engine({T,score,stand,festival},binary){
       p=combine(read(base,Math.min(base.duration,offset+t)),read(over,t%over.duration),ids);
     }else if(part)p=read(part.item,clipTime(part,t-part.at,t===c.duration));
     else if(c.source==='combo'){
-      p=danceMix.sample(c,t*(c.beats||8)/c.duration);
+      p=danceMix.sample(c,t*(isSkip(c.step)&&c.beats===1?2:c.beats||8)/c.duration);
       if(c.customStep)p=combine(p,read(c.customStep,c.single?t/c.duration*c.customStep.duration:t%c.customStep.duration),lower);
     }else if(c.source==='gap'){
       p=c.beat?danceMix.sample({step:0,sequence:[92]},t*176/60):

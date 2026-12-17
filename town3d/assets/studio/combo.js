@@ -1,5 +1,6 @@
 // エディターと事前書き出しで同じ補間を使う。町本体では実行しない。
 import {gesture,gestureStep,heartPose} from './gestures.js';
+import {isSkip,skipLegs,skipArms} from './skip.js';
 import {cycle} from './live.js';
 import {hands,easeHands} from './hands.js';
 export function mixer(T,poses,steps){
@@ -38,6 +39,12 @@ export function mixer(T,poses,steps){
     if(gestureStep(step)){
       const base=sample({...c,step:[1,2,10,5,1,2][step-41]},beat);
       return gesture(T,base,step,beat/(step===41||step===45?4:2),c.waveAmount??c.swayAmount??.72);
+    }
+    if(isSkip(step)){
+      const base=sample({...c,step:6},beat%2);
+      skipLegs(T,base,beat,c,steps);
+      if(c.sequence.length===1&&c.sequence[0]===92)skipArms(T,base,beat,c.armSwing??.66);
+      return base;
     }
     const phase=((beat+(c.lead||0))%8)*12,k=Math.floor(phase);
     const frame=n=>Array.from(steps.subarray((96*step+n)*80,(96*step+n+1)*80));

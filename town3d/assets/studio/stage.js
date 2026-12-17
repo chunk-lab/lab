@@ -29,10 +29,11 @@ export function location(route,t){
 export function stagePose(p,point){
   const yaw=point.yaw*rad,walk=point.walk||0;
   const angle=yaw+(walk?shortest(point.heading-yaw)*walk:0);
-  const x=p[75]*(1-walk),z=p[77]*(1-walk);
+  const scale=(1-walk)*(1-(point.center||0));
+  const x=p[75]*scale,z=p[77]*scale;
   p[75]=clamp(point.x+x*Math.cos(yaw)+z*Math.sin(yaw),-2.86,2.86);
   p[77]=clamp(point.z+z*Math.cos(yaw)-x*Math.sin(yaw),-1.14,1.11);
-  p[78]=angle+(walk?shortest(p[78])*(1-walk):p[78]);
+  p[78]=angle+(walk?shortest(p[78])*(1-walk):point.directed?shortest(p[78])*(1-(point.facingWeight??1)):p[78]);
   return p;
 }
 export function leadIn(route){

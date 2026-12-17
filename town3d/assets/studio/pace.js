@@ -7,7 +7,8 @@ export const multiplier=v=>v.speed??(v.originalPeriod&&v.period?v.originalPeriod
 // Flight uses h = g t²/8. The surrounding 20% is takeoff and landing.
 export const jumpSeconds=cm=>round(Math.sqrt(8*Math.max(1,cm)/981)/.8);
 export function cycleSeconds(v){
-  const normal=v.jump?jumpSeconds(v.jump.cm):v.item?.duration||v.originalPeriod||v.period||v.length;
+  const half=v.item?.beats===1&&[3,25].includes(v.item.step);
+  const normal=half?v.item.duration*2:v.jump?jumpSeconds(v.jump.cm):v.item?.duration||v.originalPeriod||v.period||v.length;
   return Math.max(.001,round(normal/multiplier(v)));
 }
 export function motionClock(v,elapsed){
