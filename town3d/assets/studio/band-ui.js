@@ -4,7 +4,7 @@ import {partsTitle} from './flow.js';
 import {endOf,ms} from './routine.js';
 
 import {joints as jointNames} from './animation.js';
-const title=v=>v.children?'▣ '+v.name+' ×'+v.children.length:v.ids?.length===all.length?v.name:
+const title=v=>v.type==='travel'?v.name:v.children?'▣ '+v.name+' ×'+v.children.length:v.ids?.length===all.length?v.name:
   (v.ids?.filter(i=>i<18).length===1?jointNames[v.ids.find(i=>i<18)]:v.ids?partsTitle(v.ids):'')+' '+(v.name||v.label||'');
 const key=i=>'region:'+i;
 const index=k=>+k.split(':')[1];
@@ -139,6 +139,8 @@ export function bandUI(el,api){
   function adjust(k){
     const v=get(k);
     if(split(k)==='region'){
+      if(v.mixSet&&v.children?.length)return api.mix(v,path.slice(),index(k),false);
+      if(v.type==='travel')return api.travel(v,path.slice(),index(k));
       if(v.shapeSide)return api.shape(v.shapeSide,v.at);
       if(v.children){
         const setStyle=(o,style)=>({...o,...(style?{style}:{}),
@@ -238,6 +240,10 @@ export function bandUI(el,api){
     if(deep)choices.push(['multi',multi?'✓ 選択終了':'☷ 複数選択',()=>{hide();multi=!multi;if(!multi)selected=[k];paint();}]);
     else if(group)choices.push(['edit','✎ 編集',()=>{hide();enter(k,true);}]);
     if(one)choices.push(['duration','持続時間 ・ '+v.length+'秒',()=>durationDialog(k)]);
+    if(one&&v.mixSet&&v.children?.length)choices.push(['mix','混合を調整',()=>api.mix(v,path.slice(),index(k),false)]);
+    if(one&&!v.children&&!v.snap&&!v.shapeSide&&v.type!=='travel'&&v.type!=='link')
+      choices.push(['mix','＋ 混ぜる',()=>api.mix(value(k),path.slice(),index(k),split(k)!=='region')]);
+    if(one&&split(k)==='region'&&!v.insert)choices.push(['transition','入り・抜け',()=>api.transition(v,item=>update(keys,[item],true))]);
     if(group)choices.push(['divide','⑂ 分割',()=>update(keys,separate(v))]);
     if(!group||deep||nodes().length>1)choices.push(['join','⊞ まとめる',()=>join(keys)]);
     if(deep)choices.push(['extract','↗ 外に分離',()=>extract(keys)]);
@@ -247,6 +253,7 @@ export function bandUI(el,api){
       choices.push(['cut','✂ '+cut+'秒で区切る',()=>update(keys,splitBand(value(k),cut))]);
     }
     const save=register=>{
+      if(register&&one&&v.type==='travel')return api.savePath(v);
       dialog(register?'登録':'コピー',[
         ['motion','▶ 動き',()=>{const item=one?value(k):bundle(keys.map(value));hide();api.motion(item,register);}],
         ['pose','▧ ポーズ',()=>{hide();if(now()<v.at||now()>=endOf(v))locate(v.at);api.pose(register);}]
@@ -309,7 +316,7 @@ export function bandUI(el,api){
       b.right-x<pad&&endOf(get(k))<=+el.dataset.a+ +el.dataset.span+.001?'right':'move';
     const keys=selected.includes(k)&&multi?selected.slice():[k];
     gesture={k,n,x,y:e.clientY,keys,edge,was:selected.includes(k),scale:+el.dataset.span/r.width,
-      box:bounds(keys.map(get)),top:scroll().scrollTop};
+      box:bounds(keys.map(get)),scroller:n.closest(".travelLane")||scroll(),top:(n.closest(".travelLane")||scroll()).scrollTop};
     timer=setTimeout(()=>{
       if(!gesture||gesture.moved||gesture.start)return;
       gesture.held=true;
@@ -354,7 +361,7 @@ export function bandUI(el,api){
       if(!g.mode)g.mode=Math.abs(dy)>Math.abs(dx)?g.was?'drop':'scroll':'drag';
     }
     clearTimeout(timer);g.moved=true;
-    if(g.mode==='scroll'){scroll().scrollTop=g.top-dy;return;}
+    if(g.mode==='scroll'){g.scroller.scrollTop=g.top-dy;return;}
     if(g.mode==='drop'){markDrop(g,e.clientX,e.clientY);return;}
     const next=dragBounds(g.box,g.start?'move':g.edge,dx*g.scale,ratio,clip().duration);
     g.out=next;

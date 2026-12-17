@@ -1,3 +1,4 @@
+import {stagePose} from './stage.js';
 // Times are on the song clock. A step owns its boundary poses; timeline markers
 // are views of those same objects. No interpolated frames are stored in the book.
 import {all,lower,combine} from './parts.js';
@@ -249,8 +250,20 @@ export function player(T){
         if(ground)out.ground=ground;
         continue;
       }
-      if(!inside(s,t))continue;
-      if(s.children){out=applyRegions(c,t,out,read,s.children);continue;}
+      if(s.type==='travel')continue;
+      const outside=s.snap&&s.outerFade;
+      if(s.children&&!inside(s,t)&&!s.enter&&!s.leave){
+        if(s.children.some(v=>v.outerFade))out=applyRegions(c,t,out,read,s.children);
+        continue;
+      }
+      if(!inside(s,t)&&!(outside&&t>=ms(s.at-(s.enter||0))&&t<ms(endOf(s)+(s.leave||0))))continue;
+      if(s.children){
+        const base=out;
+        out=applyRegions(c,t,out,read,s.children);
+        const edge=Math.min(1,s.enter?(t-s.at)/s.enter:1,s.leave?(endOf(s)-t)/s.leave:1);
+        if(edge<1)out=combine(base,blend(base,out,edge,s.style,s.style!=='sharp'),s.ids);
+        continue;
+      }
       if(s.overrides?.length){
         const {overrides,...base}=s;
         const extra=overrides.map(v=>({...v,ids:v.ids.filter(i=>s.ids.includes(i)),at:s.at,length:s.length,offset:s.offset})).filter(v=>v.ids.length);
@@ -275,6 +288,7 @@ export function player(T){
           target=body({duration:period,routine:{blank:true,steps:[local],poses:[],isolations:[]}},unit*period,out,read);
         }else{
           target=read(s.item,progress*s.item.duration);
+          if(s.sourceLane)c.applyGait?.(target);
         }
       }else target=s.p;
       if(!target)continue;
@@ -288,9 +302,19 @@ export function player(T){
         for(let i=72;i<79;i++)adjusted[i]+=target[i]-ref[i];
         adjusted[79]=target[79];target=adjusted;
       }
-      const edge=Math.min(1,s.enter?elapsed/s.enter:1,s.leave?(s.length-elapsed)/s.leave:1);
+      const adjacent=o=>o!==s&&!o.insert&&!o.children&&o.type!=='travel'&&o.type!=='iso'&&!o.snap&&
+        o.ids.length===s.ids.length&&s.ids.every(j=>o.ids.includes(j));
+      const sequence=!outside&&!s.snap&&s.type!=='iso'&&s.type!=='link';
+      const next=sequence&&s.leave&&elapsed>s.length-s.leave&&regions.find(o=>o.at===endOf(s)&&o.enter&&adjacent(o));
+      const prior=sequence&&s.enter&&elapsed<s.enter&&regions.findLast(o=>endOf(o)===s.at&&o.leave&&adjacent(o));
+      if(prior)out=applyRegions(c,prior.at+prior.length-.00001,out,read,[{...prior,enter:0,leave:0}]);
+      const edge=outside?Math.min(1,s.enter?1+elapsed/s.enter:1,s.leave?1+(s.length-elapsed)/s.leave:1):
+        Math.min(1,s.enter?elapsed/s.enter:1,s.leave&&!next?(s.length-elapsed)/s.leave:1);
       weight*=s.style==='sharp'?edge:edge*edge*(3-2*edge);
       if(weight<=0)continue;
+      if(s.snap&&s.ids.includes(18)&&weight<1&&c.stagePosition&&!c.snapIds?.has(18)){
+        const base=out.slice();base.ground=out.ground;stagePose(base,c.stagePosition);out=base;
+      }
       const previous=out,ground=out.ground;
       if(weight<1){
         const mixed=out.slice();
@@ -301,6 +325,11 @@ export function player(T){
         for(let i=72;i<79;i++)mixed[i]+=weight*(target[i]-out[i]);
         mixed[79]=easeHands(out[79],target[79],weight);
         target=mixed;
+      }
+      if(s.mixIds?.length&&s.ratio!=null){
+        const peers=s.mixKey?regions.filter(v=>v.mixKey===s.mixKey&&v.orderInMix<s.orderInMix):[];
+        const shared=s.ids.filter(j=>s.mixIds.includes(j)&&(!peers.length||peers.some(o=>inside(o,t)&&o.ids.includes(j))));
+        target=combine(target,blend(previous,target,s.ratio,'sharp'),shared);
       }
       out=combine(previous,target,s.ids);
       if(s.snap){
@@ -417,7 +446,7 @@ export function player(T){
 }
 
 export function rangeTimes(data){
-  const times=s=>s.children?[s.at,endOf(s),...s.children.flatMap(times)]:s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:[s.at,endOf(s)];
+  const times=s=>s.children?[s.at,endOf(s),...s.children.flatMap(times)]:s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:s.outerFade?[Math.max(0,ms(s.at-(s.enter||0))),s.at,endOf(s)]:[s.at,endOf(s)];
   return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[]),...(data.muted||[])].flatMap(times)])].sort((a,b)=>a-b);
 }
 // In the editing copy replace migrated records, never layer them under their replacements.

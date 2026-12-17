@@ -850,3 +850,94 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #durationForm input[type=range]{width:100%;height:34px;accent-color:#74eed8}
 #durationForm output{text-align:center;color:#acecdf;font-variant-numeric:tabular-nums}
 #app #regionMenu [data-band-action=applyDuration]{grid-column:1/-1;background:#73e9d5;color:#111a2e}
+/* Mobile choreography, movement and saved takes */
+#app.easy nav #trialName{overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+#app.easy nav [data-a=ezShelf]{background:#36365c;color:#f1e9ff}
+#app.easy #panel .mainActions{display:grid;grid-template-columns:1.1fr 1.3fr 1.3fr 1.3fr .83fr .83fr;gap:3px}
+#app.easy #panel .mainActions button{padding:2px 0;font-size:clamp(10px,3.12vw,14px);overflow:hidden}
+#app.easy #panel .mainActions [data-a=ezTravel]{border-color:#db9b47;color:#ffda90}
+#app.easy #track.authored:not(.deepBands){height:calc(118px + min(var(--rows,1),2)*30px)}
+#app.easy #track.authored:not(.deepBands) .isoScroll{bottom:31px}
+#track.authored .travelLane{position:absolute;inset:auto 0 0;height:31px;overflow:auto hidden;overflow-x:hidden;overflow-y:auto;touch-action:none;background:#30283b;border-top:1px solid #605066}
+#track.authored .travelLane small{font-size:11px;line-height:28px;padding:0 6px;color:#fbd29c}
+#track.authored .travelLane .travel{top:calc(1px + var(--lane,0)*30px);height:28px;background:#795124;border-color:#e9b467}
+#app.easy #track.authored.isoDown:not(.deepBands):after{bottom:31px}
+#app .audition #layers .mixAdd{background:#6fe7d7;color:#141832;font-weight:bold;position:sticky;left:0;z-index:1}
+#app .audition #layers button{flex:none}
+#mixPanel:not(:empty),#mixPanel label{display:flex;align-items:center;gap:6px;font-size:12px}
+#mixPanel:not(:empty){margin-bottom:6px}
+#mixPanel label{flex:1;min-width:0;white-space:nowrap}
+#mixPanel input{min-width:0;width:50px;flex:1;accent-color:#75f9d0}
+#mixPanel button{font-size:11px;min-height:32px}
+#app .liveSheet{display:flex;flex-direction:column;max-height:100dvh;overflow:hidden;gap:5px}
+#app .liveSheet .head{margin:0}
+#liveStage{height:clamp(143px,34dvh,320px);position:relative;flex:none}
+#liveStage #view{height:100%;width:100%;border-radius:14px}
+#liveStage #view :is(.pin,.hud,.tools,#cast){display:none!important}
+#app .liveControls{display:flex;gap:6px;flex:none;align-items:center}
+#app .liveControls input{min-width:0;flex:1;accent-color:#74ebd6}
+#app .liveControls button{min-height:31px;font-size:12px}
+#app .liveControls output{font-size:12px;color:#96ffef}
+#work{overflow:auto;overscroll-behavior:contain;min-height:0;display:flex;flex-direction:column;gap:10px;padding:3px 0 6px}
+#work>*{flex:none}
+#app #work button{font-size:13px;padding:6px;min-height:38px;white-space:normal}
+#app #work button.on{color:#152336;background:#78ebd9}
+#work .workActions{display:flex;align-items:center;gap:5px}
+#work .workActions>*{flex:1;min-width:0}
+#work .workGrid,#work .pathGrid{display:grid;gap:7px;grid-template-columns:1fr 1fr}
+#work .workGrid label{background:#303050;padding:10px;border-radius:12px;display:flex;align-items:center;gap:7px}
+#work .workGrid input{width:19px;height:19px;accent-color:#78ebd9}
+#work .saveCard{display:grid;gap:6px;background:#25253f;padding:10px;border-radius:12px;overflow-wrap:anywhere}
+#work .saveCard small,#work small{font-size:12px;color:#cdcde2}
+#work .saveCard button:last-child{flex:.4}
+#work .miniField{display:grid;gap:4px;color:#ebeaff;font-size:12px}
+#app #work .miniField input,#app #workName{width:100%;min-width:0;text-align:center;font-size:16px}
+#work .workSlider{display:grid;grid-template-columns:68px minmax(0,1fr) 46px;align-items:center;gap:5px;font-size:12px}
+#work .workSlider input{width:100%;min-width:0;accent-color:#81e8d2;height:33px}
+#work .workSlider output{color:#88fbde;text-align:right;font-variant-numeric:tabular-nums}
+#work #pathTop{display:grid;grid-template-columns:2.25fr 1fr;gap:10px;align-items:center}
+#pathMap{display:block;width:100%;background:#11162d;border:1px solid #404460;border-radius:9px;touch-action:none}
+#pathSummary{font-size:13px;color:#f5dfbe}
+#work #pathFields{display:grid;gap:6px}
+#work .fixedActions{position:sticky;bottom:0;padding:4px 0;background:#19192f;z-index:4}
+#app .liveSheet:has(#pathMap) #liveStage{height:clamp(116px,27dvh,265px)}
+#app .liveSheet:has(#pathMap) #work{gap:5px}
+#app .liveSheet:has(#pathMap) #work button{min-height:34px;font-size:12px}
+@media(orientation:landscape) and (max-height:560px){
+ #app #sheet article.liveSheet{display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;width:100%;max-width:none}
+ #app .liveSheet .head{grid-area:1/1}
+ #app .liveSheet #liveStage,#app .liveSheet:has(#pathMap) #liveStage{height:100%;grid-area:2/1}
+ #app .liveSheet .liveControls{grid-area:3/1}
+ #app .liveSheet #work{grid-area:1/2/4/3;max-height:100%}
+}
+#app.easy{grid-template-columns:minmax(0,1fr)}
+#app.easy :is(main,#view,#panel,#transport,.bar,nav,header){min-width:0;max-width:100%}
+#app.easy #sheet #work .workSlider input[type=range]{width:100%;margin:0}
+#app.easy #sheet #work .workSlider{min-height:38px}
+#app.easy #sheet #work input[type=checkbox]{width:20px;height:20px}
+#app.easy #sheet #work .miniField input{width:100%;text-align:center}
+#app.easy #sheet #work .miniField{justify-content:stretch}
+#app.easy #sheet #work .workGrid label{justify-content:flex-start}
+#app.easy #sheet #mixPanel label{min-height:31px}
+#app.easy #sheet #mixPanel label input{width:100%}
+#app.easy #sheet #livePause{font-family:system-ui,sans-serif}
+@media(max-width:355px){
+ #app.easy header{gap:3px;padding-inline:5px}
+ #app.easy .bar{gap:3px}
+ #app.easy #transport .bar button{padding-inline:3px}
+ #app.easy #panel .mainActions button{font-size:11px}
+ #app.easy #nudge button{padding-inline:2px;font-size:11px}
+ #app.easy #panel .easyLinks button{font-size:10px}
+ #app.easy #panel .easyLinks{gap:2px}
+ #app.easy nav button{font-size:11px;padding-inline:4px}
+}
+#app #work .pathGrid button{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;padding-left:9px}
+#app #work .pathGrid button svg{flex:none}
+#app #work:has(#pathMap) .fixedActions{bottom:-7px;padding:6px 0 8px;box-shadow:0 6px 0 #19192f}
+#app #work #pathFields{padding-bottom:4px}
+#mixPanel output{white-space:nowrap;min-width:48px}
+#app.easy #sheet label.workSlider{font-size:12px}
+#work #rangeMask summary{font-size:13px;color:#8df2dc;cursor:pointer;padding:8px 0}
+#work #rangeBody :is(.row,small,[data-done]){display:none}
+#app #work #rangeBody .partBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#app #work #rangeBody button{font-size:11px;min-height:30px;padding:3px}

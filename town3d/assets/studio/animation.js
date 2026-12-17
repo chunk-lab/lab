@@ -1,3 +1,4 @@
+import {travelAt} from './travel.js';
 import {player,rangeTimes} from './routine.js';
 import {defaultMic,applyJumpLegs,applyPerformance,performanceTimes,heightAt,jumpPhase} from './performance.js';
 import {allEntries,contains,finish} from './lanes.js';
@@ -136,15 +137,25 @@ export function engine({T,score,stand,festival},binary){
     else p[76]*=1-u;
   }
   const perform=player(T);
-  const walk=empty('Standard Walk',1);
+  const walk=empty('Standard Walk',1),run=empty('Standard Run',1);
   function sample(c,t){
     let p=read(c,t),held,mask;
     if(p.sway)danceMix.stabilize(p);
     const routine=c.routine;
+    const movement=travelAt(routine?.regions,t,x=>location(c.route,x));
+    let applyGait;
+    if(movement?.weight&&movement.gait!=='dance'){
+      const gait=movement.gait==='run'?run:walk;
+      if(motions?.rot?.[gait.source]){
+        const stride=read(gait,movement.stride);
+        applyGait=pose=>blend(pose,stride,movement.weight,false);
+        applyGait(p);
+      }
+    }
     if(routine){
       if(c.heightKeys?.length)applyJumpLegs(c,t,p,interpolate);
       const y=heightAt(c,t);if(y!=null)p[76]=y;
-      const frame={...c,floorMode:true,swing:contactRig?.swing,snapIds:null};
+      const frame={...c,applyGait,floorMode:true,swing:contactRig?.swing,snapIds:null,stagePosition:movement||(c.route?.length?location(c.route,t):null)};
       p=perform(frame,t,p,read);
       if(p.sway)danceMix.stabilize(p);
       if(frame.snapIds){
@@ -166,7 +177,8 @@ export function engine({T,score,stand,festival},binary){
         routeTime=Math.max(0,start+(right.at-(right.in||0)-start)*u);
       }
     }
-    if(c.route?.length&&routeTime>=leadIn(c.route)){
+    if(movement)stagePose(p,movement);
+    else if(c.route?.length&&routeTime>=leadIn(c.route)){
       const point=location(c.route,routeTime);
       if(point.walk)blend(p,read(walk,point.stride%1),point.walk,true);
       stagePose(p,point);
@@ -231,6 +243,7 @@ export function engine({T,score,stand,festival},binary){
   }
   function read(c,t,landingSample=false){
     t=clamp(t,0,c.duration);
+    if(c.source==='phrase')return read({...empty(c.song,lengths[c.song]),revue:true},c.start+t);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
     const pair=!part&&c.parts.length>1?stillPair(c.parts,t):null;

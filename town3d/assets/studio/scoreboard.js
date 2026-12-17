@@ -57,7 +57,7 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
     html+='<button class="sourceStep" '+attr('baseStep',p.at,i)+' style="'+pos(p)+'" aria-label="'+esc(p.name+' '+p.label)+'">'+esc(p.label)+'</button>';
   }
   for(const [i,p] of parts.entries())if(visible(p)&&!muted(p,"baseBlock"))html+='<button class="sourceStep customBlock" '+attr('baseBlock',p.at,i)+' style="'+pos(p)+'">'+esc(p.label||'配置済み')+'</button>';
-  const lanes=[],rows={step:[],pose:[]};
+  const travelRows=[],lanes=[],rows={step:[],pose:[]};
   isoLanes(data).forEach((row,i)=>(lanes[row]??=[]).push(data.isolations[i]));
   const overlaps=(v,p)=>endOf(v)>p.at&&v.at<endOf(p);
   for(const [i,p] of (data.regions||[]).entries()){
@@ -71,13 +71,17 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
       html+='<button class="knot insertKey" '+attr('region',p.at,i)+' style="left:clamp(16px,'+pct(p.at)+'%,calc(100% - 16px));'+image+'" aria-label="差し込み '+esc(p.name)+'">'+(image?'':'◆')+'</button>';
       continue;
     }
-    let row=p.children&&!p.isolation?'step':p.isolation?'iso':p.type==='link'?'link':p.type==='step'||p.type==='motion'?'step':p.type==='pose'&&p.ids.length===21?'pose':'iso';
+    let row=p.type==='travel'?'travel':p.children&&!p.isolation?'step':p.isolation?'iso':p.type==='link'?'link':p.type==='step'||p.type==='motion'?'step':p.type==='pose'&&p.ids.length===21?'pose':'iso';
     if(rows[row]){
       if(rows[row].some(v=>overlaps(v,p))||row==='step'&&data.steps.some(v=>overlaps(v,p)))row='iso';
       else rows[row].push(p);
     }
     const label=esc(p.children?'▣ '+p.name+' ×'+p.children.length:row==='iso'?partsTitle(p.ids)+' ・ '+(p.name||'調整'):p.name||'調整');
     let track=0;
+    if(row==='travel'){
+      while(travelRows[track]?.some(v=>overlaps(v,p)))track++;
+      (travelRows[track]??=[]).push(p);
+    }
     if(row==='iso'||row==='link'){
       while(lanes[track]?.some(v=>endOf(v)>p.at&&v.at<endOf(p)))track++;
       (lanes[track]??=[]).push(p);
@@ -89,5 +93,5 @@ export function scoreHTML(source,data,a,span,width,esc,asset,parts){
       (row==='pose'&&Number.isInteger(p.thumb)?'<i class="posePhoto" style="'+(p.thumb<100?sprite(p.thumb):'background-image:url('+esc(asset('idol-gallery.webp').href)+');background-size:1000% 1200%;background-position:'+(p.thumb-100)%10*100/9+'% '+Math.floor((p.thumb-100)/10)*100/11+'%')+'"></i>':'')+
       '<small>'+label+'</small>'+(endOf(p)<=a+span&&w>47?'<i class="edge right" '+attr('edgeR',endOf(p),i)+'></i>':'')+'</span>';
   }
-  return {html,rows:Math.max(1,lanes.length)};
+  return {html,travelRows:travelRows.length,rows:Math.max(1,lanes.length)};
 }

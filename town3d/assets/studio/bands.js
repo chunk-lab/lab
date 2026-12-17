@@ -9,13 +9,14 @@ export function bounds(items){
 export function fitBand(v,at,length){
   const ratio=length/v.length;
   const out={...v,at:ms(at),length:ms(length)};
-  for(const k of ['period','originalPeriod','offset','enter','leave','travel','rest'])
+  for(const k of ['period','originalPeriod','offset','hold','lead','enter','leave','travel','rest'])
     if(typeof v[k]==='number')out[k]=ms(v[k]*ratio);
   if(v.overrides)out.overrides=v.overrides.map(o=>{
     const {at:a,length:l,...other}=fitBand({...o,at:v.at,length:v.length},at,length);
     return other;
   });
   if(v.children)out.children=transform(v.children,v,out);
+  if(v.type==='travel'&&!out.period)out.period=out.length;
   return out;
 }
 export function transform(items,from,to){
@@ -45,7 +46,7 @@ export function bundle(children,align=false,anchor=children[0],old={}){
 }
 export function members(v){
   if(v.children)return v.children;
-  if(v.insert||v.type==='link')return [];
+  if(v.type==='travel'||v.insert||v.type==='link')return [];
   const sets=partSets(v.ids);
   const units=sets.length>1?sets:sets.flatMap(s=>s.ids.filter(i=>i<18).map(j=>({ids:[j,...s.ids.filter(i=>i>=18)],name:s.name})));
   return units.map(s=>({...memberValue(v,s.ids),isolation:true}));
@@ -74,6 +75,7 @@ export function splitBand(v,at){
     }
     return [a,b].filter(p=>p.length).map(p=>bundle(p,false,p[0],{...v,separated:true}));
   }
+  if(v.type==='travel'&&!v.period)v={...v,period:v.length};
   return [{...v,length:ms(at-v.at),leave:0,separated:true},
     {...v,at,length:ms(endOf(v)-at),offset:ms((v.offset||0)+at-v.at),enter:0,separated:true}];
 }

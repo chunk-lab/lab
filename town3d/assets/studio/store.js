@@ -5,14 +5,14 @@ export async function drafts(){
     r.onupgradeneeded=()=>r.result.createObjectStore('sessions');
     r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
   });
-  function run(value){
+  function run(value,key="active"){
     return new Promise((ok,fail)=>{
       const t=db.transaction('sessions',value?'readwrite':'readonly'),s=t.objectStore('sessions');
-      const req=value?s.put(value,'active'):s.get('active');
+      const req=value?s.put(value,key):s.get(key);
       t.oncomplete=()=>ok(req.result);t.onabort=()=>fail(t.error);
     });
   }
-  return {read:()=>run(),write:run,close:()=>db.close()};
+  return {read:()=>run(),write:run,collection:v=>run(v,"collections"),close:()=>db.close()};
 }
 const branch='polish',bookPath='town3d/assets/studio/book.json',dataPath='town3d/assets/paid/take.bin';
 function b64(bytes){
