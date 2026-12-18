@@ -1758,8 +1758,28 @@ export async function open(api){
     const body=p.slice();body[75]=body[77]=0;
     rig.card(canvas,body,s.mic,spec.sex==='m');
   }
+  // Explicit pose saves belong to the shared book, independently of trial choreography.
+  function addEdgePose(name,p,ground){
+    if(!name)throw Error('ポーズ名を入力してください');
+    if(s.book.library.some(v=>v.type==='ポーズ'&&v.name===name))throw Error('同じ名前の自作ポーズがあります。別の名前を入力してください');
+    const clip=poseOf(p);
+    if(ground)clip.ground=ground;
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
+    paintEdge(canvas,p);
+    const item={id:id(),name,type:'ポーズ',clip,image:canvas.toDataURL('image/webp',.78)};
+    if(easy){
+      // Trial-only additions must stay after the permanent prefix during undo and restore.
+      const base=easy.base.state.book.library,pos=base.length;
+      base.push(item);
+      for(const past of [...easy.undo,...easy.redo])past.s.book.library.push(item);
+      for(const state of [s,...undo.map(x=>x.s),...redo.map(x=>x.s),easy.pending?.s]){
+        if(state)state.book.library.splice(pos,0,item);
+      }
+    }else s.book.library.push(item);
+    store();updateStatus();
+  }
   function ends(v,preview,save,cancel,slot){
-    return editEnds({$,esc,run,live,rig,paint:paintEdge,poses:edgeGallery,
+    return editEnds({$,esc,run,live,rig,paint:paintEdge,poses:edgeGallery,addEdgePose,
       sample:(c,x)=>anim.sample(c,Math.min(c.duration,x)),relative:p=>anim.relative(p),
       control:handler=>{pickRig=handler;rig.setIK(handler?ik&&handler.marked(6)&&handler.marked(9):ik);}
     },v,preview,save,cancel,slot);

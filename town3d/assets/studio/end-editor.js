@@ -1,4 +1,4 @@
-import {all,bodyPicker} from './parts.js';
+import {all,bodyPicker,combine} from './parts.js';
 import {edgeWindow,posePad} from './ends.js';
 import {compass,bindCompass} from './heading.js';
 import {previewGrid} from './preview-grid.js';
@@ -57,9 +57,20 @@ export function editEnds(api,source,preview,save,cancel,initial){
     if(!e.p){e.p=relative(frame(at()).slice());e.name='現在の姿勢';}
     return e;
   }
+  const editButtons=()=>row(btn('direct','関節を動かす')+btn('register','新規ポーズ保存'));
+  function savePose(){
+    const e=key(),name=$('#edgeName').value.trim();
+    const current=relative(frame(at()).slice());
+    const p=e.p?combine(current,e.p,e.ids):current;
+    // Keep the body and fingers independent of stage travel, jump and direction.
+    p.fill(0,75,79);
+    api.addEdgePose(name,p,e.ground);
+    e.p=p.slice();e.name=name;page='pose';show();
+    msg('「'+name+'」をポーズの「自作」に保存しました');
+  }
   function gallery(){
     const list=poses();
-    panel.innerHTML='<div id="edgeGrid">'+list.map((p,i)=>'<button data-end-pose="'+i+'" data-slot="'+i+'"><canvas width="112" height="112"></canvas><small>'+esc(p.name)+'</small></button>').join('')+'</div>';
+    panel.innerHTML=editButtons()+'<div id="edgeGrid">'+list.map((p,i)=>'<button data-end-pose="'+i+'" data-slot="'+i+'"><canvas width="112" height="112"></canvas><small>'+esc(p.name)+'</small></button>').join('')+'</div>';
     const node=$('#edgeGrid');
     grid=previewGrid(node,(item,f,canvas)=>paint(canvas,item.make()),e=>msg(e.message));
     grid.reset(list);
@@ -73,7 +84,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
   }
   function direct(){
     const e=snapshot();
-    panel.innerHTML=row(btn('pose','‹ 戻る')+btn('parts','部位を選択')+btn('pose','調整完了',true));
+    panel.innerHTML=row(btn('parts','部位を選択')+btn('register','新規ポーズ保存')+btn('pose','調整完了',true));
     stage.classList.add('editPins');
     control({active:()=>true,marked:j=>e.ids.includes(j),
       select:j=>!e.ids.includes(j),
@@ -88,12 +99,17 @@ export function editEnds(api,source,preview,save,cancel,initial){
     const e=key(),travel=v.type==='travel',arrival=travel&&slot==='exit';
     if(slot==='exit'&&v.jump&&e.yaw!=null)v.landing=e.yaw;
     redraw();
-    $('#edgeNav').innerHTML=row([['pose','ポーズ'],['face','向き'],['parts','部位'],['time','時間']].map(([k,n])=>btn(k,n,page===k||k==='pose'&&['direct','gallery'].includes(page))).join(''));
+    $('#edgeNav').innerHTML=row([['pose','ポーズ'],['face','向き'],['parts','部位'],['time','時間']].map(([k,n])=>btn(k,n,page===k||k==='pose'&&['direct','gallery','register'].includes(page))).join(''));
     if(page==='gallery')return gallery();
     if(page==='direct')return direct();
+    if(page==='register'){
+      panel.innerHTML='<input id="edgeName" aria-label="ポーズ名" placeholder="新しいポーズ名" maxlength="64">'+
+        row(btn('pose','戻る')+btn('storePose','自作に保存',true))+
+        '<small>全身の姿勢をこの端末に保存します。試作を破棄しても残ります。</small>';
+      $('#edgeName').focus();
+    }
     if(page==='pose'){
-      panel.innerHTML=row(btn('gallery','画像から選ぶ',true)+btn('direct','関節を動かす'))+
-        row(btn('capture','今の姿勢を使う')+btn('autoPose','ポーズ自動',!e.p));
+      panel.innerHTML=editButtons()+row(btn('gallery','画像から選ぶ',true)+btn('capture','今の姿勢を使う')+btn('autoPose','自動',!e.p));
     }
     if(page==='parts'){
       const state={ids:e.ids,lock:[]};
@@ -149,6 +165,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
     run(()=>{
       const e=key();
       if(action in names){slot=action;page='gallery';}
+      else if(action==='storePose')return savePose();
       else if(action==='reset'){delete v.ends[slot];if(slot==='exit')delete v.landing;page='pose';}
       else if(action==='save'){
         validate();

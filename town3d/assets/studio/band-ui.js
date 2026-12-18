@@ -108,6 +108,35 @@ export function bandUI(el,api){
   function up(){
     const i=path.pop();api.restore(views.pop());clear();selected=[key(i)];refresh();
   }
+  function cutDialog(k){
+    const v=get(k),a=v.at,b=endOf(v),min=ms(a+.04),max=ms(b-.04);
+    const cursor=ms(now()),inside=cursor>=min&&cursor<=max,mid=ms((a+b)/2);
+    function apply(){
+      const cut=ms(field.valueAsNumber);
+      if(!Number.isFinite(cut)||cut<min||cut>max)throw Error(min+'〜'+max+'秒の間で指定してください');
+      const parts=splitBand(value(k),cut);
+      if(parts.length!==2)throw Error('前後に動きが残る位置を選んでください');
+      update([k],parts,false,cut);
+    }
+    dialog('時間で分割 ・ '+title(v),[['applyCut','✂ ここで分割',apply],['cancelCut','戻る',menu]]);
+    $('#regionMenu').insertAdjacentHTML('beforebegin',
+      '<div id="durationForm"><small>帯 '+a+' 〜 '+b+' 秒</small>'+
+      '<div class="row"><label>曲の先頭から <input id="bandCut" type="number" inputmode="decimal" min="'+min+'" max="'+max+'" step=".001"> 秒</label></div>'+
+      '<input id="cutSlider" type="range" aria-label="分割位置" min="'+min+'" max="'+max+'" step=".001">'+
+      '<output id="cutLengths"></output><div class="row"><button id="cutNow" '+(inside?'':'disabled')+'>再生位置 '+cursor+'秒</button><button id="cutMid">帯の中央</button></div></div>');
+    const field=$('#bandCut'),slider=$('#cutSlider');
+    function sync(x){
+      const valid=Number.isFinite(x)&&x>=min&&x<=max;
+      if(valid)slider.value=x;
+      $('#cutLengths').textContent=valid?'前 '+ms(x-a)+'秒　／　後 '+ms(b-x)+'秒':min+'〜'+max+'秒で指定';
+    }
+    function set(x){field.value=x;sync(x);}
+    field.oninput=()=>sync(field.valueAsNumber);
+    slider.oninput=()=>set(slider.valueAsNumber);
+    $('#cutNow').onclick=()=>set(cursor);
+    $('#cutMid').onclick=()=>set(mid);
+    set(inside?cursor:mid);
+  }
   function durationDialog(k){
     const v=get(k),end=clip().duration,anchor=!!v.finishHold,initialMax=anchor?end:ms(end-v.at);
     let pin=anchor,max=initialMax;
@@ -217,7 +246,7 @@ export function bandUI(el,api){
       if(ids.length)r[field]=r[field].filter((_,i)=>!ids.includes(i));
     }
   }
-  function update(keys,values,keep=false){
+  function update(keys,values,keep=false,cursor){
     values.forEach(checkSpan);
     change(()=>{
       detachSources(keys);
@@ -225,7 +254,7 @@ export function bandUI(el,api){
       data().regions=replaceAt(root(),path,()=>next);
       clear();
       if(keep){selected=values.map(v=>key(next.indexOf(v)));multi=selected.length>1;}
-      if(values.length)api.time(values[0].at);
+      if(values.length)api.time(cursor??values[0].at);
     });
   }
   function dialog(name,actions,extra=''){
@@ -288,18 +317,15 @@ export function bandUI(el,api){
     if(one&&v.type==='pose'&&!v.manual&&!v.shapeSide)choices.push(['plan','静止時間・途中に追加',()=>api.plan(v,path.slice(),index(k))]);
     if(one)choices.push(['edges','入り・終わり',()=>endpoints(k)]);
     if(one)choices.push(['duration','持続時間 ・ '+v.length+'秒',()=>durationDialog(k)]);
+    if(one&&v.length>.08)choices.push(['cut','✂ 時間で分割',()=>cutDialog(k)]);
     if(one&&v.mixSet&&v.children?.length)choices.push(['mix','混合を調整',()=>api.mix(v,path.slice(),index(k),false)]);
     if(one&&!v.children&&!v.snap&&!v.shapeSide&&v.type!=='travel'&&v.type!=='link')
       choices.push(['mix','＋ 混ぜる',()=>api.mix(value(k),path.slice(),index(k),split(k)!=='region')]);
     if(one&&split(k)==='region'&&!v.insert)choices.push(['transition','入り・抜け',()=>api.transition(v,item=>update(keys,[item],true))]);
-    if(group)choices.push(['divide','⑂ 分割',()=>update(keys,separate(v))]);
+    if(group)choices.push(['divide','グループ解除',()=>update(keys,separate(v))]);
     if(!group||deep||nodes().length>1)choices.push(['join','⊞ まとめる',()=>join(keys)]);
     if(deep)choices.push(['extract','↗ 外に分離',()=>extract(keys)]);
     if(one)choices.push(['adjust',v.snap?'スナップの部位':v.children?'時間・仕上げ':'調整・差し替え',()=>{hide();adjust(k);}]);
-    if(one&&v.length>.08){
-      const cut=now()>v.at+.04&&now()<endOf(v)-.04?now():ms(v.at+v.length/2);
-      choices.push(['cut','✂ '+cut+'秒で区切る',()=>update(keys,splitBand(value(k),cut))]);
-    }
     const save=register=>{
       if(register&&one&&v.type==='travel')return api.savePath(v);
       dialog(register?'登録':'コピー',[
