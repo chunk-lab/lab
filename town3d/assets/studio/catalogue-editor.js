@@ -14,16 +14,16 @@ export function catalogueEditor(api,kind='pose',focus=null){
   }
   const cats=list=>[...new Set(list.map(o=>o.category).filter(Boolean))];
   function list(){
-    const data=rows(kind,true);
+    const data=rows(kind,true),status=api.statuses();
     if(!cats(data).includes(filter))filter='';
     const visible=data.filter(x=>!filter||x.category===filter);
     let active=visible[0],grid;
     const demo=o=>o.scene??=api.demo(kind,o.make());
-    const clock=live('辞書管理',()=>active?demo(active):api.idle(),tabs()+
+    const clock=live('辞書管理',()=>active?demo(active):api.idle(),tabs()+'<button data-a="checkPublic">公開状況 ・ 1件ずつ公開</button>'+
       row('<select id="catFilter" aria-label="カテゴリー">'+['',...cats(data)].map(n=>'<option '+(filter===n?'selected':'')+' value="'+esc(n)+'">'+esc(n||'すべて')+'</option>').join('')+'</select>'+
         button('sort',sorting?'並べ替え完了':'並べ替え',sorting)+button('add','＋ 追加',true))+
-      '<small>'+(sorting?'カードをドラッグして移動':'画像をタップして編集 ・ 反映後に通常編集から公開')+'</small>'+
-      '<div id="catCards" class="motionCards">'+visible.map((o,i)=>'<button data-cat="pick:'+i+'" data-slot="'+i+'"><canvas width="112" height="112"></canvas><small>'+esc((o.hidden?'非公開・':'')+o.name)+'</small></button>').join('')+'</div>',kind==='travel');
+      '<small>'+(sorting?'カードをドラッグして移動':'画像で編集 ・ 全体公開は「公開状況」から1件ずつ')+'</small>'+
+      '<div id="catCards" class="motionCards">'+visible.map((o,i)=>'<button data-cat="pick:'+i+'" data-slot="'+i+'"><canvas width="112" height="112"></canvas><small>'+esc((o.hidden?'一覧外・':'')+o.name)+'<br>'+esc(status(api.ownKey(o.id)))+'</small></button>').join('')+'</div>',kind==='travel');
     const box=$('#catCards');
     grid=previewGrid(box,(x,u,canvas)=>{const s=demo(x);paint(canvas,sample(s.c,s.at+u*s.length),kind);},e=>$('#alert').textContent=e.message);
     grid.reset(visible.map(o=>Object.assign(o,{length:1.6,still:kind==='pose'})));
@@ -77,7 +77,7 @@ export function catalogueEditor(api,kind='pose',focus=null){
       '<label class="catField">名前<input maxlength="64" id="catName" value="'+esc(o.name)+'"></label>'+
       '<label class="catField">分類<input list="categories" id="catGroup" maxlength="32" placeholder="新しい分類も入力可" value="'+esc(o.category||'')+'"></label>'+
       '<datalist id="categories">'+cats(rows(kind,true)).map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist>'+
-      '<label><input type="checkbox" id="catPublic" '+(o.hidden?'':'checked')+'> 選択一覧に公開</label>'+
+      '<label><input type="checkbox" id="catPublic" '+(o.hidden?'':'checked')+'> 選択一覧に表示（全体公開とは別）</label>'+
       (o.fresh?'':'<fieldset class="catScope"><legend>既存の振り付け</legend><label><input type="radio" name="catScope" checked> 今後のみ</label><label><input type="radio" name="catScope" id="catAll" '+(!count&&!native?'disabled':'')+'> 既存の配置も更新（'+count+'件）</label>'+(native?'<label><input id="includeNative" type="checkbox"> 元の振り付けも含める（'+native+'区間）</label>':'')+'</fieldset><small>両曲の編集中の配置と端末の保存済みダンス・ルーチンが対象。更新する保存分は旧版も残します。</small>')+
       (history.length?'<div class="workActions"><select id="catVersion" aria-label="履歴">'+history.map((x,i)=>'<option value="'+i+'">'+(x.version?'第'+x.version+'版':'初期版')+' ・ '+esc(x.name)+'</option>').join('')+'</select>'+button('restore','復元して確認')+'</div>':'')+
       '<div class="workActions fixedActions">'+(o.fresh?'':button('scope','今後のみ'))+button('save',o.fresh?'新規追加':prior?'復元を保存':'上書き保存',true)+'</div>';

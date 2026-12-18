@@ -1,3 +1,4 @@
+import {publicationBook} from './publication.js';
 import {id} from './animation.js';
 export async function drafts(){
   const db=await new Promise((ok,fail)=>{
@@ -20,7 +21,7 @@ function b64(bytes){
   for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));
   return btoa(text);
 }
-export async function publish(api,token,book,take,progress=()=>{}){
+export async function publish(api,token,book,take,progress=()=>{},op={kind:'live'}){
   if(!api.admin()||!token)throw Error('運営用のGitHubキーが必要です');
   async function gh(stage,path,body,method=body?'POST':'GET',raw=false){
     if(!api.admin())throw Error('運営権限を確認してください');
@@ -58,26 +59,31 @@ export async function publish(api,token,book,take,progress=()=>{}){
   }
   const ref='heads/'+branch;
   const tip=async()=> (await gh('公開先を確認中','git/ref/'+ref)).object.sha;
+  const revision=id();
+  let outgoing;
   const check=async parent=>{
     const current=await gh('振り付けの版を確認中','contents/'+bookPath+'?ref='+parent,null,'GET',true);
-    if(!current.revision||current.revision!==book.revision)
+    if(!current.revision||current.revision!==(op.kind==='live'?book.revision:op.revision))
       throw Error('公開版と下書きの版が違います。上書きを止めました。下書きは端末に残っています。');
+    const candidate=publicationBook(current,book,op,revision);
+    if(outgoing&&JSON.stringify(outgoing)!==JSON.stringify(candidate))throw Error('公開データが更新されました。送信を止めました。');
+    outgoing=candidate;
     return (await gh('更新元を確認中','git/commits/'+parent)).tree.sha;
   };
   let parent=await tip(),base=await check(parent);
-  const revision=id();
-  const files=[[bookPath,new TextEncoder().encode(JSON.stringify({...book,revision}))],[dataPath,new Uint8Array(take.buffer,take.byteOffset,take.byteLength)]];
+  const files=[[bookPath,new TextEncoder().encode(JSON.stringify(outgoing))]];
+  if(op.kind==='live')files.push([dataPath,new Uint8Array(take.buffer,take.byteOffset,take.byteLength)]);
   const tree=[];
   for(const [path,data] of files){
-    const obj=await gh(path===bookPath?'辞書と振り付けを送信中':'ライブデータを送信中','git/blobs',{content:b64(data),encoding:'base64'});
+    const obj=await gh(path===bookPath?(op.kind==='live'?'振り付けを送信中':'辞書の1件を反映中'):'ライブデータを送信中','git/blobs',{content:b64(data),encoding:'base64'});
     tree.push({path,mode:'100644',type:'blob',sha:obj.sha});
   }
   for(let attempt=0;attempt<2;attempt++){
     const root=await gh('変更をまとめています','git/trees',{base_tree:base,tree});
-    const c=await gh('変更を記録中','git/commits',{message:'運営モーション編集で動きとライブ振付を保存',tree:root.sha,parents:[parent]});
+    const c=await gh('変更を記録中','git/commits',{message:op.kind==='live'?'ライブ振付を公開':op.kind==='remove'?'辞書の1件を公開解除':'辞書の1件を公開・更新',tree:root.sha,parents:[parent]});
     try{
       await gh('polish に反映中','git/refs/'+ref,{sha:c.sha,force:false},'PATCH');
-      return {revision,commit:c.sha.slice(0,7)};
+      return {outgoing,revision,commit:c.sha.slice(0,7)};
     }catch(err){
       if(attempt||![409,422].includes(err.status))throw err;
       const next=await tip();

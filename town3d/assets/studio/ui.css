@@ -1061,3 +1061,10 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #app :is(#work,#pickForm) .poseControls [data-body-part]{flex:2}
 #pickForm .poseControls .workActions{display:flex;gap:4px}
 #pickForm .poseControls .workActions>*{flex:1;min-width:0}
+#app #work.shareList .saveCard button{flex:1}
+#work.shareList .shareState{color:#fbd287}
+#work.shareList .shareState[data-state="全体公開済み"]{color:#77f2d4}
+#work.shareList .shareState[data-state="端末のみ"]{color:#bdcaff}
+#work.shareList .shareState[data-state="全体公開のみ"]{color:#ffb4bf}
+#app #work .motionCards button{min-height:100px}
+#app #work .motionCards small{line-height:1.35;flex-shrink:0}

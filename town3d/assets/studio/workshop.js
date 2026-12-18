@@ -61,7 +61,7 @@ export function workshop(api){
     const tabs=Object.entries(names).map(([k,v])=>button('tab:'+k,v,k===type)).join('');
     page('保存一覧 ・ '+songLabel(),'<div class="workActions">'+tabs+'</div>'+
       '<div class="workActions">'+button('new',type==='dance'?'＋ 今のダンスを保存':type==='sequence'?'＋ 範囲を保存':'＋ 経路を作る',true)+'</div>'+
-      (rows.map(o=>'<div class="saveCard"><strong>'+esc(o.name)+'</strong><small>'+sec(type==='dance'?clip().duration:o.data.length)+' ・ '+new Date(o.date).toLocaleString('ja-JP')+'</small><div class="workActions">'+button('preview:'+o.id,'▶ プレビュー')+button('use:'+o.id,type==='dance'?'読み込む':'配置',true)+button('more:'+o.id,'•••')+'</div></div>').join('')||'<p>まだ保存されていません</p>')+
+      (rows.map(o=>'<div class="saveCard"><strong>'+esc(o.name)+'</strong><small>'+esc(api.danceState(o))+'</small><small>'+sec(type==='dance'?clip().duration:o.data.length)+' ・ '+new Date(o.date).toLocaleString('ja-JP')+'</small><div class="workActions">'+button('preview:'+o.id,'▶ プレビュー')+button('use:'+o.id,type==='dance'?'読み込む':'配置',true)+button('more:'+o.id,'•••')+'</div></div>').join('')||'<p>まだ保存されていません</p>')+
       '<small>この端末のブラウザ内に保存します。ダンスは曲別、ルーチンと移動は曲をまたいで使えます。</small>',(k,n)=>{
         if(k==='tab')return shelf(n);
         if(k==='new')return type==='dance'?saveDance():type==='sequence'?range():travelEditor();

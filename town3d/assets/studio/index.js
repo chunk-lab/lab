@@ -1,5 +1,6 @@
+import {entriesOf,ownKey,equalPublic,liveData,liveRefs,stateOf} from './publication.js';
 import {equipmentAt,equipmentNames} from './equipment.js';
-import {catalogueEditor} from './catalogue-editor.js';
+import {catalogueEditor} from './catalogue-editor.js?v=single1';
 import {entries,revise,migrateUses,scheduled,patchSchedule,picked as fromCatalog} from './catalogue.js';
 import {bridgeEditor} from './bridge-editor.js';
 import {presets} from './bridges.js';
@@ -12,7 +13,7 @@ import {gestureNames,gestureStep,armIds,heartPose} from './gestures.js';
 import {order as dictionaryOrder,poseRank} from './dictionary-order.js';
 import {poseEditor,asHold} from './pose-edit.js';
 import {paced,loops,checkSpan,cycleSeconds,multiplier,jumpSeconds,transfer} from './pace.js';
-import {workshop} from './workshop.js';
+import {workshop} from './workshop.js?v=single1';
 import {bandUI} from './band-ui.js';
 import {fitBand,replaceAt,bundle} from './bands.js';
 import {partSets,partsTitle,memberValue,replaceMember,setWindow} from './flow.js';
@@ -33,7 +34,7 @@ import {putCue,stagePose,location as locationAt} from './stage.js';
 import {songs,slots,uses,linkLegacy,neutralChain,refOf,interval} from './locations.js';
 import {stillPair,joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine,landingEnd} from './animation.js';
 import {makeRig} from './rig.js';
-import {drafts,publish} from './store.js?v=2';
+import {drafts,publish} from './store.js?v=single1';
 
 import {direct,resume,cycle,stepWindow,clearKeys,bodyEdit,nextOrder} from './live.js';
 const idol='paid:idol_hikari';
@@ -128,6 +129,7 @@ export async function open(api){
   function store(){
     if(!ready)return;
     const v=easy?{...easy.base,trial:{time:t,actor:s.actor,blank:easy.blank,catalog:s.book.studioCatalog,other:s.book.keys?.[s.song==="short"?"long":"short"],replacements:s.replacements,library:s.book.library.slice(easy.base.state.book.library.length),data:songData(s.book,s.song)}}:sessionState();
+    v.waiting=waiting;
     try{
       if(db)db.write(v).catch(()=>message('端末への保存に失敗しました',6000));
       else localStorage.setItem('town:studio:backup',JSON.stringify(v));
@@ -2035,7 +2037,7 @@ export async function open(api){
       if(kind==='bridge')return bridgeEditor(bridgeTools(),example(v).c.routine.regions[0],x=>example(x.bridge).c,done,v,true);
       openChooser(kind,{edit:v,admin:done});
     }
-    catalogueEditor({$,esc,live,paint:paintEdge,sample:anim.sample,rows:dictRows,run,edit,count,originals,save,idle,demo,
+    catalogueEditor({$,esc,live,statuses,ownKey,paint:paintEdge,sample:anim.sample,rows:dictRows,run,edit,count,originals,save,idle,demo,
       copyOf:o=>custom(o.kind,o.name+' コピー',o.make()),
       reorder:(k,ids)=>writeCatalog(()=>{(operatorCatalog().order??={})[k]=ids;})
     },kind,focus);
@@ -2229,7 +2231,7 @@ export async function open(api){
           return out;
         }}));
       }
-      if(kind==='library')return s.book.library.filter(v=>v.region||v.clip).map(v=>({name:v.name,length:v.region?.length||v.clip?.duration||1,still:v.type==='ポーズ',make:()=>libraryItem(v)}));
+      if(kind==='library'){const status=statuses();return s.book.library.filter(v=>v.region||v.clip).map(v=>({name:v.name,length:v.region?.length||v.clip?.duration||1,still:v.type==='ポーズ',share:status('lib:'+v.id),make:()=>libraryItem(v)}));}
       return [];
     }
     sheet('振付を試す ・ '+secs(at),'<div id="tryStage"></div><div class="tryTools">'+
@@ -2445,7 +2447,7 @@ export async function open(api){
       $('#pickTabs').hidden=true;
       menu.innerHTML=kind==='pose'?'<select id="ezCategory" aria-label="分類">'+opts({'-1':'すべてのポーズ','-2':'自作','-3':'床のポーズ','-4':'基本の100ポーズ',...idolGroups},category)+'</select>':
         kind==='iso'?'':
-        kind==='library'?buttonHTML('admin','辞書管理','class="on"')+buttonHTML('savePose','今のポーズを登録')+buttonHTML('saveRange','範囲を登録'):'';
+        kind==='library'?buttonHTML('admin','辞書管理','class="on"')+btn('checkPublic','公開状況')+buttonHTML('savePose','今のポーズを登録')+buttonHTML('saveRange','範囲を登録'):'';
       if(isGroup)menu.insertAdjacentHTML('afterbegin',buttonHTML('phase:motion','‹ 選び直す'));
       if(['pose','iso','step'].includes(kind)){
         const groups=[...new Set(dictRows(kind).filter(o=>o.version&&o.category).map(o=>o.category))];
@@ -2458,7 +2460,7 @@ export async function open(api){
         }
       }
       items=listFor(kind);
-      grid.innerHTML=items.map((v,i)=>'<button data-slot="'+i+'" aria-label="'+esc(v.name)+'"><canvas width="112" height="112"></canvas><small>'+esc(v.name)+'</small></button>').join('')||(kind==='iso'?'<p>選択部位に合う動きがありません。直接動かすか、ポーズから選べます。</p>':'<p>登録した素材がここに並びます。</p>');
+      grid.innerHTML=items.map((v,i)=>'<button data-slot="'+i+'" aria-label="'+esc(v.name)+'"><canvas width="112" height="112"></canvas><small>'+(v.share?esc(v.share)+' ・ ':'')+esc(v.name)+'</small></button>').join('')||(kind==='iso'?'<p>選択部位に合う動きがありません。直接動かすか、ポーズから選べます。</p>':'<p>登録した素材がここに並びます。</p>');
       tiles.reset(items);refresh(false);
     }
     function formPage(html){
@@ -3647,7 +3649,8 @@ export async function open(api){
     const groups=[];
     const group=(title,list)=>list.length?`<h4 id="group${groups.push(title)}">${title} ・ ${list.length}</h4><div class="list">${list.join('')}</div>`:'';
     const items=s.book.library;
-    let html=group('辞書',items.map(i=>entry(i.name,i.type+' ・ '+secs(i.clip.duration)+' ／ '+useText(i),()=>copy(i.clip),i)));
+    const status=statuses();
+    let html=group('辞書',items.map(i=>entry(i.name,status('lib:'+i.id)+' ・ '+i.type+' ・ '+secs(i.clip.duration)+' ／ '+useText(i),()=>copy(i.clip),i)));
     if(s.recovered?.length)html+=group('以前の下書き',s.recovered.map(i=>entry(i.name,i.type,()=>copy(i.clip))));
     {
       html+=group('日常',Object.entries(daily).map(([k,name])=>entry(name,secs(anim.motions.dur[k]),()=>empty(k,Math.max(.1,anim.motions.dur[k])))));
@@ -3655,7 +3658,7 @@ export async function open(api){
       html+=group('旧振付',dances.slice(0,24).map((n,i)=>entry(n,'従来の8拍',()=>empty('d:'+i,round(480/176)))));
     }
     const jump=groups.length>1?'<div class="row jump">'+groups.map((n,i)=>btn('group:'+(i+1),n.startsWith('ライブ')?'ライブ':n,'grow')).join('')+'</div>':'';
-    sheet({laneLoad:'選んだ部位に適用',place:'動きの辞書',addAt:'前に挿入',addAfter:'後ろに挿入'}[what],jump+(html||'<p>「辞書登録」で追加できます。</p>')+(items.length?btn('manage','使用場所の確認・削除','full'):''));
+    sheet({laneLoad:'選んだ部位に適用',place:'動きの辞書',addAt:'前に挿入',addAfter:'後ろに挿入'}[what],btn('checkPublic','辞書の公開状況 ・ 1件ずつ公開','full on')+jump+(html||'<p>「辞書登録」で追加できます。</p>')+(items.length?btn('manage','使用場所の確認・削除','full'):''));
   }
   function useItem(c,name,item,partial=false){
     const type=item?.type;
@@ -3712,8 +3715,8 @@ export async function open(api){
   function updateStatus(){
     const shows=JSON.stringify([s.book.shows,s.book.routes,s.book.layers,s.book.keys]);
     if(lastShows!==shows){previewOnClose=true;lastShows=shows;}
-    const sync=$('#sync'),unsent=published!==JSON.stringify(s.book);
-    sync.textContent=unsent?'端末保存・未公開':published?'公開変更なし':'端末の下書き';
+    const sync=$('#sync'),unsent=!confirmed||!equalPublic(liveData(served),liveData(s.book));
+    sync.textContent=stateText('live')||(unsent?'ライブに差分':'ライブ一致');
     sync.classList.toggle('pending',unsent);
     lastContext='';
   }
@@ -3790,17 +3793,130 @@ export async function open(api){
     const profile=needsFloor?await rig.reference(cast[idol]):null;
     const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w',profile);return e.bake(s.book.shows,s.book.routes,s.book.layers,s.book.keys);
   }
+  // The device draft, GitHub's accepted version and the deployed page are distinct.
+  let served,confirmed=false,waiting=null,checkedAt='',shareRows=[],shareSelection=null;
+  function observe(book){
+    if(!book?.revision||!Array.isArray(book.library)||!book.shows)throw Error('公開版を確認できませんでした');
+    served=copy(book);confirmed=true;
+    checkedAt=new Date().toLocaleTimeString('ja-JP');
+    if(waiting&&!waiting.prior.includes(book.revision))waiting=null;
+  }
+  async function inspectPublic(){
+    const controller=new AbortController(),cancel=()=>controller.abort();
+    const timeout=setTimeout(cancel,12000);
+    api.signal.addEventListener('abort',cancel,{once:true});
+    try{
+      const u=asset('book.json');
+      if(u.hostname==='chunk-lab.github.io')u.pathname='/lab-preview/town/g/town3d/studio/book.json';
+      u.searchParams.set('check',Date.now());
+      const response=await fetch(u,{cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw Error('読込失敗');
+      observe(await response.json());
+    }catch{confirmed=false;}finally{clearTimeout(timeout);api.signal.removeEventListener('abort',cancel);}
+  }
+  const stateText=key=>!confirmed?'公開状況未確認':waiting?.keys.includes(key)?'配信待ち':null;
+  function statuses(){
+    const local=entriesOf(s.book),remote=entriesOf(served);
+    return key=>stateText(key)||(local.has(key)||remote.has(key)?stateOf(local.get(key),remote.get(key)):'標準');
+  }
+  function danceState(o){
+    if(o.type!=='dance')return '保存ファイルは端末のみ';
+    return stateText('live')||(equalPublic(o.data,songData(served,o.song))?'全体公開版と一致':'全体公開版と異なる');
+  }
+  function publicationList(){
+    shareSelection=null;
+    const local=entriesOf(s.book),remote=entriesOf(served);
+    const last=waiting?.book||served;
+    const accepted=entriesOf(last),placed=liveRefs(served);
+    shareRows=[...new Set([...remote.keys(),...local.keys(),...accepted.keys()])].map(key=>{
+      const mine=local.get(key),online=remote.get(key),before=accepted.get(key);
+      const state=stateText(key)||stateOf(mine,online);
+      return {key,mine,online,before,state};
+    });
+    const items=shareRows.map(({mine,online,before,state,key},i)=>{
+      const entry=mine||online||before;
+      const changed=mine&&before&&stateOf(mine,before)!=='全体公開済み';
+      const actions=!confirmed||stateText(key)?'':[
+        mine&&(!before||changed)?btn('reviewItem:'+i,before?'更新':'公開','accent'):'',
+        before?btn('removeItem:'+i,'公開解除','danger'):''
+      ].join('');
+      return '<div class="saveCard"><strong>'+esc(entry.name)+'</strong><small>'+esc(entry.type)+' ・ <b class="shareState" data-state="'+state+'">'+state+'</b></small>'+
+        (confirmed&&placed.has(key)?'<small>公開ライブに配置あり ・ 辞書の公開解除後も残ります</small>':'')+
+        (online&&online.name!==entry.name?'<small>公開中の名前　'+esc(online.name)+'</small>':'')+
+        '<div class="workActions">'+btn('seeItem:'+i,'プレビュー')+actions+'</div></div>';
+    }).join('');
+    sheet('辞書の全体公開', '<div id="work" class="shareList">'+
+      '<div class="workActions">'+btn('checkPublic','公開状況を再確認')+'</div>'+
+      '<small role="status">'+(confirmed?'配信版を確認　'+checkedAt:'公開状況未確認。通信を確認して再確認してください。')+'</small>'+
+      '<p>新規登録は端末のみ。辞書の公開・更新・解除は1件ずつ行います。配置済みの動きは別にライブに残ります。</p>'+
+      (items||'<p>自作素材・辞書の編集はありません。</p>')+'</div>');
+  }
+  function shareCredentials(){
+    return '<label>'+(api.ghToken.get()?'保存済みキーを使用。変更する場合のみ入力':'運営用のGitHubキー（今回のみ）')+
+      '<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="GitHubキー"></label><p id="sendState" role="status"></p>';
+  }
+  function reviewItem(row,op){
+    const entry=op==='remove'?row.before:row.mine||row.online||row.before;
+    const label={remove:'公開解除',update:'更新',add:'公開',preview:'プレビュー'}[op];
+    const item=entry.item,edit=entry.edit;
+    let scene;
+    if(edit?.value)scene=demo(edit.kind,copy(edit.value));
+    else if(item?.clip)scene={c:copy(item.clip),at:0,length:item.clip.duration};
+    else{
+      const stockRow=dictRows(edit.kind,true).find(x=>x.id===edit.id);
+      if(stockRow)scene=demo(edit.kind,stockRow.original());
+    }
+    if(!scene)throw Error('プレビューを準備できません');
+    if(entry.type==='ポーズ')scene.c.equipment='none';
+    const warning=op==='remove'?'公開辞書からこの1件を外します。端末の素材、配置済みの動き、過去の履歴は消えません。':
+      'この1件の名前と内容を全体公開します。端末の編集履歴は送りません。';
+    const sending=op!=='preview';
+    shareSelection=null;
+    live(label+' ・ '+entry.name,()=>scene,
+      '<strong>'+esc(entry.name)+'</strong><small>'+esc(entry.type)+' ・ '+row.state+'</small>'+
+      (sending?'<p>'+warning+'</p>'+shareCredentials():'')+
+      '<div class="workActions">'+btn('shareBack','戻る')+(sending?btn('sendOne','この1件を'+label,op==='remove'?'danger':'accent'):'')+'</div>',false);
+    if(entry.type==='ポーズ'&&['back','pivot','crawl'].includes(edit?.value?.ground||item?.clip?.ground))rig.floorView();
+    if(sending)shareSelection={key:row.key,kind:op,before:copy(row.before),after:copy(row.mine),revision:(waiting?.book||served).revision};
+  }
+  function accepted(res,key){
+    const prev=waiting?.book||served;
+    waiting={prior:[...(waiting?.prior||[]),prev.revision],keys:[...new Set([...(waiting?.keys||[]),key])],book:res.outgoing};
+    if(key==='live'||s.book.revision===prev.revision){
+      s.book.revision=res.revision;
+      if(easy)easy.base.state.book.revision=res.revision;
+    }
+    published=JSON.stringify(res.outgoing);
+    if(easy)easy.base.published=published;
+    shareSelection=null;store();
+    if(!easy)updateStatus();
+  }
+  async function sendOne(){
+    const op=shareSelection,input=$('#token'),state=$('#sendState');
+    if(!op||!input||!button('sendOne'))return;
+    const token=input.value.trim()||api.ghToken.get()?.trim();
+    if(!token){state.textContent='運営用のGitHubキーを入力してください。';return;}
+    const progress=text=>state.textContent=text;
+    try{
+      const res=await publish(api,token,s.book,null,progress,op);
+      accepted(res,op.key);
+      publicationList();
+      $('#alert').textContent='1件をGitHubに送信しました。配信後に「公開状況を再確認」を押してください。';
+    }catch(e){progress(e.message);}
+  }
   function publishDialog(){
-    const key=api.ghToken.get();
-    sheet('公開内容の確認',`<p>自作素材 ${s.book.library.length} 件、辞書の編集 ${Object.keys(s.book.studioCatalog?.items||{}).length} 件とライブの配置（ショート ${s.book.shows.short.length} 件・ロング ${s.book.shows.long.length} 件）を polish に送ります。関節・手・首・マイクの直接編集も含みます。ライブの配置は、下の内容で公開されます。</p>
+    const privateNames=[];
+    const online=entriesOf(waiting?.book||served),placed=liveRefs(s.book);
+    for(const [key,value] of entriesOf(s.book))if(!online.has(key)&&placed.has(key))privateNames.push(value.name);
+    sheet('公開内容の確認',`${btn('checkPublic','辞書の公開状況 ・ 1件ずつ公開','full on')}
+    <h4>ライブの公開</h4><p>ショートとロングの振り付けを送ります。端末の辞書や保存一覧は送りません。ライブに配置した動きとその名前は含まれます。</p>
+    ${privateNames.length?'<p role="alert">辞書で非公開の素材が配置されています。配置分はライブに含まれます。<br>'+privateNames.map(esc).join('、')+'</p>':''}
     <p>部分編集 ・ ショート ${allEntries(s.book.layers?.short).length+(s.book.keys?.short?.routine?.regions?.length||0)}件 ／ ロング ${allEntries(s.book.layers?.long).length+(s.book.keys?.long?.routine?.regions?.length||0)}件</p>
     <p>立ち位置 ・ ショート ${s.book.routes?.short?.length||0}点 ／ ロング ${s.book.routes?.long?.length||0}点</p>
     ${summary()}
     <p>送信先　chunk-lab/lab ・ polish</p>
-    <label>${key?'保存済みのキーを使用します。別のキーを使う場合のみ入力':'運営用のGitHubキー（今回のみ）'}
-    <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="${key?'空欄で保存済みのキーを使用':'GitHubキーを入力'}"></label>
-    <p id="sendState" role="status"></p>
-    ${btn('send','GitHub に送って公開','accent full')}${btn('refresh','公開版を読み直す','quiet full')}`);
+    ${shareCredentials()}
+    ${btn('send','ライブだけを公開','accent full')}${btn('refresh','ライブだけを公開版に戻す','quiet full')}`);
   }
   async function send(){
     const input=$('#token'),state=$('#sendState'),sendButton=button('send');
@@ -3814,7 +3930,7 @@ export async function open(api){
       await new Promise(resolve=>setTimeout(resolve,30));
       const data=await bake(),res=await publish(api,token,s.book,data,progress);
       input.value='';
-      s.book.revision=res.revision;published=JSON.stringify(s.book);updateStatus();store();api.setTake(data);hide();
+      accepted(res,'live');api.setTake(data);hide();
       message('GitHub に送信済み ・ '+res.commit+'　公開ページの更新を待っています',7000);
     }catch(e){
       progress('公開を完了できませんでした。'+e.message);
@@ -3904,14 +4020,29 @@ export async function open(api){
     if(cmd==='make'||cmd==='usePose')return createMix(cmd==='usePose');
     if(cmd==='save'||cmd==='saveRange')return save(cmd==='saveRange');
     if(cmd==='register')return register();
+    if(cmd==='checkPublic'){
+      sheet('辞書の全体公開','<p role="status">配信版を確認しています…</p>');
+      await inspectPublic();
+      if(!closed){if(!easy)updateStatus();publicationList();}
+      return;
+    }
+    if(cmd==='shareBack')return publicationList();
+    if(cmd==='reviewItem'||cmd==='removeItem'||cmd==='seeItem'){
+      const row=shareRows[i];
+      return reviewItem(row,cmd==='seeItem'?'preview':cmd==='removeItem'?'remove':row.before?'update':'add');
+    }
+    if(cmd==='sendOne')return sendOne();
     if(cmd==='publish')return publishDialog();
     if(cmd==='send')return send();
     if(cmd==='refresh'){
-      if(!confirm('端末の登録一覧とライブ配置を公開版に入れ替えますか？'))return;
-      const book=await freshBook();linkLegacy(book);published=JSON.stringify(book);change(()=>s.book=book);return;
+      if(!confirm('ライブ配置を公開版に戻しますか？ 端末の辞書は残ります。'))return;
+      await inspectPublic();
+      if(!confirmed||waiting)throw Error('最新の配信版を確認できません。下書きはそのままです。');
+      const book=copy(served);linkLegacy(book);published=JSON.stringify(book);
+      change(()=>{for(const k of ['short','long'])setSongData(s.book,k,songData(book,k));s.book.revision=book.revision;});return;
     }
     if(cmd==='group'){$('#group'+i).scrollIntoView({block:'start'});return;}
-    if(cmd==='manage')return sheet('辞書',s.book.library.map((x,k)=>`<div class="entry row"><button data-a="saved:${k}" class="grow location">${esc(x.name)}<small>${x.type} ・ ${useText(x)}</small></button>${btn('erase:'+k,'削除','danger')}</div>`).join('')||'<p>保存した動きはまだありません。</p>');
+    if(cmd==='manage')return sheet('辞書',btn('checkPublic','公開状況 ・ 1件ずつ公開','full on')+(s.book.library.map((x,k)=>`<div class="entry row"><button data-a="saved:${k}" class="grow location">${esc(x.name)}<small>${x.type} ・ ${useText(x)}</small></button>${btn('erase:'+k,'削除','danger')}</div>`).join('')||'<p>保存した動きはまだありません。</p>'));
     if(cmd==='saved'){
       const item=s.book.library[i];
       return sheet('保存した動き',`<h3>${esc(item.name)}</h3><p>${item.type} ・ ${secs(item.clip.duration)}</p>
@@ -4250,6 +4381,7 @@ export async function open(api){
     let draft;
     try{db=await drafts();draft=await db.read();}catch{draft=JSON.parse(localStorage.getItem('town:studio:backup')||'null');}
     if(closed)return;
+    waiting=draft?.waiting||null;observe(book);
     linkLegacy(book);
     s=draft?.state||defaultState(book);
     const prior=s.mode!=='live',origin=s.from?.a||0;
@@ -4287,7 +4419,7 @@ export async function open(api){
     if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
     else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
-    work=workshop({$,esc,dictRows,defaultBridge:()=>operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
+    work=workshop({$,esc,danceState,dictRows,defaultBridge:()=>operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
       reset:x=>{bands?.reset();easy.anchor=null;easy.blank=!!routine()?.blank;t=x;viewport={a:x,span:Math.min(4,current().duration),song:s.song};},
       mark:()=>{easy.anchor=t;render();message('終点へ移動して「終点」をタップ');},
       overlay:items=>regionClip(current(),[...(routine().regions||[]),...items]),
