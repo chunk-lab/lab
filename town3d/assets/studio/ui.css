@@ -1042,3 +1042,7 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
  #app #work .catField{padding:0;font-size:12px}
  #app #work .catField input{min-height:30px;height:32px}
 }
+
+/* Equipment is a song setting, not a camera toggle. */
+#app #view .tools [data-a=equipment]{font-size:11px;padding:3px 5px;min-height:30px;white-space:nowrap}
+#app #sheet #equipmentMode{max-width:100%;font-size:15px;min-height:40px}

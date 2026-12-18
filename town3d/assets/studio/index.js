@@ -204,7 +204,7 @@ export async function open(api){
     revealPoint(t);frameHeight();timeline();draw();
   }
   function draw(followCursor=false){
-    pose=sample();if(button('equipment'))button('equipment').textContent=equipmentNames[pose.equipment||'hand'];rig.cue(s.song,t);rig.apply(pose,s.mic,spec.sex==='m');
+    pose=sample();if(button('equipment'))button('equipment').textContent=({hand:'🎤 マイク',headset:'イヤモニ',none:'マイクなし'})[pose.equipment||'hand'];rig.cue(s.song,t);rig.apply(pose,s.mic,spec.sex==='m');
     if(heightMode()){
       const el=$('.jointEditor [data-axis="1"]'),cm=Math.round(pose[76]*100);
       el.value=cm;el.parentElement.nextElementSibling.textContent=cm+' cm';
@@ -2110,7 +2110,7 @@ export async function open(api){
     const report=e=>{$('#alert').textContent=e.message||String(e);};
     const control=id=>article.querySelector('[data-pick="'+id+'"]');
     function previewClip(v,solo=false){
-      const neutral={...empty('gap',duration),still:anim.danceMix.pose(92),routine:{blank:true,poses:[],steps:[],isolations:[],regions:[v.ratio==null?v:{...v,ratio:1}]}};
+      const neutral={...empty('gap',duration),equipment:equipmentAt(clip,v.at),still:anim.danceMix.pose(92),routine:{blank:true,poses:[],steps:[],isolations:[],regions:[v.ratio==null?v:{...v,ratio:1}]}};
       return solo?neutral:regionClip(clip,assemble([v]));
     }
     const tiles=previewGrid(grid,(item,f,canvas)=>{
@@ -2438,7 +2438,7 @@ export async function open(api){
           '<label class="row">移行時間（秒）<input id="directTravel" type="number" min=".001" max="'+v.length+'" step=".001" value="'+ms(info.travel)+'"></label><small id="travelLabel"></small>';
         for(const [j,canvas] of [...form.querySelectorAll('.ends canvas')].entries()){
           const sample=anim.sample(adjusted(),j?Math.min(duration-.00001,endOf(v)):v.at);
-          rig.card(canvas,sample,s.mic,spec.sex==='m');
+          rig.card(canvas,Object.assign(sample,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m');
         }
         $('#directTravel').onchange=e=>{
           v.travel=ms(clamp(+e.target.value,.001,v.length));v.rest='auto';
@@ -3057,7 +3057,7 @@ export async function open(api){
       ${axis===19?'<div class="chips">'+['開く','指差し','握る','軽く指す'].map((n,i)=>btn('hand:'+i,n)).join('')+'</div>':''}
       ${axis===20?'<div class="chips">'+btn('autoMic','自動補正')+btn('flipMic','上下反転')+btn('clearMicKey','角度の点を削除')+'</div>':''}
       </div><details class="otherEdit"${$('#panel .otherEdit')?.open?' open':''}><summary>その他の編集</summary>
-      <div class="chips">${btn('remove','点を削除')}${btn('mirror','左右反転')}${btn('copy','コピー')}${btn('paste','貼る','',clipBoard?'':'disabled')}${btn('mic','マイク表示',s.mic?'on':'')}</div>
+      <div class="chips">${btn('remove','点を削除')}${btn('mirror','左右反転')}${btn('copy','コピー')}${btn('paste','貼る','',clipBoard?'':'disabled')}${btn('mic','機材表示',s.mic?'on':'')}</div>
       <div class="row"><small>点の間</small><select class="grow" id="curve">${opts({smooth:'なめらか',linear:'一定速度',hold:'切り替え'},c.curve||'smooth')}</select>${btn('restore','選択関節の編集を消す')}</div>
       <div class="chips">${btn('compose','ポーズ × ステップ')}${btn('trial','町の自分で試す')}${btn('test','ビーチで試す')}</div></details>
       <div class="arrangement">
@@ -3813,6 +3813,7 @@ export async function open(api){
       if(!c.micKeys?.some(v=>Math.abs(v.at-t)<=.001))return message('この時刻には角度の点がありません');
       return change(()=>{edits().micKeys=c.micKeys.filter(v=>Math.abs(v.at-t)>.001);});
     }
+    if((cmd==='autoMic'||cmd==='flipMic')&&equipmentAt(current(),t)!=='hand')return equipmentTools();
     if(cmd==='autoMic'||cmd==='flipMic')return change(()=>{
       const value=[...(sample().mic||defaultMic)];
       if(cmd==='autoMic')value[0]=1-value[0];
@@ -4361,7 +4362,7 @@ export async function open(api){
         $('#view').inert=true;
         try{await choose(el.value);}finally{$('#view').inert=false;el.value=s.actor;}
       }
-      if(el.id==='joint'){axis=+el.value;if(axis===20)s.mic=true;if(axis<18||axis===20)rig.select(axis);}
+      if(el.id==='joint'){axis=+el.value;if(axis===20&&equipmentAt(current(),t)!=='hand'){axis=11;equipmentTools();return;}if(axis===20)s.mic=true;if(axis<18||axis===20)rig.select(axis);}
       if(el.id==='curve')return change(()=>edits().curve=el.value);
       if(el.id==='song'){repeatStep=false;lane='all';s.song=el.value;resetTime();zoom=compare;}
       render();store();
