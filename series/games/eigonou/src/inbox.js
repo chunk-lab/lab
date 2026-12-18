@@ -47,8 +47,8 @@ async function addSentence(q) {
   }
   return n;
 }
-async function addPhrase(q) {
-  const ai = (q.ai && q.ai.kind ? q.ai : null) || await aiOne(q), kind = (ai && KINDS().includes(ai.kind) && ai.kind) || (q.kind && KINDS().includes(q.kind) && q.kind) || judge(q.en, q.ja) || (q.en.split(' ').length > 1 ? 'verbs' : 'things');
+async function addPhrase(q, local) {
+  const ai = (q.ai && q.ai.kind ? q.ai : null) || (!local && await aiOne(q)), kind = (ai && KINDS().includes(ai.kind) && ai.kind) || (q.kind && KINDS().includes(q.kind) && q.kind) || judge(q.en, q.ja) || (q.en.split(' ').length > 1 ? 'verbs' : 'things');
   const x = ai ? { ...ai, en: kind === 'verbs' ? ai.en : undefined } : null; if (x && x.en === undefined) delete x.en;
   return addItem(kind, q.en, (ai && ai.ja) || q.ja || '', x) ? kind : false;
 }
@@ -77,7 +77,18 @@ let PENDING = 0;
 export function announceInbox() { const n = PENDING; PENDING = 0; if (n > 0) { try { const ui = ENV.core && ENV.core.ui; ui && ui.toast && ui.toast('📥 ' + n + '件をマイことばに入れました'); } catch (e) { } } }
 export async function drainInbox() {
   const box = ENV.core && ENV.core.eigo; if (!box || !box.count()) return;
-  const list = box.take(), aiOk = !!(ENV.core.ai && ENV.core.ai.ready), left = []; let n = 0, chunks = 0, firstEn = ''; const got = [], gotS = [], plays = []; let wantPlay = false;
+  const list = box.take(), ctx = ENV.ctx;
+  const active = list.findLast(q => q.play && q.bid)?.bid;
+  // 開いたまとまりを先に表示する。他の受信分が終わっても操作中の画面を奪わない。
+  if (active) {
+    await register(box, list.filter(q => q.bid === active), ctx, true);
+    const rest = list.filter(q => q.bid !== active);
+    if (rest.length) await register(box, rest, ctx, false);
+  } else await register(box, list, ctx, true);
+}
+async function register(box, list, ctx, show) {
+  const sports = new Set(box.batches().filter(b => ['ゴルフ','フリスビー','スポーツ'].includes(b.label)).map(b => b.id));
+  const aiOk = !!(ENV.core.ai && ENV.core.ai.ready), left = []; let n = 0, chunks = 0, firstEn = ''; const got = [], gotS = [], plays = []; let wantPlay = false;
   const bt = {}; let playBid = '';
   for (const q of list) {
     let lastP = null;
@@ -85,14 +96,14 @@ export async function drainInbox() {
       const isSen = q.kind === 'sentence' || judge(q.en, q.ja) === 'sentence';
       if (isSen) { chunks += await addSentence(q); n++; gotS.push(q); if (aiOk) { const p = await makePlay({ en: q.en, ex: q.en, exja: q.ja, ja: q.ja }, 'verbs', true); if (p) { plays.push(p); lastP = p; if (q.play) wantPlay = true; } } else if (q.play) toast('文を組み立てるには、AIのキーが必要です'); }
       else if (!q.ja && !aiOk) { left.push(q); continue; }   // 日本語の意味がなく、AIもないなら、まだ登録できない(箱にもどす)
-      else { const k = await addPhrase(q); if (k) { n++; got.push(q); const p = await makePlay(q, k); if (p) { p.expr = q.en; plays.push(p); lastP = p; if (q.play) wantPlay = true; } } else if (!q.ex) continue; }
+      else { const local = sports.has(q.bid); const k = await addPhrase(q, local); if (k) { n++; got.push(q); const p = await makePlay(q, k, false, local); if (p) { p.expr = q.en; plays.push(p); lastP = p; if (q.play) wantPlay = true; } } else if (!q.ex) continue; }
       if (q.ex && /[a-z]/i.test(q.ex)) { const set = mySet(); set.sentences = set.sentences || []; if (!set.sentences.some(s => s.en.toLowerCase() === String(q.ex).toLowerCase())) { set.sentences.push({ en: String(q.ex), ja: q.exja || '' }); gotS.push({ en: q.ex }); } }
       { const k = q.bid || '_'; (bt[k] = bt[k] || []).push({ en: q.en, ja: q.ja || '', play: lastP || null }); if (q.play && lastP && !playBid) playBid = k; }   // まとまりごとに、言葉とその文を取っておく
       if (!firstEn) firstEn = q.en;
     } catch (e) { console.error('inbox', q.en, e); left.push(q); }
   }
   if (left.length) box.send(left);
-  plays.forEach(savePlay); save(); refreshLex();
+  plays.forEach(p => savePlay(p, false)); save(); refreshLex();
   // まとまりに入れる(送った単位ごと。単位のない分は「いろいろ」)
   const B = (box.batches && box.batches()) || [];
   for (const [bid, arr] of Object.entries(bt)) {
@@ -103,6 +114,7 @@ export async function drainInbox() {
   if (box.saveBatches) box.saveBatches(B);
   if (n) PENDING += n;
   // 「使ってみる」で送られたときは、その まとまりを、すぐ1つ目から動かす。ほかは、まとまりのカードを出す(1つだけなら、そのまま始める)
+  if (!show || !ENV.mounted || ENV.ctx !== ctx) return;
   const open = todo();
   if (playBid && open.some(b => b.id === playBid)) { runBatch(playBid, 0); return; }
   if (open.length === 1) runBatch(open[0].id); else if (open.length) openList('todo');

@@ -68,14 +68,38 @@ export function createUseit(core) {
     if (mimicRun && mimicRun.btn === btn) return;   // 同じ文を読んでいる最中の押し直しは無視
     if (mimicRun) mimicRun.stop();                   // ほかの文なら、前のを止めてから始める
     const sp = core.speech, li = btn && btn.closest('li'), b = li && li.querySelector('b'), plain = b && b.textContent;
-    const parts = chunksOf(en), run = { btn, dead: false, stop() { this.dead = true; try { sp.stop(); } catch (e) { } } };
+    const parts = chunksOf(en), run = { btn, dead: false, stop() { this.dead = true; this.cancel?.(); try { sp.stop(); } catch (e) { } } };
     mimicRun = run;
     if (btn) { btn.classList.add('cs-busy'); btn.setAttribute('aria-pressed', 'true'); }
     const mark = k => { if (!b) return; b.innerHTML = parts.map((c, j) => j === k ? '<mark class="cs-mimnow">' + esc(c.join(' ')) + '</mark>' : esc(c.join(' '))).join(' '); };
     try {
       for (let k = 0; k < parts.length && !run.dead && (!b || b.isConnected); k++) {
         const text = parts[k].join(' '); mark(k);
-        await new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; try { sp.speak(text, { rate: .85, onend: fin }); } catch (e) { fin(); } setTimeout(fin, 1500 + parts[k].length * 700); });
+        const read = defaultVoice => new Promise(resolve => {
+          let timer, done = false;
+          const finish = reason => {
+            if (done) return;
+            done = true; clearTimeout(timer); run.cancel = null; resolve(reason);
+          };
+          const guard = ms => { clearTimeout(timer); timer = setTimeout(() => { finish('timeout'); sp.stop(); }, ms); };
+          run.cancel = () => finish('canceled');
+          guard(5000);
+          try {
+            sp.speak(text, { practice: true, defaultVoice, rate: .85,
+              onstart: () => { if (!done) guard(5000 + text.length * 300); },
+              onend: () => finish(''), onerror: reason => finish(reason || 'failed') });
+          } catch (e) { finish('unavailable'); }
+        });
+        let error = await read(false);
+        if (error && !run.dead && !['canceled','interrupted','unavailable'].includes(error)) error = await read(true);
+        if (error) {
+          if (!run.dead) {
+            const msg = '英語を再生できませんでした。端末の英語の読み上げ音声を確認して、もう一度押してください。';
+            const step = btn?.closest('.cs-sheet')?.querySelector('[data-step]');
+            if (step) step.textContent = msg; else core.ui.toast(msg);
+          }
+          return false;
+        }
         if (!run.dead) await wait(500 + parts[k].length * 450);   // まねして言う時間
       }
     } finally {
@@ -116,7 +140,11 @@ export function createUseit(core) {
       }
       stopReading = () => { if (mimicRun?.btn && ov.contains(mimicRun.btn)) mimicRun.stop(); };
       const bindList = (ul, list) => {
-        ul.querySelectorAll('[data-say]').forEach(b => b.onclick = () => core.speech.speak(list[+b.dataset.say].en));
+        ul.querySelectorAll('[data-say]').forEach(b => b.onclick = () => {
+          stopReading();
+          core.speech.speak(list[+b.dataset.say].en, { practice: true, onend() {},
+            onerror: () => core.ui.toast('端末の英語の読み上げ音声を確認してください') });
+        });
         ul.querySelectorAll('[data-mim]').forEach(b => b.onclick = async () => {
           const done = await mimic(list[+b.dataset.mim].en, b);
           if (lesson && done && b.isConnected) { completed = true; close(); }

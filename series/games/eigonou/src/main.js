@@ -64,7 +64,9 @@ window.__EIGONOU = {
     } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
     try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } } catch (e) { }
-    setTimeout(() => { try { drainInbox(); } catch (e) { } }, 400);   // ほかのアプリから送られた言葉・表現・文を、マイことばに入れる
+    requestAnimationFrame(() => {
+      if (ENV.mounted && ENV.ctx === ctx) drainInbox().catch(e => console.error('英ラボ受信', e));
+    });   // ほかのアプリから送られた言葉・表現・文を、マイことばに入れる
   },
   stop() { try { if (pracSess && (PR.sessN || 0) >= 5) ENV.ctx.report('done', { play: pracSess.play, min: Math.round((Date.now() - pracSess.t0) / 6e3) / 10, words: PR.sessN, finished: true }); } catch (e) { } pracSess = null; detach(); try { announceInbox(); } catch (e) { } }
 };

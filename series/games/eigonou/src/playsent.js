@@ -99,9 +99,19 @@ export function render1(c) { try { const en = sentenceText({ main: c }), ja = se
 const SPEC_SYS = 'You convert an English example sentence into the slots of a word-order learning game for Japanese learners. Output ONE JSON object. Keep the target expression exactly. Rewrite the sentence so that it is ONE simple clause with at most: a subject, the verb phrase, one object, and optional time / place / manner chunks. The verb MUST be the dictionary base form ("have", "go", "get over", "look forward to"), never "has", "goes", "got" or "-ing"; put the real tense in "tense". Subject pronouns: I, you, he, she, we, they. Object pronouns: me, you, him, her, us, them, it. Everything else is a noun phrase with its article (e.g. "a great idea", "my friend").';
 const SPEC_FMT = '{"subject":"","subject_kind":"people|things","subject_ja":"","verb":"verb phrase in base form, with particles/prepositions","verb_ja":"short Japanese in dictionary form","verb_fr":"intr|tr","past":"","pp":"","object":"","object_kind":"people|things","object_ja":"","time":"","time_ja":"","place":"","place_ja":"","manner":"","manner_ja":"","tense":"pres|past|fut|prog"}';
 // 表現 q(+種類 kind)から、遊べる文を1つ作る。AIがあれば、その言葉にふさわしい文をAIが考えて枠に分ける。なければ型どおり
-export async function makePlay(q, kind, onlyAi) {
+export async function makePlay(q, kind, onlyAi, local = false) {
   let c = null, r = null;
-  if (aiReady() && (q.ex || kind || onlyAi)) {
+  if (local && q.ai?.slots?.verb) {
+    try {
+      const sp = q.ai.slots;
+      const target = norm(q.en);
+      if ([sp.verb, sp.object, sp.place, sp.time, sp.manner].some(v => norm(v).includes(target))) {
+        c = clauseFromSpec(sp);
+        r = c && render1(c);
+      }
+    } catch (e) { console.warn('例文を標準の型で組み立てます', e); }
+  }
+  if (!local && aiReady() && (q.ex || kind || onlyAi)) {
     try {
       const sentence = !!onlyAi;
       const sp = await askJ(SPEC_SYS, `${sentence ? 'Sentence to convert' : 'Target expression'}: "${q.en}"${q.ex && !sentence ? `\nExample sentence (you may reuse it): "${q.ex}"` : ''}${q.exja ? `\nJapanese: "${q.exja}"` : ''}${!sentence && !q.ex ? '\nMake a natural, useful example sentence that uses the target expression.' : ''}\nReturn: ${SPEC_FMT}`, 700);
@@ -114,7 +124,7 @@ export async function makePlay(q, kind, onlyAi) {
   if (!r) return null;
   return { expr: q.en, en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(c)) };
 }
-export function savePlay(p) { const set = mySet(); set.plays = (set.plays || []).filter(x => norm(x.expr) !== norm(p.expr)); set.plays.unshift(p); set.plays.length = Math.min(set.plays.length, 60); save(); }
+export function savePlay(p, persist = true) { const set = mySet(); set.plays = (set.plays || []).filter(x => norm(x.expr) !== norm(p.expr)); set.plays.unshift(p); set.plays.length = Math.min(set.plays.length, 60); if (persist) save(); }
 export function allPlays() { return DB.sets.flatMap(s => s.plays || []); }
 // ▶:組み立て済みの文を「つくる」に読み込む
 export function loadPlay(p) {

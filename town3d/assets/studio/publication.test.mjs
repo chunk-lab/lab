@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publicationBook,entriesOf,stateOf} from './publication.js';
+import {liveData,equalPublic,publicationBook,entriesOf,stateOf} from './publication.js';
 const sample=()=>({revision:'one',library:[{id:'a',name:'A',clip:{duration:1}},{id:'b',name:'B'}],
   studioCatalog:{items:{'step/1':{id:'step/1',kind:'step',name:'Step',value:{amp:1}}}},
   shows:{short:[{ref:'a',item:{duration:1}}],long:[]},layers:{short:{}},keys:{short:{tracks:{}}}});
@@ -61,4 +61,16 @@ test('show references stay visible after removing a dictionary entry',()=>{
   b.keys.short.routine={regions:[{children:[{dictId:'pose/own/local'},{dictId:'step/1'}]}]};
   const out=publicationBook(b,b,op(b,b,'lib:a','remove'),'next');
   assert.deepEqual(liveRefs(out),new Set(['lib:a','lib:local','cat:step/1']));
+});
+
+test('比較はライブの送信内容に一致し、非公開の履歴は差分にならない',()=>{
+  const b=sample();
+  b.shows.draft=[{ref:'private'}];
+  b.keys.short.history=[1];
+  const sent=publicationBook(sample(),b,{kind:'live'},'next');
+  assert.equal(sent.shows.draft,undefined);
+  assert.equal(sent.keys.short.history,undefined);
+  assert.ok(equalPublic(liveData(sent),liveData(b)));
+  b.keys.short.equipmentKeys=[{at:2,mode:'none'}];
+  assert.ok(!equalPublic(liveData(sent),liveData(b)));
 });

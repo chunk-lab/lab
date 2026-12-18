@@ -144,6 +144,7 @@ export function makeCharacter(look, { scale = 1 } = {}) {
     rig: { arms, legs, body, head, torso },   // ポーズを外から付けるとき(釣りの見せる画面など)
     height: 1.62 * scale,
     wave() { wave = 1.6; },
+    free() { wave = 0; arms[1].rotation.z = 0.12; },
     update(dt, speed) {
       idleT += dt;
       const moving = speed > 0.05;

@@ -3393,7 +3393,7 @@ export async function open(api){
       }else{
         hand[which]=items[selected];p[79]=encode(hand);patches={19:[p[79]]};
       }
-      rig.apply(Object.assign(p,{equipment:equipmentAt(current(),t)}),s.mic,male,true);rig.closeup(lens,which);
+      rig.apply(Object.assign(p,{equipment:equipmentAt(current(),local)}),s.mic,male,true);rig.closeup(lens,which);
     }
     const dynamic=()=>neck&&!custom&&selected>=9;
     function choose(i){

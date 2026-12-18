@@ -35,12 +35,8 @@ export async function hikariStory(d, ctx = {}) {
   fx.wave?.();
   await d.say(H, '「だって本物だもん！\nチャンクタウンのアイドル、ヒカリだよっ！」');
   await d.say('me', `「はじめまして。最近引っ越してきた${me}です」`);
-  d.hideBox(); fx.settle?.();
-  await d.wait(.34); close();
-  await d.wait(.55);
+  fx.settle?.();
   await d.say(H, `「……${me}？」`);
-  d.hideBox(); await d.wait(.75);
-  pair();
   await d.say('me', '「どうかした？」');
   await d.say(H, '「ううん、ボクも小さい頃に引っ越したから……」');
   await d.say(H, '「仲良しだった子と離れるのが嫌で、いっぱい泣いちゃったんだ」');
@@ -85,7 +81,8 @@ export async function hikariStory(d, ctx = {}) {
   await d.walk(H, 4.35, 10, 2.6);
   d.face(H, 'me'); d.face('me', H); pair();
   await d.wait(.35);
-  const a = await d.choose(H, '「どうだった？」', ['「すごくよかった！」', '「ファンになっちゃった！」', '「なんだか懐かしかった」']);
+  await d.say(H, '「どうだった？」');
+  const a = await d.choose('me', `${me}は……`, ['「すごくよかった！」', '「ファンになっちゃった！」', '「なんだか懐かしかった」']);
   if (a === 2) {
     await d.say(H, '「……懐かしい？」');
     await d.say('me', '「さっき話した、引っ越していった友達もよく歌ってくれてたんだ。なんか思い出しちゃって」');

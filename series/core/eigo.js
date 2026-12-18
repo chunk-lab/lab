@@ -6,14 +6,14 @@ export function createEigoInbox() {
   const st = createStore('core'), K = 'eigoInbox', BK = 'eigoBatch';   // まとまり: { id, label, at, n, items:[{en,ja,play}], done, doneAt, idx }
   const list = () => st.get(K) || [];
   return {
-    send(items, batch) {   // 送る。同じ英語がもう箱に入っていれば足さない。入れた数を返す。batch={label} を付けると「まとまり」(ゴルフ5こ・拾い物12こ…)として数える
-      const L = list(), have = new Set(L.map(x => x.en.toLowerCase())); let n = 0;
+    send(items, batch) {   // 送る。同じまとまりに同じ英語が入っていれば足さない。入れた数を返す。batch={label} を付けると「まとまり」(ゴルフ5こ・拾い物12こ…)として数える
+      const L = list(); let n = 0;
       const bid = batch && batch.label ? 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) : '';
       (items || []).forEach(it => {
         const en = String(it && it.en || '').trim().replace(/\s+/g, ' '); if (!en || !/[a-zA-Z]/.test(en)) return;
-        const old = L.find(x => x.en.toLowerCase() === en.toLowerCase());
+        const old = L.find(x => (x.bid || '') === (bid || it.bid || '') && x.en.toLowerCase() === en.toLowerCase());
         if (old) { if (it.play) old.play = true; if (!old.ex && it.ex) { old.ex = it.ex; old.exja = it.exja || ''; } if (!old.ai && it.ai) old.ai = it.ai; return; }   // もう箱にある:足さずに、「すぐ遊ぶ」の印や例文だけ足す
-        L.push({ bid: it.bid || bid || undefined, en, ja: String(it.ja || '').trim(), kind: it.kind || '', ex: it.ex || '', exja: it.exja || '', ai: it.ai || undefined, play: !!it.play, at: Date.now() }); have.add(en.toLowerCase()); n++;
+        L.push({ bid: it.bid || bid || undefined, en, ja: String(it.ja || '').trim(), kind: it.kind || '', ex: it.ex || '', exja: it.exja || '', ai: it.ai || undefined, play: !!it.play, at: Date.now() }); n++;
       });
       st.set(K, L.slice(-200));
       if (bid && n > 0) { const B = st.get(BK) || []; B.push({ id: bid, label: String(batch.label), at: Date.now(), n, items: [], done: false, idx: 0 }); st.set(BK, B.slice(-60)); }

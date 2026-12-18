@@ -5,7 +5,10 @@ function canonical(k,v){
 }
 export const equalPublic=(a,b)=>JSON.stringify(a,canonical)===JSON.stringify(b,canonical);
 const liveFields=['shows','layers','keys','routes'];
-export const liveData=b=>Object.fromEntries(liveFields.map(k=>[k,b[k]]));
+// 比較にも送信にも、同じ2曲・同じ公開項目だけを使う。
+export const liveData=b=>snapshot(Object.fromEntries(liveFields.map(k=>[
+  k,b[k]===undefined?undefined:{short:b[k]?.short,long:b[k]?.long}
+])));
 const ownPrefix='pose/own/';
 export const ownKey=id=>id.startsWith(ownPrefix)?'lib:'+id.slice(ownPrefix.length):'cat:'+id;
 const types={pose:'ポーズ',step:'ステップ',iso:'アイソレ',travel:'移動',bridge:'つなぎ'};
@@ -53,9 +56,10 @@ export function publicationBook(current,local,op,revision){
   out.revision=revision;
   if(op?.kind==='live'){
     if(!local.shows?.short||!local.shows?.long)throw Error('振り付けを確認してください');
+    const live=liveData(local);
     for(const k of liveFields){
-      if(local[k]===undefined)delete out[k];
-      else out[k]=snapshot({short:local[k]?.short,long:local[k]?.long});
+      if(!(k in live))delete out[k];
+      else out[k]=live[k];
     }
     return out;
   }

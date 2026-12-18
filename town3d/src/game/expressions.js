@@ -9,5 +9,5 @@ function rng(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt
 export function holeExpr(pool, key, i) {
   const L = (pool && pool.length >= 5 ? pool : SPARE.map(([en, ja]) => ({ en, ja }))).slice(), r = rng('expr:' + key);
   for (let k = L.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [L[k], L[j]] = [L[j], L[k]]; }
-  const x = L[i % L.length]; return { en: x.en, ja: x.ja };
+  const x = L[i % L.length]; return { en: x.en, ja: x.ja, ex: x.ex, exja: x.exja, ai: x.ai };
 }
