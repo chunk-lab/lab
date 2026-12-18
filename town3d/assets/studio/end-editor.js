@@ -43,7 +43,9 @@ export function editEnds(api,source,preview,save,cancel,initial){
   const row=html=>'<div class="workActions">'+html+'</div>';
   const input=(k,label,n,max)=>'<label class="miniField">'+label+'<input type="number" min="0" max="'+max+'" step=".01" inputmode="decimal" data-end-field="'+k+'" value="'+ms(n)+'"></label>';
   function redraw(){drawCards(box,v,frame,paint,slot,duration);dirty=false;}
+  let release;
   function clean(){
+    release?.();release=null;
     grid?.dispose();grid=null;clock.before=null;
     control(null);stage.classList.remove('editPins');rig.pins(false);
   }
@@ -84,15 +86,13 @@ export function editEnds(api,source,preview,save,cancel,initial){
   }
   function direct(){
     const e=snapshot();
+    if(!e.ids.length){page='parts';show();msg('調整する部位を選んでください');return;}
     panel.innerHTML=row(btn('parts','部位を選択')+btn('register','新規ポーズ保存')+btn('pose','調整完了',true));
     stage.classList.add('editPins');
-    control({active:()=>true,marked:j=>e.ids.includes(j),
-      select:j=>!e.ids.includes(j),
-      patch:values=>{
-        for(const [j,q] of Object.entries(values))if(e.ids.includes(+j))e.p.splice(4*j,4,...q);
-        delete e.dictId;delete e.dictVersion;e.name='直接調整';dirty=true;seek();
-      }});
-    rig.pins(true);
+    panel.insertAdjacentHTML('afterbegin','<div class="poseControls"></div>');
+    release=api.poseControls(panel.querySelector('.poseControls'),e,()=>{
+      e.name='直接調整';dirty=true;seek();
+    },v);
   }
   function show(){
     clean();seek();msg('');box.scrollTop=0;panel.scrollTop=0;
@@ -178,7 +178,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
         return save(v);
       }else if(action==='capture'){
         e.p=relative(frame(clock.time()).slice());e.name='現在の姿勢';delete e.ground;delete e.dictId;delete e.dictVersion;
-      }else if(action==='autoPose'){delete e.p;delete e.dictId;delete e.dictVersion;delete e.name;delete e.ground;e.hold=0;}
+      }else if(action==='autoPose'){delete e.bodyOffset;delete e.p;delete e.dictId;delete e.dictVersion;delete e.name;delete e.ground;e.hold=0;}
       else if(action==='autoYaw'){delete e.yaw;delete e.after;delete e.same;if(slot==='exit')delete v.landing;}
       else if(action==='front'){e.yaw=0;delete e.same;}
       else if(action==='startYaw'){e.yaw=Math.round((frame(0)[78]*180/Math.PI+3600)%360);e.same=true;}

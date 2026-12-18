@@ -1046,3 +1046,18 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 /* Equipment is a song setting, not a camera toggle. */
 #app #view .tools [data-a=equipment]{font-size:11px;padding:3px 5px;min-height:30px;white-space:nowrap}
 #app #sheet #equipmentMode{max-width:100%;font-size:15px;min-height:40px}
+
+#app :is(#work,#pickForm) .poseControls{display:grid;gap:5px;min-width:0}
+#app :is(#work,#pickForm) .poseControls :is(button,select){min-width:0;min-height:32px;padding:3px 5px;font-size:13px}
+#app :is(#work,#pickForm) .poseControls .axes{display:flex;gap:3px;margin:0}
+#app :is(#work,#pickForm) .poseControls .axes button{flex:1;padding:2px;font-size:12px}
+#app :is(#work,#pickForm) .poseControls .axes .resetChain{flex:1.6}
+#app :is(#work,#pickForm) .poseControls .absoluteAngle{grid-template-columns:74px 28px minmax(0,1fr) 28px 40px;gap:3px}
+#app :is(#work,#pickForm) .poseControls .absoluteAngle output{grid-area:1/5}
+#app :is(#work,#pickForm) .poseControls .degreeStep:last-child{grid-area:1/4}
+#app :is(#work,#pickForm) .poseControls .anglePad input{width:100%;min-width:0}
+#app :is(#work,#pickForm) .poseControls .angle{font-size:12px}
+#app :is(#work,#pickForm) .poseControls select{width:100%}
+#app :is(#work,#pickForm) .poseControls [data-body-part]{flex:2}
+#pickForm .poseControls .workActions{display:flex;gap:4px}
+#pickForm .poseControls .workActions>*{flex:1;min-width:0}

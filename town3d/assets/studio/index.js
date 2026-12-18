@@ -1480,27 +1480,154 @@ export async function open(api){
       el.value=n;el.parentElement.nextElementSibling.textContent=n+'°';
     }
   }
-  function jointTools(){
+  function jointTools(frame=space){
     const modes={joint:'関節',character:'キャラ',screen:'画面',world:'舞台'};
     return '<div class="row axes" role="group" aria-label="回転の基準">'+
-      Object.entries(modes).map(([k,n])=>btn('axis:'+k,n,'grow '+(space===k?'on':''),'aria-pressed="'+(space===k)+'"')).join('')+
+      Object.entries(modes).map(([k,n])=>btn('axis:'+k,n,'grow '+(frame===k?'on':''),'aria-pressed="'+(frame===k)+'"')).join('')+
       btn('neutral','先まで戻す','resetChain','aria-label="選んだ関節から先まで基本姿勢に戻す"')+'</div>';
   }
-  function angleMeters(angles){
-    const local=axis<18;
-    if(local&&space!=='joint'){
-      angles=space==='screen'?['横軸 X','縦軸 Y','奥行 Z']:space==='character'?['左右軸 X','上下軸 Y','前後軸 Z']:['舞台 X','高さ Y','前後 Z'];
+  function angleMeters(angles,j=axis,frame=space){
+    const local=j<18;
+    if(local&&frame!=='joint'){
+      angles=frame==='screen'?['横軸 X','縦軸 Y','奥行 Z']:frame==='character'?['左右軸 X','上下軸 Y','前後軸 Z']:['舞台 X','高さ Y','前後 Z'];
     }else if(local){
-      angles=axis===8||axis===11?['手のひら↔甲','親指↔小指','ひねり']:
-        axis===4||axis===5?['上下','傾き','左右を向く']:
-        axis===14||axis===17?['上げ下げ','左右','ひねり']:
+      angles=j===8||j===11?['手のひら↔甲','親指↔小指','ひねり']:
+        j===4||j===5?['上下','傾き','左右を向く']:
+        j===14||j===17?['上げ下げ','左右','ひねり']:
         ['曲げ伸ばし','左右','ひねり'];
     }
     return angles.map((v,i)=>{
-      const limit=local&&space==='joint'&&axis!==8&&axis!==11&&i===1?90:180;
+      const limit=local&&frame==='joint'&&j!==8&&j!==11&&i===1?90:180;
       const step=sign=>local?`<button type="button" class="degreeStep" data-degree="${sign}" aria-label="${v}を1度${sign<0?'減らす':'増やす'}">${sign<0?'−':'＋'}</button>`:'';
-      return `<div class="angle${local?' absoluteAngle':''}"><span>${v}</span>${step(-1)}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-${limit}" max="${limit}" value="0"></span><output>0${axis===18&&i<3?' cm':'°'}</output>${step(1)}</div>`;
+      return `<div class="angle${local?' absoluteAngle':''}"><span>${v}</span>${step(-1)}<span class="anglePad"><input type="range" aria-label="${v}" data-axis="${i}" min="-${limit}" max="${limit}" value="0"></span><output>0${j===18&&i<3?' cm':'°'}</output>${step(1)}</div>`;
     }).join('');
+  }
+  // Keep edits on the caller's draft. Only its owner decides when and where to save.
+  function poseControls(node,key,changed,edge=null){
+    const profile=rig.profile(),allowed=j=>key.ids.includes(j);
+    const full=allowed(0)&&allowed(18);
+    let joint=full?21:key.ids.find(j=>j<18)??19,frame=space,useIK=ik,start=null,visible=true;
+    const previous=pickRig;
+    const names={...joints,8:'右手首',11:'左手首',18:'全体の位置',19:'手の形',21:'全身回転'};
+    const command=(op,n,on=false)=>'<button type="button" data-body="'+op+'" class="'+(on?'on':'')+'">'+n+'</button>';
+    const row=html=>'<div class="workActions">'+html+'</div>';
+    const values=()=>{
+      if(joint===21){
+        const a=profile.angles(key.p);
+        if(edge&&key.yaw!=null)a[1]=(key.yaw+540)%360-180;
+        return a;
+      }
+      if(joint===18)return (edge?key.bodyOffset||[0,0,0]:key.p.slice(75,78)).map(n=>100*n);
+      if(joint<18)return rig.angles(joint,portion(key.p,joint),frame);
+      return [];
+    };
+    function sync(){
+      if(start)return;
+      const a=values();
+      for(const el of node.querySelectorAll('[data-axis]')){
+        el.value=Math.round(a[el.dataset.axis]);
+        el.parentElement.nextElementSibling.textContent=el.value+(joint===18?' cm':'°');
+      }
+    }
+    function update(){
+      delete key.dictId;delete key.dictVersion;delete key.thumb;
+      changed();sync();
+    }
+    const handler={active:()=>visible,marked:j=>j===joint,tips:true,sync,
+      select:j=>{
+        if(!allowed(j)||j>=18)return true;
+        choose(j);return false;
+      },
+      patch:changes=>{
+        for(const [j,q] of Object.entries(changes))if(allowed(+j))key.p.splice(4*j,4,...q);
+        update();
+      }};
+    pickRig=handler;
+    function choose(id){
+      joint=id;start=null;
+      const list=Object.fromEntries(Object.entries(names).filter(([j])=>+j===19?allowed(19)||allowed(20):+j>=18?full:allowed(+j)));
+      let html=row('<select aria-label="操作部位" data-body-part>'+opts(list,joint)+'</select>'+command('ik','IK '+(useIK?'ON':'OFF'),useIK)+command('pins','操作点',visible));
+      if(full)html+=row(command('turn','全身回転',joint===21)+command('move','位置・高さ',joint===18)+command('ground',key.ground==='off'?'接地 OFF':'接地 ON',key.ground!=='off'));
+      if(joint===19){
+        const h=hands(key.p[79]);
+        html+=row(['l','r'].map((side,i)=>allowed(19+i)?'<label class="miniField">'+(i?'右':'左')+'手<select data-fingers="'+side+'">'+opts(labels,h[side])+'</select></label>':'').join(''));
+      }else{
+        if(joint<18)html+=jointTools(frame).replaceAll('data-a=','data-body=');
+        html+=angleMeters(joint===21?['前後 X','向き Y','左右 Z']:['左右','高さ','前後'],joint,frame);
+        if(joint===21)html+=row(command('roll','寝返り（仰向け ⇄ うつ伏せ）'));
+      }
+      if(allowed(19)||allowed(20))html+=row(command('hands','左右の手の形',joint===19));
+      node.innerHTML=html;
+      rig.select(joint<18?joint:-1);
+      rig.setIK(useIK&&(![8,11,14,17].includes(joint)||[joint-2,joint-1].every(allowed)));
+      rig.pins(visible);sync();
+    }
+    function yaw(n){
+      if(!edge)key.p=profile.turn(key.p,1,n);
+      else{
+        key.yaw=n;delete key.same;
+        if(edge.jump&&edge.ends.exit===key)edge.landing=n;
+      }
+    }
+    function ground(){if(key.ground!=='off')key.ground='pivot';}
+    node.oninput=ev=>{
+      const el=ev.target;
+      if(!el.matches('[data-axis]'))return;
+      ev.stopPropagation();
+      const i=+el.dataset.axis,n=+el.value;
+      start??=key.p.slice();
+      if(joint===21){
+        if(i===1)yaw(n);else key.p=profile.turn(start,i,n);
+        ground();
+      }else if(joint===18){
+        if(edge)(key.bodyOffset??=[0,0,0])[i]=n/100;
+        else key.p[75+i]=n/100;
+      }else key.p.splice(4*joint,4,...rotateJoint(joint,start,i,n,frame));
+      el.parentElement.nextElementSibling.textContent=n+(joint===18?' cm':'°');
+      update();
+    };
+    node.onchange=ev=>{
+      ev.stopPropagation();
+      const el=ev.target;
+      start=null;
+      if(el.matches('[data-body-part]'))return choose(+el.value);
+      if(el.dataset.fingers){
+        const h=hands(key.p[79]);h[el.dataset.fingers]=+el.value;key.p[79]=encode(h);update();
+      }
+      sync();
+    };
+    node.onclick=ev=>{
+      const op=ev.target.closest('[data-body]')?.dataset.body;
+      if(!op)return;
+      ev.stopPropagation();
+      if(op==='ik')useIK=!useIK;
+      else if(op==='pins')visible=!visible;
+      else if(op==='turn')return choose(21);
+      else if(op==='move')return choose(18);
+      else if(op==='hands')return choose(19);
+      else if(op.startsWith('axis:'))frame=op.slice(5);
+      else{
+        if(op==='roll'){
+          const [x,y]=values(),half=n=>n>0?n-180:n+180;
+          key.p=profile.turn(key.p,0,half(x));yaw(half(y));ground();
+          rig.floorView();
+        }else if(op==='ground')key.ground=key.ground==='off'?'pivot':'off';
+        else if(op==='neutral'){
+          const h=hands(key.p[79]);
+          for(const j of neutralChain(joint))if(j<18&&allowed(j))key.p.splice(j*4,4,...rig.neutral(j));
+          if(allowed(19)&&(joint<=3||joint>=9&&joint<=11))h.l=hands(0).l;
+          if(allowed(20)&&(joint<=3||joint>=6&&joint<=8))h.r=hands(0).l;
+          key.p[79]=encode(h);
+        }
+        update();
+      }
+      choose(joint);
+    };
+    choose(joint);
+    return ()=>{pickRig=previous;rig.pins(false);rig.setIK(ik);rig.select(jointOpen?axis:-1);};
+  }
+  function rotateJoint(j,p,i,n,frame){
+    return rig.rotate(j,portion(p,j),i,n*Math.PI/180,frame);
   }
   function visualPicker(){
     if(axis===8||axis===11)return '<button id="shapePicker" data-a="visualPick">✋ 手の形</button>';
@@ -1807,6 +1934,7 @@ export async function open(api){
   function demo(kind,v){
     if(kind==='bridge')return example(v);
     const {c}=idle();c.duration=Math.max(8,v.length);
+    if(kind==='pose')c.equipment=equipmentAt(current(),t);
     c.routine.regions=[{...v,at:0,enter:0,leave:0}];
     return {c,at:0,length:v.length};
   }
@@ -1888,11 +2016,20 @@ export async function open(api){
     }
     function edit(kind,v,done){
       if(kind==='pose'){
-        const obj={...v,at:0,length:1,ends:{entry:{p:v.p.slice(),name:v.name,ground:v.ground,ids:all.slice()}}};
-        return ends(obj,x=>demo(kind,x).c,out=>{
-          const e=out.ends?.entry;
-          done(e?.p?{...v,p:e.p,ground:e.ground,thumb:undefined}:v);
-        },()=>done(v),'direct');
+        const draft={...copy(v),at:0,ids:all.slice()};
+        const scene=demo(kind,draft);
+        scene.c.routine.regions=[draft];
+        const clock=live(v.name+' ・ 関節編集',()=>scene,
+          '<div id="edgeHead"></div><div id="edgePanel"><div class="poseControls"></div></div>'+
+          '<div class="workActions fixedActions"><button id="cancelPose">キャンセル</button><button class="on" id="applyPose">決定</button></div>',false);
+        const back=$('#sheet [data-a=dismiss]');
+        back.removeAttribute('data-a');back.textContent='‹ 戻る';
+        back.onclick=$('#cancelPose').onclick=()=>done(v);
+        $('#applyPose').onclick=()=>done({...v,p:draft.p,ground:draft.ground,thumb:undefined});
+        clock.seek(0);
+        $('#liveStage').classList.add('editPins');
+        clock.dispose=poseControls($('.poseControls'),draft,()=>clock.seek(0));
+        return;
       }
       if(kind==='travel')return work.travelEditor(null,[],null,v,{admin:true,clip:demo(kind,v).c,at:0,length:v.length,regions:x=>[x],done});
       if(kind==='bridge')return bridgeEditor(bridgeTools(),example(v).c.routine.regions[0],x=>example(x.bridge).c,done,v,true);
@@ -1931,7 +2068,7 @@ export async function open(api){
     store();updateStatus();return "pose/own/"+item.id;
   }
   function ends(v,preview,save,cancel,slot){
-    return editEnds({$,esc,run,live,rig,paint:paintEdge,poses:edgeGallery,addEdgePose,
+    return editEnds({$,esc,run,live,rig,poseControls,paint:paintEdge,poses:edgeGallery,addEdgePose,
       sample:(c,x)=>anim.sample(c,Math.min(c.duration,x)),relative:p=>anim.relative(p),
       control:handler=>{pickRig=handler;rig.setIK(handler?ik&&handler.marked(6)&&handler.marked(9):ik);}
     },v,preview,save,cancel,slot);
@@ -2196,10 +2333,12 @@ export async function open(api){
           buttonHTML('tab:iso','<span>↝</span>アイソレ辞書')+waves+buttonHTML('tab:step','ステップから')+buttonHTML('tab:library','自作辞書')+'</div>');
       }else gallery(segment==='motion'?'library':segment);
     }
+    let releaseDirect;
+    function leaveDirect(){releaseDirect?.();releaseDirect=null;}
     function phase(k){
       const v=currentDraft();
       if(!k||page==='parts'&&!scopeIds.length&&k!=='parts'&&isGroup)return;
-      direct=false;rig.setIK(ik);rig.pins(false);article.classList.remove('direct','bodySelect');
+      leaveDirect();direct=false;rig.setIK(ik);rig.pins(false);article.classList.remove('direct','bodySelect');
       page=k;$('#pickTabs').hidden=true;
       if(k==='time'&&(!old||v?.autoEase))autoTransition(v);
       if(k==='parts')showParts();
@@ -2220,28 +2359,19 @@ export async function open(api){
         if(currentDraft()){currentDraft().ids=scopeIds.slice();currentDraft().pickedParts=true;}
         showParts();refresh(false);return true;
       }
-      if(direct){
-        const allowed=scopeIds.includes(j)||j===8&&scopeIds.includes(7)||j===11&&scopeIds.includes(10);
-        if(!allowed){report(new Error('選択中の部位を動かしてください'));return true;}
-        return false;
-      }
       return true;
-    }
-    function patchBody(values){
-      const v=currentDraft();if(!direct||!v)return;
-      for(const [id,q] of Object.entries(values))if(scopeIds.includes(+id))v.p.splice(4*id,4,...q);
-      rig.apply(anim.sample(adjusted(),v.at),s.mic,spec.sex==='m');
     }
     function directPage(){
       if(!scopeIds.length)return phase('parts');
       const held=entry('pose','直接調整',{p:before.slice(),mode:'hold',isolation:true},span,scopeIds);
       if(currentDraft()?.type==='pose')held.p=currentDraft().p.slice();
-      choose(held);rig.setIK(ik&&(!scopeIds.includes(8)||scopeIds.includes(7))&&(!scopeIds.includes(11)||scopeIds.includes(10)));direct=true;page='motion';paused=true;elapsed=0;
-      formPage('<p>光っている関節をドラッグして調整します。</p><div class="row">'+buttonHTML('resetPose','調整前に戻す')+buttonHTML('phase:motion','動きを選び直す')+'</div>');
+      choose(held);direct=true;page='motion';paused=true;elapsed=0;
+      formPage('<div class="poseControls"></div><div class="row">'+buttonHTML('resetPose','調整前に戻す')+buttonHTML('phase:motion','動きを選び直す')+'</div>');
+      releaseDirect=poseControls(form.querySelector('.poseControls'),held,()=>rig.apply(anim.sample(adjusted(),held.at),s.mic,spec.sex==='m'));
       article.classList.add('direct');rig.pins(true);control('play').textContent='▶';progress();
     }
 
-    pickRig={active:()=>page==='parts'||direct,marked:j=>scopeIds.includes(j),select:selectBody,patch:patchBody};
+    pickRig={active:()=>page==='parts',marked:j=>scopeIds.includes(j),select:selectBody,patch:()=>{}};
     function autoTransition(v){
       if(!v||v.autoEase===false||old&&v.autoEase==null||v.insert||v.snap||v.jump||v.manual||v.shapeSide||v.children||v.type==='link'||v.type==='iso')return;
       if(!v.p&&!v.item||!v.ids.length)return;
@@ -2608,7 +2738,7 @@ export async function open(api){
       if(op==='next')return phase(path[index+1]);
       if(op==='phase')return phase(n);
       if(op==='insert'||op==='replace'){setInsert(v,op==='insert');autoTransition(v);return phase('placement');}
-      if(op==='resetPose'){v.p=before.slice();return refresh();}
+      if(op==='resetPose'){v.p=before.slice();delete v.ground;pickRig?.sync?.();return refresh();}
       if(op==='tab')return gallery(n);
       if(op==='play'){paused=!paused;if(!paused)started=performance.now()-elapsed;control('play').textContent=paused?'▶':'❚❚';return;}
       if(['mix','before','only'].includes(op)){mode=op;refresh();return;}
@@ -2640,7 +2770,7 @@ export async function open(api){
       if(!v)return;
       if(op==='stack'||op==='swapPick'){
         if(pending){const prev=pending;pending=null;stack=replaceLayer=false;isGroup=prev.isGroup;editing=prev.editing;segment=prev.segment;return phase(prev.page==='motion'?'parts':prev.page);}
-        if(direct)rig.setIK(ik);
+        if(direct){leaveDirect();rig.setIK(ik);}
         pending={page,isGroup,editing,segment};checkpoint=null;
         stack=op==='stack';replaceLayer=!stack;isGroup=false;editing=false;direct=false;rig.pins(false);article.classList.remove('bodySelect','direct');page='motion';formPage('<div class="actionCards">'+['pose','step','iso','library'].map(k=>buttonHTML('tab:'+k,regionNames[k])).join('')+'</div>');
         refresh(false);return;
@@ -2748,7 +2878,7 @@ export async function open(api){
       }catch(e){cancelAnimationFrame(raf);report(e);}
     }
     stopPreview=()=>{
-      cancelPress();pickRig=null;rig.setIK(ik);cancelAnimationFrame(raf);tiles.dispose();headroom=startHeight;
+      cancelPress();leaveDirect();pickRig=null;rig.setIK(ik);cancelAnimationFrame(raf);tiles.dispose();headroom=startHeight;
       home.prepend(view);restore();stopPreview=null;pins();draw();
       if(options.returnTo&&!closed)queueMicrotask(()=>{
         const el=$('#sheet');el.replaceChildren(options.returnTo);el.hidden=false;
@@ -4117,7 +4247,7 @@ export async function open(api){
     if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
-    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:syncMeters,headroom:()=>headroom,marked:j=>pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
+    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,marked:j=>pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
       select:j=>{
         if(pickRig)return pickRig.select(j);
         axis=j;
@@ -4307,7 +4437,7 @@ export async function open(api){
         a.moved=true;
       }
       const el=a.input;
-      const absolute=axis<18&&el.matches('[data-axis]');
+      const absolute=(axis<18||el.closest('.poseControls'))&&el.matches('[data-axis]');
       const delta=absolute?dx*(el.max-el.min)/Math.max(1,a.pad.clientWidth-16):
         (dx-Math.sign(dx)*Math.min(7,Math.abs(dx)))*(el.max-el.min)/a.pad.clientWidth;
       const value=clamp(Math.round(a.value+delta),+el.min,+el.max);
@@ -4318,7 +4448,7 @@ export async function open(api){
       if(!slide||slide.id!==e.pointerId)return;
       const a=slide;slide=null;
       if(!a.moved&&!a.vertical&&e.type==='pointerup'&&a.input.isConnected&&
-         axis<18&&a.input.matches('[data-axis]')){
+         (axis<18||a.input.closest('.poseControls'))&&a.input.matches('[data-axis]')){
         const r=a.pad.getBoundingClientRect(),el=a.input;
         const n=clamp(Math.round(+el.min+(a.x-r.left-8)*(el.max-el.min)/Math.max(1,r.width-16)),+el.min,+el.max);
         if(n!==+el.value){el.value=n;a.moved=true;el.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -4344,9 +4474,8 @@ export async function open(api){
         return writeRotation(p,groundAt()==='off'?'off':'pivot');
       }
       if(axis===18&&i===1)return setHeight(v);
-      const start=portion(pen.body||pen.jumpStart||pen.start,axis);
-      if(axis===18){start[i+3]+=i===3?v*Math.PI/180:v/100;patch({18:start});}
-      else patch({[axis]:rig.rotate(axis,start,i,v*Math.PI/180,space)});
+      if(axis===18){const start=portion(pen.body||pen.jumpStart||pen.start,axis);start[i+3]+=i===3?v*Math.PI/180:v/100;patch({18:start});}
+      else patch({[axis]:rotateJoint(axis,pen.body||pen.jumpStart||pen.start,i,v,space)});
     });
     root.addEventListener('change',e=>run(async()=>{
       const el=e.target;

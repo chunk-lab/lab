@@ -49,7 +49,7 @@ export function makeRig(api,box,callbacks){
   function placeTips(){
     let first;
     for(const {j,pin,tip} of tips){
-      pin.hidden=!visible||!bones||!tip||callbacks.marked?.(0)!=null;
+      pin.hidden=!visible||!bones||!tip||(!callbacks.tips?.()&&callbacks.marked?.(0)!=null);
       if(pin.hidden)continue;
       const a=pos(bones[j]).project(cam),b=pos(tip).project(cam);
       const x=(a.x+1)*w/2,y=(1-a.y)*h/2;

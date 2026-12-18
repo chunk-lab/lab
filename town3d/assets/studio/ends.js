@@ -54,6 +54,8 @@ export function edgePose(out,v,t,blend,duration){
     if(!(weight>0))continue;
     const target=key.p.slice(),ground=out.ground;
     for(let i=75;i<=78;i++)target[i]=out[i];
+    // Explicit local offsets are additive so stage travel and jump height survive.
+    if(key.bodyOffset)for(let i=0;i<3;i++)target[75+i]+=key.bodyOffset[i];
     out=combine(out,blend(out,target,weight,'sharp'),key.ids);
     if(ground||key.ground)out.ground=weight>.5&&key.ground||ground;
   }
