@@ -111,7 +111,7 @@ export function createAudio() {
       const src = a.createBufferSource(); src.buffer = btBuf; src.loop = true; btG = a.createGain(); btG.gain.value = 0; src.connect(btG).connect(master); src.start();
       btG.gain.setTargetAtTime(0.9 * vol.bgm, a.currentTime, 0.1); btSrc = src;
     } else {
-      if (btSrc) { const s0 = btSrc, g0 = btG; btSrc = null; btG = null; try { g0.gain.setTargetAtTime(0, a.currentTime, 0.2); } catch (e) { } setTimeout(() => { try { s0.stop(); } catch (e) { } }, 900); }
+      if (btSrc) { const s0 = btSrc, g0 = btG; btSrc = null; btG = null; try { if (g0.gain.cancelAndHoldAtTime) g0.gain.cancelAndHoldAtTime(a.currentTime); else { const v = g0.gain.value; g0.gain.cancelScheduledValues(a.currentTime); g0.gain.setValueAtTime(v, a.currentTime); } g0.gain.setTargetAtTime(0, a.currentTime, 0.2); } catch (e) { } setTimeout(() => { try { s0.stop(); } catch (e) { } }, 900); }
       if (bgmG) { try { bgmG.gain.cancelScheduledValues(a.currentTime); bgmG.gain.setTargetAtTime(0.9 * vol.bgm, a.currentTime, 0.5); } catch (e) { } }
     }
   }
@@ -123,11 +123,23 @@ export function createAudio() {
   function songPosition() { return sgSrc && ac ? Math.max(0, ac.currentTime - songStart) : null; }
   function songStop() {
     songEpoch++;
-    const a = ac; if (sgSrc) { const s0 = sgSrc, g0 = sgG; sgSrc = null; sgG = null; s0.onended = null; try { g0.gain.setTargetAtTime(0, a.currentTime, 0.2); } catch (e) { } setTimeout(() => { try { s0.stop(); } catch (e) { } }, 900); }
+    const a = ac;
+    if (sgSrc) {
+      const src = sgSrc, gain = sgG.gain;
+      sgSrc = null; sgG = null; src.onended = null;
+      const now = a.currentTime;
+      if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+      else {
+        const value = gain.value;
+        gain.cancelScheduledValues(now); gain.setValueAtTime(value, now);
+      }
+      gain.setTargetAtTime(0, now, .2);
+      try { src.stop(now + .9); } catch (e) { }
+    }
     if (a && bgmG && !btSrc) { try { bgmG.gain.cancelScheduledValues(a.currentTime); bgmG.gain.setTargetAtTime(0.9 * vol.bgm, a.currentTime, 0.5); } catch (e) { } }
   }
   // 鳴らしはじめたら、曲の長さ(秒)を返す。鳴らせないときは 0
-  async function song(k, onEnd) {
+  async function song(k, onEnd, excerpt) {
     const request = ++songEpoch;
     const buf = await songPreload(k);
     if (!buf || request !== songEpoch) return 0;
@@ -135,6 +147,13 @@ export function createAudio() {
     songStop();
     if (bgmG) { try { bgmG.gain.cancelScheduledValues(a.currentTime); bgmG.gain.setTargetAtTime(0, a.currentTime, 0.15); } catch (e) { } }
     const src = a.createBufferSource(); src.buffer = buf; sgG = a.createGain(); sgG.gain.value = 0.9 * vol.bgm; src.connect(sgG).connect(master); songStart = a.currentTime; src.start(songStart); sgSrc = src;
+    // 抜粋は音声クロック上で末尾まで減衰。描画が止まっても先へ流さない。
+    if (excerpt) {
+      const end = songStart + Math.min(excerpt.end, buf.duration);
+      sgG.gain.setValueAtTime(0.9 * vol.bgm, Math.max(songStart, end - excerpt.fade));
+      sgG.gain.linearRampToValueAtTime(0, end);
+      src.stop(end);
+    }
     src.onended = () => { if (sgSrc !== src) return; sgSrc = null; sgG = null; songStop(); onEnd && onEnd(); };
     return buf.duration;
   }

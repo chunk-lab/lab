@@ -26,7 +26,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { microphone } from './world/live-mic.js';
 import score from './world/encore.json';
 import stand from './world/stand_pose.json';
-import { setTake } from './world/encore.js';
+import { setTake, loadEncore, plazaDance } from './world/encore.js';
 import * as studioThree from './world/studio-three.js';
 import { createPlacer } from './ui/placer.js';
 import { buildAmbient } from './world/ambient.js';
@@ -2541,7 +2541,11 @@ export function mount(container, opt = {}) {
       if (!sportHid) { sportHid = new Map(); for (const r of residents.list) { sportHid.set(r.ch.root, r.ch.root.visible); r.ch.root.visible = false; } for (const [, q] of peers) { sportHid.set(q.ch.root, q.ch.root.visible); q.ch.root.visible = false; } }
     } else {
       if (sportHid) { for (const [o, v] of sportHid) o.visible = v; sportHid = null; }
-      if (!editing) { residents.update(dt, env.hour, me); stepBoy(dt); }
+      if (!editing) {
+        if (cut.on) storyFx.restore();
+        residents.update(dt, env.hour, me); stepBoy(dt);
+        if (cut.on) storyFx.render();
+      }
     }
     // 池の岸の上では、足を岸の高さに乗せる(なめらかに上がり下がり)。岸の外は何もしない
     if (city.groundH) { const k = Math.min(1, dt * 10), lift = (root, base) => { const p = root.position, h = city.groundH(p.x, p.z); if (h <= 0 && !root.userData.gh) return; root.userData.gh = (root.userData.gh || 0) + (h - (root.userData.gh || 0)) * k; if (Math.abs(root.userData.gh) < 1e-3 && h <= 0) root.userData.gh = 0; p.y = base + root.userData.gh; };
@@ -2699,6 +2703,7 @@ export function mount(container, opt = {}) {
 
   // 物語の小道具(ヒカリの話): 衣装の入れかえ・昔の写真の色・ビーチのステージ・踊り・歌。話の最初に、その話で使う体だけ読む。終わったら全部もとにもどす
   const storyFx = (() => {
+    let dance = null, since = 0, rehearsal = false, duration = 0;
     let base = null, sep = null, beachOn = false; const built = {};
     const R = () => residents.list.find(r => r.def.id === 'hikari');
     const fx = {
@@ -2706,11 +2711,38 @@ export function mount(container, opt = {}) {
       outfit: k => { const r = R(); if (!r) return; setPortraitAlias('hikari', k === 'paid:boy_hikari' ? 'hikari_boy' : k === 'paid:idol_hikari' ? 'hikari_idol' : null); if (!base) base = r.ch; const nx = k ? built[k] : base; if (!nx || nx === r.ch) return; const od = r.ch;
         nx.root.position.copy(od.root.position); nx.root.rotation.copy(od.root.rotation); nx.rideScale = od.rideScale; nx.snapScale = true; nx.dancing = false;
         nx.root.visible = od.root.visible; scene.remove(od.root); od.root.visible = false; scene.add(nx.root); r.ch = nx; },
-      dance: on => { const r = R(); if (r) r.ch.dancing = !!on; },
+      bow: () => R()?.ch.bow?.(),
+      wave: () => R()?.ch.wave?.(),
+      restore: () => dance?.restore(),
+      render: () => {
+        if (!dance) return;
+        const t = fx.elapsed();
+        const w = rehearsal ? Math.min(1, Math.max(0, (5.48 - t) / .55)) : 1;
+        if (w > 0) dance.pose(rehearsal ? 2.816 + t : Math.min(t, duration), w);
+      },
+      elapsed: () => (!rehearsal ? audio.songPosition() : null) ?? (performance.now() - since) / 1000,
+      practice: () => {
+        if (window.__storyRec) return;
+        rehearsal = true; since = performance.now(); dance = plazaDance(R()?.ch);
+        if (!dance) fx.wave();
+      },
+      perform: async (end, fade) => {
+        if (window.__storyRec) return;
+        rehearsal = false; duration = end;
+        // 曲が読み込めない端末でも映像と会話は進める。遅着した曲は鳴らさない。
+        const started = await Promise.race([audio.song('short', null, {end, fade}),
+          new Promise(resolve => setTimeout(() => resolve(0), 1500))]);
+        if (!started) audio.songStop();
+        since = performance.now(); dance = plazaDance(R()?.ch);
+        if (!dance) fx.wave();
+      },
+      stopDance: () => {
+        dance?.restore(); dance = null;
+        if (!rehearsal) audio.songStop();
+      },
       sepia: on => { const cv = renderer.domElement; if (on && !sep) { sep = cv.style.filter || ''; cv.style.filter = 'sepia(.8) saturate(.75) brightness(1.03)'; } if (!on && sep !== null) { cv.style.filter = sep; sep = null; } },   // 昔の写真の色(絵の上にかける色の効果だけ)
       beach: (on, lights) => { beachOn = !!on; places.storyBeach(!!on, !!lights); },
-      song: k => { if (window.__storyRec) return; if (k) audio.song(k); else audio.songStop(); },
-      reset: () => { setPortraitAlias('hikari', null); const r = R(); if (r && base && r.ch !== base) fx.outfit(null); if (r) { r.ch.dancing = false; r.ch.rideScale = 1; r.ch.snapScale = true; } base = null; fx.sepia(false); if (beachOn) fx.beach(false); try { audio.songStop(); } catch (e) { } },
+      reset: () => { dance?.restore(); dance = null; setPortraitAlias('hikari', null); const r = R(); if (r && base && r.ch !== base) fx.outfit(null); if (r) { r.ch.dancing = false; r.ch.rideScale = 1; r.ch.snapScale = true; } base = null; fx.sepia(false); if (beachOn) fx.beach(false); try { audio.songStop(); } catch (e) { } },
     };
     return fx;
   })();
@@ -2724,7 +2756,9 @@ export function mount(container, opt = {}) {
     if (!storyCamP) storyCamP = fetch(urlModels('models/storycams.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));   // 物語のカメラの表(場面ごとの決まった位置)
     const cams = window.__storyRec ? null : await storyCamP;
     if (id === 'hikari' && !window.__storyRec) audio.songPreload('short');   // 本編の再生時だけ先読み。タイトル起動は待たせない
-    const preApps = Promise.all((STORY_USES[id] || []).map(([g, o]) => opt.preloadGame ? opt.preloadGame(g, o) : null));   // その話で開くゲームのデータを、はじめに読む(途中で読まない)
+    const pending = (STORY_USES[id] || []).map(([g, o]) => opt.preloadGame ? opt.preloadGame(g, o) : null);
+    if (id === 'hikari' && !window.__storyRec) pending.push(loadEncore());
+    const preApps = Promise.all(pending);   // その話で開くゲームのデータを、はじめに読む(途中で読まない)
     const ok = await cut.play(d => fn(d, { name: () => settings.name || 'あなた', fx: storyFx }), cams, preApps, STORY_ROOMS[id]);
     storyFx.reset();
     for (const [q, v] of hid) q.ch.root.visible = v;

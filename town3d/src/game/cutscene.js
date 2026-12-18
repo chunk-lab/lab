@@ -168,14 +168,14 @@ export function createCutscene({ root, scene, residents, me, env, input, names =
       // 月と反対がわ・少し下から、相手と月の間を見る(相手の向こうに月が入る)
       return { p: new THREE.Vector3(c.x + hx / hl * dist, Math.max(c.y - 1.5, 0.8), c.z + hz / hl * dist), l: c.clone().addScaledVector(md, dist * 0.45) };   // 地面より下には置かない(地面の縁が下から見えて、みんなが浮いて見えた)
     }
-    const f = follow, A = pos(f.a), B = f.b ? pos(f.b) : A;
+    const f = follow, A = f.anchor || pos(f.a), B = f.b ? pos(f.b) : A;
     const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
     let nx, nz;
     if (d > 0.3) { nx = -dz / d; nz = dx / d; const side = f.side || 1; nx *= side; nz *= side; }   // 2人: 2人を結ぶ線の真横から(左右に並んで見える)
     else { nx = Math.sin(f.yaw ?? 0); nz = Math.cos(f.yaw ?? 0); }
     if (d > 0.3 && f.yaw != null) { const sx = Math.sin(f.yaw), sz = Math.cos(f.yaw); if (nx * sx + nz * sz < 0) { nx = -nx; nz = -nz; } }   // yaw に近い側から撮る
     const hf = Math.atan(Math.tan((camera.fov * Math.PI / 180) / 2) * (camera.aspect || 0.6));   // 横の画角の半分(たて長の画面は狭い)
-    const need = d > 0.3 ? (d / 2 + 1.2) / Math.tan(hf) : 0;
+    const need = (d > 0.3 ? d / 2 + 1.2 : (f.width || 0) / 2) / Math.tan(hf);
     const dist = Math.max(f.dist || 5.5, need), hh = (f.h ?? 2.2) + Math.max(0, dist - (f.dist || 5.5)) * 0.18, ly = f.look ?? 1.0;
     return { p: new THREE.Vector3(mx + nx * dist, hh, mz + nz * dist), l: new THREE.Vector3(mx, ly, mz) };
   }
@@ -267,7 +267,16 @@ export function createCutscene({ root, scene, residents, me, env, input, names =
       if (camDirty > 0 || !camFix || riding) { camFix = camAim(); if (camDirty > 0) camDirty--; }   // 置いた直後の数コマだけ(位置が反映されるまで)
       const T = camFix; if (!T) return;
       if (camSnap || !camInit) { camP.copy(T.p); camL.copy(T.l); camSnap = false; camInit = true; } else { const k = Math.min(1, dt * 2.4); camP.lerp(T.p, k); camL.lerp(T.l, k); }
-      camera.position.copy(camP); camera.lookAt(camL);
+      camera.position.copy(camP);
+      // 舞台の中心を固定し、ステップの左右動を追わずにゆっくり回り込む。
+      if (follow?.arc) {
+        const u = Math.max(0, Math.min(1, follow.arc.progress()));
+        const a = follow.arc.angle * u * u * (3 - 2 * u);
+        const dx = camP.x - camL.x, dz = camP.z - camL.z;
+        camera.position.x = camL.x + dx * Math.cos(a) + dz * Math.sin(a);
+        camera.position.z = camL.z + dz * Math.cos(a) - dx * Math.sin(a);
+      }
+      camera.lookAt(camL);
       { const W = root.clientWidth || 1, H = root.clientHeight || 1, box = el && el.querySelector('.cs-box.on');   // セリフ枠に隠れないよう、絵を上へずらす
         const sh = box ? Math.min(H * 0.22, box.getBoundingClientRect().height * 0.55) : 0; offY += (sh - offY) * Math.min(1, dt * 5);
         if (offY > 1) camera.setViewOffset(W, H, 0, offY, W, H); else camera.clearViewOffset(); }

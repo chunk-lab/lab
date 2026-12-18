@@ -1,4 +1,4 @@
-// ビーチ専用。encore.bin は衣装の骨で事前に作成した8拍×24フレーズと
+// ライブと広場の振付。encore.bin は衣装の骨で事前に作成した8拍×24フレーズと
 // 客席の4拍×6フレーズ、照明、音源別の時刻表。各拍を16分割。音は解析しない。
 import * as THREE from 'three';
 import {prepareSkips} from '../../assets/studio/skip.js';
@@ -75,6 +75,10 @@ function costume(ch){
       if(mic.parent!==parent)parent.add(mic);
       if(mic.visible)orientMic(THREE,mic,score.mount,control);
     },
+    blend(weight){
+      joints.forEach((b,i)=>b?.quaternion.slerp(saved[i],1-weight));
+      bones[0].position.lerp(hips,1-weight);
+    },
     stop(){
       if(!active)return;
       active=mic.visible=earset.visible=false;
@@ -82,6 +86,49 @@ function costume(ch){
       bones[0].position.copy(hips);
     }
   };
+}
+
+// 同じ時刻に、ライブと広場で同じ骨・手・機材を再生する。
+function performFrame(solo,live,frame,at,track){
+    const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
+    const custom=p>=8911&&p+takeStride(track[0])<=track.length&&validHand(track[p+79]);
+    const source=custom?track:revue||frames;
+    const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
+    solo.perform(offset,source,custom&&track[0]>=2?track.subarray(p+80,p+85):undefined,custom&&track[0]===3?equipmentMode(track[p+85]):'hand');
+    return {source,offset};
+}
+
+// 普段着には dance クリップがない。会話中のモーションを上書きしないよう、
+// 直前の描画で付けた姿勢と移動量だけを、次の住人更新の前に戻す。
+const plazaRigs=new WeakMap();
+export function plazaDance(ch){
+  if(!ch?.glb || !frames)return null;
+  if(!plazaRigs.has(ch))plazaRigs.set(ch,costume(ch));
+  const solo=plazaRigs.get(ch);
+  if(!solo)return null;
+  const root=ch.root,home=root.position.clone(),live={kind:'short',t:0};
+  const [start,length]=score.short;
+  let active=false,yaw=0;
+  function restore(){
+    if(!active)return;
+    solo.stop();root.position.copy(home);root.rotation.y=yaw;
+    active=false;
+  }
+  function pose(time,weight=1){
+    restore();
+    home.copy(root.position);yaw=root.rotation.y;active=true;
+    live.t=Math.min((length-1)/60,Math.max(0,time));
+    const frame=Math.floor(live.t*60);
+    solo.start();
+    const {source,offset}=performFrame(solo,live,frame,frames[start+frame]*80,takes);
+    if(weight<1)solo.blend(weight);
+    const dx=source[offset+75],dz=source[offset+77],c=Math.cos(yaw),s=Math.sin(yaw);
+    root.position.x+=(dx*c+dz*s)*weight;
+    root.position.y+=source[offset+76]*weight;
+    root.position.z+=(dz*c-dx*s)*weight;
+    root.rotation.y+=source[offset+78]*weight;
+  }
+  return {pose,restore};
 }
 
 // 客席の演技は通常の歩行・会話を上書きし続けないよう、次の更新の手前で戻す。
@@ -164,12 +211,7 @@ export function createEncore(stage,x,y,z){
     chorus=live.kind==='long'?(phrase>=21&&phrase<29||phrase>=47&&phrase<55||phrase>=68&&phrase<76):phrase>=15&&phrase<19;
     const at=tick*80,light=score.lightOffset+tick*8;
     move=score.moves[Math.floor(tick/128)];
-    const track=draft||takes;
-    const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
-    const custom=p>=8911&&p+takeStride(track[0])<=track.length&&validHand(track[p+79]);
-    const source=custom?track:revue||frames;
-    const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
-    solo.perform(offset,source,custom&&track[0]>=2?track.subarray(p+80,p+85):undefined,custom&&track[0]===3?equipmentMode(track[p+85]):'hand');
+    const {source,offset}=performFrame(solo,live,frame,at,draft||takes);
     ch.root.position.set(x+source[offset+75],y+source[offset+76],z+source[offset+77]);
     ch.root.rotation.y=source[offset+78];
     level.fromArray(frames,light+3);
