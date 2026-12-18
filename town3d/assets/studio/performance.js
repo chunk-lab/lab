@@ -136,7 +136,7 @@ function between(c,row,t){
   const u=Math.max(0,Math.min(1,(t-start)/(target.at-start)));
   return [a,target,c.curve==='linear'?u:smooth(u)];
 }
-export function applyPerformance(c,t,p,mixer,interpolate,body){
+export function applyPerformance(c,t,p,mixer,interpolate,body,hand=equipmentAt(c,t)==='hand'){
   let fingers;
   for(const [id,row] of Object.entries(c.holds||{})){
     const j=+id;
@@ -195,7 +195,7 @@ export function applyPerformance(c,t,p,mixer,interpolate,body){
       const swap=hands(pair.value[0]).swap;
       fingers[0].swap=fingers[1].swap=swap;
       const next=left.find(k=>k.at>t+.000001&&right.some(r=>r.at===k.at));
-      if(next&&mixer&&c.curve!=='hold'&&(pair.end==null||pair.end>=next.at)&&hands(next.value[0]).swap!==swap){
+      if(hand&&next&&mixer&&c.curve!=='hold'&&(pair.end==null||pair.end>=next.at)&&hands(next.value[0]).swap!==swap){
         const u=(t-pair.at)/(next.at-pair.at),mid=mixer.pose(90);
         const from=u<.5?pair:next;
         for(let j=6;j<12;j++){
@@ -219,7 +219,7 @@ export function applyPerformance(c,t,p,mixer,interpolate,body){
       p.mic[i]+=u*(Math.abs(d)>180?d-Math.sign(d)*360:d);
     }
   }
-  if(equipmentAt(c,t)!=='hand')return p;
+  if(!hand)return p;
   const pass=latest(c.passes,t);
   if(!pass||!mixer||pass.end!=null&&t>=pass.end)return p;
   const u=pass.length?Math.min(1,(t-pass.at)/pass.length):1;

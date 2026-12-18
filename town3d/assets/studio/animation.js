@@ -147,7 +147,9 @@ export function engine({T,score,stand,festival},binary){
   }
   const perform=player(T),connect=bridgePlayer(T);
   const walk=empty('Standard Walk',1),run=empty('Standard Run',1);
-  function sample(c,t,raw=false){
+  function sample(c,t,raw=false,mode=equipmentAt(c,t)){
+    // Nested clips have their own clocks. Keep the song's equipment for the whole frame.
+    const read=mode==='hand'?readHand:readFree;
     let p=read(c,t),held,mask;
     if(p.sway)danceMix.stabilize(p);
     const routine=c.routine;
@@ -218,21 +220,21 @@ export function engine({T,score,stand,festival},binary){
     }
     const result=held?combine(p,held,mask):p;
     if(routine?.regions)result[78]=edgeYaw(routine.regions,t,result[78]);
-    result.equipment=equipmentAt(c,t);
+    result.equipment=mode;
     return result;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
   // directly, never the underlying dance or its former A→C blend.
-  function bodyPose(layer,local,curve){
+  function bodyPose(layer,local,curve,hand){
     const item=layer.item,a=item.sequence[0],target=item.marks?.[1]?.p;
-    return poseBetween(a,target,local/item.duration,pointCurve(layer,curve));
+    return poseBetween(a,target,local/item.duration,pointCurve(layer,curve),hand);
   }
-  function poseBetween(a,target,u,curve){
+  function poseBetween(a,target,u,curve,hand){
     if(target==null||u<=0||curve==='hold')return a.slice();
     const b=Array.isArray(target)?target:danceMix.pose(target);
 
     if(u>=1)return b.slice();
-    if(danceMix&&hands(a[79]).swap!==hands(b[79]).swap)return danceMix.join(a,b,u);
+    if(hand&&danceMix&&hands(a[79]).swap!==hands(b[79]).swap)return danceMix.join(a,b,u);
     if(curve!=='linear')u=u*u*(3-2*u);
     const p=a.slice();
     blend(p,b,u);
@@ -256,7 +258,9 @@ export function engine({T,score,stand,festival},binary){
       interpolate(p,j,p,j,v,0,weight,n);
     }
   }
-  function read(c,t,landingSample=false){
+  const readHand=(c,t,landing)=>readFrame(c,t,landing,true,readHand);
+  const readFree=(c,t,landing)=>readFrame(c,t,landing,false,readFree);
+  function readFrame(c,t,landingSample=false,hand,read){
     t=clamp(t,0,c.duration);
     if(c.source==='phrase')return read({...empty(c.song,lengths[c.song]),revue:true,nativeMap:c.nativeMap},c.start+t);
     let p=new Array(80).fill(0);
@@ -266,7 +270,7 @@ export function engine({T,score,stand,festival},binary){
     if(linked){
       const {left,right}=pair,start=finish(left);
       const u=left.linkStill?(t-start)/(right.at-start):0;
-      p=poseBetween(left.item.still,right.item.still,u,'smooth');
+      p=poseBetween(left.item.still,right.item.still,u,'smooth',hand);
       const mic=(u<.5?left:right).item.stillMic;
       if(mic)p.mic=mic.slice();
     }else if(c.source==='capture'){
@@ -286,7 +290,7 @@ export function engine({T,score,stand,festival},binary){
       p=combine(read(base,Math.min(base.duration,offset+t)),read(over,t%over.duration),ids);
     }else if(part)p=read(part.item,clipTime(part,t-part.at,t===c.duration));
     else if(c.source==='combo'){
-      p=danceMix.sample(c,t*(isSkip(c.step)&&c.beats===1?2:c.beats||8)/c.duration);
+      p=danceMix.sample(c,t*(isSkip(c.step)&&c.beats===1?2:c.beats||8)/c.duration,hand);
       if(c.customStep)p=combine(p,read(c.customStep,c.single?t/c.duration*c.customStep.duration:t%c.customStep.duration),lower);
     }else if(c.source==='gap'){
       p=c.beat?danceMix.sample({step:0,sequence:[92]},t*176/60):
@@ -330,7 +334,7 @@ export function engine({T,score,stand,festival},binary){
       }
       relative(p);
     }
-    if(c.stack?.length||c.marks?.length)p=danceMix.decorate(p,c,t/c.duration,read);
+    if(c.stack?.length||c.marks?.length)p=danceMix.decorate(p,c,t/c.duration,read,hand);
     if(part&&part.item.source!=='gap'&&(c.crossfade||part.soft)){
       // クリップの内側だけでつなぎ、指定していない時間の踊りや拍を変えない。
       const fade=Math.min(.1,part.length*.3),last=part.at+part.length;
@@ -382,7 +386,7 @@ export function engine({T,score,stand,festival},binary){
           const completed=Math.round((elapsed-local)/item.duration);
           if(completed)item={...item,lead:(item.lead||0)+completed*item.beats};
         }
-        const source=layer.body?bodyPose(layer,local,c.curve):read(item,local);
+        const source=layer.body?bodyPose(layer,local,c.curve,hand):read(item,local);
         // The legacy fade belongs to the whole stamped placement, not each visible point.
         const span=layer.fadeSpan||layer,fade=Math.min(.075,span.length/4);
         const u=Math.min(1,layer.fadeIn===false?1:Math.max(0,t-span.at)/fade,
@@ -408,7 +412,7 @@ export function engine({T,score,stand,festival},binary){
       if(j===19)p[79]=c.curve==='hold'||b===a?v[0]:easeHands(v[0],w[0],clamp(1-(b-t)/Math.min(.14,b-a),0,1));
       else interpolate(p,j===18?72:j*4,v,0,w,0,(t-a)/(b-a||1),v.length,c.curve||'smooth');
     }
-    return applyPerformance(c,t,p,danceMix,interpolate,body);
+    return applyPerformance(c,t,p,danceMix,interpolate,body,hand);
   }
   function capture(c,a,b){
     const d=round(b-a);

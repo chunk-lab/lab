@@ -55,7 +55,7 @@ for(const [start,both] of [[.2,false],[1,false],[2,true]]){
   }
 }
 assert.equal(sample(2.9).mic[4],1);
-const wrist=new T.Group(),mic=new T.Group(),mount={q:[0,0,0,1]};
+const wrist=new T.Group(),mic=new T.Group(),mount={p:[0,0,0],q:[0,0,0,1]};
 wrist.add(mic);wrist.rotation.z=Math.PI;
 const up=()=>new T.Vector3(0,1,0).applyQuaternion(mic.getWorldQuaternion(new T.Quaternion())).y;
 orientMic(T,mic,mount);assert.ok(up()>.99);
@@ -254,3 +254,29 @@ close(upper(e.sample(previewClip(inserted,3),2.95)),upper(e.danceMix.join(cPose,
 const replaced=posePoint(cropped,2,3,entry(5));
 close(upper(e.sample(previewClip(replaced,3),2.7)),upper(e.danceMix.join(cPose,C,.5)));
 console.log('OK: legacy crop, offset, speed, hidden anchors, edits, preview, JSON and export');
+
+import {songData,setSongData} from '../assets/studio/easy.js';
+const equipmentKeys=[];
+for(const [at,mode] of [[3,'hand'],[1,'headset'],[2,'none']])event(equipmentKeys,{at,mode});
+const savedBook={};
+setSongData(savedBook,'short',JSON.parse(JSON.stringify(songData({keys:{short:{tracks:{},equipmentKeys}}},'short'))));
+const left=e.danceMix.pose(2),right=left.slice();
+left[79]=encode({l:5,r:5,swap:false});right[79]=encode({l:5,r:5,swap:true});
+const nested={...basic,step:-1,marks:[{at:0,p:left},{at:1,p:right}]};
+const bothShows={short:[{at:0,length:3,item:nested,in:0}],long:[]};
+const timeline={...empty('short',lengths.short),revue:true,parts:bothShows.short,...savedBook.keys.short};
+close(upper(e.sample(timeline,1.5)),upper(left));
+close(upper(e.sample({...timeline,equipmentKeys:[]},1.5)),upper(e.danceMix.pose(90)));
+for(const mode of ['headset','none']){
+  close(upper(e.sample(nested,1.5,false,mode)),upper(left));
+  close(upper(e.sample({...micClip,equipment:mode},2.9)),upper(e.sample({...micClip,passes:[]},2.9)));
+}
+const take=e.bake(bothShows,{},{},savedBook.keys);
+assert.equal(take[0],3);
+assert.equal((take.length-8911)%86,0);
+for(let i=0;i<Math.ceil(lengths.short*30);i++){
+  const offset=take[i+1];
+  assert.ok(offset>=8911);
+  assert.equal(take[offset+85],i<30||i>=90?0:i<60?1:2);
+}
+console.log('OK: equipment JSON, nested and solo handoffs, all short v3 frames');

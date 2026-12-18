@@ -952,14 +952,18 @@ export async function open(api){
       ended=elapsed>=duration-.0001||!!(synced&&media.ended);
       if(ended&&synced)media.pause();
       const u=Math.min(elapsed,duration);
+      // Motion can loop or run at a different rate. Equipment follows song time.
+      const songTime=inLane()?a+u:(a+u)%nowClip.duration;
+      const mode=equipmentAt(nowClip,songTime);
+      const preview=(item,time)=>anim.sample(item,time,false,mode);
       let p;
-      if(inLane()&&!isSolo)p=anim.sample(overlay,a+u);
-      else if(isSolo)p=anim.sample({...clip,marks:[]},stepFit?u>=limit?clip.duration:u*stepFit.rate%clip.duration:u);
+      if(inLane()&&!isSolo)p=preview(overlay,songTime);
+      else if(isSolo)p=preview({...clip,marks:[]},stepFit?u>=limit?clip.duration:u*stepFit.rate%clip.duration:u);
       else if(previewMode==='base'){
-        p=anim.sample(overlay,overlay===nowClip?(a+u)%nowClip.duration:u);
+        p=preview(overlay,overlay===nowClip?songTime:u);
         if(overlay!==nowClip&&nowClip.route?.length)stagePose(p,locationAt(nowClip.route,a+u));
-      }else p=combine(anim.sample(nowClip,(a+u)%nowClip.duration),anim.sample(clip,u),effective());
-      rig.apply(Object.assign(p,{equipment:equipmentAt(current(),t)}),(previewMode==='base'||inLane())?s.mic:true,spec.sex==='m');
+      }else p=combine(preview(nowClip,songTime),preview(clip,u),effective());
+      rig.apply(Object.assign(p,{equipment:mode}),(previewMode==='base'||inLane())?s.mic:true,spec.sex==='m');
     };
     function chooseStep(n){
       setStep(n);$('#legs').value=n;
@@ -2110,14 +2114,14 @@ export async function open(api){
     const report=e=>{$('#alert').textContent=e.message||String(e);};
     const control=id=>article.querySelector('[data-pick="'+id+'"]');
     function previewClip(v,solo=false){
-      const neutral={...empty('gap',duration),equipment:equipmentAt(clip,v.at),still:anim.danceMix.pose(92),routine:{blank:true,poses:[],steps:[],isolations:[],regions:[v.ratio==null?v:{...v,ratio:1}]}};
+      const neutral={...empty('gap',duration),equipment:clip.equipment,equipmentKeys:clip.equipmentKeys,still:anim.danceMix.pose(92),routine:{blank:true,poses:[],steps:[],isolations:[],regions:[v.ratio==null?v:{...v,ratio:1}]}};
       return solo?neutral:regionClip(clip,assemble([v]));
     }
     const tiles=previewGrid(grid,(item,f,canvas)=>{
       const v=item.data??=item.make();
       const demo=item.clip??=previewClip({...v,enter:0,leave:0,length:v.period||v.length},true);
       const p=anim.sample(demo,v.at+(v.period||v.length)*f);
-      rig.card(canvas,Object.assign(p,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
+      rig.card(canvas,p,s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
     },report);
     let isGroup=snap||!!options.member||tab==='iso'||!!old?.isolation||!!options.parts||!!options.ids||old?.type==='pose'&&!old.insert&&old.ids.length<all.length;
     if(resume||options.remix||options.replaceHold)isGroup=!!resume?.group;
@@ -2438,7 +2442,7 @@ export async function open(api){
           '<label class="row">移行時間（秒）<input id="directTravel" type="number" min=".001" max="'+v.length+'" step=".001" value="'+ms(info.travel)+'"></label><small id="travelLabel"></small>';
         for(const [j,canvas] of [...form.querySelectorAll('.ends canvas')].entries()){
           const sample=anim.sample(adjusted(),j?Math.min(duration-.00001,endOf(v)):v.at);
-          rig.card(canvas,Object.assign(sample,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m');
+          rig.card(canvas,sample,s.mic,spec.sex==='m');
         }
         $('#directTravel').onchange=e=>{
           v.travel=ms(clamp(+e.target.value,.001,v.length));v.rest='auto';

@@ -19,9 +19,9 @@ export function mixer(T,poses,steps){
     out[78]+=wrap(b[78]-a[78])*t;out[79]=easeHands(a[79],b[79],t);
     return out;
   }
-  function join(a,b,t){
+  function join(a,b,t,hand=true){
     if(t>=1)return b.slice();
-    if(hands(a[79]).swap!==hands(b[79]).swap){
+    if(hand&&hands(a[79]).swap!==hands(b[79]).swap){
       const mid=pose(90),lower=blend(a,b,t);
       for(let i=48;i<79;i++)mid[i]=lower[i];
       mid[79]=t<.5?a[79]:b[79];
@@ -29,19 +29,19 @@ export function mixer(T,poses,steps){
     }
     return blend(a,b,ease(t));
   }
-  function sample(c,beat){
+  function sample(c,beat,hand=true){
     const {sequence,step}=c,spacing=c.spacing||2;
     const i=Math.min(sequence.length-1,Math.floor(beat/spacing));
     const a=pose(sequence[i]),next=sequence[i+1]??(c.loopPoses&&sequence.length>1?sequence[0]:null);
     const transition=Math.min(.94,spacing*.83),u=1-((i+1)*spacing-beat)/transition;
-    let out=next==null||u<=0?a:join(a,pose(next),Math.min(u,1));
+    let out=next==null||u<=0?a:join(a,pose(next),Math.min(u,1),hand);
     if(step<0)return out;
     if(gestureStep(step)){
-      const base=sample({...c,step:[1,2,10,5,1,2][step-41]},beat);
+      const base=sample({...c,step:[1,2,10,5,1,2][step-41]},beat,hand);
       return gesture(T,base,step,beat/(step===41||step===45?4:2),c.waveAmount??c.swayAmount??.72);
     }
     if(isSkip(step)){
-      const base=sample({...c,step:6},beat%2);
+      const base=sample({...c,step:6},beat%2,hand);
       skipLegs(T,base,beat,c,steps);
       if(c.sequence.length===1&&c.sequence[0]===92)skipArms(T,base,beat,c.armSwing??.66);
       return base;
@@ -84,7 +84,7 @@ export function mixer(T,poses,steps){
     q(0).invert().multiply(middle).normalize().toArray(out,4);
     middle.multiply(q(8)).invert().multiply(chest).normalize().toArray(out,12);
   }
-  function decorate(out,c,u,read){
+  function decorate(out,c,u,read,hand=true){
     // A turn owns the heading. The other step supplies the feet in either order.
     const turnBase=c.step===15||c.step===27;
     const replaceFeet=turnBase&&c.stack?.some(v=>v.kind==='step'&&v.step!==15&&v.step!==27);
@@ -164,7 +164,7 @@ export function mixer(T,poses,steps){
       if(i>=0){
         const a=marks[i],b=marks[i+1];
         const progress=b?(u-a.at)/(b.at-a.at):0;
-        const upper=b&&progress>0?join(pose(a.p),pose(b.p),progress):pose(a.p);
+        const upper=b&&progress>0?join(pose(a.p),pose(b.p),progress,hand):pose(a.p);
         for(let j=4;j<48;j++)out[j]=upper[j];
         out[79]=upper[79];
       }
