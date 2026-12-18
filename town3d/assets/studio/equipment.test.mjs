@@ -10,3 +10,12 @@ test('take versions retain old frame widths and encode all three modes',()=>{
  assert.deepEqual([1,2,3].map(takeStride),[80,85,86]);
  for(const mode of ['hand','headset','none'])assert.equal(equipmentMode(equipmentCode(mode)),mode);
 });
+import * as studioThree from '../../src/world/studio-three.js';
+import {headset} from './equipment.js';
+test('the editor can construct equipment with its restricted Three.js exports',()=>{
+  const head=new studioThree.Group();
+  const set=headset(studioThree,head);
+  assert.equal(set.parent,head);
+  assert.equal(set.visible,false);
+  assert.ok(set.children.length>0);
+});

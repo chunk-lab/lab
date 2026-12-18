@@ -3,5 +3,5 @@
 export {
   Object3D, Matrix4, Euler, Vector3, Quaternion, PerspectiveCamera, Scene,
   Group, WebGLRenderer, HemisphereLight, DirectionalLight, Mesh, CircleGeometry,
-  MeshBasicMaterial,
+  MeshBasicMaterial, MeshStandardMaterial, CylinderGeometry, SphereGeometry,
 } from 'three';
