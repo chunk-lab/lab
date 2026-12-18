@@ -1,3 +1,4 @@
+import {equipmentAt,equipmentNames} from './equipment.js';
 import {catalogueEditor} from './catalogue-editor.js';
 import {entries,revise,migrateUses,scheduled,patchSchedule,picked as fromCatalog} from './catalogue.js';
 import {bridgeEditor} from './bridge-editor.js';
@@ -59,7 +60,7 @@ function stageHTML(){
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
-  <div class="tools">${btn('ik','IK ON','on')}${btn('pins','操作点','on')}${btn('focus','拡大')}${btn('help','？')}</div>
+  <div class="tools">${btn('ik','IK ON','on')}${btn('pins','操作点','on')}${btn('focus','拡大')}${btn('equipment','🎤 マイク')}${btn('help','？')}</div>
   <div class="hud"><small>視点のみ</small>${btn('reset','正面')}${btn('side','横')}${btn('back','後ろ')}${btn('wide','全景')}${btn('concert','本番')}${btn('trackActor','追従')}</div>
   </div>
   <div id="transport"><div class="bar">
@@ -203,7 +204,7 @@ export async function open(api){
     revealPoint(t);frameHeight();timeline();draw();
   }
   function draw(followCursor=false){
-    pose=sample();rig.cue(s.song,t);rig.apply(pose,s.mic,spec.sex==='m');
+    pose=sample();if(button('equipment'))button('equipment').textContent=equipmentNames[pose.equipment||'hand'];rig.cue(s.song,t);rig.apply(pose,s.mic,spec.sex==='m');
     if(heightMode()){
       const el=$('.jointEditor [data-axis="1"]'),cm=Math.round(pose[76]*100);
       el.value=cm;el.parentElement.nextElementSibling.textContent=cm+' cm';
@@ -958,7 +959,7 @@ export async function open(api){
         p=anim.sample(overlay,overlay===nowClip?(a+u)%nowClip.duration:u);
         if(overlay!==nowClip&&nowClip.route?.length)stagePose(p,locationAt(nowClip.route,a+u));
       }else p=combine(anim.sample(nowClip,(a+u)%nowClip.duration),anim.sample(clip,u),effective());
-      rig.apply(p,(previewMode==='base'||inLane())?s.mic:true,spec.sex==='m');
+      rig.apply(Object.assign(p,{equipment:equipmentAt(current(),t)}),(previewMode==='base'||inLane())?s.mic:true,spec.sex==='m');
     };
     function chooseStep(n){
       setStep(n);$('#legs').value=n;
@@ -1156,7 +1157,7 @@ export async function open(api){
       const [source,id]=b.dataset.a.split(':'),item=idols[+id];
       const p=source==='idol'?heartPose(api.T,item.p.slice(),item.name):anim.danceMix.pose(+id);
       const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
-      rig.card(canvas,p,s.mic,spec.sex==='m',true);
+      rig.card(canvas,Object.assign(p,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m',true);
       b.querySelector('i').style.background='center/contain no-repeat url('+canvas.toDataURL('image/webp',.85)+')';
     });
     gallery.scrollTop=0;if(!easy)updateQueue();
@@ -1903,7 +1904,7 @@ export async function open(api){
   }
   function paintEdge(canvas,p){
     const body=p.slice();body[75]=body[77]=0;
-    rig.card(canvas,body,s.mic,spec.sex==='m');
+    rig.card(canvas,Object.assign(body,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m');
   }
   // Explicit pose saves belong to the shared book, independently of trial choreography.
   function addEdgePose(name,p,ground){
@@ -2116,7 +2117,7 @@ export async function open(api){
       const v=item.data??=item.make();
       const demo=item.clip??=previewClip({...v,enter:0,leave:0,length:v.period||v.length},true);
       const p=anim.sample(demo,v.at+(v.period||v.length)*f);
-      rig.card(canvas,p,s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
+      rig.card(canvas,Object.assign(p,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m',v.type==='iso'&&v.kind<9);
     },report);
     let isGroup=snap||!!options.member||tab==='iso'||!!old?.isolation||!!options.parts||!!options.ids||old?.type==='pose'&&!old.insert&&old.ids.length<all.length;
     if(resume||options.remix||options.replaceHold)isGroup=!!resume?.group;
@@ -3127,7 +3128,12 @@ export async function open(api){
     bodyPicker($('#holdParts'),scope,update);update();
     $('#holdParts').addEventListener('click',e=>{if(e.target.closest('[data-done]'))hide();});
   }
+  function equipmentTools(){
+    const c=current(),mode=equipmentAt(c,t);
+    sheet('マイク・イヤモニ',`<p>現在：${equipmentNames[mode]} ・ ${secs(t)}</p><label>種類 <select id="equipmentMode">${opts(equipmentNames,mode)}</select></label><div class="row">${btn('equipmentAll','曲全体','accent grow')}${btn('equipmentFrom','この時刻から','grow')}</div><p>曲全体は途中の切り替えも消去します。この時刻からは次の指定まで有効です。</p>${(c.equipmentKeys||[]).map(k=>`<div class="row"><span class="grow">${secs(k.at)} ${equipmentNames[k.mode]}</span>${btn('equipmentDelete:'+k.at,'削除','danger')}</div>`).join('')}`);
+  }
   function micTools(){
+    if(equipmentAt(current(),t)!=='hand')return equipmentTools();
     stopDetail?.();stop();rig.pins(false);
     const box=$('#detail'),p=sample(),left=hands(p[79]).swap;
     let length=.3;
@@ -3173,6 +3179,7 @@ export async function open(api){
   }
   function openJoint(j){
     axis=j;jointOpen=true;
+    if(axis===20&&equipmentAt(current(),t)!=='hand'){axis=11;return equipmentTools();}
     if(axis===20)s.mic=true;
     if(axis<18||axis===20)rig.select(axis);
     render();$('#panel').scrollTop=0;
@@ -3183,7 +3190,7 @@ export async function open(api){
   }
   function quickTools(){
     const strip=$('#quick');
-    strip.innerHTML='<button data-quick="r">右手</button><button data-quick="l">左手</button><button data-quick="neck">首・頭</button><button id="scopeBtn" data-a="holdTools">'+scopeLabel()+'</button>'+btn('micJoint','マイク',axis===20?'on':'');
+    strip.innerHTML='<button data-quick="r">右手</button><button data-quick="l">左手</button><button data-quick="neck">首・頭</button><button id="scopeBtn" data-a="holdTools">'+scopeLabel()+'</button>'+btn('equipment','マイク設定')+btn('micJoint','角度',axis===20?'on':'');
     strip.insertAdjacentHTML('beforeend',btn('jointList','関節'));
     for(const b of strip.querySelectorAll('[data-quick]')){
       b.onclick=()=>{if(!busy&&!pen){stopDetail?.();detail(b.dataset.quick);}};
@@ -3192,7 +3199,7 @@ export async function open(api){
   function detail(which,settings=null){
     const neck=which==='neck',base=sample(),hand=hands(base[79]),male=spec.sex==='m';
     if(settings)hand[which]=+settings.button.value;
-    const held=s.mic&&(hand.swap?'l':'r')===which;
+    const held=s.mic&&equipmentAt(current(),t)==='hand'&&(hand.swap?'l':'r')===which;
 
     if(scope.lock.includes(neck?4:which==='l'?19:20)){message('この部位は固定中です');return;}
     const before=t,wasPlaying=playing;
@@ -3248,7 +3255,7 @@ export async function open(api){
       }else{
         hand[which]=items[selected];p[79]=encode(hand);patches={19:[p[79]]};
       }
-      rig.apply(p,s.mic,male,true);rig.closeup(lens,which);
+      rig.apply(Object.assign(p,{equipment:equipmentAt(current(),t)}),s.mic,male,true);rig.closeup(lens,which);
     }
     const dynamic=()=>neck&&!custom&&selected>=9;
     function choose(i){
@@ -3406,7 +3413,7 @@ export async function open(api){
       if(ids.length){
         const temp=pen.start.slice();
         for(const j of ids)temp.splice(j*4,4,...values[j]);
-        rig.apply(temp,s.mic,spec.sex==='m',true);
+        rig.apply(Object.assign(temp,{equipment:equipmentAt(current(),t)}),s.mic,spec.sex==='m',true);
         const reflected=rig.mirror(temp);
         for(const j of ids){
           const other=j<9?j+3:j-3;
@@ -3790,6 +3797,17 @@ export async function open(api){
     if(cmd==='seek')return seconds('位置を指定',songTime(t),songTime(0),songTime(c.duration),v=>locate(toClip(binding(),v)));
     if(cmd==='ik'){ik=!ik;show=true;message(ik?'手足を動かすと、ひじ・ひざも連動':'選んだ関節だけを回転');}
     if(cmd==='pins')show=!show;
+    if(cmd==='equipment')return equipmentTools();
+    if(cmd==='equipmentAll'||cmd==='equipmentFrom'){
+      const mode=$('#equipmentMode').value;
+      if(!Object.hasOwn(equipmentNames,mode))return;
+      return change(()=>{
+        const c=edits();s.mic=true;
+        if(cmd==='equipmentAll'){c.equipment=mode;delete c.equipmentKeys;}
+        else event(c.equipmentKeys??=[],{at:t,mode});
+      });
+    }
+    if(cmd==='equipmentDelete')return change(()=>{const c=edits();c.equipmentKeys=(c.equipmentKeys||[]).filter(k=>k.at!==i);});
     if(cmd==='mic')s.mic=!s.mic;
     if(cmd==='clearMicKey'){
       if(!c.micKeys?.some(v=>Math.abs(v.at-t)<=.001))return message('この時刻には角度の点がありません');

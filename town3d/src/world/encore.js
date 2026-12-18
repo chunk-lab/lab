@@ -6,6 +6,7 @@ import {prepareRevue} from '../../assets/studio/gestures.js';
 import {orientMic} from '../../assets/studio/performance.js';
 import {handRig,validHand} from '../../assets/studio/hands.js';
 import score from './encore.json';
+import {headset,equipmentMode,takeStride} from '../../assets/studio/equipment.js';
 import { microphone } from './live-mic.js';
 
 const url=new URL('paid/encore.bin',document.currentScript?.src || document.baseURI).href;
@@ -23,7 +24,7 @@ export function loadEncore(){
   if(!takeLoad)takeLoad=fetch(new URL('take.bin',url),{cache:'no-cache'}).then(async r=>{
     if(!r.ok)return;
     const d=new Float32Array(await r.arrayBuffer());
-    if((d[0]===1||d[0]===2)&&d.length>=8911&&(d.length-8911)%(d[0]===2?85:80)===0)takes=d;
+    if((d[0]===1||d[0]===2||d[0]===3)&&d.length>=8911&&(d.length-8911)%takeStride(d[0])===0)takes=d;
   }).catch(()=>{takeLoad=null;});
   // 事前に書き出した振付。先頭は曲時刻からフレームへの索引（60Hz）。
   if(!revueLoad)revueLoad=fetch(new URL('revue.bin',url),{cache:'no-cache'}).then(async r=>{
@@ -43,7 +44,7 @@ function copyPose(bones,at,data=frames){
 function costume(ch){
   const bones=bonesOf(ch,score.bones);
   if(!bones[0]||!bones[8])return;
-  const mic=microphone(bones[8],score.mount);
+  const mic=microphone(bones[8],score.mount),earset=headset(THREE,bones[5]);
   mic.visible=false;
   const grip=bonesOf(ch,Object.keys(score.fingers));
   const hand=handRig(score,n=>ch.root.getObjectByName('mixamorig'+n));
@@ -60,21 +61,23 @@ function costume(ch){
       mic.visible=true;
     },
     hold(){
+      earset.visible=false;mic.visible=true;
       delete bones[8].userData.heartGrip;
       if(mic.parent!==bones[8])bones[8].add(mic);
       orientMic(THREE,mic,score.mount);
       grip.forEach((b,i)=>b?.quaternion.fromArray(fingerPose[i]));
     },
-    perform(at,data,control){
+    perform(at,data,control,mode='hand'){
+      mic.visible=mode==='hand';earset.visible=mode==='headset';
       copyPose(bones,at,data);
       bones[0].position.fromArray(data,at+72);
-      const swap=hand.apply(data[at+79],true,control?.[4]),parent=bones[swap?11:8];
+      const swap=hand.apply(data[at+79],mode==='hand',control?.[4]),parent=bones[swap?11:8];
       if(mic.parent!==parent)parent.add(mic);
-      orientMic(THREE,mic,score.mount,control);
+      if(mic.visible)orientMic(THREE,mic,score.mount,control);
     },
     stop(){
       if(!active)return;
-      active=mic.visible=false;
+      active=mic.visible=earset.visible=false;
       joints.forEach((b,i)=>b?.quaternion.copy(saved[i]));
       bones[0].position.copy(hips);
     }
@@ -163,10 +166,10 @@ export function createEncore(stage,x,y,z){
     move=score.moves[Math.floor(tick/128)];
     const track=draft||takes;
     const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
-    const custom=p>=8911&&p+(track[0]===2?85:80)<=track.length&&validHand(track[p+79]);
+    const custom=p>=8911&&p+takeStride(track[0])<=track.length&&validHand(track[p+79]);
     const source=custom?track:revue||frames;
     const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
-    solo.perform(offset,source,custom&&track[0]===2?track.subarray(p+80,p+85):undefined);
+    solo.perform(offset,source,custom&&track[0]>=2?track.subarray(p+80,p+85):undefined,custom&&track[0]===3?equipmentMode(track[p+85]):'hand');
     ch.root.position.set(x+source[offset+75],y+source[offset+76],z+source[offset+77]);
     ch.root.rotation.y=source[offset+78];
     level.fromArray(frames,light+3);

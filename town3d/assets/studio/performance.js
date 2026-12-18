@@ -1,3 +1,4 @@
+import {equipmentAt} from './equipment.js';
 import {hands,encode,easeHands} from './hands.js';
 const smooth=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
 export const defaultMic=[1,0,0,0,0]; // auto, pitch, yaw, roll, grip in both hands
@@ -218,6 +219,7 @@ export function applyPerformance(c,t,p,mixer,interpolate,body){
       p.mic[i]+=u*(Math.abs(d)>180?d-Math.sign(d)*360:d);
     }
   }
+  if(equipmentAt(c,t)!=='hand')return p;
   const pass=latest(c.passes,t);
   if(!pass||!mixer||pass.end!=null&&t>=pass.end)return p;
   const u=pass.length?Math.min(1,(t-pass.at)/pass.length):1;

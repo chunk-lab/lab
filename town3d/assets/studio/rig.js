@@ -1,3 +1,4 @@
+import {headset} from './equipment.js';
 import {arms} from './gesture-data.js';
 import {floorRig} from './floor.js';
 import {orientMic,defaultMic} from './performance.js';
@@ -29,7 +30,7 @@ export function makeRig(api,box,callbacks){
     pin.innerHTML='<i></i>';box.append(pin);
     return {pin,j};
   });
-  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false;
+  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,earset,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false,displayEquipment=true;
   let moving,pose,wide=false,concert=false,venue,frame={time:0};
   function cue(song,time){
     if(!concert||!api.preview||!score[song])return;
@@ -159,16 +160,17 @@ export function makeRig(api,box,callbacks){
       x.crossVectors(y,z).normalize();
       entry.frame=quat().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
     }
-    mic=api.microphone(bones[8],score.mount);
+    mic=api.microphone(bones[8],score.mount);earset=headset(T,bones[5]);
     return true;
   }
   let fingers,sex='w';
   function apply(p,m,isMale,defer=false){
     if(!bones||dead)return;
-    pose=p;micro=m;sex=isMale?'m':'w';
+    pose=p;displayEquipment=m;micro=!!m&&(!p.equipment||p.equipment==='hand');sex=isMale?'m':'w';
+    if(earset)earset.visible=!!m&&p.equipment==='headset';
     bones.forEach((b,i)=>b.quaternion.fromArray(p,i*4));
     bones[0].position.fromArray(p,72);
-    const swap=fingers.apply(p[79],m,p.mic?.[4]),mount=bones[swap?11:8];
+    const swap=fingers.apply(p[79],micro,p.mic?.[4]),mount=bones[swap?11:8];
     if(mic.parent!==mount)mount.add(mic);
     if(micro)orientMic(T,mic,score.mount,p.mic);
     mic.visible=micro;floor.position.set(p[75]*.5,0,p[77]*.5);stage.position.set(p[75]*.5,p[76]*.5,p[77]*.5);stage.rotation.y=p[78];if(!defer)camera();
@@ -339,7 +341,7 @@ export function makeRig(api,box,callbacks){
       let cache=tiles.get(activeProfile);
       if(!cache)tiles.set(activeProfile,cache={});
       if(cache[kind])return cache[kind];
-      const before=pose,wasMic=micro;
+      const before=pose,wasMic=displayEquipment;
       const p=activeProfile.preset(kind,pose);p[75]=p[77]=p[78]=0;
       const lens=new T.PerspectiveCamera(31,1,.01,10),n=Math.min(w,h,144);
       const back=kind==='back';
@@ -397,7 +399,7 @@ export function makeRig(api,box,callbacks){
     },
     handTile(canvas,which,id){
       // 作業中の衣装・顔で手が隠れないよう、一覧だけは基準姿勢で撮影する。
-      const before=pose,wasMic=micro,base=before.slice();
+      const before=pose,wasMic=displayEquipment,base=before.slice();
       bones.forEach((b,i)=>base.splice(4*i,4,...stand[sex][b.name]));
       const hand=hands(before[79]);hand[which]=id;
       base[79]=encode(hand);apply(base,wasMic&&which===(hand.swap?'l':'r'),sex==='m',true);
@@ -464,7 +466,7 @@ export function makeRig(api,box,callbacks){
     // Render thumbnails on the editor's WebGL context. The caller redraws the
     // large live preview after each batch. No extra GL contexts or model copies.
     card(canvas,p,m,male,close=false){
-      const n=Math.min(w,h,canvas.width),before=pose,wasMic=micro,wasMale=sex==='m';
+      const n=Math.min(w,h,canvas.width),before=pose,wasMic=displayEquipment,wasMale=sex==='m';
       const shown=venue?.root.visible;if(shown)venue.root.visible=false;
       const lens=new T.PerspectiveCamera(31,1,.01,12);
       try{

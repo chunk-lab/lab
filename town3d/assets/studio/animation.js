@@ -1,3 +1,4 @@
+import {equipmentAt,equipmentCode} from './equipment.js';
 import {bridgePlayer} from './bridges.js';
 import {edgeYaw} from './ends.js';
 import {landingYaw} from './heading.js';
@@ -217,6 +218,7 @@ export function engine({T,score,stand,festival},binary){
     }
     const result=held?combine(p,held,mask):p;
     if(routine?.regions)result[78]=edgeYaw(routine.regions,t,result[78]);
+    result.equipment=equipmentAt(c,t);
     return result;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
@@ -432,12 +434,13 @@ export function engine({T,score,stand,festival},binary){
     return clip;
   }
   function bake(shows,routes={},layers={},keys={}){
-    const keyTimes=k=>[...Object.keys(keys[k]?.nativeMap||{}),...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
+    const keyTimes=k=>[...(keys[k]?.equipment||keys[k]?.equipmentKeys?.length?[0]:[]),...Object.keys(keys[k]?.nativeMap||{}),...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
     if(!keyTimes("short").length&&!keyTimes("long").length&&!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     // Keep legacy 80-value frames when a show does not use microphone automation.
     const extended=/"mic":\[|"(?:passes|micKeys)":\[\{|"hasMic":true/.test(JSON.stringify([shows,layers,keys]));
-    index[0]=extended?2:1;
+    const equipment=Object.values(keys).some(k=>k?.equipment||k?.equipmentKeys?.length);
+    index[0]=equipment?3:extended?2:1;
     for(const k in lengths){
       const base=k==='short'?1:1861;
       const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k],...keys[k]};
@@ -452,6 +455,7 @@ export function engine({T,score,stand,festival},binary){
         if(step.keepLanding)spans.push({at:finish(step),length:landingEnd(timeline,step)-finish(step)});
       }
       const edits=keys[k];
+      if(edits?.equipment||edits?.equipmentKeys?.length)spans.push({at:0,length:lengths[k]});
       for(const v of Object.values(edits?.nativeMap||{}))spans.push(...v.spans);
       if(edits?.routine){
         const at=rangeTimes(edits.routine)[0];
@@ -478,7 +482,8 @@ export function engine({T,score,stand,festival},binary){
           if(index[base+i])continue;
           const frame=sample(timeline,i/30);
           if(frame.length!==80||!frame.every(Number.isFinite))throw Error('保存できないポーズがあります');
-          if(extended)frame.push(...(frame.mic||defaultMic));
+          if(extended||equipment)frame.push(...(frame.mic||defaultMic));
+          if(equipment)frame.push(equipmentCode(frame.equipment));
           const fingerprint=frame.map(n=>Math.round(n*100000)).join(',');
           if(!shared.has(fingerprint)){shared.set(fingerprint,index.length+frames.length);frames.push(...frame);}
           index[base+i]=shared.get(fingerprint);
