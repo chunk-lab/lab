@@ -35,7 +35,8 @@ export async function hikariStory(d, ctx = {}) {
   fx.wave?.();
   await d.say(H, '「だって本物だもん！\nチャンクタウンのアイドル、ヒカリだよっ！」');
   await d.say('me', `「はじめまして。最近引っ越してきた${me}です」`);
-  d.hideBox(); close();
+  d.hideBox(); fx.settle?.();
+  await d.wait(.34); close();
   await d.wait(.55);
   await d.say(H, `「……${me}？」`);
   d.hideBox(); await d.wait(.75);
@@ -80,7 +81,7 @@ export async function hikariStory(d, ctx = {}) {
   await d.fade(false, .8);
   fx.bow?.();
   await d.wait(2.25);
-  pair();
+  fx.settle?.(); pair();
   await d.walk(H, 4.35, 10, 2.6);
   d.face(H, 'me'); d.face('me', H); pair();
   await d.wait(.35);

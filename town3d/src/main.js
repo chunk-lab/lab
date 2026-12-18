@@ -2701,10 +2701,10 @@ export function mount(container, opt = {}) {
     tick();
   }
 
-  // 物語の小道具(ヒカリの話): 衣装の入れかえ・昔の写真の色・ビーチのステージ・踊り・歌。話の最初に、その話で使う体だけ読む。終わったら全部もとにもどす
+  // ヒカリの広場での練習と、ライブ後の楽屋での衣装切り替え。
   const storyFx = (() => {
     let dance = null, since = 0, rehearsal = false, duration = 0;
-    let base = null, sep = null, beachOn = false; const built = {};
+    let base = null; const built = {};
     const R = () => residents.list.find(r => r.def.id === 'hikari');
     const fx = {
       prepare: keys => Promise.all(keys.map(k => { if (!built[k]) { const ch = useGlb(makeCharacter(LOOKS.mio), k, { first: true }); ch.root.visible = false; built[k] = ch; } return Promise.resolve(built[k].glbReady).catch(() => { }); })),
@@ -2713,6 +2713,7 @@ export function mount(container, opt = {}) {
         nx.root.visible = od.root.visible; scene.remove(od.root); od.root.visible = false; scene.add(nx.root); r.ch = nx; },
       bow: () => R()?.ch.bow?.(),
       wave: () => R()?.ch.wave?.(),
+      settle: () => R()?.ch.free?.(.32),
       restore: () => dance?.restore(),
       render: () => {
         if (!dance) return;
@@ -2740,9 +2741,15 @@ export function mount(container, opt = {}) {
         dance?.restore(); dance = null;
         if (!rehearsal) audio.songStop();
       },
-      sepia: on => { const cv = renderer.domElement; if (on && !sep) { sep = cv.style.filter || ''; cv.style.filter = 'sepia(.8) saturate(.75) brightness(1.03)'; } if (!on && sep !== null) { cv.style.filter = sep; sep = null; } },   // 昔の写真の色(絵の上にかける色の効果だけ)
-      beach: (on, lights) => { beachOn = !!on; places.storyBeach(!!on, !!lights); },
-      reset: () => { dance?.restore(); dance = null; setPortraitAlias('hikari', null); const r = R(); if (r && base && r.ch !== base) fx.outfit(null); if (r) { r.ch.dancing = false; r.ch.rideScale = 1; r.ch.snapScale = true; } base = null; fx.sepia(false); if (beachOn) fx.beach(false); try { audio.songStop(); } catch (e) { } },
+      reset: () => {
+        dance?.restore(); dance = null;
+        setPortraitAlias('hikari', null);
+        const r = R();
+        if (r && base && r.ch !== base) fx.outfit(null);
+        if (r) { r.ch.rideScale = 1; r.ch.snapScale = true; }
+        base = null;
+        audio.songStop();
+      },
     };
     return fx;
   })();
