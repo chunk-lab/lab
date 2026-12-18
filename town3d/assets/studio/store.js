@@ -20,31 +20,74 @@ function b64(bytes){
   for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));
   return btoa(text);
 }
-export async function publish(api,token,book,take){
+export async function publish(api,token,book,take,progress=()=>{}){
   if(!api.admin()||!token)throw Error('運営用のGitHubキーが必要です');
-  async function gh(path,body,method=body?'POST':'GET',raw=false){
+  async function gh(stage,path,body,method=body?'POST':'GET',raw=false){
     if(!api.admin())throw Error('運営権限を確認してください');
-    const r=await fetch('https://api.github.com/repos/chunk-lab/lab/'+path,{
-      method,cache:'no-store',redirect:'error',signal:api.signal,
-      headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','Content-Type':'application/json'},
-      body:body?JSON.stringify(body):undefined
-    });
-    if([409,422].includes(r.status))throw Error('他の変更と重なりました。最新の状態を確認してください。');
-    if(!r.ok)throw Error('GitHub 書き込み不可 ('+r.status+')。キーの期限と書き込み権限を確認してください。');
-    return r.json();
+    progress(stage);
+    const controller=new AbortController(),stop=()=>controller.abort();
+    if(api.signal?.aborted)stop();
+    api.signal?.addEventListener('abort',stop,{once:true});
+    const timer=setTimeout(stop,60000);
+    try{
+      const r=await fetch('https://api.github.com/repos/chunk-lab/lab/'+path,{
+        method,cache:'no-store',redirect:'error',signal:controller.signal,
+        headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','Content-Type':'application/json'},
+        body:body?JSON.stringify(body):undefined
+      });
+      if(!r.ok){
+        const reason=({
+          401:'GitHubキーを確認してください。別のキーで再試行できます。',
+          403:'書き込み権限、組織の承認、通信回数の制限を確認してください。',
+          404:'対象のリポジトリ、ブランチ、ファイルにアクセスできません。',
+          409:'公開中に別の更新がありました。',
+          413:'送信データのサイズが上限を超えました。',
+          422:'GitHubが更新を受け付けませんでした。ブランチの状態と送信内容を確認してください。',
+          429:'アクセスが集中しています。時間をおいて再試行してください。'
+        })[r.status]||'GitHubに接続できませんでした。';
+        throw Object.assign(Error(stage+'（'+r.status+'）'+reason),{status:r.status});
+      }
+      return await r.json();
+    }catch(err){
+      if(err.status)throw err;
+      const hint=method==='PATCH'?'送信結果が不明です。公開状況を確認してください。':'下書きはそのままです。';
+      throw Error(stage+'：'+(controller.signal.aborted?'通信が中断されました。':'応答を確認できませんでした。')+hint);
+    }finally{
+      clearTimeout(timer);api.signal?.removeEventListener('abort',stop);
+    }
   }
-  const tip=await gh('git/ref/heads/'+branch),parent=tip.object.sha;
-  const current=await gh('contents/'+bookPath+'?ref='+parent,null,'GET',true);
-  if(current.revision!==book.revision)throw Error('公開データが更新されています。下書きは端末に残っています。公開版を読み直してから反映してください。');
-  const original=await gh('git/commits/'+parent),revision=id();
-  const files=[[bookPath,new TextEncoder().encode(JSON.stringify({...book,revision}))],[dataPath,new Uint8Array(take.buffer)]];
+  const ref='heads/'+branch;
+  const tip=async()=> (await gh('公開先を確認中','git/ref/'+ref)).object.sha;
+  const check=async parent=>{
+    const current=await gh('振り付けの版を確認中','contents/'+bookPath+'?ref='+parent,null,'GET',true);
+    if(!current.revision||current.revision!==book.revision)
+      throw Error('公開版と下書きの版が違います。上書きを止めました。下書きは端末に残っています。');
+    return (await gh('更新元を確認中','git/commits/'+parent)).tree.sha;
+  };
+  let parent=await tip(),base=await check(parent);
+  const revision=id();
+  const files=[[bookPath,new TextEncoder().encode(JSON.stringify({...book,revision}))],[dataPath,new Uint8Array(take.buffer,take.byteOffset,take.byteLength)]];
   const tree=[];
   for(const [path,data] of files){
-    const obj=await gh('git/blobs',{content:b64(data),encoding:'base64'});
+    const obj=await gh(path===bookPath?'辞書と振り付けを送信中':'ライブデータを送信中','git/blobs',{content:b64(data),encoding:'base64'});
     tree.push({path,mode:'100644',type:'blob',sha:obj.sha});
   }
-  const root=await gh('git/trees',{base_tree:original.tree.sha,tree});
-  const c=await gh('git/commits',{message:'運営モーション編集で動きとライブ振付を保存',tree:root.sha,parents:[parent]});
-  await gh('git/refs/heads/'+branch,{sha:c.sha,force:false},'PATCH');
-  return {revision,commit:c.sha.slice(0,7)};
+  for(let attempt=0;attempt<2;attempt++){
+    const root=await gh('変更をまとめています','git/trees',{base_tree:base,tree});
+    const c=await gh('変更を記録中','git/commits',{message:'運営モーション編集で動きとライブ振付を保存',tree:root.sha,parents:[parent]});
+    try{
+      await gh('polish に反映中','git/refs/'+ref,{sha:c.sha,force:false},'PATCH');
+      return {revision,commit:c.sha.slice(0,7)};
+    }catch(err){
+      if(attempt||![409,422].includes(err.status))throw err;
+      const next=await tip();
+      if(next===parent)throw err;
+      // Retry only when a concurrent update left both published assets untouched.
+      const nextBase=await check(next);
+      const takeAt=async sha=>(await gh('ライブの版を確認中','contents/'+dataPath+'?ref='+sha)).sha;
+      const before=await takeAt(parent);
+      if(!before||before!==await takeAt(next))throw Error('ライブが更新されたため上書きを止めました。');
+      parent=next;base=nextBase;
+    }
+  }
 }

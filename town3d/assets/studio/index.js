@@ -33,7 +33,7 @@ import {putCue,stagePose,location as locationAt} from './stage.js';
 import {songs,slots,uses,linkLegacy,neutralChain,refOf,interval} from './locations.js';
 import {stillPair,joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine,landingEnd} from './animation.js';
 import {makeRig} from './rig.js';
-import {drafts,publish} from './store.js';
+import {drafts,publish} from './store.js?v=2';
 
 import {direct,resume,cycle,stepWindow,clearKeys,bodyEdit,nextOrder} from './live.js';
 const idol='paid:idol_hikari';
@@ -2999,7 +2999,9 @@ export async function open(api){
       btn('ezKeep','下書きに反映して戻る','accent full')+btn('ezDiscard','試した変更を破棄して戻る','danger full'));
     if(cmd==='ezApply')return sheet('下書きに反映',
       '<p>'+esc(songs[s.song])+'の振付を今の内容で置き換えます。通常編集の ↶ で取り消せます。公開はされません。</p>'+
-      btn('ezKeep','反映して通常編集に戻る','accent full'));
+      btn('ezKeep','反映して通常編集に戻る','accent full')+
+      btn('ezPublish','反映して公開内容を確認','full'));
+    if(cmd==='ezPublish')return finishEasy(true).then(publishDialog);
     if(cmd==='ezKeep'||cmd==='ezDiscard')return finishEasy(cmd==='ezKeep');
     if(cmd==='ezShelf')return work.shelf();
     if(cmd==='ezTravel')return work.travelEditor(null,bands.path());
@@ -3790,20 +3792,33 @@ export async function open(api){
   }
   function publishDialog(){
     const key=api.ghToken.get();
-    sheet('公開内容の確認',`<p>辞書の ${s.book.library.length} 件とライブの配置（ショート ${s.book.shows.short.length} 件・ロング ${s.book.shows.long.length} 件）を polish に送ります。関節・手・首・マイクの直接編集も含みます。ライブの配置は、下の内容で公開されます。</p>
+    sheet('公開内容の確認',`<p>自作素材 ${s.book.library.length} 件、辞書の編集 ${Object.keys(s.book.studioCatalog?.items||{}).length} 件とライブの配置（ショート ${s.book.shows.short.length} 件・ロング ${s.book.shows.long.length} 件）を polish に送ります。関節・手・首・マイクの直接編集も含みます。ライブの配置は、下の内容で公開されます。</p>
     <p>部分編集 ・ ショート ${allEntries(s.book.layers?.short).length+(s.book.keys?.short?.routine?.regions?.length||0)}件 ／ ロング ${allEntries(s.book.layers?.long).length+(s.book.keys?.long?.routine?.regions?.length||0)}件</p>
     <p>立ち位置 ・ ショート ${s.book.routes?.short?.length||0}点 ／ ロング ${s.book.routes?.long?.length||0}点</p>
     ${summary()}
-    ${key?'':'<input id="token" type="password" autocomplete="off" placeholder="運営用のGitHubキー（今回のみ）">'}
+    <p>送信先　chunk-lab/lab ・ polish</p>
+    <label>${key?'保存済みのキーを使用します。別のキーを使う場合のみ入力':'運営用のGitHubキー（今回のみ）'}
+    <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="${key?'空欄で保存済みのキーを使用':'GitHubキーを入力'}"></label>
+    <p id="sendState" role="status"></p>
     ${btn('send','GitHub に送って公開','accent full')}${btn('refresh','公開版を読み直す','quiet full')}`);
   }
   async function send(){
-    const token=($('#token')?.value||api.ghToken.get()).trim();
-    button('send').textContent='反映中…';
+    const input=$('#token'),state=$('#sendState'),sendButton=button('send');
+    const token=input.value.trim()||api.ghToken.get()?.trim();
+    if(!token){state.textContent='運営用のGitHubキーを入力してください。';input.focus();return;}
+    $('#alert').textContent='';
+    sendButton.disabled=input.disabled=true;
+    const progress=text=>{state.textContent=text;state.scrollIntoView({block:'nearest'});};
     try{
-      const data=await bake(),res=await publish(api,token,s.book,data);
-      s.book.revision=res.revision;published=JSON.stringify(s.book);updateStatus();store();api.setTake(data);hide();message('polish に反映しました ・ '+res.commit,5000);
-    }finally{if(button('send'))button('send').textContent='GitHub に送る';}
+      progress('ライブデータを書き出しています…');
+      await new Promise(resolve=>setTimeout(resolve,30));
+      const data=await bake(),res=await publish(api,token,s.book,data,progress);
+      input.value='';
+      s.book.revision=res.revision;published=JSON.stringify(s.book);updateStatus();store();api.setTake(data);hide();
+      message('GitHub に送信済み ・ '+res.commit+'　公開ページの更新を待っています',7000);
+    }catch(e){
+      progress('公開を完了できませんでした。'+e.message);
+    }finally{sendButton.disabled=input.disabled=false;}
   }
   async function action(code){
     const [cmd,n]=code.split(':'),i=Number(n),c=current();
