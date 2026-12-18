@@ -59,7 +59,7 @@ export function bandUI(el,api){
     $('#nudge').classList.toggle('withBands',!!active);
     tools.innerHTML=(deep?button('up','‹ 上へ'):'')+
       (multi?button('done','選択終了 '+selected.length):selected.length?button('clear','解除'):'')+
-      (single?button('edges','入り・終わり')+button('duration','持続時間')+button('adjust',single.snap?'部位':expandable?'中を開く':'調整'):'')+
+      (single?button('edges','入り・終わり')+(endOf(single)<clip().duration-.02?button('connect','◇ つなぎ'):'')+button('duration','持続時間')+button('adjust',single.snap?'部位':expandable?'中を開く':'調整'):'')+
       (single?.type==='pose'&&!single.shapeSide&&!single.manual?button('plan','＋ 追加'):'')+
       (multi?button('join','まとめる'):'')+
       (selected.length?button('menu','•••'):'')+
@@ -88,6 +88,15 @@ export function bandUI(el,api){
     }
     for(const node of el.querySelectorAll(path.length?'.isoScroll .section':'.section,.sourceStep,.isoBar,.stepSpan.act')){
       if(node.dataset.point)node.dataset.band=node.dataset.point+':'+(node.dataset.ref??node.dataset.index);
+      node.querySelector('.seamTap')?.remove();
+      const v=node.dataset.band&&get(node.dataset.band);
+      if(v&&endOf(v)<clip().duration-.02&&endOf(v)<=+el.dataset.a+ +el.dataset.span+.001&&node.offsetWidth>=64){
+        const mark=document.createElement('button');
+        mark.type='button';mark.className='seamTap';mark.textContent=v.bridge||data().connections?.some(o=>endOf(v)===endOf(o))?'◆':'◇';
+        mark.setAttribute('aria-label','つなぎを編集');node.append(mark);
+        mark.ontouchstart=e=>e.stopPropagation();mark.onpointerdown=e=>e.stopPropagation();
+        mark.onclick=e=>{e.stopPropagation();run(()=>{api.stop();connect(node.dataset.band);});};
+      }
     }
     paint();
   }
@@ -299,6 +308,15 @@ export function bandUI(el,api){
       clear();selected=lifted.map((_,j)=>key(i+(rest.length?1:0)+j));multi=selected.length>1;
     });
   }
+  function connect(k){
+    if(split(k)!=='region')return api.connectSource(get(k));
+    const v=get(k);
+    const preview=value=>{
+      const c=clip();
+      return {...c,routine:{...c.routine,regions:replaceAt(root(),path,items=>splice(items,[k],[value]))}};
+    };
+    api.connectBand(v,preview,value=>update([k],[value],true));
+  }
   function endpoints(k){
     const source=value(k);
     const preview=v=>{
@@ -315,6 +333,8 @@ export function bandUI(el,api){
     if(deep)choices.push(['multi',multi?'✓ 選択終了':'☷ 複数選択',()=>{hide();multi=!multi;if(!multi)selected=[k];paint();}]);
     else if(group)choices.push(['edit','✎ 編集',()=>{hide();enter(k,true);}]);
     if(one&&v.type==='pose'&&!v.manual&&!v.shapeSide)choices.push(['plan','静止時間・途中に追加',()=>api.plan(v,path.slice(),index(k))]);
+    if(one&&endOf(v)<clip().duration-.02)choices.push(['connect','◇ つなぎ',()=>connect(k)]);
+    if(one&&['step','iso','travel','pose'].includes(v.type)&&!v.children&&!v.shapeSide&&!v.snap)choices.push(['catalogue','運営辞書に追加',()=>api.manageBand(v)]);
     if(one)choices.push(['edges','入り・終わり',()=>endpoints(k)]);
     if(one)choices.push(['duration','持続時間 ・ '+v.length+'秒',()=>durationDialog(k)]);
     if(one&&v.length>.08)choices.push(['cut','✂ 時間で分割',()=>cutDialog(k)]);
@@ -347,6 +367,7 @@ export function bandUI(el,api){
       if(k==='join')join();
       if(k==='menu')menu();
       if(k==='plan')api.plan(get(selected[0]),path.slice(),index(selected[0]));
+      if(k==='connect')connect(selected[0]);
       if(k==='edges')endpoints(selected[0]);
       if(k==='duration')durationDialog(selected[0]);
       if(k==='adjust')enter(selected[0]);
@@ -364,6 +385,7 @@ export function bandUI(el,api){
   };
   function down(e){
     if(!owner||e.button||!api.ready())return;
+    if(e.target.closest('.seamTap'))return;
     const n=e.target.closest('[data-band]');
     if(gesture?.held)return;
     if(!gesture&&(!n||background.size)){background.add(e.pointerId);if(!multi){clear();paint();}return;}

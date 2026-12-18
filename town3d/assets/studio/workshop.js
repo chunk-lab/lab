@@ -1,7 +1,7 @@
 import {compass,bindCompass} from './heading.js';
 import {all,lower,bodyPicker} from './parts.js';
 import {partsTitle} from './flow.js';
-import {routes,travel,travelAt,pathPoint} from './travel.js';
+import {travel,travelAt,pathPoint} from './travel.js';
 import {laneNames,packRange,placeSequence,anchorAt} from './sequence.js';
 import {ms,endOf} from './routine.js';
 import {location} from './stage.js';
@@ -87,10 +87,10 @@ export function workshop(api){
         if(k==='back')return back();
         if(k==='delete')return confirm('削除',o.name+' をこの端末から削除します。',async()=>{await persist(saved.filter(v=>v!==o));back();},back);
         if(k==='overwrite')return confirm('上書き保存',o.name+' の保存内容を今のダンスに更新します。',async()=>{
-          await persist(saved.map(v=>v===o?{...o,data:structuredClone(songData(session().book,o.song)),date:Date.now()}:v));back();
+          await persist(saved.map(v=>v===o?{...o,archive:false,data:structuredClone(songData(session().book,o.song)),date:Date.now()}:v));back();
         },back);
         const label=name();
-        await persist(k==='clone'?[{...o,id:id(),name:label===o.name?label+' のコピー':label,date:Date.now()},...saved]:
+        await persist(k==='clone'?[{...o,id:id(),archive:false,name:label===o.name?label+' のコピー':label,date:Date.now()},...saved]:
           saved.map(v=>v===o?{...o,name:label}:v));back();
       });
   }
@@ -143,13 +143,17 @@ export function workshop(api){
   function travelEditor(old=null,path=[],slot=null,preset=null,mix=null){
     const c=mix?.clip||clip(),at=old?.at??mix?.at??now(),max=ms(c.duration-at);
     let playTime=0,anchor=false;
+    const patterns=api.dictRows('travel');
     const create=kind=>{
-      const value=travel(kind,at,max);
-      if(mix){value.length=Math.min(max,mix.length);value.gait='dance';value.followStep=true;}
+      const row=patterns.find(o=>(o.key||o.id)===kind);
+      const base=row?.make()||travel(kind,at,max);
+      const value=fitBand(base,at,Math.min(max,base.length));delete value.period;
+      if(!old&&!mix&&!value.bridge&&api.defaultBridge())value.bridge=structuredClone(api.defaultBridge());
+      if(mix&&!mix.admin){value.length=Math.min(max,mix.length);value.period=value.length;value.gait='dance';value.followStep=true;}
       return value;
     };
     if(max<.05)throw Error('曲の終わりより前に移動してください');
-    let v=preset?fitBand(preset,at,Math.min(max,preset.length)):old?structuredClone(old):create('circle');
+    let v=preset?fitBand(preset,at,Math.min(max,preset.length)):old?structuredClone(old):create(patterns[0]?.key||patterns[0]?.id||'circle');
     let mode=old||preset?'distance':'patterns';
     const start=travelAt(c.routine.regions,at-.0001,x=>location(c.route,x))||location(c.route,at);
     const regions=()=>mix?mix.regions(v):replaceAt(c.routine.regions||[],path,rows=>{
@@ -164,7 +168,7 @@ export function workshop(api){
     const preview=()=>({c:{...c,routine:{...c.routine,regions:regions()}},at,length:v.length,track});
     live('移動 ・ '+sec(at),preview,'<div id="pathTop"><svg id="pathMap" viewBox="0 0 300 122" aria-label="上から見たステージ"></svg><div id="pathSummary"></div></div>'+
       '<div class="workActions" id="pathTabs"></div><div id="pathFields"></div>'+
-      '<div class="workActions fixedActions">'+(mix?button('cancel','‹ 戻る')+button('saved','移動辞書'):button('store','☆ 登録')+button('saved','移動辞書'))+button('apply',mix?'組み合わせに戻る':'決定',true)+'</div>',true);
+      '<div class="workActions fixedActions">'+(mix?button('cancel','‹ 戻る')+button('saved','移動辞書'):button('store','☆ 登録')+button('saved','移動辞書'))+button('apply',mix?.admin?'編集完了':mix?'組み合わせに戻る':'決定',true)+'</div>',true);
     if(mix){
       const back=$('#sheet [data-a=dismiss]');
       back.removeAttribute('data-a');back.textContent='取消';back.onclick=()=>mix.done(null);
@@ -182,14 +186,15 @@ export function workshop(api){
       $('#pathTabs').innerHTML=[['patterns','経路'],['distance','距離'],['time','時間'],['face','向き・足'],['ends','入り・終わり']].map(([k,label])=>button('tab:'+k,label,mode===k)).join('');
       const select=(k,items)=>'<div class="workActions">'+items.map(([value,label])=>button(k+':'+value,label,v[k]===value)).join('')+'</div>';
       const lock='<label class="lockFront"><input id="frontLock" type="checkbox" '+(v.frontLock?'checked':'')+'>前向きロック</label>';
-      if(mode==='patterns')fields.innerHTML=button('path:center','◎ センターに戻る',kind==='center')+'<div class="pathGrid">'+routes.filter(([k])=>k!=='center').map(([k,n,s])=>{
-        const demo=travel(k,0,5),at={x:k==='center'?-1.4:0,z:0,yaw:0};
+      if(mode==='patterns')fields.innerHTML='<div class="pathGrid">'+patterns.map(o=>{
+        const k=o.key||o.id,n=esc(o.name),s=o.symbol;
+        const demo=o.make(),at={x:k==='center'?-1.4:0,z:0,yaw:0};
         const points=Array.from({length:42},(_,i)=>pathPoint(demo,at,i*demo.length/41));
         const x=points.map(o=>o.x),z=points.map(o=>o.z);
         const project=(v,a)=>4+(a-Math.min(...v))/Math.max(.001,Math.max(...v)-Math.min(...v))*28;
         const xy=i=>[(Math.max(...x)===Math.min(...x)?18:project(x,x[i])),(Math.max(...z)===Math.min(...z)?18:project(z,z[i]))];
         const graph=k==='turn'?s:'<svg viewBox="0 0 36 36" width="31" height="31"><polyline points="'+points.map((_,i)=>xy(i).join(',')).join(' ')+'" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="'+xy(41)[0]+'" cy="'+xy(41)[1]+'" r="3" fill="#ef92af"/></svg>';
-        return '<button data-work="path:'+k+'" class="'+(k===kind?'on':'')+'">'+graph+n+'</button>';
+        return '<button data-work="path:'+k+'" class="'+(o.id===v.dictId?'on':'')+'">'+graph+n+'</button>';
       }).join('')+'</div>';
       if(mode==='distance')fields.innerHTML=lock+
         (round?slider('radius',kind==='ellipse'?'横半径':'半径・幅',v.radius,.02,2.65):'')+
@@ -270,7 +275,7 @@ export function workshop(api){
       }
       if(k==='tab'){mode=n;$('#work').scrollTop=0;}
       else if(k==='path'){$('#work').scrollTop=0;$('#alert').textContent='';
-        const prev=v;v=create(n);anchor=false;if(prev.ends)v.ends=prev.ends;
+        const prev=v;v=create(n);anchor=false;if(prev.ends)v.ends=prev.ends;if(prev.bridge)v.bridge=prev.bridge;
         if(prev.frontLock)v.frontLock=true;
         if(mix&&old&&prev.followStep===false){v.length=prev.length;v.followStep=false;}
         mode=n==='center'?'time':'distance';}
@@ -306,5 +311,13 @@ export function workshop(api){
       });
     $('#work').oninput=e=>{d[e.target.dataset.field]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;};
   }
-  return {init,shelf,range,transition,travelEditor,saveDance,savePath:v=>saveAs(make('path',v.name,v),()=>shelf('path'))};
+  async function replaceSaved(replacements){
+    const backups=[],next=saved.map(o=>{
+      if(!replacements[o.id])return o;
+      backups.push({...o,id:id(),archive:true,name:o.name+'（辞書更新前）'});
+      return {...o,data:replacements[o.id],date:Date.now()};
+    });
+    await persist([...next,...backups]);
+  }
+  return {init,records:()=>saved.filter(v=>!v.archive),replaceSaved,shelf,range,transition,travelEditor,saveDance,savePath:v=>saveAs(make('path',v.name,v),()=>shelf('path'))};
 }

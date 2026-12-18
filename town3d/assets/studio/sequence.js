@@ -44,7 +44,7 @@ export function packRange(c,source,a,b,lanes,name,capture,sourceIds){
   if((step||pose)&&(!r.blank||r.steps.length||r.poses.length||c.parts.some(v=>v.item.source!=='gap'))){
     // Keep underlying song phrases separate from editable corrections and groups.
     const clean={...c,route:undefined,routine:{...r,regions:[],isolations:[],steps:step?r.steps:[],poses:pose?r.poses:[]}};
-    const native=c.revue&&!r.blank&&!c.parts.length&&!r.steps.length&&!r.poses.length&&!r.muted?.length&&
+    const native=c.revue&&!r.blank&&!c.parts.length&&!r.steps.length&&!r.poses.length&&!r.muted?.length&&!r.connections?.length&&
       !Object.values(c.layers||{}).some(row=>row?.length)&&!Object.values(c.tracks||{}).some(row=>row?.length)&&
       !Object.values(c.holds||{}).some(row=>row?.length)&&![c.heightKeys,c.passes,c.micKeys].some(row=>row?.length);
     const cuts=(step?source.steps:source.poses).map(s=>s.at).filter(x=>x-a>=.029&&b-x>=.029);
@@ -56,7 +56,7 @@ export function packRange(c,source,a,b,lanes,name,capture,sourceIds){
       if(length<.029)continue;
       const label=source.steps.find(s=>at>=s.at&&at<endOf(s))?.label;
       list.push({type:'motion',name:label||'元の振付',at,length,period:length,ids:mask.slice(),
-        item:native?{source:'phrase',duration:length,start:at,song:c.source,parts:[],tracks:{}}:capture(clean,at,end),sourceLane:step?'step':'pose'});
+        item:native?{source:'phrase',duration:length,start:at,song:c.source,nativeMap:c.nativeMap,parts:[],tracks:{}}:capture(clean,at,end),sourceLane:step?'step':'pose'});
     }
   }
   if(lanes.includes('travel')&&c.route?.length){

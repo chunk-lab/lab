@@ -13,10 +13,11 @@ export function asHold(v,at,length,duration,lock=false){
   delete v.insert;delete v.lead;delete v.nextPose;
   return v;
 }
-export function poseEditor(api,{old,replacement,slot,path=[],at,p,ids=all,name='ポーズ',thumb,length}){
+export function poseEditor(api,{old,replacement,slot,path=[],dictId,dictVersion,bridge,at,p,ids=all,name='ポーズ',thumb,length}){
   const {$,live,clip,now,run,change,source,time,choose,sample}=api;
   const c=clip(),duration=c.duration,root=c.routine.regions||[];
-  const v=replacement?structuredClone(replacement):old?structuredClone(old):{type:'pose',at,p,ids:ids.slice(),name,thumb,length,style:'soft',strength:1};
+  const v=replacement?structuredClone(replacement):old?structuredClone(old):{type:'pose',dictId,dictVersion,bridge,at,p,ids:ids.slice(),name,thumb,length,style:'soft',strength:1};
+  if(!old&&bridge&&!v.bridge)v.bridge=bridge;
   const base=old?replaceAt(root,path,rows=>rows.filter((_,i)=>i!==slot)):root;
   const clean={...c,routine:{...c.routine,regions:base}};
   const anchor=at>=duration||v.finishHold;

@@ -29,7 +29,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
     v.ends.exit.yaw??=v.landing;
   }
   v.ends??={};
-  let slot=initial||'entry',page=initial?'gallery':'pose',grid,dirty=true;
+  let slot=initial==='direct'?'entry':initial||'entry',page=initial==='direct'?'direct':initial?'gallery':'pose',grid,dirty=true;
   const key=()=>v.ends[slot]??={ids:(v.type==='travel'||v.type==='step'&&!v.isolation?all:v.ids||all).slice(),style:'soft'};
   const duration=preview(v).duration;
   const at=()=>moment(v,slot,duration);
@@ -64,7 +64,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
     const p=e.p?combine(current,e.p,e.ids):current;
     // Keep the body and fingers independent of stage travel, jump and direction.
     p.fill(0,75,79);
-    api.addEdgePose(name,p,e.ground);
+    e.dictId=api.addEdgePose(name,p,e.ground);e.dictVersion=0;
     e.p=p.slice();e.name=name;page='pose';show();
     msg('「'+name+'」をポーズの「自作」に保存しました');
   }
@@ -79,7 +79,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
       const b=event.target.closest('[data-end-pose]');if(!b)return;
       const item=list[+b.dataset.endPose],e=key(),p=item.make();
       if(e.fade==null)e.fade=ms(Math.min(v.length/2,transfer(frame(at()),p,e.ids)));
-      e.p=p.slice();e.name=item.name;e.ground=item.ground;page='pose';show();
+      e.p=p.slice();e.dictId=item.dictId;e.dictVersion=item.dictVersion;e.name=item.name;e.ground=item.ground;page='pose';show();
     };
   }
   function direct(){
@@ -90,7 +90,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
       select:j=>!e.ids.includes(j),
       patch:values=>{
         for(const [j,q] of Object.entries(values))if(e.ids.includes(+j))e.p.splice(4*j,4,...q);
-        e.name='直接調整';dirty=true;seek();
+        delete e.dictId;delete e.dictVersion;e.name='直接調整';dirty=true;seek();
       }});
     rig.pins(true);
   }
@@ -177,8 +177,8 @@ export function editEnds(api,source,preview,save,cancel,initial){
         if(!Object.keys(v.ends).length)delete v.ends;
         return save(v);
       }else if(action==='capture'){
-        e.p=relative(frame(clock.time()).slice());e.name='現在の姿勢';delete e.ground;
-      }else if(action==='autoPose'){delete e.p;delete e.name;delete e.ground;e.hold=0;}
+        e.p=relative(frame(clock.time()).slice());e.name='現在の姿勢';delete e.ground;delete e.dictId;delete e.dictVersion;
+      }else if(action==='autoPose'){delete e.p;delete e.dictId;delete e.dictVersion;delete e.name;delete e.ground;e.hold=0;}
       else if(action==='autoYaw'){delete e.yaw;delete e.after;delete e.same;if(slot==='exit')delete v.landing;}
       else if(action==='front'){e.yaw=0;delete e.same;}
       else if(action==='startYaw'){e.yaw=Math.round((frame(0)[78]*180/Math.PI+3600)%360);e.same=true;}

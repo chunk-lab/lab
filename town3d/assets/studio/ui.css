@@ -1009,3 +1009,36 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #app #work #pathTabs button{padding:3px;font-size:11px}
 @media(max-width:360px){.endCards canvas{width:40px;height:40px}}
 @media(orientation:landscape) and (max-height:600px){#app .liveSheet:has(#edgeHead) #liveStage{height:100%}#app #work:has(#edgeHead) button{min-height:29px;font-size:11px;padding:2px}}
+#app #track .seamTap{position:absolute;right:13px;top:0;height:100%;width:22px;padding:0;min-width:0;min-height:0;line-height:1;font-size:15px;color:#ffe5a4;background:#232640da;border:0;border-radius:5px;z-index:5;touch-action:manipulation}
+#app #work .motionCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-height:78px;overflow:auto;flex:1;overscroll-behavior:contain}
+#app #work .motionCards button{min-width:0;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px}
+#app .motionCards canvas{width:100%;height:62px;object-fit:contain;position:static}
+#app .motionCards small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10px}
+#app .motionCards.reorder button{touch-action:none;border-style:dashed}
+#app #bridgePanel{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#app #work:has(#bridgePanel),#app #work:has([data-cat]){gap:5px}
+#app .liveSheet:has(#bridgePanel,#catCards,[data-cat]) #liveStage{height:clamp(116px,29dvh,260px)}
+#app #work [data-cat],#app #work [data-bridge]{font-size:12px;padding-inline:5px;min-height:36px}
+#app #work .wrap{flex-wrap:wrap}
+#app #work .catField{display:flex;align-items:center;gap:12px}
+#app #work .catField input{flex:1;min-width:0}
+#app #work .catScope{display:grid;gap:7px;border:1px solid #454e72;border-radius:9px}
+#app #work #catFilter,#app #catVersion{min-width:0;flex:1}
+#app #work #bridgeInfo{display:block;font-size:11px;text-align:center;color:#ffe2ad}
+@media(orientation:landscape) and (max-height:600px){#app .liveSheet:has(#bridgePanel,#catCards,[data-cat]) #liveStage{height:100%}}
+#app #work .motionCards .on small{color:#152336}
+#app #work .catScope label{font-size:12px;display:flex;align-items:center;gap:5px;padding:2px}
+#app #work .catScope input{width:20px;height:20px;flex:none;accent-color:#6df3d4}
+#app #work:has(#bridgePanel){overflow:hidden}
+#app #work #bridgePanel{flex:1 1 auto;min-height:64px}
+#app #work #bridgePanel>*:not(.motionCards){flex:none}
+#app #work #catCards{flex:1 1 auto}
+#app #work .catScope{scroll-margin:12px 0 56px}
+#app #work .catScope label{justify-content:flex-start;line-height:1.2;min-height:26px;border:0}
+#app .liveSheet:has(.catScope) #work{scroll-padding-bottom:54px}
+#app #work [data-cat=scope]{border:1px solid #78ebd9;color:#a1f5eb}
+@media(orientation:portrait) and (max-height:720px){
+ #app .liveSheet:has(.catScope) #liveStage{height:20dvh}
+ #app #work .catField{padding:0;font-size:12px}
+ #app #work .catField input{min-height:30px;height:32px}
+}

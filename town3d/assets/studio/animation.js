@@ -1,3 +1,4 @@
+import {bridgePlayer} from './bridges.js';
 import {edgeYaw} from './ends.js';
 import {landingYaw} from './heading.js';
 import {isSkip,prepareSkips} from './skip.js';
@@ -143,9 +144,9 @@ export function engine({T,score,stand,festival},binary){
     if(!walking)p[78]+=shortest(other[78]-p[78])*u;
     else p[76]*=1-u;
   }
-  const perform=player(T);
+  const perform=player(T),connect=bridgePlayer(T);
   const walk=empty('Standard Walk',1),run=empty('Standard Run',1);
-  function sample(c,t){
+  function sample(c,t,raw=false){
     let p=read(c,t),held,mask;
     if(p.sway)danceMix.stabilize(p);
     const routine=c.routine;
@@ -165,6 +166,8 @@ export function engine({T,score,stand,festival},binary){
       const frame={...c,applyGait,floorMode:true,swing:contactRig?.swing,snapIds:null,stagePosition:movement||(c.route?.length?location(c.route,t):null)};
       p=perform(frame,t,p,read);
       if(p.sway)danceMix.stabilize(p);
+      if(raw)return p;
+      connect(p,t,c,x=>sample(c,x,true));
       if(frame.snapIds){
         // Sample after the isolations so they can move selected parts of a held pose.
         mask=[...frame.snapIds];held=p.slice();
@@ -253,7 +256,7 @@ export function engine({T,score,stand,festival},binary){
   }
   function read(c,t,landingSample=false){
     t=clamp(t,0,c.duration);
-    if(c.source==='phrase')return read({...empty(c.song,lengths[c.song]),revue:true},c.start+t);
+    if(c.source==='phrase')return read({...empty(c.song,lengths[c.song]),revue:true,nativeMap:c.nativeMap},c.start+t);
     let p=new Array(80).fill(0);
     const part=c.parts.find(a=>a.at<=t&&(t<a.at+a.length-1e-6||t===c.duration&&Math.abs(t-a.at-a.length)<.002));
     const pair=!part&&c.parts.length>1?stillPair(c.parts,t):null;
@@ -292,6 +295,16 @@ export function engine({T,score,stand,festival},binary){
       const tick=lengths[c.source]?revue[(c.source==='long'?3720:0)+clamp(Math.floor(t*60+1e-8),0,score[c.source][1]-1)]:
         (Number(c.source.slice(2))-24)*96+Math.min(95,Math.floor(t*96/c.duration));
       p=Array.from(revue.subarray(17820+80*tick,17900+80*tick));
+      if(c.nativeMap){
+        const regions=[];
+        for(const {data,spans} of Object.values(c.nativeMap)){
+          const win=spans.find(x=>x.at<=t&&t<x.at+x.length);
+          if(!win)continue;
+          const fade=Math.min(.16,win.length*.32);
+          regions.push({...data,...win,enter:win.at?fade:0,leave:fade});
+        }
+        if(regions.length)p=perform({duration:c.duration,routine:{regions,steps:[],poses:[],isolations:[]}},t,p,read);
+      }
     }
     else if(c.source.startsWith('d:')||lengths[c.source]){
       const tick=lengths[c.source]?native(c.source,t):Number(c.source.slice(2))*128+Math.min(127,Math.floor(t*128/c.duration));
@@ -419,7 +432,7 @@ export function engine({T,score,stand,festival},binary){
     return clip;
   }
   function bake(shows,routes={},layers={},keys={}){
-    const keyTimes=k=>[...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
+    const keyTimes=k=>[...Object.keys(keys[k]?.nativeMap||{}),...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
     if(!keyTimes("short").length&&!keyTimes("long").length&&!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     // Keep legacy 80-value frames when a show does not use microphone automation.
@@ -439,6 +452,7 @@ export function engine({T,score,stand,festival},binary){
         if(step.keepLanding)spans.push({at:finish(step),length:landingEnd(timeline,step)-finish(step)});
       }
       const edits=keys[k];
+      for(const v of Object.values(edits?.nativeMap||{}))spans.push(...v.spans);
       if(edits?.routine){
         const at=rangeTimes(edits.routine)[0];
         if(at!=null)spans.push({at,length:lengths[k]-at});

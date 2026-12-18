@@ -471,7 +471,7 @@ export function player(T){
 
 export function rangeTimes(data){
   const times=s=>s.children?[s.at,endOf(s),...s.children.flatMap(times)]:s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:s.outerFade?[Math.max(0,ms(s.at-(s.enter||0))),s.at,endOf(s)]:[s.at,endOf(s)];
-  return [...new Set([...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[]),...(data.muted||[])].flatMap(times)])].sort((a,b)=>a-b);
+  return [...new Set([...(data.connections||[]).flatMap(times),...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[]),...(data.muted||[])].flatMap(times)])].sort((a,b)=>a-b);
 }
 // In the editing copy replace migrated records, never layer them under their replacements.
 export function migrate(c,sample,jumpAt,legPoints,blank=false){

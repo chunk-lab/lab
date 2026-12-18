@@ -1,3 +1,8 @@
+import {catalogueEditor} from './catalogue-editor.js';
+import {entries,revise,migrateUses,scheduled,patchSchedule,picked as fromCatalog} from './catalogue.js';
+import {bridgeEditor} from './bridge-editor.js';
+import {presets} from './bridges.js';
+import {routes,travel} from './travel.js';
 import {editEnds,cards,drawCards} from './end-editor.js';
 import {playbackView} from './playback.js';
 import {compass,bindCompass} from './heading.js';
@@ -121,7 +126,7 @@ export async function open(api){
   const sessionState=()=>({state:s,time:t,ik,lo,hi,zoom,scope,published,space,magnet,lane,part,beats,audible,paired:compare,wave});
   function store(){
     if(!ready)return;
-    const v=easy?{...easy.base,trial:{time:t,actor:s.actor,blank:easy.blank,library:s.book.library.slice(easy.base.state.book.library.length),data:songData(s.book,s.song)}}:sessionState();
+    const v=easy?{...easy.base,trial:{time:t,actor:s.actor,blank:easy.blank,catalog:s.book.studioCatalog,other:s.book.keys?.[s.song==="short"?"long":"short"],replacements:s.replacements,library:s.book.library.slice(easy.base.state.book.library.length),data:songData(s.book,s.song)}}:sessionState();
     try{
       if(db)db.write(v).catch(()=>message('端末への保存に失敗しました',6000));
       else localStorage.setItem('town:studio:backup',JSON.stringify(v));
@@ -1411,6 +1416,9 @@ export async function open(api){
       const duration=current().duration;
       setSongData(s.book,s.song,{shows:[gap(0,duration,anim.danceMix.pose(92))]});
     }
+    if(resumeTrial?.catalog)s.book.studioCatalog=resumeTrial.catalog;
+    if(resumeTrial?.other)(s.book.keys??={})[s.song==='short'?'long':'short']=resumeTrial.other;
+    if(resumeTrial?.replacements)s.replacements=resumeTrial.replacements;
     if(resumeTrial?.library)s.book.library.push(...resumeTrial.library);
     if(!current().routine){
       const clip=current();
@@ -1428,7 +1436,9 @@ export async function open(api){
     viewport={a:clamp(t-span/2,0,current().duration-span),span,song:s.song};
     rig.select(-1);render();store();
   }
-  function finishEasy(apply){
+  async function finishEasy(apply){
+    const staged=s.book;
+    if(apply&&s.replacements)await work.replaceSaved(s.replacements);
     hide();stop();
     const trial=easy,base=trial.base,added=s.book.library.slice(base.state.book.library.length),data=songData(s.book,s.song),time=t,actor=s.actor;
     easy=null;undo.length=redo.length=0;undo.push(...trial.undo);redo.push(...trial.redo);
@@ -1437,7 +1447,11 @@ export async function open(api){
     Object.assign(scope,base.scope);s.actor=actor;
     rig.select(jointOpen&&axis<18?axis:-1);
     if(apply){
-      change(()=>{setSongData(s.book,s.song,data);s.book.library.push(...added);t=time;revealPoint(t);});
+      change(()=>{
+        if(staged.studioCatalog)s.book.studioCatalog=copy(staged.studioCatalog);
+        const other=s.song==='short'?'long':'short';
+        if(staged.keys?.[other])(s.book.keys??={})[other]=copy(staged.keys[other]);
+        setSongData(s.book,s.song,data);s.book.library.push(...added);t=time;revealPoint(t);});
       message('下書きに反映しました。↶ で元に戻せます');
     }else{render();store();}
   }
@@ -1562,10 +1576,11 @@ export async function open(api){
     for(let j=72;j<79;j++)p[j]+=before[j]-after[j];
     return p;
   }
-  function authorPose(value,name,thumb,ground,ids,fromScreen=false){
+  function authorPose(value,name,thumb,ground,ids,fromScreen=false,ref){
     const row=routine(),m=nowKey(),prev=m?.key;
     const key={...keyOf(value,name||prev?.name,ids||prev?.ids||all),thumb,ground:ground||prev?.ground||'contact',
       rest:prev?.rest??0,style:prev?.style||'soft',travel:prev?.travel||0};
+    if(ref?.dictId)Object.assign(key,{dictId:ref.dictId,dictVersion:ref.dictVersion});
     if(m?.step?.jump||moveAt()?.jump)key.p[76]=0;
     if(fromScreen){withoutOverlay(key.p);key.p[78]-=jumpOffset(moveAt(),t);}
     writeKey(row,t,key,m);revealPoint(t);
@@ -1726,7 +1741,11 @@ export async function open(api){
   function nativeScore(){
     if(routine()?.blank)return {poses:[],steps:[]};
     if(!sources.has(s.song))sources.set(s.song,sourceCues(s.song,anim.bars[s.song],api.festival.catalog,current().duration));
-    return splitCues(sources.get(s.song),routine()?.cuts);
+    const cues=splitCues(sources.get(s.song),routine()?.cuts);
+    const map=s.book.keys?.[s.song]?.nativeMap;
+    if(!map)return cues;
+    return {poses:cues.poses.map(v=>map['pose/'+v.id]?{...v,name:map['pose/'+v.id].data.name}:v),
+      steps:cues.steps.map(v=>map['step/'+v.step]?{...v,label:map['step/'+v.step].data.name}:v)};
   }
   function nextCue(at=t){
     return nextTime(routine(),nativeScore(),at,current().duration);
@@ -1744,15 +1763,143 @@ export async function open(api){
     return {...base,routine:{...base.routine,regions}};
   }
   const normalizedAt=x=>anim.relative(anim.sample(current(),x).slice());
+  const operatorCatalog=()=>s.book.studioCatalog??={};
+  function stock(kind){
+    const make=(key,name,original,category,meta={})=>({id:kind+'/'+key,name,original,category,...meta});
+    const pose=(name,p,thumb,ground)=>({type:'pose',name,p,thumb,ground,ids:all.slice(),at:0,length:1,strength:1,style:'soft'});
+    if(kind==='pose'){
+      const own=s.book.library.filter(v=>v.type==='ポーズ').map(v=>make('own/'+v.id,v.name,()=>pose(v.name,anim.relative(anim.sample(v.clip,0)),v.image,v.clip.ground),'自作',{group:-2}));
+      const floors=Object.entries(floorNames).map(([k,n])=>make(k,n,()=>pose(n,floorPreset(k),null,k),'床',{group:-3}));
+      const extra=idols.map((v,i)=>make(100+i,v.name,()=>pose(v.name,heartPose(api.T,v.p.slice(),v.name),100+i,v.ground),idolGroups[v.group],{group:v.group}));
+      const basic=api.festival.catalog.poses.map((n,i)=>make(i,n,()=>pose(n,anim.danceMix.pose(i),i),'基本',{group:-4}));
+      return [...own,...floors,...extra.concat(basic).sort((a,b)=>poseRank(a.name)-poseRank(b.name))];
+    }
+    if(kind==='bridge')return presets.map(d=>make(d.key,d.name,()=>copy(d),'基本'));
+    if(kind==='travel')return routes.map(([k,n,symbol])=>make(k,n,()=>travel(k,0,5),'基本',{key:k,symbol}));
+    const names=kind==='step'?api.festival.catalog.steps:isolations;
+    return dictionaryOrder(names.map((n,i)=>make(i,n,()=>{
+      if(kind==='iso')return {type:kind,name:n,kind:i,at:0,length:1,period:1,ids:isoIds(i),style:'soft',strength:1,amp:1,count:1,wait:0,...(i===30||i===31?{leftDeg:i===30?30:25,rightDeg:i===30?30:25}:{})};
+      const b=isJump(i)?newFlight(i):newStep(i);
+      return {type:kind,name:n,at:0,length:b.length,period:b.length,ids:b.ids,step:i,speed:1,strength:1,style:'soft',...(b.jump?{jump:b}:{item:b.item})};
+    },kind==='step'&&isJump(i)?'ジャンプ':/ハート|キュン/.test(n)?'ハート':'基本',{key:i})),kind);
+  }
+  function dictRows(kind,hidden=false){
+    return entries(operatorCatalog(),kind,stock(kind),hidden).map(o=>{
+      o.firstName=o.name;o.firstCategory=o.category;
+      o.make=()=>fromCatalog(o,o.value?copy(o.value):o.original());
+      return o;
+    });
+  }
+  function idle(){
+    return {c:{...empty('gap',8),still:anim.danceMix.pose(92),routine:{blank:true,steps:[],poses:[],isolations:[],regions:[]}},at:0,length:1};
+  }
+  function example(d){
+    const {c}=idle();
+    const parts=[2,12].map((i,j)=>({at:j*2,length:2,type:'pose',ids:all.slice(),p:anim.danceMix.pose(i),enter:0,leave:0}));
+    parts[0].bridge=d;c.routine.regions=parts;
+    return {c,at:.8,length:2.4};
+  }
+  function demo(kind,v){
+    if(kind==='bridge')return example(v);
+    const {c}=idle();c.duration=Math.max(8,v.length);
+    c.routine.regions=[{...v,at:0,enter:0,leave:0}];
+    return {c,at:0,length:v.length};
+  }
+  function writeCatalog(fn){
+    const prev=stamp();
+    try{fn();}catch(err){s=prev.s;throw err;}
+    remember(prev);store();
+  }
+  function custom(kind,name,value){
+    const o={id:kind+'/'+id(),custom:true,fresh:true,name,kind,category:'追加'};
+    return {...o,make:()=>fromCatalog(o,copy(value))};
+  }
+  function bridgeTools(){
+    return {$,esc,run,live,rig,paint:paintEdge,sample:anim.sample,rows:dictRows,
+      control:handler=>{pickRig=handler;rig.setIK(handler?ik&&handler.marked(6)&&handler.marked(9):ik);},
+      defaultBridge:()=>operatorCatalog().defaultBridge,
+      setDefault:d=>writeCatalog(()=>operatorCatalog().defaultBridge=d),
+      registerBridge:(name,d)=>{
+        const o=custom('bridge',name,d);
+        writeCatalog(()=>revise(operatorCatalog(),o,{value:copy(d),custom:true}));
+        return o;
+      }};
+  }
+  function connectBand(v,preview,save){
+    bridgeEditor(bridgeTools(),v,preview,d=>{
+      const out={...v};if(d)out.bridge=d;else delete out.bridge;
+      save(out);
+    });
+  }
+  function connectSource(v){
+    const seam=endOf(v),r=routine(),others=(r.connections||[]).filter(x=>endOf(x)!==seam);
+    const old=r.connections?.find(x=>endOf(x)===seam);
+    const stub={at:v.at,length:v.length,ids:v.ids||all,bridge:old?.bridge};
+    connectBand(stub,x=>({...current(),routine:{...r,connections:[...others,x]}}),x=>change(()=>{
+      r.connections=x.bridge?[...others,x]:others;t=seam;revealPoint(t);
+    }));
+  }
+  function manage(kind='pose',focus=null){
+    const targets=()=>Object.values(s.book.keys||{}).concat(work.records().filter(o=>o.type!=='path').map(o=>s.replacements?.[o.id]??o.data));
+    const count=o=>targets().reduce((n,v)=>n+migrateUses(v,o),0);
+    function originals(o,apply){
+      if(o.fresh||o.custom||!['step','pose'].includes(o.kind))return 0;
+      let total=0;
+      function scan(song,parts,keys,write){
+        if(!sources.has(song))sources.set(song,sourceCues(song,anim.bars[song],api.festival.catalog,lengths[song]));
+        const cues=scheduled(o,sources.get(song),parts,keys?.routine);
+        total+=cues.length;
+        if(cues.length&&apply){
+          const next=copy(keys||{tracks:{}});
+          patchSchedule(next,o,apply,cues,o.original());write(next);
+        }
+      }
+      for(const song of ['short','long'])scan(song,s.book.shows[song],s.book.keys?.[song],k=>{(s.book.keys??={})[song]=k;});
+      for(const item of work.records())if(item.type==='dance'){
+        const data=s.replacements?.[item.id]??item.data;
+        scan(item.song,data.shows,data.keys,k=>{(s.replacements??={})[item.id]={...data,keys:k};});
+      }
+      return total;
+    }
+    function save(o,value,update,native){
+      const source=copy(value);delete source.dictId;delete source.dictVersion;
+      if(o.kind!=='bridge')for(const k of ['insert','lead','followStep','offset','separated','mixIds','mixKey','orderInMix','ratio','bridge','finishHold'])delete source[k];
+      source.name=o.name;
+      if(o.kind!=='bridge')source.at=0;
+      writeCatalog(()=>{
+        const next=revise(operatorCatalog(),o,{name:o.name,category:o.category,hidden:o.hidden,custom:o.custom,value:source});
+        if(native)originals(o,source);
+        if(!update)return;
+        const row={...o,...next};
+        for(const data of Object.values(s.book.keys||{}))migrateUses(data,row,source,true);
+        for(const item of work.records()){
+          if(item.type==='path')continue;
+          const data=copy(s.replacements?.[item.id]??item.data);
+          if(migrateUses(data,row,source,true))(s.replacements??={})[item.id]=data;
+        }
+        const def=operatorCatalog().defaultBridge;
+        if(def?.dictId===o.id)operatorCatalog().defaultBridge=fromCatalog(next,copy(source));
+      });
+    }
+    function edit(kind,v,done){
+      if(kind==='pose'){
+        const obj={...v,at:0,length:1,ends:{entry:{p:v.p.slice(),name:v.name,ground:v.ground,ids:all.slice()}}};
+        return ends(obj,x=>demo(kind,x).c,out=>{
+          const e=out.ends?.entry;
+          done(e?.p?{...v,p:e.p,ground:e.ground,thumb:undefined}:v);
+        },()=>done(v),'direct');
+      }
+      if(kind==='travel')return work.travelEditor(null,[],null,v,{admin:true,clip:demo(kind,v).c,at:0,length:v.length,regions:x=>[x],done});
+      if(kind==='bridge')return bridgeEditor(bridgeTools(),example(v).c.routine.regions[0],x=>example(x.bridge).c,done,v,true);
+      openChooser(kind,{edit:v,admin:done});
+    }
+    catalogueEditor({$,esc,live,paint:paintEdge,sample:anim.sample,rows:dictRows,run,edit,count,originals,save,idle,demo,
+      copyOf:o=>custom(o.kind,o.name+' コピー',o.make()),
+      reorder:(k,ids)=>writeCatalog(()=>{(operatorCatalog().order??={})[k]=ids;})
+    },kind,focus);
+  }
   function edgeGallery(){
-    const list=[];
-    const add=(name,make,ground)=>list.push({name,make,ground,still:true});
-    for(const v of s.book.library.filter(v=>v.type==='ポーズ'))add(v.name,()=>anim.relative(anim.sample(v.clip,0)),v.clip.ground);
-    for(const [k,n] of Object.entries(floorNames))add(n,()=>floorPreset(k),k);
-    const first=list.length;
-    idols.forEach(v=>add(v.name,()=>heartPose(api.T,v.p.slice(),v.name),v.ground));
-    api.festival.catalog.poses.forEach((n,i)=>add(n,()=>anim.danceMix.pose(i)));
-    return list.slice(0,first).concat(list.slice(first).sort((a,b)=>poseRank(a.name)-poseRank(b.name)));
+    return dictRows('pose').map(o=>({name:o.name,dictId:o.id,dictVersion:o.version||0,make:()=>o.make().p,get ground(){return o.make().ground;},still:true}));
   }
   function paintEdge(canvas,p){
     const body=p.slice();body[75]=body[77]=0;
@@ -1776,7 +1923,7 @@ export async function open(api){
         if(state)state.book.library.splice(pos,0,item);
       }
     }else s.book.library.push(item);
-    store();updateStatus();
+    store();updateStatus();return "pose/own/"+item.id;
   }
   function ends(v,preview,save,cancel,slot){
     return editEnds({$,esc,run,live,rig,paint:paintEdge,poses:edgeGallery,addEdgePose,
@@ -1785,6 +1932,7 @@ export async function open(api){
     },v,preview,save,cancel,slot);
   }
   function planPose(config){
+    if(!config.old&&operatorCatalog().defaultBridge)config.bridge=copy(operatorCatalog().defaultBridge);
     poseEditor({$,live,ends,clip:current,now:()=>t,run,change,source:nativeScore,
       sample:(c,x)=>anim.relative(anim.sample(c,Math.min(x,c.duration-.000001)).slice()),
       time:x=>{bands.clear();t=x;revealPoint(x);},choose:openChooser},config);
@@ -1849,6 +1997,7 @@ export async function open(api){
       return bundle(draft,false,first,{name:draft.map(v=>v.name).join(' ＋ '),mixSet:true,
         isolation:!draft.some(v=>v.type==='step'||v.type==='motion'),
         ...(old?.ends?{ends:old.ends}:{}),
+        ...(old?.bridge?{bridge:old.bridge}:!old&&operatorCatalog().defaultBridge?{bridge:operatorCatalog().defaultBridge}:{}),
         enter:old?.mixSet?old.enter:0,leave:old?.mixSet?old.leave:0,style:old?.style||'soft'});
     }
     function sharedIds(v,i){
@@ -1918,21 +2067,26 @@ export async function open(api){
       if(v.region)return {...copy(v.region),name:v.name,ids:(options.ids||v.region.ids).slice(),at,length:Math.min(duration-at,options.length??v.region.length)};
       return entry(v.type==='ステップ'?'step':'motion',v.name,{item:v.clip},v.clip.duration,v.type==='ステップ'?stepParts(v.clip.step):all);
     }
-    function poseList(){
-      const list=[],add=(name,make)=>list.push({name,make,still:true,length:1});
-      if(category===-1||category===-3)for(const [k,n] of Object.entries(floorNames))add(n,()=>poseItem(n,floorPreset(k),null,k));
-      if(category===-1||category===-2)for(const v of s.book.library.filter(v=>v.type==='ポーズ'))add(v.name,()=>libraryItem(v));
-      const first=list.length;
-      idols.forEach((v,i)=>{if(category===-1||category===v.group)add(v.name,()=>poseItem(v.name,heartPose(api.T,v.p.slice(),v.name),100+i,v.ground));});
-      if(category===-1||category===-4||category===1)cat.poses.forEach((n,i)=>{
-        if(category!==1||n.includes('ハート'))add(n,()=>poseItem(n,anim.danceMix.pose(i),i));
-      });
-      return list.slice(0,first).concat(list.slice(first).sort((a,b)=>poseRank(a.name)-poseRank(b.name)));
-    }
+    let filterGroup='';
     function listFor(kind){
-      if(kind==='pose')return poseList();
-      if(kind==='step')return dictionaryOrder(cat.steps.map((name,i)=>({name,length:cycle(i).beats*60/176,make:()=>stepItem(i)})),kind);
-      if(kind==='iso')return dictionaryOrder(isolations.map((name,i)=>!isGroup||isoIds(i).some(j=>scopeIds.includes(j))?{name,length:1,make:()=>isoItem(i)}:null),kind);
+      if(['pose','step','iso'].includes(kind)){
+        const rows=dictRows(kind);
+        return rows.filter(o=>{
+          if(filterGroup)return o.category===filterGroup;
+          if(kind==='pose')return category===-1||o.group===category||category===1&&o.group===-4&&o.name.includes('ハート');
+          return kind!=='iso'||!isGroup||(o.value?.ids||isoIds(o.key)).some(j=>scopeIds.includes(j));
+        }).map(o=>({name:o.name,still:kind==='pose',length:o.value?.length||(kind==='step'?cycle(o.key).beats*60/176:1),make:()=>{
+          if(kind==='pose'){
+            const v=o.make();return fromCatalog(o,poseItem(o.name,v.p,v.thumb,v.ground));
+          }
+          if(!o.value)return fromCatalog(o,kind==='step'?stepItem(o.key):isoItem(o.key));
+          const v=o.make(),length=Math.min((options.limit??duration)-at,options.length??v.length);
+          const out=fitBand(v,at,length);
+          if(options.ids)out.ids=options.ids.slice();
+          if(options.overlay)Object.assign(out,{ratio:1,mixIds:all.slice()});
+          return out;
+        }}));
+      }
       if(kind==='library')return s.book.library.filter(v=>v.region||v.clip).map(v=>({name:v.name,length:v.region?.length||v.clip?.duration||1,still:v.type==='ポーズ',make:()=>libraryItem(v)}));
       return [];
     }
@@ -2030,7 +2184,7 @@ export async function open(api){
     }
     function motionPage(){
       if(isGroup){
-        const waves=[30,31].filter(k=>isoIds(k).some(j=>scopeIds.includes(j))).map(k=>
+        const waves=[30,31].filter(k=>dictRows('iso').some(o=>o.key===k)&&isoIds(k).some(j=>scopeIds.includes(j))).map(k=>
           buttonHTML('swing:'+k,'<span>'+(k===30?'↔':'✋')+'</span>'+isolations[k])).join('');
         formPage('<div class="actionCards">'+buttonHTML('joint','<span>✥</span>直接動かす')+
           buttonHTML('fixed','<span>Ⅱ</span>今の姿勢を固定')+buttonHTML('tab:pose','<span>▧</span>ポーズから')+
@@ -2151,13 +2305,23 @@ export async function open(api){
       $('#pickTabs').innerHTML=(options.extra?['step']:['pose','step','iso','library']).map(k=>buttonHTML('tab:'+k,regionNames[k],segment===k?'class="on"':'')).join('')+(options.extra?'':buttonHTML('join','つなぎ'));
     }
     function gallery(kind){
+      if(segment!==kind)filterGroup='';
       segment=kind;grid.hidden=false;form.hidden=true;menu.hidden=false;
       $('#pickTabs').hidden=true;
       menu.innerHTML=kind==='pose'?'<select id="ezCategory" aria-label="分類">'+opts({'-1':'すべてのポーズ','-2':'自作','-3':'床のポーズ','-4':'基本の100ポーズ',...idolGroups},category)+'</select>':
         kind==='iso'?'':
-        kind==='library'?buttonHTML('savePose','今のポーズを登録')+buttonHTML('saveRange','範囲を登録'):'';
+        kind==='library'?buttonHTML('admin','辞書管理','class="on"')+buttonHTML('savePose','今のポーズを登録')+buttonHTML('saveRange','範囲を登録'):'';
       if(isGroup)menu.insertAdjacentHTML('afterbegin',buttonHTML('phase:motion','‹ 選び直す'));
-      if(kind==='pose')$('#ezCategory').onchange=e=>{category=+e.target.value;gallery('pose');};
+      if(['pose','iso','step'].includes(kind)){
+        const groups=[...new Set(dictRows(kind).filter(o=>o.version&&o.category).map(o=>o.category))];
+        if(groups.length&&kind!=='pose')menu.innerHTML='<select id="ezCategory" aria-label="分類"><option value="-1">すべて</option></select>';
+        const sel=$('#ezCategory');
+        if(sel){
+          groups.forEach((n,i)=>sel.add(new Option(n,'cat'+i)));
+          if(filterGroup)sel.value='cat'+groups.indexOf(filterGroup);
+          sel.onchange=e=>{const k=e.target.value;filterGroup=k.startsWith('cat')?groups[+k.slice(3)]:'';category=filterGroup?-1:+k;gallery(kind);};
+        }
+      }
       items=listFor(kind);
       grid.innerHTML=items.map((v,i)=>'<button data-slot="'+i+'" aria-label="'+esc(v.name)+'"><canvas width="112" height="112"></canvas><small>'+esc(v.name)+'</small></button>').join('')||(kind==='iso'?'<p>選択部位に合う動きがありません。直接動かすか、ポーズから選べます。</p>':'<p>登録した素材がここに並びます。</p>');
       tiles.reset(items);refresh(false);
@@ -2372,16 +2536,21 @@ export async function open(api){
     function finish(){
       syncMove();draft.forEach(checkSpan);draft.forEach(autoTransition);refreshRatios();if(currentDraft()?.snap)currentDraft().outerFade=true;
       if(!draft.length||draft.some(v=>!v.ids.length||!(v.length>0)||v.at<0||endOf(v)>duration))throw Error('適用部位と時間を確認してください');
+      if(options.admin){
+        const item=mixed();if(item.type!==tab)throw Error('同じ種類の動きを選んでください');
+        return options.admin(copy(item));
+      }
       if(options.extra){const step=currentDraft().step;hide();options.extra(step);return;}
       const v=currentDraft();
+      if(!old&&draft.length===1&&operatorCatalog().defaultBridge&&!draft[0].bridge&&endOf(draft[0])<duration)draft[0].bridge=copy(operatorCatalog().defaultBridge);
       change(()=>{
         for(const item of draft)if(isSwing(item)){
           item.ids=isoIds(item.kind).filter(j=>item.ids.includes(j));
           if(!item.ids.length)throw Error(item.kind===30?'振る腕を選んでください':'振る手を選んでください');
         }
         const r=routine();
-        if(!old&&!options.overlay&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.ends&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
-          authorPose(v.p,v.name,v.thumb,v.ground,v.ids);
+        if(!v.bridge&&!old&&!options.overlay&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.ends&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
+          authorPose(v.p,v.name,v.thumb,v.ground,v.ids,false,v);
         }else{
           r.regions=assemble([mixed()]);
           if(v.insert)r.regions=r.regions.filter(o=>o===v||!o.insert||o.at!==v.at);
@@ -2406,7 +2575,7 @@ export async function open(api){
         return ends(v,preview,back,()=>back(null),n);
       }
       if(op==='once'||op==='loopStep'){v.repeatMotion=op==='loopStep';optionsPage();refresh();return;}
-      if(op==='poseTime')return planPose({at:v.at,length:v.length,p:v.p,ids:v.ids,name:v.name,thumb:v.thumb,old,replacement:v,slot:options.slot??original.indexOf(old),path:options.path||[]});
+      if(op==='poseTime')return planPose({dictId:v.dictId,dictVersion:v.dictVersion,at:v.at,length:v.length,p:v.p,ids:v.ids,name:v.name,thumb:v.thumb,old,replacement:v,slot:options.slot??original.indexOf(old),path:options.path||[]});
       if(op==='toEnd'||op==='toNext'){
         if(op==='toNext')v.length=ms(nextCue(v.at)-v.at);
         asHold(v,v.at,op==='toEnd'?duration-v.at:v.length,duration,op==='toEnd');
@@ -2451,10 +2620,13 @@ export async function open(api){
         link.p=regionSample(scene,link.at);link.to=regionSample(scene,endOf(link));
         choose(link,true);optionsPage();return;
       }
+      if(op==='admin')return manage();
       if(op==='savePose'){hide();return easyChoice('ezSavePose');}
       if(op==='saveRange'){hide();return registerInterval(at,span);}
       if(op==='register'){const value=copy(mixed());hide();return registerInterval(value.at,value.length,value);}
-      if(op==='swing'){choose(isoItem(+n));return phase(member?'finish':'time');}
+      if(op==='swing'){
+        const o=dictRows('iso').find(x=>x.key===+n);if(!o)return;
+        choose(o.value?fitBand(o.make(),at,Math.min(duration-at,o.value.length)):fromCatalog(o,isoItem(+n)));return phase(member?'finish':'time');}
       if(op==='joint')return directPage();
       if(op==='fixed'||op==='isoParts'){
         choose(entry('pose','部分固定',{p:before.slice(),period:undefined},Math.min(1,duration-at),scopeIds),true);phase(member?'finish':'time');return;
@@ -2527,9 +2699,9 @@ export async function open(api){
         if(b.dataset.slot!=null){
           const item=items[+b.dataset.slot],v=item.make();
           if(options.extra&&v.type!=='step')return;
-          if(v.type==='pose'&&terminal)return planPose({at:duration,length:1,p:v.p,ids:v.ids,name:v.name,thumb:v.thumb});
+          if(v.type==='pose'&&terminal)return planPose({dictId:v.dictId,dictVersion:v.dictVersion,at:duration,length:1,p:v.p,ids:v.ids,name:v.name,thumb:v.thumb});
           if(options.replaceHold&&v.type==='pose'){
-            const hold={...options.replaceHold,p:v.p,name:v.name,thumb:v.thumb};
+            const hold={...options.replaceHold,dictId:v.dictId,dictVersion:v.dictVersion,p:v.p,name:v.name,thumb:v.thumb};
             return planPose({...hold,old,slot:options.slot??original.indexOf(old),path:options.path||[],replacement:hold});
           }
           if(stack||replaceLayer||draft.length>1){
@@ -2589,7 +2761,11 @@ export async function open(api){
       held.enter=Math.min(at,transfer(regionSample(clean,Math.max(0,at-.3)),held.p,held.ids));
       held.leave=terminal?0:transfer(held.p,regionSample(clean,endOf(held)),held.ids);
     }
-    if(options.flight){draft=[stepItem(options.flight)];selected=0;}
+    if(options.flight){
+      const o=dictRows('step').find(o=>o.id==='step/'+options.flight);
+      if(!o)options.flight=null;
+      else{draft=[o.value?fitBand(o.make(),at,Math.min(duration-at,o.value.length)):fromCatalog(o,stepItem(options.flight))];selected=0;}
+    }
     if(options.fixed&&!resume){draft=[entry('pose','部分固定',{p:before.slice(),period:undefined},span,options.ids)];selected=0;}
     if(!scopeIds.length&&currentDraft())scopeIds=currentDraft().ids.slice();
     phase(resume?'time':options.replaceHold?'motion':options.flight?'time':snap?'parts':tab==='link'?'link':member?'motion':options.parts?'parts':old||options.fixed?'time':isGroup?'parts':'motion');
@@ -2711,10 +2887,16 @@ export async function open(api){
       if(!r.blank&&!nowKey()?.key)return openChooser('pose',{insert:true});
       return change(()=>authorPose(storedBody()||normalized(),null,rig.snapshot(true),null,null,true));
     }
+    if(cmd==='ezCurve'){
+      const at=clamp(t,.021,c.duration-.021);
+      return connectSource({at:Math.max(0,at-2),length:Math.min(2,at),ids:all});
+    }
     if(cmd==='ezTiming'){
       const last=r.regions?.findLast(v=>v.type==='link'&&inside(v,t));
       if(last)return openChooser('link',{edit:last});
-      return nowKey()?.key?timingMenu():openChooser('link');
+      if(nowKey()?.key)return timingMenu();
+      if(t>.02&&t<c.duration-.02)return sheet('つなぎ ・ '+ms(t)+'秒',btn('ezCurve','◇ この位置でつなぐ','accent full')+btn('ezLink','区間を指定してつなぐ','full'));
+      return openChooser('link');
     }
     if(cmd==='ezSetTiming')return change(()=>updateKey(k=>{
       k.travel=$('#waitMode').value==='auto'&&$('#travelMode').value==='fixed'?number('travelSec'):0;
@@ -3937,7 +4119,7 @@ export async function open(api){
     if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
     else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
-    work=workshop({$,esc,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
+    work=workshop({$,esc,dictRows,defaultBridge:()=>operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
       reset:x=>{bands?.reset();easy.anchor=null;easy.blank=!!routine()?.blank;t=x;viewport={a:x,span:Math.min(4,current().duration),song:s.song};},
       mark:()=>{easy.anchor=t;render();message('終点へ移動して「終点」をタップ');},
       overlay:items=>regionClip(current(),[...(routine().regions||[]),...items]),
@@ -3964,6 +4146,7 @@ export async function open(api){
           period:v.length,ids:v.ids?.slice()||all.slice(),strength:1,style:'soft'};
       },
       shape:(side,at)=>{locate(at);openJoint(side==='l'?11:8);detail(side);},
+      connectBand,connectSource,manageBand:v=>manage(v.type,custom(v.type,v.name,fitBand(v,0,v.length))),
       ends,plan:planBand,transition:work.transition,travel:work.travelEditor,savePath:work.savePath,
       mix:(v,path,slot,native)=>openChooser(v.type,{mixStart:!v.mixSet,remix:!!v.mixSet,at:v.at,...(native?{seed:v}:{edit:v,path:path.length?path:null,slot})}),
       adjust:(v,path,slot)=>openChooser(v.type,{edit:v,path:path.length?path:null,slot}),

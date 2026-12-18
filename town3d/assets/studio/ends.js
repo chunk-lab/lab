@@ -98,6 +98,7 @@ export function edgeYaw(regions,t,yaw){
   return yaw;
 }
 export function cropEnds(v,start,end,original){
+  if(end<original.at+original.length-.0001)delete v.bridge;
   if(!original.ends)return v;
   v.ends={...original.ends};
   if(start>original.at+.0001)delete v.ends.entry;
