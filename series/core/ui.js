@@ -18,10 +18,10 @@ export function scrollHint(el) {
 export function createUI(core) {
   const root = document.createElement('div'); root.className = 'cs-ui'; document.body.appendChild(root);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const sheet = (html, bind) => {
+  const sheet = (html, bind, onClose) => {
     const ov = document.createElement('div'); ov.className = 'cs-ov'; ov.innerHTML = '<div class="cs-sheet" role="dialog">' + html + '<button class="cs-btn cs-close">とじる</button></div>';
     const fx = document.createElement('button'); fx.className = 'cs-fx'; fx.setAttribute('aria-label', 'とじる'); fx.textContent = '✕'; ov.appendChild(fx);
-    root.appendChild(ov); const close = () => ov.remove(); fx.onclick = close; scrollHint(ov.querySelector('.cs-sheet'));
+    root.appendChild(ov); const close = () => { if (ov.isConnected) { ov.remove(); onClose?.(); } }; fx.onclick = close; scrollHint(ov.querySelector('.cs-sheet'));
     ov.addEventListener('click', e => { if (e.target === ov) close(); }); ov.querySelector('.cs-close').onclick = close; bind && bind(ov, close); return close;
   };
   const toast = (t) => { const d = document.createElement('div'); d.className = 'cs-toast'; d.textContent = t; root.appendChild(d); setTimeout(() => d.remove(), 2200); };

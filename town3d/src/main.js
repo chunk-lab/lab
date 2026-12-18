@@ -76,7 +76,7 @@ import { tetsuStory } from './game/stories/tetsu.js';
 import { baronStory } from './game/stories/baron.js';
 import { introStory1, introStory2, introStory3, INTRO_AT } from './game/stories/intro.js';
 const STORY_USES = { hana: [['stream', { passage: 'umb1' }]] };   // 物語の中で開くゲーム(はじめに先に読むもの)。町の中のアプリはもう読みこみ済み
-const STORY_ROOMS = { mii: ['cafe'], maru: ['library'], hikari: ['dressing'], hikari_dressing: ['dressing'] };   // 物語で使う部屋(はじめに作っておく)
+const STORY_ROOMS = { mii: ['cafe'], maru: ['library'], hikari_dressing: ['dressing'] };   // 物語で使う部屋(はじめに作っておく)
 const STORIES = { intro1: introStory1, intro2: introStory2, intro3: introStory3, chunkkun: chunkkunStory, yuzu: yuzuStory, shiori: shioriStory, gon: gonStory, choco: chocoStory, mii: miiStory, suna: sunaStory, koharu: koharuStory, baron: baronStory, tetsu: tetsuStory, luna: lunaStory, hana: hanaStory, maru: maruStory, hikari: hikariStory, hikari_dressing: hikariDressing };   // 物語の芝居(3D)。id → 台本
 import { createStage } from './game/encounter3d.js';
 import { createInteriors } from './world/interiors.js';
@@ -2723,6 +2723,7 @@ export function mount(container, opt = {}) {
     const hid = []; for (const [, q] of peers) { hid.push([q, q.ch.root.visible]); q.ch.root.visible = false; }   // ほかのプレイヤーは芝居の間かくす
     if (!storyCamP) storyCamP = fetch(urlModels('models/storycams.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));   // 物語のカメラの表(場面ごとの決まった位置)
     const cams = window.__storyRec ? null : await storyCamP;
+    if (id === 'hikari' && !window.__storyRec) audio.songPreload('short');   // 本編の再生時だけ先読み。タイトル起動は待たせない
     const preApps = Promise.all((STORY_USES[id] || []).map(([g, o]) => opt.preloadGame ? opt.preloadGame(g, o) : null));   // その話で開くゲームのデータを、はじめに読む(途中で読まない)
     const ok = await cut.play(d => fn(d, { name: () => settings.name || 'あなた', fx: storyFx }), cams, preApps, STORY_ROOMS[id]);
     storyFx.reset();

@@ -154,13 +154,33 @@ try {
   const f = document.createElement('button'); f.textContent = '✨'; f.setAttribute('aria-label', '使ってみる');
   f.style.cssText = 'position:fixed;left:8px;bottom:calc(215px + env(safe-area-inset-bottom,0px));z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#7b5cff;color:#fff;font-size:20px;opacity:.85;box-shadow:0 2px 8px #0005;padding:0;display:none';
   f.onclick = () => core.useit.open({}); document.body.appendChild(f);
+  // ヒカリの練習中だけ、いつものボタンを案内の手前に出す。
+  let guiding = false;
+  core.useit.tutorial = async () => {
+    guiding = true;
+    const shade = document.createElement('div');
+    shade.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#10142b99';
+    shade.innerHTML = '<b style="position:absolute;left:58px;bottom:calc(212px + env(safe-area-inset-bottom,0px));background:#fffaf0;color:#4b3e58;padding:12px;border-radius:14px">👈 ✨を押してみよう！</b>';
+    const normal = f.onclick, css = f.style.cssText;
+    document.body.append(shade);
+    f.style.display = 'block'; f.style.zIndex = '10001'; f.style.opacity = '1';
+    try {
+      await new Promise(resolve => { f.onclick = resolve; });
+    } finally {
+      guiding = false; shade.remove(); f.onclick = normal; f.style.cssText = css; f.style.display = 'none';
+    }
+    return new Promise(resolve => {
+      try { core.useit.open({}, resolve); }
+      catch (err) { console.error(err); core.ui.toast('練習画面を開けませんでした'); resolve(false); }
+    });
+  };
   const walking = () => {
-    if (document.body.classList.contains('md-app-open') || document.querySelector('.cs-ov')) return false;
+    if (document.body.matches('.md-app-open,.md-story3d') || document.querySelector('.cs-ov')) return false;
     const x = 28, y = innerHeight - 235;   // ボタンの中心(隠れているときも位置は同じ)
     const top = document.elementsFromPoint(x, y).find(e => e !== f);
     return !!top && (top.tagName === 'CANVAS' || /tw-canvas/.test(top.className || ''));   // いちばん上が3Dの画面そのもの=何も重なっていない
   };
-  setInterval(() => { let on = false; try { on = walking(); } catch (e) { } if (f.style.display !== (on ? 'block' : 'none')) f.style.display = on ? 'block' : 'none'; }, 400);
+  setInterval(() => { if (guiding) return; let on = false; try { on = walking(); } catch (e) { } if (f.style.display !== (on ? 'block' : 'none')) f.style.display = on ? 'block' : 'none'; }, 400);
 } catch (e) { console.error(e); }
 
 // 第1話を終えたあと、英語脳を使える場所を「その場所そのもの」に指マークで示す(街の✨ボタン／勉強部屋の「英語脳で文を作る」)。1回ずつだけ。
@@ -183,7 +203,7 @@ try {
   };
   setInterval(() => {
     try {
-      if (!epDone()) return;
+      if (!epDone() || document.body.classList.contains('md-story3d')) return;
       if (cur) { if (!cur.el.isConnected || !cur.el.offsetParent && cur.el.style.position !== 'fixed' || document.querySelector('.cs-ov,.tw-dialog')) hideTip(); return; }
       if (document.querySelector('.cs-ov,.tw-dialog,.ep-root,.md-app-open')) return;
       const sp = document.querySelector('button[aria-label="使ってみる"]');
