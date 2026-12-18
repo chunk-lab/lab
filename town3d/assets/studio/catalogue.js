@@ -28,9 +28,10 @@ export function materialize(row,base){
   const out=row.value?fitBand(v,base.at,base.length):v;
   return picked(row,out);
 }
-function match(v,row){
+function match(v,row,legacy){
   if(v.dictId)return v.dictId===row.id;
   if(row.custom||v.snap||v.manual||v.children)return false;
+  if(legacy)return row.kind===legacy&&row.id===legacy+'/'+(legacy==='step'?v.item?.step??v.step:v.kind);
   if(row.kind==='step')return v.type==='step'&&row.id==='step/'+(v.step??v.item?.step);
   if(row.kind==='iso'||row.kind==='travel')return v.type===row.kind&&row.id===row.kind+'/'+v.kind;
   if(row.kind!=='pose'||!v.p||v.type&&v.type!=='pose')return false;
@@ -41,12 +42,26 @@ function match(v,row){
 // A placement is a snapshot. Resolve references only during an explicit migration.
 export function migrateUses(root,row,source,apply=false){
   let count=0;
-  const visit=v=>{
+  const visit=(v,list)=>{
     if(!v)return;
-    if(match(v,row)){
+    // Old routine rows lack a type. Infer it only inside their own arrays.
+    const legacy=v.type==null&&(list==='steps'?'step':list==='isolations'?'iso':null);
+    if(match(v,row,legacy)){
       count++;
       if(apply){
-        if(row.kind==='pose'){
+        if(legacy){
+          // Keep the old player's flat jump, boundary poses, timing and base.
+          const motion=clone(source);
+          if(legacy==='step'){
+            if(motion.item)v.item=motion.item;
+            if(v.jump&&motion.jump){
+              for(const k of ['cm','turn','item'])if(motion.jump[k]!=null)v[k]=motion.jump[k];
+            }
+            if(motion.speed!=null)v.rate=motion.speed;
+          }else if(motion.kind!=null)v.kind=motion.kind;
+          for(const k of ['amp','reverse','leftDeg','rightDeg','count'])if(motion[k]!=null)v[k]=motion[k];
+          Object.assign(v,picked(row,{}));
+        }else if(row.kind==='pose'){
           Object.assign(v,picked(row,{p:source.p.slice(),ground:source.ground,thumb:source.thumb}));
         }else if(row.kind==='bridge'){
           for(const k of Object.keys(v))delete v[k];
@@ -67,7 +82,7 @@ export function migrateUses(root,row,source,apply=false){
     if(v.bridge)visit(v.bridge);
     if(v.jump&&typeof v.jump==='object')visit(v.jump);
     for(const k of ['entry','peak','exit'])if(v[k]?.p)visit(v[k]);
-    for(const k of ['regions','poses','steps','isolations','connections'])if(Array.isArray(v[k]))v[k].forEach(visit);
+    for(const k of ['regions','poses','steps','isolations','connections'])if(Array.isArray(v[k]))v[k].forEach(x=>visit(x,k));
     if(v.routine)visit(v.routine);
     if(v.keys&&typeof v.keys==='object')visit(v.keys);
   };

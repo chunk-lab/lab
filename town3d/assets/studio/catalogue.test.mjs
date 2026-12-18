@@ -75,3 +75,21 @@ test('bridge crosses a waypoint exactly without changing trajectory or jump heig
   assert.ok(Math.abs(angles[1]-.3)<1e-6);
   assert.ok(angles[0]<.299&&angles[2]>.301);
 });
+test('legacy routine rows are counted and updated without changing placement or jump format',()=>{
+  const step={at:2,length:3,ids:[12],item:{step:0},base:body(.2),entry:{p:body(.4)},offset:.2};
+  const iso={at:1,length:2,kind:0,amp:.5,ids:[4]};
+  const flight={...step,jump:true,item:{step:14},cm:20,peak:{p:body(.3)}};
+  const data={keys:{routine:{steps:[step,flight,{...step,manual:true},{...step,dictId:'other'}],
+    isolations:[iso,{...iso,kind:1}],regions:[{kind:0},{item:{step:0}}]}}};
+  for(const [kind,id,source] of [['step',0,{item:{step:0,duration:2}}],['iso',0,{kind:0,amp:.9}],['step',14,{jump:{cm:32}}]]){
+    const row={kind,id:kind+'/'+id,name:'new',version:2};
+    const before=structuredClone(data);
+    assert.equal(migrateUses(data,row),1);assert.deepEqual(data,before);
+    assert.equal(migrateUses(data,row,source,true),1);
+    assert.equal(migrateUses(data,row),1);
+  }
+  assert.deepEqual([step.item.duration,step.at,step.length,step.offset,step.dictVersion],[2,2,3,.2,2]);
+  assert.deepEqual(step.base,body(.2));assert.deepEqual(step.entry.p,body(.4));
+  assert.deepEqual([iso.amp,iso.at,iso.length,iso.dictId],[.9,1,2,'iso/0']);
+  assert.equal(flight.jump,true);assert.equal(flight.cm,32);assert.deepEqual(flight.peak.p,body(.3));
+});
