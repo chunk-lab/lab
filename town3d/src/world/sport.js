@@ -131,7 +131,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   function start(kind, opt = {}) {
     if (S) return;
     const C = opt.course ? { ...opt.course, custom: true } : course(kind);   // ゴルフ場(町とは別の場所)は、決まったコースを外からもらう
-    S = { kind, C, i: 0, strokes: null, n: 0, recKey: recKeyOf(kind, opt), club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };
+    S = { round: 'sport-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8), kind, C, i: 0, strokes: null, n: 0, recKey: recKeyOf(kind, opt), club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };
     camOffset = { x: 0, z: 0 };
     { const fb = root.querySelector('.tw-find'); if (fb) { S.findTxt = fb.textContent; fb.textContent = '🗺 コース'; } }   // ゴルフ・フリスビーの間は、上の「探す」がコース全体マップになる
     root.classList.add('sp-on'); toast?.(C.custom ? `⛳ ${C.name}(${C.holes.length}ホール)` : kind === 'golf' ? `⛳ きょうのゴルフコース(${HOLES}ホール)` : `🥏 きょうのフリスビーコース(${HOLES}ホール)`);
@@ -577,7 +577,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   }
   // 1ホールごとに英語の表現(句動詞・慣用句)を1つもらう
   function giveExpr() {
-    const X = holeExpr(exprPool && exprPool(), S.C.key + S.kind, S.i); (S.got = S.got || []).push(X); try { onGive?.(X, S.kind); } catch (e) { console.error(e); }   // もらった瞬間に、勉強ノートと今日の記録へ
+    const X = holeExpr(exprPool && exprPool(), S.C.key + S.kind, S.i); (S.got = S.got || []).push(X); try { onGive?.(X, S.kind, S.round); } catch (e) { console.error(e); }   // もらった瞬間に、勉強ノートと今日の記録へ
     const el = document.createElement('div'); el.className = 'sp-expr';
     el.style.cssText = 'position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:#fffffff2;border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px #0003;text-align:center;font-weight:800;color:#5a4a6b;pointer-events:none';
     el.innerHTML = `<small style="color:#8d7f9e">🎁 ホール${S.i + 1}の英語表現</small><div style="font-size:19px;font-weight:900">${X.en}</div><div style="font-size:12px">${X.ja}</div>${X.ex ? `<small style="color:#8d7f9e">${X.ex}</small>` : ''}`;
@@ -670,7 +670,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
     const c = document.createElement('div'); c.className = 'sp-card';
     c.innerHTML = `<b style="font-size:17px">${S.C.custom ? '⛳ ' + S.C.name : S.kind === 'golf' ? '⛳ きょうのゴルフ' : '🥏 きょうのフリスビー'} おわり!</b><table>${S.C.holes.map((h, i) => `<tr><td>ホール${h.no || i + 1}</td><td>PAR ${h.par}</td><td><b>${S.strokes[i] ?? '-'}</b></td></tr>`).join('')}<tr><td>合計</td><td>${par}</td><td><b>${tot}</b> (${tot - par >= 0 ? '+' : ''}${tot - par})</td></tr></table>${mpTable}${rankTxt}🪙 +${coins}<br>${(S.got || []).length ? `<div style="margin-top:8px;font-size:12px">🎁 もらった表現(勉強ノートと英ラボに入りました)<br>${S.got.map(x => `<b>${x.en}</b> <small>${x.ja}</small>`).join('<br>')}</div><button class="pr" style="background:#d6f0ff;border-radius:999px;padding:9px 18px;font-size:13px;margin-top:8px">🧠 英ラボで使ってみる</button><br>` : ''}<button class="go">${S.home ? '🏠 家にもどる' : 'おわる'}</button>`;
     if (mp) c.querySelector('table:not(.mp)')?.remove();
-    c.addEventListener('pointerdown', e => e.stopPropagation()); const fin = pr => { const g = S.got || [], kd = S.kind; end(false); try { onExpr?.(g, pr, kd); } catch (e) { console.error(e); } };
+    c.addEventListener('pointerdown', e => e.stopPropagation()); const fin = pr => { const g = S.got || [], kd = S.kind, round = S.round; end(false); try { onExpr?.(g, pr, kd, round); } catch (e) { console.error(e); } };
     c.querySelector('.go').addEventListener('click', () => fin(false)); c.querySelector('.pr')?.addEventListener('click', () => fin(true));
     S.hud.appendChild(c);
   }

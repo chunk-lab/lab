@@ -1604,3 +1604,24 @@
 .ct-eigo #dkpanel:has(>.eg-btpill)>#dkmenu{font-size:12px;line-height:1.2;text-align:center;height:38px}
 .ct-eigo #dkpanel>.eg-btpill{margin:2px 0 0;max-width:61vw}
 @media(max-width:360px){.ct-eigo #dkpanel>.eg-btpill{gap:1px;padding-left:6px;max-width:64vw}.ct-eigo #dkpanel>.eg-btpill .t{font-size:12px}.ct-eigo .eg-btpill [data-batch-next]{padding:0 8px}}
+
+.ct-eigo .eg-study,.ct-eigo .eg-study-card{position:absolute;inset:0;z-index:160;background:#201b3980;display:grid;place-items:center;padding:12px}
+.ct-eigo .eg-study section{width:min(100%,480px);max-height:90dvh;min-width:0;display:flex;flex-direction:column;gap:12px;background:white;color:#2e2849;border-radius:20px;padding:15px;box-shadow:0 12px 40px #18103826}
+.ct-eigo .eg-study header,.ct-eigo .eg-study-item{display:flex;justify-content:space-between;align-items:center}
+.ct-eigo .eg-study button,.ct-eigo .eg-study-card>button{border:0;border-radius:14px;padding:8px 10px;background:#f0eef8;color:#453969;font:inherit;font-size:13px;font-weight:800;min-height:38px}
+.ct-eigo .eg-study-tabs{display:flex;flex-wrap:wrap;gap:5px}
+.ct-eigo .eg-study-tabs button[aria-pressed=true]{background:#6647b2;color:white}
+.ct-eigo .eg-study-body{overflow:auto;min-height:72px;overscroll-behavior:contain}
+.ct-eigo .eg-study-item{padding:6px 0;border-top:1px solid #e8e5f1}
+.ct-eigo .eg-study-item button:first-child{flex:1;background:white;display:grid;text-align:left;gap:3px;overflow-wrap:anywhere;min-width:0}
+.ct-eigo .eg-study-item b{font-size:17px;color:#262744}
+.ct-eigo .eg-study small{font-size:11px;color:#756f87}
+.ct-eigo .eg-study-item button:last-child{font-size:21px;width:44px;height:44px}
+.ct-eigo .eg-study-item button[aria-pressed=true]{background:#fff1bf;color:#955c00}
+.ct-eigo .eg-study-card{background:#fff;align-content:center;gap:16px;text-align:center;overflow:auto}
+.ct-eigo .eg-study-card .eg-btpill{width:min(100%,380px)}
+
+.ct-eigo .eg-btpill button[aria-pressed]{font-size:19px;min-width:30px;padding:0 4px}
+.ct-eigo .eg-btpill button[aria-pressed=true]{color:#985500;background:#ffeaa4}
+.ct-eigo #dkpanel>.eg-btpill{max-width:calc(100vw - 135px);gap:2px;padding-left:8px}
+@media(max-width:370px){.ct-eigo #dkpanel>.eg-btpill{max-width:calc(100vw - 114px)}.ct-eigo #dkpanel>.eg-btpill .t{font-size:11px}.ct-eigo #dkpanel #dkmenu{font-size:10px;letter-spacing:-.35px}}

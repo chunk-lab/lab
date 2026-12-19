@@ -38,35 +38,55 @@ import { init_prac } from './prac.js';
 import { init_drill } from './drill.js';
 import { init_geo } from './geo.js';
 import { init_slot } from './slot.js';
-import { drainInbox, announceInbox } from './inbox.js';
+import { buildLex } from './engine.js';
+import { openList, closeStudy } from './batches.js';
+import { drainInbox } from './inbox.js';
 import { cleanDB } from './clean.js';
-import { openTry, saveMemo, showPlays } from './playsent.js';
+import { openTry, saveMemo, showPlays, prepareExpression } from './playsent.js';
 import { startEpisodePractice } from './episode-practice.js';
 const INITS = [init_i18n, init_vocab, init_vocab_a1, init_vocab_a2, init_cefr_map, init_engine, init_pv_user, init_idioms, init_vcomp, init_loc, init_of, init_emoji_fix, init_common, init_noto_map, init_pack, init_addword, init_play, init_motion, init_reel, init_fuku, init_embed, init_big, init_bigdict, init_objrank, init_qbar, init_qfw, init_qsp, init_qfr, init_qfx, init_coord, init_prac_data, init_prac, init_drill, init_geo, init_slot];
+// 辞書・文法だけ先に初期化できる。画面と保存データは実際に開くまで触らない。
+const firstUI = INITS.indexOf(init_common);
+let ready;
+function warm() {
+  return ready ||= (async () => {
+    for (const f of INITS.slice(0,firstUI)) {
+      const start=performance.now(); f();
+      if (performance.now()-start>5) await new Promise(r=>setTimeout(r,0));
+    }
+    buildLex([]);
+  })();
+}
 let started = false;
+const coreLabel = ctx => ctx.core.config?.appId === 'town' ? '📥 届いた表現' : '📚 学習リスト';
 let pracSess = null;   // 町から「練習」を直接ひらいたとき: 5問以上やってから閉じたら「やった」と知らせる(誘った住人の好感度が上がる)
 window.__EIGONOU = {
   practice: startEpisodePractice,
+  async prepare(item) {
+    await warm();
+    if (!ENV.mounted) return prepareExpression(item);
+  },
   async start(root, ctx) {
     Object.assign(ENV, { root, ctx, core: ctx.core, store: ctx.store });
+    await warm();
     attach();
     if (!started) {   // 35個の初期化を、少しずつ進める（一気に動かすと画面が固まるため）
       started = true; let t = performance.now();
-      for (const f of INITS) { f(); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
+      for (const f of INITS.slice(firstUI)) { f(); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
     }
     try { cleanDB(); } catch (e) { }
     try {
       const top = root.querySelector('.top');
       if (top && !top.querySelector('.eg-try-b')) {
         const mk = (cls, label, fn) => { const b = document.createElement('button'); b.className = 'ib ' + cls; b.textContent = label; b.style.cssText = 'font-size:12px;padding:4px 8px;white-space:nowrap;width:auto;height:34px;flex:0 0 auto'; b.onclick = fn; top.appendChild(b); };
-        mk('eg-try-b', '✨ 使ってみる', () => openTry()); mk('eg-memo-b', '💾 記憶', () => saveMemo()); mk('eg-pl', '📚 記憶した文', () => showPlays());
+        mk('eg-study-b', coreLabel(ctx), () => openList()); mk('eg-try-b', '✨ 使ってみる', () => openTry()); mk('eg-memo-b', '💾 記憶', () => saveMemo()); mk('eg-pl', '📚 記憶した文', () => showPlays());
       }
     } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
     try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } } catch (e) { }
     requestAnimationFrame(() => {
       if (ENV.mounted && ENV.ctx === ctx) drainInbox().catch(e => console.error('英ラボ受信', e));
-    });   // ほかのアプリから送られた言葉・表現・文を、マイことばに入れる
+    });   // 受信分を学習リストへ
   },
-  stop() { try { if (pracSess && (PR.sessN || 0) >= 5) ENV.ctx.report('done', { play: pracSess.play, min: Math.round((Date.now() - pracSess.t0) / 6e3) / 10, words: PR.sessN, finished: true }); } catch (e) { } pracSess = null; detach(); try { announceInbox(); } catch (e) { } }
+  stop() { try { if (pracSess && (PR.sessN || 0) >= 5) ENV.ctx.report('done', { play: pracSess.play, min: Math.round((Date.now() - pracSess.t0) / 6e3) / 10, words: PR.sessN, finished: true }); } catch (e) { } pracSess = null; closeStudy(); detach(); }
 };

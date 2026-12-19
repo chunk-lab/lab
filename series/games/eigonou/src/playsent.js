@@ -1,6 +1,6 @@
 import { ENV } from './env.js';
-import { LEX, newClause, sentenceJa, sentenceText } from './engine.js';
-import { DB, REG, autoExtra, judge, makeItem, refreshLex, save, toast, dupOf } from './common.js';
+import { LEX, buildLex, newClause, sentenceJa, sentenceText } from './engine.js';
+import { DB, practiceLex, currentPracticeWords, REG, autoExtra, judge, makeItem, refreshLex, save, toast, dupOf } from './common.js';
 import { aiPrompt, mySet, parseAi } from './addword.js';
 import { PACK_KINDS } from './pack.js';
 import { APP, SAMPLE, esc, go, normalize } from './play.js';
@@ -20,10 +20,20 @@ const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const fullOf = x => norm((x.en || '') + ' ' + (x.tail || '') + ' ' + (x.prep || ''));
 const SUBJ = { i: 'i', you: 'you', he: 'he', she: 'she', we: 'we', they: 'they' }, OBJ = { me: 'i', him: 'he', her: 'she', us: 'we', them: 'they', you: 'you' };
 const NOUNK = ['people', 'things'];
-function findId(kind, full) { const k = norm(full), noArt = k.replace(/^(a|an|the) /, ''); const x = (LEX[kind] || []).find(y => fullOf(y) === k || fullOf(y) === noArt); return x ? x.id : null; }
+function findId(kind, full) { const k = norm(full), noArt = k.replace(/^(a|an|the) /, ''); const x = (LEX[kind] || []).find(y => (temporary || y.custom !== 'practice') && (fullOf(y) === k || fullOf(y) === noArt)); return x ? x.id : null; }
 // 言葉を探し、なければ登録して(マイセットへ)、idを返す
+// 外から受け取った文の追加語は、その文にだけ添える。登録用のセットには書かない。
+let temporary = null;
 function ensure(kind, full, ja, x, cls) {
   let id = findId(kind, full); if (id) return id;
+  if (temporary) {
+    const it = makeItem(kind,{ en:full, ja:ja||'', e:'', x:{...autoExtra(kind,full,ja||''), ...x} });
+    if (!it?.en) return null;
+    it.cls = cls || (/\s/.test(full.trim()) ? 'phrase' : 'word');
+    temporary.push(it);
+    buildLex([{id:'practice',items:temporary}]);
+    return it.id;
+  }
   const bak = { en: REG.en, ja: REG.ja, e: REG.e, x: REG.x };
   try {
     REG.en = full; REG.ja = ja || ''; REG.e = ''; REG.x = Object.assign({}, autoExtra(kind, full, ja || ''), x || {});
@@ -101,13 +111,20 @@ const SPEC_FMT = '{"subject":"","subject_kind":"people|things","subject_ja":"","
 // 表現 q(+種類 kind)から、遊べる文を1つ作る。AIがあれば、その言葉にふさわしい文をAIが考えて枠に分ける。なければ型どおり
 export async function makePlay(q, kind, onlyAi, local = false) {
   let c = null, r = null;
+  const words = [];
+  // 一時辞書は同期処理内だけで使う。外部への問い合わせ中は編集中の辞書を維持。
+  function build(fn) {
+    if (!q.practice) return fn();
+    temporary = words;
+    try { buildLex([{id:'practice',items:words}]); return fn(); }
+    finally { temporary = null; if (DB) refreshLex(); else buildLex([]); }
+  }
   if (local && q.ai?.slots?.verb) {
     try {
       const sp = q.ai.slots;
       const target = norm(q.en);
       if ([sp.verb, sp.object, sp.place, sp.time, sp.manner].some(v => norm(v).includes(target))) {
-        c = clauseFromSpec(sp);
-        r = c && render1(c);
+        build(() => { c = clauseFromSpec(sp); r = c && render1(c); });
       }
     } catch (e) { console.warn('例文を標準の型で組み立てます', e); }
   }
@@ -115,19 +132,20 @@ export async function makePlay(q, kind, onlyAi, local = false) {
     try {
       const sentence = !!onlyAi;
       const sp = await askJ(SPEC_SYS, `${sentence ? 'Sentence to convert' : 'Target expression'}: "${q.en}"${q.ex && !sentence ? `\nExample sentence (you may reuse it): "${q.ex}"` : ''}${q.exja ? `\nJapanese: "${q.exja}"` : ''}${!sentence && !q.ex ? '\nMake a natural, useful example sentence that uses the target expression.' : ''}\nReturn: ${SPEC_FMT}`, 700);
-      c = clauseFromSpec(sp); r = c && render1(c);
+      build(() => { c = clauseFromSpec(sp); r = c && render1(c); });
       // 単語・名詞・場所などは、組み上がった文にその言葉が入っているかを確かめる(動詞は活用で形が変わるので確かめない)
       if (r && !onlyAi && kind && kind !== 'verbs' && !norm(r.en).includes(norm(q.en).replace(/^(a|an|the) /, ''))) r = null;
     } catch (e) { console.error(e); }
   }
-  if (!r && !onlyAi) { try { const k = kind || 'verbs', id = ensure(k, q.en, q.ja, q.ai && q.ai.kind === 'verbs' ? { fr: q.ai.fr, past: q.ai.past, pp: q.ai.pp } : null, q.cls); c = id ? autoClause(k, id) : null; r = c && render1(c); } catch (e) { console.error(e); r = null; } }
+  if (!r && !onlyAi) { try { build(() => { const k = kind || 'verbs', id = ensure(k, q.en, q.ja, q.ai && q.ai.kind === 'verbs' ? { fr: q.ai.fr, past: q.ai.past, pp: q.ai.pp } : null, q.cls); c = id ? autoClause(k, id) : null; r = c && render1(c); }); } catch (e) { console.error(e); r = null; } }
   if (!r) return null;
-  return { expr: q.en, en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(c)) };
+  return { words: words.length ? words : undefined, expr: q.en, en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(c)) };
 }
-export function savePlay(p, persist = true) { const set = mySet(); set.plays = (set.plays || []).filter(x => norm(x.expr) !== norm(p.expr)); set.plays.unshift(p); set.plays.length = Math.min(set.plays.length, 60); if (persist) save(); }
+export function savePlay(p, persist = true) { const set = mySet(); set.plays = (set.plays || []).filter(x => norm(x.expr) !== norm(p.expr)); set.plays.unshift(p); if (persist) save(); }
 export function allPlays() { return DB.sets.flatMap(s => s.plays || []); }
 // ▶:組み立て済みの文を「つくる」に読み込む
 export function loadPlay(p) {
+  if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
   APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
   try { normalize(); } catch (e) { console.error(e); }
@@ -136,8 +154,8 @@ export function loadPlay(p) {
 // ===== 文の記憶(その人の端末だけ):いまの文を覚えておいて、いつでも引き出す =====
 export function saveMemo() {
   const m = APP.S && APP.S.main, r = m && m.pred ? render1(m) : null; if (!r) { toast('まず、文を作ってね'); return false; }
-  DB.memo = DB.memo || []; DB.memo = DB.memo.filter(x => norm(x.en) !== norm(r.en)); DB.memo.unshift({ id: 'm' + Date.now().toString(36), en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(m)), at: Date.now() });
-  DB.memo.length = Math.min(DB.memo.length, 200); save(); toast('💾 この文を記憶しました'); return true;
+  DB.memo = DB.memo || []; DB.memo = DB.memo.filter(x => norm(x.en) !== norm(r.en)); DB.memo.unshift({ words: currentPracticeWords().slice(), id: 'm' + Date.now().toString(36), en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(m)), at: Date.now() });
+  save(); toast('💾 この文を記憶しました'); return true;
 }
 // 記憶した文・表現の文の一覧(▶で「つくる」に、×で消す)
 export function showPlays() {
@@ -223,3 +241,11 @@ export function openTry(pre) {
   };
   (root.closest('.cs-mount') || root).appendChild(el); draw(); const f = el.querySelector('[data-en]'); if (f && !f.value) setTimeout(() => f.focus(), 50);
 }
+
+// 受け取った表現は練習用。セットや記憶した文には書き込まない。
+export function prepareExpression(q, local = true) {
+  const kind = q.ai?.kind || q.kind || judge(q.en, q.ja || '') || 'things';
+  const sentence = kind === 'sentence';
+  return makePlay({ ...q, practice:true }, sentence ? 'verbs' : kind, sentence, local);
+}
+

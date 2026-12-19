@@ -43,7 +43,7 @@ export let _tt; export function toast(t){ const el=$('#toast'); el.textContent=t
 export function renderSettings(){
  const S=SET(); const seg=(k,opts)=>`<div class="seg big">${opts.map(([v,l])=>`<button class="${S[k]===v?'on':''}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
  const tg=(k,l)=>`<label class="tgl"><input type="checkbox" data-tk="${k}" ${S[k]?'checked':''}><span>${l}</span></label>`;
- $('#settings').innerHTML=`<h2>設定</h2><button id="btOpen" style="display:block;width:100%;margin:4px 0 10px;border:0;border-radius:12px;padding:11px;background:#e9e2f2;color:#3b3552;font:inherit;font-weight:800;font-size:14px">📥 英語のまとまり・やった履歴</button>
+ $('#settings').innerHTML=`<h2>設定</h2><button id="btOpen" style="display:block;width:100%;margin:4px 0 10px;border:0;border-radius:12px;padding:11px;background:#e9e2f2;color:#3b3552;font:inherit;font-weight:800;font-size:14px">📚 表現の学習・履歴</button>
  <section><h3>文のレベル</h3><p class="note">レベルが上がると、使える文の形が増えます。</p>${seg('slv',[['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','何でも']])}<p class="note">${esc(SLV_DESC[+S.slv||3]||'')}</p></section>
  <section><h3>単語のレベル</h3><p class="note">選んだ級までの単語が中心に出ます。よく使う単語ほど出やすくなります。</p>${seg('level',[[1,'3級まで'],[2,'準2級まで'],[3,'2級まで'],[4,'それ以上も']])}<p class="note">英検の級との対応はおおよその目安です（CEFR A1≒3級、A2≒準2級、B1≒2級）。</p></section>
  <section><h3>候補の言葉</h3><p class="note">音声と、上にできていく文はいつも英語です。</p>${seg('lang',[['ja','日本語'],['en','English'],['both','両方']])}</section>
@@ -63,7 +63,13 @@ ${S.adv?`<div class="advset">
  $('#settings').querySelectorAll('[data-tk]').forEach(b=>b.onchange=()=>{ S[b.dataset.tk]=b.checked; save(); if(b.dataset.tk==='adv') renderSettings(); });
  { const tv=$('#testv'); if(tv) tv.onclick=()=>say('I am playing soccer in the park with my friends.'); } { const cs=$('#commonSet'); if(cs) cs.onclick=()=>ENV.core.ui.settings(); }
 }
-export function refreshLex(){ buildLex(activeSets()); }
+let practiceWords = [];
+export function practiceLex(items = []) {
+  practiceWords = items;
+  refreshLex();
+}
+export function currentPracticeWords(){ return practiceWords; }
+export function refreshLex(){ buildLex([...activeSets(),{id:'practice',items:practiceWords}]); }
 // マイセットの中身:単語/熟語・慣用句/文章に分けて出す。それぞれ ▶ を押すと、AIが文を考えて「つくる」に入る
 const clsOf=it=>it.cls||(/\s/.test((it.en+(it.tail?' '+it.tail:'')).trim())?'phrase':'word');
 function setBody(s){
@@ -230,8 +236,8 @@ export function extraForm(kind,x){
  if(kind==='times') return `<section><h3>いつの話？</h3><div class="rowb wrap">${['past','pastprog','perf','perfprog','pres','prog','fut'].map(t=>`<button class="chip ${x.ts.includes(t)?'on':''}" data-x="tsx" data-v="${t}">${TENSES[t].lab}</button>`).join('')}</div></section>`;
  return '';
 }
-export function makeItem(kind){
- const r=REG, x=r.x||{}; const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+export function makeItem(kind,r=REG){
+ const x=r.x||{}; const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  const e=r.e||({people:'🧑',things:'📦',verbs:'✨',states:'💫',manners:'✨',places:'📍',times:'🕒'})[kind];
  const it={kind,id,en:r.en.trim().replace(/^to /i,''),ja:r.ja.trim(),e};
  if(kind==='verbs'){ Object.assign(it,{en:x.en,tail:x.tail||undefined,past:x.past,pp:x.pp,fr:x.fr,t:x.fr==='intr'?undefined:((x.t&&x.t.length)?x.t:['thing']),jt:x.jt,an:'bob'}); if(!/[うくぐすつぬぶむる]$/.test(it.ja)) it.ja+=(x.jt==='s'?'する':''); }

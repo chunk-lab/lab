@@ -221,13 +221,12 @@ export function mount(container, opt = {}) {
     getYaw: () => cam.yaw, setYaw: y => { cam.yaw = y; },
     resetView: () => { cam.pitch = CAM_DEF.pitch; cam.dist = CAM_DEF.dist; panOff.x = panOff.z = 0; cam.x = me.x; cam.z = me.z; if (camMode === 'free') camMode = 'follow'; },   // ゴルフ・フリスビーを打つ前に、視点をもとにもどす
     exprPool: () => opt.exprPool?.() || null,
-    onGive(x, kind) {   // 1ホールごとにもらった表現:その場で勉強ノートと今日のふりかえりに入れる
-      opt.onEvent?.('app:event', { name: 'learn', data: { kind: 'expr', en: x.en, ja: x.ja, src: '今日の表現' } });
+    onGive(x, kind, round) {   // 1ホールごとにもらった表現:その場で勉強ノートと今日のふりかえりに入れる
+      opt.onEvent?.('app:event', { name: 'learn', data: { kind: 'expr', en: x.en, ja: x.ja, src: '今日の表現', ex: x.ex, exja: x.exja } });
+      opt.onEvent?.('app:event', { name: 'prepareExpr', data: { item: x, round, kind } });
     },
-    onExpr(list, practice, kind) {   // ホールでもらった表現:勉強ノート・今日のふりかえり・英ラボ(自動登録)へ。開くのは「英ラボで使ってみる」を押したときだけ
-      const src = '今日の表現';
-      list.forEach(x => opt.onEvent?.('app:event', { name: 'learn', data: { kind: 'expr', en: x.en, ja: x.ja, src, ex: x.ex, exja: x.exja } }));
-      if (list.length) opt.onEvent?.('app:event', { name: 'eigo', data: { open: !!practice, label: ({ golf: 'ゴルフ', frisbee: 'フリスビー' })[kind] || 'スポーツ', items: list.map((x, i) => ({ en: x.en, ja: x.ja, ex: x.ex, exja: x.exja, ai: x.ai, play: !!practice && i === 0 })) } });
+    onExpr(list, practice, kind, round) {   // ホールでもらった表現:勉強ノート・今日のふりかえり・英ラボ(自動登録)へ。開くのは「英ラボで使ってみる」を押したときだけ
+      if (list.length) opt.onEvent?.('app:event', { name: 'eigo', data: { round, open: !!practice, label: ({ golf: 'ゴルフ', frisbee: 'フリスビー' })[kind] || 'スポーツ', items: list.map((x, i) => ({ en: x.en, ja: x.ja, ex: x.ex, exja: x.exja, ai: x.ai, play: !!practice && i === 0 })) } });
     },
     onEnd({ kind, quit, total, par, custom }) { actSport(null); if (custom) { const [x, z, ry] = places.clubhouse(); warp(x, z, ry); if (quit) hud.toast('ラウンドをやめた'); return; } if (goHome()) return; if (quit) hud.toast(kind === 'golf' ? 'ゴルフをやめた' : 'フリスビーをやめた'); },
   });

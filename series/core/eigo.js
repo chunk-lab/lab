@@ -1,6 +1,5 @@
 /* 英語脳アプリへの「受け渡し箱」:ほかのアプリ(勉強ノート・スポーツの表現など)から、言葉・表現・文を送っておくと、
-   次に英文組み立てラボを開いたとき、向こうの「マイことば」に登録される(自動判定。AIのキーが入っていれば、AIで上手に仕分ける)。
-   送るもの:{ en, ja, kind?, ex?, exja?, ai?, play? }  kind は省略してよい(英ラボ側で判定)。ex は例文(exja は日本語)。ai はAIが先に作った種類・活用の情報。play は、開いたら完成した文をすぐ「つくる」に出す印。 */
+   ホールごとに同じ組へ追加し、組み立てた例文も渡せる。学習リストと本人の登録は別に扱う。 */
 import { createStore } from './store.js';
 export function createEigoInbox() {
   const st = createStore('core'), K = 'eigoInbox', BK = 'eigoBatch';   // まとまり: { id, label, at, n, items:[{en,ja,play}], done, doneAt, idx }
@@ -8,7 +7,7 @@ export function createEigoInbox() {
   return {
     send(items, batch) {   // 送る。同じまとまりに同じ英語が入っていれば足さない。入れた数を返す。batch={label} を付けると「まとまり」(ゴルフ5こ・拾い物12こ…)として数える
       const L = list(); let n = 0;
-      const bid = batch && batch.label ? 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) : '';
+      const bid = batch?.id || (batch && batch.label ? 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) : '');
       (items || []).forEach(it => {
         const en = String(it && it.en || '').trim().replace(/\s+/g, ' '); if (!en || !/[a-zA-Z]/.test(en)) return;
         const old = L.find(x => (x.bid || '') === (bid || it.bid || '') && x.en.toLowerCase() === en.toLowerCase());
@@ -16,8 +15,24 @@ export function createEigoInbox() {
         L.push({ bid: it.bid || bid || undefined, en, ja: String(it.ja || '').trim(), kind: it.kind || '', ex: it.ex || '', exja: it.exja || '', ai: it.ai || undefined, play: !!it.play, at: Date.now() }); n++;
       });
       st.set(K, L.slice(-200));
-      if (bid && n > 0) { const B = st.get(BK) || []; B.push({ id: bid, label: String(batch.label), at: Date.now(), n, items: [], done: false, idx: 0 }); st.set(BK, B.slice(-60)); }
+      if (bid && n > 0) {
+        const B = st.get(BK) || [], prior = B.find(x => x.id === bid);
+        if (prior) prior.n += n;
+        else B.push({ id: bid, label: String(batch.label), local:!!batch.local, at: Date.now(), n, items: [], done:false, idx:0 });
+        st.set(BK, B.slice(-60));
+      }
       return n;
+    },
+    prepared(bid, en, play) {
+      const L = list(), item = L.find(x => x.bid === bid && x.en.toLowerCase() === en.trim().replace(/\s+/g,' ').toLowerCase());
+      if (item) { item.prepared = play; st.set(K,L); }
+    },
+    pending: list,
+    received(items) {
+      // 組み立て中に閉じても未処理分を消さず、保存できた組だけを箱から外す。
+      const key = q => JSON.stringify([q.bid,q.at,q.en]);
+      const done = new Set(items.map(key));
+      st.set(K,list().filter(q=>!done.has(key(q))));
     },
     take() { const L = list(); st.set(K, []); return L; },   // 箱をからにして、中身を返す(英ラボが開いたとき)
     count: () => list().length,
