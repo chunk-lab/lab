@@ -1504,7 +1504,7 @@ export function init(){
  I18N.lang=(DB.settings.ui && I18N.tables[DB.settings.ui])?DB.settings.ui:'ja'; applyI18n();
  document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
  $('#lvl').querySelectorAll('button').forEach(b=>b.onclick=()=>setLevel(b.dataset.l));
- $('#finish').onclick=openFinish; $('#sayall').onclick=()=>say(sentenceText(APP.S));
+ $('#finish').onclick=openFinish; $('#sayall').onclick=()=>say(sentenceText(APP.S),true);
  $('#bUndo').onclick=resetAll;
  initGestures(); initSample(); initShare();
  normalize(); render();

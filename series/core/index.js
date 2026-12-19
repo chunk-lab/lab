@@ -38,7 +38,7 @@ export function createCore(config) {
   const base = config.base || './';
   const core = { config, base };
   core.settings = createSettings(config.theme);
-  core.speech = createSpeech(core.settings);
+  core.speech = createSpeech(core.settings, message => core.ui?.toast(message));
   core.sound = createSound(core.settings);
   core.rights = createRights(config.grants || []);
   core.events = createEvents();

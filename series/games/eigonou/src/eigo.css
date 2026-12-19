@@ -1591,3 +1591,16 @@
 .ct-eigo .wq-it{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--chrome)}
 .ct-eigo .wq-it input{width:20px;height:20px;flex:none}
 .ct-eigo .wq-it span{flex:1;font-size:13px;color:var(--muted)}
+
+/* まとまりの進行操作。メニューと同じ行に置き、例文に重ねない */
+.ct-eigo .eg-btpill{display:flex;align-items:center;gap:5px;min-width:0;flex:none;margin:3px 8px 5px;padding:0 0 0 10px;background:#ebe9fb;color:#423961;border-radius:20px;font-weight:800;line-height:1.2}
+.ct-eigo .eg-btpill .t{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+.ct-eigo .eg-btpill [data-progress]{flex:none;font-size:12px;white-space:nowrap}
+.ct-eigo .eg-btpill button{font:inherit;font-weight:800;font-size:13px;white-space:nowrap;flex:none;color:#44365d;min-width:36px;height:38px;padding:0 7px;border:none;border-radius:20px;background:transparent;touch-action:manipulation}
+.ct-eigo .eg-btpill [data-batch-next]{background:#694bbb;color:white;padding:0 13px}
+.ct-eigo .eg-btpill button:active{filter:brightness(.85)}
+.ct-eigo #dkpanel:not([hidden]):has(>.eg-btpill){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px}
+.ct-eigo #dkpanel:has(>.eg-btpill)>:is(#dkbars,#tline){grid-column:1/-1;min-width:0}
+.ct-eigo #dkpanel:has(>.eg-btpill)>#dkmenu{font-size:12px;line-height:1.2;text-align:center;height:38px}
+.ct-eigo #dkpanel>.eg-btpill{margin:2px 0 0;max-width:61vw}
+@media(max-width:360px){.ct-eigo #dkpanel>.eg-btpill{gap:1px;padding-left:6px;max-width:64vw}.ct-eigo #dkpanel>.eg-btpill .t{font-size:12px}.ct-eigo .eg-btpill [data-batch-next]{padding:0 8px}}

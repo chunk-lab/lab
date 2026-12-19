@@ -21,14 +21,11 @@ export function runBatch(id, from) {
   const items = (b.items || []).filter(i => i.play);
   if (!items.length) { toast('この まとまりは、文がまだ作れていません(AIのキーを入れると作れます)'); return; }
   let i = Math.max(0, Math.min(from != null ? from : (b.done ? 0 : b.idx || 0), items.length - 1));
-  const host = ENV.root && (ENV.root.querySelector('#canvas') || ENV.root); if (!host) return;
-  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const host = ENV.root?.querySelector('.view[data-view="play"]'); if (!host) return;
   const el = document.createElement('div'); PILL = el; el.className = 'eg-btpill';
-  el.style.cssText = 'position:absolute;left:8px;top:100px;z-index:30;display:flex;align-items:center;gap:6px;background:#3b3552ee;color:#fff;border-radius:999px;padding:5px 6px 5px 12px;font:800 13px/1 sans-serif;box-shadow:0 2px 8px #0004';
-  el.innerHTML = `<span class="t" style="white-space:nowrap"></span><button data-batch-next type="button" style="border:0;border-radius:999px;padding:7px 12px;background:#ff6f94;color:#fff;font:inherit"></button><button class="qt" aria-label="やめる" style="border:0;border-radius:999px;width:28px;height:28px;background:#ffffff33;color:#fff;font:inherit;padding:0">✕</button>`;
-  el.addEventListener('pointerdown', e => e.stopPropagation());
+  el.innerHTML = '<span class="t"></span><span data-progress></span><button data-batch-next type="button"></button><button type="button" class="qt" aria-label="やめる">✕</button>';
   host.appendChild(el);
-  const draw = () => { el.querySelector('.t').textContent = `${ICON(b.label)} ${b.label} ${i + 1}/${items.length}`; el.querySelector('[data-batch-next]').textContent = i + 1 >= items.length ? 'おわり ✓' : 'つぎへ ▶'; };
+  const draw = () => { el.querySelector('.t').textContent = `${ICON(b.label)} ${b.label}`; el.querySelector('[data-progress]').textContent = `${i + 1}/${items.length}`; el.querySelector('[data-batch-next]').textContent = i + 1 >= items.length ? 'おわり ✓' : 'つぎへ ▶'; };
   const show = () => { loadPlay(items[i].play); if (!el.isConnected) host.appendChild(el); draw(); };
   el.querySelector('[data-batch-next]').onclick = () => {
     if (i + 1 >= items.length) { b.done = true; b.doneAt = Date.now(); b.idx = 0; save(b); closePill(); toast(`🎉 ${b.label} ${items.length}こ、おわり! 「やった履歴」に入れたよ`); const rest = todo(); if (rest.length) setTimeout(() => openList('todo'), 500); return; }

@@ -1,7 +1,7 @@
 import { SLOT_OF_KIND, aiBox, aiPrompt, buildItem, parseAi, skelHtml } from './addword.js';
 import { artCheck } from './emoji_fix.js';
 import { FRONTS, LEX, OFFICIAL, TENSES, buildLex, ing, newClause, past, pp, s3, sentenceJa, sentenceText } from './engine.js';
-import { ENV, onDoc } from './env.js';
+import { ENV } from './env.js';
 import { tx } from './i18n.js';
 import { basePack, exportPack, importPackUI, packFromSet } from './pack.js';
 import { $, APP, esc, go, ico, resetAll } from './play.js';
@@ -24,10 +24,10 @@ export function pickVoice(){ if(!('speechSynthesis' in window)) return; const vs
 
 export let TTS_OK, TTS_WARNED;
 export function ttsNotice(){ if(TTS_WARNED) return; TTS_WARNED=true; const el=document.getElementById('ttsnote'); if(el) el.hidden=false; }
-export function say(t){   /* 読み上げは共通の部品。声・速さ・ON/OFF は全アプリ共通の設定。ここの「音声」は読む範囲だけ */
- if(!t||SET().speak==='off') return;
+export function say(t,manual=false){   /* 読み上げは共通の部品。声・速さ・ON/OFF は全アプリ共通の設定。ここの「音声」は読む範囲だけ */
+ if(!t||(manual!==true&&SET().speak==='off')) return;
  let tt=t.replace(/[,]$/,'').trim(); if(/^I[.!?]?$/.test(tt)) tt='eye';
- try{ ENV.core.speech.speak(tt, { rate: 0.9 }); }catch(e){ ttsNotice(); }
+ try{ ENV.core.speech.speak(tt, { rate: 0.9, manual:manual===true }); }catch(e){ ttsNotice(); }
 }
 export function sayJa(t){   /* 問題の日本語を読む(日本語の声がない端末では鳴らない) */
  if(!t||SET().speak==='off') return;
@@ -358,7 +358,6 @@ VOICE = null;
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 TTS_OK = null;
 TTS_WARNED = false;
-onDoc('pointerdown',function unlockTTS(){ try{ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; window.speechSynthesis.speak(u); pickVoice(); } }catch(e){} document.removeEventListener('pointerdown',unlockTTS); },{once:true});
 _tt = null;
 REG = {en:'',ja:'',e:'',ex:'',kind:null,auto:null,extra:{},sentence:null};
 KINDS = [['people','誰？（人・動物）','noun'],['things','何？（物）','noun'],['verbs','どうする？','verb'],['states','どんな感じ？','adj'],['manners','どんなふうに？','adv'],['places','どこ？','adv'],['times','いつ？','adv'],['sentence','文ごと','conj']];

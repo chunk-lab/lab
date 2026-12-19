@@ -75,23 +75,11 @@ export function createUseit(core) {
     try {
       for (let k = 0; k < parts.length && !run.dead && (!b || b.isConnected); k++) {
         const text = parts[k].join(' '); mark(k);
-        const read = defaultVoice => new Promise(resolve => {
-          let timer, done = false;
-          const finish = reason => {
-            if (done) return;
-            done = true; clearTimeout(timer); run.cancel = null; resolve(reason);
-          };
-          const guard = ms => { clearTimeout(timer); timer = setTimeout(() => { finish('timeout'); sp.stop(); }, ms); };
-          run.cancel = () => finish('canceled');
-          guard(5000);
-          try {
-            sp.speak(text, { practice: true, defaultVoice, rate: .85,
-              onstart: () => { if (!done) guard(5000 + text.length * 300); },
-              onend: () => finish(''), onerror: reason => finish(reason || 'failed') });
-          } catch (e) { finish('unavailable'); }
+        const error = await new Promise(resolve => {
+          run.cancel = () => resolve('canceled');
+          sp.speak(text, { practice: true, rate: .85, onend: () => resolve(''), onerror: resolve });
         });
-        let error = await read(false);
-        if (error && !run.dead && !['canceled','interrupted','unavailable'].includes(error)) error = await read(true);
+        run.cancel = null;
         if (error) {
           if (!run.dead) {
             const msg = '英語を再生できませんでした。端末の英語の読み上げ音声を確認して、もう一度押してください。';

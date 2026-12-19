@@ -1,39 +1,93 @@
-/* 英語の読み上げ（端末の音声合成）。声選び・速さ・ON/OFF は共通の設定に従う。 */
-export function createSpeech(settings) {
-  let voice = null, jaVoice = null;   // 日本語の声は、問題文の日本語を読むときだけ使う(入っていない端末では読まない)
-  const pick = () => { try { const vs = speechSynthesis.getVoices() || [], en = vs.filter(x => /^en[-_]?/i.test(x.lang || '')); voice = en.find(x => /US/i.test(x.lang)) || en[0] || null; jaVoice = vs.find(x => /^ja[-_]?/i.test(x.lang || '')) || null; } catch (e) { } };
-  try { pick(); speechSynthesis.addEventListener('voiceschanged', pick); } catch (e) { }
-  // 「聞いてまねる」は明示的な再生。自動読み上げ設定は変更しない。
-  let active = null;
-  function practice(text, opt) {
-    const synth = globalThis.speechSynthesis;
-    if (!synth || !globalThis.SpeechSynthesisUtterance) { opt.onerror('unavailable'); return; }
-    if (synth.speaking || synth.pending) synth.cancel();
-    if (synth.paused) synth.resume();
-    pick();
-    const u = new SpeechSynthesisUtterance(text);
-    active = u; // 再生中の発話への参照を維持
-    u.lang = 'en-US';
-    if (voice && !opt.defaultVoice) u.voice = voice;
-    u.volume = 1;
-    u.rate = Math.min(2, Math.max(.5, (opt.rate || 1) * (Number(settings.get('rate')) || 1)));
-    let started = false;
-    u.onstart = () => { started = true; opt.onstart?.(); };
-    u.onend = () => { if (active === u) active = null; if (started) opt.onend(); else opt.onerror('no-start'); };
-    u.onerror = e => { if (active === u) active = null; opt.onerror(e.error); };
-    synth.speak(u);
+/* 端末の音声合成。手動の再生と自動読み上げは同じ経路を使う。 */
+export function createSpeech(settings, notice = () => {}) {
+  let active = null, lastNotice = -Infinity, canceledAt = -Infinity;
+  const synth = () => globalThis.speechSynthesis;
+  function pick(ja) {
+    try {
+      const list = synth().getVoices().filter(v => (ja ? /^ja/i : /^en/i).test(v.lang));
+      const local = list.filter(v => v.localService);
+      const pool = local.length ? local : list;
+      return pool.find(v => v.default) || pool.find(v => /[-_]US/i.test(v.lang)) || pool[0] || null;
+    } catch { return null; }
   }
-  return {
-    speak(text, opt = {}) {
-      if (opt.practice) {
-        try { practice(text, opt); } catch (e) { active = null; opt.onerror('unavailable'); }
-        return;
+  function stop() {
+    const old = active;
+    active = null;
+    if (old) {
+      clearTimeout(old.timer);
+    }
+    try {
+      const s = synth();
+      if (old?.utterance || s?.speaking || s?.pending) { s?.cancel(); canceledAt = performance.now(); }
+    } catch {}
+    if (old?.opt.onerror) old.opt.onerror('canceled');
+  }
+  function speak(text, opt = {}) {
+    const manual = opt.manual || opt.practice;
+    if ((!manual && settings.get('voice') === false) || !String(text ?? '').trim()) {
+      if (opt.onend) setTimeout(opt.onend, 0);
+      return;
+    }
+    stop();
+    const job = active = { opt, utterance: null, timer: null };
+    const ja = opt.lang === 'ja' || opt.lang === 'ja-JP';
+    const rate = Math.min(2, Math.max(.5, (Number(opt.rate) || 1) * (Number(settings.get('rate')) || 1)));
+    function finish(error) {
+      if (active !== job) return;
+      active = null;
+      clearTimeout(job.timer);
+      job.utterance = null;
+      if (error && opt.onerror) { opt.onerror(error); return; }
+      if (error && performance.now() - lastNotice > 6000) {
+        lastNotice = performance.now();
+        notice(error === 'not-allowed' ? '画面をタップして、もう一度再生してください' :
+          (ja ? '日本語' : '英語') + 'を再生できません。端末の音声読み上げ設定を確認してください。');
       }
-      if (!settings.get('voice')) { opt.onend && setTimeout(opt.onend, 0); return; }
-      if (opt.lang === 'ja' && !jaVoice) { opt.onend && setTimeout(opt.onend, 0); return; }
-      try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (opt.lang === 'ja') { u.lang = 'ja-JP'; u.voice = jaVoice; } else { u.lang = 'en-US'; if (voice) u.voice = voice; } u.rate = (opt.rate || 1) * settings.get('rate'); if (opt.onend) u.onend = u.onerror = opt.onend; speechSynthesis.speak(u); } catch (e) { opt.onend && opt.onend(); }
-    },
-    stop() { active = null; try { speechSynthesis.cancel(); } catch (e) { } },
-    get voice() { return voice; }
-  };
+      // 自動送りを待つ画面では、音声機能のない端末でも操作を続けられるようにする。
+      if (error) { if (opt.onend) setTimeout(opt.onend, 0); }
+      else opt.onend?.();
+    }
+    function play(retry) {
+      if (active !== job) return;
+      let u, started = false;
+      const current = () => active === job && job.utterance === u;
+      const fail = reason => {
+        if (!current()) return;
+        clearTimeout(job.timer);
+        job.utterance = null;
+        if (reason === 'timeout') { try { synth().cancel(); } catch {} }
+        if (!retry && !started && reason !== 'not-allowed') {
+          job.timer = setTimeout(() => play(true), 120);
+        } else finish(reason || 'failed');
+      };
+      try {
+        const s = synth();
+        if (!s || !globalThis.SpeechSynthesisUtterance) { finish('unavailable'); return; }
+        if (s.paused) s.resume();
+        u = job.utterance = new SpeechSynthesisUtterance(String(text));
+        // 最初は言語だけを指定して端末に任せる。開始しなければ端末内の声を優先して再試行。
+        const v = retry ? pick(ja) : null;
+        u.lang = v?.lang || (ja ? 'ja-JP' : 'en-US');
+        if (v) u.voice = v;
+        u.volume = 1;
+        u.rate = rate;
+        u.onstart = () => {
+          if (!current() || started) return;
+          started = true;
+          clearTimeout(job.timer);
+          job.timer = setTimeout(() => fail('timeout'), 8000 + String(text).length * 350 / rate);
+          opt.onstart?.();
+        };
+        u.onerror = e => fail(e.error);
+        u.onend = () => { if (current()) { if (started) finish(); else fail('no-start'); } };
+        job.timer = setTimeout(() => fail('timeout'), 4000);
+        s.speak(u);
+      } catch { if (u) fail('failed'); else finish('unavailable'); }
+    }
+    // Android では停止要求と同じ瞬間に次の文を送ると、まとめて止まることがある。
+    const pause = 60 - (performance.now() - canceledAt);
+    if (pause > 0) job.timer = setTimeout(() => play(false), pause);
+    else play(false);
+  }
+  return { speak, stop, get voice() { return pick(false); } };
 }
