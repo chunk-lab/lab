@@ -1,5 +1,5 @@
 import { ENV } from './env.js';
-import { prepareExpression } from './playsent.js';
+
 import { openList, runBatch, keyOf } from './batches.js';
 
 export async function drainInbox() {
@@ -18,17 +18,11 @@ export async function drainInbox() {
   if (active) ids.unshift(...ids.splice(ids.indexOf(active),1));
   for (const id of ids) {
     if (ENV.ctx!==ctx || !ENV.mounted) return;
-    const batch = box.batches().find(b=>b.id===id);
-    const local = batch?.local || ['ゴルフ','フリスビー','スポーツ'].includes(batch?.label);
-    const rows = [];
-    for (const q of groups.get(id)) {
-      let play = q.prepared;
-      if (!play) {
-        try { play = await prepareExpression(q, !!local); }
-        catch (e) { console.warn('表現の組み立て',e); }
-      }
-      rows.push({en:q.en,ja:q.ja||'',ex:q.ex,exja:q.exja,play});
-    }
+    // 受信時に全件のAI応答を待たない。選んだ項目だけ表示時に解決する。
+    const rows = groups.get(id).map(q=>({
+      en:q.en,ja:q.ja||'',kind:q.kind,ex:q.ex,exja:q.exja,
+      play:q.prepared?.source==='dictionary'?q.prepared:undefined
+    }));
     if (ENV.ctx!==ctx || !ENV.mounted) return;
     const all = box.batches();
     let b = all.find(x=>x.id===id);

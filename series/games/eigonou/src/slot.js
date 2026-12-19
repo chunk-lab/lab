@@ -379,7 +379,7 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。
  const batch=app.querySelector('.eg-btpill'), dock=open?pn:cv.parentElement;
- if(batch && batch.parentElement!==dock) dock.appendChild(batch);
+ if(batch && !batch.closest('.eg-example,.eg-study-card') && batch.parentElement!==dock) dock.appendChild(batch);
  dkFit(); }
 // メニューが開いている間は、絵の領域をメニューの上までにする（絵の下側がメニューに隠れないように）。英文が長いときは絵を小さく
 export function dkFit(){ const cv=document.getElementById('canvas'), pn=document.getElementById('dkpanel'), sc=document.getElementById('scene'); if(!cv) return;

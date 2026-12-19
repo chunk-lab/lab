@@ -70,7 +70,7 @@ export function practiceLex(items = []) {
 }
 export function currentPracticeWords(){ return practiceWords; }
 export function refreshLex(){ buildLex([...activeSets(),{id:'practice',items:practiceWords}]); }
-// マイセットの中身:単語/熟語・慣用句/文章に分けて出す。それぞれ ▶ を押すと、AIが文を考えて「つくる」に入る
+// マイセットの中身:単語/熟語・慣用句/文章に分けて出す。それぞれ ▶ を押すと、例文を探して「つくる」に入る
 const clsOf=it=>it.cls||(/\s/.test((it.en+(it.tail?' '+it.tail:'')).trim())?'phrase':'word');
 function setBody(s){
  const itH=it=>`<span class="it pos-${kindPos(it.kind)}">${ico(it.e,'ic sm')} ${esc(it.en+(it.tail?' '+it.tail:''))} <small>${esc(it.ja)}</small><button data-try="${s.id}|${it.id}" aria-label="使ってみる" style="color:#2a8">▶</button><button data-del="${s.id}|${it.id}" aria-label="削除">×</button></span>`;
@@ -202,7 +202,7 @@ export function renderReg(){
   <label class="note">例文（あれば。AIが文の中の位置から判断します）<input id="rEx" value="${esc(r.ex)}" placeholder="例：I usually hang out with my friends on Sundays." autocomplete="off"></label><div class="aibox" id="rAi"></div></section>`;
   if(kind==='sentence'){ const sp=splitSentence(r.en); r.sentence=sp; h+=`<section><h3>文をまとまりに分けました</h3><p class="note">それぞれの日本語を入れると、ほかの文でも使えるようになります（空のままなら文だけ保存）。</p><div class="spl">${sp.map((c,i)=>`<div class="spr"><span class="ck pos-${kindPos(c.kind)}"><span class="en">${esc(c.kind==='verbs'&&!c.known?c.lemma:c.en)}</span></span><select data-sk="${i}">${KINDS.filter(k=>k[0]!=='sentence').map(([k,l])=>`<option value="${k}" ${c.kind===k?'selected':''}>${l}</option>`).join('')}</select><input data-sj="${i}" placeholder="日本語" value="${esc(c.ja||'')}"></div>`).join('')}</div></section>`; }
   else if(kind){ const x=Object.assign(autoExtra(kind,r.en,r.ja), r.extra); r.x=x; h+=extraForm(kind,x); h+=previewBox(kind,x); }
-  h+=`<section><div class="rowb"><span class="note">保存先</span><select id="rSet">${DB.sets.filter(s=>!s.auto).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div><button class="wide" id="rSave">この言葉を登録してゲームで使う</button><button class="wide" id="rTry" style="margin-top:8px;background:linear-gradient(160deg,#cfe9ff,#b9d9ff)">✨ 使ってみる(AIが文を考えて「つくる」へ)</button></section>`;
+  h+=`<section><div class="rowb"><span class="note">保存先</span><select id="rSet">${DB.sets.filter(s=>!s.auto).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div><button class="wide" id="rSave">この言葉を登録してゲームで使う</button><button class="wide" id="rTry" style="margin-top:8px;background:linear-gradient(160deg,#cfe9ff,#b9d9ff)">✨ 使ってみる</button></section>`;
  }
  keepScroll($('#reg'),()=>{ $('#reg').innerHTML=h; });
  inboxBanner();
@@ -221,7 +221,7 @@ export function renderReg(){
  document.querySelectorAll('[data-sj]').forEach(s=>s.oninput=()=>{ r.sentence[+s.dataset.sj].ja=s.value; });
  document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>say(b.dataset.pv));
  const sv=$('#rSave'); if(sv) sv.onclick=saveReg;
- const tr=$('#rTry'); if(tr) tr.onclick=async()=>{ const cls=kind==='sentence'?'sentence':(r.cls||(/\s/.test(r.en.trim())?'phrase':'word')); tr.disabled=true; tr.textContent='AIが考えています…'; try{ const p=await runTry({en:r.en, ja:r.ja, cls, kind:(kind&&kind!=='sentence')?kind:null, x:r.x}); if(p){ loadPlay(p); return; } }catch(e){ toast(String(e&&e.message||e)); } tr.disabled=false; tr.textContent='✨ 使ってみる(AIが文を考えて「つくる」へ)'; };
+ const tr=$('#rTry'); if(tr) tr.onclick=async()=>{ const cls=kind==='sentence'?'sentence':(r.cls||(/\s/.test(r.en.trim())?'phrase':'word')); tr.disabled=true; tr.textContent='例文を探しています…'; try{ const p=await runTry({en:r.en, ja:r.ja, cls, kind:(kind&&kind!=='sentence')?kind:null, x:r.x}); if(p){ loadPlay(p); return; } }catch(e){ toast(String(e&&e.message||e)); } tr.disabled=false; tr.textContent='✨ 使ってみる'; };
 }
 export function extraForm(kind,x){
  const opt=(k,v,l)=>`<button class="chip ${String(x[k])===String(v)?'on':''}" data-x="${k}" data-v="${v}">${l}</button>`;

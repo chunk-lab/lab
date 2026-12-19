@@ -24,21 +24,12 @@ const ROUTE = {
 
 export function createMode(core, { GAMES, enter, start2D, openStudy }) {
 
-  // ---- 今日の表現:使っている人のAIで、表現・意味・例文・英語脳に入れる情報までまとめて作る(1日1回) ----
-  const exprStore = createStore('core'), exprDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-  let exprBusy = false;
-  const exprToday = () => { const d = exprStore.get('exprDay'); return d && d.day === exprDay() && d.list && d.list.length >= 5 ? d.list : null; };
-  async function genExpr() {
-    if (exprBusy || exprToday() || !core.ai || !core.ai.ready) return; exprBusy = true;
-    try {
-      const seen = exprStore.get('exprSeen') || [], lv = core.level ? core.level.name() : '中級';
-      const r = await core.ai.askJSON('You create English learning material for Japanese learners. Natural, correct English. Japanese meanings are short and natural.',
-        `Give 5 useful everyday English phrasal verbs or idioms (level: ${lv}) that are NOT in this list: ${seen.slice(-80).join(', ') || '(none)'}.\nReturn a JSON array of exactly 5 objects: [{"kind":"verbs","en":"base verb, first word only (no 'to')","tail":"the rest after the first word, or empty","ja":"short Japanese meaning","past":"past form","pp":"past participle","fr":"intr | tr | both","t":["up to 3 of: food, drink, read, write, watch, sport, instr, game, music, lang, ride, thing, person, animal, any"],"e":"one emoji","ex":"one natural simple sentence using it","exja":"Japanese translation of the example","slots":{"subject":"pronoun","verb":"base verb including particles","verb_ja":"Japanese dictionary form","verb_fr":"intr or tr","object":"noun or empty","object_ja":"","time":"","time_ja":"","place":"","place_ja":"","manner":"","manner_ja":"","tense":"pres or past"}}]. For an idiom that is not a verb phrase use kind leads|states|times|places|manners|things|people instead and put the whole idiom in "en" with empty tail. The slots must match ex. Use empty strings for absent slots.`, 3000);
-      const ok = ['leads', 'people', 'things', 'verbs', 'states', 'times', 'places', 'manners'];
-      const list = (Array.isArray(r) ? r : []).filter(x => x && x.en && x.ja && x.ex && ok.includes(x.kind)).slice(0, 5).map(x => ({ en: (x.en + (x.tail ? ' ' + x.tail : '')).trim(), ja: x.ja, ex: x.ex, exja: x.exja || '', ai: { kind: x.kind, en: x.en, tail: x.tail || '', ja: x.ja, past: x.past, pp: x.pp, fr: x.fr, t: x.t, e: x.e, slots: x.slots } }));
-      if (list.length >= 5) { exprStore.set('exprDay', { day: exprDay(), list }); exprStore.set('exprSeen', seen.concat(list.map(x => x.en)).slice(-200)); }
-    } catch (e) { console.error(e); } finally { exprBusy = false; }
-  }
+  // すでに取得済みの今日の表現は残す。新しい例文は英ラボで必要なときだけ作る。
+  const exprStore = createStore('core');
+  const exprToday = () => {
+    const d = exprStore.get('exprDay');
+    return d?.day === new Date(Date.now()+9*36e5).toISOString().slice(0,10) && d.list?.length >= 5 ? d.list : null;
+  };
   let town = null, box = null;
   // マージの回復ミッションから来たときは、クリアしたら「マージにもどる」ボタンを出す
   let retMerge = null; const dropRet = () => { document.getElementById('cs-ret-merge')?.remove(); };
@@ -217,7 +208,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
       photo: ECON.photo,   // 写真の枠(はじめ1枚・ダイヤで5枚まで)   // 自宅の広げ方の値段(core/economy.js)
       openLauncher: () => launcher.open(),   // 🎮 カテゴリ別の「ぜんぶの入口」
       features: ['study'],
-      exprPool: () => { const t = exprToday(); if (t) return t; genExpr(); try { if (!core.dict.loaded) { core.dict.ready().catch(() => { }); return null; } return core.dict.phrases(); } catch (e) { return null; } },   // 毎日の表現のもと(AIがあればAIが作った今日の5つ・なければ辞書の熟語)
+      exprPool: () => { const t = exprToday(); if (t) return t; try { if (!core.dict.loaded) { core.dict.ready().catch(() => { }); return null; } return core.dict.phrases(); } catch (e) { return null; } },   // 毎日の表現のもと(取得済みの5つ・なければ辞書の熟語)
       medals: () => core.record.medals(),   // 勉強を続けたメダル(家の壁にかざれる)
       studyInfo: () => PLAYS.filter(p => p.mood !== 'game' && p.go && p.go.to !== '3d' && p.go.to !== 'test').map(p => ({ id: p.id, n: p.n, days: core.record.daysSince(p.id) })),   // しばらくしていない勉強(そら君が勧める)   // あなたの家に「勉強部屋」ボタンを出す
       switchLabel: 'タイトルにもどる',
@@ -248,7 +239,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
               if (core.host.current) return;
               await loadScript(core.base + 'g/eigonou/eigo.js');
               if (core.host.current) return;
-              const play = await window.__EIGONOU.prepare(item);
+              const play = await window.__EIGONOU.prepare(item, core);
               if (play) core.eigo.prepared(round, item.en, play);
             } catch (e) { console.warn('英ラボで開くときに準備します', e); }
           };
