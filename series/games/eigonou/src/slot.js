@@ -190,13 +190,6 @@ export function sbField(r,k){ const m=sbM(); const role=sbRoleOf(r); const np=ro
  else if(k==='iobj'){ F.main=true; F.label='だれに（名前を入力）'; F.ph='例：Ken / mom'; const L=()=>(LEX.people||[]).filter(p=>!p.thing&&'p:'+p.id!==m.subj).map(p=>[p.obj||p.en,p.ja||'','p:'+p.id]); F.all=L; F.list=q=>sbFilt(L(),q,6); F.top=()=>L().slice(0,5); F.pick=e=>{ SB.sub=null; sbSetIobj(e[2]); }; F.rand=()=>F.pick(sbRnd(L())); F.clr=['なし',()=>{ SB.sub=null; sbSetIobj(null); }]; }
  else if(k==='lead'){ F.label='つなぎ・ひとこと'; F.ph='例：Maybe / In fact'; F.all0=()=>(FRONTS||[]).map(f=>[f.en,f.ja||'',f.id,f.g]); const bad=x=>(x[3]==='scene'&&m.time)||(x[3]==='freq'&&(m.time||m.freq)); F.all=()=>{ const seen={}; return F.all0().filter(x=>!bad(x)&&!seen[x[0]]&&(seen[x[0]]=1)); }; F.list=q=>sbFilt(F.all(),q,6); F.top=()=>F.all().slice(0,5); F.block=()=>{ const n=F.all0().filter(bad).length; return n?'いつ・ひんどを表すつなぎ（'+F.all0().filter(bad).slice(0,2).map(x=>x[0]).join('／')+'…）は、すでに「いつ」「ひんど」が入っているので出ません':''; };
   F.pick=e=>sbDo(()=>{ sbM().lead=e[2]; }); F.rand=()=>F.pick(sbRnd(F.all())); F.clr=['なし',()=>sbDo(()=>{ sbM().lead=null; })]; }
- else if(k==='lessonEnd'){
-  F.label=m.lesson.label; F.ph='英語で入れ替え';
-  F.all=()=>m.lesson.options.map(s=>[s,'']);
-  F.list=q=>{ const a=sbFilt(F.all(),q,5);if(q.trim()&&!a.some(x=>x[0]===q))a.unshift([q.trim(),'この表現を使う']);return a; };
-  F.top=F.all;F.pick=e=>sbDo(()=>{sbM().lesson.end=e[0];});
-  F.rand=()=>F.pick(sbRnd(F.all()));F.clr=['なし',()=>sbDo(()=>{sbM().lesson.end='';})];
- }
  else if(k==='ltime'||k==='time'){ const fr=k==='ltime'; F.label=fr?'いつ（文のはじめに）':'いつ'; F.ph='例：yesterday'; F.all=()=>{ if(sbTimeLead()) return []; const ow=sbTimeOwner(); if(ow&&ow!==k) return []; return reelCands('time',m).filter(Boolean).map(id=>{ const t=TM(id); return [t.en,t.ja,id]; }); }; F.list=q=>sbFilt(F.all(),q,6); F.top=()=>F.all().slice(0,5); F.block=()=>{ if(sbTimeLead()){ const f=LEADF(m.lead); return '「いつ」は つなぎ「'+(f?f.en:'')+'」で入っています（ふたつは入れられません）'; } const ow=sbTimeOwner(); if(ow&&ow!==k){ const t=TM(m.time); return '「いつ」は '+(ow==='ltime'?'前提':'文末')+'に「'+(t?t.en:'')+'」が入っています'; } return ''; };
   F.pick=e=>sbDo(()=>{ reelSet('time',sbM(),e[2]); sbFr('time',fr); }); F.rand=()=>F.pick(sbRnd(F.all())); F.clr=['なし',()=>sbDo(()=>{ reelSet('time',sbM(),null); sbFr('time',false); })]; }
  else if(k==='place'){ F.label='どこで'; F.ph='例：at home'; F.all=()=>reelCands('place',m).filter(Boolean).map(id=>{ const p=PL(id); return [p.en,p.ja,id]; }); F.list=q=>sbFilt(F.all(),q,6); F.top=()=>F.all().slice(0,5);
@@ -216,9 +209,7 @@ export function sbCells0(r){ const m=sbM(), role=sbRoleOf(r); const out=[];
   const fid=m.modal&&FRAME_SET.has(m.modal)?m.modal:SB.pend; const fl=fid?((typeof MD==='function'&&MD(fid))||{}).en:'';
   const cs=[{k:'pre',t:'前',v:fq?fq.en:'',cl:''}]; if(fl) cs.push({k:'frame',t:'表現',v:fl,cl:'idmc'}); cs.push({k:'verb',t:'動詞',v:vv,cl:'main'},{k:'vpost',t:'後',v:mn?mn.en:'',cl:''}); return {cells:cs,main:'verb'}; }
  if(r==='L'){ const f=m.lead&&LEADF(m.lead), t=m.time&&FRT(m)&&TM(m.time); return {cells:[{k:'lead',t:'つなぎ',v:f?f.en:'',cl:''},{k:'ltime',t:'いつ',v:t?t.en:'',cl:''}],main:'lead'}; }
- if(r==='T'){ const p=m.place&&PL(m.place), t=m.time&&!FRT(m)&&TM(m.time); const cells=[{k:'place',t:'どこで',v:p?p.en:'',cl:''},{k:'time',t:'いつ',v:t?t.en:'',cl:''}];
- if(m.lesson?.label)cells.push({k:'lessonEnd',t:m.lesson.label,v:m.lesson.end,cl:''});
- return {cells,main:m.lesson?.label?'lessonEnd':'place'}; }
+ if(r==='T'){ const p=m.place&&PL(m.place), t=m.time&&!FRT(m)&&TM(m.time); return {cells:[{k:'place',t:'どこで',v:p?p.en:'',cl:''},{k:'time',t:'いつ',v:t?t.en:'',cl:''}],main:'place'}; }
  return {cells:[],main:null}; }
 export function sbSetIobj(ref){ SB.np.O=SB.np.O; sbDo(()=>{ const mm=sbM(); mm.iobj=ref||null; if(ref) mm.dts=mm.obj?'pp':'oo'; }); }
 export function sbIsDt(){ const m=sbM(), v=predV(m); return !!(v&&v.dt&&sbRole()==='O'); }
@@ -241,7 +232,7 @@ export function sbPersonBar(r){ const m=sbM(); const objm=(r==='O'); const OBJ={
  return h+'</div>'; }
 export function sbSet(r){ const m=sbM(); if(r==='S') return !!m.subj; if(r==='V') return !!m.pred; if(r==='O') return !!(m.useObj&&m.obj)||(m.pred&&m.pred.k==='s'); return false; }
 export let SB_NEXT;
-export function sbPanel(){ const m=sbM(); const r=SB.r; if(!r) return null; const T={S:'① 主役（だれが・なにが）',V:'② 動き（どうする・どうだ）',O:(m.pred&&m.pred.k==='s')?'③ つづき（どう？・だれ？）':'③ つづき（なにを）',L:'前提（文のはじめ）',T:sbM().lesson?.label?'文末（場所・時間・'+sbM().lesson.label+'）':'文末（どこで・いつ）'}[r];
+export function sbPanel(){ const m=sbM(); const r=SB.r; if(!r) return null; const T={S:'① 主役（だれが・なにが）',V:'② 動き（どうする・どうだ）',O:(m.pred&&m.pred.k==='s')?'③ つづき（どう？・だれ？）':'③ つづき（なにを）',L:'前提（文のはじめ）',T:'文末（どこで・いつ）'}[r];
  const pos=r==='V'?'pos-verb':(r==='L'||r==='T')?'pos-adv':(r==='O'&&m.pred&&m.pred.k==='s'&&!(ST(m.pred.id)||{}).noun)?'pos-adj':'pos-noun';
  let h='';
  if(r==='L') return sbLPanel(T,pos);
@@ -362,7 +353,7 @@ export function dkCands(kind){ const m=sbM(); const cur=kind==='subj'?m.subj:kin
 export function dkSugHtml(kind,q){ q=String(q||'').toLowerCase().trim(); let L=dkCands(kind); if(q) L=L.filter(r=>dkWordMatch(reelLabel(kind,r),q)); else L=L.filter(r=>/^t:/.test(r)).concat(L.filter(r=>!/^t:/.test(r))).slice(0,3);
  return L.slice(0,3).map(r=>'<span class="mbstop dksg1" data-ref="'+sbEsc(r)+'"><b>'+sbEsc(reelLabel(kind,r))+'</b></span>').join(''); }
 export function sbDockHtml(m){ SB.dk=[]; const mb=(id)=>id?MD(id).en:'ー';
- const cur=String(m.subj||'').replace(/^p:/,''); const SG=m.lesson?.nonhuman&&m.subj===m.lesson.subject?['it','this','that','these','those','they']:[['i','you','he','she','we','they'],['it','this','that','these','those']].find(x=>x.includes(cur))||['i','you','he','she','we','they']; const pv=predV(m), ps=predS(m);
+ const cur=String(m.subj||'').replace(/^p:/,''); const SG=[['i','you','he','she','we','they'],['it','this','that','these','those']].find(x=>x.includes(cur))||['i','you','he','she','we','they']; const pv=predV(m), ps=predS(m);
  const al=allowedModals(m).map(x=>x.id); const mc=m.modal||null; const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===mc));
  let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(DK_MB[ci][1])+'</small></div>';
  // 1) 主語バー
@@ -388,7 +379,7 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。
  const batch=app.querySelector('.eg-btpill'), dock=open?pn:cv.parentElement;
- if(batch && !batch.closest('.eg-example,.eg-study-card') && batch.parentElement!==dock) dock.appendChild(batch);
+ if(batch && batch.parentElement!==dock) dock.appendChild(batch);
  dkFit(); }
 // メニューが開いている間は、絵の領域をメニューの上までにする（絵の下側がメニューに隠れないように）。英文が長いときは絵を小さく
 export function dkFit(){ const cv=document.getElementById('canvas'), pn=document.getElementById('dkpanel'), sc=document.getElementById('scene'); if(!cv) return;

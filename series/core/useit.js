@@ -22,15 +22,12 @@ export function createUseit(core) {
     if (!window.__csEx) return new Map();
     if (!entries) {
       entries = new Map();
-      const cuts = (window.__csExCuts || '').split(',');
-      let i = 0;
       for (const line of window.__csEx.split('\n')) {
-        const cut = cuts[i++];
         const [word, , en, ja] = line.split('\t');
         if (!word || !en) continue;
         const key = word.toLowerCase();
         if (!entries.has(key)) entries.set(key, []);
-        entries.get(key).push({ en, ja, cut, from: '例文集' });
+        entries.get(key).push({ en, ja, from: '例文集' });
       }
     }
     return entries;
@@ -243,10 +240,5 @@ export function createUseit(core) {
     const row = hits[Math.floor(Math.random() * hits.length)];
     return { en: row.en, ja: row.ja };
   }
-  async function lookup(en) {
-    const index = await examples();
-    if (!entries) throw new Error('例文集を読み込めませんでした。もう一度お試しください');
-    return index.get(en.trim().toLowerCase()) || [];
-  }
-  return { open, find, mimic, example, lookup };
+  return { open, find, mimic, example };
 }

@@ -1,5 +1,4 @@
 import { ENV } from './env.js';
-import { closeExample } from './examples.js';
 import { DB } from './common.js';
 import { loadPlay, prepareExpression } from './playsent.js';
 
@@ -19,7 +18,6 @@ const el=(tag,text,cls)=>{
 };
 let list,bar,card,serial=0;
 export function closeStudy(){
-  closeExample();
   serial++; list?.remove(); bar?.remove(); card?.remove();
   list=bar=card=null;
 }
@@ -120,24 +118,22 @@ function start(items,from,group){
     count.textContent=(i+1)+'/'+items.length;
     next.textContent=i===items.length-1?'おわり ✓':'つぎへ ▶';
     next.disabled=true;
-    card?.remove();card=null;
-    closeExample();
-    // 個人の記憶した文はそのまま。旧版が受信表現に足した仮の目的語は引き継がない。
-    let play=x.own?x.play:x.play?.clause && x.play.source==='dictionary'?x.play:null;
-    if(!play){
-      next.disabled=false;
-      card=el('div',null,'eg-study-card');
-      card.append(el('strong',x.en),el('span','例文を探しています…'),pill);
-      ENV.root.append(card);
-      try { play=await prepareExpression(x); }
-      catch(e) {play={expr:x.en,en:x.en,ja:x.ja,parts:[],error:'例文を取得できませんでした。発音を練習できます'};}
+    card?.remove(); card=null;
+    if(!x.play && x.kind!=='sentence'){
+      try { x.play=await prepareExpression(x); } catch {}
     }
     if(token!==serial)return;
-    card?.remove();card=null;
+    if(!pill.isConnected)host.appendChild(pill);
     update(x,'doing');
-    if(!play.parts)host.appendChild(pill);
-    loadPlay(play,pill);
-    next.disabled=false;
+    try {
+      if(x.play){loadPlay(x.play);next.disabled=false;return;}
+    }catch(e){console.warn('表現の復習',e);}
+    // 文に分解できないものも元の英文で復習できる。
+    card=el('div',null,'eg-study-card');
+    const sound=el('button','🔊 読み上げ');
+    sound.onclick=()=>ENV.core.speech.speak(x.en,{manual:true});
+    card.append(el('strong',x.en),el('span',x.ja),sound,pill);
+    ENV.root.append(card);next.disabled=false;
   }
   next.onclick=()=>{
     if(next.disabled)return;

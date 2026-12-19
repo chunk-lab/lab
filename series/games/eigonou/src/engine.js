@@ -1,4 +1,3 @@
-import { lessonChunks, lessonTranslation } from './lesson-forms.js';
 import { applyEmojiFix } from './emoji_fix.js';
 import { CONJ_SUF, IDV, MLEX, MPAT, SPREP } from './idioms.js';
 import { locAlive, locRegister } from './loc.js';
@@ -139,9 +138,7 @@ export function needsObj(c){ const v=predV(c); if(v && c.type==='imp' && c.imp==
 // returns tokens [{t,k}] k: 'mod','aux','main','lit','neg'
 export function verbGroup(c, agr, o){
  o=o||{};
- let v=predV(c); const s=predS(c);
- if(c.lesson?.id===648 && c.pred?.id===c.lesson.verb && c.tense!=='past' && v)
-   v={...v,en:'play',past:'played',pp:'played',tail:''};
+ const v=predV(c), s=predS(c);
  const EPI_PAST = !o.base && c.tense==='past' && ['may','might','must','will','should','could'].includes(c.modal);
  const tn = EPI_PAST? 'perf' : c.tense;
  const perf = ['perf','perfprog','pastperf','pastperfprog','futperf','futperfprog'].includes(tn), prog=['prog','pastprog','perfprog','futprog','pastperfprog','futperfprog'].includes(tn), pst=['past','pastprog','pastperf','pastperfprog'].includes(tn), fut=['fut','futprog','futperf','futperfprog'].includes(tn);
@@ -193,12 +190,7 @@ export function whWord(c, slot){
 export function genClause(c, ctx){ let agr=null;
  // ctx: {kind:'main'|'conj'|'rel'|'purpose'|'comp', key, head, headAgr, conj}
  ctx = ctx||{kind:'main',key:'m'};
- const K=ctx.key, out=[], s=predS(c);
- let v=predV(c);
- // Habitual "used to" has no present-tense form. Keep the underlying action.
- if(c.lesson?.id===648 && c.pred?.id===c.lesson.verb && c.tense!=='past' && v){
-   v={...v,en:'play',past:'played',pp:'played',tail:''};
- }
+ const K=ctx.key, out=[], v=predV(c), s=predS(c);
  const push=(key,en,ja,cat,pos,extra)=>{ out.push(Object.assign({key:K+'.'+key,en,ja,cat,pos,clause:K},extra||{})); };
  const q = (ctx.kind==='main' && c.type!=='imp') ? c.q : (ctx.kind==='comp' && (!c.vform||c.whTo) ? c.q : null);
  const wh = q && q.wh;
@@ -262,16 +254,11 @@ export function genClause(c, ctx){ let agr=null;
  const L = verbGroup((ctx.kind==='caus'&&cc.neg)?Object.assign({},cc,{neg:false}):cc, agr, {base: base||ctx.kind==='part'||ctx.kind==='caus'||!!vcf, doVerb});
  if(ctx.kind==='part' || vcf==='ing' || (ctx.kind==='caus' && ctx.ing)){ const mi=L.findIndex(x=>x.type==='main'); if(mi>=0 && L[mi].lem) { L[mi].t=vform(L[mi].lem,'ing',agr); } }
  // do-support
- const lesson = ctx.kind==='main' && c.lesson;
- const sourceRule = lesson && c.pred?.id===lesson.verb ? lesson.id : 0;
- const frontNegative = sourceRule===868 && c.neg && !q;
- let invert = (q && wh!=='subj' && ctx.kind==='main' && sourceRule!==734) || frontNegative;
+ let invert = q && wh!=='subj' && ctx.kind==='main';
  const needDo = ((c.neg&&ctx.kind!=='caus') || invert) && !auxable(L[0]) && !base;
  if(needDo){ const f=L[0].form||((['past','pastprog'].includes(cc.tense))?'past':'pres'); L.unshift({lem:'do',type:'aux',role:'do',form:f,t:vform('do',f,agr)}); if(L[1].lem){ L[1].t=vform(L[1].lem,'base',agr); L[1].form='base'; } }
- if(c.neg && !frontNegative && !base && ctx.kind!=='caus'){
+ if(c.neg && !base && ctx.kind!=='caus'){
   if(cc.modal==='prob' && L[0].t==='will' && L[1] && L[1].t==='probably'){ L[0].t='probably'; L[1].t="won't"; }
-  else if([6,28,31,124,126,220,272,313,716,832,915].includes(sourceRule))
-    L[0].t += L[0].t==='can'?'not':' not';
   else L[0].t = NEG[L[0].t] || (L[0].t+' not');
  }
  if(base && c.neg && ctx.kind!=='caus'){ L.unshift({type:'lit',t:'not'}); }
@@ -279,11 +266,6 @@ export function genClause(c, ctx){ let agr=null;
  if(ctx.kind==='main' && c.lead){ const L=LEADF(c.lead); if(L){ const X=c.leadX?(' '+c.leadX):(L.need?' …':''); push('lead',L.en+X+(L.nc?'':','),(c.leadXja||'')+L.ja+(L.nc?'':'、'),'lead','adv',{front:1}); } }
  if(ctx.kind==='main' && c.cmpw && c.cmpwF && N(c.cmpw)) push('cmpw','compared with '+nounObj(c.cmpw)+',',N(c.cmpw).ja+'とくらべると、','cmpw','adv',{front:1});
  if(ctx.kind==='main' && c.front && !q){ frontAdv(); }
- if(frontNegative)push('lead','At no time','一度も','lead','adv');
- if(q && !wh && [77,636,734].includes(sourceRule)){
-   const [en,ja]=({77:['What time','何時に'],636:['Why','なぜ'],734:['How come','どうして']})[sourceRule];
-   push('wh',en,ja,'q','wh');
- }
  // wh
  if(wh){ let wj=(wh==='place'&&v&&v.motion)?'どこへ？':WH_JA[wh]; if(ctx.kind==='comp') wj=wj.replace('？',''); if(wh==='subj'&&q.w==='what') wj='何が？'; if(q.wj) wj=ctx.kind==='comp'?q.wj.replace('？',''):q.wj; push('wh',(q.w||whWord(c,wh))+(q.el?' else':''),wj,'q','wh',{hole:0}); }
  // conj/rel/purpose/comp markers
@@ -315,9 +297,8 @@ export function genClause(c, ctx){ let agr=null;
   const pre = Ls.slice(0, mainIdx<0?Ls.length:mainIdx).map(e=>e.t).filter(Boolean);
   const m = mainIdx>=0? Ls[mainIdx]:null;
   if(pre.length) push('aux', pre.join(' '), auxJa(cc,false), c.modal?'modal':'tense','aux');
-  const FA = !c.freq && lesson?.adverb && c.pred?.id===lesson.verb ?
-    {en:c.neg&&lesson.adverb==='never'?'ever':lesson.adverb,ja:''} : c.freq && typeof FREQADV!=='undefined' ? FREQADV.find(f=>f.id===c.freq) : null;
-  if(FA && !(sourceRule===87 && c.neg) && !(m && m.role==='mainbe' && !pre.length)) push('freq', FA.en, FA.ja, 'freq', 'adv');
+  const FA = c.freq && typeof FREQADV!=='undefined' ? FREQADV.find(f=>f.id===c.freq) : null;
+  if(FA && !(m && m.role==='mainbe' && !pre.length)) push('freq', FA.en, FA.ja, 'freq', 'adv');
   if(c.only && m && m.role!=='mainbe') push('freq','only','だけ','freq','adv');
   if(c.quant && m && m.role!=='mainbe') push('freq',c.quant,c.quant==='both'?'ふたりとも':'みんな','freq','adv');
   if(m && m.role==='mainbe' && ctx.kind==='caus' && !ctx.to){ }
@@ -383,7 +364,6 @@ export function genClause(c, ctx){ let agr=null;
   // stranded preps
   if(wh==='obj' && v && v.prep) push('prep',v.prep,'','obj','adv');
   if(wh==='with') push('prep','with','','with','adv');
-  if(lesson?.end)push('lessonEnd',lesson.end,lesson.label,'time','adv');
   if(c.subs && c.subs.purpose && ctx.kind==='main') out.push({key:K+'.sub:purpose',sub:'purpose',cat:'sub',pos:'conj'});
  }
  function frontAdv(){
@@ -395,7 +375,6 @@ export function genClause(c, ctx){ let agr=null;
   if(ctx.kind==='main'){
    if(c.subs.conj){ const cj=CJ(c.subs.conj.conj); const node={key:'m.sub:conj',sub:'conj',cat:'sub',pos:'conj'}; if(c.subs.conj.front && !cj.back) out.unshift(node); else out.push(node); }
    if(c.subs.part){ out.unshift({key:'m.sub:part',sub:'part',cat:'sub',pos:'conj'}); }
-   if(c.lesson)lessonChunks(c,out);
    if(c.tagText){ push('tag',', '+c.tagText,'ね','tag','adv'); out.punct='?'; } else out.punct=p||'.';
   }
   if(cc._futNote) out.futNote=1;
@@ -686,12 +665,7 @@ export function jaClause(c, ctx){
  if(q && /(予定|ところ|つもり)(ではない)?だ$/.test(out)) out=out.replace(/だ$/,'').replace(/ではない$/,'じゃない'); // 予定だ？→予定？
  return q? (cop? out.replace(/([^ん])だ$/,'$1') : out)+'？' : out;
 }
-export function sentenceJa(S){
- const ref=S.main?.lesson;
- if(ref?.ja){
-   return lessonTranslation(S.main,sentenceText(S));
- }
- let j=dedupJa(sentenceJa0(S)); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
+export function sentenceJa(S){ let j=dedupJa(sentenceJa0(S)); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
 export function sentenceJa0(S){
  const c=S.main, subs=c.subs; const ctx={kind:'main',rels:{}};
  if(subs.rel){ const rs=predS(subs.rel.c); ctx.rels[subs.rel.head]=jaClause(subs.rel.c,{kind:'rel',gap:subs.rel.gap,inf:subs.rel.inf}).replace(/[。？]$/,'').replace(/だ$/, rs&&rs.noun?'である':'な'); }

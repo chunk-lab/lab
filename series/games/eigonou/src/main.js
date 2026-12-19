@@ -1,6 +1,5 @@
 /* 英語脳アプリの入口。ファイルの順番どおりに init_◯◯() を動かす（もとの1つのスクリプトと同じ順番） */
 import './eigo.css';
-import './examples.css';
 import { ENV, attach, detach } from './env.js';
 import { PR } from './prac.js';
 import { go } from './play.js';
@@ -63,9 +62,9 @@ const coreLabel = ctx => ctx.core.config?.appId === 'town' ? '📥 届いた表�
 let pracSess = null;   // 町から「練習」を直接ひらいたとき: 5問以上やってから閉じたら「やった」と知らせる(誘った住人の好感度が上がる)
 window.__EIGONOU = {
   practice: startEpisodePractice,
-  async prepare(item, core) {
+  async prepare(item) {
     await warm();
-    if (!ENV.mounted) return prepareExpression(item, true, core);
+    if (!ENV.mounted) return prepareExpression(item);
   },
   async start(root, ctx) {
     Object.assign(ENV, { root, ctx, core: ctx.core, store: ctx.store });
