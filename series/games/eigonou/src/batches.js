@@ -123,7 +123,7 @@ function start(items,from,group){
     card?.remove();card=null;
     closeExample();
     // 個人の記憶した文はそのまま。旧版が受信表現に足した仮の目的語は引き継がない。
-    let play=x.own?x.play:x.play?.source==='dictionary'?x.play:null;
+    let play=x.own?x.play:x.play?.clause && x.play.source==='dictionary'?x.play:null;
     if(!play){
       next.disabled=false;
       card=el('div',null,'eg-study-card');

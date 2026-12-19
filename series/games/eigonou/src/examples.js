@@ -1,3 +1,4 @@
+import { lessonRows, lessonPlay } from './lesson.js';
 import { ENV } from './env.js';
 import { say } from './common.js';
 
@@ -46,8 +47,8 @@ async function generate(q,ask,store,previous) {
 
 // 事前準備では端末内の辞書だけを見る。AIは学習を始めた時に限る。
 export async function resolveExample(q,{core=ENV.core,local=false,ask,force=false,previous=[],sayStatus=()=>{}}={}) {
-  if(q.row)return q.row.parts?q.row:make(q,q.row,'selected');
-  if(!force && (q.kind==='sentence'||q.cls==='sentence'||(!q.cls&&/[.?!]$/.test(q.en)&&q.en.includes(' '))))return make(q,q,'sentence');
+  if(q.row)return lessonPlay(q.en,q.row)||(q.row.parts?q.row:make(q,q.row,'selected'));
+  if(!force && (q.kind==='sentence'||q.cls==='sentence'||(!q.cls&&/[.?!]$/.test(q.en)&&q.en.includes(' '))))return lessonPlay(q.en,q)||make(q,q,'sentence');
   const use=core?.useit, store=local?null:ENV.store;
   const history=cached(q.en,store);
   let rows=[];
@@ -57,6 +58,8 @@ export async function resolveExample(q,{core=ENV.core,local=false,ask,force=fals
     if(!force && !q.ex)throw e;
   }
   if(!force){
+    const first=lessonRows(q.en,rows)[0];
+    if(first?.editable)return lessonPlay(q.en,first);
     if(rows.length)return make(q,rows.find(r=>r.en===q.ex)||rows[0],'dictionary');
     if(history.length)return history[0];
     if(q.ex && typeof q.ex==='string')return make(q,{en:q.ex,ja:q.exja},'received');

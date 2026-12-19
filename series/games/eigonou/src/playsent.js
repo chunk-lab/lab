@@ -1,3 +1,5 @@
+import { lessonRows, lessonPlay } from './lesson.js';
+import { SB } from './slot.js';
 import { ENV } from './env.js';
 import { sentenceJa, sentenceText } from './engine.js';
 import { DB, practiceLex, currentPracticeWords, save, toast } from './common.js';
@@ -22,6 +24,7 @@ function remember(p) {
 
 export function loadPlay(p,bar) {
   closeExample();
+  if(p.parts)p=lessonPlay(p.expr,p)||p;
   if(p.parts){
     ENV.root.querySelectorAll('.eg-plays,.eg-try').forEach(e=>e.remove());
     const another=aiReady() && (p.source==='word'||norm(p.expr)!==norm(p.en)) ? async panel=>{
@@ -33,6 +36,8 @@ export function loadPlay(p,bar) {
   }
   if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
+  Object.assign(SB,{np:{S:null,O:null,C:null},r:null,sub:null,q:'',beDef:false,pend:null,nxt:null});
+  APP.reelObjMemo=null;
   APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
   try { normalize(); } catch (e) { console.error(e); }
   go('make');
@@ -96,11 +101,11 @@ export function openTry(pre) {
       let L = [];
       try {
         const direct=await ENV.core.useit.lookup?.(w) || [];
-        L=direct.concat(cached(w));
+        L=lessonRows(w,direct).concat(cached(w));
         if(!L.length)L=await find(w,true);
       } catch { L=cached(w); }
       if (enI.value.trim() !== w) return;   // 入力が変わっていたら捨てる
-      box.innerHTML = L.length ? `<div style="font-size:12px;color:#8d7f9e;margin:0 0 4px">📖 例文を選んで組み立てる</div>` + L.map((x, i) => `<button data-ex="${i}" style="display:block;width:100%;text-align:left;border:2px solid #e3dcf3;background:#faf8ff;border-radius:12px;padding:8px 10px;margin:0 0 5px;font:inherit;color:#3b3552"><span style="font-size:14px">${esc(x.en)}</span><br><span style="font-size:11px;color:#8d7f9e;font-weight:600">${esc(x.ja || '')}</span></button>`).join('') : `<div style="font-size:12px;color:#8d7f9e">例文が見つかりませんでした。</div>`;
+      box.innerHTML = L.length ? `<div style="font-size:12px;color:#8d7f9e;margin:0 0 4px">📖 例文を選んで組み立てる</div>` + L.map((x, i) => `<button data-ex="${i}" style="display:block;width:100%;text-align:left;border:2px solid #e3dcf3;background:#faf8ff;border-radius:12px;padding:8px 10px;margin:0 0 5px;font:inherit;color:#3b3552"><span style="font-size:14px">${x.editable?'<b style="display:block;color:#6744a2;font-size:12px">通常画面で編集</b>':''}${esc(x.en)}</span><br><span style="font-size:11px;color:#8d7f9e;font-weight:600">${esc(x.ja || '')}</span></button>`).join('') : `<div style="font-size:12px;color:#8d7f9e">例文が見つかりませんでした。</div>`;
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = async () => {
         const x = L[+b.dataset.ex], msg = el.querySelector('[data-msg]'); b.disabled = true;
         try { const p = await runTry({ en: w, row: x }, t => { msg.textContent = t; }); if (p && el.isConnected) { el.remove(); loadPlay(p); return; } } catch (e) { console.error(e); msg.textContent = String(e && e.message || e).slice(0, 80); }
