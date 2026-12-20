@@ -23,7 +23,7 @@
     if (o.pl) x.pl = 1; if (o.sg) x.pl = 0;
     const it = C.makeItem(kind, { en, ja, e: o.e || '', x });
     it.id = 'x' + (++seq) + '_' + H.replace(/[^a-z0-9]/gi, '').slice(0, 12);
-    it.custom = 'exc'; if (kind !== 'verbs' && kind !== 'states') it.en = en.trim();
+    it.custom = 'exc'; if (kind !== 'verbs' && kind !== 'states') it.en = en.trim(); if (kind === 'states' && /^to /i.test(en)) it.en = en.trim();
     if (kind === 'verbs' && x.s3) { const t = low(en).split(/\s+/); it.s3 = x.s3; }
     if (o.part) it.part = o.part; if (o.g) it.g = o.g; if (o.sg) it.pl = 0;
     if (o.motion) it.motion = 1;
@@ -31,7 +31,7 @@
     if (o.jat) it.jat = o.jat;
     if (o.jn) it.jn = o.jn;
     if (o.loc) { it.loc = 1; it.jt = 'raw'; it.jn = it.jn || ja.replace(/に$/, ''); }
-    if (o.jtopic) it.jtopic = 1; if (o.sni) it.sni = 1; if (o.sep) it.sep = 1; if (o.np) it.np = 1; if (o.adj) it.jaAdj = 1; if (o.caus) it.caus = o.caus; if (o.cl) it.cl = o.cl; if (o.nq) it.nq = 1; if (o.weather) it.weather = 1; if (o.lk) it.lk = o.lk; if (o.dt) it.dt = o.dt; if (o.jt) it.jt = o.jt; if (o.loc) it.jt = 'raw';
+    if (o.jtopic) it.jtopic = 1; if (o.sni) it.sni = 1; if (o.sep) it.sep = 1; if (o.np) it.np = 1; if (o.adj) it.jaAdj = 1; if (o.caus) it.caus = o.caus; if (o.clj != null) it.clj = o.clj === 1 ? '' : o.clj; if (o.vcj != null) it.vcj = o.vcj === 1 ? '' : o.vcj; if (o.cl) it.cl = o.cl; if (o.nq) it.nq = 1; if (o.weather) it.weather = 1; if (o.lk) it.lk = o.lk; if (o.dt) it.dt = o.dt; if (o.jt) it.jt = o.jt; if (o.loc) it.jt = 'raw';
     if (o.stative) it.stative = 1;
     items.push(it); E.buildLex([{ id: 'exc', items }]);
     return it;
