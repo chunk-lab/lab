@@ -90,3 +90,4 @@
 {"h": "state", "en": "The house was in a good state.", "s": "the house|その家", "st": "in a good state|よい状態|jt=na", "tn": "past"}
 {"h": "move", "en": "The little boat moved slowly across the lake.", "s": "the little boat|小さなボート", "v": "move|進む|fr=intr", "m": "slowly", "p": "across the lake|湖を", "tn": "past"}
 {"h": "money", "en": "I saved some money for a new bike.", "s": "I", "v": "save|貯める|fr=tr", "o": "some money|お金", "p": "for a new bike|新しい自転車のために", "tn": "past"}
+{"h":"home","en":"My home is near the train station.","s":"my home|わたしの家","st":"near the train station|駅の近くに|loc"}

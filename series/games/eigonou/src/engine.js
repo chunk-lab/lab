@@ -608,6 +608,7 @@ export function jaClause(c, ctx){
  if(c.type==='excl'){ const th=c.thing?N(c.thing):null, aj=c.exadj?ST(c.exadj):null; return 'なんて'+(aj?(aj.jt==='na'?aj.ja+'な':adjJa(aj,'plain')):'')+(th?th.ja:'…')+'なんだ！'; }
  if(c.type==='imp'){
   const vj=jaVerbOf(c); const J=vj?jconj(vj[0],vj[1]):null;
+  if(ctx&&ctx.purposeJa) pieces.push(ctx.purposeJa); // 命令文でも「〜するために」を出す
   if(c.time) pieces.push(TM(c.time).jas!=null?TM(c.time).jas:TM(c.time).ja); if(c.place) pieces.push(v&&v.motion?PL(c.place).jat:PL(c.place).ja); if(c.with) pieces.push(withJa(c.with)); if(v&&v.fr==='cl'){ if(v.dt&&c.iobj) pieces.push(N(c.iobj).ja+'に'); if(ctx.compJa){ const ic=c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?(v.clq||'かどうか'):(v.clq||'か')):(v.clj||'と'))); } } else if(c.obj&&v&&needsObj(c)){ if(v.dt&&c.iobj) pieces.push(N(c.iobj).ja+'に'); pieces.push(objJa(c)+(v.part||'を')); } if(c.manner) pieces.push(MN(c.manner).ja);
   let p='';
   if(v && v.caus && c.subs && c.subs.caus && c.subs.caus.c && predV(c.subs.caus.c)){ // Let me know! / Let him go! / Make me laugh!
