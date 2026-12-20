@@ -613,7 +613,7 @@ export function jaClause(c, ctx){
    const LJ={know:'知らせて',see:sc.obj&&needsObj(sc)?'見せて':'見させて',think:'考えさせて',x_try:'やらせて'};
    let cf = (me && v.id==='caus_let' && LJ[sv.id]) || (svj? causForm(svj[0],svj[1]).replace(/る$/,'て') : 'させて');
    if(!me) cf = cf + (v.id==='caus_let'?'あげて':'');
-   const who = me? '' : (c.obj? N(c.obj).ja+((['caus_make','caus_let'].includes(v.id)&&sv&&!needsObj(sc))?'を':'に') : '');
+   const who = me? '' : (c.obj? N(c.obj).ja+((['caus_make','caus_let'].includes(v.id)&&sv&&!needsObj(sc)&&!/を/.test(sv.ja||''))?'を':'に') : '');
    return [who].concat(pieces.filter(x=>x!==(c.obj?N(c.obj).ja+(v.part||'を'):'')),sub,[cf]).filter(Boolean).join('')+'！'; }
   if(c.imp==='letme' && v){ const hasO=!!(c.obj&&needsObj(c)); const LJ={see:hasO?'見せて':'ええと、そうだなあ',know:'知らせて',think:'考えさせて',x_try:'やらせて',x_guess:'当てさせて'};
    const base = LJ[v.id] || (J? causForm(vj[0],vj[1]).replace(/る$/,'て') : 'させて');
@@ -666,7 +666,7 @@ export function jaClause(c, ctx){
   else if(v.fr==='cl'){ if(v.dt && c.iobj) pieces.push(N(c.iobj).ja+'に'); if(ctx.compJa){ const ic=c.subs&&c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?(v.clq||'かどうか'):(v.clq||'か')):(v.clj||'と'))); } }
   else if(wh==='obj') pushEL(q.wj?q.wj.replace('？','').replace(/[をが]$/,'')+(/いくつ？?$/.test(q.wj)?'':(v.part||'を')):((c.obj&&isPerson(c.obj))||q.w==='who'?'誰':'何')+(v.part||'を'));
   else if(ctx.gap==='o'){ if(v.dt && c.iobj) pieces.push(N(c.iobj).ja+(v.dt==='for'?'のために':'に')); }
-  else if(v.caus && ctx.causJa){ if(c.obj) pieces.push(N(c.obj).ja+(c.subs&&c.subs.caus&&((predS(c.subs.caus.c)&&v.id==='caus_make')||(['caus_make','caus_let'].includes(v.id)&&predV(c.subs.caus.c)&&!needsObj(c.subs.caus.c)))?'を':(v.cl||'に'))); if(ctx.causJa.pre) pieces.push(ctx.causJa.pre); }
+  else if(v.caus && ctx.causJa){ if(c.obj) pieces.push(N(c.obj).ja+(c.subs&&c.subs.caus&&((predS(c.subs.caus.c)&&v.id==='caus_make')||(['caus_make','caus_let'].includes(v.id)&&predV(c.subs.caus.c)&&!needsObj(c.subs.caus.c)&&!/を/.test(predV(c.subs.caus.c).ja||'')))?'を':(v.cl||'に'))); if(ctx.causJa.pre) pieces.push(ctx.causJa.pre); }
   else if(c.obj){ if(v.dt && c.iobj) pieces.push(N(c.iobj).ja+(v.dt==='for'?'のために':'に')); { const pj=(typeof pairJa==='function')?pairJa(v.id,c.obj):null; pieces.push((rel.obj||'')+((rel.obj&&c.subs&&c.subs.rel&&c.subs.rel.inf)?objJa(c).replace(/^何か$/,'もの').replace(/^誰か$/,'人'):objJa(c))+(c.only?'だけ':'')+(pj?pj.p:(v.part||'を'))); } }
  }
  if(c.manner && c.mdeg){ if(c.mdeg==='more'&&c.mthan&&N(c.mthan)) pieces.push(N(c.mthan).ja+'より'); if(c.mdeg==='as'&&c.mthan) pieces.push(/^x:/.test(c.mthan)?'できるだけ':N(c.mthan).ja+'と同じくらい'); if(c.mdeg==='most'){ if(c.scope) pieces.push(SCOPE[c.scope].ja); pieces.push('いちばん'); } }
