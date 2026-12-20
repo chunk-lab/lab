@@ -23,6 +23,7 @@
     if (kind === 'verbs' && /ある$/.test(ja) && (!o.jt || o.jt === 'g')) x.jt = 'aru'; // 「ある」の否定は「ない」
     if (kind === 'verbs' && o.jt === 'raw' && /いる$/.test(ja)) x.jt = 'i'; // 〜ている の否定は〜ていない
     if (kind === 'verbs' && o.jt === 'raw' && /ある$/.test(ja)) x.jt = 'aru';
+    if (kind === 'states' && o.noun && !o.jt) x.jt = 'na'; // 名詞の補語（〜だ／〜だった）
     if (o.pl) x.pl = 1; if (o.sg) x.pl = 0;
     const it = C.makeItem(kind, { en, ja, e: o.e || '', x });
     it.id = 'x' + (++seq) + '_' + H.replace(/[^a-z0-9]/gi, '').slice(0, 12);

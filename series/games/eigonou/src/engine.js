@@ -465,7 +465,7 @@ export function adjBase(s){ // i-adj
 export function adjJa(s, f){ // f: plain, past, neg, pastneg, ku
  if(s.jt==='raw'){ if(/ある$/.test(s.ja)){ const b=s.ja.replace(/ある$/,''); return {plain:s.ja,past:b+'あった',neg:b+'ない',pastneg:b+'なかった',ku:b+'あって'}[f]; } return {plain:s.ja,past:s.ja.replace(/いる$/,'いた'),neg:s.ja.replace(/いる$/,'いない'),pastneg:s.ja.replace(/いる$/,'いなかった'),ku:s.ja.replace(/ている$/,'て')}[f]; }
  if(s.jt==='v'){ const j=jconj(s.ja,s.vt); return {plain:j.te+'いる',past:j.te+'いた',neg:j.te+'いない',pastneg:j.te+'いなかった',ku:j.te}[f]; }
- if(s.jt==='na'){ const a=s.ja; return {plain:a+'だ',past:a+'だった',neg:a+'じゃない',pastneg:a+'じゃなかった',ku:a+'に',stem:a}[f]; }
+ if(s.jt==='na'||(s.noun&&!s.jt)){ const a=s.ja; return {plain:a+'だ',past:a+'だった',neg:a+'じゃない',pastneg:a+'じゃなかった',ku:a+'に',stem:a}[f]; }
  const b=adjBase(s); return {plain:s.ja,past:b+'かった',neg:b+'くない',pastneg:b+'くなかった',ku:b+'く',stem:s.ja}[f];
 }
 export function iconj(stem, f){ // conj i-adj like たい : stem 'たべた' + i
