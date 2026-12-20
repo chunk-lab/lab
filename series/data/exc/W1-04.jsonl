@@ -4,11 +4,11 @@
 {"h": "office", "en": "My father works in an office.", "s": "my father|父|person;g=m", "v": "work", "p": "in an office|会社で"}
 {"h": "door", "en": "My sister painted her bedroom door blue.", "s": "my sister|姉|person;g=f", "v": "paint|ぬる|fr=tr;jt=g", "o": "bedroom door|寝室のドア", "poss": "self", "m": "blue|青く", "tn": "past"}
 {"h": "health", "en": "Good sleep is important for your health.", "s": "good sleep|よい睡眠", "st": "important for your health|健康に大切|jt=na"}
-{"h": "art", "en": "My mother loves modern art and music.", "s": "my mother|母|person;g=f", "v": "love|大好きだ|fr=tr;stative;part=が;jt=na", "o": "modern art and music|現代美術と音楽"}
+{"h": "art", "en": "My mother loves modern art and music.", "s": "my mother|母|person;g=f", "v": "love|大好き|fr=tr;stative;part=が;jt=na;adj", "o": "modern art and music|現代美術と音楽"}
 {"h": "history", "en": "This old house has a long history.", "s": "this old house|この古い家", "v": "have|ある|fr=tr;part=が;sni", "o": "a long history|長い歴史"}
 {"h": "across", "en": "We walked across the bridge together.", "s": "we", "v": "walk across|歩いてわたる|fr=tr", "o": "the bridge|橋", "m": "together|いっしょに", "tn": "past"}
 {"h": "almost", "en": "She ate almost all the apples.", "s": "she", "v": "eat", "o": "almost all the apples|ほとんど全部のりんご|pl", "tn": "past"}
-{"h": "watch", "en": "I like to watch birds in the garden.", "s": "I", "v": "like|好きだ|fr=cl;stative;jt=na;part=が", "subs": {"comp": {"c": {"vform": "to", "v": "watch|見る|fr=tr;jt=i", "o": "birds|鳥|pl", "p": "in the garden|庭で"}}}}
+{"h": "watch", "en": "I like to watch birds in the garden.", "s": "I", "v": "like|好き|fr=cl;stative;jt=na;adj;part=が", "subs": {"comp": {"c": {"vform": "to", "v": "watch|見る|fr=tr;jt=i", "o": "birds|鳥|pl", "p": "in the garden|庭で"}}}}
 {"h": "kid", "en": "That kid is good at soccer.", "s": "that kid|あの子|person;sg", "st": "good at soccer|サッカーがじょうず|jt=na"}
 {"h": "parent", "en": "My parents cook dinner together on Sundays.", "s": "my parents|両親|person;pl", "v": "cook|作る|fr=tr", "o": "dinner|夕食", "m": "together|いっしょに", "t": "on Sundays|日曜日に"}
 {"h": "others", "en": "Some children sang, and others danced.", "s": "some children|何人かの子ども|person;pl", "v": "sing", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "others|ほかの子|person;pl", "v": "dance|おどる|fr=intr;jt=g", "tn": "past"}}}}
@@ -74,7 +74,7 @@
 {"h": "drink", "en": "My grandfather drank tea in the garden.", "s": "my grandfather|祖父|person;g=m", "v": "drink|飲む|fr=tr", "o": "tea|お茶", "p": "in the garden|庭で", "tn": "past"}
 {"h": "fly", "en": "Can you fly a kite in this park?", "s": "you", "v": "fly|あげる|fr=tr;jt=i", "o": "a kite|たこ", "p": "in this park|この公園で", "modal": "can", "q": 1}
 {"h": "story", "en": "My mother told me a funny story.", "s": "my mother|母|person;g=f", "v": "tell|してくれる|fr=tr;dt=to;jt=i", "io": "me", "o": "a funny story|おもしろい話", "tn": "past"}
-{"h": "lie", "en": "I like to lie on the grass.", "s": "I", "v": "like|好きだ|fr=cl;stative;jt=na;part=が", "subs": {"comp": {"c": {"vform": "to", "v": "lie|寝ころぶ|fr=intr;jt=g", "p": "on the grass|草の上で"}}}}
+{"h": "lie", "en": "I like to lie on the grass.", "s": "I", "v": "like|好き|fr=cl;stative;jt=na;adj;part=が", "subs": {"comp": {"c": {"vform": "to", "v": "lie|寝ころぶ|fr=intr;jt=g", "p": "on the grass|草の上で"}}}}
 {"h": "light", "en": "The light from the window is bright.", "s": "the light from the window|窓からの光", "st": "bright|明るい|jt=i"}
 {"h": "paper", "en": "My sister made flowers from colored paper.", "s": "my sister|姉|person;g=f", "v": "make", "o": "flowers|花|pl", "m": "from colored paper|色紙で", "tn": "past"}
 {"h": "cause", "en": "The rain was the cause of the delay.", "s": "the rain|雨", "st": "the cause of the delay|遅れの原因|noun", "tn": "past"}

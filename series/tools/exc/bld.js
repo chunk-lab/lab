@@ -31,7 +31,7 @@
     if (o.jat) it.jat = o.jat;
     if (o.jn) it.jn = o.jn;
     if (o.loc) { it.loc = 1; it.jt = 'raw'; it.jn = it.jn || ja.replace(/に$/, ''); }
-    if (o.jtopic) it.jtopic = 1; if (o.sni) it.sni = 1; if (o.sep) it.sep = 1; if (o.np) it.np = 1; if (o.nq) it.nq = 1; if (o.weather) it.weather = 1; if (o.lk) it.lk = o.lk; if (o.dt) it.dt = o.dt; if (o.jt) it.jt = o.jt; if (o.loc) it.jt = 'raw';
+    if (o.jtopic) it.jtopic = 1; if (o.sni) it.sni = 1; if (o.sep) it.sep = 1; if (o.np) it.np = 1; if (o.adj) it.jaAdj = 1; if (o.nq) it.nq = 1; if (o.weather) it.weather = 1; if (o.lk) it.lk = o.lk; if (o.dt) it.dt = o.dt; if (o.jt) it.jt = o.jt; if (o.loc) it.jt = 'raw';
     if (o.stative) it.stative = 1;
     items.push(it); E.buildLex([{ id: 'exc', items }]);
     return it;

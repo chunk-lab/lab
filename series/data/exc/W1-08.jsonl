@@ -1,0 +1,100 @@
+{"h": "juice", "en": "The juice in this glass is cold.", "s": "the juice in this glass|このコップのジュース", "st": "cold|冷たい|jt=i"}
+{"h": "fruit", "en": "Fresh fruit is good for breakfast.", "s": "fresh fruit|新鮮な果物|sg", "st": "good for breakfast|朝食にいい|jt=i"}
+{"h": "apple", "en": "She put three apples in her bag.", "s": "she", "v": "put|入れる|fr=tr;jt=i", "o": "three apples|りんご三つ|pl", "p": "in her bag|かばんに", "tn": "past"}
+{"h": "orange", "en": "This orange is very sweet and fresh.", "s": "this orange|このオレンジ", "st": "sweet and fresh|甘くて新鮮|jt=na", "degree": "very"}
+{"h": "banana", "en": "The bananas on the table are yellow.", "s": "the bananas on the table|テーブルの上のバナナ|pl", "st": "yellow|黄色い|jt=i"}
+{"h": "vegetable", "en": "My mother grows vegetables in her garden.", "s": "my mother|母|person;g=f", "v": "grow|育てる|fr=tr;jt=i", "o": "vegetables|野菜|pl", "p": "in her garden|庭で"}
+{"h": "cake", "en": "This chocolate cake looks really good.", "s": "this chocolate cake|このチョコレートケーキ", "link": "look", "st": "really good|本当においしい|jt=i;lk=本当においしそうに"}
+{"h": "chocolate", "en": "I bought some chocolate for my sister.", "s": "I", "v": "buy", "o": "some chocolate|チョコレート", "p": "for my sister|妹に", "tn": "past"}
+{"h": "sugar", "en": "She put the sugar beside the cups.", "s": "she", "v": "put", "o": "the sugar|砂糖", "p": "beside the cups|カップのそばに", "tn": "past"}
+{"h": "salt", "en": "This soup needs a little salt.", "s": "this soup|このスープ", "v": "need", "o": "a little salt|少しの塩"}
+{"h": "soup", "en": "Hot soup is nice on cold days.", "s": "hot soup|熱いスープ|sg", "st": "nice|いい|jt=i", "t": "on cold days|寒い日には"}
+{"h": "sandwich", "en": "I made a cheese sandwich for lunch.", "s": "I", "v": "make", "o": "a cheese sandwich|チーズサンド", "p": "for lunch|昼食に", "tn": "past"}
+{"h": "father", "en": "My father works at a small school.", "s": "my father|父|person;g=m", "v": "work", "p": "at a small school|小さな学校で"}
+{"h": "mother", "en": "Our mothers met at the station.", "s": "our mothers|わたしたちの母親|person;pl", "v": "meet|会う|fr=intr", "p": "at the station|駅で", "tn": "past"}
+{"h": "brother", "en": "The two brothers share a bedroom.", "s": "the two brothers|二人の兄弟|person;pl", "v": "share|いっしょに使う|fr=tr", "o": "a bedroom|寝室"}
+{"h": "sister", "en": "My sister loves reading funny stories.", "s": "my sister|姉|person;g=f", "v": "love|大好き|fr=tr;stative;part=が;jt=na;adj", "o": "reading funny stories|おもしろい話を読むこと"}
+{"h": "son", "en": "Her sons help her in the garden.", "s": "her sons|かのじょの息子たち|person;pl", "v": "help|手伝う|fr=tr", "o": "her", "p": "in the garden|庭で"}
+{"h": "daughter", "en": "Does your daughter enjoy her new school?", "s": "your daughter|あなたの娘さん|person;g=f", "v": "enjoy|楽しむ|fr=tr", "o": "new school|新しい学校", "poss": "self", "q": 1}
+{"h": "husband", "en": "Their husbands work at the same office.", "s": "their husbands|かのじょたちの夫|person;pl", "v": "work", "p": "at the same office|同じ会社で"}
+{"h": "wife", "en": "The two wives became good friends.", "s": "the two wives|二人の妻|person;pl", "link": "become", "st": "good friends|いい友だち|noun", "tn": "past"}
+{"h": "baby", "en": "The baby is sleeping in her bed.", "s": "the baby|赤ちゃん|person;g=f", "v": "sleep|寝る|fr=intr;jt=i", "p": "in her bed|ベッドで", "tn": "prog"}
+{"h": "grandfather", "en": "My grandfather walks in the park daily.", "s": "my grandfather|祖父|person;g=m", "v": "walk", "p": "in the park|公園を", "t": "daily|毎日"}
+{"h": "grandmother", "en": "My grandmother grows beautiful flowers at home.", "s": "my grandmother|祖母|person;g=f", "v": "grow|育てる|fr=tr;jt=i", "o": "beautiful flowers|きれいな花|pl", "p": "home"}
+{"h": "uncle", "en": "My uncle lives near the sea.", "s": "my uncle|おじ|person;g=m", "v": "live", "p": "near the sea|海の近くに"}
+{"h": "aunt", "en": "My aunt gave me a blue hat.", "s": "my aunt|おば|person;g=f", "v": "give", "io": "me", "o": "a blue hat|青いぼうし", "tn": "past"}
+{"h": "cousin", "en": "My cousin is good at tennis.", "s": "my cousin|いとこ|person", "st": "good at tennis|テニスがじょうず|jt=na"}
+{"h": "neighbor", "en": "Our neighbor has a friendly dog.", "s": "our neighbor|となりの人|person", "v": "have|飼っている|fr=tr;stative", "o": "a friendly dog|人なつこい犬"}
+{"h": "doctor", "en": "Many doctors work here every day.", "s": "many doctors|たくさんの医者|person;pl", "v": "work", "p": "here|ここで", "t": "every day"}
+{"h": "nurse", "en": "My sister wants to become a nurse.", "s": "my sister|姉|person;g=f", "link": "become", "st": "a nurse|看護師|noun", "modal": "want"}
+{"h": "police", "en": "We asked the police for directions.", "s": "we", "v": "ask|たずねる|fr=tr;part=に;jt=i", "o": "the police|警察|person;pl", "m": "for directions|道を", "tn": "past"}
+{"h": "driver", "en": "The bus driver knows this town well.", "s": "the bus driver|バスの運転手|person", "v": "know|知っている|fr=tr;stative", "o": "this town|この町", "m": "well|よく"}
+{"h": "artist", "en": "Several artists showed their work at school.", "s": "several artists|何人かの芸術家|person;pl", "v": "show|見せる|fr=tr;jt=i", "o": "work|作品", "poss": "self", "p": "at school|学校で", "tn": "past"}
+{"h": "singer", "en": "My sister wants to become a singer.", "s": "my sister|妹|person;g=f", "link": "become", "st": "a singer|歌手|noun", "modal": "want"}
+{"h": "player", "en": "Our best player scored a goal yesterday.", "s": "our best player|わたしたちのいちばんの選手|person", "v": "score|決める|fr=tr;jt=i", "o": "a goal|ゴール", "t": "yesterday", "tn": "past"}
+{"h": "worker", "en": "A worker fixed our classroom door.", "s": "a worker|作業員|person", "v": "fix|直す|fr=tr", "o": "our classroom door|教室のドア", "tn": "past"}
+{"h": "farmer", "en": "The farmer grows rice and vegetables.", "s": "the farmer|その農家の人|person", "v": "grow|育てる|fr=tr;jt=i", "o": "rice and vegetables|米と野菜"}
+{"h": "king", "en": "The story tells us about two kings.", "s": "the story|その話", "v": "tell|教えてくれる|fr=tr;part=に;jt=i", "o": "us", "m": "about two kings|二人の王について"}
+{"h": "queen", "en": "The story has two queens in it.", "s": "the story|その話", "v": "have|出てくる|fr=tr;part=が;sni", "o": "two queens|二人の女王|pl", "p": "in it||"}
+{"h": "lady", "en": "An old lady smiled at me.", "s": "an old lady|おばあさん|person;g=f", "v": "smile at|ほほえむ|fr=tr;part=に", "o": "me", "tn": "past"}
+{"h": "gentleman", "en": "A kind gentleman opened the door.", "s": "a kind gentleman|親切な男の人|person;g=m", "v": "open", "o": "the door|ドア", "tn": "past"}
+{"h": "team", "en": "Our team won the game yesterday.", "s": "our team|わたしたちのチーム", "v": "win|勝つ|fr=tr;part=に", "o": "the game|試合", "t": "yesterday", "tn": "past"}
+{"h": "class", "en": "Our English class starts at nine.", "s": "our English class|英語の授業", "v": "start|始まる|fr=intr", "t": "at nine|9時に"}
+{"h": "lesson", "en": "Our teacher gives us short lessons.", "s": "our teacher|先生|person", "v": "give|してくれる|fr=tr;dt=to;jt=i", "io": "us", "o": "short lessons|短い授業|pl"}
+{"h": "test", "en": "She studied hard for her tests.", "s": "she", "v": "study", "m": "hard|いっしょうけんめい", "p": "for her tests|テストのために", "tn": "past"}
+{"h": "homework", "en": "Our teacher gave us some math homework.", "s": "our teacher|先生|person", "v": "give|出す|fr=tr;dt=to", "io": "us", "o": "some math homework|数学の宿題", "tn": "past"}
+{"h": "math", "en": "My sister is very good at math.", "s": "my sister|姉|person;g=f", "st": "very good at math|数学がとても得意|jt=na"}
+{"h": "science", "en": "The children learned about plants in science.", "s": "the children|子どもたち|person;pl", "v": "learn about|学ぶ|fr=tr;part=について", "o": "plants|植物|pl", "p": "in science|理科で", "tn": "past"}
+{"h": "language", "en": "She wants to learn two new languages.", "s": "she", "v": "learn|学ぶ|fr=tr", "o": "two new languages|二つの新しい言語|pl", "modal": "want"}
+{"h": "dream", "en": "Did you have a nice dream?", "s": "you", "v": "have|見る|fr=tr;jt=i", "o": "a nice dream|いい夢", "tn": "past", "q": 1}
+{"h": "trip", "en": "Our school trip starts next Monday.", "s": "our school trip|わたしたちの修学旅行", "v": "start|始まる|fr=intr", "t": "next Monday|来週の月曜日に|ts=pres,fut,prog"}
+{"h": "travel", "en": "I want to travel with my family.", "s": "I", "v": "travel|旅行する|fr=intr", "w": "my family|家族", "modal": "want"}
+{"h": "vacation", "en": "Our summer vacation starts next week.", "s": "our summer vacation|夏休み", "v": "start|始まる|fr=intr", "t": "next week|来週|ts=pres,fut,prog"}
+{"h": "holiday", "en": "We spent the holidays with our family.", "s": "we", "v": "spend|過ごす|fr=tr", "o": "the holidays|休日|pl", "w": "our family|家族", "tn": "past"}
+{"h": "birthday", "en": "We celebrated two birthdays last weekend.", "s": "we", "v": "celebrate|祝う|fr=tr", "o": "two birthdays|二人の誕生日|pl", "t": "last weekend|先週末", "tn": "past"}
+{"h": "festival", "en": "Our town has a summer festival.", "s": "our town|わたしたちの町", "v": "have|ある|fr=tr;part=が;sni", "o": "a summer festival|夏祭り"}
+{"h": "sport", "en": "My brother likes many different sports.", "s": "my brother|兄|person;g=m", "v": "like", "o": "many different sports|いろいろなスポーツ|pl"}
+{"h": "soccer", "en": "We play soccer in the park.", "s": "we", "v": "play|する|fr=tr", "o": "soccer|サッカー", "p": "park"}
+{"h": "baseball", "en": "My father watches baseball every Sunday.", "s": "my father|父|person;g=m", "v": "watch", "o": "baseball|野球", "t": "every Sunday|毎週日曜日"}
+{"h": "tennis", "en": "I play tennis with my uncle.", "s": "I", "v": "play|する|fr=tr", "o": "tennis|テニス", "w": "my uncle|おじ|person;g=m"}
+{"h": "basketball", "en": "Our school has a basketball team.", "s": "our school|わたしたちの学校", "v": "have|ある|fr=tr;part=が;sni", "o": "a basketball team|バスケットボール部"}
+{"h": "movie", "en": "That movie made everyone laugh today.", "s": "that movie|あの映画", "v": "caus_make", "o": "everyone|みんな|person;sg", "t": "today", "tn": "past", "subs": {"caus": {"c": {"s": "everyone|みんな|person;sg", "v": "laugh|笑う|fr=intr"}}}}
+{"h": "song", "en": "This song makes me feel happy.", "s": "this song|この歌", "v": "caus_make", "o": "me", "subs": {"caus": {"c": {"s": "me", "link": "feel", "st": "happy"}}}}
+{"h": "news", "en": "Did you hear the news today?", "s": "you", "v": "hear", "o": "the news|ニュース", "t": "today", "tn": "past", "q": 1}
+{"h": "magazine", "en": "I bought a magazine about animals.", "s": "I", "v": "buy", "o": "a magazine about animals|動物の雑誌", "tn": "past"}
+{"h": "newspaper", "en": "We used old newspapers for our art class.", "s": "we", "v": "use", "o": "old newspapers|古新聞|pl", "p": "for our art class|美術の授業に", "tn": "past"}
+{"h": "dictionary", "en": "I use a dictionary in English class.", "s": "I", "v": "use", "o": "a dictionary|辞書", "p": "in English class|英語の授業で"}
+{"h": "internet", "en": "My father reads the news on the internet.", "s": "my father|父|person;g=m", "v": "read", "o": "the news|ニュース", "p": "on the internet|インターネットで"}
+{"h": "email", "en": "Did you get my email yesterday?", "s": "you", "v": "get|受け取る|fr=tr;jt=g", "o": "my email|わたしのメール", "t": "yesterday", "tn": "past", "q": 1}
+{"h": "message", "en": "I left a message for my mother.", "s": "I", "v": "leave|残す|fr=tr", "o": "a message|伝言", "p": "for my mother|母に", "tn": "past"}
+{"h": "arrive", "en": "My aunt arrived at our house yesterday.", "s": "my aunt|おば|person;g=f", "v": "arrive|着く|fr=intr", "p": "at our house|わたしたちの家に", "t": "yesterday", "tn": "past"}
+{"h": "belong", "en": "These books belong to our teacher.", "s": "these books|これらの本|pl", "v": "belong to|もの|fr=tr;stative;part=の;jt=na;adj", "o": "our teacher|先生|person"}
+{"h": "borrow", "en": "We borrowed some chairs for the party.", "s": "we", "v": "borrow|借りる|fr=tr;jt=i", "o": "some chairs|いす|pl", "p": "for the party|パーティーのために", "tn": "past"}
+{"h": "lend", "en": "My sister lent me her blue coat.", "s": "my sister|姉|person;g=f", "v": "lend|貸してくれる|fr=tr;dt=to;jt=i", "io": "me", "o": "blue coat|青いコート", "poss": "self", "tn": "past"}
+{"h": "invite", "en": "I want to invite Emma to dinner.", "s": "I", "v": "invite|招待する|fr=tr", "o": "Emma|エマ|person;g=f", "p": "to dinner|夕食に", "modal": "want"}
+{"h": "visit", "en": "My cousins visited us last summer.", "s": "my cousins|いとこたち|person;pl", "v": "visit|たずねて来る|fr=tr;part=を", "o": "us", "t": "last summer|去年の夏", "tn": "past"}
+{"h": "enjoy", "en": "Did your sister enjoy the movie?", "s": "your sister|あなたのお姉さん|person;g=f", "v": "enjoy|楽しむ|fr=tr", "o": "the movie|映画", "tn": "past", "q": 1}
+{"h": "laugh", "en": "We always laugh at his funny stories.", "s": "we", "freq": "always", "v": "laugh at|笑う|fr=tr;part=に", "o": "his funny stories|かれのおもしろい話|pl"}
+{"h": "smile", "en": "Does your teacher smile a lot?", "s": "your teacher|あなたの先生|person", "v": "smile|ほほえむ|fr=intr", "m": "a lot|よく", "q": 1}
+{"h": "cry", "en": "Why did the little boy cry?", "s": "the little boy|その小さな男の子|person;g=m", "v": "cry|泣く|fr=intr", "tn": "past", "q": "why"}
+{"h": "shout", "en": "Please do not shout in the library.", "ty": "imp", "imp": "please", "ng": 1, "v": "shout|大声を出す|fr=intr", "p": "in the library|図書館で"}
+{"h": "listen", "en": "We listened to our teacher in class.", "s": "we", "v": "listen to", "o": "our teacher|先生|person", "p": "in class|授業で", "tn": "past"}
+{"h": "hurry", "en": "We need to hurry to the station.", "s": "we", "v": "hurry|急いで行く|fr=intr;jt=g", "p": "to the station|駅へ", "modal": "needto"}
+{"h": "climb", "en": "I want to climb that mountain someday.", "s": "I", "v": "climb|登る|fr=tr;part=に;jt=g", "o": "that mountain|あの山", "t": "someday|いつか", "modal": "want"}
+{"h": "jump", "en": "The children jumped into the pool together.", "s": "the children|子どもたち|person;pl", "v": "jump|飛びこむ|fr=intr", "p": "into the pool|プールに", "m": "together|いっしょに", "aord": ["place", "manner"], "tn": "past"}
+{"h": "dance", "en": "Can your grandfather dance very well?", "s": "your grandfather|あなたのおじいさん|person;g=m", "v": "dance|おどる|fr=intr;jt=g", "m": "very well|とてもじょうずに", "modal": "can", "q": 1}
+{"h": "cook", "en": "My aunt cooked soup for everyone.", "s": "my aunt|おば|person;g=f", "v": "cook|作る|fr=tr", "o": "soup|スープ", "p": "for everyone|みんなに", "tn": "past"}
+{"h": "wash", "en": "She washed her new shirt yesterday.", "s": "she", "v": "wash|洗う|fr=tr", "o": "new shirt|新しいシャツ", "poss": "self", "t": "yesterday", "tn": "past"}
+{"h": "practice", "en": "Our team practiced soccer in the park.", "s": "our team|わたしたちのチーム", "v": "practice|練習する|fr=tr", "o": "soccer|サッカー", "p": "park", "tn": "past"}
+{"h": "finish", "en": "Did your sister finish her book?", "s": "your sister|あなたのお姉さん|person;g=f", "v": "finish|読み終える|fr=tr;jt=i", "o": "book|本", "poss": "self", "tn": "past", "q": 1}
+{"h": "check", "en": "Did you check the train times?", "s": "you", "v": "check|調べる|fr=tr;jt=i", "o": "the train times|電車の時間|pl", "tn": "past", "q": 1}
+{"h": "fill", "en": "The room filled with happy voices.", "s": "the room|部屋", "v": "fill with|いっぱいになる|fr=tr;part=で", "o": "happy voices|楽しそうな声|pl", "tn": "past"}
+{"h": "fix", "en": "Can you fix the paper here?", "s": "you", "v": "fix|とめる|fr=tr;jt=i", "o": "the paper|紙", "p": "here|ここに", "modal": "can", "q": {"req": 1}}
+{"h": "save", "en": "We can save this little plant.", "s": "we", "v": "save|救う|fr=tr", "o": "this little plant|この小さな植物", "modal": "can"}
+{"h": "count", "en": "Does your sister count in English?", "s": "your sister|あなたのお姉さん|person;g=f", "v": "count|数を数える|fr=intr;jt=i", "m": "in English|英語で", "q": 1}
+{"h": "touch", "en": "The baby touched the soft toy.", "s": "the baby|赤ちゃん|person", "v": "touch|さわる|fr=tr;part=に;jt=g", "o": "the soft toy|やわらかいおもちゃ", "tn": "past"}
+{"h": "push", "en": "We pushed the table toward the wall.", "s": "we", "v": "push|押す|fr=tr", "o": "the table|テーブル", "p": "toward the wall|かべのほうへ", "tn": "past"}
+{"h": "pull", "en": "My brother pulled the box from under the bed.", "s": "my brother|弟|person;g=m", "v": "pull|引っぱり出す|fr=tr", "o": "the box|箱", "p": "from under the bed|ベッドの下から", "tn": "past"}
+{"h": "hit", "en": "She hit the tennis ball over the net.", "s": "she", "v": "hit|打つ|fr=tr", "o": "the tennis ball|テニスボール", "p": "over the net|ネットの向こうへ", "tn": "past"}
+{"h": "kick", "en": "The boys kicked the ball across the field.", "s": "the boys|男の子たち|person;pl", "v": "kick|ける|fr=tr;jt=g", "o": "the ball|ボール", "p": "across the field|グラウンドの向こうへ", "tn": "past"}
+{"h": "shake", "en": "We shook hands after the game.", "s": "we", "v": "shake hands|あく手する|fr=intr", "t": "after the game|試合のあと", "tn": "past"}
