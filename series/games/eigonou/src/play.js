@@ -252,7 +252,7 @@ export function entry(k){
  if(k==='excl'){ mutate(()=>{ m.type='excl'; m.tense='pres'; }, null); APP.open='exadjL'; renderScene(); return; }
  if(k==='lets'||k==='please'||k==='impdo'||k==='letme'){ mutate(()=>{ m.type='imp'; m.imp=k==='impdo'?'do':k; if(k==='letme') m.neg=false; }, null); return; }
 }
-export function resetAll(){ APP.hlSnap=null; APP.hlMark=null; APP.sayDone=false; APP.askOpen=false; APP.qbe=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.pass={}; APP.skipped={}; APP.tenseSet=false; APP.rev={}; APP.grp={}; APP.hist=[]; APP.S={main:newClause()}; APP.active='main'; APP.open=null; APP.lsub=null; APP.sideAuto=true; APP.page={}; APP.finished=false; APP.subjTab='who'; normalize(); render(); }
+export function resetAll(){ APP.excHead=null; APP.hlSnap=null; APP.hlMark=null; APP.sayDone=false; APP.askOpen=false; APP.qbe=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.pass={}; APP.skipped={}; APP.tenseSet=false; APP.rev={}; APP.grp={}; APP.hist=[]; APP.S={main:newClause()}; APP.active='main'; APP.open=null; APP.lsub=null; APP.sideAuto=true; APP.page={}; APP.finished=false; APP.subjTab='who'; normalize(); render(); }
 
 // ---------- chunk tap -> reopen category ----------
 export function chunkTap(cl, cat){
@@ -1171,7 +1171,7 @@ export function finSubj(id){ finStageGo('bar','word'); APP.finTried=true; APP.fi
 export function finModal(id,quiet){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setModal(m,id); { const al=allowedTenses(m,{kind:'main'}); if(!al.includes(m.tense)) m.tense = al.includes('pres')?'pres' : al.includes('fut')?'fut' : al[0]; } normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
 export function passOk(m){ const v=predV(m); return !!(m.passive || (v && needsObj(m) && m.obj && v.fr!=='cl' && !v.nopass && !v.prep && !v.tail && m.type==='normal')); }
 export function finToggle(k){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; APP.hist.push(snapshot()); if(k==='neg') m.neg=!m.neg; else if(k==='pass') m.passive=!m.passive; else if(k==='vc'){ if(isVc(m)) m.subs.comp.c.vform = m.subs.comp.c.vform==='to'?'ing':'to'; } else m.q = m.q? null : {wh:null}; normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
-export function openFinish(){ try{ if(typeof qspClObj==='function') qspClObj(); }catch(e){} if(!sentenceComplete(APP.S)) return; try{ if(!APP.finished) ENV.ctx && ENV.ctx.report('clear',{play:'eigo.lab'}); }catch(e){} if(!APP.finished){ APP.hlSnap=null; APP.hlMark=null; } APP.reelKey=null; APP.finSm=false; APP.finStage='ja'; APP.finScroll=0; APP.finBar=false; clearTimeout(beatTimer); APP.beat=false; APP.finIdle=false; APP.finTried=false; APP.finished=true; APP.open=null; APP.finIdle=false; render(); armFin(); loadProps(); say(sentenceText(APP.S)); if(!window.SB_NOLOG){ DB.log.unshift({en:sentenceText(APP.S),ja:sentenceJa(APP.S),at:Date.now()}); DB.log=DB.log.slice(0,50); save(); } }
+export function openFinish(){ try{ if(typeof qspClObj==='function') qspClObj(); }catch(e){} if(!sentenceComplete(APP.S)) return; try{ if(APP.excHead){ DB.excDone=DB.excDone||{}; if(!DB.excDone[APP.excHead]){ DB.excDone[APP.excHead]=1; save(); } } }catch(e){} /* 単語集の語の例文を完成させた → 「やった」の印 */ try{ if(!APP.finished) ENV.ctx && ENV.ctx.report('clear',{play:'eigo.lab'}); }catch(e){} if(!APP.finished){ APP.hlSnap=null; APP.hlMark=null; } APP.reelKey=null; APP.finSm=false; APP.finStage='ja'; APP.finScroll=0; APP.finBar=false; clearTimeout(beatTimer); APP.beat=false; APP.finIdle=false; APP.finTried=false; APP.finished=true; APP.open=null; APP.finIdle=false; render(); armFin(); loadProps(); say(sentenceText(APP.S)); if(!window.SB_NOLOG){ DB.log.unshift({en:sentenceText(APP.S),ja:sentenceJa(APP.S),at:Date.now()}); DB.log=DB.log.slice(0,50); save(); } }
 export function renderZone(){ renderScene(); }
 
 
@@ -1499,7 +1499,8 @@ export function initTimeline(){
  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
 }
 // ---------- nav ----------
-export function go(v){ APP.view = v==='make'?'play':v; if(v==='prac'){ if(!PR.cur) prNew(); else renderPrac(); } if(v==='sets') renderSets(); if(v==='settings') renderSettings(); if(v==='reg') renderReg(); render(); }
+export const VIEWS={};   // ほかのファイルの画面(ことば など):名前 → 描く関数
+export function go(v){ APP.view = v==='make'?'play':v; if(VIEWS[v]) VIEWS[v](); if(v==='prac'){ if(!PR.cur) prNew(); else renderPrac(); } if(v==='sets') renderSets(); if(v==='settings') renderSettings(); if(v==='reg') renderReg(); render(); }
 export function setLevel(l){ if(String(LV())===String(l)) return; SET().slv=String(l); if(typeof save==='function') save(); APP.level=String(l);
  // レベルを切り替えても、いまの文はそのまま残す(レベルで使える時制・助動詞が変わるだけ)
  const m0=APP.S&&APP.S.main, keep=m0&&(m0.pred||m0.subj)?JSON.stringify({S:APP.S,fin:APP.finished,act:APP.active}):null;

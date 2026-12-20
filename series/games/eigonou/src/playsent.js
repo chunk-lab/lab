@@ -147,6 +147,7 @@ export function allPlays() { return DB.sets.flatMap(s => s.plays || []); }
 export function loadPlay(p) {
   if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
+  APP.excHead = null;
   APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
   try { normalize(); } catch (e) { console.error(e); }
   go('make');

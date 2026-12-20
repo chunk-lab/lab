@@ -29,4 +29,13 @@ for f in sorted(glob.glob(os.path.join(src, 'r_W*.json'))):
 for k in sorted(by):
     s = json.dumps(by[k], ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(out, k + '.js'), 'w', encoding='utf8').write('window.__csExc=Object.assign(window.__csExc||{},' + s + ');\n')
-print(n, 'words,', len(by), 'files')
+# 単語集の並び(段階ごとの見出し語の順)。英ラボの「ことば」の一覧はこれだけを読む
+idx = collections.OrderedDict(); seen = set()
+for f in sorted(glob.glob(os.path.join(src, 'r_W*.json'))):
+    st = os.path.basename(f)[2:4]   # W1 / W2 / W3
+    for r in json.load(open(f, encoding='utf8')):
+        h = r['h'].lower()
+        if h in seen: continue
+        seen.add(h); idx.setdefault(st, []).append(h)
+open(os.path.join(out, 'index.js'), 'w', encoding='utf8').write('window.__csExcIdx=' + json.dumps(list(idx.values()), ensure_ascii=False, separators=(',', ':')) + ';\n')
+print(n, 'words,', len(by), 'files', [len(v) for v in idx.values()])

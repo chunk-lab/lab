@@ -3,6 +3,7 @@ import './eigo.css';
 import { ENV, attach, detach } from './env.js';
 import { PR } from './prac.js';
 import { go } from './play.js';
+import './words.js';
 import { init_i18n } from './i18n.js';
 import { init_vocab } from './vocab.js';
 import { init_vocab_a1 } from './vocab_a1.js';
@@ -57,7 +58,7 @@ function warm() {
     buildLex([]);
   })();
 }
-let started = false;
+let started = false, opened = false;
 const coreLabel = ctx => ctx.core.config?.appId === 'town' ? '📥 届いた表現' : '📚 学習リスト';
 let pracSess = null;   // 町から「練習」を直接ひらいたとき: 5問以上やってから閉じたら「やった」と知らせる(誘った住人の好感度が上がる)
 window.__EIGONOU = {
@@ -79,11 +80,12 @@ window.__EIGONOU = {
       const top = root.querySelector('.top');
       if (top && !top.querySelector('.eg-try-b')) {
         const mk = (cls, label, fn) => { const b = document.createElement('button'); b.className = 'ib ' + cls; b.textContent = label; b.style.cssText = 'font-size:12px;padding:4px 8px;white-space:nowrap;width:auto;height:34px;flex:0 0 auto'; b.onclick = fn; top.appendChild(b); };
-        mk('eg-study-b', coreLabel(ctx), () => openList()); mk('eg-try-b', '✨ 使ってみる', () => openTry()); mk('eg-memo-b', '💾 記憶', () => saveMemo()); mk('eg-pl', '📚 記憶した文', () => showPlays());
+        if (ctx.core.config?.appId !== 'town') mk('eg-memo-b', '☆ 保存', () => saveMemo());   // 単独アプリ:上は「保存」だけ(さがす・一覧は「ことば」の画面)
+        else { mk('eg-study-b', coreLabel(ctx), () => openList()); mk('eg-try-b', '✨ 使ってみる', () => openTry()); mk('eg-memo-b', '💾 記憶', () => saveMemo()); mk('eg-pl', '📚 記憶した文', () => showPlays()); }
       }
     } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
-    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } } catch (e) { }
+    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } else if (!opened) { opened = true; go('words'); } } catch (e) { }   // 開いたら、まず「ことば」
     requestAnimationFrame(() => {
       if (ENV.mounted && ENV.ctx === ctx) drainInbox().catch(e => console.error('英ラボ受信', e));
     });   // 受信分を学習リストへ

@@ -244,5 +244,5 @@ export function createUseit(core) {
     const row = hits[Math.floor(Math.random() * hits.length)];
     return { en: row.en, ja: row.ja };
   }
-  return { open, find, mimic, example };
+  return { open, find, mimic, example, excOf };
 }
