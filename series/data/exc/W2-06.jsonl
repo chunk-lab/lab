@@ -79,7 +79,7 @@
 {"h": "principal", "en": "Our principal welcomed the new students this morning.", "s": "our principal|校長先生|person", "v": "welcome|むかえる|fr=tr;jt=i", "o": "the new students|新入生|person;pl", "t": "this morning|けさ", "tn": "past"}
 {"h": "generous", "en": "My aunt is generous with her time and advice.", "s": "my aunt|おば|person;g=f", "st": "generous with her time and advice|時間もアドバイスもおしまない|jt=raw"}
 {"h": "tribe", "en": "The museum has a display about an ancient tribe.", "s": "the museum|その博物館", "v": "have|ある|fr=tr;part=が;sni", "o": "a display about an ancient tribe|古代の部族についての展示"}
-{"h": "chill", "en": "A sudden chill made me put on my jacket.", "s": "a sudden chill|急な寒け", "v": "caus_make", "o": "me", "tn": "past", "subs": {"caus": {"c": {"s": "me", "v": "put on|着る|fr=tr;jt=i", "o": "my jacket|上着"}}}}
+{"h": "chill", "en": "A sudden chill made me put on a jacket.", "s": "a sudden chill|急な寒け", "v": "caus_make", "o": "me", "tn": "past", "subs": {"caus": {"c": {"s": "me", "v": "put on|着る|fr=tr;jt=i", "o": "a jacket|上着"}}}}
 {"h": "nerve", "en": "A nerve carries messages between the body and brain.", "s": "a nerve|神経", "v": "carry|伝える|fr=tr;jt=i", "o": "messages|信号|pl", "p": "between the body and brain|体と脳の間で"}
 {"h": "stake", "en": "The gardener put a wooden stake beside the young tree.", "s": "the gardener|庭師|person", "v": "put|立てる|fr=tr;jt=i", "o": "a wooden stake|木のくい", "p": "beside the young tree|若い木のそばに", "tn": "past"}
 {"h": "cage", "en": "The bird sang happily in its cage.", "s": "the bird|その鳥|animal", "v": "sing", "m": "happily|楽しそうに", "p": "in its cage|かごの中で", "aord": ["manner", "place"], "tn": "past"}

@@ -115,6 +115,7 @@ export function exitSub(){ const kind=APP.active; if(kind==='main') return; if(!
 // ---------- mutation ----------
 export function snapshot(){ return JSON.stringify({S:APP.S,active:APP.active,lsub:APP.lsub,pass:APP.pass||{}}); }
 export function mutate(fn, sp){ APP.addPick=false; APP.afterPick=null; APP.addMode=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.fixedOff={}; APP.rev={}; APP.grp={}; APP.others={}; APP.addPick=false; APP.basicMode=false; APP.flash=null; APP.hist.push(snapshot()); if(APP.hist.length>80) APP.hist.shift(); APP.finished=false;
+ (function unkeep(c){ if(!c) return; delete c.keep; for(const k in (c.subs||{})) unkeep(c.subs[k]&&c.subs[k].c); })(APP.S&&APP.S.main);   // さわったら、例文の固定を外していつものきまりにもどす
  let _c0=null,_b0=[]; try{ _c0=AC(); _b0=['manner','with','place','time'].map(k=>_c0[k]); }catch(e){} fn(); try{ const c2=AC(); if(c2&&c2===_c0){ ['manner','with','place','time'].forEach((k,i)=>{ if(c2[k]&&c2[k]!==_b0[i]){ c2.aord=(c2.aord||[]).filter(x=>x!==k); c2.aord.push(k); } }); } }catch(e){} normalize(); startBeat(); render(); speakAfter(typeof sp==='function'?sp():sp); if(APP.afterPick){ const f=APP.afterPick; APP.afterPick=null; setTimeout(f,350); } }
 export function undo(){ const h=APP.hist.pop(); if(!h) return; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } const d=JSON.parse(h); APP.S=d.S; APP.active=d.active; APP.lsub=d.lsub; APP.pass=d.pass||{}; APP.open=null; APP.finished=false; normalize(); render(); }
 export function normClause(c, kind, sb){ if(c.semi && !REALMOD.includes(c.modal)) c.semi=null; if(c.sadj && c.subj && (N(c.subj)||{}).pron) c.sadj=null;
@@ -149,6 +150,7 @@ export function normClause(c, kind, sb){ if(c.semi && !REALMOD.includes(c.modal)
 export function normalize(){
  const m=APP.S.main; normClause(m,'main');
  const v=predV(m);
+ if(m.keep){ for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]); const c0=AC(); if(c0.pred) APP.lsub=c0.pred.k==='s'?'be':(c0.useObj||predV(c0).fr!=='intr'&&predV(c0).fr!=='both'?APP.lsub:'do'); return; }   // 読みこんだ例文(keep)は、そのままの形で出す
  if(m.subs.comp && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && CLADJ.test(String(ST(m.pred.id).en).toLowerCase()))) delete m.subs.comp;
  if(m.subs.caus && !(v && v.caus && m.obj)) delete m.subs.caus;
  if(m.subs.rel){ const h=m.subs.rel.head; const ref = h==='thing'?(m.type==='exist'?m.thing:null):h==='pred'?predHead(m):h==='subj'?(m.passive?m.obj:m.subj):(m.passive?null:m.obj); if(!ref) delete m.subs.rel; }

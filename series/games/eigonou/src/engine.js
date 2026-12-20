@@ -117,7 +117,8 @@ export function allowedTenses(c, ctx){
  if(c.lead){ const L=LEADF(c.lead); if(L&&L.ts){ const f=all.filter(x=>L.ts.includes(x)); if(f.length) all=f; } }
  return all;
 }
-export function fixTense(c, ctx){ const a=allowedTenses(c,ctx); if(!a.includes(c.tense)) c.tense = a.includes('pres')?'pres':a[0]; }
+// keep: 読みこんだ例文はそのまま(さわったら外れる)
+export function fixTense(c, ctx){ if(c.keep) return; const a=allowedTenses(c,ctx); if(!a.includes(c.tense)) c.tense = a.includes('pres')?'pres':a[0]; }
 export let REALMOD;
 export function setModal(c,m){ const S=['want','haveto'];
  if(REALMOD.includes(m)){ if(S.includes(c.modal)) c.semi=c.modal; c.modal=m; return; }
