@@ -1,0 +1,100 @@
+{"h": "glove", "en": "I lost one glove on the train.", "s": "I", "v": "lose|なくす|fr=tr", "o": "one glove|手ぶくろの片方", "p": "on the train|電車で", "tn": "past"}
+{"h": "belt", "en": "My father bought a new belt yesterday.", "s": "my father|父|person;g=m", "v": "buy", "o": "a new belt|新しいベルト", "t": "yesterday", "tn": "past"}
+{"h": "cap", "en": "A blue cap is on the chair.", "s": "a blue cap|青いぼうし", "st": "on the chair|いすの上に|loc"}
+{"h": "tent", "en": "We slept in a tent last night.", "s": "we", "v": "sleep|寝る|fr=intr;jt=i", "p": "in a tent|テントで", "t": "last night|昨夜", "tn": "past"}
+{"h": "wheel", "en": "This bicycle has a broken wheel.", "s": "this bicycle|この自転車", "v": "have|ある|fr=tr;part=が;sni", "o": "a broken wheel|こわれた車輪"}
+{"h": "wire", "en": "This wire connects the two machines.", "s": "this wire|このコード", "v": "connect|つなぐ|fr=tr", "o": "the two machines|二つの機械|pl"}
+{"h": "tape", "en": "Do we have any clear tape?", "s": "we", "v": "have|ある|fr=tr;part=が;sni", "o": "any clear tape|透明なテープ", "q": 1}
+{"h": "string", "en": "The children hung pictures with strings.", "s": "the children|子どもたち|person;pl", "v": "hang|つるす|fr=tr", "o": "pictures|絵|pl", "m": "with strings|ひもで", "tn": "past"}
+{"h": "thread", "en": "She bought several colors of thread.", "s": "she", "v": "buy", "o": "several colors of thread|何色かの糸", "tn": "past"}
+{"h": "needle", "en": "She put the needles in a box.", "s": "she", "v": "put|入れる|fr=tr;jt=i", "o": "the needles|針|pl", "p": "in a box|箱に", "tn": "past"}
+{"h": "scissors", "en": "These scissors are too big for me.", "s": "these scissors|このはさみ|pl", "st": "too big for me|わたしには大きすぎる|jt=raw"}
+{"h": "uniform", "en": "Our school has a blue uniform.", "s": "our school|わたしたちの学校", "v": "have|ある|fr=tr;part=が;sni", "o": "a blue uniform|青い制服"}
+{"h": "sir", "en": "Excuse me, sir, is this your bag?", "lead": "Excuse me, sir|すみません", "s": "this|これ|sg", "st": "your bag|あなたのかばん|noun", "q": 1}
+{"h": "god", "en": "The story tells of a god of the sea.", "s": "the story|その話", "v": "tell of|語る|fr=tr;part=について", "o": "a god of the sea|海の神"}
+{"h": "dear", "en": "My dear friend sent me a letter.", "s": "my dear friend|親愛なる友|person", "v": "send|送ってくれる|fr=tr;dt=to;jt=i", "io": "me", "o": "a letter|手紙", "tn": "past"}
+{"h": "gun", "en": "The toy gun is made of wood.", "s": "the toy gun|おもちゃの銃", "st": "made of wood|木でできている|jt=raw"}
+{"h": "sort", "en": "The shop sells many sorts of tea.", "s": "the shop|その店", "v": "sell|売る|fr=tr;jt=g", "o": "many sorts of tea|たくさんの種類のお茶"}
+{"h": "jack", "en": "The driver checked both jacks carefully.", "s": "the driver|運転手|person", "v": "check|点検する|fr=tr", "o": "both jacks|両方のジャッキ|pl", "m": "carefully|注意深く", "tn": "past"}
+{"h": "sex", "en": "The study included people of both sexes.", "s": "the study|その研究", "v": "include|対象にする|fr=tr", "o": "people of both sexes|男女両方の人|person;pl", "tn": "past"}
+{"h": "fault", "en": "One fault of this bag is its size.", "s": "one fault of this bag|このかばんの欠点の一つ", "st": "its size|大きさ|noun"}
+{"h": "frank", "en": "She gave us a frank answer.", "s": "she", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "us", "o": "a frank answer|率直な答え", "tn": "past"}
+{"h": "swear", "en": "Did you swear to keep the secret?", "s": "you", "v": "swear|ちかう|fr=cl", "tn": "past", "q": 1, "subs": {"comp": {"c": {"vform": "to", "v": "keep|守る|fr=tr;jt=g", "o": "the secret|ひみつ"}}}}
+{"h": "fool", "en": "Do not call your friend a fool.", "ty": "imp", "ng": 1, "v": "call|呼ぶ|fr=tr", "o": "your friend|友だち|person", "m": "a fool|ばかと"}
+{"h": "bar", "en": "A metal bar holds the gate open.", "s": "a metal bar|金属の棒", "v": "hold open|開けたままにする|fr=tr;sep", "o": "the gate|門", "sepEnd": true}
+{"h": "prison", "en": "The old prison is now a museum.", "s": "the old prison|古い刑務所", "st": "a museum|博物館|noun", "pa": "now|今は"}
+{"h": "soul", "en": "The song touched my soul deeply.", "s": "the song|その歌", "v": "touch|ゆさぶる|fr=tr", "o": "my soul|わたしの心", "m": "deeply|深く", "tn": "past"}
+{"h": "agent", "en": "The agents helped us plan our trip.", "s": "the agents|旅行会社の人たち|person;pl", "v": "caus_help", "o": "us", "tn": "past", "subs": {"caus": {"c": {"s": "us", "v": "plan|計画する|fr=tr", "o": "our trip|旅行"}}}}
+{"h": "respect", "en": "I have great respect for my teacher.", "s": "I", "v": "have great respect for|とても尊敬している|fr=tr;stative", "o": "my teacher|先生|person"}
+{"h": "cell", "en": "The students learned about animal cells.", "s": "the students|生徒たち|person;pl", "v": "learn about|学ぶ|fr=tr;part=について", "o": "animal cells|動物の細胞|pl", "tn": "past"}
+{"h": "judge", "en": "She judged the cakes by their taste.", "s": "she", "v": "judge|審査する|fr=tr", "o": "the cakes|ケーキ|pl", "m": "by their taste|味で", "tn": "past"}
+{"h": "prove", "en": "She proved that the machine worked well.", "s": "she", "v": "prove|証明する|fr=cl;clj=ことを", "tn": "past", "subs": {"comp": {"c": {"that": true, "s": "the machine|その機械", "v": "work|動く|fr=intr", "m": "well|ちゃんと", "tn": "past"}}}}
+{"h": "pleasure", "en": "The trip gave us much pleasure.", "s": "the trip|その旅行", "v": "give|あたえる|fr=tr;dt=to;jt=i", "io": "us", "o": "much pleasure|たくさんのよろこび", "tn": "past"}
+{"h": "impossible", "en": "The puzzle looked impossible at first.", "s": "the puzzle|そのパズル", "link": "look", "st": "impossible|不可能|jt=na;lk=不可能に", "t": "at first|最初は", "tn": "past"}
+{"h": "sake", "en": "We stayed home for the baby's sake.", "s": "we", "v": "stay home|家にいる|fr=intr", "m": "for the baby's sake|赤ちゃんのために", "tn": "past"}
+{"h": "evil", "en": "The children learned about good and evil.", "s": "the children|子どもたち|person;pl", "v": "learn about|学ぶ|fr=tr;part=について", "o": "good and evil|善と悪", "tn": "past"}
+{"h": "joke", "en": "Her jokes always make us laugh.", "s": "her jokes|かのじょのじょうだん|pl", "freq": "always", "v": "caus_make", "o": "us", "subs": {"caus": {"c": {"s": "us", "v": "laugh|笑う|fr=intr"}}}}
+{"h": "appreciate", "en": "I really appreciate your help today.", "s": "I", "pa": "really|本当に", "v": "appreciate|感謝している|fr=tr;part=に;stative", "o": "your help|あなたの助け", "t": "today"}
+{"h": "wine", "en": "The shop has a section for wines.", "s": "the shop|その店", "v": "have|ある|fr=tr;part=が;sni", "o": "a section for wines|ワインの売り場"}
+{"h": "laughter", "en": "We heard laughter from the next room.", "s": "we", "v": "hear", "o": "laughter|笑い声", "p": "from the next room|となりの部屋から", "tn": "past"}
+{"h": "board", "en": "We put a wooden board on the table.", "s": "we", "v": "put", "o": "a wooden board|木の板", "p": "on the table|テーブルの上に", "tn": "past"}
+{"h": "rid", "en": "She got rid of the bad smell.", "s": "she", "v": "get rid of|取りのぞく|fr=tr", "o": "the bad smell|いやなにおい", "tn": "past"}
+{"h": "mate", "en": "My school mate lives near the station.", "s": "my school mate|学校の友だち|person", "v": "live", "p": "near the station|駅の近くに"}
+{"h": "bother", "en": "Does this noise bother you at night?", "s": "this noise|この音", "v": "bother|じゃまする|fr=tr", "o": "you", "t": "at night|夜に", "q": 1}
+{"h": "heaven", "en": "She painted a picture of heaven.", "s": "she", "v": "paint|かく|fr=tr", "o": "a picture of heaven|天国の絵", "tn": "past"}
+{"h": "spot", "en": "The park has many quiet spots.", "s": "the park|その公園", "v": "have|ある|fr=tr;part=が;sni", "o": "many quiet spots|たくさんの静かな場所|pl"}
+{"h": "innocent", "en": "The child gave me an innocent smile.", "s": "the child|その子|person", "v": "give|向ける|fr=tr;dt=to;jt=i", "io": "me", "o": "an innocent smile|むじゃきな笑顔", "tn": "past"}
+{"h": "enemy", "en": "The story's hero helped his old enemy.", "s": "the story's hero|その話のヒーロー|person;g=m", "v": "help|助ける|fr=tr;jt=i", "o": "his old enemy|昔の敵|person", "tn": "past"}
+{"h": "battle", "en": "The museum has paintings of old battles.", "s": "the museum|その博物館", "v": "have|ある|fr=tr;part=が;sni", "o": "paintings of old battles|昔の戦いの絵|pl"}
+{"h": "duty", "en": "Is cleaning the room your duty today?", "s": "cleaning the room|部屋のそうじ|sg", "st": "your duty|あなたの当番|noun", "t": "today", "q": 1}
+{"h": "bell", "en": "The school bell rings at eight.", "s": "the school bell|学校のチャイム", "v": "ring|鳴る|fr=intr;jt=g", "t": "at eight|8時に"}
+{"h": "witness", "en": "A witness described the lost dog.", "s": "a witness|目撃した人|person", "v": "describe|説明する|fr=tr", "o": "the lost dog|迷子の犬", "tn": "past"}
+{"h": "cross", "en": "The children crossed the road together.", "s": "the children|子どもたち|person;pl", "v": "cross|わたる|fr=tr", "o": "the road|道", "m": "together|いっしょに", "tn": "past"}
+{"h": "throat", "en": "She drank warm water for her throat.", "s": "she", "v": "drink|飲む|fr=tr", "o": "warm water|温かい水", "p": "for her throat|のどのために", "tn": "past"}
+{"h": "track", "en": "We walked around the school track.", "s": "we", "v": "walk around|歩いて一周する|fr=tr", "o": "the school track|学校のトラック", "tn": "past"}
+{"h": "complete", "en": "She gave us a complete answer.", "s": "she", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "us", "o": "a complete answer|完ぺきな答え", "tn": "past"}
+{"h": "weapon", "en": "The museum shows an old wooden weapon.", "s": "the museum|その博物館", "v": "show|展示している|fr=tr;stative", "o": "an old wooden weapon|古い木の武器"}
+{"h": "ray", "en": "The sun's rays warmed the garden.", "s": "the sun's rays|日の光|pl", "v": "warm|温める|fr=tr;jt=i", "o": "the garden|庭", "tn": "past"}
+{"h": "pop", "en": "She popped a grape into her mouth.", "s": "she", "v": "pop|ぽいと入れる|fr=tr;jt=i", "o": "a grape|ぶどう", "p": "into her mouth|口に", "tn": "past"}
+{"h": "bomb", "en": "The museum has a room about old bombs.", "s": "the museum|その博物館", "v": "have|ある|fr=tr;part=が;sni", "o": "a room about old bombs|昔の爆弾についての部屋"}
+{"h": "van", "en": "A white van stopped outside our house.", "s": "a white van|白いワゴン車", "v": "stop|止まる|fr=intr", "p": "outside our house|わたしたちの家の外に", "tn": "past"}
+{"h": "camp", "en": "Our summer camp starts next Monday.", "s": "our summer camp|サマーキャンプ", "v": "start|始まる|fr=intr", "t": "next Monday|来週の月曜日に|ts=pres,fut,prog"}
+{"h": "shame", "en": "She felt shame about her rude words.", "s": "she", "v": "feel shame about|はずかしく思う|fr=tr;part=を", "o": "her rude words|自分の失礼な言葉|pl", "tn": "past"}
+{"h": "hop", "en": "The little bird hopped along the path.", "s": "the little bird|小鳥", "v": "hop|ぴょんぴょんはねる|fr=intr;jt=i", "p": "along the path|小道を", "tn": "past"}
+{"h": "beauty", "en": "The beauty of this lake is wonderful.", "s": "the beauty of this lake|この湖の美しさ", "st": "wonderful|すばらしい|jt=i"}
+{"h": "deserve", "en": "The players deserved their good results.", "s": "the players|選手たち|person;pl", "v": "deserve|ふさわしい|fr=tr;part=に;stative;jt=i;adj", "o": "good results|よい結果|pl", "poss": "self", "tn": "past"}
+{"h": "grace", "en": "She danced with great grace on stage.", "s": "she", "v": "dance|おどる|fr=intr;jt=g", "m": "with great grace|とても優雅に", "p": "on stage|ステージで", "aord": ["manner", "place"], "tn": "past"}
+{"h": "sweetheart", "en": "Her sweetheart gave her some flowers.", "s": "her sweetheart|かのじょの恋人|person", "v": "give", "io": "her", "o": "some flowers|花|pl", "tn": "past"}
+{"h": "justice", "en": "She wanted justice for her friend.", "s": "she", "v": "want", "o": "justice for her friend|友だちのための正義", "tn": "past"}
+{"h": "devil", "en": "The story has a funny little devil.", "s": "the story|その話", "v": "have|出てくる|fr=tr;part=が;sni", "o": "a funny little devil|おもしろい小さな悪魔"}
+{"h": "ghost", "en": "A friendly ghost lives in this story.", "s": "a friendly ghost|親しみやすいおばけ", "v": "live|出てくる|fr=intr", "p": "in this story|この話に"}
+{"h": "conversation", "en": "The students practiced short English conversations.", "s": "the students|生徒たち|person;pl", "v": "practice|練習する|fr=tr", "o": "short English conversations|短い英会話|pl", "tn": "past"}
+{"h": "advice", "en": "My teacher gave me some useful advice.", "s": "my teacher|先生|person", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "me", "o": "some useful advice|役に立つアドバイス", "tn": "past"}
+{"h": "trial", "en": "The book describes a famous trial.", "s": "the book|その本", "v": "describe|えがく|fr=tr", "o": "a famous trial|有名な裁判"}
+{"h": "super", "en": "We had a super time at the beach.", "s": "we", "v": "have a super time|最高に楽しく過ごす|fr=intr", "p": "at the beach|浜辺で", "tn": "past"}
+{"h": "breath", "en": "Can you hold your breath for ten seconds?", "s": "you", "v": "hold|止める|fr=tr;jt=i", "o": "breath|息", "poss": "self", "t": "for ten seconds|10秒間", "modal": "can", "q": 1}
+{"h": "crew", "en": "The ship has a friendly crew.", "s": "the ship|その船", "v": "have|いる|fr=tr;part=が;stative;sni;jt=i", "o": "a friendly crew|親切な乗組員"}
+{"h": "strength", "en": "Regular exercise can build your strength.", "s": "regular exercise|定期的な運動|sg", "v": "build|つける|fr=tr;jt=i", "o": "your strength|体力", "modal": "can"}
+{"h": "monster", "en": "The story has a friendly green monster.", "s": "the story|その話", "v": "have|出てくる|fr=tr;part=が;sni", "o": "a friendly green monster|やさしい緑の怪物"}
+{"h": "loud", "en": "The music is too loud for me.", "s": "the music|音楽", "st": "too loud for me|わたしにはうるさすぎる|jt=raw"}
+{"h": "scream", "en": "Did the children scream with joy?", "s": "the children|子どもたち|person;pl", "v": "scream|さけぶ|fr=intr", "m": "with joy|よろこんで", "tn": "past", "q": 1}
+{"h": "trick", "en": "My uncle showed us a funny trick.", "s": "my uncle|おじ|person;g=m", "v": "show|見せる|fr=tr;dt=to;jt=i", "io": "us", "o": "a funny trick|おもしろい手品", "tn": "past"}
+{"h": "credit", "en": "She deserves credit for her hard work.", "s": "she", "v": "deserve credit for|ほめられるべきだ|fr=tr;part=で;stative;jt=raw", "o": "her hard work|努力"}
+{"h": "pretend", "en": "The children pretended to be forest animals.", "s": "the children|子どもたち|person;pl", "v": "pretend to be|のふりをする|fr=tr", "o": "forest animals|森の動物|pl;np", "tn": "past"}
+{"h": "heat", "en": "The heat made us stay inside.", "s": "the heat|暑さ", "v": "caus_make", "o": "us", "tn": "past", "subs": {"caus": {"c": {"s": "us", "v": "stay|いる|fr=intr;jt=i", "p": "inside|家の中に"}}}}
+{"h": "brilliant", "en": "The young student gave a brilliant speech.", "s": "the young student|その若い生徒|person", "v": "give|する|fr=tr", "o": "a brilliant speech|すばらしいスピーチ", "tn": "past"}
+{"h": "opening", "en": "The opening of the new shop is tomorrow.", "s": "the opening of the new shop|新しい店の開店", "st": "tomorrow|明日|noun"}
+{"h": "property", "en": "The school keeps its property safe.", "s": "the school|学校", "v": "keep|大切に守る|fr=tr", "o": "property|財産", "poss": "self", "m": "safe||"}
+{"h": "gang", "en": "A gang of friends played in the park.", "s": "a gang of friends|友だちの仲間|person;sg", "v": "play", "p": "park", "tn": "past"}
+{"h": "staff", "en": "The hotel staff were very helpful.", "s": "the hotel staff|ホテルのスタッフ|person;pl", "st": "very helpful|とても親切|jt=na", "tn": "past"}
+{"h": "fate", "en": "She wondered about her future fate.", "s": "she", "v": "wonder about|思いをめぐらせる|fr=tr;part=に;jt=i", "o": "future fate|将来の運命", "poss": "self", "tn": "past"}
+{"h": "split", "en": "The class split into three groups.", "s": "the class|クラス", "v": "split|分かれる|fr=intr;jt=i;past=split;pp=split", "p": "into three groups|三つのグループに", "tn": "past"}
+{"h": "alarm", "en": "The school tested its alarms yesterday.", "s": "the school|学校", "v": "test|テストする|fr=tr", "o": "alarms|警報器|pl", "poss": "self", "t": "yesterday", "tn": "past"}
+{"h": "screw", "en": "He put the screws in a box.", "s": "he", "v": "put|入れる|fr=tr;jt=i", "o": "the screws|ねじ|pl", "p": "in a box|箱に", "tn": "past"}
+{"h": "path", "en": "The park has several beautiful paths.", "s": "the park|その公園", "v": "have|ある|fr=tr;part=が;sni", "o": "several beautiful paths|いくつかの美しい小道|pl"}
+{"h": "harm", "en": "The new rules caused no harm.", "s": "the new rules|新しいきまり|pl", "v": "cause|起こす|fr=tr", "o": "no harm|何の害も|np;nq", "tn": "past"}
+{"h": "remind", "en": "The photo reminded her of her hometown.", "s": "the photo|その写真", "v": "remind|思い出させる|fr=tr;part=に;jt=i", "o": "her", "m": "of her hometown|ふるさとを", "tn": "past"}
+{"h": "naked", "en": "The little tree stood naked in winter.", "s": "the little tree|小さな木", "v": "stand|立っている|fr=intr;jt=i", "m": "naked|葉を落として", "t": "in winter|冬に", "tn": "past"}
+{"h": "safety", "en": "The teacher explained the safety rules.", "s": "the teacher|先生|person", "v": "explain|説明する|fr=tr", "o": "the safety rules|安全のきまり|pl", "tn": "past"}
+{"h": "chest", "en": "She kept her blankets in a chest.", "s": "she", "v": "keep|しまう|fr=tr", "o": "blankets|毛布|pl", "poss": "self", "p": "in a chest|箱に", "tn": "past"}
+{"h": "sudden", "en": "We heard a sudden noise outside.", "s": "we", "v": "hear", "o": "a sudden noise|とつぜんの物音", "p": "outside|外で", "tn": "past"}

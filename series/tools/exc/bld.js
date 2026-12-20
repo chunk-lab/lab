@@ -59,7 +59,7 @@
     if (sp.io) c.iobj = ref('io', sp.io);
     if (sp.th) c.thing = ref('o', sp.th);
     for (const f of ['m', 'p', 't', 'w']) if (sp[f]) c[{ m: 'manner', p: 'place', t: 'time', w: 'with' }[f]] = ref(f, sp[f]);
-    for (const k of ['freq', 'degree', 'poss', 'modal', 'oadj', 'sadj', 'dts', 'imp', 'link', 'only', 'aord', 'share', 'quant', 'pbare', 'pfront', 'that', 'cif', 'vform', 'sepEnd']) if (sp[k] != null) c[k] = sp[k];
+    for (const k of ['freq', 'degree', 'poss', 'modal', 'oadj', 'sadj', 'dts', 'imp', 'link', 'only', 'aord', 'share', 'quant', 'pbare', 'pfront', 'that', 'cif', 'vform', 'sepEnd', 'canpos']) if (sp[k] != null) c[k] = sp[k];
     if (sp.pa) c.padv = ref('m', sp.pa);
     if (sp.lead) { const [en, ja] = sp.lead.split('|'); let f = E.FRONTS.find(x => low(x.en) === low(en) && (!ja || x.ja === ja)); if (!f) { f = { kind: 'leads', id: 'x' + (++seq) + '_lead', en, ja, e: '💬', g: 'link', custom: 'exc' }; items.push(f); E.buildLex([{ id: 'exc', items }]); } c.lead = f.id; }
     if (sp.than) c.than = ref('o', sp.than);

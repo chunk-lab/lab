@@ -29,7 +29,7 @@
 {"h": "sale", "en": "The sale starts at nine tomorrow.", "s": "the sale|セール", "v": "start|始まる|fr=intr", "t": "at nine tomorrow|明日9時に|ts=pres,fut,prog"}
 {"h": "fever", "en": "My brother has a slight fever today.", "s": "my brother|弟|person;g=m", "v": "have|ある|fr=tr;part=が", "o": "a slight fever|少し熱", "t": "today"}
 {"h": "medicine", "en": "She keeps her medicine in a safe place.", "s": "she", "v": "keep|しまっている|fr=tr;stative", "o": "medicine|薬", "poss": "self", "p": "in a safe place|安全な場所に"}
-{"h": "disease", "en": "This disease can affect many plants.", "s": "this disease|この病気", "v": "affect|うつる|fr=tr;part=に", "o": "many plants|たくさんの植物|pl", "modal": "can"}
+{"h": "disease", "en": "This disease can affect many plants.", "s": "this disease|この病気", "v": "affect|うつる|fr=tr;part=に", "o": "many plants|たくさんの植物|pl", "modal": "can", "canpos": true}
 {"h": "exercise", "en": "Do you get enough exercise each week?", "s": "you", "v": "get|する|fr=tr", "o": "enough exercise|十分な運動", "t": "each week|毎週", "q": 1}
 {"h": "diet", "en": "A healthy diet includes many vegetables.", "s": "a healthy diet|健康的な食事", "v": "include|ふくむ|fr=tr", "o": "many vegetables|たくさんの野菜|pl"}
 {"h": "death", "en": "The old poem speaks about life and death.", "s": "the old poem|その古い詩", "v": "speak about|うたう|fr=tr", "o": "life and death|生と死"}

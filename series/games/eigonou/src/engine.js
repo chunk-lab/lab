@@ -555,6 +555,7 @@ export function jaPred(c, ctx, o){
  if(c.semi && REALMOD.includes(m)){ const me=['p:i','p:we','p:you'].includes(c.subj); const inn=c.semi==='want'?(me?J.ms+(n?'たくない':'たい'):J.ms+(n?'たがらない':'たがる')):(n?J.d+'必要はない':J.na+'なきゃいけない'); const sf={will:'だろう',would:'だろう',must:'にちがいない',should:'はずだ'}[m]||'かもしれない'; return inn+sf; }
  if(m==='can' && c.q && !c.q.wh && tn==='pres' && (c.subj==='p:i'||c.subj==='p:we') && !c.passive && !c._pcan && !aru && !/^(いる|ある)$/.test(vd)) return J.te+(n?'はだめ':'もいい'); // Can I ...? は許可
  if(m==='can' && c.q && c.q.req && !c.q.wh && tn==='pres' && c.subj==='p:you' && !c.passive && !aru && !/^(いる|ある)$/.test(vd)) return J.te+(n?'くれない':'くれる'); // Can you ...? はお願い：〜してもいい？
+ if(m==='can' && c.canpos && !aru && !c.passive){ const pst=tn==='past'; return J.d+'ことが'+(n?(pst?'なかった':'ない'):(pst?'あった':'ある')); } // 「〜しうる」(可能性)の can は「〜ことがある」
  if(m==='can' && c.subj && c.subj[0]==='t' && !aru && !c.passive && !(N(c.subj)||{}).animal){ const pst=tn==='past'; return J.d+'ことが'+(n?(pst?'できなかった':'できない'):(pst?'できた':'できる')); } // 物が主語の can は「〜ことができる」
  if(m==='can' && /^(fall|fall_down|lose|forget|x_drop|c2_die)$/.test(v.id) && !aru && !c.passive){ const pst=tn==='past'; return (n?J.d+'はずが'+(pst?'なかった':'ない'):J.d+'こともあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 転ぶ・なくす＋can は能力でなく可能性
  if(m==='can' && vd==='いる' && !aru){ const pst=tn==='past'; return (n?'いるはずが'+(pst?'なかった':'ない'):'いることもあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 友人がいる＋can → いることもある
@@ -676,8 +677,8 @@ export function jaClause(c, ctx){
  if(q && /(予定|ところ|つもり)(ではない)?だ$/.test(out)) out=out.replace(/だ$/,'').replace(/ではない$/,'じゃない'); // 予定だ？→予定？
  return q? (cop? out.replace(/([^ん])だ$/,'$1') : out)+'？' : out;
 }
-export function sentenceJa(S){ const m0=S&&S.main; if(m0 && ([m0.subj,m0.obj,m0.thing].some(r=>r&&(N(r)||{}).nq) || [m0.padv,m0.manner].some(r=>r&&(MN(r)||{}).nq))) S=Object.assign({},S,{main:Object.assign({},m0,{neg:!m0.neg})}); // nobody / nothing は「誰も〜ない」
- let j=dedupJa(sentenceJa0(S)).replace(/\u0002(を|が|に|は|も)?/g,'').replace(/(?<![んい])だ？/g,'？'); j=j.replace(/もう([^。、]*?)もう/,'もう$1'); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
+export function sentenceJa(S){ const m0=S&&S.main; const st0=m0&&!m0.link&&predS(m0), pv0=m0&&predV(m0); const cop=(st0&&(st0.noun||st0.jt==='na'))||(pv0&&pv0.jaAdj&&pv0.jt==='na'); // 名詞・な形容詞の疑問は「〜だ？」でなく「〜？」 if(m0 && ([m0.subj,m0.obj,m0.thing].some(r=>r&&(N(r)||{}).nq) || [m0.padv,m0.manner].some(r=>r&&(MN(r)||{}).nq))) S=Object.assign({},S,{main:Object.assign({},m0,{neg:!m0.neg})}); // nobody / nothing は「誰も〜ない」
+ let j=dedupJa(sentenceJa0(S)).replace(/\u0002(を|が|に|は|も)?/g,'').replace(cop?/だ？$/:/^$/,cop?'？':'').replace(/(?<![んい])だ？/g,'？'); j=j.replace(/もう([^。、]*?)もう/,'もう$1'); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
 export function sentenceJa0(S){
  const c=S.main, subs=c.subs; const ctx={kind:'main',rels:{}};
  if(subs.rel){ const rs=predS(subs.rel.c); ctx.rels[subs.rel.head]=jaClause(subs.rel.c,{kind:'rel',gap:subs.rel.gap,inf:subs.rel.inf}).replace(/[。？]$/,'').replace(/だ$/, rs&&rs.noun?'である':'な'); }

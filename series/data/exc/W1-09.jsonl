@@ -4,8 +4,8 @@
 {"h": "hang", "en": "She hung her hat on the wall.", "s": "she", "v": "hang|かける|fr=tr;jt=i", "o": "hat|ぼうし", "poss": "self", "p": "on the wall|かべに", "tn": "past"}
 {"h": "dig", "en": "My father dug a hole yesterday.", "s": "my father|父|person;g=m", "v": "dig|ほる|fr=tr;jt=g", "o": "a hole|穴", "t": "yesterday", "tn": "past"}
 {"h": "bite", "en": "The baby bit into a banana.", "s": "the baby|赤ちゃん|person", "v": "bite into|かじる|fr=tr;jt=g", "o": "a banana|バナナ", "tn": "past"}
-{"h": "blow", "en": "The wind can blow very hard here.", "s": "the wind|風", "v": "blow|ふく|fr=intr", "m": "very hard|とても強く", "p": "here|ここでは", "modal": "can"}
-{"h": "burn", "en": "Dry wood can burn very quickly.", "s": "dry wood|かわいた木|sg", "v": "burn|燃える|fr=intr;jt=i", "m": "very quickly|とても速く", "modal": "can"}
+{"h": "blow", "en": "The wind can blow very hard here.", "s": "the wind|風", "v": "blow|ふく|fr=intr", "m": "very hard|とても強く", "p": "here|ここでは", "modal": "can", "canpos": true}
+{"h": "burn", "en": "Dry wood can burn very quickly.", "s": "dry wood|かわいた木|sg", "v": "burn|燃える|fr=intr;jt=i", "m": "very quickly|とても速く", "modal": "can", "canpos": true}
 {"h": "freeze", "en": "The water froze in the bottle.", "s": "the water|水", "v": "freeze|こおる|fr=intr;jt=g", "p": "in the bottle|ボトルの中で", "tn": "past"}
 {"h": "steal", "en": "Someone stole my bike last week.", "s": "someone|誰かが|person;sg;jtopic", "v": "steal|ぬすむ|fr=tr", "o": "my bike|わたしの自転車", "t": "last week|先週", "tn": "past"}
 {"h": "shoot", "en": "She shoots well from that spot.", "s": "she", "v": "shoot|シュートする|fr=intr", "m": "well|うまく", "p": "from that spot|あの場所から"}
@@ -50,7 +50,7 @@
 {"h": "compare", "en": "Can you compare their sizes for me?", "s": "you", "v": "compare|比べる|fr=tr;jt=i", "o": "their sizes|それらの大きさ|pl", "p": "for me|わたしのために", "modal": "can", "q": {"req": 1}}
 {"h": "contain", "en": "This box can contain many small toys.", "s": "this box|この箱", "v": "contain|入れる|fr=tr;jt=i", "o": "many small toys|たくさんの小さなおもちゃ|pl", "modal": "can"}
 {"h": "depend", "en": "She depended on her sister for help.", "s": "she", "v": "depend on|たよる|fr=tr;part=に;jt=g", "o": "her sister|姉|person", "p": "for help|助けを求めて", "tn": "past"}
-{"h": "destroy", "en": "Strong winds can destroy small houses.", "s": "strong winds|強い風|pl", "v": "destroy|こわす|fr=tr", "o": "small houses|小さな家|pl", "modal": "can"}
+{"h": "destroy", "en": "Strong winds can destroy small houses.", "s": "strong winds|強い風|pl", "v": "destroy|こわす|fr=tr", "o": "small houses|小さな家|pl", "modal": "can", "canpos": true}
 {"h": "discover", "en": "The children discovered a bird in the tree.", "s": "the children|子どもたち|person;pl", "v": "discover|見つける|fr=tr;jt=i", "o": "a bird|鳥", "p": "in the tree|木の中に", "tn": "past"}
 {"h": "enter", "en": "Can we enter the museum now?", "s": "we", "v": "enter|入る|fr=tr;part=に;jt=g", "o": "the museum|博物館", "t": "now", "modal": "can", "q": 1}
 {"h": "exist", "en": "These kinds of flowers exist in many places.", "s": "these kinds of flowers|この種類の花|pl", "v": "exist|ある|fr=intr;stative", "p": "in many places|いろいろな場所に"}
