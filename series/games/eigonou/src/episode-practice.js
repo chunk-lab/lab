@@ -1,14 +1,14 @@
 // 通常のアプリからは呼ばない。保存領域を持たない物語用フレームの中だけで使用。
 // そらくんの説明パネルは置かない。操作する場所を「暗い背景のくり抜き＋指マーク＋ひとこと」で重ねて示し、
 // 操作したら消えて、次の場所でまた出る。できあがった絵は画面いっぱいに見せる。
-import { APP, pick, render, setLevel } from './play.js';
+import { APP, go, pick, render, setLevel } from './play.js';
 import { sbDraw } from './slot.js';
 import { ENV } from './env.js';
 
 export function startEpisodePractice({ finish }) {
   setLevel('4'); // want to を維持できる設定。保存先はこのフレームのメモリだけ。
   pick('subj', 'p:i'); pick('modal', 'want'); pick('self', 'rest');   // 文は、できあがった状態から始める(「文を変化させて遊ぶ」が基本の流れ)
-  APP.finished = true; APP.diceKey = null; render(); sbDraw();
+  APP.finished = true; APP.diceKey = null; go('make'); sbDraw();   // はじめての練習は「つくる」の画面で(開いたときの「ことば」から切りかえる)
 
   const app = ENV.root; if (getComputedStyle(app).position === 'static') app.style.position = 'relative';
   const q = s => app.querySelector(s);

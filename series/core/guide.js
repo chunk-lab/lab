@@ -97,11 +97,13 @@ export function createGuide(core, deps = {}) {
     const off = core.events.on((game, name) => { if (game === 'eigonou' && name === 'word') saved = true; });
     core.openGame('eigonou');
     const E = s => document.querySelector('.ct-eigo ' + s), vis = s => { const el = E(s); return !!el && !el.hidden; };
-    const t0 = Date.now(); while (!E('.nav [data-v="reg"]') && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 300));
-    if (!E('.nav [data-v="reg"]')) { off(); return; }
+    const t0 = Date.now(); while (!E('.nav [data-v="words"]') && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 300));
+    if (!E('.nav [data-v="words"]')) { off(); return; }
     const val = s => ((E(s) || {}).value || '').trim();
     runCoach([
-      { w: 'b', t: '下の「ことば登録」を押してね。', sel: '.ct-eigo .nav [data-v="reg"]', wait: () => vis('[data-view="reg"]') },
+      { w: 'b', t: '下の「ことば」を押してね。', sel: '.ct-eigo .nav [data-v="words"]', wait: () => vis('[data-view="words"]') },
+      { w: 'b', t: '上の「自分」を押してね。', sel: '.ct-eigo [data-tab="mine"]', wait: () => !!E('[data-tab="mine"].on') },
+      { w: 'b', t: '「＋ ことばを登録する」を押してね。', sel: '.ct-eigo [data-reg]', wait: () => vis('[data-view="reg"]') },
       { w: 'b', t: '「英語」と「日本語」に、覚えたい単語を入れてね。\n思いつかなければ、a latte(ラテ)でもいいよ。', sel: '.ct-eigo .regf', wait: () => saved || (val('#rEn') && val('#rJa') && !['rEn', 'rJa'].includes((document.activeElement || {}).id)) },
       { w: 'b', t: 'どこで使う言葉かは、自動で決まるよ。\n下の「この言葉を登録してゲームで使う」を押してね。', sel: '#rSave', wait: () => saved },
       { w: 'b', f: 'joy', t: '登録できた!\nつぎは、下の「つくる」を押してみて。', sel: '.ct-eigo .nav [data-v="make"]', wait: () => vis('[data-view="make"]') },

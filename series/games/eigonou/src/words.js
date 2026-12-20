@@ -24,13 +24,14 @@ async function playWord(h, btn) {
     if (!e) { toast('この語の例文が見つかりませんでした'); return; }
     loadPlay(playExc({ en: e.en, ja: e.ja, exc: e }));
     APP.excHead = h;   // 完成させたら ✓
+    toast(`「${h}」の例文です。言葉を入れかえて遊んで、「完成」で ✓`);
   } catch (er) { console.error(er); toast('読みこめませんでした'); } finally { if (btn) btn.disabled = false; }
 }
 
 function listHTML(idx) {
   const nx = nextWord(idx);
   if (nx && W.open['s' + nx.s] === undefined) { W.open['s' + nx.s] = true; W.open[nx.s + '-' + nx.set] = true; }   // はじめは「つぎ」のある所を開いておく
-  let h = nx ? `<button class="wd-next" data-w="${esc(nx.h)}"><small>つぎ ▶ ${STAGE[nx.s]}・セット${nx.set + 1}</small><b>${esc(nx.h)}</b></button>` : `<p class="note">🎉 単語集の語を、ぜんぶ完成させました</p>`;
+  let h = nx ? `<button class="wd-next" data-w="${esc(nx.h)}"><small>つぎ ▶ ${STAGE[nx.s]}・セット${nx.set + 1}</small><b>${esc(nx.h)}</b><small>タップして例文を組み立てる</small></button>` : `<p class="note">🎉 単語集の語を、ぜんぶ完成させました</p>`;
   idx.forEach((list, s) => {
     const n = list.filter(done).length, op = W.open['s' + s];
     h += `<div class="wd-stage"><button class="wd-sh" data-st="${s}">${op ? '▼' : '▶'} ${STAGE[s]}<span>${n} / ${list.length}語</span></button>`;
