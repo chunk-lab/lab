@@ -194,7 +194,7 @@ export function pick(cat, val){ APP.lastPick=cat;
    case 'iobj': c.iobj=val; if(c.obj) c.dts='pp'; if(!c.obj) c.dts='oo'; APP.iobjLate=false; sp='iobj'; break;
    case 'iobjSkip': c.iobjSkip=true; sp=null; break;
    case 'dts': c.dts = c.dts==='pp'?'oo':'pp'; sp='sentence'; break;
-   case 'poss': c.poss=val; sp=null; if(val) setTimeout(()=>say(val),10); break;
+   case 'poss': c.poss=val; sp=null; if(val && val!=='self') setTimeout(()=>say(val),10); break;
    case 'thing': c.thing=val; sp='sentence'; break;
    case 'degree': c.degree=val; if(val) c.intens=null; if(val!=='more'&&val!=='as') c.than=null; if(!val) markPassed(APP.active,'cmp'); sp='state'; break;
    case 'than': c.than=val; break;
@@ -1035,7 +1035,7 @@ export function uiNodes(add, c, kind, st){
   const anyO = Z.some(z=>revealed(z.k)); const hyO=11, possO = thingsL.length && !caus && revealed('objR');
   if(!anyO && Z.length===1 && Z[0].k==='vc') prompt(tx('prompt.vc'),'👉');
   else if(!anyO) prompt(dt? (c.iobj? (N(c.iobj).obj||N(c.iobj).en)+' に 何を？' : '誰に？ 何を？') : (caus? '誰を？' : '誰を？ 何を？'),'👉');
-  if(thingsL.length && !caus && revealed('objR')){ const py=hyO+px(44); add('ui-posscap','<span class="auxcap">だれの？</span>',12,py,{cls:'lbl ui'}); [[null,'a/the'],['my','my'],['your','your'],['his','his'],['her','her']].forEach((q,i)=>add('pp-'+(q[0]||'none'),`<div class="pill xs ${c.poss===q[0]?'on':''}">${q[1]}</div>`,32+i*15,py,{cls:'ui fb',tap:()=>pick('poss',q[0])})); }
+  if(thingsL.length && !caus && revealed('objR')){ const py=hyO+px(44); add('ui-posscap','<span class="auxcap">だれの？</span>',12,py,{cls:'lbl ui'}); [[null,'a/the'],['self','自分の'],['my','my'],['your','your'],['his','his'],['her','her']].forEach((q,i)=>add('pp-'+(q[0]||'none'),`<div class="pill xs ${c.poss===q[0]?'on':''}">${q[1]}</div>`,30+i*13,py,{cls:'ui fb',tap:()=>pick('poss',q[0])})); }
   const any = Z.some(z=>revealed(z.k));
   if(anyO){ const za=Z.find(z=>revealed(z.k)); const zo=Z.filter(z=>z!==za); const ax=za.x1<=.5?27:(za.x0>=.5?72:50);
    add('lh-'+za.k,`<div class="lhead ${za.k==='objT'?'other':'do'}">${esc(za.ja||za.label)}</div>`,ax,hyO,{cls:'lbl ui'});

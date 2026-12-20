@@ -10,3 +10,4 @@
 - 言葉: `"英語|日本語|オプション"`(新しく作る) / `"英語"`(既存の言葉・代名詞)
 - オプション: fr=tr/intr、part=に(目的語の助詞)、jt=g/i(五段/一段)、person、pl/sg、g=m/f、loc、sni(〜には)、np(助詞を付けない: 誰も)、nq(日本語を否定にする: nobody)、sep(句動詞を分ける)
 - 文: tn(時制)、modal、ng、q(1 / {wh,w,wj,req})、poss:"self"(主語に連動する所有格)、pa(動詞の前の副詞)、aord(副詞の順)、subs(conj/comp/caus/relw …)、share(主語を共有する and/or)
+- `pack.py` … run.py の結果(r_*.json)を、アプリが読む `core/dict/exc/<頭文字>.js` にする。さがした語の頭文字のファイルだけを読み、AIなしで「つくる」に入る。

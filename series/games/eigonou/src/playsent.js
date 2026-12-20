@@ -198,6 +198,9 @@ export async function runTry({ en, ja, cls, kind, x }, say) {
   const p = await makePlay({ en, ja: (ax && ax.ja) || ja, cls, ai: ax }, k); if (!p) { toast('文を組み立てられませんでした'); return null; }
   savePlay(p); save(); return p;
 }
+// 組み立て済みの例文(core/dict/exc)を、AIなしで「つくる」に入れる。枠は初期値をはぶいてあるので、初期値に重ねて元にもどすだけ
+const fillC = c => { const o = Object.assign(newClause(c.type), c, { subs: {} }); for (const k in (c.subs || {})) { const s = c.subs[k]; o.subs[k] = s && s.c ? Object.assign({}, s, { c: fillC(s.c) }) : s; } return o; };
+export function playExc(x) { const p = { words: x.exc.w, expr: x.en, en: x.en, ja: x.ja, clause: fillC(x.exc.c) }; savePlay(p); return p; }
 // 入力して「使ってみる」を押すだけの画面(単体で使える)
 export function openTry(pre) {
   const root = ENV.root; if (!root) return; root.querySelector('.eg-try')?.remove();
@@ -227,7 +230,7 @@ export function openTry(pre) {
       box.innerHTML = L.length ? `<div style="font-size:12px;color:#8d7f9e;margin:0 0 4px">📖 内蔵の例文(タップで、この文で遊ぶ)</div>` + L.map((x, i) => `<button data-ex="${i}" style="display:block;width:100%;text-align:left;border:2px solid #e3dcf3;background:#faf8ff;border-radius:12px;padding:8px 10px;margin:0 0 5px;font:inherit;color:#3b3552"><span style="font-size:14px">${esc(x.en)}</span><br><span style="font-size:11px;color:#8d7f9e;font-weight:600">${esc(x.ja || '')}</span></button>`).join('') : `<div style="font-size:12px;color:#8d7f9e">内蔵の例文は見つかりませんでした。下のボタンでAIが新しい文を作ります。</div>`;
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = async () => {
         const x = L[+b.dataset.ex], msg = el.querySelector('[data-msg]'); b.disabled = true;
-        try { const p = await runTry({ en: x.en, ja: x.ja, cls: 'sentence' }, t => { msg.textContent = t; }); if (p) { el.remove(); loadPlay(p); return; } } catch (e) { console.error(e); msg.textContent = String(e && e.message || e).slice(0, 80); }
+        try { const p = x.exc ? playExc(x) : await runTry({ en: x.en, ja: x.ja, cls: 'sentence' }, t => { msg.textContent = t; }); if (p) { el.remove(); loadPlay(p); return; } } catch (e) { console.error(e); msg.textContent = String(e && e.message || e).slice(0, 80); }
         b.disabled = false;
       });
     };

@@ -14,6 +14,9 @@ export function createUseit(core) {
   const exReady = () => exP || (exP = loadScript(core.base + 'core/dict/ex.js').catch(() => { exP = null; }));
   let sentP = null;   // TOEIC例文(core/dict/sent.js)は、さがすときに1回だけ読み込む
   const sentReady = () => sentP || (sentP = loadScript(core.base + 'core/dict/sent.js').catch(() => { sentP = null; }));
+  // 英ラボで組み立て済みの例文(core/dict/exc/<頭文字>.js)。さがした語の頭文字のファイルだけを、そのとき1回読む。AIなしで「つくる」に入れられる
+  const excP = {};
+  const excOf = async w => { const k = /^[a-z]/.test(w) ? w[0] : '_'; if (!excP[k]) excP[k] = loadScript(core.base + 'core/dict/exc/' + k + '.js').catch(() => { delete excP[k]; }); await excP[k]; return (window.__csExc || {})[w] || null; };
   // 例文のある見出しだけを、最初の入力時に索引化。起動時は読まない。
   let entries;
   async function examples() {
@@ -37,6 +40,7 @@ export function createUseit(core) {
       re = ws.length > 1 ? new RegExp('\\b' + esc2(stem) + '(e|es|ed|d|ing|s)?\\s+' + ws.slice(1).map(esc2).join('\\s+') + '\\b', 'i') : new RegExp('\\b' + esc2(w) + '(s|es|ed|d|ing)?\\b', 'i');
     const hit = t => re.test(t);
     const out = [], first = [], seen = new Set(), push = (e, j, from) => { const k = e.toLowerCase(); if (!seen.has(k) && hit(e)) { seen.add(k); out.push({ en: e, ja: j || '', from }); } };
+    try { const x = await excOf(w); if (x) { seen.add(x.en.toLowerCase()); first.push({ en: x.en, ja: x.ja, from: '英ラボ', exc: x }); } } catch (e) { }
     for (const row of (await examples()).get(w) || []) {
       const key = row.en.toLowerCase();
       if (!seen.has(key)) { seen.add(key); first.push(row); }
