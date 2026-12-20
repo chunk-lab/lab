@@ -49,7 +49,7 @@
 {"h": "attach", "en": "He attached a bell to his bicycle.", "s": "he", "v": "attach|つける|fr=tr;jt=i", "o": "a bell|ベル", "p": "to his bicycle|自転車に", "tn": "past"}
 {"h": "exclude", "en": "The teacher excluded the extra questions.", "s": "the teacher|先生|person", "v": "exclude|外す|fr=tr", "o": "the extra questions|追加の問題|pl", "tn": "past"}
 {"h": "expand", "en": "Can you expand this picture on the screen?", "s": "you", "v": "expand|大きくする|fr=tr", "o": "this picture|この画像", "p": "on the screen|画面で", "modal": "can", "q": {"req": 1}}
-{"h": "shrink", "en": "Some clothes shrink in hot water.", "s": "some clothes|服の中には|pl;jtopic", "v": "shrink|ちぢむものもある|fr=intr;jt=raw", "p": "in hot water|お湯で"}
+{"h": "shrink", "en": "Some clothes shrink in hot water.", "s": "some clothes|服の中には|pl;jtopic", "v": "shrink|ちぢむものもある|fr=intr;jt=aru", "p": "in hot water|お湯で"}
 {"h": "float", "en": "Small leaves float on the water.", "s": "small leaves|小さな葉|pl", "v": "float|うかぶ|fr=intr", "p": "on the water|水に"}
 {"h": "melt", "en": "Ice will melt in warm water.", "s": "ice|氷|sg", "v": "melt|とける|fr=intr;jt=i", "p": "in warm water|温かい水の中で", "tn": "fut"}
 {"h": "disappear", "en": "The boat disappeared into the distance.", "s": "the boat|ボート", "v": "disappear|見えなくなる|fr=intr;jt=g", "p": "into the distance|遠くに", "tn": "past"}

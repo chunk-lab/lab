@@ -255,7 +255,7 @@ export function genClause(c, ctx){ let agr=null;
  if(ctx.kind==='part' || vcf==='ing' || (ctx.kind==='caus' && ctx.ing)){ const mi=L.findIndex(x=>x.type==='main'); if(mi>=0 && L[mi].lem) { L[mi].t=vform(L[mi].lem,'ing',agr); } }
  // do-support
  let invert = q && wh!=='subj' && (ctx.kind==='main' || (ctx.kind==='conj' && ctx.conj==='nor'));
- const needDo = ((c.neg&&ctx.kind!=='caus') || invert) && !auxable(L[0]) && !base;
+ const needDo = ((c.neg&&ctx.kind!=='caus') || invert || c._qb) && !auxable(L[0]) && !base;
  if(needDo){ const f=L[0].form||((['past','pastprog'].includes(cc.tense))?'past':'pres'); L.unshift({lem:'do',type:'aux',role:'do',form:f,t:vform('do',f,agr)}); if(L[1].lem){ L[1].t=vform(L[1].lem,'base',agr); L[1].form='base'; } }
  if(c.neg && !base && ctx.kind!=='caus'){
   if(cc.modal==='prob' && L[0].t==='will' && L[1] && L[1].t==='probably'){ L[0].t='probably'; L[1].t="won't"; }
@@ -420,7 +420,7 @@ export function sentenceParts(S){
  return parts;
 }
 // 主語を共有する and/or/but の後半(c.share)は、前半の時制・助動詞・否定をそのまま使う(助動詞は前半にだけ出す)
-function shareC(m,s){ return (s&&s.share)? Object.assign({},s,{tense:m.tense,modal:m.modal,neg:m.neg,q:null}) : s; }
+function shareC(m,s){ return (s&&s.share)? Object.assign({},s,{tense:m.tense,modal:m.modal,neg:m.neg,q:null,_qb:!!(m.q&&!m.q.wh)}) : s; }
 export function subChunks(S, kind){
  const sb=S.main.subs[kind]; const c=S.main;
  if(kind==='conj'){ const cj=CJ(sb.conj); const r=genClause(sb.conj==='nor'?Object.assign({},sb.c,{neg:false}):shareC(c,sb.c),{kind:'conj',key:'conj',conj:sb.conj}); const cjc={key:'conj.cj',en:cj.en,ja:cj.ja,cat:'conj',pos:'conj',clause:'conj'}; if(cj.conc){ const si=r.findIndex(x=>/state$/.test(String(x.key))&&x.en); if(si>=0){ const st0=r.splice(si,1)[0]; r.unshift(cjc); r.unshift(st0); return r; } } r.unshift(cjc); return r; }

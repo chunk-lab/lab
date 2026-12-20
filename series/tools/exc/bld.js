@@ -20,6 +20,7 @@
     }
     if (kind === 'times' && o.ts) x.ts = o.ts.split(',');
     if (o.jt) x.jt = o.jt;
+    if (kind === 'verbs' && /ある$/.test(ja) && (!o.jt || o.jt === 'g')) x.jt = 'aru'; // 「ある」の否定は「ない」
     if (o.pl) x.pl = 1; if (o.sg) x.pl = 0;
     const it = C.makeItem(kind, { en, ja, e: o.e || '', x });
     it.id = 'x' + (++seq) + '_' + H.replace(/[^a-z0-9]/gi, '').slice(0, 12);

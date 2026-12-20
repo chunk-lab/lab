@@ -46,7 +46,7 @@
 {"h":"shadow","en":"The tree made a long shadow.","s":"the tree|その木","v":"make|作る|fr=tr","o":"a long shadow|長いかげ","tn":"past"}
 {"h":"dust","en":"She wiped the dust from the window.","s":"she","v":"wipe|ふき取る|fr=tr","o":"the dust|ほこり","p":"from the window|窓から","tn":"past"}
 {"h":"smoke","en":"The wind carried the smoke away.","s":"the wind|風","v":"carry away|運び去る|fr=tr;sep","o":"the smoke|けむり","sepEnd":true,"tn":"past"}
-{"h":"gas","en":"Some gases have no color at all.","s":"some gases|気体の中には|pl;jtopic","v":"have no color at all|まったく色がないものもある|fr=intr;jt=raw"}
+{"h":"gas","en":"Some gases have no color at all.","s":"some gases|気体の中には|pl;jtopic","v":"have no color at all|まったく色がないものもある|fr=intr;jt=aru"}
 {"h":"oil","en":"Does this soup have oil in it?","s":"this soup|このスープ","v":"have|入っている|fr=tr;part=が;stative;sni","o":"oil|油","p":"in it||","q":1}
 {"h":"gold","en":"This ring is made of gold.","s":"this ring|この指輪","st":"made of gold|金でできている|jt=raw"}
 {"h":"silver","en":"The shop sells cups made of silver.","s":"the shop|その店","v":"sell|売る|fr=tr;jt=g","o":"cups made of silver|銀のカップ|pl"}
