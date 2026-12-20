@@ -7,7 +7,7 @@
 {"h": "solution", "en": "We finally found a solution to the problem.", "s": "we", "pa": "finally|ついに", "v": "find|見つける|fr=tr;jt=i", "o": "a solution to the problem|その問題の解決策", "tn": "past"}
 {"h": "species", "en": "This species of bird lives near the river.", "s": "this species of bird|この種類の鳥", "v": "live|すむ|fr=intr", "p": "near the river|川の近くに"}
 {"h": "speaker", "en": "Several speakers shared their experiences at the event.", "s": "several speakers|何人かの話し手|person;pl", "v": "share|話す|fr=tr", "o": "experiences|経験|pl", "poss": "self", "p": "at the event|そのイベントで", "tn": "past"}
-{"h": "strategy", "en": "Our team needs a new strategy for the next game.", "s": "our team|わたしたちのチーム", "v": "need|必要|fr=tr;part=が;stative;jt=na;sni", "o": "a new strategy for the next game|次の試合のための新しい作戦"}
+{"h": "strategy", "en": "Our team needs a new strategy for the next game.", "s": "our team|わたしたちのチーム", "v": "need|必要|fr=tr;part=が;stative;jt=na;adj;sni", "o": "a new strategy for the next game|次の試合のための新しい作戦"}
 {"h": "threat", "en": "The farmers discussed threats to their fruit trees.", "s": "the farmers|農家の人たち|person;pl", "v": "discuss|話し合う|fr=tr;part=について", "o": "threats to their fruit trees|果物の木への危険|pl", "tn": "past"}
 {"h": "topic", "en": "Today's topic is how to save water at home.", "s": "today's topic|今日の話題", "st": "how to save water at home|家で水を節約する方法|noun"}
 {"h": "victim", "en": "The victim of the online trick asked for help.", "s": "the victim of the online trick|ネットのだましの被害者|person", "v": "ask for|求める|fr=tr;jt=i", "o": "help|助け", "tn": "past"}
@@ -33,7 +33,7 @@
 {"h": "tough", "en": "Our coach is tough but always treats us fairly.", "s": "our coach|わたしたちのコーチ|person", "st": "tough|きびしい|jt=i", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "our coach|わたしたちのコーチ|person", "share": true, "freq": "always", "v": "treat|あつかう|fr=tr", "o": "us", "m": "fairly|公平に"}}}}
 {"h": "dare", "en": "She dared to ask a question during the lecture.", "s": "she", "v": "dare to ask a question|思い切って質問する|fr=intr", "t": "during the lecture|講義中に", "tn": "past"}
 {"h": "involved", "en": "The teacher explained the involved process step by step.", "s": "the teacher|先生|person", "v": "explain|説明する|fr=tr", "o": "the involved process|複雑な手順", "m": "step by step|一つずつ", "tn": "past"}
-{"h": "holy", "en": "Why do people call this mountain holy?", "s": "people|人々|person;pl", "v": "call|呼ぶ|fr=tr", "o": "this mountain|この山", "m": "holy|神聖な山と", "q": {"wh": "reason", "w": "why", "wj": "なぜ"}}
+{"h": "holy", "en": "Why do people call this mountain holy?", "s": "people|人々|person;pl", "v": "call|呼ぶ|fr=tr", "o": "this mountain|この山", "m": "holy|神聖な山と", "q": {"wh": "why", "w": "why", "wj": "なぜ"}}
 {"h": "bob", "en": "The small boats bob up and down on the water.", "s": "the small boats|小さなボート|pl", "v": "bob up and down|上下にゆれる|fr=intr;jt=i", "p": "on the water|水の上で"}
 {"h": "grand", "en": "The palace had grand rooms filled with paintings.", "s": "the palace|その宮殿", "v": "have|ある|fr=tr;part=が;sni", "o": "grand rooms filled with paintings|絵でいっぱいの壮大な部屋|pl", "tn": "past"}
 {"h": "director", "en": "Did the film director choose the young actor?", "s": "the film director|映画監督|person", "v": "choose|選ぶ|fr=tr", "o": "the young actor|若い俳優|person", "tn": "past", "q": 1}
