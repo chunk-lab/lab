@@ -296,6 +296,7 @@ export function genClause(c, ctx){ let agr=null;
   const mainIdx = Ls.findIndex(e=>e.type==='main');
   const pre = Ls.slice(0, mainIdx<0?Ls.length:mainIdx).map(e=>e.t).filter(Boolean);
   const m = mainIdx>=0? Ls[mainIdx]:null;
+  if(c.padv && !Ls.length){ const pa=MN(c.padv); if(pa) push('freq',pa.en,pa.ja,'freq','adv'); } // Is he still …? (be が前に出たあと)
   if(c.padv && c.pfront && m && m.role!=='mainbe'){ const pa=MN(c.padv); if(pa) push('freq',pa.en,pa.ja,'freq','adv'); }
   if(pre.length && !c.share) push('aux', pre.join(' '), auxJa(cc,false), c.modal?'modal':'tense','aux');
   const FA = c.freq && typeof FREQADV!=='undefined' ? FREQADV.find(f=>f.id===c.freq) : null;
@@ -445,7 +446,7 @@ export function sentenceText(S){
 }
 // 前置詞・副詞のだぶり(on on)を1つに。助詞のだぶり(はは・をを)は日本語側で
 export function dedupEn(t){ return String(t).replace(/\b(on|in|out|up|off|over|down|at|to|of|for|with|about|from|into|away|back|through|around|along|after|against|by)\s+\1\b/gi,'$1'); }
-export function dedupJa(j){ return String(j).replace(/([はがをにへ])\1+/g,'$1'); }
+export function dedupJa(j){ return String(j).replace(/([がをへ])\1+/g,'$1').replace(/([はに])\1+(?![ぁ-ゖ])/g,'$1'); } // 「わたしははずかしい」の「はは」は消さない
 
 // ================= JAPANESE =================
 export let GD;
@@ -656,7 +657,7 @@ export function jaClause(c, ctx){
  if(s && c.degree==='more' && c.than) pieces.push(N(c.than).ja+'より');
  if(s && c.degree==='as' && c.than) pieces.push(N(c.than).ja+'と同じくらい');
  if(s && c.degree==='most' && c.scope) pieces.push(SCOPE[c.scope].ja);
- if(s && ctx.compJa && !v) { const ic=c.subs&&c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?'かどうか':'か')+(/^(sure|certain|clear|true|obvious)$/.test(s.en)?'は':'が'):(/^(sure|certain|clear|true|obvious)$/.test(s.en)?'ということは':'ことが'))); }
+ if(s && ctx.compJa && !v) { const ic=c.subs&&c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?'かどうか':'か')+(/^(sure|certain|clear|true|obvious)$/.test(s.en)?'は':'が'):(s.clj!=null?s.clj:/^(sure|certain|clear|true|obvious)$/.test(s.en)?'ということは':'ことが'))); }
  if(s && c.degree==='very') pieces.push('とても');
  if(s && c.degree==='most') pieces.push('いちばん');
  if(v && needsObj(c) && !c.passive && wh!=='action'){
@@ -678,7 +679,8 @@ export function jaClause(c, ctx){
  if(q && /(予定|ところ|つもり)(ではない)?だ$/.test(out)) out=out.replace(/だ$/,'').replace(/ではない$/,'じゃない'); // 予定だ？→予定？
  return q? (cop? out.replace(/([^ん])だ$/,'$1') : out)+'？' : out;
 }
-export function sentenceJa(S){ const m0=S&&S.main; const st0=m0&&!m0.link&&predS(m0), pv0=m0&&predV(m0); const cop=(st0&&(st0.noun||st0.jt==='na'))||(pv0&&pv0.jaAdj&&pv0.jt==='na'); // 名詞・な形容詞の疑問は「〜だ？」でなく「〜？」 if(m0 && ([m0.subj,m0.obj,m0.thing].some(r=>r&&(N(r)||{}).nq) || [m0.padv,m0.manner].some(r=>r&&(MN(r)||{}).nq))) S=Object.assign({},S,{main:Object.assign({},m0,{neg:!m0.neg})}); // nobody / nothing は「誰も〜ない」
+export function sentenceJa(S){ const m0=S&&S.main; const st0=m0&&!m0.link&&predS(m0), pv0=m0&&predV(m0); const cop=(st0&&(st0.noun||st0.jt==='na'))||(pv0&&pv0.jaAdj&&pv0.jt==='na'); // 名詞・な形容詞の疑問は「〜だ？」でなく「〜？」
+ if(m0 && ([m0.subj,m0.obj,m0.thing].some(r=>r&&(N(r)||{}).nq) || [m0.padv,m0.manner].some(r=>r&&(MN(r)||{}).nq))) S=Object.assign({},S,{main:Object.assign({},m0,{neg:!m0.neg})}); // nobody / nothing は「誰も〜ない」
  let j=dedupJa(sentenceJa0(S)).replace(/\u0002(を|が|に|は|も)?/g,'').replace(cop?/だ？$/:/^$/,cop?'？':'').replace(/(?<![んい])だ？/g,'？'); j=j.replace(/もう([^。、]*?)もう/,'もう$1'); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
 export function sentenceJa0(S){
  const c=S.main, subs=c.subs; const ctx={kind:'main',rels:{}};
@@ -702,10 +704,10 @@ export function sentenceJa0(S){
   const cj=CJ(subs.conj.conj); let sc0=shareC(c,subs.conj.c); if(cj.id==='unless' && sc0) sc0=Object.assign({},sc0,{neg:!sc0.neg}); if(sc0 && [sc0.subj,sc0.obj,sc0.thing].some(r=>r&&(N(r)||{}).nq)) sc0=Object.assign({},sc0,{neg:!sc0.neg}); // none were left → 一つも残っていなかった if(cj.id==='nor' && sc0) sc0=Object.assign({},sc0,{neg:true}); // unless = 〜しないと
   if(['before','until'].includes(cj.id) && sc0 && /^past/.test(sc0.tense)) sc0=Object.assign({},sc0,{tense:sc0.tense==='pastprog'?'prog':sc0.tense==='pastperf'?'perf':'pres'}); // 「〜する前に」「〜するまで」は辞書形
   let sj=jaClause(sc0,{kind:'conj',conj:subs.conj.conj});
-  const suf={when:'とき',if:'なら',because:'から',since:'から',unless:'と',wherever:'ところならどこでも',before:'前に',after:'後で',until:'まで',while:'間',although:'けれど',though:'けれど',i_asconc:'けれど'}[cj.id] || (typeof CONJ_SUF!=='undefined' && CONJ_SUF[cj.id]) || '';
+  const suf={when:'とき',if:'なら',because:'から',since:'から',unless:'と',wherever:'ところならどこでも',as:'とき',before:'前に',after:'後で',until:'まで',while:'間',although:'けれど',though:'けれど',i_asconc:'けれど'}[cj.id] || (typeof CONJ_SUF!=='undefined' && CONJ_SUF[cj.id]) || '';
   if(cj.back && typeof CONJ_SUF!=='undefined' && CONJ_SUF[cj.id]) return sj.replace(/[。？]$/,'')+CONJ_SUF[cj.id]+'、'+main.replace(/[。]$/,'')+(c.q?'':'。');
   if(cj.id==='butalso'){ const m0=main.replace(/[。？]$/,'').replace(/だ$/,'な'); let s0=sj.replace(/[。？]$/,'').replace(/(.+)が(いる|ある)$/,'$1だ'); if(/だ$/.test(s0)) s0=s0.replace(/だ$/,'でもある'); else if(/い$/.test(s0)) s0=s0.replace(/い$/,'くもある'); else if(/する$/.test(s0)) s0=s0.replace(/する$/,'しもする'); else if(/[えけせてねへめれげぜでべぺいきしちにひみりぎじぢびぴ]る$/.test(s0)) s0=s0.replace(/る$/,'もする'); else if(/る$/.test(s0)) s0=s0.replace(/る$/,'りもする'); else s0=s0.replace(/[うくぐすつぬぶむ]$/,x=>({'う':'い','く':'き','ぐ':'ぎ','す':'し','つ':'ち','ぬ':'に','ぶ':'び','む':'み'})[x])+'もする'; return m0+(c.nonly?'だけでなく、':'。しかも、')+s0+'。'; }
-  if(cj.back){ const lk={but:'けど、',and:'。そして、',so:'。だから、',or:'。それとも、',nor:'し、',therefore:'。だから、',otherwise:'。そうしないと、',meanwhile:'。その間に、',moreover:'。そのうえ、',besides:'。それに、'}[cj.id]; return main.replace(/？$/,'')+lk+sj+(c.q?'？':'。'); }
+  if(cj.back){ const lk={but:'けど、',and:'。そして、',so:'。だから、',or:'。それとも、',nor:'し、',therefore:'。だから、',otherwise:'。そうしないと、',meanwhile:'。その間に、',moreover:'。そのうえ、',besides:'。それに、',similarly:'。同じように、'}[cj.id]; return main.replace(/？$/,'')+lk+sj+(c.q?'？':'。'); }
   if(cj.id==='ifx'){ const mj=main.replace(/[。？]$/,'').replace(/だ$/,'な'); return sj.replace(/[。？]$/,'')+'ら、'+mj+'のになあ'+(c.q?'？':'。'); }
   if(cj.id==='while') sj=sj.replace(/いる$/,'いる');
   if(suf==='なら') sj=sj.replace(/だ$/,''); // 晴れだなら → 晴れなら
@@ -1313,7 +1315,9 @@ CONJS = [
  {id:'meanwhile',en:'meanwhile,',ja:'その間に',e:'⏳',kind:'co',back:1,semi:1},
  {id:'moreover',en:'moreover,',ja:'そのうえ',e:'➕',kind:'co',back:1,semi:1},
  {id:'besides',en:'besides,',ja:'それに',e:'➕',kind:'co',back:1,semi:1},
+ {id:'similarly',en:'similarly,',ja:'同じように',e:'🟰',kind:'co',back:1,semi:1},
  {id:'wherever',en:'wherever',ja:'どこでも',e:'🧭',kind:'when'},
+ {id:'as',en:'as',ja:'〜とき',e:'⏱️',kind:'when'},
  {id:'but',en:'but',ja:'でも',e:'🔀',kind:'co',back:1},
  {id:'butalso',en:'but also',ja:'しかも',e:'➕',kind:'co',back:1},
  {id:'and',en:'and',ja:'そして',e:'➕',kind:'co',back:1},
