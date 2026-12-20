@@ -565,6 +565,7 @@ export function jaPred(c, ctx, o){
  if(m==='can'){ const P=jconj(J.pot,'i'); if(tn==='past') return n?P.na+'なかった':P.ta; if(tn==='fut') return (n?P.na+'ない':P.d)+'だろう'; return n?P.na+'ない':P.d; }
  if(m==='want'){ const me=['p:i','p:we','p:you'].includes(c.subj); if(!me && ctx && ctx.kind!=='rel'){ const b=J.ms+'たがって'; return b+(tn==='past'?(n?'いなかった':'いた'):(n?'いない':'いる')); } const f= tn==='past'?(n?'pastneg':'past'):(n?'neg':'plain'); return iconj(J.ms+'た', f); }
  if(m==='haveto'){ if(n) return J.d+'必要はない'+(tn==='past'?'（なかった）':''); return J.na+'なきゃいけな'+(tn==='past'?'かった':'い')+(tn==='fut'?'だろう':''); }
+ if(m==='could' && c.subj && c.subj[0]==='t' && !(N(c.subj)||{}).animal && !aru) return (n?J.na+'ない':J.d)+'可能性がある'; // 物が主語の could は「〜する可能性がある」
  if(m==='could'){ const P=jconj(J.pot,'i'); return (n?P.na+'ない':P.d)+'かもしれない'; }
  if(m==='might'){ let b = tn==='prog'?(J.te+(n?'いない':'いる')): tn==='perf'?(n?J.na+'なかった':J.ta):(n?J.na+'ない':J.d); return b+'かもしれない'; }
  if(m==='should'){ if(tn==='perf') return (n?J.na+'なければよかった':J.ta+'ほうがよかった'); return n?J.na+'ないほうがいい':J.ta+'ほうがいい'; }
