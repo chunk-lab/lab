@@ -281,7 +281,7 @@ export function genClause(c, ctx){ let agr=null;
  // subject
  if((ctx.kind!=='rel' || ctx.gap==='o') && !ctx.inf && ctx.kind!=='purpose' && ctx.kind!=='part' && ctx.kind!=='caus' && !(ctx.kind==='comp' && c.vform) && !c.share){
   if(wh==='subj'){ /* wh already */ }
-  else if(subjRef){ const n=N(subjRef); const sa=(!c.passive&&c.sadj&&!n.pron)?ST(c.sadj):null; let sen=(ctx.kind==='main' && c.subs.rel && c.subs.rel.head==='subj' && !c.subs.rel.inf)? n.en : n.en; if(sa) sen=withAdjEn(sen,sa.en); if(c.spm) sen+=' '+c.spm.en; push('subj', sen, (c.spm?c.spm.ja:'')+(sa?attrJa(sa):'')+n.ja+((ctx.kind==='main'||(ctx.kind==='conj'&&CJ(ctx.conj)&&CJ(ctx.conj).back))?'は':'が'), c.passive?'obj':'subj','noun',{subject:1}); relAfter(c.passive?'obj':'subj'); }
+  else if(subjRef){ const n=N(subjRef); const sa=(!c.passive&&c.sadj&&!n.pron)?ST(c.sadj):null; let sen=(ctx.kind==='main' && c.subs.rel && c.subs.rel.head==='subj' && !c.subs.rel.inf)? n.en : n.en; if(sa) sen=withAdjEn(sen,sa.en); if(c.spm) sen+=' '+c.spm.en; push('subj', sen, (c.spm?c.spm.ja:'')+(sa?attrJa(sa):'')+n.ja+((ctx.kind==='main'||(ctx.kind==='conj'&&CJ(ctx.conj)&&CJ(ctx.conj).back&&CJ(ctx.conj).kind!=='purpose'))?'は':'が'), c.passive?'obj':'subj','noun',{subject:1}); relAfter(c.passive?'obj':'subj'); }
   else push('subj','',c.passive?'何が？':'誰が？',c.passive?'obj':'subj','noun',{hole:1,subject:1});
  }
  mainChunks(restL, agr);
@@ -594,7 +594,7 @@ export function jaClause(c, ctx){
  if(ctx.kind==='main'&&c.q&&!c.q.wh&&c.subj==='p:you'&&!c.neg&&typeof isVc==='function'&&isVc(c)&&predV(c)&&predV(c).id==='b_mind'&&c.subs.comp.c.vform==='ing'){ try{ const vc=vcJa(c); if(vc&&vc.te){ const w=(c.modal==='would'||c.modal==='could'); return vc.te+(w?'もらえませんか？':'もいいですか？'); } }catch(e){} }
  const v=predV(c), s=predS(c), q=(ctx.kind==='main'||(ctx.kind==='comp'&&!c.vform))?c.q:null, wh=q&&q.wh;
  const pieces=[];
- const topic = (ctx.kind==='main' || (ctx.kind==='conj' && CJ(ctx.conj) && CJ(ctx.conj).back))?'は':'が'; // and/so/but/or の後半は、もう一つの文なので「は」
+ const topic = (ctx.kind==='main' || (ctx.kind==='conj' && CJ(ctx.conj) && CJ(ctx.conj).back && CJ(ctx.conj).kind!=='purpose'))?'は':'が'; // and/so/but/or の後半は、もう一つの文なので「は」
  const relwJa = ctx.relw||{};
  const cc=Object.assign({},c); if(c.freq==='never'||c.freq==='hardly') cc.neg=true; if(['subj','obj','thing'].some(f=>c[f]&&typeof (N(c[f])||{}).negq==='string')) cc.neg=true;
  if(ctx.kind==='conj' && ctx.conj==='ifx'){ cc.tense='past'; cc.modal=null; }
@@ -704,7 +704,7 @@ export function sentenceJa0(S){
   const cj=CJ(subs.conj.conj); let sc0=shareC(c,subs.conj.c); if(cj.id==='unless' && sc0) sc0=Object.assign({},sc0,{neg:!sc0.neg}); if(sc0 && [sc0.subj,sc0.obj,sc0.thing].some(r=>r&&(N(r)||{}).nq)) sc0=Object.assign({},sc0,{neg:!sc0.neg}); // none were left → 一つも残っていなかった if(cj.id==='nor' && sc0) sc0=Object.assign({},sc0,{neg:true}); // unless = 〜しないと
   if(['before','until'].includes(cj.id) && sc0 && /^past/.test(sc0.tense)) sc0=Object.assign({},sc0,{tense:sc0.tense==='pastprog'?'prog':sc0.tense==='pastperf'?'perf':'pres'}); // 「〜する前に」「〜するまで」は辞書形
   let sj=jaClause(sc0,{kind:'conj',conj:subs.conj.conj});
-  const suf={when:'とき',if:'なら',because:'から',since:'から',unless:'と',wherever:'ところならどこでも',as:'とき',before:'前に',after:'後で',until:'まで',while:'間',although:'けれど',though:'けれど',i_asconc:'けれど'}[cj.id] || (typeof CONJ_SUF!=='undefined' && CONJ_SUF[cj.id]) || '';
+  const suf={when:'とき',if:'なら',because:'から',since:'から',unless:'と',wherever:'ところならどこでも',as:'とき',sopurp:'ように',before:'前に',after:'後で',until:'まで',while:'間',although:'けれど',though:'けれど',i_asconc:'けれど'}[cj.id] || (typeof CONJ_SUF!=='undefined' && CONJ_SUF[cj.id]) || '';
   if(cj.back && typeof CONJ_SUF!=='undefined' && CONJ_SUF[cj.id]) return sj.replace(/[。？]$/,'')+CONJ_SUF[cj.id]+'、'+main.replace(/[。]$/,'')+(c.q?'':'。');
   if(cj.id==='butalso'){ const m0=main.replace(/[。？]$/,'').replace(/だ$/,'な'); let s0=sj.replace(/[。？]$/,'').replace(/(.+)が(いる|ある)$/,'$1だ'); if(/だ$/.test(s0)) s0=s0.replace(/だ$/,'でもある'); else if(/い$/.test(s0)) s0=s0.replace(/い$/,'くもある'); else if(/する$/.test(s0)) s0=s0.replace(/する$/,'しもする'); else if(/[えけせてねへめれげぜでべぺいきしちにひみりぎじぢびぴ]る$/.test(s0)) s0=s0.replace(/る$/,'もする'); else if(/る$/.test(s0)) s0=s0.replace(/る$/,'りもする'); else s0=s0.replace(/[うくぐすつぬぶむ]$/,x=>({'う':'い','く':'き','ぐ':'ぎ','す':'し','つ':'ち','ぬ':'に','ぶ':'び','む':'み'})[x])+'もする'; return m0+(c.nonly?'だけでなく、':'。しかも、')+s0+'。'; }
   if(cj.back){ const lk={but:'けど、',and:'。そして、',so:'。だから、',or:'。それとも、',nor:'し、',therefore:'。だから、',otherwise:'。そうしないと、',meanwhile:'。その間に、',moreover:'。そのうえ、',besides:'。それに、',similarly:'。同じように、'}[cj.id]; return main.replace(/？$/,'')+lk+sj+(c.q?'？':'。'); }
@@ -1318,6 +1318,7 @@ CONJS = [
  {id:'similarly',en:'similarly,',ja:'同じように',e:'🟰',kind:'co',back:1,semi:1},
  {id:'wherever',en:'wherever',ja:'どこでも',e:'🧭',kind:'when'},
  {id:'as',en:'as',ja:'〜とき',e:'⏱️',kind:'when'},
+ {id:'sopurp',en:'so',ja:'〜するように',e:'🎯',kind:'purpose'},
  {id:'but',en:'but',ja:'でも',e:'🔀',kind:'co',back:1},
  {id:'butalso',en:'but also',ja:'しかも',e:'➕',kind:'co',back:1},
  {id:'and',en:'and',ja:'そして',e:'➕',kind:'co',back:1},
