@@ -1,21 +1,21 @@
 {"h": "flip", "en": "She flipped the page to see the next picture.", "s": "she", "v": "flip|めくる|fr=tr;jt=g;past=flipped", "o": "the page|ページ", "tn": "past", "subs": {"purpose": {"c": {"v": "see|見る|fr=tr;jt=i", "o": "the next picture|次の絵"}}}}
 {"h": "effective", "en": "This simple method is effective for learning new words.", "s": "this simple method|このかんたんな方法", "st": "effective for learning new words|新しい単語を覚えるのに効果的|jt=na"}
-{"h": "lamb", "en": "A little lamb followed its mother across the field.", "s": "a little lamb|小さな子羊|animal", "v": "follow|ついていく|fr=tr;part=に", "o": "its mother|母親|animal", "p": "across the field|野原を横切って", "tn": "past"}
-{"h": "rage", "en": "The coach controlled his rage and spoke calmly.", "s": "the coach|コーチ|person;g=m", "v": "control|おさえる|fr=tr;jt=i;past=controlled", "o": "his rage|怒り", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "the coach|コーチ|person;g=m", "share": true, "v": "speak|話す|fr=intr", "m": "calmly|落ち着いて"}}}}
+{"h": "lamb", "en": "A little lamb followed its mother across the field.", "s": "a little lamb|小さな子羊|animal", "v": "follow|ついていく|fr=tr;part=に", "o": "{poss} mother|母親|animal", "p": "across the field|野原を横切って", "tn": "past"}
+{"h": "rage", "en": "The coach controlled his rage and spoke calmly.", "s": "the coach|コーチ|person;g=m", "v": "control|おさえる|fr=tr;jt=i;past=controlled", "o": "{poss} rage|怒り", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "the coach|コーチ|person;g=m", "share": true, "v": "speak|話す|fr=intr", "m": "calmly|落ち着いて"}}}}
 {"h": "basis", "en": "The team used last year's results as a basis.", "s": "the team|チーム", "v": "use", "o": "last year's results|去年の結果|pl", "m": "as a basis|基準として", "tn": "past"}
-{"h": "recover", "en": "She recovered quickly from her cold.", "s": "she", "v": "recover|治る|fr=intr", "m": "quickly|すぐに", "p": "from her cold|かぜが", "aord": ["manner", "place"], "tn": "past"}
-{"h": "forbid", "en": "The library forbade eating in its reading rooms.", "s": "the library|図書館", "v": "forbid|禁止する|fr=tr;past=forbade;pp=forbidden", "o": "eating in its reading rooms|閲覧室での飲食", "tn": "past"}
+{"h": "recover", "en": "She recovered quickly from her cold.", "s": "she", "v": "recover|治る|fr=intr", "m": "quickly|すぐに", "p": "from {poss} cold|かぜが", "aord": ["manner", "place"], "tn": "past"}
+{"h": "forbid", "en": "The library forbade eating in its reading rooms.", "s": "the library|図書館", "v": "forbid|禁止する|fr=tr;past=forbade;pp=forbidden", "o": "eating in {poss} reading rooms|閲覧室での飲食", "tn": "past"}
 {"h": "humor", "en": "Her sense of humor makes every family dinner enjoyable.", "s": "her sense of humor|かのじょのユーモアのセンス", "v": "make|する|fr=tr", "o": "every family dinner|毎回の家族の夕食", "m": "enjoyable|楽しく"}
 {"h": "discovery", "en": "The students shared their discoveries at the science fair.", "s": "the students|生徒たち|person;pl", "v": "share|発表する|fr=tr", "o": "discoveries|発見|pl", "poss": "self", "p": "at the science fair|科学展で", "tn": "past"}
-{"h": "dive", "en": "I want to dive into the clear water this summer.", "s": "I", "v": "dive|飛びこむ|fr=intr", "p": "into the clear water|すんだ水に", "t": "this summer|この夏", "modal": "want"}
+{"h": "dive", "en": "I want to dive into the clear water this summer.", "s": "I", "v": "dive|飛びこむ|fr=intr", "p": "into the clear water|すんだ水に", "t": "this summer|この夏|ts=past,pres,fut", "modal": "want"}
 {"h": "sack", "en": "Several sacks of flour arrived at the bakery.", "s": "several sacks of flour|小麦粉の何袋か|pl", "v": "arrive|届く|fr=intr", "p": "at the bakery|パン屋に", "tn": "past"}
-{"h": "nest", "en": "A small bird built its nest under our roof.", "s": "a small bird|小さな鳥|animal", "v": "build|作る|fr=tr", "o": "its nest|巣", "p": "under our roof|うちの屋根の下に", "tn": "past"}
-{"h": "palm", "en": "She held the tiny flower in her palm.", "s": "she", "v": "hold|のせる|fr=tr;jt=i", "o": "the tiny flower|小さな花", "p": "in her palm|手のひらに", "tn": "past"}
+{"h": "nest", "en": "A small bird built its nest under our roof.", "s": "a small bird|小さな鳥|animal", "v": "build|作る|fr=tr", "o": "{poss} nest|巣", "p": "under our roof|うちの屋根の下に", "tn": "past"}
+{"h": "palm", "en": "She held the tiny flower in her palm.", "s": "she", "v": "hold|のせる|fr=tr;jt=i", "o": "the tiny flower|小さな花", "p": "in {poss} palm|手のひらに", "tn": "past"}
 {"h": "fund", "en": "Our school started a fund for new library books.", "s": "our school|わたしたちの学校", "v": "start|始める|fr=tr;jt=i", "o": "a fund for new library books|図書館の新しい本のための基金", "tn": "past"}
 {"h": "phase", "en": "The first phase of the project begins next week.", "s": "the first phase of the project|計画の第一段階", "v": "begin|始まる|fr=intr", "t": "next week|来週|ts=pres,prog,fut"}
 {"h": "fleet", "en": "Did the museum display pictures of the old fleet?", "s": "the museum|その博物館", "v": "display|展示する|fr=tr", "o": "pictures of the old fleet|昔の艦隊の写真|pl", "tn": "past", "q": 1}
-{"h": "temper", "en": "He has a quick temper but apologizes soon afterward.", "s": "he", "v": "have a quick temper|すぐにかっとなる|fr=intr;stative", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "he", "share": true, "v": "apologize|あやまる|fr=intr", "t": "soon afterward|そのあとすぐ|ts=pres,past,fut"}}}}
-{"h": "discussion", "en": "The students enjoyed discussions about their favorite books.", "s": "the students|生徒たち|person;pl", "v": "enjoy|楽しむ|fr=tr", "o": "discussions about their favorite books|好きな本についての話し合い|pl", "tn": "past"}
+{"h": "temper", "en": "He has a quick temper but apologizes soon afterward.", "s": "he", "v": "have a quick temper|すぐにかっとなる|fr=intr;stative", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "he", "share": true, "v": "apologize|あやまる|fr=intr", "t": "soon afterward|そのあとすぐ|ts=past,pres,fut"}}}}
+{"h": "discussion", "en": "The students enjoyed discussions about their favorite books.", "s": "the students|生徒たち|person;pl", "v": "enjoy|楽しむ|fr=tr", "o": "discussions about {poss} favorite books|好きな本についての話し合い|pl", "tn": "past"}
 {"h": "blanket", "en": "The children spread blankets on the grass outside.", "s": "the children|子どもたち|person;pl", "v": "spread|広げる|fr=tr;jt=i;past=spread;pp=spread", "o": "blankets|毛布|pl", "p": "on the grass outside|外の草の上に", "tn": "past"}
 {"h": "nut", "en": "A squirrel carried a nut up the tree.", "s": "a squirrel|りす|animal", "v": "carry|運ぶ|fr=tr", "o": "a nut|木の実", "p": "up the tree|木の上に", "tn": "past"}
 {"h": "sober", "en": "She gave a sober answer to the serious question.", "s": "she", "v": "give|する|fr=tr", "o": "a sober answer to the serious question|まじめな質問への落ち着いた答え", "tn": "past"}
@@ -25,10 +25,10 @@
 {"h": "interfere", "en": "Heavy rain interfered with our plans for the picnic.", "s": "heavy rain|大雨|sg", "v": "interfere with|じゃまする|fr=tr;past=interfered", "o": "our plans for the picnic|ピクニックの計画|pl", "tn": "past"}
 {"h": "avenue", "en": "Tall trees line the avenues in the old town.", "s": "tall trees|高い木々|pl", "v": "line|並ぶ|fr=tr;part=に", "o": "the avenues in the old town|古い町の大通り|pl"}
 {"h": "ash", "en": "The gardener mixed wood ash into the soil.", "s": "the gardener|庭師|person", "v": "mix|まぜる|fr=tr;jt=i", "o": "wood ash|木の灰", "p": "into the soil|土に", "tn": "past"}
-{"h": "parade", "en": "The parade passed our house on Saturday afternoon.", "s": "the parade|パレード", "v": "pass|通り過ぎる|fr=tr;part=の前を;jt=i", "o": "our house|わたしたちの家", "t": "on Saturday afternoon|土曜日の午後に", "tn": "past"}
+{"h": "parade", "en": "The parade passed our house on Saturday afternoon.", "s": "the parade|パレード", "v": "pass|通り過ぎる|fr=tr;part=の前を;jt=i", "o": "our house|わたしたちの家", "t": "on Saturday afternoon|土曜日の午後に|ts=past,pres,fut", "tn": "past"}
 {"h": "cherry", "en": "She put a red cherry on top of the cake.", "s": "she", "v": "put|のせる|fr=tr;jt=i", "o": "a red cherry|赤いさくらんぼ", "p": "on top of the cake|ケーキの上に", "tn": "past"}
 {"h": "cattle", "en": "The cattle are eating grass beside the river.", "s": "the cattle|牛|animal;pl", "v": "eat|食べる|fr=tr;jt=i", "o": "grass|草", "p": "beside the river|川のそばで", "tn": "prog"}
-{"h": "breast", "en": "The bird has bright feathers on its breast.", "s": "the bird|その鳥|animal", "v": "have|ある|fr=tr;part=が;sni", "o": "bright feathers|明るい色の羽|pl", "p": "on its breast|胸に"}
+{"h": "breast", "en": "The bird has bright feathers on its breast.", "s": "the bird|その鳥|animal", "v": "have|ある|fr=tr;part=が;sni", "o": "bright feathers|明るい色の羽|pl", "p": "on {poss} breast|胸に"}
 {"h": "recognise", "en": "I can recognise her voice even over the phone.", "s": "I", "v": "recognise|わかる|fr=tr;part=が", "o": "her voice|かのじょの声", "m": "even over the phone|電話ごしでも", "modal": "can"}
 {"h": "radiation", "en": "The sun sends radiation through space toward Earth.", "s": "the sun|太陽", "v": "send|送る|fr=tr", "o": "radiation|放射線", "p": "through space toward Earth|宇宙を通って地球に"}
 {"h": "lung", "en": "Each lung helps your body take in oxygen.", "s": "each lung|それぞれの肺", "v": "caus_help", "o": "your body|体", "subs": {"caus": {"c": {"s": "your body|体", "v": "take in|取りこむ|fr=tr", "o": "oxygen|酸素"}}}}
@@ -36,9 +36,9 @@
 {"h": "immediate", "en": "The broken window needs immediate attention from the owner.", "s": "the broken window|われた窓", "v": "need|必要|fr=tr;part=が;stative;jt=na;adj;sni", "o": "immediate attention from the owner|持ち主のすぐの対応"}
 {"h": "hunger", "en": "A bowl of soup helped satisfy my hunger.", "s": "a bowl of soup|一杯のスープ", "v": "help satisfy|満たすのに役立つ|fr=tr", "o": "my hunger|空腹", "tn": "past"}
 {"h": "combination", "en": "The recipe uses a simple combination of fresh vegetables.", "s": "the recipe|そのレシピ", "v": "use", "o": "a simple combination of fresh vegetables|新鮮な野菜のかんたんな組み合わせ"}
-{"h": "severe", "en": "The severe winter weather kept us indoors all day.", "s": "the severe winter weather|きびしい冬の天気", "v": "keep|とじこめる|fr=tr;jt=i", "o": "us", "p": "indoors|家の中に", "t": "all day|一日じゅう", "tn": "past"}
-{"h": "splendid", "en": "We had a splendid view of the mountains from our room.", "s": "we", "v": "have|見える|fr=tr;part=が;jt=i", "o": "a splendid view of the mountains|山のすばらしいながめ", "p": "from our room|部屋から", "tn": "past"}
-{"h": "dismiss", "en": "The company dismissed the worker after several warnings.", "s": "the company|その会社", "v": "dismiss|解雇する|fr=tr", "o": "the worker|その社員|person", "t": "after several warnings|何度かの注意のあと", "tn": "past"}
+{"h": "severe", "en": "The severe winter weather kept us indoors all day.", "s": "the severe winter weather|きびしい冬の天気", "v": "keep|とじこめる|fr=tr;jt=i", "o": "us", "p": "indoors|家の中に", "t": "all day|一日じゅう|ts=past,pres,fut", "tn": "past"}
+{"h": "splendid", "en": "We had a splendid view of the mountains from our room.", "s": "we", "v": "have|見える|fr=tr;part=が;jt=i", "o": "a splendid view of the mountains|山のすばらしいながめ", "p": "from {poss} room|部屋から", "tn": "past"}
+{"h": "dismiss", "en": "The company dismissed the worker after several warnings.", "s": "the company|その会社", "v": "dismiss|解雇する|fr=tr", "o": "the worker|その社員|person", "t": "after several warnings|何度かの注意のあと|ts=past,pres,fut", "tn": "past"}
 {"h": "drawer", "en": "The keys are in the top drawer of my desk.", "s": "the keys|かぎ|pl", "st": "in the top drawer of my desk|机のいちばん上の引き出しに|loc"}
 {"h": "harp", "en": "She plays the harp in the school orchestra.", "s": "she", "v": "play|ひく|fr=tr", "o": "the harp|ハープ", "p": "in the school orchestra|学校のオーケストラで"}
 {"h": "alliance", "en": "Could an alliance help these small businesses grow?", "s": "an alliance|同盟", "v": "caus_help", "o": "these small businesses|これらの小さな会社|pl", "modal": "could", "q": 1, "subs": {"caus": {"c": {"s": "these small businesses|これらの小さな会社|pl", "v": "grow|成長する|fr=intr"}}}}
@@ -46,13 +46,13 @@
 {"h": "approve", "en": "The school approved the students' plan for a concert.", "s": "the school|学校", "v": "approve|認める|fr=tr;jt=i", "o": "the students' plan for a concert|生徒たちのコンサートの計画", "tn": "past"}
 {"h": "inch", "en": "The children measured the paper in inches at school.", "s": "the children|子どもたち|person;pl", "v": "measure|はかる|fr=tr", "o": "the paper|紙", "m": "in inches|インチで", "p": "at school|学校で", "aord": ["manner", "place"], "tn": "past"}
 {"h": "basket", "en": "The family packed two baskets for the picnic.", "s": "the family|その家族", "v": "pack|つめる|fr=tr;jt=i", "o": "two baskets|かご二つ|pl", "p": "for the picnic|ピクニックのために", "tn": "past"}
-{"h": "toe", "en": "The dancer stood on her toes for a moment.", "s": "the dancer|ダンサー|person;g=f", "v": "stand|立つ|fr=intr;jt=g", "m": "on her toes|つま先で", "t": "for a moment|少しの間", "tn": "past"}
+{"h": "toe", "en": "The dancer stood on her toes for a moment.", "s": "the dancer|ダンサー|person;g=f", "v": "stand|立つ|fr=intr;jt=g", "m": "on {poss} toes|つま先で", "t": "for a moment|少しの間|ts=past,pres,fut", "tn": "past"}
 {"h": "shield", "en": "The museum displayed an old wooden shield behind glass.", "s": "the museum|その博物館", "v": "display|展示する|fr=tr", "o": "an old wooden shield|古い木のたて", "p": "behind glass|ガラスの中に", "tn": "past"}
-{"h": "republic", "en": "The textbook explains how a republic chooses its leaders.", "s": "the textbook|教科書", "v": "explain|説明する|fr=tr", "o": "how a republic chooses its leaders|共和国が指導者を選ぶしくみ"}
-{"h": "bait", "en": "She put bait on the hook before fishing.", "s": "she", "v": "put|つける|fr=tr;jt=i", "o": "bait|えさ", "p": "on the hook|針に", "t": "before fishing|つりの前に", "tn": "past"}
+{"h": "republic", "en": "The textbook explains how a republic chooses its leaders.", "s": "the textbook|教科書", "v": "explain|説明する|fr=tr", "o": "how a republic chooses {poss} leaders|共和国が指導者を選ぶしくみ"}
+{"h": "bait", "en": "She put bait on the hook before fishing.", "s": "she", "v": "put|つける|fr=tr;jt=i", "o": "bait|えさ", "p": "on the hook|針に", "t": "before fishing|つりの前に|ts=past,pres,fut", "tn": "past"}
 {"h": "lean", "en": "Does this old tree lean toward the road?", "s": "this old tree|この古い木", "v": "lean|かたむいている|fr=intr;stative;jt=raw", "p": "toward the road|道のほうに", "q": 1}
 {"h": "gossip", "en": "The office gossip made everyone feel uncomfortable.", "s": "the office gossip|職場のうわさ話", "v": "caus_make", "o": "everyone|みんな|person;sg", "tn": "past", "subs": {"caus": {"c": {"s": "everyone|みんな|person;sg", "v": "feel uncomfortable|気まずく思う|fr=intr"}}}}
-{"h": "humble", "en": "He stays humble despite his success.", "s": "he", "link": "stay", "st": "humble|謙虚|jt=na", "m": "despite his success|成功しても"}
+{"h": "humble", "en": "He stays humble despite his success.", "s": "he", "link": "stay", "st": "humble|謙虚|jt=na", "m": "despite {poss} success|成功しても"}
 {"h": "mankind", "en": "The museum shows how mankind developed different tools.", "s": "the museum|その博物館", "v": "show|紹介する|fr=tr", "o": "how mankind developed different tools|人類がいろいろな道具を発達させたようす"}
 {"h": "broad", "en": "The course offers a broad range of useful skills.", "s": "the course|その講座", "v": "offer|教える|fr=tr;jt=i", "o": "a broad range of useful skills|はば広い役に立つ技術"}
 {"h": "vessel", "en": "Several large vessels waited outside the busy port.", "s": "several large vessels|何せきかの大きな船|pl", "v": "wait|待つ|fr=intr", "p": "outside the busy port|にぎやかな港の外で", "tn": "past"}
@@ -66,20 +66,20 @@
 {"h": "carpet", "en": "A soft carpet covers the floor in our bedroom.", "s": "a soft carpet|やわらかいじゅうたん", "v": "cover|おおう|fr=tr", "o": "the floor in our bedroom|寝室のゆか"}
 {"h": "operator", "en": "Two experienced operators taught the new workers today.", "s": "two experienced operators|二人の経験豊かな操作員|person;pl", "v": "teach|教える|fr=tr;jt=i", "o": "the new workers|新しい作業員|person;pl", "t": "today", "tn": "past"}
 {"h": "eastern", "en": "The eastern side of the island has sandy beaches.", "s": "the eastern side of the island|島の東側", "v": "have|ある|fr=tr;part=が;sni", "o": "sandy beaches|砂浜|pl"}
-{"h": "misery", "en": "Her kind words helped him forget his misery.", "s": "her kind words|かのじょのやさしい言葉|pl", "v": "caus_help", "o": "him", "tn": "past", "subs": {"caus": {"c": {"s": "him", "v": "forget|忘れる|fr=tr;jt=i", "o": "his misery|つらさ"}}}}
-{"h": "embrace", "en": "Can we embrace different ideas in our classroom?", "s": "we", "v": "embrace|受け入れる|fr=tr;jt=i", "o": "different ideas|いろいろな考え|pl", "p": "in our classroom|教室で", "modal": "can", "q": 1}
-{"h": "communicate", "en": "We use pictures to communicate our ideas clearly.", "s": "we", "v": "use", "o": "pictures|絵|pl", "subs": {"purpose": {"c": {"v": "communicate|伝える|fr=tr;jt=i", "o": "our ideas|考え|pl", "m": "clearly|はっきり"}}}}
+{"h": "misery", "en": "Her kind words helped him forget his misery.", "s": "her kind words|かのじょのやさしい言葉|pl", "v": "caus_help", "o": "him", "tn": "past", "subs": {"caus": {"c": {"s": "him", "v": "forget|忘れる|fr=tr;jt=i", "o": "{poss} misery|つらさ"}}}}
+{"h": "embrace", "en": "Can we embrace different ideas in our classroom?", "s": "we", "v": "embrace|受け入れる|fr=tr;jt=i", "o": "different ideas|いろいろな考え|pl", "p": "in {poss} classroom|教室で", "modal": "can", "q": 1}
+{"h": "communicate", "en": "We use pictures to communicate our ideas clearly.", "s": "we", "v": "use", "o": "pictures|絵|pl", "subs": {"purpose": {"c": {"v": "communicate|伝える|fr=tr;jt=i", "o": "{poss} ideas|考え|pl", "m": "clearly|はっきり"}}}}
 {"h": "rear", "en": "The kitchen is at the rear of the house.", "s": "the kitchen|台所", "st": "at the rear of the house|家の裏に|loc"}
 {"h": "gum", "en": "She bought some gum at the station shop.", "s": "she", "v": "buy", "o": "some gum|ガム", "p": "at the station shop|駅の売店で", "tn": "past"}
 {"h": "swell", "en": "Will this bread swell as it rises in the oven?", "s": "this bread|このパン", "v": "swell|ふくらむ|fr=intr", "tn": "fut", "q": 1, "subs": {"conj": {"x": {"conj": "as"}, "c": {"s": "it", "v": "rise|発酵する|fr=intr;past=rose;pp=risen", "p": "in the oven|オーブンの中で"}}}}
-{"h": "attract", "en": "The new cafe attracted students with its quiet atmosphere.", "s": "the new cafe|新しいカフェ", "v": "attract|引きつける|fr=tr;jt=i", "o": "students|学生|person;pl", "m": "with its quiet atmosphere|静かなふんいきで", "tn": "past"}
-{"h": "application", "en": "I sent my application for the summer course yesterday.", "s": "I", "v": "send|送る|fr=tr", "o": "my application for the summer course|夏期講座への申しこみ", "t": "yesterday", "tn": "past"}
-{"h": "profession", "en": "She chose teaching as her profession.", "s": "she", "v": "choose|選ぶ|fr=tr", "o": "teaching|教えること", "m": "as her profession|仕事に", "tn": "past"}
+{"h": "attract", "en": "The new cafe attracted students with its quiet atmosphere.", "s": "the new cafe|新しいカフェ", "v": "attract|引きつける|fr=tr;jt=i", "o": "students|学生|person;pl", "m": "with {poss} quiet atmosphere|静かなふんいきで", "tn": "past"}
+{"h": "application", "en": "I sent my application for the summer course yesterday.", "s": "I", "v": "send|送る|fr=tr", "o": "{poss} application for the summer course|夏期講座への申しこみ", "t": "yesterday", "tn": "past"}
+{"h": "profession", "en": "She chose teaching as her profession.", "s": "she", "v": "choose|選ぶ|fr=tr", "o": "teaching|教えること", "m": "as {poss} profession|仕事に", "tn": "past"}
 {"h": "bench", "en": "We sat on a wooden bench near the lake.", "s": "we", "v": "sit|すわる|fr=intr;past=sat", "p": "on a wooden bench near the lake|湖の近くの木のベンチに", "tn": "past"}
-{"h": "pale", "en": "His face looked pale after the long bus ride.", "s": "his face|かれの顔", "link": "look", "st": "pale|青白い|jt=i;lk=青白く", "t": "after the long bus ride|長いバスの旅のあと", "tn": "past"}
+{"h": "pale", "en": "His face looked pale after the long bus ride.", "s": "his face|かれの顔", "link": "look", "st": "pale|青白い|jt=i;lk=青白く", "t": "after the long bus ride|長いバスの旅のあと|ts=past,pres,fut", "tn": "past"}
 {"h": "defence", "en": "The team's strong defence kept the score low.", "s": "the team's strong defence|チームの強い守り", "v": "keep|おさえる|fr=tr;jt=i", "o": "the score|点数", "m": "low|低く", "tn": "past"}
-{"h": "fame", "en": "The singer gained fame through her beautiful voice.", "s": "the singer|その歌手|person;g=f", "v": "gain|得る|fr=tr;jt=i", "o": "fame|名声", "m": "through her beautiful voice|美しい声で", "tn": "past"}
-{"h": "sorrow", "en": "Can music help people express their sorrow?", "s": "music|音楽|sg", "v": "caus_help", "o": "people|人々|person;pl", "modal": "can", "q": 1, "subs": {"caus": {"c": {"s": "people|人々|person;pl", "v": "express|表す|fr=tr", "o": "their sorrow|悲しみ"}}}}
+{"h": "fame", "en": "The singer gained fame through her beautiful voice.", "s": "the singer|その歌手|person;g=f", "v": "gain|得る|fr=tr;jt=i", "o": "fame|名声", "m": "through {poss} beautiful voice|美しい声で", "tn": "past"}
+{"h": "sorrow", "en": "Can music help people express their sorrow?", "s": "music|音楽|sg", "v": "caus_help", "o": "people|人々|person;pl", "modal": "can", "q": 1, "subs": {"caus": {"c": {"s": "people|人々|person;pl", "v": "express|表す|fr=tr", "o": "{poss} sorrow|悲しみ"}}}}
 {"h": "vault", "en": "The bank keeps gold in a strong vault.", "s": "the bank|銀行", "v": "keep|保管する|fr=tr", "o": "gold|金", "p": "in a strong vault|じょうぶな金庫室に"}
 {"h": "bargain", "en": "We found several bargains at the weekend market.", "s": "we", "v": "find|見つける|fr=tr;jt=i", "o": "several bargains|いくつかの掘り出し物|pl", "p": "at the weekend market|週末の市場で", "tn": "past"}
 {"h": "fuss", "en": "Why does he fuss about every little detail?", "s": "he", "v": "fuss|さわぐ|fr=intr", "m": "about every little detail|どんな小さなことでも", "q": {"wh": "why", "w": "why", "wj": "なぜ"}}
@@ -91,10 +91,10 @@
 {"h": "sum", "en": "The sum of these two numbers is twenty.", "s": "the sum of these two numbers|この二つの数の和|sg", "st": "twenty|20|noun"}
 {"h": "heel", "en": "Does the heel of this shoe feel comfortable?", "s": "the heel of this shoe|このくつのかかと", "link": "feel", "st": "comfortable|はき心地がいい|jt=i;lk=はき心地がいいと", "q": 1}
 {"h": "cruise", "en": "The small ship cruised past several beautiful islands.", "s": "the small ship|小さな船", "v": "cruise|進む|fr=intr", "p": "past several beautiful islands|いくつかの美しい島のそばを", "tn": "past"}
-{"h": "adopt", "en": "Should we adopt this idea for our next event?", "s": "we", "v": "adopt|取り入れる|fr=tr;jt=i", "o": "this idea|この考え", "p": "for our next event|次のイベントに", "modal": "should", "q": 1}
+{"h": "adopt", "en": "Should we adopt this idea for our next event?", "s": "we", "v": "adopt|取り入れる|fr=tr;jt=i", "o": "this idea|この考え", "p": "for {poss} next event|次のイベントに", "modal": "should", "q": 1}
 {"h": "barrel", "en": "Several empty barrels stood beside the old barn.", "s": "several empty barrels|いくつかの空のたる|pl", "v": "stand|置いてある|fr=intr;stative;jt=aru", "p": "beside the old barn|古い納屋のそばに", "tn": "past"}
 {"h": "cannon", "en": "The guide explained how cannons were made long ago.", "s": "the guide|ガイド|person", "v": "explain|説明する|fr=tr", "o": "how cannons were made long ago|昔大砲がどう作られたか", "tn": "past"}
-{"h": "dull", "en": "The film was dull despite its beautiful scenery.", "s": "the film|その映画", "st": "dull|退屈|jt=na", "m": "despite its beautiful scenery|景色は美しいのに", "tn": "past"}
+{"h": "dull", "en": "The film was dull despite its beautiful scenery.", "s": "the film|その映画", "st": "dull|退屈|jt=na", "m": "despite {poss} beautiful scenery|景色は美しいのに", "tn": "past"}
 {"h": "spike", "en": "Did the shop see a spike in sales yesterday?", "s": "the shop|その店", "v": "see|ある|fr=tr;part=が;sni", "o": "a spike in sales|売り上げの急な増加", "t": "yesterday", "tn": "past", "q": 1}
-{"h": "ginger", "en": "Do you like ginger in your hot tea?", "s": "you", "v": "like|好き|fr=tr;stative;jt=na;adj;part=が", "o": "ginger|ジンジャー", "p": "in your hot tea|熱いお茶に入れた", "q": 1}
+{"h": "ginger", "en": "Do you like ginger in your hot tea?", "s": "you", "v": "like|好き|fr=tr;stative;jt=na;adj;part=が", "o": "ginger|ジンジャー", "p": "in {poss} hot tea|熱いお茶に入れた", "q": 1}
 {"h": "creation", "en": "The creation of this garden took three years.", "s": "the creation of this garden|この庭づくり", "v": "take|かかる|fr=tr;jt=g", "o": "three years|3年|np", "tn": "past"}

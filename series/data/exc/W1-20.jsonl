@@ -50,7 +50,7 @@
 {"h": "trio", "en": "Two trios performed at the concert.", "s": "two trios|二組のトリオ|pl", "v": "perform|演奏する|fr=intr", "p": "at the concert|コンサートで", "tn": "past"}
 {"h": "craze", "en": "This game became a craze at school.", "s": "this game|このゲーム", "link": "become", "st": "a craze|大流行|noun", "p": "at school|学校で", "tn": "past"}
 {"h": "setting", "en": "The film uses several different settings.", "s": "the film|その映画", "v": "use", "o": "several different settings|いくつかのちがう舞台|pl"}
-{"h": "endorsement", "en": "The singer gave the product her endorsement.", "s": "the singer|その歌手|person;g=f", "v": "give|あたえる|fr=tr;dt=to;jt=i", "io": "the product|その製品", "o": "her endorsement|おすみつき", "tn": "past"}
+{"h": "endorsement", "en": "The singer gave the product her endorsement.", "s": "the singer|その歌手|person;g=f", "v": "give|あたえる|fr=tr;dt=to;jt=i", "io": "the product|その製品", "o": "{poss} endorsement|おすみつき", "tn": "past"}
 {"h": "wholesale", "en": "They moved from retail into wholesale.", "s": "they", "v": "move|移る|fr=intr;jt=g", "p": "from retail into wholesale|小売りから卸売りに", "tn": "past"}
 {"h": "commute", "en": "I commute to work by train.", "s": "I", "v": "commute|通う|fr=intr", "p": "to work|仕事に", "m": "by train|電車で", "aord": ["place", "manner"]}
 {"h": "gloss", "en": "The new shoes have a beautiful gloss.", "s": "the new shoes|新しいくつ|pl", "v": "have|ある|fr=tr;part=が;sni", "o": "a beautiful gloss|美しいつや"}
@@ -66,9 +66,9 @@
 {"h": "stripe", "en": "The bag has three red stripes.", "s": "the bag|そのかばん", "v": "have|入っている|fr=tr;part=が;stative;sni", "o": "three red stripes|3本の赤いしま|pl"}
 {"h": "climber", "en": "The climbers rested near the mountain path.", "s": "the climbers|登山者たち|person;pl", "v": "rest|休む|fr=intr", "p": "near the mountain path|山道の近くで", "tn": "past"}
 {"h": "uneven", "en": "The cake has an uneven top.", "s": "the cake|そのケーキ", "v": "have|ある|fr=tr;part=が;sni", "o": "an uneven top|でこぼこの上面"}
-{"h": "savor", "en": "She savored every bite of her cake.", "s": "she", "v": "savor|味わう|fr=tr", "o": "every bite of her cake|ケーキのひと口ひと口", "tn": "past"}
+{"h": "savor", "en": "She savored every bite of her cake.", "s": "she", "v": "savor|味わう|fr=tr", "o": "every bite of {poss} cake|ケーキのひと口ひと口", "tn": "past"}
 {"h": "radish", "en": "I put a radish in the salad.", "s": "I", "v": "put|入れる|fr=tr;jt=i", "o": "a radish|ラディッシュ", "p": "in the salad|サラダに", "tn": "past"}
-{"h": "stub", "en": "She found two old stubs in her bag.", "s": "she", "v": "find", "o": "two old stubs|二枚の古い半券|pl", "p": "in her bag|かばんの中に", "tn": "past"}
+{"h": "stub", "en": "She found two old stubs in her bag.", "s": "she", "v": "find", "o": "two old stubs|二枚の古い半券|pl", "p": "in {poss} bag|かばんの中に", "tn": "past"}
 {"h": "bore", "en": "The slow film bored my little brother.", "s": "the slow film|テンポのおそい映画", "v": "bore|たいくつさせる|fr=tr;jt=i", "o": "my little brother|弟|person;g=m", "tn": "past"}
 {"h": "tier", "en": "The cake has a beautiful top tier.", "s": "the cake|そのケーキ", "v": "have|ある|fr=tr;part=が;sni", "o": "a beautiful top tier|美しいいちばん上の段"}
 {"h": "subscribe", "en": "I want to subscribe to this magazine.", "s": "I", "v": "subscribe to|定期購読する|fr=tr", "o": "this magazine|この雑誌", "modal": "want"}
@@ -80,13 +80,13 @@
 {"h": "best", "en": "This is the best cake in town.", "s": "this|これ|sg", "st": "the best cake in town|町でいちばんおいしいケーキ|noun"}
 {"h": "overcast", "en": "We walked outside under an overcast sky.", "s": "we", "v": "walk", "p": "outside under an overcast sky|くもり空の下、外を", "tn": "past"}
 {"h": "fillet", "en": "I ordered a fish fillet for lunch.", "s": "I", "v": "order|注文する|fr=tr", "o": "a fish fillet|魚の切り身", "p": "for lunch|昼食に", "tn": "past"}
-{"h": "frozen", "en": "The shop sells frozen fruit all year.", "s": "the shop|その店", "v": "sell|売る|fr=tr;jt=g", "o": "frozen fruit|冷凍の果物", "t": "all year|一年じゅう"}
+{"h": "frozen", "en": "The shop sells frozen fruit all year.", "s": "the shop|その店", "v": "sell|売る|fr=tr;jt=g", "o": "frozen fruit|冷凍の果物", "t": "all year|一年じゅう|ts=past,pres,fut"}
 {"h": "worst", "en": "He made his worst mistake in the final question.", "s": "he", "v": "make|する|fr=tr", "o": "worst mistake|いちばんひどいまちがい", "poss": "self", "p": "in the final question|最後の問題で", "tn": "past"}
 {"h": "stopper", "en": "The sink has a small plastic stopper.", "s": "the sink|流し", "v": "have|ついている|fr=tr;part=が;stative;sni", "o": "a small plastic stopper|小さなプラスチックの栓"}
 {"h": "throwaway", "en": "We should use fewer throwaway cups.", "s": "we", "v": "use", "o": "fewer throwaway cups|もっと少ない使い捨てのカップ|pl", "modal": "should"}
 {"h": "superlative", "en": "The students practiced superlatives in English class.", "s": "the students|生徒たち|person;pl", "v": "practice|練習する|fr=tr", "o": "superlatives|最上級|pl", "p": "in English class|英語の授業で", "tn": "past"}
-{"h": "freshness", "en": "The shop checks the freshness of its fish.", "s": "the shop|その店", "v": "check|確かめる|fr=tr;jt=i", "o": "the freshness of its fish|魚の新鮮さ"}
-{"h": "rerun", "en": "I watched a rerun of my favorite show.", "s": "I", "v": "watch", "o": "a rerun of my favorite show|好きな番組の再放送", "tn": "past"}
+{"h": "freshness", "en": "The shop checks the freshness of its fish.", "s": "the shop|その店", "v": "check|確かめる|fr=tr;jt=i", "o": "the freshness of {poss} fish|魚の新鮮さ"}
+{"h": "rerun", "en": "I watched a rerun of my favorite show.", "s": "I", "v": "watch", "o": "a rerun of {poss} favorite show|好きな番組の再放送", "tn": "past"}
 {"h": "hardness", "en": "The workers tested the hardness of the metal.", "s": "the workers|作業員たち|person;pl", "v": "test|調べる|fr=tr;jt=i", "o": "the hardness of the metal|その金属のかたさ", "tn": "past"}
 {"h": "keynote", "en": "The teacher gave a keynote at the meeting.", "s": "the teacher|先生|person", "v": "give|する|fr=tr", "o": "a keynote|基調講演", "p": "at the meeting|会議で", "tn": "past"}
 {"h": "indirect", "en": "She gave me an indirect answer.", "s": "she", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "me", "o": "an indirect answer|遠回しな答え", "tn": "past"}

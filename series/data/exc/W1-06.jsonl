@@ -1,10 +1,10 @@
-{"h": "nervous", "en": "She was nervous about her first day.", "s": "she", "st": "nervous about her first day|初日のことで緊張している|jt=raw", "tn": "past"}
+{"h": "nervous", "en": "She was nervous about her first day.", "s": "she", "st": "nervous about {poss} first day|初日のことで緊張している|jt=raw", "tn": "past"}
 {"h": "excited", "en": "My brother looks excited about the game.", "s": "my brother|弟|person;g=m", "link": "look", "st": "excited about the game|試合にわくわくしている|jt=raw;lk=試合にわくわくしているように"}
 {"h": "surprised", "en": "Her parents looked surprised at the news.", "s": "her parents|かのじょの両親|person;pl", "link": "look", "st": "surprised at the news|その知らせにおどろいた|jt=raw;lk=その知らせにおどろいたように", "tn": "past"}
 {"h": "interested", "en": "I am interested in learning new songs.", "s": "I", "st": "interested in learning new songs|新しい歌を覚えることに興味がある|jt=raw"}
 {"h": "worried", "en": "My mother is worried about the weather.", "s": "my mother|母|person;g=f", "st": "worried about the weather|天気を心配している|jt=raw"}
-{"h": "lonely", "en": "She was lonely in her new town.", "s": "she", "st": "lonely|さびしい|jt=i", "p": "in her new town|新しい町で", "tn": "past"}
-{"h": "dangerous", "en": "This road is dangerous at night.", "s": "this road|この道", "st": "dangerous|危険|jt=na", "t": "at night|夜は"}
+{"h": "lonely", "en": "She was lonely in her new town.", "s": "she", "st": "lonely|さびしい|jt=i", "p": "in {poss} new town|新しい町で", "tn": "past"}
+{"h": "dangerous", "en": "This road is dangerous at night.", "s": "this road|この道", "st": "dangerous|危険|jt=na", "t": "at night|夜は|ts=past,pres,fut"}
 {"h": "comfortable", "en": "Our new room feels warm and comfortable.", "s": "our new room|わたしたちの新しい部屋", "link": "feel", "st": "warm and comfortable|暖かくて快適|jt=na"}
 {"h": "convenient", "en": "This bus is convenient for our family.", "s": "this bus|このバス", "st": "convenient for our family|わたしたちの家族には便利|jt=na"}
 {"h": "delicious", "en": "This soup is delicious with fresh bread.", "s": "this soup|このスープ", "st": "delicious|おいしい|jt=i", "m": "with fresh bread|焼きたてのパンといっしょだと"}
@@ -14,7 +14,7 @@
 {"h": "above", "en": "The room above is very quiet.", "s": "the room above|上の部屋", "st": "quiet", "degree": "very"}
 {"h": "below", "en": "My name is below your name.", "s": "my name|わたしの名前", "st": "below your name|あなたの名前の下に|loc"}
 {"h": "along", "en": "She rode her bike along the beach.", "s": "she", "v": "ride|乗る|fr=tr;part=に;jt=g", "o": "bike|自転車", "poss": "self", "p": "along the beach|浜辺に沿って", "tn": "past"}
-{"h": "among", "en": "My brother sat among his friends.", "s": "my brother|弟|person;g=m", "v": "sit|座る|fr=intr", "p": "among his friends|友だちの間に", "tn": "past"}
+{"h": "among", "en": "My brother sat among his friends.", "s": "my brother|弟|person;g=m", "v": "sit|座る|fr=intr", "p": "among {poss} friends|友だちの間に", "tn": "past"}
 {"h": "beside", "en": "A little dog slept beside the door.", "s": "a little dog|小さな犬", "v": "sleep|眠る|fr=intr;jt=g", "p": "beside the door|ドアのそばで", "tn": "past"}
 {"h": "inside", "en": "The keys are inside my blue bag.", "s": "the keys|かぎ|pl", "st": "inside my blue bag|わたしの青いかばんの中に|loc"}
 {"h": "outside", "en": "My shoes are outside the front door.", "s": "my shoes|わたしのくつ|pl", "st": "outside the front door|玄関の外に|loc"}
@@ -22,36 +22,36 @@
 {"h": "upon", "en": "The book fell upon the floor.", "s": "the book|その本", "v": "fall|落ちる|fr=intr;jt=i", "p": "upon the floor|床の上に", "tn": "past"}
 {"h": "onto", "en": "The cat jumped onto my bed.", "s": "the cat|ねこ", "v": "jump|飛び乗る|fr=intr;jt=g", "p": "onto my bed|わたしのベッドに", "tn": "past"}
 {"h": "past", "en": "We can learn from the past.", "s": "we", "v": "learn|学ぶ|fr=intr", "p": "from the past|過去から", "modal": "can"}
-{"h": "per", "en": "This bus comes three times per hour.", "s": "this bus|このバス", "v": "come", "t": "three times per hour|1時間に3回|ts=pres,past,fut"}
+{"h": "per", "en": "This bus comes three times per hour.", "s": "this bus|このバス", "v": "come", "t": "three times per hour|1時間に3回|ts=past,pres,fut"}
 {"h": "except", "en": "Everyone came except my little brother.", "s": "everyone|みんな|person;sg", "v": "come", "m": "except my little brother|弟をのぞいて", "tn": "past"}
 {"h": "beyond", "en": "Our school is beyond the next bridge.", "s": "our school|わたしたちの学校", "st": "beyond the next bridge|次の橋の向こうに|loc"}
 {"h": "despite", "en": "We played outside despite the cold weather.", "s": "we", "v": "play", "p": "outside|外で", "m": "despite the cold weather|寒い天気にもかかわらず", "tn": "past", "aord": ["place", "manner"]}
 {"h": "unless", "en": "She will miss the bus unless she runs.", "s": "she", "v": "miss|乗りおくれる|fr=tr;part=に;jt=i", "o": "the bus|バス", "tn": "fut", "subs": {"conj": {"x": {"conj": "unless"}, "c": {"s": "she", "v": "run"}}}}
 {"h": "whether", "en": "I do not know whether he is home.", "s": "I", "v": "know", "ng": 1, "subs": {"comp": {"c": {"s": "he", "st": "home|家に|loc", "cif": 2}}}}
 {"h": "although", "en": "She smiled although her team lost.", "s": "she", "v": "smile|ほほえむ|fr=intr", "tn": "past", "subs": {"conj": {"x": {"conj": "although"}, "c": {"s": "her team|チーム", "v": "lose|負ける|fr=intr;jt=i", "tn": "past"}}}}
-{"h": "once", "en": "I went there once with my father.", "s": "I", "v": "go", "p": "there|そこへ", "t": "once|一度|ts=past,perf", "w": "my father|父|person;g=m", "aord": ["place", "time", "with"], "tn": "past"}
-{"h": "yet", "en": "The train has not arrived yet.", "s": "the train|電車", "v": "arrive|着く|fr=intr", "t": "yet||ts=perf", "tn": "perf", "ng": 1}
+{"h": "once", "en": "I went there once with my father.", "s": "I", "v": "go", "p": "there|そこへ", "t": "once|一度|ts=past,perf,pres,fut", "w": "{poss} father|父|person;g=m", "aord": ["place", "time", "with"], "tn": "past"}
+{"h": "yet", "en": "The train has not arrived yet.", "s": "the train|電車", "v": "arrive|着く|fr=intr", "t": "yet||ts=perf,pres", "tn": "perf", "ng": 1}
 {"h": "nor", "en": "I do not sing, nor do I dance.", "s": "I", "v": "sing", "ng": 1, "subs": {"conj": {"x": {"conj": "nor"}, "c": {"s": "I", "v": "dance|おどる|fr=intr;jt=g"}}}}
 {"h": "either", "en": "I do not like that song either.", "s": "I", "v": "like", "o": "that song|あの歌", "m": "either|も", "ng": 1}
 {"h": "maybe", "en": "Maybe we can visit the park tomorrow.", "lead": "Maybe|たぶん", "s": "we", "v": "visit", "o": "the park|公園", "t": "tomorrow", "modal": "can"}
 {"h": "perhaps", "en": "Perhaps we should take the next bus.", "lead": "Perhaps|もしかしたら", "s": "we", "v": "take|乗る|fr=tr;part=に", "o": "the next bus|次のバス", "modal": "should"}
-{"h": "probably", "en": "It will probably rain this afternoon.", "s": "it", "v": "rain", "t": "this afternoon|今日の午後", "modal": "prob", "tn": "fut"}
+{"h": "probably", "en": "It will probably rain this afternoon.", "s": "it", "v": "rain", "t": "this afternoon|今日の午後|ts=past,pres,fut", "modal": "prob", "tn": "fut"}
 {"h": "actually", "en": "I actually like this kind of music.", "s": "I", "pa": "actually|実は", "v": "like", "o": "this kind of music|この種類の音楽"}
 {"h": "quite", "en": "My brother can run quite fast.", "s": "my brother|兄|person;g=m", "v": "run", "m": "quite fast|かなり速く", "modal": "can"}
-{"h": "rather", "en": "She was rather tired after school.", "s": "she", "st": "rather tired|かなり疲れている|jt=raw", "t": "after school|放課後", "tn": "past"}
+{"h": "rather", "en": "She was rather tired after school.", "s": "she", "st": "rather tired|かなり疲れている|jt=raw", "t": "after school|放課後|ts=past,pres,fut", "tn": "past"}
 {"h": "especially", "en": "I like fruit, especially sweet apples.", "s": "I", "v": "like", "o": "fruit, especially sweet apples|果物、特に甘いりんご"}
 {"h": "finally", "en": "The long school day finally ended.", "s": "the long school day|長い学校の一日", "pa": "finally|やっと", "v": "end|終わる|fr=intr", "tn": "past"}
-{"h": "suddenly", "en": "The lights suddenly went out last night.", "s": "the lights|明かり|pl", "pa": "suddenly|とつぜん", "v": "go out|消える|fr=intr;jt=i", "t": "last night|昨夜", "tn": "past"}
-{"h": "usually", "en": "We usually play tennis on Sundays.", "s": "we", "freq": "usually", "v": "play|する|fr=tr", "o": "tennis|テニス", "t": "on Sundays|日曜日に"}
-{"h": "soon", "en": "My father is coming home soon.", "s": "my father|父|person;g=m", "v": "come home|帰ってくる|fr=intr", "t": "soon|もうすぐ|ts=prog,fut,pres", "tn": "prog"}
-{"h": "later", "en": "We can talk about that later.", "s": "we", "v": "talk about|話す|fr=tr;part=について", "o": "that|そのこと", "t": "later|あとで", "modal": "can"}
+{"h": "suddenly", "en": "The lights suddenly went out last night.", "s": "the lights|明かり|pl", "pa": "suddenly|とつぜん", "v": "go out|消える|fr=intr;jt=i", "t": "last night|昨夜|ts=past,pastprog", "tn": "past"}
+{"h": "usually", "en": "We usually play tennis on Sundays.", "s": "we", "freq": "usually", "v": "play|する|fr=tr", "o": "tennis|テニス", "t": "on Sundays|日曜日に|ts=past,pres,fut"}
+{"h": "soon", "en": "My father is coming home soon.", "s": "my father|父|person;g=m", "v": "come home|帰ってくる|fr=intr", "t": "soon|もうすぐ|ts=pres,prog,fut", "tn": "prog"}
+{"h": "later", "en": "We can talk about that later.", "s": "we", "v": "talk about|話す|fr=tr;part=について", "o": "that|そのこと", "t": "later|あとで|ts=past,pres,fut", "modal": "can"}
 {"h": "ago", "en": "I saw that film two days ago.", "s": "I", "v": "see", "o": "that film|あの映画", "t": "two days ago|2日前に|ts=past,pastprog", "tn": "past"}
-{"h": "tomorrow", "en": "My friend starts a new job tomorrow.", "s": "my friend|友だち|person", "v": "start|始める|fr=tr;jt=i", "o": "a new job|新しい仕事", "t": "tomorrow|明日|ts=pres,fut,prog"}
+{"h": "tomorrow", "en": "My friend starts a new job tomorrow.", "s": "my friend|友だち|person", "v": "start|始める|fr=tr;jt=i", "o": "a new job|新しい仕事", "t": "tomorrow|明日|ts=pres,prog,fut"}
 {"h": "yesterday", "en": "It rained all day here yesterday.", "s": "it", "v": "rain", "t": "all day here yesterday|昨日ここで一日じゅう|ts=past,pastprog", "tn": "past"}
-{"h": "tonight", "en": "We are having fish for dinner tonight.", "s": "we", "v": "have|食べる|fr=tr;jt=i", "o": "fish|魚", "p": "for dinner|夕食に", "t": "tonight|今夜|ts=prog,fut,futprog", "tn": "prog"}
-{"h": "recently", "en": "Our town opened a new library recently.", "s": "our town|わたしたちの町", "v": "open|開く|fr=tr", "o": "a new library|新しい図書館", "t": "recently|最近", "tn": "past"}
+{"h": "tonight", "en": "We are having fish for dinner tonight.", "s": "we", "v": "have|食べる|fr=tr;jt=i", "o": "fish|魚", "p": "for dinner|夕食に", "t": "tonight|今夜|ts=past,pres,prog,fut", "tn": "prog"}
+{"h": "recently", "en": "Our town opened a new library recently.", "s": "our town|わたしたちの町", "v": "open|開く|fr=tr", "o": "a new library|新しい図書館", "t": "recently|最近|ts=past,perf,perfprog", "tn": "past"}
 {"h": "certainly", "en": "This is certainly a good idea.", "s": "this|これ|sg", "pa": "certainly|たしかに", "st": "a good idea|いい考え|noun"}
-{"h": "simply", "en": "I simply want to see my friends.", "s": "I", "pa": "simply|ただ", "pfront": true, "v": "see|会う|fr=tr;part=に", "o": "my friends|友だち|person;pl", "modal": "want"}
+{"h": "simply", "en": "I simply want to see my friends.", "s": "I", "pa": "simply|ただ", "pfront": true, "v": "see|会う|fr=tr;part=に", "o": "{poss} friends|友だち|person;pl", "modal": "want"}
 {"h": "exactly", "en": "This is exactly what I wanted.", "s": "this|これ|sg", "st": "exactly what I wanted|まさにわたしがほしかったもの|noun"}
 {"h": "clearly", "en": "My teacher explained the answer clearly.", "s": "my teacher|先生|person", "v": "explain|説明する|fr=tr", "o": "the answer|答え", "m": "clearly|わかりやすく", "tn": "past"}
 {"h": "easily", "en": "She learns new songs very easily.", "s": "she", "v": "learn|覚える|fr=tr;jt=i", "o": "new songs|新しい歌|pl", "m": "very easily|とてもかんたんに"}
@@ -59,7 +59,7 @@
 {"h": "slowly", "en": "The sun slowly went down behind the hills.", "s": "the sun|太陽", "pa": "slowly|ゆっくり", "v": "go down|しずむ|fr=intr", "p": "behind the hills|丘の向こうに", "tn": "past"}
 {"h": "carefully", "en": "She carried the cake carefully into the room.", "s": "she", "v": "carry|運ぶ|fr=tr", "o": "the cake|そのケーキ", "m": "carefully|注意深く", "p": "into the room|部屋の中へ", "aord": ["manner", "place"], "tn": "past"}
 {"h": "loudly", "en": "My brother sang loudly in the shower.", "s": "my brother|兄|person;g=m", "v": "sing", "m": "loudly|大きな声で", "p": "in the shower|シャワーをあびながら", "aord": ["manner", "place"], "tn": "past"}
-{"h": "quietly", "en": "The baby slept quietly beside her mother.", "s": "the baby|赤ちゃん|person;g=f", "v": "sleep|眠る|fr=intr;jt=g", "m": "quietly|静かに", "p": "beside her mother|お母さんのそばで", "aord": ["manner", "place"], "tn": "past"}
+{"h": "quietly", "en": "The baby slept quietly beside her mother.", "s": "the baby|赤ちゃん|person;g=f", "v": "sleep|眠る|fr=intr;jt=g", "m": "quietly|静かに", "p": "beside {poss} mother|お母さんのそばで", "aord": ["manner", "place"], "tn": "past"}
 {"h": "happily", "en": "My dog ran happily across the grass.", "s": "my dog|うちの犬", "v": "run", "m": "happily", "p": "across the grass|草の上を", "aord": ["manner", "place"], "tn": "past"}
 {"h": "else", "en": "Nobody else knows about our little garden.", "s": "nobody else|ほかの誰も|person;sg;np;nq", "v": "know about|知っている|fr=tr;stative;part=のことを", "o": "our little garden|わたしたちの小さな庭"}
 {"h": "instead", "en": "I stayed home and read instead.", "s": "I", "v": "stay home|家にいる|fr=intr", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "I", "share": true, "v": "read|本を読む|fr=intr", "m": "instead|かわりに"}}}}
@@ -69,13 +69,13 @@
 {"h": "anywhere", "en": "We did not go anywhere yesterday.", "s": "we", "v": "go", "p": "anywhere|どこにも|np", "t": "yesterday", "tn": "past", "ng": 1}
 {"h": "everywhere", "en": "We looked everywhere for the little cat.", "s": "we", "v": "look|さがす|fr=intr", "p": "everywhere|あちこち", "m": "for the little cat|その小さなねこを", "aord": ["place", "manner"], "tn": "past"}
 {"h": "forward", "en": "The bus moved forward very slowly.", "s": "the bus|バス", "v": "move forward|前に進む|fr=intr", "m": "very slowly|とてもゆっくり", "tn": "past"}
-{"h": "abroad", "en": "My sister wants to study abroad someday.", "s": "my sister|姉|person;g=f", "v": "study abroad|留学する|fr=intr", "t": "someday|いつか", "modal": "want"}
+{"h": "abroad", "en": "My sister wants to study abroad someday.", "s": "my sister|姉|person;g=f", "v": "study abroad|留学する|fr=intr", "t": "someday|いつか|ts=pres,prog,fut", "modal": "want"}
 {"h": "upstairs", "en": "My mother is working upstairs today.", "s": "my mother|母|person;g=f", "v": "work", "p": "upstairs|2階で", "t": "today", "tn": "prog"}
 {"h": "downstairs", "en": "Can you come downstairs for dinner?", "s": "you", "v": "come downstairs|下りてくる|fr=intr", "p": "for dinner|夕食に", "modal": "can", "q": {"req": 1}}
-{"h": "twice", "en": "I brush my teeth twice a day.", "s": "I", "v": "brush|みがく|fr=tr", "o": "teeth|歯|pl", "poss": "self", "t": "twice a day|1日に2回|ts=pres,past,fut"}
+{"h": "twice", "en": "I brush my teeth twice a day.", "s": "I", "v": "brush|みがく|fr=tr", "o": "teeth|歯|pl", "poss": "self", "t": "twice a day|1日に2回|ts=past,pres,fut"}
 {"h": "nearly", "en": "We are nearly at the station now.", "s": "we", "st": "nearly at the station|もう少しで駅|noun", "t": "now"}
 {"h": "hardly", "en": "I can hardly hear your voice.", "s": "I", "modal": "can", "pa": "hardly|ほとんど|nq", "v": "hear|聞き取る|fr=tr;jt=g", "o": "your voice|あなたの声"}
-{"h": "anything", "en": "Is there anything good on television tonight?", "ty": "exist", "th": "anything good|何かおもしろいもの", "p": "on television|テレビで", "t": "tonight|今夜", "q": 1}
+{"h": "anything", "en": "Is there anything good on television tonight?", "ty": "exist", "th": "anything good|何かおもしろいもの", "p": "on television|テレビで", "t": "tonight|今夜|ts=past,pres,prog,fut", "q": 1}
 {"h": "everything", "en": "Is everything ready for the trip?", "s": "everything|すべて|sg", "st": "ready for the trip|旅行の準備ができている|jt=raw", "q": 1}
 {"h": "everyone", "en": "Everyone in our class likes music.", "s": "everyone in our class|クラスのみんな|person;sg", "v": "like", "o": "music|音楽"}
 {"h": "anyone", "en": "I did not see anyone at the park.", "s": "I", "v": "see", "o": "anyone|誰も|person;np", "p": "at the park|公園で", "tn": "past", "ng": 1}

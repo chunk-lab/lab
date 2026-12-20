@@ -1,4 +1,4 @@
-{"h": "hide", "en": "She hid the key in her bag.", "s": "she", "v": "hide|かくす|fr=tr", "o": "the key|かぎ", "p": "in her bag|かばんに", "tn": "past"}
+{"h": "hide", "en": "She hid the key in her bag.", "s": "she", "v": "hide|かくす|fr=tr", "o": "the key|かぎ", "p": "in {poss} bag|かばんに", "tn": "past"}
 {"h": "shut", "en": "He shut his book and smiled.", "s": "he", "v": "shut|閉じる|fr=tr;jt=i", "o": "book|本", "poss": "self", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "he", "share": true, "v": "smile|ほほえむ|fr=intr"}}}}
 {"h": "ride", "en": "We rode horses on the farm.", "s": "we", "v": "ride|乗る|fr=tr;part=に;jt=g", "o": "horses|馬|pl", "p": "on the farm|農場で", "tn": "past"}
 {"h": "hang", "en": "She hung her hat on the wall.", "s": "she", "v": "hang|かける|fr=tr;jt=i", "o": "hat|ぼうし", "poss": "self", "p": "on the wall|かべに", "tn": "past"}
@@ -7,30 +7,30 @@
 {"h": "blow", "en": "The wind can blow very hard here.", "s": "the wind|風", "v": "blow|ふく|fr=intr", "m": "very hard|とても強く", "p": "here|ここでは", "modal": "can", "canpos": true}
 {"h": "burn", "en": "Dry wood can burn very quickly.", "s": "dry wood|かわいた木|sg", "v": "burn|燃える|fr=intr;jt=i", "m": "very quickly|とても速く", "modal": "can", "canpos": true}
 {"h": "freeze", "en": "The water froze in the bottle.", "s": "the water|水", "v": "freeze|こおる|fr=intr;jt=g", "p": "in the bottle|ボトルの中で", "tn": "past"}
-{"h": "steal", "en": "Someone stole my bike last week.", "s": "someone|誰かが|person;sg;jtopic", "v": "steal|ぬすむ|fr=tr", "o": "my bike|わたしの自転車", "t": "last week|先週", "tn": "past"}
+{"h": "steal", "en": "Someone stole my bike last week.", "s": "someone|誰かが|person;sg;jtopic", "v": "steal|ぬすむ|fr=tr", "o": "my bike|わたしの自転車", "t": "last week|先週|ts=past,pastprog", "tn": "past"}
 {"h": "shoot", "en": "She shoots well from that spot.", "s": "she", "v": "shoot|シュートする|fr=intr", "m": "well|うまく", "p": "from that spot|あの場所から"}
 {"h": "seek", "en": "We seek a quiet place to study.", "s": "we", "v": "seek|さがす|fr=tr", "o": "a quiet place to study|勉強する静かな場所"}
 {"h": "beat", "en": "Can you beat the drum slowly?", "s": "you", "v": "beat|たたく|fr=tr", "o": "the drum|たいこ", "m": "slowly", "modal": "can", "q": {"req": 1}}
 {"h": "bet", "en": "He bet a dollar on the game.", "s": "he", "v": "bet|かける|fr=tr;jt=i;past=bet;pp=bet", "o": "a dollar|1ドル", "p": "on the game|その試合に", "tn": "past"}
 {"h": "bind", "en": "She bound the books with a ribbon.", "s": "she", "v": "bind|しばる|fr=tr;jt=g", "o": "the books|本|pl", "m": "with a ribbon|リボンで", "tn": "past"}
 {"h": "bleed", "en": "His knee bled a little yesterday.", "s": "his knee|かれのひざ", "v": "bleed|血が出る|fr=intr;jt=i", "m": "a little|少し", "t": "yesterday", "tn": "past"}
-{"h": "breed", "en": "They bred rabbits on their farm.", "s": "they", "v": "breed|育てる|fr=tr;jt=i", "o": "rabbits|ウサギ|pl", "p": "on their farm|自分たちの農場で", "tn": "past"}
+{"h": "breed", "en": "They bred rabbits on their farm.", "s": "they", "v": "breed|育てる|fr=tr;jt=i", "o": "rabbits|ウサギ|pl", "p": "on {poss} farm|自分たちの農場で", "tn": "past"}
 {"h": "flee", "en": "The deer fled into the forest.", "s": "the deer|シカ", "v": "flee|にげこむ|fr=intr", "p": "into the forest|森の中へ", "tn": "past"}
-{"h": "forgive", "en": "She forgave her friend for the mistake.", "s": "she", "v": "forgive|許す|fr=tr", "o": "her friend|友だち|person", "m": "for the mistake|そのまちがいのことで", "tn": "past"}
+{"h": "forgive", "en": "She forgave her friend for the mistake.", "s": "she", "v": "forgive|許す|fr=tr", "o": "{poss} friend|友だち|person", "m": "for the mistake|そのまちがいのことで", "tn": "past"}
 {"h": "kneel", "en": "Please kneel beside the little dog.", "ty": "imp", "imp": "please", "v": "kneel|ひざをつく|fr=intr", "p": "beside the little dog|小さな犬のそばに"}
 {"h": "lay", "en": "She laid the flowers on the table.", "s": "she", "v": "lay|置く|fr=tr;past=laid;pp=laid", "o": "the flowers|花|pl", "p": "on the table|テーブルの上に", "tn": "past"}
-{"h": "mistake", "en": "I made a mistake in my homework.", "s": "I", "v": "make a mistake|まちがえる|fr=intr;jt=i", "p": "in my homework|宿題で", "tn": "past"}
-{"h": "quit", "en": "She quit her job last month.", "s": "she", "v": "quit|やめる|fr=tr;jt=i", "o": "job|仕事", "poss": "self", "t": "last month|先月", "tn": "past"}
-{"h": "rise", "en": "Does the sun rise early in summer?", "s": "the sun|太陽", "v": "rise|のぼる|fr=intr;jt=g", "m": "early|早く", "t": "in summer|夏は", "q": 1}
-{"h": "ring", "en": "The school bell will ring soon.", "s": "the school bell|学校のチャイム", "v": "ring|鳴る|fr=intr;jt=g", "t": "soon|もうすぐ", "tn": "fut"}
+{"h": "mistake", "en": "I made a mistake in my homework.", "s": "I", "v": "make a mistake|まちがえる|fr=intr;jt=i", "p": "in {poss} homework|宿題で", "tn": "past"}
+{"h": "quit", "en": "She quit her job last month.", "s": "she", "v": "quit|やめる|fr=tr;jt=i", "o": "job|仕事", "poss": "self", "t": "last month|先月|ts=past,pastprog", "tn": "past"}
+{"h": "rise", "en": "Does the sun rise early in summer?", "s": "the sun|太陽", "v": "rise|のぼる|fr=intr;jt=g", "m": "early|早く", "t": "in summer|夏は|ts=past,pres,fut", "q": 1}
+{"h": "ring", "en": "The school bell will ring soon.", "s": "the school bell|学校のチャイム", "v": "ring|鳴る|fr=intr;jt=g", "t": "soon|もうすぐ|ts=pres,prog,fut", "tn": "fut"}
 {"h": "shine", "en": "Her shoes shone in the sunlight.", "s": "her shoes|かのじょのくつ|pl", "v": "shine|かがやく|fr=intr", "p": "in the sunlight|日の光の中で", "tn": "past"}
 {"h": "sink", "en": "The small boat sank in the pond.", "s": "the small boat|小さなボート", "v": "sink|しずむ|fr=intr", "p": "in the pond|池で", "tn": "past"}
-{"h": "spread", "en": "She spread butter on her bread.", "s": "she", "v": "spread|ぬる|fr=tr;jt=g;past=spread;pp=spread", "o": "butter|バター", "p": "on her bread|パンに", "tn": "past"}
-{"h": "stick", "en": "He stuck a photo in his notebook.", "s": "he", "v": "stick|はる|fr=tr;jt=g", "o": "a photo|写真", "p": "in his notebook|ノートに", "tn": "past"}
+{"h": "spread", "en": "She spread butter on her bread.", "s": "she", "v": "spread|ぬる|fr=tr;jt=g;past=spread;pp=spread", "o": "butter|バター", "p": "on {poss} bread|パンに", "tn": "past"}
+{"h": "stick", "en": "He stuck a photo in his notebook.", "s": "he", "v": "stick|はる|fr=tr;jt=g", "o": "a photo|写真", "p": "in {poss} notebook|ノートに", "tn": "past"}
 {"h": "swing", "en": "The little girl swung on the swing.", "s": "the little girl|小さな女の子|person;g=f", "v": "swing|こぐ|fr=intr", "p": "on the swing|ブランコを", "tn": "past"}
 {"h": "tear", "en": "He tore the old letter carefully.", "s": "he", "v": "tear|やぶる|fr=tr;jt=g", "o": "the old letter|古い手紙", "m": "carefully|ていねいに", "tn": "past"}
 {"h": "wake", "en": "The baby woke when the dog barked.", "s": "the baby|赤ちゃん|person", "v": "wake|目をさます|fr=intr", "tn": "past", "subs": {"conj": {"x": {"conj": "when"}, "c": {"s": "the dog|犬", "v": "bark|ほえる|fr=intr;jt=i", "tn": "past"}}}}
-{"h": "weep", "en": "Some people weep during sad movies.", "s": "some people|何人かの人|person;pl", "v": "weep|泣く|fr=intr", "t": "during sad movies|悲しい映画の間"}
+{"h": "weep", "en": "Some people weep during sad movies.", "s": "some people|何人かの人|person;pl", "v": "weep|泣く|fr=intr", "t": "during sad movies|悲しい映画の間|ts=past,pres,fut"}
 {"h": "wish", "en": "She wished for a new bike.", "s": "she", "v": "wish for|ほしいと願う|fr=tr;part=を", "o": "a new bike|新しい自転車", "tn": "past"}
 {"h": "worry", "en": "He worried about the weather yesterday.", "s": "he", "v": "worry about|心配する|fr=tr;part=を", "o": "the weather|天気", "t": "yesterday", "tn": "past"}
 {"h": "wonder", "en": "Do you ever wonder about the stars?", "s": "you", "v": "wonder about|ふしぎに思う|fr=tr;part=を", "o": "the stars|星|pl", "q": 1, "pa": "ever|ときどき"}
@@ -40,41 +40,41 @@
 {"h": "consider", "en": "We considered several places for lunch.", "s": "we", "v": "consider|考える|fr=tr;jt=i", "o": "several places for lunch|昼食をとるいくつかの場所", "tn": "past"}
 {"h": "describe", "en": "Can you describe your new classroom?", "s": "you", "v": "describe|説明する|fr=tr", "o": "new classroom|新しい教室", "poss": "self", "modal": "can", "q": {"req": 1}}
 {"h": "discuss", "en": "The students discussed their favorite books.", "s": "the students|生徒たち|person;pl", "v": "discuss|話し合う|fr=tr", "o": "favorite books|好きな本|pl", "poss": "self", "tn": "past"}
-{"h": "repeat", "en": "She repeated the song three times.", "s": "she", "v": "repeat|くり返す|fr=tr", "o": "the song|その歌", "t": "three times|3回|ts=past,pres,fut,perf", "tn": "past"}
+{"h": "repeat", "en": "She repeated the song three times.", "s": "she", "v": "repeat|くり返す|fr=tr", "o": "the song|その歌", "t": "three times|3回|ts=past,perf,pres,fut", "tn": "past"}
 {"h": "reply", "en": "He replied with a short message.", "s": "he", "v": "reply|返事をする|fr=intr", "m": "with a short message|短いメッセージで", "tn": "past"}
-{"h": "prepare", "en": "We need to prepare dinner soon.", "s": "we", "v": "prepare|準備する|fr=tr", "o": "dinner|夕食", "t": "soon|そろそろ", "modal": "needto"}
+{"h": "prepare", "en": "We need to prepare dinner soon.", "s": "we", "v": "prepare|準備する|fr=tr", "o": "dinner|夕食", "t": "soon|そろそろ|ts=pres,prog,fut", "modal": "needto"}
 {"h": "protect", "en": "Trees protect us from the hot sun.", "s": "trees|木|pl", "v": "protect|守る|fr=tr;jt=g", "o": "us", "m": "from the hot sun|暑い日ざしから"}
 {"h": "prevent", "en": "The cover prevented rain from getting inside.", "s": "the cover|カバー", "v": "prevent|ふせぐ|fr=tr;part=が", "o": "rain|雨", "m": "from getting inside|中に入るのを", "tn": "past"}
-{"h": "produce", "en": "These trees produce many apples every year.", "s": "these trees|これらの木|pl", "v": "produce|実らせる|fr=tr;jt=i", "o": "many apples|たくさんのりんご|pl", "t": "every year|毎年"}
+{"h": "produce", "en": "These trees produce many apples every year.", "s": "these trees|これらの木|pl", "v": "produce|実らせる|fr=tr;jt=i", "o": "many apples|たくさんのりんご|pl", "t": "every year|毎年|ts=past,pres,fut"}
 {"h": "reduce", "en": "We should reduce the amount of sugar.", "s": "we", "v": "reduce|減らす|fr=tr", "o": "the amount of sugar|砂糖の量", "modal": "should"}
 {"h": "compare", "en": "Can you compare their sizes for me?", "s": "you", "v": "compare|比べる|fr=tr;jt=i", "o": "their sizes|それらの大きさ|pl", "p": "for me|わたしのために", "modal": "can", "q": {"req": 1}}
 {"h": "contain", "en": "This box can contain many small toys.", "s": "this box|この箱", "v": "contain|入れる|fr=tr;jt=i", "o": "many small toys|たくさんの小さなおもちゃ|pl", "modal": "can"}
-{"h": "depend", "en": "She depended on her sister for help.", "s": "she", "v": "depend on|たよる|fr=tr;part=に;jt=g", "o": "her sister|姉|person", "p": "for help|助けを求めて", "tn": "past"}
+{"h": "depend", "en": "She depended on her sister for help.", "s": "she", "v": "depend on|たよる|fr=tr;part=に;jt=g", "o": "{poss} sister|姉|person", "p": "for help|助けを求めて", "tn": "past"}
 {"h": "destroy", "en": "Strong winds can destroy small houses.", "s": "strong winds|強い風|pl", "v": "destroy|こわす|fr=tr", "o": "small houses|小さな家|pl", "modal": "can", "canpos": true}
 {"h": "discover", "en": "The children discovered a bird in the tree.", "s": "the children|子どもたち|person;pl", "v": "discover|見つける|fr=tr;jt=i", "o": "a bird|鳥", "p": "in the tree|木の中に", "tn": "past"}
 {"h": "enter", "en": "Can we enter the museum now?", "s": "we", "v": "enter|入る|fr=tr;part=に;jt=g", "o": "the museum|博物館", "t": "now", "modal": "can", "q": 1}
 {"h": "exist", "en": "These kinds of flowers exist in many places.", "s": "these kinds of flowers|この種類の花|pl", "v": "exist|ある|fr=intr;stative", "p": "in many places|いろいろな場所に"}
 {"h": "fail", "en": "I sometimes fail to wake up early.", "s": "I", "freq": "sometimes", "v": "fail to wake up|起きられない|fr=intr;jt=i", "m": "early|早く"}
-{"h": "hate", "en": "She hated the noise outside her room.", "s": "she", "v": "hate|きらい|fr=tr;stative;part=が;jt=na;adj", "o": "the noise outside her room|部屋の外の音", "tn": "past"}
+{"h": "hate", "en": "She hated the noise outside her room.", "s": "she", "v": "hate|きらい|fr=tr;stative;part=が;jt=na;adj", "o": "the noise outside {poss} room|部屋の外の音", "tn": "past"}
 {"h": "hurt", "en": "Does your left foot still hurt?", "s": "your left foot|あなたの左足", "pa": "still|まだ", "v": "hurt|いたむ|fr=intr", "q": 1}
 {"h": "introduce", "en": "The teacher introduced a new student today.", "s": "the teacher|先生|person", "v": "introduce|紹介する|fr=tr", "o": "a new student|新しい生徒|person", "t": "today", "tn": "past"}
-{"h": "marry", "en": "My uncle married his college friend.", "s": "my uncle|おじ|person;g=m", "v": "marry|結婚する|fr=tr;part=と", "o": "his college friend|大学の友だち|person", "tn": "past"}
+{"h": "marry", "en": "My uncle married his college friend.", "s": "my uncle|おじ|person;g=m", "v": "marry|結婚する|fr=tr;part=と", "o": "{poss} college friend|大学の友だち|person", "tn": "past"}
 {"h": "miss", "en": "He missed the first part of the movie.", "s": "he", "v": "miss|見のがす|fr=tr", "o": "the first part of the movie|映画の最初の部分", "tn": "past"}
 {"h": "paint", "en": "We will paint the wall blue tomorrow.", "s": "we", "v": "paint|ぬる|fr=tr;jt=g", "o": "the wall|かべ", "m": "blue|青く", "t": "tomorrow", "tn": "fut"}
 {"h": "prefer", "en": "My sister preferred the smaller room.", "s": "my sister|姉|person;g=f", "v": "prefer|気に入る|fr=tr;part=を;jt=g", "o": "the smaller room|小さいほうの部屋", "tn": "past"}
 {"h": "promise", "en": "I promise to call you tomorrow.", "s": "I", "v": "promise|約束する|fr=cl", "subs": {"comp": {"c": {"vform": "to", "v": "call|電話する|fr=tr;part=に", "o": "you", "t": "tomorrow"}}}}
-{"h": "publish", "en": "She published a book about her garden.", "s": "she", "v": "publish|出版する|fr=tr", "o": "a book about her garden|自分の庭についての本", "tn": "past"}
+{"h": "publish", "en": "She published a book about her garden.", "s": "she", "v": "publish|出版する|fr=tr", "o": "a book about {poss} garden|自分の庭についての本", "tn": "past"}
 {"h": "relax", "en": "Can you relax with this music?", "s": "you", "v": "relax|リラックスする|fr=intr", "m": "with this music|この音楽で", "modal": "can", "q": 1}
-{"h": "rest", "en": "My grandfather rested before lunch.", "s": "my grandfather|祖父|person;g=m", "v": "rest|休む|fr=intr", "t": "before lunch|昼食の前に", "tn": "past"}
-{"h": "share", "en": "They shared a sandwich at lunch.", "s": "they", "v": "share|分け合う|fr=tr", "o": "a sandwich|サンドイッチ", "t": "at lunch|昼食のときに", "tn": "past"}
+{"h": "rest", "en": "My grandfather rested before lunch.", "s": "my grandfather|祖父|person;g=m", "v": "rest|休む|fr=intr", "t": "before lunch|昼食の前に|ts=past,pres,fut", "tn": "past"}
+{"h": "share", "en": "They shared a sandwich at lunch.", "s": "they", "v": "share|分け合う|fr=tr", "o": "a sandwich|サンドイッチ", "t": "at lunch|昼食のときに|ts=past,pres,fut", "tn": "past"}
 {"h": "solve", "en": "We solved the problem together yesterday.", "s": "we", "v": "solve|解決する|fr=tr", "o": "the problem|その問題", "m": "together|いっしょに", "t": "yesterday", "tn": "past"}
 {"h": "succeed", "en": "She succeeded in making a beautiful cake.", "s": "she", "v": "succeed in|成功する|fr=tr;part=に", "o": "making a beautiful cake|きれいなケーキを作ること", "tn": "past"}
 {"h": "suffer", "en": "Some plants suffer in very hot weather.", "s": "some plants|植物の中には|pl;jtopic", "v": "suffer|弱るものもある|fr=intr", "p": "in very hot weather|とても暑い天気で"}
-{"h": "surprise", "en": "We want to surprise our mother today.", "s": "we", "v": "surprise|おどろかせる|fr=tr;jt=i", "o": "our mother|母|person;g=f", "t": "today", "modal": "want"}
+{"h": "surprise", "en": "We want to surprise our mother today.", "s": "we", "v": "surprise|おどろかせる|fr=tr;jt=i", "o": "{poss} mother|母|person;g=f", "t": "today", "modal": "want"}
 {"h": "survive", "en": "The old tree survived the strong wind.", "s": "the old tree|その古い木", "v": "survive|たえる|fr=tr;part=に;jt=i", "o": "the strong wind|強い風", "tn": "past"}
 {"h": "treat", "en": "They treated us like old friends.", "s": "they", "v": "treat|あつかう|fr=tr", "o": "us", "m": "like old friends|昔からの友だちのように", "tn": "past"}
 {"h": "type", "en": "We saw several types of birds there.", "s": "we", "v": "see", "o": "several types of birds|何種類かの鳥|pl", "p": "there|そこで", "tn": "past"}
-{"h": "vote", "en": "We will vote for our class leader.", "s": "we", "v": "vote for|投票する|fr=tr;part=に", "o": "our class leader|学級委員|person", "tn": "fut"}
+{"h": "vote", "en": "We will vote for our class leader.", "s": "we", "v": "vote for|投票する|fr=tr;part=に", "o": "{poss} class leader|学級委員|person", "tn": "fut"}
 {"h": "achieve", "en": "We can achieve our goal together.", "s": "we", "v": "achieve|達成する|fr=tr", "o": "goal|目標", "poss": "self", "m": "together|いっしょに", "modal": "can"}
 {"h": "act", "en": "He acted kindly toward the new student.", "s": "he", "v": "act|ふるまう|fr=intr", "m": "kindly|親切に", "p": "toward the new student|新しい生徒に", "aord": ["manner", "place"], "tn": "past"}
 {"h": "affect", "en": "The rain affected our soccer game.", "s": "the rain|雨", "v": "affect|影響する|fr=tr;part=に", "o": "our soccer game|サッカーの試合", "tn": "past"}
@@ -82,19 +82,19 @@
 {"h": "argue", "en": "The children argued about the game rules.", "s": "the children|子どもたち|person;pl", "v": "argue about|言い争う|fr=tr;part=について", "o": "the game rules|ゲームのルール|pl", "tn": "past"}
 {"h": "attack", "en": "Does that dog ever attack people?", "s": "that dog|あの犬", "v": "attack|おそう|fr=tr", "o": "people|人|person;pl", "q": 1, "pa": "ever||"}
 {"h": "avoid", "en": "Can we avoid the busy street?", "s": "we", "v": "avoid|さける|fr=tr;jt=i", "o": "the busy street|混んだ通り", "modal": "can", "q": 1}
-{"h": "base", "en": "We should base our plan on facts.", "s": "we", "v": "base|立てる|fr=tr;jt=i", "o": "our plan|計画", "m": "on facts|事実にもとづいて", "modal": "should"}
+{"h": "base", "en": "We should base our plan on facts.", "s": "we", "v": "base|立てる|fr=tr;jt=i", "o": "{poss} plan|計画", "m": "on facts|事実にもとづいて", "modal": "should"}
 {"h": "cover", "en": "The newspaper covered our school festival.", "s": "the newspaper|新聞", "v": "cover|取り上げる|fr=tr;jt=i", "o": "our school festival|わたしたちの学園祭", "tn": "past"}
-{"h": "determine", "en": "We must determine the date for our trip.", "s": "we", "v": "determine|決める|fr=tr;jt=i", "o": "the date for our trip|旅行の日程", "modal": "must"}
-{"h": "encourage", "en": "We should encourage our friends to try.", "s": "we", "v": "encourage|はげます|fr=tr", "o": "our friends|友だち|person;pl", "m": "to try|やってみるように", "modal": "should"}
+{"h": "determine", "en": "We must determine the date for our trip.", "s": "we", "v": "determine|決める|fr=tr;jt=i", "o": "the date for {poss} trip|旅行の日程", "modal": "must"}
+{"h": "encourage", "en": "We should encourage our friends to try.", "s": "we", "v": "encourage|はげます|fr=tr", "o": "{poss} friends|友だち|person;pl", "m": "to try|やってみるように", "modal": "should"}
 {"h": "establish", "en": "Our town established a new library.", "s": "our town|わたしたちの町", "v": "establish|設立する|fr=tr", "o": "a new library|新しい図書館", "tn": "past"}
 {"h": "express", "en": "You can express your feelings in words.", "s": "you", "v": "express|表す|fr=tr", "o": "feelings|気持ち|pl", "poss": "self", "m": "in words|言葉で", "modal": "can"}
-{"h": "focus", "en": "Please focus on your homework now.", "ty": "imp", "imp": "please", "v": "focus on|集中する|fr=tr;part=に", "o": "your homework|宿題", "t": "now"}
+{"h": "focus", "en": "Please focus on your homework now.", "ty": "imp", "imp": "please", "v": "focus on|集中する|fr=tr;part=に", "o": "{poss} homework|宿題", "t": "now"}
 {"h": "form", "en": "This cloud has a strange form.", "s": "this cloud|この雲", "v": "have|している|fr=tr", "o": "a strange form|ふしぎな形"}
 {"h": "gain", "en": "She gained new friends at school.", "s": "she", "v": "gain|できる|fr=tr;part=が;jt=i", "o": "new friends|新しい友だち|person;pl", "p": "at school|学校で", "tn": "past"}
 {"h": "identify", "en": "Did you identify the correct answer?", "s": "you", "v": "identify|見分ける|fr=tr;jt=i", "o": "the correct answer|正しい答え", "tn": "past", "q": 1}
 {"h": "indicate", "en": "The arrow indicated the correct door.", "s": "the arrow|矢印", "v": "indicate|示す|fr=tr", "o": "the correct door|正しいドア", "tn": "past"}
 {"h": "involve", "en": "This game will involve everyone in class.", "s": "this game|このゲーム", "v": "involve|巻きこむ|fr=tr", "o": "everyone in class|クラスのみんな|person;sg", "tn": "fut"}
 {"h": "maintain", "en": "We must maintain a clean classroom.", "s": "we", "v": "maintain|保つ|fr=tr", "o": "a clean classroom|きれいな教室", "modal": "must"}
-{"h": "manage", "en": "She managed the team last year.", "s": "she", "v": "manage|まとめる|fr=tr;jt=i", "o": "the team|チーム", "t": "last year|去年", "tn": "past"}
+{"h": "manage", "en": "She managed the team last year.", "s": "she", "v": "manage|まとめる|fr=tr;jt=i", "o": "the team|チーム", "t": "last year|去年|ts=past,pastprog", "tn": "past"}
 {"h": "obtain", "en": "You can obtain a ticket at the station.", "s": "you", "v": "obtain|手に入れる|fr=tr;jt=i", "o": "a ticket|チケット", "p": "at the station|駅で", "modal": "can"}
 {"h": "occur", "en": "Does this problem occur every day?", "s": "this problem|この問題", "v": "occur|起こる|fr=intr", "t": "every day", "q": 1}

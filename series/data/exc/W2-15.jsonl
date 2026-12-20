@@ -17,16 +17,16 @@
 {"h": "tolerant", "en": "He became more tolerant of different opinions with age.", "s": "he", "link": "become", "st": "more tolerant of different opinions|ちがう意見にもっと寛容|jt=na", "m": "with age|年とともに", "tn": "past"}
 {"h": "plough", "en": "The farmer used a plough to prepare the field.", "s": "the farmer|農家の人|person", "v": "use", "o": "a plough|すき", "tn": "past", "subs": {"purpose": {"c": {"v": "prepare|たがやす|fr=tr", "o": "the field|畑"}}}}
 {"h": "flutter", "en": "The colorful flags flutter gently in the warm breeze.", "s": "the colorful flags|色とりどりの旗|pl", "v": "flutter|はためく|fr=intr", "m": "gently|やさしく", "p": "in the warm breeze|暖かいそよ風に", "aord": ["manner", "place"]}
-{"h": "deduction", "en": "The worker noticed a deduction from his monthly pay.", "s": "the worker|作業員|person;g=m", "v": "notice|気づく|fr=tr;part=に", "o": "a deduction from his monthly pay|毎月の給料からの差し引き", "tn": "past"}
+{"h": "deduction", "en": "The worker noticed a deduction from his monthly pay.", "s": "the worker|作業員|person;g=m", "v": "notice|気づく|fr=tr;part=に", "o": "a deduction from {poss} monthly pay|毎月の給料からの差し引き", "tn": "past"}
 {"h": "fluff", "en": "Can you remove the fluff from this sweater?", "s": "you", "v": "remove|取る|fr=tr", "o": "the fluff|毛玉", "p": "from this sweater|このセーターから", "modal": "can", "q": {"req": 1}}
 {"h": "disapprove", "en": "The coach disapproved of the team's careless behavior.", "s": "the coach|コーチ|person", "v": "disapprove of|とがめる|fr=tr;jt=i", "o": "the team's careless behavior|チームの不注意な行動", "tn": "past"}
 {"h": "elastic", "en": "This elastic band can stretch around the box.", "s": "this elastic band|このゴムバンド", "v": "stretch|のびる|fr=intr;jt=i", "p": "around the box|箱のまわりに", "modal": "can"}
 {"h": "linear", "en": "The chart shows a linear increase in temperature.", "s": "the chart|そのグラフ", "v": "show|示す|fr=tr", "o": "a linear increase in temperature|気温の一定の上昇"}
 {"h": "unlawful", "en": "The company stopped its unlawful use of private information.", "s": "the company|その会社", "v": "stop|やめる|fr=tr;jt=i;past=stopped", "o": "unlawful use of private information|個人情報の不法な利用", "poss": "self", "tn": "past"}
 {"h": "replay", "en": "Can you replay the video from the beginning?", "s": "you", "v": "replay|再生し直す|fr=tr", "o": "the video|動画", "p": "from the beginning|最初から", "modal": "can", "q": {"req": 1}}
-{"h": "fleece", "en": "The sheep has a thick fleece during winter.", "s": "the sheep|羊|animal", "v": "have|生えている|fr=tr;part=が;stative;jt=i;sni", "o": "a thick fleece|あつい毛", "t": "during winter|冬の間"}
+{"h": "fleece", "en": "The sheep has a thick fleece during winter.", "s": "the sheep|羊|animal", "v": "have|生えている|fr=tr;part=が;stative;jt=i;sni", "o": "a thick fleece|あつい毛", "t": "during winter|冬の間|ts=past,pres,fut"}
 {"h": "variable", "en": "The weather is highly variable in the mountains.", "s": "the weather|天気", "st": "highly variable|とても変わりやすい|jt=i", "p": "in the mountains|山では"}
-{"h": "ensemble", "en": "The young musicians formed an ensemble last year.", "s": "the young musicians|若い音楽家たち|person;pl", "v": "form|作る|fr=tr", "o": "an ensemble|アンサンブル", "t": "last year|去年", "tn": "past"}
+{"h": "ensemble", "en": "The young musicians formed an ensemble last year.", "s": "the young musicians|若い音楽家たち|person;pl", "v": "form|作る|fr=tr", "o": "an ensemble|アンサンブル", "t": "last year|去年|ts=past,pastprog", "tn": "past"}
 {"h": "quartet", "en": "The four friends formed a quartet for the festival.", "s": "the four friends|四人の友だち|person;pl", "v": "form|組む|fr=tr", "o": "a quartet|四重奏団", "p": "for the festival|お祭りのために", "tn": "past"}
 {"h": "perch", "en": "The little bird rested on a wooden perch.", "s": "the little bird|小さな鳥|animal", "v": "rest|休む|fr=intr", "p": "on a wooden perch|木の止まり木で", "tn": "past"}
 {"h": "supplement", "en": "Does the course include a supplement for extra practice?", "s": "the course|その講座", "v": "include|ふくむ|fr=tr", "o": "a supplement for extra practice|追加練習のための補助教材", "q": 1}
@@ -34,7 +34,7 @@
 {"h": "heighten", "en": "Bright colors can heighten the excitement of a festival.", "s": "bright colors|明るい色|pl", "v": "heighten|高める|fr=tr;jt=i", "o": "the excitement of a festival|お祭りのわくわく感", "modal": "can", "canpos": true}
 {"h": "erupt", "en": "When did the volcano last erupt?", "s": "the volcano|その火山", "pa": "last|最後に", "v": "erupt|噴火する|fr=intr", "tn": "past", "q": {"wh": "time", "w": "when", "wj": "いつ"}}
 {"h": "grumble", "en": "The passengers grumbled about the long wait for the bus.", "s": "the passengers|乗客|person;pl", "v": "grumble about|文句を言う|fr=tr;part=に", "o": "the long wait for the bus|バスの長い待ち時間", "tn": "past"}
-{"h": "insure", "en": "Should I insure my bicycle against damage or loss?", "s": "I", "v": "insure|保険をかける|fr=tr;part=に;jt=i", "o": "my bicycle|自転車", "m": "against damage or loss|故障やなくしたときのために", "modal": "should", "q": 1}
+{"h": "insure", "en": "Should I insure my bicycle against damage or loss?", "s": "I", "v": "insure|保険をかける|fr=tr;part=に;jt=i", "o": "{poss} bicycle|自転車", "m": "against damage or loss|故障やなくしたときのために", "modal": "should", "q": 1}
 {"h": "elevation", "en": "The village lies at a high elevation above the sea.", "s": "the village|その村", "v": "lie|ある|fr=intr;jt=aru;past=lay;pp=lain", "p": "at a high elevation above the sea|海から高いところに"}
 {"h": "manifestation", "en": "Her smile was a clear manifestation of happiness.", "s": "her smile|かのじょの笑顔", "st": "a clear manifestation of happiness|幸せのはっきりした表れ|noun", "tn": "past"}
 {"h": "quench", "en": "Cold water quenched my thirst.", "s": "cold water|冷たい水|sg", "v": "quench|いやす|fr=tr", "o": "my thirst|わたしののどのかわき", "tn": "past"}
@@ -42,18 +42,18 @@
 {"h": "repetition", "en": "Repetition helps me remember new English words.", "s": "repetition|くり返し|sg", "v": "caus_help", "o": "me", "subs": {"caus": {"c": {"s": "me", "v": "remember|覚える|fr=tr;jt=i", "o": "new English words|新しい英単語|pl"}}}}
 {"h": "skim", "en": "She skimmed the cream from the top of the milk.", "s": "she", "v": "skim|すくい取る|fr=tr;past=skimmed", "o": "the cream|クリーム", "p": "from the top of the milk|牛乳の上から", "tn": "past"}
 {"h": "resonance", "en": "Can you hear the resonance of the large bell?", "s": "you", "v": "hear|聞こえる|fr=tr;part=が;jt=i", "o": "the resonance of the large bell|大きなかねのひびき", "modal": "can", "q": 1}
-{"h": "lament", "en": "Did the students lament the end of their holiday?", "s": "the students|生徒たち|person;pl", "v": "lament|なげく|fr=tr", "o": "the end of their holiday|休みの終わり", "tn": "past", "q": 1}
+{"h": "lament", "en": "Did the students lament the end of their holiday?", "s": "the students|生徒たち|person;pl", "v": "lament|なげく|fr=tr", "o": "the end of {poss} holiday|休みの終わり", "tn": "past", "q": 1}
 {"h": "scorch", "en": "The hot iron scorched a small part of the cloth.", "s": "the hot iron|熱いアイロン", "v": "scorch|こがす|fr=tr", "o": "a small part of the cloth|布の小さな部分", "tn": "past"}
-{"h": "sophistication", "en": "The restaurant impressed visitors with its quiet sophistication.", "s": "the restaurant|そのレストラン", "v": "impress|感心させる|fr=tr;jt=i", "o": "visitors|客|person;pl", "m": "with its quiet sophistication|落ち着いた洗練さで", "tn": "past"}
+{"h": "sophistication", "en": "The restaurant impressed visitors with its quiet sophistication.", "s": "the restaurant|そのレストラン", "v": "impress|感心させる|fr=tr;jt=i", "o": "visitors|客|person;pl", "m": "with {poss} quiet sophistication|落ち着いた洗練さで", "tn": "past"}
 {"h": "saw", "en": "We need to saw this board into two pieces.", "s": "we", "modal": "needto", "v": "saw|のこぎりで切る|fr=tr;jt=g", "o": "this board|この板", "m": "into two pieces|二つに"}
 {"h": "pinnacle", "en": "The climbers finally reached the mountain's highest pinnacle.", "s": "the climbers|登山者たち|person;pl", "pa": "finally|ついに", "v": "reach|たどり着く|fr=tr;part=に", "o": "the mountain's highest pinnacle|山のいちばん高い頂", "tn": "past"}
 {"h": "manoeuvre", "en": "The driver performed a careful manoeuvre in the narrow street.", "s": "the driver|運転手|person", "v": "perform|する|fr=tr", "o": "a careful manoeuvre|慎重な運転", "p": "in the narrow street|せまい通りで", "tn": "past"}
 {"h": "constituent", "en": "The teacher explained the main constituents of the mixture.", "s": "the teacher|先生|person", "v": "explain|説明する|fr=tr", "o": "the main constituents of the mixture|まぜたものの主な成分|pl", "tn": "past"}
 {"h": "inclination", "en": "She has a strong inclination toward creative work.", "s": "she", "v": "have|ある|fr=tr;part=が;sni", "o": "a strong inclination toward creative work|創造的な仕事への強い好み"}
 {"h": "partition", "en": "The workers installed partitions between the office desks.", "s": "the workers|作業員|person;pl", "v": "install|取りつける|fr=tr;jt=i", "o": "partitions|しきり|pl", "p": "between the office desks|事務所の机の間に", "tn": "past"}
-{"h": "rectify", "en": "The company quickly rectified the problem with its website.", "s": "the company|その会社", "pa": "quickly|すぐに", "v": "rectify|直す|fr=tr", "o": "the problem with its website|ウェブサイトの問題", "tn": "past"}
+{"h": "rectify", "en": "The company quickly rectified the problem with its website.", "s": "the company|その会社", "pa": "quickly|すぐに", "v": "rectify|直す|fr=tr", "o": "the problem with {poss} website|ウェブサイトの問題", "tn": "past"}
 {"h": "gleam", "en": "The windows gleam in the bright morning sunlight.", "s": "the windows|窓|pl", "v": "gleam|光る|fr=intr", "p": "in the bright morning sunlight|明るい朝日の中で"}
-{"h": "regenerate", "en": "The damaged grass regenerated after several weeks of rain.", "s": "the damaged grass|いたんだ芝生", "v": "regenerate|生えかわる|fr=intr", "t": "after several weeks of rain|何週間もの雨のあと", "tn": "past"}
+{"h": "regenerate", "en": "The damaged grass regenerated after several weeks of rain.", "s": "the damaged grass|いたんだ芝生", "v": "regenerate|生えかわる|fr=intr", "t": "after several weeks of rain|何週間もの雨のあと|ts=past,pres,fut", "tn": "past"}
 {"h": "furnish", "en": "The owner furnished the room with a bed and desk.", "s": "the owner|持ち主|person", "v": "furnish|そなえつける|fr=tr;jt=i;part=に", "o": "the room|部屋", "m": "with a bed and desk|ベッドと机を", "tn": "past"}
 {"h": "adhere", "en": "These labels adhere well to clean glass surfaces.", "s": "these labels|このラベル|pl", "v": "adhere|くっつく|fr=intr", "m": "well|よく", "p": "to clean glass surfaces|きれいなガラスの表面に", "aord": ["manner", "place"]}
 {"h": "omit", "en": "The editor omitted several details from the short article.", "s": "the editor|編集者|person", "v": "omit|はぶく|fr=tr;past=omitted", "o": "several details|いくつかの細かい点|pl", "p": "from the short article|短い記事から", "tn": "past"}
@@ -64,14 +64,14 @@
 {"h": "educator", "en": "My aunt works as an educator at a local school.", "s": "my aunt|おば|person;g=f", "v": "work", "m": "as an educator|教育者として", "p": "at a local school|地元の学校で", "aord": ["manner", "place"]}
 {"h": "gradual", "en": "The road has a gradual rise toward the village.", "s": "the road|その道", "v": "have|ある|fr=tr;part=が;sni", "o": "a gradual rise|ゆるやかなのぼり", "p": "toward the village|村に向かって"}
 {"h": "better", "en": "This new chair is better for my back.", "s": "this new chair|この新しいいす", "st": "better for my back|わたしの背中にもっといい|jt=i"}
-{"h": "classification", "en": "The library changed its classification system last year.", "s": "the library|図書館", "v": "change|変える|fr=tr;jt=i", "o": "classification system|分類のしかた", "poss": "self", "t": "last year|去年", "tn": "past"}
+{"h": "classification", "en": "The library changed its classification system last year.", "s": "the library|図書館", "v": "change|変える|fr=tr;jt=i", "o": "classification system|分類のしかた", "poss": "self", "t": "last year|去年|ts=past,pastprog", "tn": "past"}
 {"h": "convenience", "en": "She chose the hotel for its comfort and convenience.", "s": "she", "v": "choose|選ぶ|fr=tr", "o": "the hotel|そのホテル", "m": "for its comfort and convenience|快適さと便利さで", "tn": "past"}
 {"h": "dependence", "en": "His dependence on his phone worried his parents.", "s": "his dependence on his phone|かれの電話へのたよりすぎ", "v": "worry|心配させる|fr=tr;jt=i", "o": "his parents|両親|person;pl", "tn": "past"}
 {"h": "loop", "en": "The children drew several loops on the paper.", "s": "the children|子どもたち|person;pl", "v": "draw|かく|fr=tr;past=drew;pp=drawn", "o": "several loops|いくつかの輪|pl", "p": "on the paper|紙に", "tn": "past"}
 {"h": "ruffle", "en": "The strong wind can ruffle your hair quickly.", "s": "the strong wind|強い風", "v": "ruffle|乱す|fr=tr", "o": "your hair|かみ", "m": "quickly|すぐに", "modal": "can", "canpos": true}
 {"h": "offset", "en": "The discount will offset the extra delivery cost.", "s": "the discount|割引", "v": "offset|うめ合わせる|fr=tr;jt=i;past=offset;pp=offset", "o": "the extra delivery cost|追加の配送料", "tn": "fut"}
 {"h": "radiate", "en": "These lamps radiate warmth throughout the small room.", "s": "these lamps|このランプ|pl", "v": "radiate|放つ|fr=tr", "o": "warmth|温かさ", "p": "throughout the small room|小さな部屋じゅうに"}
-{"h": "inactive", "en": "The old club has been inactive since last winter.", "s": "the old club|その古いクラブ", "st": "inactive|活動していない|jt=raw", "t": "since last winter|去年の冬から", "tn": "perf"}
+{"h": "inactive", "en": "The old club has been inactive since last winter.", "s": "the old club|その古いクラブ", "st": "inactive|活動していない|jt=raw", "t": "since last winter|去年の冬から|ts=perf,perfprog", "tn": "perf"}
 {"h": "softness", "en": "I love the softness of this warm blanket.", "s": "I", "v": "love|大好き|fr=tr;stative;jt=na;adj;part=が", "o": "the softness of this warm blanket|この暖かい毛布のやわらかさ"}
 {"h": "incompatible", "en": "These two computer programs are incompatible with each other.", "s": "these two computer programs|この二つのプログラム|pl", "st": "incompatible with each other|おたがいに合わない|jt=raw"}
 {"h": "inversion", "en": "The teacher explained inversion in English question sentences.", "s": "the teacher|先生|person", "v": "explain|説明する|fr=tr", "o": "inversion in English question sentences|英語の疑問文の倒置", "tn": "past"}
@@ -90,11 +90,11 @@
 {"h": "leading", "en": "She is a leading expert in early education.", "s": "she", "st": "a leading expert in early education|幼児教育の一流の専門家|noun"}
 {"h": "slant", "en": "The roof has a gentle slant toward the garden.", "s": "the roof|屋根", "v": "have|ついている|fr=tr;part=が;stative;jt=i;sni", "o": "a gentle slant|ゆるやかなかたむき", "p": "toward the garden|庭のほうに"}
 {"h": "immobilize", "en": "Can this support immobilize the loose table leg?", "s": "this support|この支え", "v": "immobilize|固定する|fr=tr", "o": "the loose table leg|ぐらぐらのテーブルの脚", "modal": "can", "q": 1}
-{"h": "refine", "en": "The company refined its methods over several years.", "s": "the company|その会社", "v": "refine|みがく|fr=tr", "o": "methods|やり方|pl", "poss": "self", "t": "over several years|何年もかけて", "tn": "past"}
+{"h": "refine", "en": "The company refined its methods over several years.", "s": "the company|その会社", "v": "refine|みがく|fr=tr", "o": "methods|やり方|pl", "poss": "self", "t": "over several years|何年もかけて|ts=past,pres,fut", "tn": "past"}
 {"h": "flicker", "en": "The candle flames flicker in the gentle breeze.", "s": "the candle flames|ろうそくの炎|pl", "v": "flicker|ゆらめく|fr=intr", "p": "in the gentle breeze|やさしいそよ風に"}
 {"h": "closeness", "en": "Does the closeness of the station make travel easier?", "s": "the closeness of the station|駅の近さ", "v": "make|する|fr=tr", "o": "travel|移動", "m": "easier|もっと楽に", "q": 1}
-{"h": "deflate", "en": "The balloon slowly deflated during the afternoon.", "s": "the balloon|風船", "pa": "slowly|ゆっくり", "v": "deflate|しぼむ|fr=intr", "t": "during the afternoon|午後の間に", "tn": "past"}
-{"h": "condensation", "en": "Condensation formed on the window during the cold morning.", "s": "condensation|結露|sg", "v": "form|つく|fr=intr", "p": "on the window|窓に", "t": "during the cold morning|寒い朝に", "tn": "past"}
+{"h": "deflate", "en": "The balloon slowly deflated during the afternoon.", "s": "the balloon|風船", "pa": "slowly|ゆっくり", "v": "deflate|しぼむ|fr=intr", "t": "during the afternoon|午後の間に|ts=past,pres,fut", "tn": "past"}
+{"h": "condensation", "en": "Condensation formed on the window during the cold morning.", "s": "condensation|結露|sg", "v": "form|つく|fr=intr", "p": "on the window|窓に", "t": "during the cold morning|寒い朝に|ts=past,pres,fut", "tn": "past"}
 {"h": "recoil", "en": "Did the child recoil from the sudden loud noise?", "s": "the child|その子|person", "v": "recoil|飛びのく|fr=intr", "m": "from the sudden loud noise|急な大きな音に", "tn": "past", "q": 1}
-{"h": "capitalize", "en": "We should capitalize on the good weather this weekend.", "s": "we", "v": "capitalize on|生かす|fr=tr", "o": "the good weather|いい天気", "t": "this weekend|今週末", "modal": "should"}
+{"h": "capitalize", "en": "We should capitalize on the good weather this weekend.", "s": "we", "v": "capitalize on|生かす|fr=tr", "o": "the good weather|いい天気", "t": "this weekend|今週末|ts=past,pres,fut", "modal": "should"}
 {"h": "variant", "en": "The teacher showed several variants of the same word.", "s": "the teacher|先生|person", "v": "show|見せる|fr=tr;jt=i", "o": "several variants of the same word|同じ単語のいくつかの別の形|pl", "tn": "past"}

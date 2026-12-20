@@ -4,8 +4,8 @@
 {"h": "tick", "en": "The old clock made slow ticks.", "s": "the old clock|古い時計", "v": "make|きざむ|fr=tr", "o": "slow ticks|ゆっくりとした音|pl", "tn": "past"}
 {"h": "purchase", "en": "Her recent purchases included two new shirts.", "s": "her recent purchases|かのじょが最近買ったもの|pl", "v": "include|ふくむ|fr=tr", "o": "two new shirts|新しいシャツ2枚|pl", "tn": "past"}
 {"h": "chart", "en": "The chart shows our class results.", "s": "the chart|その表", "v": "show|示す|fr=tr", "o": "our class results|わたしたちのクラスの結果|pl"}
-{"h": "submit", "en": "We submitted our work on time.", "s": "we", "v": "submit|提出する|fr=tr;past=submitted;pp=submitted", "o": "work|作品", "poss": "self", "t": "on time|時間どおりに", "tn": "past"}
-{"h": "resume", "en": "We will resume our lesson after lunch.", "s": "we", "v": "resume|再開する|fr=tr", "o": "lesson|授業", "poss": "self", "t": "after lunch|昼食のあと", "tn": "fut"}
+{"h": "submit", "en": "We submitted our work on time.", "s": "we", "v": "submit|提出する|fr=tr;past=submitted;pp=submitted", "o": "work|作品", "poss": "self", "t": "on time|時間どおりに|ts=past,pres,fut", "tn": "past"}
+{"h": "resume", "en": "We will resume our lesson after lunch.", "s": "we", "v": "resume|再開する|fr=tr", "o": "lesson|授業", "poss": "self", "t": "after lunch|昼食のあと|ts=past,pres,fut", "tn": "fut"}
 {"h": "magnetic", "en": "This board has a magnetic surface.", "s": "this board|このボード", "v": "have|ある|fr=tr;part=が;sni", "o": "a magnetic surface|磁石がつく表面"}
 {"h": "promote", "en": "Good food can promote healthy growth.", "s": "good food|よい食べ物|sg", "v": "promote|助ける|fr=tr;jt=i", "o": "healthy growth|健康な成長", "modal": "can"}
 {"h": "demonstration", "en": "The shop held two free demonstrations.", "s": "the shop|その店", "v": "hold|行う|fr=tr", "o": "two free demonstrations|二回の無料の実演|pl", "tn": "past"}
@@ -14,7 +14,7 @@
 {"h": "chorus", "en": "Our class sang the chorus together.", "s": "our class|わたしたちのクラス", "v": "sing", "o": "the chorus|サビ", "m": "together|いっしょに", "tn": "past"}
 {"h": "layer", "en": "The cake has three thin layers.", "s": "the cake|そのケーキ", "v": "have|ある|fr=tr;part=が;sni", "o": "three thin layers|三つのうすい層|pl"}
 {"h": "identification", "en": "The staff asked for identification at reception.", "s": "the staff|スタッフ|person;pl", "v": "ask for|求める|fr=tr;jt=i", "o": "identification|身分証明書", "p": "at reception|受付で", "tn": "past"}
-{"h": "registration", "en": "The office closed registration at five.", "s": "the office|事務所", "v": "close|しめ切る|fr=tr", "o": "registration|受付", "t": "at five|5時に", "tn": "past"}
+{"h": "registration", "en": "The office closed registration at five.", "s": "the office|事務所", "v": "close|しめ切る|fr=tr", "o": "registration|受付", "t": "at five|5時に|ts=past,pres,fut", "tn": "past"}
 {"h": "thoughtful", "en": "That was a thoughtful gift from you.", "s": "that|それ|sg", "st": "a thoughtful gift from you|あなたからの心のこもった贈り物|noun", "tn": "past"}
 {"h": "unstable", "en": "This old chair is very unstable.", "s": "this old chair|この古いいす", "st": "unstable|ぐらぐらしている|jt=raw", "degree": "very"}
 {"h": "tease", "en": "She teased him about his funny shoes.", "s": "she", "v": "tease|からかう|fr=tr", "o": "him", "m": "about his funny shoes|おかしなくつのことで", "tn": "past"}
@@ -28,7 +28,7 @@
 {"h": "offence", "en": "The rules explain common parking offences.", "s": "the rules|きまり|pl", "v": "explain|説明する|fr=tr", "o": "common parking offences|よくある駐車違反|pl"}
 {"h": "grasp", "en": "She grasped the handle and opened the door.", "s": "she", "v": "grasp|にぎる|fr=tr;jt=g", "o": "the handle|取っ手", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "she", "share": true, "v": "open", "o": "the door|ドア"}}}}
 {"h": "lively", "en": "The children enjoyed a lively party.", "s": "the children|子どもたち|person;pl", "v": "enjoy|楽しむ|fr=tr", "o": "a lively party|にぎやかなパーティー", "tn": "past"}
-{"h": "mint", "en": "I grow fresh mint in my garden.", "s": "I", "v": "grow|育てる|fr=tr;jt=i", "o": "fresh mint|新鮮なミント", "p": "in my garden|庭で"}
+{"h": "mint", "en": "I grow fresh mint in my garden.", "s": "I", "v": "grow|育てる|fr=tr;jt=i", "o": "fresh mint|新鮮なミント", "p": "in {poss} garden|庭で"}
 {"h": "depress", "en": "Gray weather can depress some people.", "s": "gray weather|くもりの天気|sg", "v": "depress|ゆううつにさせる|fr=tr;jt=i", "o": "some people|一部の人|person;pl", "modal": "can", "canpos": true}
 {"h": "raven", "en": "A large raven sat on the fence.", "s": "a large raven|大きなカラス", "v": "sit|とまる|fr=intr;jt=g", "p": "on the fence|フェンスに", "tn": "past"}
 {"h": "activate", "en": "Can you activate the alarm from here?", "s": "you", "v": "activate|作動させる|fr=tr;jt=i", "o": "the alarm|警報", "p": "from here|ここから", "modal": "can", "q": 1}
@@ -39,26 +39,26 @@
 {"h": "pause", "en": "Can we have a pause now?", "s": "we", "v": "have a pause|ひと休みする|fr=intr", "t": "now", "modal": "can", "q": 1}
 {"h": "drawing", "en": "The children put their drawings on the wall.", "s": "the children|子どもたち|person;pl", "v": "put|はる|fr=tr;jt=g", "o": "drawings|絵|pl", "poss": "self", "p": "on the wall|かべに", "tn": "past"}
 {"h": "tab", "en": "Click the blue tab at the top.", "ty": "imp", "v": "click|クリックする|fr=tr", "o": "the blue tab|青いタブ", "p": "at the top|いちばん上の"}
-{"h": "pickup", "en": "The school pickup starts at three.", "s": "the school pickup|学校のおむかえ", "v": "start|始まる|fr=intr", "t": "at three|3時に"}
+{"h": "pickup", "en": "The school pickup starts at three.", "s": "the school pickup|学校のおむかえ", "v": "start|始まる|fr=intr", "t": "at three|3時に|ts=past,pres,fut"}
 {"h": "spice", "en": "This soup needs a little spice.", "s": "this soup|このスープ", "v": "need", "o": "a little spice|少しのスパイス"}
 {"h": "rational", "en": "We need a rational plan for the trip.", "s": "we", "v": "need", "o": "a rational plan for the trip|旅行の筋の通った計画"}
 {"h": "scrub", "en": "Did you scrub the kitchen sink?", "s": "you", "v": "scrub|みがく|fr=tr", "o": "the kitchen sink|台所の流し", "tn": "past", "q": 1}
 {"h": "scoop", "en": "The shop keeps small scoops beside the ice.", "s": "the shop|その店", "v": "keep|置いている|fr=tr;stative", "o": "small scoops|小さなスコップ|pl", "p": "beside the ice|氷のそばに"}
 {"h": "toll", "en": "We paid a toll to use the road.", "s": "we", "v": "pay|払う|fr=tr", "o": "a toll|通行料", "tn": "past", "subs": {"purpose": {"c": {"v": "use", "o": "the road|その道路"}}}}
-{"h": "undo", "en": "She undid the buttons on her coat.", "s": "she", "v": "undo|外す|fr=tr;past=undid;pp=undone", "o": "the buttons on her coat|コートのボタン|pl", "tn": "past"}
+{"h": "undo", "en": "She undid the buttons on her coat.", "s": "she", "v": "undo|外す|fr=tr;past=undid;pp=undone", "o": "the buttons on {poss} coat|コートのボタン|pl", "tn": "past"}
 {"h": "blend", "en": "Blend the fruit with some cold milk.", "ty": "imp", "v": "blend|まぜる|fr=tr;jt=i", "o": "the fruit|果物", "m": "with some cold milk|冷たい牛乳と"}
 {"h": "boost", "en": "The new sign boosted the shop's sales.", "s": "the new sign|新しい看板", "v": "boost|のばす|fr=tr", "o": "the shop's sales|店の売り上げ", "tn": "past"}
 {"h": "neutral", "en": "Both teams wanted a neutral judge.", "s": "both teams|両チーム|pl", "v": "want", "o": "a neutral judge|中立の審判|person", "tn": "past"}
-{"h": "hum", "en": "She hummed softly on her way home.", "s": "she", "v": "hum|鼻歌を歌う|fr=intr", "m": "softly|そっと", "t": "on her way home|帰り道で", "tn": "past"}
+{"h": "hum", "en": "She hummed softly on her way home.", "s": "she", "v": "hum|鼻歌を歌う|fr=intr", "m": "softly|そっと", "t": "on {poss} way home|帰り道で|ts=past,pres,fut", "tn": "past"}
 {"h": "zoom", "en": "You can zoom in on this picture.", "s": "you", "v": "zoom in on|拡大する|fr=tr", "o": "this picture|この写真", "modal": "can"}
 {"h": "stern", "en": "Her father spoke in a stern voice.", "s": "her father|かのじょのお父さん|person;g=m", "v": "speak|話す|fr=intr", "m": "in a stern voice|きびしい声で", "tn": "past"}
 {"h": "found", "en": "The group founded a small library.", "s": "the group|そのグループ", "v": "found|設立する|fr=tr", "o": "a small library|小さな図書館", "tn": "past"}
 {"h": "recruit", "en": "The team recruited three new players.", "s": "the team|そのチーム", "v": "recruit|むかえ入れる|fr=tr;jt=i", "o": "three new players|三人の新しい選手|person;pl", "tn": "past"}
 {"h": "introduction", "en": "The book has a short introduction.", "s": "the book|その本", "v": "have|ある|fr=tr;part=が;sni", "o": "a short introduction|短い序文"}
 {"h": "strap", "en": "The shoes have two small straps.", "s": "the shoes|そのくつ|pl", "v": "have|ついている|fr=tr;part=が;stative;sni", "o": "two small straps|二本の小さなストラップ|pl"}
-{"h": "vanilla", "en": "I like vanilla in my ice cream.", "s": "I", "v": "like", "o": "vanilla|バニラ", "p": "in my ice cream|アイスクリームには"}
+{"h": "vanilla", "en": "I like vanilla in my ice cream.", "s": "I", "v": "like", "o": "vanilla|バニラ", "p": "in {poss} ice cream|アイスクリームには"}
 {"h": "snatch", "en": "The puppy snatched the ball from him.", "s": "the puppy|子犬", "v": "snatch|うばう|fr=tr", "o": "the ball|ボール", "p": "from him|かれから", "tn": "past"}
-{"h": "mute", "en": "The video stayed mute throughout the lesson.", "s": "the video|動画", "link": "stay", "st": "mute|音が出ない|jt=raw", "t": "throughout the lesson|授業の間ずっと", "tn": "past"}
+{"h": "mute", "en": "The video stayed mute throughout the lesson.", "s": "the video|動画", "link": "stay", "st": "mute|音が出ない|jt=raw", "t": "throughout the lesson|授業の間ずっと|ts=past,pres,fut", "tn": "past"}
 {"h": "inspire", "en": "Her hard work inspired the whole team.", "s": "her hard work|かのじょの努力", "v": "inspire|はげます|fr=tr", "o": "the whole team|チーム全体", "tn": "past"}
 {"h": "feminine", "en": "She chose a soft feminine style.", "s": "she", "v": "choose|選ぶ|fr=tr", "o": "a soft feminine style|やわらかい女性らしいスタイル", "tn": "past"}
 {"h": "overlap", "en": "The leaves overlapped on the ground.", "s": "the leaves|葉|pl", "v": "overlap|重なる|fr=intr;jt=g;past=overlapped;pp=overlapped", "p": "on the ground|地面に", "tn": "past"}
@@ -74,14 +74,14 @@
 {"h": "overhead", "en": "A large bird was flying overhead.", "s": "a large bird|大きな鳥", "v": "fly", "p": "overhead|頭の上を", "tn": "pastprog"}
 {"h": "buffet", "en": "The hotel serves a breakfast buffet.", "s": "the hotel|ホテル", "v": "serve|出す|fr=tr", "o": "a breakfast buffet|朝食のビュッフェ"}
 {"h": "perception", "en": "Our perception of colors can change.", "s": "our perception of colors|わたしたちの色の感じ方", "v": "change|変わる|fr=intr;jt=g", "modal": "can", "canpos": true}
-{"h": "bulb", "en": "My father planted flower bulbs in autumn.", "s": "my father|父|person;g=m", "v": "plant|植える|fr=tr;jt=i", "o": "flower bulbs|花の球根|pl", "t": "in autumn|秋に", "tn": "past"}
+{"h": "bulb", "en": "My father planted flower bulbs in autumn.", "s": "my father|父|person;g=m", "v": "plant|植える|fr=tr;jt=i", "o": "flower bulbs|花の球根|pl", "t": "in autumn|秋に|ts=past,pres,fut", "tn": "past"}
 {"h": "drip", "en": "Water can drip from this old pipe.", "s": "water|水|sg", "v": "drip|もれる|fr=intr;jt=i", "p": "from this old pipe|この古いパイプから", "modal": "can", "canpos": true}
 {"h": "transformation", "en": "The room had a wonderful transformation.", "s": "the room|その部屋", "v": "have a wonderful transformation|すっかり生まれ変わる|fr=intr", "tn": "past"}
 {"h": "limp", "en": "He limped home with a sore foot.", "s": "he", "v": "limp home|足を引きずって帰る|fr=intr;jt=g", "m": "with a sore foot|足がいたくて", "tn": "past"}
 {"h": "pitcher", "en": "The pitcher threw the ball very fast.", "s": "the pitcher|ピッチャー|person", "v": "throw|投げる|fr=tr;jt=i", "o": "the ball|ボール", "m": "very fast|とても速く", "tn": "past"}
 {"h": "console", "en": "His mother consoled him with kind words.", "s": "his mother|かれのお母さん|person;g=f", "v": "console|なぐさめる|fr=tr;jt=i", "o": "him", "m": "with kind words|やさしい言葉で", "tn": "past"}
 {"h": "external", "en": "The house has an external door.", "s": "the house|その家", "v": "have|ある|fr=tr;part=が;sni", "o": "an external door|外へのドア"}
-{"h": "tablet", "en": "She reads books on her tablet.", "s": "she", "v": "read", "o": "books|本|pl", "m": "on her tablet|タブレットで"}
+{"h": "tablet", "en": "She reads books on her tablet.", "s": "she", "v": "read", "o": "books|本|pl", "m": "on {poss} tablet|タブレットで"}
 {"h": "jumper", "en": "My grandmother made me a warm jumper.", "s": "my grandmother|祖母|person;g=f", "v": "make|編んでくれる|fr=tr;dt=for;jt=i", "io": "me", "o": "a warm jumper|暖かいセーター", "tn": "past"}
 {"h": "dedication", "en": "Her dedication helped the team succeed.", "s": "her dedication|かのじょの熱心さ", "v": "caus_help", "o": "the team|チーム", "tn": "past", "subs": {"caus": {"c": {"s": "the team|チーム", "v": "succeed|成功する|fr=intr"}}}}
 {"h": "oral", "en": "The students gave short oral answers.", "s": "the students|生徒たち|person;pl", "v": "give|する|fr=tr", "o": "short oral answers|口頭での短い答え|pl", "tn": "past"}

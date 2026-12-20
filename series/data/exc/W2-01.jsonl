@@ -1,6 +1,6 @@
 {"h": "like", "en": "Her bag looks like a little flower.", "s": "her bag|かのじょのかばん", "v": "look like|のように見える|fr=tr;part=;jt=i", "o": "a little flower|小さな花|np"}
-{"h": "course", "en": "I joined an English course last week.", "s": "I", "v": "join|入る|fr=tr;part=に;jt=g", "o": "an English course|英語の講座", "t": "last week|先週", "tn": "past"}
-{"h": "case", "en": "The doctor has seen many similar cases before.", "s": "the doctor|その医者|person", "v": "see|みる|fr=tr;jt=i", "o": "many similar cases|たくさんの似た例|pl", "t": "before|これまでに|ts=perf,past", "tn": "perf"}
+{"h": "course", "en": "I joined an English course last week.", "s": "I", "v": "join|入る|fr=tr;part=に;jt=g", "o": "an English course|英語の講座", "t": "last week|先週|ts=past,pastprog", "tn": "past"}
+{"h": "case", "en": "The doctor has seen many similar cases before.", "s": "the doctor|その医者|person", "v": "see|みる|fr=tr;jt=i", "o": "many similar cases|たくさんの似た例|pl", "t": "before|これまでに|ts=past,perf", "tn": "perf"}
 {"h": "kind", "en": "This shop sells many kinds of bread.", "s": "this shop|この店", "v": "sell|売る|fr=tr;jt=g", "o": "many kinds of bread|たくさんの種類のパン"}
 {"h": "system", "en": "Our school has a new library system.", "s": "our school|わたしたちの学校", "v": "have|ある|fr=tr;part=が;sni", "o": "a new library system|新しい図書館のしくみ"}
 {"h": "issue", "en": "Is there an issue with your computer?", "ty": "exist", "th": "an issue|問題", "p": "with your computer|あなたのパソコンに", "q": 1}
@@ -24,17 +24,17 @@
 {"h": "except", "en": "We enjoyed the trip except for the rain.", "s": "we", "v": "enjoy|楽しむ|fr=tr", "o": "the trip|旅行", "m": "except for the rain|雨のほかは", "tn": "past"}
 {"h": "none", "en": "I wanted cookies, but none were left.", "s": "I", "v": "want", "o": "cookies|クッキー|pl", "tn": "past", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "none|一つも|pl;np;nq", "st": "left|残っている|jt=raw", "tn": "past"}}}}
 {"h": "subject", "en": "Science is my favorite subject at school.", "s": "science|理科|sg", "st": "my favorite subject at school|学校でいちばん好きな教科|noun"}
-{"h": "feed", "en": "My grandfather fed the birds in his garden.", "s": "my grandfather|祖父|person;g=m", "v": "feed|えさをやる|fr=tr;part=に;past=fed;pp=fed", "o": "the birds|鳥|pl", "p": "in his garden|庭で", "tn": "past"}
+{"h": "feed", "en": "My grandfather fed the birds in his garden.", "s": "my grandfather|祖父|person;g=m", "v": "feed|えさをやる|fr=tr;part=に;past=fed;pp=fed", "o": "the birds|鳥|pl", "p": "in {poss} garden|庭で", "tn": "past"}
 {"h": "bend", "en": "The young tree bent in the strong wind.", "s": "the young tree|若い木", "v": "bend|しなる|fr=intr;past=bent;pp=bent", "p": "in the strong wind|強い風で", "tn": "past"}
 {"h": "grind", "en": "My father ground the coffee beans by hand.", "s": "my father|父|person;g=m", "v": "grind|ひく|fr=tr;past=ground;pp=ground", "o": "the coffee beans|コーヒー豆|pl", "m": "by hand|手で", "tn": "past"}
 {"h": "strike", "en": "A sudden thought struck me on the train.", "s": "a sudden thought|ふとした考え", "v": "strike|うかぶ|fr=tr;part=に;past=struck;pp=struck", "o": "me", "p": "on the train|電車で", "tn": "past"}
 {"h": "realize", "en": "I did not realize how late it was.", "s": "I", "v": "realize|気づく|fr=tr;part=に", "o": "how late it was|どんなにおそい時間か", "tn": "past", "ng": 1}
-{"h": "recognize", "en": "Can you recognize your friend in this photograph?", "s": "you", "v": "recognize|見分ける|fr=tr;jt=i", "o": "your friend|友だち|person", "p": "in this photograph|この写真で", "modal": "can", "q": 1}
+{"h": "recognize", "en": "Can you recognize your friend in this photograph?", "s": "you", "v": "recognize|見分ける|fr=tr;jt=i", "o": "{poss} friend|友だち|person", "p": "in this photograph|この写真で", "modal": "can", "q": 1}
 {"h": "mention", "en": "Did she mention the restaurant near school?", "s": "she", "v": "mention|話す|fr=tr;part=のことを", "o": "the restaurant near school|学校の近くのレストラン", "tn": "past", "q": 1}
 {"h": "improve", "en": "How can we improve the food at school?", "s": "we", "v": "improve|よくする|fr=tr", "o": "the food at school|学校の食事", "modal": "can", "q": {"wh": "manner", "w": "how", "wj": "どうやって"}}
 {"h": "perform", "en": "Our class will perform a short play tomorrow.", "s": "our class|わたしたちのクラス", "v": "perform|上演する|fr=tr", "o": "a short play|短い劇", "t": "tomorrow", "tn": "fut"}
 {"h": "taste", "en": "We tasted several kinds of cheese at the market.", "s": "we", "v": "taste|味見する|fr=tr", "o": "several kinds of cheese|何種類かのチーズ", "p": "at the market|市場で", "tn": "past"}
-{"h": "trust", "en": "I trust my sister to keep this secret.", "s": "I", "v": "trust|信じる|fr=tr;jt=i", "o": "my sister|姉|person;g=f", "m": "to keep this secret|このひみつを守ってくれると"}
+{"h": "trust", "en": "I trust my sister to keep this secret.", "s": "I", "v": "trust|信じる|fr=tr;jt=i", "o": "{poss} sister|姉|person;g=f", "m": "to keep this secret|このひみつを守ってくれると"}
 {"h": "waste", "en": "She never wastes food from the school lunch.", "s": "she", "freq": "never", "v": "waste|むだにする|fr=tr", "o": "food from the school lunch|給食の食べ物"}
 {"h": "accept", "en": "The teacher accepted our idea for the trip.", "s": "the teacher|先生|person", "v": "accept|受け入れる|fr=tr;jt=i", "o": "our idea for the trip|旅行についてのわたしたちの考え", "tn": "past"}
 {"h": "admit", "en": "I must admit that I made a mistake.", "s": "I", "v": "admit|認める|fr=cl;clj=ことを;jt=i", "modal": "must", "subs": {"comp": {"c": {"that": true, "s": "I", "v": "make a mistake|まちがえる|fr=intr;jt=i", "tn": "past"}}}}
@@ -43,7 +43,7 @@
 {"h": "measure", "en": "Please measure the length of this wooden table.", "ty": "imp", "imp": "please", "v": "measure|はかる|fr=tr", "o": "the length of this wooden table|この木のテーブルの長さ"}
 {"h": "operate", "en": "The worker operated the lift from a small room.", "s": "the worker|作業員|person", "v": "operate|動かす|fr=tr", "o": "the lift|リフト", "p": "from a small room|小さな部屋から", "tn": "past"}
 {"h": "press", "en": "She pressed the flowers between two heavy books.", "s": "she", "v": "press|はさんでおす|fr=tr", "o": "the flowers|花|pl", "p": "between two heavy books|二冊の重い本の間に", "tn": "past"}
-{"h": "settle", "en": "We should settle this problem before the weekend.", "s": "we", "v": "settle|解決する|fr=tr", "o": "this problem|この問題", "t": "before the weekend|週末の前に", "modal": "should"}
+{"h": "settle", "en": "We should settle this problem before the weekend.", "s": "we", "v": "settle|解決する|fr=tr", "o": "this problem|この問題", "t": "before the weekend|週末の前に|ts=past,pres,fut", "modal": "should"}
 {"h": "tend", "en": "My brother tends to forget his umbrella at school.", "s": "my brother|弟|person;g=m", "modal": "tendto", "v": "forget|忘れる|fr=tr;jt=i", "o": "umbrella|かさ", "poss": "self", "p": "at school|学校に"}
 {"h": "youth", "en": "She spent her youth in a small town.", "s": "she", "v": "spend|過ごす|fr=tr", "o": "youth|若いころ", "poss": "self", "p": "in a small town|小さな町で", "tn": "past"}
 {"h": "officer", "en": "Two officers stood near the busy crossing.", "s": "two officers|二人の警察官|person;pl", "v": "stand|立つ|fr=intr", "p": "near the busy crossing|混んだ交差点の近くに", "tn": "past"}
@@ -51,31 +51,31 @@
 {"h": "court", "en": "The town built two new courts near the park.", "s": "the town|町", "v": "build|作る|fr=tr", "o": "two new courts|二つの新しいコート|pl", "p": "near the park|公園の近くに", "tn": "past"}
 {"h": "military", "en": "The museum has a display of military uniforms.", "s": "the museum|その博物館", "v": "have|ある|fr=tr;part=が;sni", "o": "a display of military uniforms|軍服の展示"}
 {"h": "project", "en": "Our class started a project about local plants.", "s": "our class|わたしたちのクラス", "v": "start|始める|fr=tr;jt=i", "o": "a project about local plants|地元の植物についての研究", "tn": "past"}
-{"h": "source", "en": "The river has its source in the mountains.", "s": "the river|その川", "v": "have|ある|fr=tr;part=が;sni", "o": "its source|源", "p": "in the mountains|山の中に"}
+{"h": "source", "en": "The river has its source in the mountains.", "s": "the river|その川", "v": "have|ある|fr=tr;part=が;sni", "o": "{poss} source|源", "p": "in the mountains|山の中に"}
 {"h": "network", "en": "The company built a network of small shops.", "s": "the company|その会社", "v": "build|作る|fr=tr", "o": "a network of small shops|小さな店のネットワーク", "tn": "past"}
 {"h": "organization", "en": "Several organizations helped plan the town festival.", "s": "several organizations|いくつかの団体|pl", "v": "help plan|計画するのを手伝う|fr=tr", "o": "the town festival|町のお祭り", "tn": "past"}
 {"h": "association", "en": "The two ideas have a close association.", "s": "the two ideas|その二つの考え|pl", "v": "have|ある|fr=tr;part=が;sni", "o": "a close association|深いつながり"}
-{"h": "kindergarten", "en": "The kindergarten children planted flowers near their classroom.", "s": "the kindergarten children|幼稚園の子どもたち|person;pl", "v": "plant|植える|fr=tr;jt=i", "o": "flowers|花|pl", "p": "near their classroom|自分たちの教室の近くに", "tn": "past"}
+{"h": "kindergarten", "en": "The kindergarten children planted flowers near their classroom.", "s": "the kindergarten children|幼稚園の子どもたち|person;pl", "v": "plant|植える|fr=tr;jt=i", "o": "flowers|花|pl", "p": "near {poss} classroom|自分たちの教室の近くに", "tn": "past"}
 {"h": "exam", "en": "Did you study enough for the math exam?", "s": "you", "v": "study", "m": "enough|十分", "p": "for the math exam|数学の試験のために", "tn": "past", "q": 1}
 {"h": "contest", "en": "Three students won prizes in the art contest.", "s": "three students|三人の生徒|person;pl", "v": "win|取る|fr=tr;jt=g", "o": "prizes|賞|pl", "p": "in the art contest|美術コンクールで", "tn": "past"}
 {"h": "stadium", "en": "We watched a baseball game at the stadium.", "s": "we", "v": "watch", "o": "a baseball game|野球の試合", "p": "at the stadium|スタジアムで", "tn": "past"}
 {"h": "gym", "en": "The children practiced basketball in the new gym.", "s": "the children|子どもたち|person;pl", "v": "practice|練習する|fr=tr", "o": "basketball|バスケットボール", "p": "in the new gym|新しい体育館で", "tn": "past"}
 {"h": "concert", "en": "We enjoyed a wonderful concert at the school.", "s": "we", "v": "enjoy|楽しむ|fr=tr", "o": "a wonderful concert|すばらしいコンサート", "p": "at the school|学校で", "tn": "past"}
 {"h": "drama", "en": "She studies drama at a school near home.", "s": "she", "v": "study", "o": "drama|演劇", "p": "at a school near home|家の近くの学校で"}
-{"h": "comedy", "en": "My family watched a funny comedy last night.", "s": "my family|家族", "v": "watch", "o": "a funny comedy|おもしろいコメディー", "t": "last night|昨夜", "tn": "past"}
+{"h": "comedy", "en": "My family watched a funny comedy last night.", "s": "my family|家族", "v": "watch", "o": "a funny comedy|おもしろいコメディー", "t": "last night|昨夜|ts=past,pastprog", "tn": "past"}
 {"h": "cartoon", "en": "My brother drew a cartoon about our dog.", "s": "my brother|弟|person;g=m", "v": "draw|かく|fr=tr", "o": "a cartoon about our dog|うちの犬のまんが", "tn": "past"}
 {"h": "comic", "en": "My sister keeps her comics on a shelf.", "s": "my sister|妹|person;g=f", "v": "keep|置いている|fr=tr;stative", "o": "comics|まんが|pl", "poss": "self", "p": "on a shelf|たなに"}
-{"h": "guitar", "en": "She bought a small guitar for her daughter.", "s": "she", "v": "buy", "o": "a small guitar|小さなギター", "p": "for her daughter|娘に", "tn": "past"}
+{"h": "guitar", "en": "She bought a small guitar for her daughter.", "s": "she", "v": "buy", "o": "a small guitar|小さなギター", "p": "for {poss} daughter|娘に", "tn": "past"}
 {"h": "piano", "en": "The children practiced their songs on the piano.", "s": "the children|子どもたち|person;pl", "v": "practice|練習する|fr=tr", "o": "songs|歌|pl", "poss": "self", "m": "on the piano|ピアノで", "tn": "past"}
 {"h": "violin", "en": "The students played their violins at the concert.", "s": "the students|生徒たち|person;pl", "v": "play|ひく|fr=tr;jt=g", "o": "violins|バイオリン|pl", "poss": "self", "p": "at the concert|コンサートで", "tn": "past"}
 {"h": "drum", "en": "The boy played a drum in the parade.", "s": "the boy|その男の子|person;g=m", "v": "play|たたく|fr=tr", "o": "a drum|たいこ", "p": "in the parade|パレードで", "tn": "past"}
 {"h": "instrument", "en": "These instruments are used in the school band.", "s": "these instruments|これらの楽器|pl", "st": "used in the school band|学校のバンドで使われている|jt=raw"}
 {"h": "leather", "en": "This bag is made of soft brown leather.", "s": "this bag|このかばん", "st": "made of soft brown leather|やわらかい茶色の革でできている|jt=raw"}
-{"h": "goods", "en": "The shop delivered our goods this morning.", "s": "the shop|その店", "v": "deliver|とどける|fr=tr;jt=i", "o": "our goods|わたしたちの品物|pl", "t": "this morning|けさ", "tn": "past"}
+{"h": "goods", "en": "The shop delivered our goods this morning.", "s": "the shop|その店", "v": "deliver|とどける|fr=tr;jt=i", "o": "our goods|わたしたちの品物|pl", "t": "this morning|けさ|ts=past,pastprog,perf,pres,prog", "tn": "past"}
 {"h": "wallet", "en": "I left my wallet on the kitchen table.", "s": "I", "v": "leave|置き忘れる|fr=tr;jt=i", "o": "wallet|さいふ", "poss": "self", "p": "on the kitchen table|台所のテーブルの上に", "tn": "past"}
-{"h": "glasses", "en": "My father bought new glasses last weekend.", "s": "my father|父|person;g=m", "v": "buy", "o": "new glasses|新しいめがね|pl", "t": "last weekend|先週末", "tn": "past"}
+{"h": "glasses", "en": "My father bought new glasses last weekend.", "s": "my father|父|person;g=m", "v": "buy", "o": "new glasses|新しいめがね|pl", "t": "last weekend|先週末|ts=past,pastprog", "tn": "past"}
 {"h": "mirror", "en": "She checked her hair in the bathroom mirror.", "s": "she", "v": "check|確かめる|fr=tr;jt=i", "o": "hair|髪", "poss": "self", "m": "in the bathroom mirror|洗面所の鏡で", "tn": "past"}
-{"h": "sofa", "en": "Our dog sleeps on the sofa every afternoon.", "s": "our dog|うちの犬", "v": "sleep|寝る|fr=intr;jt=i", "p": "on the sofa|ソファーで", "t": "every afternoon|毎日午後"}
+{"h": "sofa", "en": "Our dog sleeps on the sofa every afternoon.", "s": "our dog|うちの犬", "v": "sleep|寝る|fr=intr;jt=i", "p": "on the sofa|ソファーで", "t": "every afternoon|毎日午後|ts=past,pres,fut"}
 {"h": "refrigerator", "en": "Is there any fresh fruit in the refrigerator?", "ty": "exist", "th": "any fresh fruit|新鮮な果物", "p": "in the refrigerator|冷蔵庫に", "q": 1}
 {"h": "elevator", "en": "The children waited quietly beside the elevator.", "s": "the children|子どもたち|person;pl", "v": "wait|待つ|fr=intr", "m": "quietly|静かに", "p": "beside the elevator|エレベーターのそばで", "aord": ["manner", "place"], "tn": "past"}
 {"h": "apartment", "en": "My friend lives in a small apartment downtown.", "s": "my friend|友だち|person", "v": "live", "p": "in a small apartment downtown|町の中心の小さなアパートに"}
@@ -85,12 +85,12 @@
 {"h": "pond", "en": "A small pond lies behind our school.", "s": "a small pond|小さな池", "v": "lie|ある|fr=intr;stative;past=lay;pp=lain", "p": "behind our school|わたしたちの学校の裏に"}
 {"h": "jungle", "en": "Many kinds of animals live in the jungle.", "s": "many kinds of animals|たくさんの種類の動物|pl", "v": "live", "p": "in the jungle|ジャングルに"}
 {"h": "zoo", "en": "We saw three elephants at the zoo yesterday.", "s": "we", "v": "see", "o": "three elephants|3頭のゾウ|pl", "p": "at the zoo|動物園で", "t": "yesterday", "tn": "past"}
-{"h": "aquarium", "en": "Our family visited the aquarium on Sunday.", "s": "our family|わたしたちの家族", "v": "visit", "o": "the aquarium|水族館", "t": "on Sunday|日曜日に", "tn": "past"}
+{"h": "aquarium", "en": "Our family visited the aquarium on Sunday.", "s": "our family|わたしたちの家族", "v": "visit", "o": "the aquarium|水族館", "t": "on Sunday|日曜日に|ts=past,pres,fut", "tn": "past"}
 {"h": "supermarket", "en": "I bought fresh vegetables at the supermarket.", "s": "I", "v": "buy", "o": "fresh vegetables|新鮮な野菜|pl", "p": "at the supermarket|スーパーで", "tn": "past"}
 {"h": "bookstore", "en": "The new bookstore sells books in several languages.", "s": "the new bookstore|新しい本屋", "v": "sell|売る|fr=tr;jt=g", "o": "books in several languages|いくつかの言語の本|pl"}
-{"h": "bakery", "en": "We stopped at a bakery on our way home.", "s": "we", "v": "stop at|立ち寄る|fr=tr;part=に", "o": "a bakery|パン屋", "t": "on our way home|帰り道で", "tn": "past"}
+{"h": "bakery", "en": "We stopped at a bakery on our way home.", "s": "we", "v": "stop at|立ち寄る|fr=tr;part=に", "o": "a bakery|パン屋", "t": "on {poss} way home|帰り道で|ts=past,pres,fut", "tn": "past"}
 {"h": "lion", "en": "The lion rested under a large tree.", "s": "the lion|ライオン", "v": "rest|休む|fr=intr", "p": "under a large tree|大きな木の下で", "tn": "past"}
-{"h": "tiger", "en": "A tiger has dark stripes on its body.", "s": "a tiger|トラ", "v": "have|ある|fr=tr;part=が;sni", "o": "dark stripes|黒いしま|pl", "p": "on its body|体に"}
+{"h": "tiger", "en": "A tiger has dark stripes on its body.", "s": "a tiger|トラ", "v": "have|ある|fr=tr;part=が;sni", "o": "dark stripes|黒いしま|pl", "p": "on {poss} body|体に"}
 {"h": "frog", "en": "A green frog jumped into the pond.", "s": "a green frog|緑のカエル", "v": "jump|飛びこむ|fr=intr", "p": "into the pond|池に", "tn": "past"}
 {"h": "whale", "en": "Some whales travel long distances through the ocean.", "s": "some whales|クジラの中には|pl;jtopic", "v": "travel|移動するものもいる|fr=tr;jt=raw", "o": "long distances|長い距離|pl", "p": "through the ocean|海で"}
 {"h": "dolphin", "en": "A dolphin jumped out of the water.", "s": "a dolphin|イルカ", "v": "jump|跳び上がる|fr=intr;jt=g", "p": "out of the water|水面から", "tn": "past"}

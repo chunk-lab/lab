@@ -148,7 +148,10 @@ export function normClause(c, kind, sb){ if(c.semi && !REALMOD.includes(c.modal)
  fixTense(c,{kind});
 }
 export function normalize(){
- const m=APP.S.main; normClause(m,'main');
+ const m=APP.S.main;
+ if(m._mt && m._mt!==m.tense){ for(const k in m.subs){ const sc=m.subs[k]&&m.subs[k].c; if(sc&&sc.rt&&sc.rt[m.tense]) sc.tense=sc.rt[m.tense]; } }   // ④ 主の文の時制を変えたら、つなぎの文も表(rt)どおりに合わせる
+ m._mt=m.tense;
+ normClause(m,'main');
  const v=predV(m);
  if(m.keep){ for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]); const c0=AC(); if(c0.pred) APP.lsub=c0.pred.k==='s'?'be':(c0.useObj||predV(c0).fr!=='intr'&&predV(c0).fr!=='both'?APP.lsub:'do'); return; }   // 読みこんだ例文(keep)は、そのままの形で出す
  if(m.subs.comp && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
@@ -1578,7 +1581,7 @@ AC = ()=> APP.active==='main'? APP.S.main : (APP.S.main.subs[APP.active]? APP.S.
 LV = ()=>Math.max(1,Math.min(6,+(SET().slv||3)));
 isFree = ()=>LV()>=6;
 $ = s=>document.querySelector(s);
-esc = s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+esc = s=>String(s==null?'':s).replace(/\{poss\}/g,'my').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 MAJOR_PRON = new Set(['p:i','p:you','p:he','p:she','p:we','p:they','p:it']);
 EXIT_T = {when:'じゃあ、そのとき？',if:'じゃあ、そうしたら？',because:'それで、どうなった？',before:'その前に、何を？',after:'そのあとで、何を？',until:'それまで、どうする？',while:'その間に？',although:'それでも？'};
 PAGE_SIDE = 5;

@@ -193,7 +193,8 @@ export function genClause(c, ctx){ let agr=null;
  // ctx: {kind:'main'|'conj'|'rel'|'purpose'|'comp', key, head, headAgr, conj}
  ctx = ctx||{kind:'main',key:'m'};
  const K=ctx.key, out=[], v=predV(c), s=predS(c);
- const push=(key,en,ja,cat,pos,extra)=>{ if(typeof ja==='string') ja=ja.replace(/\u0002(を|が|に|は|も)?/g,''); out.push(Object.assign({key:K+'.'+key,en,ja,cat,pos,clause:K},extra||{})); };
+ const possSelf=()=>c.type==='imp'?'your':possOf(c.subj||ctx.head);   // {poss}：主語(主語のない文は、その文の動作をする人)の所有形。主語を変えると一緒に変わる
+ const push=(key,en,ja,cat,pos,extra)=>{ if(typeof en==='string'&&en.includes('{poss}')) en=en.replace(/\{poss\}/g,possSelf()); if(typeof ja==='string') ja=ja.replace(/\u0002(を|が|に|は|も)?/g,''); out.push(Object.assign({key:K+'.'+key,en,ja,cat,pos,clause:K},extra||{})); };
  const q = (ctx.kind==='main' && c.type!=='imp') ? c.q : (ctx.kind==='comp' && (!c.vform||c.whTo) ? c.q : (ctx.kind==='conj' && ctx.conj==='nor' ? {} : null)); // nor のあとは疑問文と同じ語順(nor do I …)
  const wh = q && q.wh;
  const doVerb = wh==='action';
@@ -292,7 +293,7 @@ export function genClause(c, ctx){ let agr=null;
  return finish(q?'?':'.');
 
  function sepMove(){ return !!(v && v.sep && v.tail && c.obj && needsObj(c) && !c.passive && (isPronRef(c.obj) || c.sepEnd)); }
- function tailText(v){ return String(v.tail).replace('{poss}', possOf(c.subj||ctx.head)); }
+ function tailText(v){ return String(v.tail).replace('{poss}', possSelf()); }
  function auxJa(c,qq){ const a=[]; const mj=c.modal&&modalChunkJa(c); if(c.modal) a.push(mj||MD(c.modal).ja); if(c.tense!=='pres'&&!s&&!mj) a.push(TENSES[c.tense].ja); if(c.passive) a.push('される'); if(c.neg&&!mj) a.push('ない'); if(qq) a.push('？'); return a.join('・')||'する'; }
  function mainChunks(Ls, agr){
   const mainIdx = Ls.findIndex(e=>e.type==='main');
@@ -428,10 +429,10 @@ export function subChunks(S, kind){
  if(kind==='conj'){ const cj=CJ(sb.conj); const r=genClause(sb.conj==='nor'?Object.assign({},sb.c,{neg:false}):shareC(c,sb.c),{kind:'conj',key:'conj',conj:sb.conj}); const cjc={key:'conj.cj',en:cj.en,ja:cj.ja,cat:'conj',pos:'conj',clause:'conj'}; if(cj.conc){ const si=r.findIndex(x=>/state$/.test(String(x.key))&&x.en); if(si>=0){ const st0=r.splice(si,1)[0]; r.unshift(cjc); r.unshift(st0); return r; } } r.unshift(cjc); return r; }
  if(kind==='rel'){ const head = sb.head==='pred'?predHead(c):sb.head==='thing'?c.thing:sb.head==='subj'?(c.passive?c.obj:c.subj):c.obj; const nr=isNameRef(head); const r=genClause(sb.c,{kind:'rel',key:'rel',head,headAgr:agrOf(head),gap:sb.gap||'s',inf:sb.inf,pron:sb.pron||(nr?(isPerson(head)?'who':'which'):null)}); if(nr){ r.nr=1; } return r; }
  if(kind==='relw') return genClause(sb.c,{kind:'relw',key:'relw',word:sb.slot==='place'?'where':'when'});
- if(kind==='purpose') return genClause(sb.c,{kind:'purpose',key:'purpose'});
- if(kind==='comp') return genClause(sb.c,{kind:'comp',key:'comp'});
- if(kind==='part') return genClause(sb.c,{kind:'part',key:'part'});
- if(kind==='caus'){ const mv=predV(c); return genClause(sb.c,{kind:'caus',key:'caus',to:!!(mv&&mv.caus==='to'),ing:!!(mv&&mv.caus==='ing')}); }
+ if(kind==='purpose') return genClause(sb.c,{kind:'purpose',key:'purpose',head:c.subj});
+ if(kind==='comp') return genClause(sb.c,{kind:'comp',key:'comp',head:c.subj});
+ if(kind==='part') return genClause(sb.c,{kind:'part',key:'part',head:c.subj});
+ if(kind==='caus'){ const mv=predV(c); return genClause(sb.c,{kind:'caus',key:'caus',head:c.obj,to:!!(mv&&mv.caus==='to'),ing:!!(mv&&mv.caus==='ing')}); }
  return [];
 }
 export function sentenceText(S){
@@ -666,7 +667,7 @@ export function jaClause(c, ctx){
  if(s && c.degree==='as' && c.than) pieces.push(N(c.than).ja+'と同じくらい');
  if(s && c.degree==='most' && c.scope) pieces.push(SCOPE[c.scope].ja);
  if(s && ctx.compJa && !v) { const ic=c.subs&&c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?'かどうか':'か')+(/^(sure|certain|clear|true|obvious)$/.test(s.en)?'は':'が'):(s.clj!=null?s.clj:/^(sure|certain|clear|true|obvious)$/.test(s.en)?'ということは':'ことが'))); }
- if(s && c.degree==='very') pieces.push('とても');
+ if(s && c.degree==='very') pieces.push(c.neg?'あまり':'とても');   // 否定の very は「あまり〜ない」
  if(s && c.degree==='most') pieces.push('いちばん');
  if(v && needsObj(c) && !c.passive && wh!=='action'){
   if(ctx.vcJa && isVc(c)){ pieces.push(ctx.vcJa.pre); if(ctx.vcJa.v) cc._vja=ctx.vcJa.v; }

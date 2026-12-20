@@ -1,5 +1,5 @@
-{"h": "precipitation", "en": "The weather report predicts heavy precipitation this weekend.", "s": "the weather report|天気予報", "v": "predict|予想する|fr=tr", "o": "heavy precipitation|多い降水量", "t": "this weekend|今週末"}
-{"h": "fumble", "en": "I often fumble with my keys in the dark.", "s": "I", "freq": "often", "v": "fumble with|手さぐりする|fr=tr;part=を", "o": "my keys|かぎ|pl", "p": "in the dark|暗やみで"}
+{"h": "precipitation", "en": "The weather report predicts heavy precipitation this weekend.", "s": "the weather report|天気予報", "v": "predict|予想する|fr=tr", "o": "heavy precipitation|多い降水量", "t": "this weekend|今週末|ts=past,pres,fut"}
+{"h": "fumble", "en": "I often fumble with my keys in the dark.", "s": "I", "freq": "often", "v": "fumble with|手さぐりする|fr=tr;part=を", "o": "{poss} keys|かぎ|pl", "p": "in the dark|暗やみで"}
 {"h": "contradictory", "en": "The two reports give contradictory information about the event.", "s": "the two reports|二つの報告書|pl", "v": "give|伝える|fr=tr;jt=i", "o": "contradictory information about the event|その出来事についての食いちがう情報"}
 {"h": "predicate", "en": "The predicate tells us what the subject does.", "s": "the predicate|述語", "v": "tell|教える|fr=tr;dt=to;jt=i", "io": "us", "o": "what the subject does|主語が何をするか"}
 {"h": "stifle", "en": "The strict rules stifled the students' creative ideas.", "s": "the strict rules|きびしいきまり|pl", "v": "stifle|おさえつける|fr=tr;jt=i", "o": "the students' creative ideas|生徒たちの創造的な考え|pl", "tn": "past"}
@@ -11,8 +11,8 @@
 {"h": "incidental", "en": "The trip had some incidental expenses.", "s": "the trip|その旅行", "v": "have|ある|fr=tr;part=が;sni", "o": "some incidental expenses|いくつかの雑費|pl", "tn": "past"}
 {"h": "agitation", "en": "Her agitation was clear as she waited for the results.", "s": "her agitation|かのじょの動揺", "st": "clear|明らか|jt=na", "tn": "past", "subs": {"conj": {"x": {"conj": "as"}, "c": {"s": "she", "v": "wait for|待つ|fr=tr", "o": "the results|結果|pl", "tn": "past"}}}}
 {"h": "weighty", "en": "Are you ready to discuss such a weighty matter?", "s": "you", "st": "ready to discuss such a weighty matter|そんな重大な問題を話し合う準備ができている|jt=raw", "q": 1}
-{"h": "conformity", "en": "The school expects conformity with its basic safety rules.", "s": "the school|学校", "v": "expect|求める|fr=tr;jt=i", "o": "conformity with its basic safety rules|基本的な安全のきまりを守ること"}
-{"h": "deliberation", "en": "We chose the smaller apartment after careful deliberation.", "s": "we", "v": "choose|選ぶ|fr=tr", "o": "the smaller apartment|もっと小さいアパート", "t": "after careful deliberation|よく考えたあと", "tn": "past"}
+{"h": "conformity", "en": "The school expects conformity with its basic safety rules.", "s": "the school|学校", "v": "expect|求める|fr=tr;jt=i", "o": "conformity with {poss} basic safety rules|基本的な安全のきまりを守ること"}
+{"h": "deliberation", "en": "We chose the smaller apartment after careful deliberation.", "s": "we", "v": "choose|選ぶ|fr=tr", "o": "the smaller apartment|もっと小さいアパート", "t": "after careful deliberation|よく考えたあと|ts=past,pres,fut", "tn": "past"}
 {"h": "entail", "en": "This new job will entail some weekend work.", "s": "this new job|この新しい仕事", "v": "entail|ともなう|fr=tr", "o": "some weekend work|いくらかの週末の仕事", "tn": "fut"}
 {"h": "deviation", "en": "The teacher noticed a slight deviation from the usual pattern.", "s": "the teacher|先生|person", "v": "notice|気づく|fr=tr;part=に", "o": "a slight deviation from the usual pattern|いつものパターンからの小さなずれ", "tn": "past"}
 {"h": "squarely", "en": "She looked squarely at the camera and smiled.", "s": "she", "v": "look|見つめる|fr=tr;jt=i;part=を", "m": "squarely at the camera|カメラをまっすぐ", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "she", "share": true, "v": "smile|ほほえむ|fr=intr"}}}}

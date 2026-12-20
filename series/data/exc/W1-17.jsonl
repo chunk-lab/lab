@@ -1,8 +1,8 @@
 {"h": "regret", "en": "He regretted missing the school trip.", "s": "he", "v": "regret|後悔する|fr=tr", "o": "missing the school trip|遠足に行けなかったこと", "tn": "past"}
-{"h": "secretary", "en": "Does your secretary work on Fridays?", "s": "your secretary|あなたの秘書|person", "v": "work", "t": "on Fridays|金曜日に", "q": 1}
-{"h": "connection", "en": "Their family connections go back many years.", "s": "their family connections|かれらの家どうしのつながり|pl", "v": "go back|さかのぼる|fr=intr;jt=g", "t": "many years|何年も", "aord": ["time"]}
+{"h": "secretary", "en": "Does your secretary work on Fridays?", "s": "your secretary|あなたの秘書|person", "v": "work", "t": "on Fridays|金曜日に|ts=past,pres,fut", "q": 1}
+{"h": "connection", "en": "Their family connections go back many years.", "s": "their family connections|かれらの家どうしのつながり|pl", "v": "go back|さかのぼる|fr=intr;jt=g", "t": "many years|何年も|ts=past,pres,fut", "aord": ["time"]}
 {"h": "genius", "en": "Some geniuses have very simple ideas.", "s": "some geniuses|天才の中には|person;pl;jtopic", "v": "have|持つ人もいる|fr=tr;jt=raw", "o": "very simple ideas|とてもシンプルな考え|pl"}
-{"h": "tongue", "en": "The cat cleaned its face with its tongue.", "s": "the cat|そのねこ", "v": "clean|きれいにする|fr=tr", "o": "face|顔", "poss": "self", "m": "with its tongue|舌で", "tn": "past"}
+{"h": "tongue", "en": "The cat cleaned its face with its tongue.", "s": "the cat|そのねこ", "v": "clean|きれいにする|fr=tr", "o": "face|顔", "poss": "self", "m": "with {poss} tongue|舌で", "tn": "past"}
 {"h": "thief", "en": "A thief appears in this funny story.", "s": "a thief|どろぼう|person", "v": "appear|出てくる|fr=intr", "p": "in this funny story|このおもしろい話に"}
 {"h": "defense", "en": "Good defense helped our team win.", "s": "good defense|いい守り|sg", "v": "caus_help", "o": "our team|わたしたちのチーム", "tn": "past", "subs": {"caus": {"c": {"s": "our team|わたしたちのチーム", "v": "win|勝つ|fr=intr"}}}}
 {"h": "priest", "en": "Several priests visited the town yesterday.", "s": "several priests|何人かの神父|person;pl", "v": "visit", "o": "the town|その町", "t": "yesterday", "tn": "past"}
@@ -24,7 +24,7 @@
 {"h": "appointment", "en": "She wrote her appointments on the calendar.", "s": "she", "v": "write", "o": "appointments|予定|pl", "poss": "self", "p": "on the calendar|カレンダーに", "tn": "past"}
 {"h": "victory", "en": "Our team celebrated its first victory.", "s": "our team|わたしたちのチーム", "v": "celebrate|祝う|fr=tr", "o": "first victory|初勝利", "poss": "self", "tn": "past"}
 {"h": "neighborhood", "en": "Our neighborhood has a small park.", "s": "our neighborhood|わたしたちの近所", "v": "have|ある|fr=tr;part=が;sni", "o": "a small park|小さな公園"}
-{"h": "dawn", "en": "We left the house at dawn.", "s": "we", "v": "leave|出る|fr=tr;jt=i", "o": "the house|家", "t": "at dawn|夜明けに", "tn": "past"}
+{"h": "dawn", "en": "We left the house at dawn.", "s": "we", "v": "leave|出る|fr=tr;jt=i", "o": "the house|家", "t": "at dawn|夜明けに|ts=past,pres,fut", "tn": "past"}
 {"h": "iron", "en": "This old gate is made of iron.", "s": "this old gate|この古い門", "st": "made of iron|鉄でできている|jt=raw"}
 {"h": "pride", "en": "His parents watched with great pride.", "s": "his parents|かれの両親|person;pl", "v": "watch|見守る|fr=intr", "m": "with great pride|とてもほこらしげに", "tn": "past"}
 {"h": "pill", "en": "She kept the pills in their box.", "s": "she", "v": "keep|しまう|fr=tr", "o": "the pills|錠剤|pl", "p": "in their box|その箱に", "tn": "past"}
@@ -32,8 +32,8 @@
 {"h": "treasure", "en": "He keeps his treasures in a wooden box.", "s": "he", "v": "keep|しまっている|fr=tr;stative", "o": "treasures|宝物|pl", "poss": "self", "p": "in a wooden box|木の箱に"}
 {"h": "capable", "en": "Our new leader is very capable.", "s": "our new leader|新しいリーダー|person", "st": "capable|有能|jt=na", "degree": "very"}
 {"h": "suffering", "en": "Her friends helped her through her suffering.", "s": "her friends|かのじょの友だち|person;pl", "v": "help|支える|fr=tr;jt=i", "o": "her", "m": "through her suffering|苦しいときに", "tn": "past"}
-{"h": "governor", "en": "The governor visited our school last week.", "s": "the governor|知事|person", "v": "visit", "o": "our school|わたしたちの学校", "t": "last week|先週", "tn": "past"}
-{"h": "punch", "en": "She punched the pillow during the play.", "s": "she", "v": "punch|たたく|fr=tr", "o": "the pillow|まくら", "t": "during the play|劇の間", "tn": "past"}
+{"h": "governor", "en": "The governor visited our school last week.", "s": "the governor|知事|person", "v": "visit", "o": "our school|わたしたちの学校", "t": "last week|先週|ts=past,pastprog", "tn": "past"}
+{"h": "punch", "en": "She punched the pillow during the play.", "s": "she", "v": "punch|たたく|fr=tr", "o": "the pillow|まくら", "t": "during the play|劇の間|ts=past,pres,fut", "tn": "past"}
 {"h": "intelligence", "en": "The child showed great intelligence in class.", "s": "the child|その子|person", "v": "show|見せる|fr=tr;jt=i", "o": "great intelligence|すばらしい頭のよさ", "p": "in class|授業で", "tn": "past"}
 {"h": "witch", "en": "A friendly witch appears in this story.", "s": "a friendly witch|やさしい魔女|person;g=f", "v": "appear|出てくる|fr=intr", "p": "in this story|この話に"}
 {"h": "wise", "en": "She made a wise choice yesterday.", "s": "she", "v": "make a wise choice|かしこい選択をする|fr=intr", "t": "yesterday", "tn": "past"}
@@ -55,23 +55,23 @@
 {"h": "cruel", "en": "She disliked the cruel words in the book.", "s": "she", "v": "dislike|いやだと思う|fr=tr;part=を", "o": "the cruel words in the book|本の中のひどい言葉|pl", "tn": "past"}
 {"h": "gut", "en": "The students learned about the human gut.", "s": "the students|生徒たち|person;pl", "v": "learn about|学ぶ|fr=tr;part=について", "o": "the human gut|人間の腸", "tn": "past"}
 {"h": "closet", "en": "My winter coats are in the closet.", "s": "my winter coats|わたしの冬のコート|pl", "st": "in the closet|クローゼットの中に|loc"}
-{"h": "impress", "en": "I want to impress my new teacher.", "s": "I", "v": "impress|いい印象をあたえる|fr=tr;part=に;jt=i", "o": "my new teacher|新しい先生|person", "modal": "want"}
+{"h": "impress", "en": "I want to impress my new teacher.", "s": "I", "v": "impress|いい印象をあたえる|fr=tr;part=に;jt=i", "o": "{poss} new teacher|新しい先生|person", "modal": "want"}
 {"h": "trail", "en": "We followed a trail through the woods.", "s": "we", "v": "follow|たどる|fr=tr;jt=g", "o": "a trail|小道", "p": "through the woods|森の中の", "tn": "past"}
 {"h": "recall", "en": "She recalled a happy day at school.", "s": "she", "v": "recall|思い出す|fr=tr", "o": "a happy day at school|学校での楽しい一日", "tn": "past"}
 {"h": "charity", "en": "Our school collected money for charity.", "s": "our school|わたしたちの学校", "v": "collect|集める|fr=tr;jt=i", "o": "money|お金", "p": "for charity|募金のために", "tn": "past"}
-{"h": "favour", "en": "He returned the favour the next day.", "s": "he", "v": "return the favour|恩返しをする|fr=intr", "t": "the next day|次の日", "tn": "past"}
+{"h": "favour", "en": "He returned the favour the next day.", "s": "he", "v": "return the favour|恩返しをする|fr=intr", "t": "the next day|次の日|ts=past,pastprog", "tn": "past"}
 {"h": "gear", "en": "The bicycle has several different gears.", "s": "the bicycle|その自転車", "v": "have|ついている|fr=tr;part=が;stative;sni", "o": "several different gears|いくつかのちがうギア|pl"}
 {"h": "specific", "en": "She asked about one specific book.", "s": "she", "v": "ask about|たずねる|fr=tr;part=について;jt=i", "o": "one specific book|ある特定の本", "tn": "past"}
 {"h": "cave", "en": "The guide showed us several caves.", "s": "the guide|ガイド|person", "v": "show|案内する|fr=tr;dt=to", "io": "us", "o": "several caves|いくつかのどうくつ|pl", "tn": "past"}
-{"h": "launch", "en": "We will launch our new website tomorrow.", "s": "we", "v": "launch|公開する|fr=tr", "o": "our new website|新しいウェブサイト", "t": "tomorrow", "tn": "fut"}
+{"h": "launch", "en": "We will launch our new website tomorrow.", "s": "we", "v": "launch|公開する|fr=tr", "o": "{poss} new website|新しいウェブサイト", "t": "tomorrow", "tn": "fut"}
 {"h": "bat", "en": "The players put their bats away.", "s": "the players|選手たち|person;pl", "v": "put away|片づける|fr=tr;sep;jt=i", "o": "bats|バット|pl", "poss": "self", "sepEnd": true, "tn": "past"}
 {"h": "sauce", "en": "She made two sauces for dinner.", "s": "she", "v": "make", "o": "two sauces|二つのソース|pl", "p": "for dinner|夕食に", "tn": "past"}
 {"h": "bond", "en": "The trip made their bond stronger.", "s": "the trip|その旅行", "v": "make|する|fr=tr", "o": "their bond|かれらのきずな", "m": "stronger|もっと強く", "tn": "past"}
 {"h": "deck", "en": "We ate lunch on the ship's deck.", "s": "we", "v": "eat", "o": "lunch|昼食", "p": "on the ship's deck|船の甲板で", "tn": "past"}
-{"h": "blessed", "en": "Do you feel blessed with your family?", "s": "you", "link": "feel", "st": "blessed with your family|家族にめぐまれている|jt=raw", "q": 1}
+{"h": "blessed", "en": "Do you feel blessed with your family?", "s": "you", "link": "feel", "st": "blessed with {poss} family|家族にめぐまれている|jt=raw", "q": 1}
 {"h": "confirm", "en": "The teacher confirmed the test date.", "s": "the teacher|先生|person", "v": "confirm|確認する|fr=tr", "o": "the test date|テストの日", "tn": "past"}
 {"h": "ending", "en": "Did you like the story's ending?", "s": "you", "v": "like", "o": "the story's ending|その話の結末", "tn": "past", "q": 1}
-{"h": "valuable", "en": "He learned a valuable lesson from his mistake.", "s": "he", "v": "learn|学ぶ|fr=tr", "o": "a valuable lesson|大切な教訓", "p": "from his mistake|自分のまちがいから", "tn": "past"}
+{"h": "valuable", "en": "He learned a valuable lesson from his mistake.", "s": "he", "v": "learn|学ぶ|fr=tr", "o": "a valuable lesson|大切な教訓", "p": "from {poss} mistake|自分のまちがいから", "tn": "past"}
 {"h": "underground", "en": "The city has an underground train station.", "s": "the city|その市", "v": "have|ある|fr=tr;part=が;sni", "o": "an underground train station|地下鉄の駅"}
 {"h": "chip", "en": "The children shared a bag of chips.", "s": "the children|子どもたち|person;pl", "v": "share|分け合う|fr=tr", "o": "a bag of chips|ポテトチップス一袋", "tn": "past"}
 {"h": "spit", "en": "He spat out the bitter drink.", "s": "he", "v": "spit out|はき出す|fr=tr;past=spat;pp=spat", "o": "the bitter drink|苦い飲み物", "tn": "past"}
@@ -83,7 +83,7 @@
 {"h": "determined", "en": "She is determined to learn English well.", "s": "she", "st": "determined to learn English well|英語をしっかり身につけると決めている|jt=raw"}
 {"h": "trunk", "en": "The tree has a very thick trunk.", "s": "the tree|その木", "v": "have|ある|fr=tr;part=が;sni", "o": "a very thick trunk|とても太い幹"}
 {"h": "dealer", "en": "The car dealer showed us three cars.", "s": "the car dealer|車の販売店の人|person", "v": "show|見せる|fr=tr;dt=to;jt=i", "io": "us", "o": "three cars|3台の車|pl", "tn": "past"}
-{"h": "backup", "en": "She saved two backups on her computer.", "s": "she", "v": "save|保存する|fr=tr", "o": "two backups|二つのバックアップ|pl", "p": "on her computer|パソコンに", "tn": "past"}
+{"h": "backup", "en": "She saved two backups on her computer.", "s": "she", "v": "save|保存する|fr=tr", "o": "two backups|二つのバックアップ|pl", "p": "on {poss} computer|パソコンに", "tn": "past"}
 {"h": "wound", "en": "The small wound on his hand healed.", "s": "the small wound on his hand|かれの手の小さな傷", "v": "heal|治る|fr=intr;jt=g", "tn": "past"}
 {"h": "shelter", "en": "We found shelter from the rain under a roof.", "s": "we", "v": "find shelter|雨宿りする|fr=intr", "p": "from the rain under a roof|屋根の下で", "tn": "past"}
 {"h": "monitor", "en": "Can you monitor the room temperature?", "s": "you", "v": "monitor|見ておく|fr=tr", "o": "the room temperature|部屋の温度", "modal": "can", "q": {"req": 1}}

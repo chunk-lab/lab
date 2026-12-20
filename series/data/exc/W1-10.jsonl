@@ -1,7 +1,7 @@
 {"h": "reflect", "en": "Still water can reflect the blue sky.", "s": "still water|静かな水面|sg", "v": "reflect|映す|fr=tr", "o": "the blue sky|青い空", "modal": "can"}
 {"h": "refuse", "en": "I cannot refuse her kind offer.", "s": "I", "v": "refuse|断る|fr=tr;jt=g", "o": "her kind offer|かのじょの親切な申し出", "modal": "can", "ng": 1}
 {"h": "release", "en": "The children released the fish into the river.", "s": "the children|子どもたち|person;pl", "v": "release|放す|fr=tr", "o": "the fish|魚|pl", "p": "into the river|川に", "tn": "past"}
-{"h": "rely", "en": "You can rely on your friends.", "s": "you", "v": "rely on|たよる|fr=tr;part=に;jt=g", "o": "your friends|友だち|person;pl", "modal": "can"}
+{"h": "rely", "en": "You can rely on your friends.", "s": "you", "v": "rely on|たよる|fr=tr;part=に;jt=g", "o": "{poss} friends|友だち|person;pl", "modal": "can"}
 {"h": "remove", "en": "She removed the books from the table.", "s": "she", "v": "remove|どける|fr=tr;jt=i", "o": "the books|本|pl", "p": "from the table|テーブルから", "tn": "past"}
 {"h": "replace", "en": "We need to replace this old chair.", "s": "we", "v": "replace|取りかえる|fr=tr;jt=i", "o": "this old chair|この古いいす", "modal": "needto"}
 {"h": "represent", "en": "These colors represent the four seasons.", "s": "these colors|これらの色|pl", "v": "represent|表す|fr=tr", "o": "the four seasons|四季"}
@@ -12,16 +12,16 @@
 {"h": "sign", "en": "We saw signs along the road.", "s": "we", "v": "see", "o": "signs|標識|pl", "p": "along the road|道沿いに", "tn": "past"}
 {"h": "supply", "en": "They supplied water for the runners.", "s": "they", "v": "supply|用意する|fr=tr", "o": "water|水", "p": "for the runners|ランナーのために", "tn": "past"}
 {"h": "worth", "en": "This book is worth reading twice.", "s": "this book|この本", "st": "worth reading twice|2回読む価値がある|jt=raw"}
-{"h": "minute", "en": "The train leaves in five minutes.", "s": "the train|電車", "v": "leave|出る|fr=intr;jt=i", "t": "in five minutes|5分後に|ts=pres,fut,prog"}
+{"h": "minute", "en": "The train leaves in five minutes.", "s": "the train|電車", "v": "leave|出る|fr=intr;jt=i", "t": "in five minutes|5分後に|ts=pres,prog,fut"}
 {"h": "voice", "en": "The children used quiet voices inside.", "s": "the children|子どもたち|person;pl", "v": "use|出す|fr=tr", "o": "quiet voices|小さな声|pl", "p": "inside|中では", "tn": "past"}
 {"h": "heart", "en": "Her heart was beating very quickly.", "s": "her heart|かのじょの心臓", "v": "beat|ドキドキする|fr=intr", "m": "very quickly|とても速く", "tn": "pastprog"}
 {"h": "mind", "en": "My mind is full of new ideas.", "s": "my mind|わたしの頭", "st": "full of new ideas|新しい考えでいっぱい|jt=na"}
 {"h": "hair", "en": "Her hair is long and black.", "s": "her hair|かのじょの髪", "st": "long and black|長くて黒い|jt=i"}
 {"h": "nose", "en": "The little dog has a black nose.", "s": "the little dog|小さな犬", "v": "have|している|fr=tr", "o": "a black nose|黒い鼻"}
-{"h": "mouth", "en": "The baby put food in his mouth.", "s": "the baby|赤ちゃん|person;g=m", "v": "put|入れる|fr=tr;jt=i", "o": "food|食べ物", "p": "in his mouth|口に", "tn": "past"}
+{"h": "mouth", "en": "The baby put food in his mouth.", "s": "the baby|赤ちゃん|person;g=m", "v": "put|入れる|fr=tr;jt=i", "o": "food|食べ物", "p": "in {poss} mouth|口に", "tn": "past"}
 {"h": "ear", "en": "My left ear feels a little cold.", "s": "my left ear|わたしの左耳", "link": "feel", "st": "a little cold|少し冷たい|jt=i"}
 {"h": "tooth", "en": "The baby has two small teeth.", "s": "the baby|赤ちゃん|person", "v": "have|生えている|fr=tr;part=が;stative;sni", "o": "two small teeth|2本の小さな歯|pl"}
-{"h": "arm", "en": "She held the baby in her arms.", "s": "she", "v": "hold|だく|fr=tr", "o": "the baby|赤ちゃん|person", "p": "in her arms|うでに", "tn": "past"}
+{"h": "arm", "en": "She held the baby in her arms.", "s": "she", "v": "hold|だく|fr=tr", "o": "the baby|赤ちゃん|person", "p": "in {poss} arms|うでに", "tn": "past"}
 {"h": "leg", "en": "My right leg feels tired today.", "s": "my right leg|わたしの右足", "link": "feel", "st": "tired|疲れている|jt=raw", "t": "today"}
 {"h": "finger", "en": "She touched the glass with one finger.", "s": "she", "v": "touch|さわる|fr=tr;part=に;jt=g", "o": "the glass|コップ", "m": "with one finger|指一本で", "tn": "past"}
 {"h": "neck", "en": "This scarf keeps my neck warm.", "s": "this scarf|このマフラー", "v": "keep|温めてくれる|fr=tr;jt=i", "o": "my neck|わたしの首", "m": "warm||"}
@@ -31,7 +31,7 @@
 {"h": "bone", "en": "A dog found a bone in the garden.", "s": "a dog|犬", "v": "find", "o": "a bone|骨", "p": "in the garden|庭で", "tn": "past"}
 {"h": "brain", "en": "Your brain helps you learn new things.", "s": "your brain|あなたの脳", "v": "caus_help", "o": "you", "subs": {"caus": {"c": {"s": "you", "v": "learn|覚える|fr=tr;jt=i", "o": "new things|新しいこと|pl"}}}}
 {"h": "stomach", "en": "His stomach made a funny noise.", "s": "his stomach|かれのおなか", "v": "make|立てる|fr=tr;jt=i", "o": "a funny noise|おかしな音", "tn": "past"}
-{"h": "knee", "en": "She sat with her knees together.", "s": "she", "v": "sit|座る|fr=intr", "m": "with her knees together|ひざをそろえて", "tn": "past"}
+{"h": "knee", "en": "She sat with her knees together.", "s": "she", "v": "sit|座る|fr=intr", "m": "with {poss} knees together|ひざをそろえて", "tn": "past"}
 {"h": "nature", "en": "The children learned about nature outside.", "s": "the children|子どもたち|person;pl", "v": "learn about|学ぶ|fr=tr;part=について", "o": "nature|自然", "p": "outside|外で", "tn": "past"}
 {"h": "earth", "en": "The earth moves around the sun.", "s": "the earth|地球", "v": "move|回る|fr=intr;jt=g", "p": "around the sun|太陽のまわりを"}
 {"h": "land", "en": "We could see land from the boat.", "s": "we", "v": "see|見る|fr=tr;jt=i", "o": "land|陸", "p": "from the boat|ボートから", "modal": "can", "tn": "past"}
@@ -41,7 +41,7 @@
 {"h": "rock", "en": "We saw big rocks along the beach.", "s": "we", "v": "see", "o": "big rocks|大きな岩|pl", "p": "along the beach|浜辺に沿って", "tn": "past"}
 {"h": "stone", "en": "She found a smooth stone near the lake.", "s": "she", "v": "find", "o": "a smooth stone|なめらかな石", "p": "near the lake|湖の近くで", "tn": "past"}
 {"h": "sand", "en": "We built a castle in the sand.", "s": "we", "v": "build|作る|fr=tr", "o": "a castle|お城", "p": "in the sand|砂で", "tn": "past"}
-{"h": "beach", "en": "We walked along the beach at sunset.", "s": "we", "v": "walk", "p": "along the beach|浜辺を", "t": "at sunset|夕暮れに", "tn": "past"}
+{"h": "beach", "en": "We walked along the beach at sunset.", "s": "we", "v": "walk", "p": "along the beach|浜辺を", "t": "at sunset|夕暮れに|ts=past,pres,fut", "tn": "past"}
 {"h": "wave", "en": "A big wave came toward our boat.", "s": "a big wave|大きな波", "v": "come", "p": "toward our boat|わたしたちのボートのほうへ", "tn": "past"}
 {"h": "ocean", "en": "Many kinds of fish live in oceans.", "s": "many kinds of fish|たくさんの種類の魚|pl", "v": "live", "p": "in oceans|海に"}
 {"h": "fire", "en": "The fire kept us warm outside.", "s": "the fire|火", "v": "keep|温めてくれる|fr=tr;jt=i", "o": "us", "m": "warm||", "p": "outside|外で", "tn": "past"}
@@ -62,15 +62,15 @@
 {"h": "skill", "en": "She improved her English skills at school.", "s": "she", "v": "improve|のばす|fr=tr", "o": "English skills|英語の力|pl", "poss": "self", "p": "at school|学校で", "tn": "past"}
 {"h": "ability", "en": "His ability to swim surprised everyone.", "s": "his ability to swim|かれの泳ぐ力", "v": "surprise|おどろかせる|fr=tr;jt=i", "o": "everyone|みんな|person;sg", "tn": "past"}
 {"h": "chance", "en": "Do we have a chance to win?", "s": "we", "v": "have|ある|fr=tr;part=が", "o": "a chance to win|勝つチャンス", "q": 1}
-{"h": "choice", "en": "The children made their own choices.", "s": "the children|子どもたち|person;pl", "v": "make their own choices|自分で選ぶ|fr=intr", "tn": "past"}
+{"h": "choice", "en": "The children made their own choices.", "s": "the children|子どもたち|person;pl", "v": "make {poss} own choices|自分で選ぶ|fr=intr", "tn": "past"}
 {"h": "decision", "en": "Our teacher explained her decision clearly.", "s": "our teacher|先生|person;g=f", "v": "explain|説明する|fr=tr", "o": "decision|決めたこと", "poss": "self", "m": "clearly|わかりやすく", "tn": "past"}
 {"h": "difference", "en": "We found three differences in the pictures.", "s": "we", "v": "find", "o": "three differences|三つのちがい|pl", "p": "in the pictures|その絵の中に", "tn": "past"}
 {"h": "effect", "en": "Music has a good effect on my mood.", "s": "music|音楽|sg", "v": "have|あたえる|fr=tr;jt=i", "o": "a good effect|よい影響", "p": "on my mood|わたしの気分に"}
-{"h": "event", "en": "Our school has a special event tomorrow.", "s": "our school|わたしたちの学校", "v": "have|ある|fr=tr;part=が;sni", "o": "a special event|特別な行事", "t": "tomorrow|明日|ts=pres,fut,prog"}
+{"h": "event", "en": "Our school has a special event tomorrow.", "s": "our school|わたしたちの学校", "v": "have|ある|fr=tr;part=が;sni", "o": "a special event|特別な行事", "t": "tomorrow|明日|ts=pres,prog,fut"}
 {"h": "situation", "en": "This situation is new for everyone.", "s": "this situation|この状況", "st": "new for everyone|みんなにとって初めて|noun"}
 {"h": "condition", "en": "The bike is in good condition.", "s": "the bike|その自転車", "st": "in good condition|調子がいい|jt=i"}
 {"h": "purpose", "en": "The purpose of this game is learning.", "s": "the purpose of this game|このゲームの目的", "st": "learning|学ぶこと|noun"}
-{"h": "goal", "en": "We reached our goals this year.", "s": "we", "v": "reach|達成する|fr=tr", "o": "goals|目標|pl", "poss": "self", "t": "this year|今年", "tn": "past"}
+{"h": "goal", "en": "We reached our goals this year.", "s": "we", "v": "reach|達成する|fr=tr", "o": "goals|目標|pl", "poss": "self", "t": "this year|今年|ts=past,pres,fut", "tn": "past"}
 {"h": "success", "en": "She enjoyed her success in the game.", "s": "she", "v": "enjoy|よろこぶ|fr=tr", "o": "success in the game|試合での成功", "poss": "self", "tn": "past"}
 {"h": "trouble", "en": "The old computer gave us trouble.", "s": "the old computer|古いパソコン", "v": "give|かける|fr=tr;dt=to;jt=i", "io": "us", "o": "trouble|めいわく", "tn": "past"}
 {"h": "danger", "en": "The sign warns us about danger.", "s": "the sign|その標識", "v": "warn|注意する|fr=tr;part=に", "o": "us", "m": "about danger|危険について"}
@@ -86,14 +86,14 @@
 {"h": "fear", "en": "Her fear of dogs is getting smaller.", "s": "her fear of dogs|かのじょの犬へのこわさ|sg", "link": "get", "st": "smaller|小さい|jt=i", "tn": "prog"}
 {"h": "feeling", "en": "I have a good feeling about today.", "s": "I", "v": "have|する|fr=tr;part=が", "o": "a good feeling about today|今日はいい予感"}
 {"h": "fun", "en": "We had fun at the park yesterday.", "s": "we", "v": "have fun|楽しむ|fr=intr", "p": "at the park|公園で", "t": "yesterday", "tn": "past"}
-{"h": "habit", "en": "She changed some of her old habits.", "s": "she", "v": "change|変える|fr=tr;jt=i", "o": "some of her old habits|昔からの習慣のいくつか", "tn": "past"}
+{"h": "habit", "en": "She changed some of her old habits.", "s": "she", "v": "change|変える|fr=tr;jt=i", "o": "some of {poss} old habits|昔からの習慣のいくつか", "tn": "past"}
 {"h": "image", "en": "This image shows a beautiful mountain.", "s": "this image|この画像", "v": "show|写っている|fr=tr;part=が;stative;sni", "o": "a beautiful mountain|美しい山"}
 {"h": "matter", "en": "We studied matter in science class.", "s": "we", "v": "study", "o": "matter|物質", "p": "in science class|理科の授業で", "tn": "past"}
 {"h": "memory", "en": "That song brings back a happy memory.", "s": "that song|あの歌", "v": "bring back|思い出させる|fr=tr;jt=i", "o": "a happy memory|楽しい思い出"}
 {"h": "method", "en": "The teacher showed us two different methods.", "s": "the teacher|先生|person", "v": "show|見せる|fr=tr;dt=to;jt=i", "io": "us", "o": "two different methods|二つのちがうやり方|pl", "tn": "past"}
 {"h": "mood", "en": "Music can change my mood quickly.", "s": "music|音楽|sg", "v": "change|変える|fr=tr;jt=i", "o": "my mood|わたしの気分", "m": "quickly|すぐに", "modal": "can"}
 {"h": "opinion", "en": "I want to hear your opinion.", "s": "I", "v": "hear|聞く|fr=tr", "o": "your opinion|あなたの意見", "modal": "want"}
-{"h": "pain", "en": "I feel a little pain in my knee.", "s": "I", "v": "feel|感じる|fr=tr;jt=i", "o": "a little pain|少しのいたみ", "p": "in my knee|ひざに"}
+{"h": "pain", "en": "I feel a little pain in my knee.", "s": "I", "v": "feel|感じる|fr=tr;jt=i", "o": "a little pain|少しのいたみ", "p": "in {poss} knee|ひざに"}
 {"h": "plenty", "en": "The garden had plenty of flowers.", "s": "the garden|その庭", "v": "have|ある|fr=tr;part=が;sni", "o": "plenty of flowers|たくさんの花|pl", "tn": "past"}
 {"h": "price", "en": "The price of this bag is low.", "s": "the price of this bag|このかばんの値段", "st": "low|安い|jt=i"}
 {"h": "quality", "en": "These shoes are of high quality.", "s": "these shoes|このくつ|pl", "st": "of high quality|品質がいい|jt=i"}
