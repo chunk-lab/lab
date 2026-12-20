@@ -687,14 +687,15 @@ export function sentenceJa0(S){
  const c=S.main, subs=c.subs; const ctx={kind:'main',rels:{}};
  if(subs.rel){ const rs=predS(subs.rel.c); ctx.rels[subs.rel.head]=jaClause(subs.rel.c,{kind:'rel',gap:subs.rel.gap,inf:subs.rel.inf}).replace(/[。？]$/,'').replace(/だ$/, rs&&rs.noun?'である':'な'); }
  if(subs.relw){ ctx.relw={[subs.relw.slot]: jaClause(subs.relw.c,{kind:'relw'}).replace(/[。？]$/,'').replace(/だ$/,'な')}; }
- if(subs.purpose){ const pv=predV(subs.purpose.c); const pc=subs.purpose.c; let pj=''; if(pv){ const J=jconj(pv.ja,pv.jt); pj=(pc.obj?N(pc.obj).ja+(pv.part||'を')+' ':'')+(pc.place?PL(pc.place).ja+' ':'')+(pc.neg?J.na+'ない':J.d)+'ために'; } else if(predS(pc)) pj=adjJa(predS(pc),'ku')+'なるために'; ctx.purposeJa=pj.replace(/ /g,''); }
+ if(subs.purpose){ const pv=predV(subs.purpose.c); const pc=subs.purpose.c; let pj=''; if(pv){ const J=jconj(pv.ja,pv.jt); pj=(pc.obj?N(pc.obj).ja+(pv.part||'を')+' ':'')+(pc.place?PL(pc.place).ja+' ':'')+(pc.manner&&MN(pc.manner)?MN(pc.manner).ja+' ':'')+(pc.neg?J.na+'ない':J.d)+'ために'; } else if(predS(pc)) pj=adjJa(predS(pc),'ku')+'なるために'; ctx.purposeJa=pj.replace(/ /g,''); }
  if(subs.comp){ if(subs.comp.c.vform && isVc(c)) ctx.vcJa=vcJa(c); else ctx.compJa=jaClause(subs.comp.c,{kind:'comp'}).replace(/[。？]$/,''); }
  if(subs.caus && predV(c) && predV(c).caus){ const mv=predV(c), sc=subs.caus.c, sv=predV(sc), ss=predS(sc); let pre=''; if(sc.obj && sv && needsObj(sc)) pre+=objJa(sc)+(sv.part||'を'); if(sc.place) pre+= sv&&sv.motion? (sc.place==='home'?'家に':PL(sc.place).jat) : PL(sc.place).ja; if(sc.manner) pre+=MN(sc.manner).ja;
   let helper=null, hjt='i', hadj=false;
   if(sv){ const vj=jaVerbOf(sc)||[sv.ja,sv.jt]; const J=jconj(vj[0],vj[1]);
    if(sc.neg){ const Jn=J.na+'ない'; helper = {caus_ask:Jn+'ように頼む', caus_tell:Jn+'ように言う', caus_want:J.na+'ないでほしい', caus_make:null}[mv.id]; if(helper==null) helper=undefined; }
    if(!sc.neg) helper = {caus_make:causForm(vj[0],vj[1]), caus_let:causForm(vj[0],vj[1]).replace(/る$/,'て')+(c.obj==='p:i'||c.obj==='p:we'?'くれる':'あげる'), caus_have:J.te+'もらう', caus_help:J.d+'のを手伝う', caus_want:J.te+'ほしい', caus_ask:J.d+'ように頼む', caus_tell:J.d+'ように言う', caus_see:J.te+'いるのを見る', caus_watch:J.te+'いるのを見る', caus_hear:J.te+'いるのを聞く', caus_notice:J.te+'いるのに気づく', caus_seeb:J.d+'のを見る', caus_watchb:J.d+'のを見る', caus_hearb:J.d+'のを聞く'}[mv.id];
-   hjt={caus_have:'g',caus_help:'g',caus_ask:'g',caus_tell:'g',caus_hear:'g',caus_hearb:'g',caus_notice:'g'}[mv.id]||'i'; hadj = mv.id==='caus_want'; }
+   hjt={caus_have:'g',caus_help:'g',caus_ask:'g',caus_tell:'g',caus_hear:'g',caus_hearb:'g',caus_notice:'g'}[mv.id]||'i'; hadj = mv.id==='caus_want';
+   if(!helper && mv.causJa){ helper=(sc.neg?J.na+'ない':J.d)+mv.causJa; hjt=mv.jt||'i'; } } // 例文の動詞(urge など)：「〜ように強くすすめる」
   else if(ss){ const ku = ss.noun||ss.jt==='na'? ss.ja+'に' : adjJa(ss,'ku'); helper = {caus_make:ku+'させる', caus_want:ku+'なってほしい', caus_ask:ku+'なるように頼む', caus_tell:ku+'なるように言う', caus_let:ku+'させてあげる', caus_have:ku+'なってもらう', caus_help:ku+'なるのを手伝う'}[mv.id]; hjt={caus_have:'g',caus_help:'g',caus_ask:'g',caus_tell:'g'}[mv.id]||'i'; hadj = mv.id==='caus_want'; }
   if(helper){ LEX.idx['verbs:__caus']={id:'__caus',en:'x',ja:helper,jt:hjt,fr:'intr',hidden:1,jaAdj:hadj?1:0,jaAdjT:'i'}; const pred=jaPred(Object.assign({},c,{pred:{k:'v',id:'__caus'},obj:null,useObj:false}),ctx); ctx.causJa={pre,pred}; } }
  let main=jaClause(c,ctx);

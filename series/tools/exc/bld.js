@@ -34,7 +34,7 @@
     if (o.jat) it.jat = o.jat;
     if (o.jn) it.jn = o.jn;
     if (o.loc) { it.loc = 1; it.jt = 'raw'; it.jn = it.jn || ja.replace(/に$/, ''); }
-    if (o.jtopic) it.jtopic = 1; if (o.sni) it.sni = 1; if (o.sep) it.sep = 1; if (o.np) it.np = 1; if (o.adj) it.jaAdj = 1; if (o.caus) it.caus = o.caus; if (o.clj != null) it.clj = o.clj === 1 ? '' : o.clj; if (o.vcj != null) it.vcj = o.vcj === 1 ? '' : o.vcj; if (o.cl) it.cl = o.cl; if (o.nq) it.nq = 1; if (o.weather) it.weather = 1; if (o.lk) it.lk = o.lk; if (kind === 'states' && o.clj != null) it.clj = o.clj === 1 ? '' : o.clj; if (o.dt) it.dt = o.dt; if (o.jt && !(kind === 'verbs' && x.jt !== o.jt)) it.jt = o.jt; if (o.loc) it.jt = 'raw';
+    if (o.jtopic) it.jtopic = 1; if (o.sni) it.sni = 1; if (o.sep) it.sep = 1; if (o.np) it.np = 1; if (o.adj) it.jaAdj = 1; if (o.caus) it.caus = o.caus; if (o.cj) it.causJa = o.cj; if (o.clj != null) it.clj = o.clj === 1 ? '' : o.clj; if (o.vcj != null) it.vcj = o.vcj === 1 ? '' : o.vcj; if (o.cl) it.cl = o.cl; if (o.nq) it.nq = 1; if (o.weather) it.weather = 1; if (o.lk) it.lk = o.lk; if (kind === 'states' && o.clj != null) it.clj = o.clj === 1 ? '' : o.clj; if (o.dt) it.dt = o.dt; if (o.jt && !(kind === 'verbs' && x.jt !== o.jt)) it.jt = o.jt; if (o.loc) it.jt = 'raw';
     if (o.stative) it.stative = 1;
     items.push(it); E.buildLex([{ id: 'exc', items }]);
     return it;
