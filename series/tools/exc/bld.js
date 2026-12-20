@@ -61,7 +61,7 @@
     for (const f of ['m', 'p', 't', 'w']) if (sp[f]) c[{ m: 'manner', p: 'place', t: 'time', w: 'with' }[f]] = ref(f, sp[f]);
     for (const k of ['freq', 'degree', 'poss', 'modal', 'oadj', 'sadj', 'dts', 'imp', 'link', 'only', 'aord', 'share', 'quant', 'pbare', 'pfront', 'that', 'cif', 'vform', 'sepEnd', 'canpos']) if (sp[k] != null) c[k] = sp[k];
     if (sp.pa) c.padv = ref('m', sp.pa);
-    if (sp.lead) { const [en, ja] = sp.lead.split('|'); let f = E.FRONTS.find(x => low(x.en) === low(en) && (!ja || x.ja === ja)); if (!f) { f = { kind: 'leads', id: 'x' + (++seq) + '_lead', en, ja, e: '💬', g: 'link', custom: 'exc' }; items.push(f); E.buildLex([{ id: 'exc', items }]); } c.lead = f.id; }
+    if (sp.lead) { const [en, ja] = sp.lead.split('|'); let f = E.FRONTS.find(x => x.id === en) || E.FRONTS.find(x => low(x.en) === low(en) && (!ja || x.ja === ja)); if (!f) { f = { kind: 'leads', id: 'x' + (++seq) + '_lead', en, ja, e: '💬', g: 'link', custom: 'exc' }; items.push(f); E.buildLex([{ id: 'exc', items }]); } c.lead = f.id; }
     if (sp.than) c.than = ref('o', sp.than);
     c.tense = sp.tn || 'pres'; c.neg = !!sp.ng; if (sp.q) c.q = sp.q === 1 ? {} : typeof sp.q === 'object' ? sp.q : { wh: sp.q }; if (sp.pass) c.passive = true;
     if (sp.subs) for (const k in sp.subs) { const s = sp.subs[k]; const { c: _, ...rest } = s; c.subs[k] = Object.assign({}, rest.x || {}, { c: clause(s.c) }); }
