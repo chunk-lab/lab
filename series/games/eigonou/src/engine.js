@@ -463,7 +463,10 @@ export function adjBase(s){ // i-adj
  const a=s.ja; if(/いい$/.test(a)&&!/わいい$/.test(a)) return a.slice(0,-2)+'よ'; return a.slice(0,-1); // いい→よかった（かわいい は かわいかった）
 }
 export function adjJa(s, f){ // f: plain, past, neg, pastneg, ku
- if(s.jt==='raw'){ if(/ある$/.test(s.ja)){ const b=s.ja.replace(/ある$/,''); return {plain:s.ja,past:b+'あった',neg:b+'ない',pastneg:b+'なかった',ku:b+'あって'}[f]; } return {plain:s.ja,past:s.ja.replace(/いる$/,'いた'),neg:s.ja.replace(/いる$/,'いない'),pastneg:s.ja.replace(/いる$/,'いなかった'),ku:s.ja.replace(/ている$/,'て')}[f]; }
+ if(s.jt==='raw'){ if(/ある$/.test(s.ja)){ const b=s.ja.replace(/ある$/,''); return {plain:s.ja,past:b+'あった',neg:b+'ない',pastneg:b+'なかった',ku:b+'あって'}[f]; } if(!/[てで]いる$/.test(s.ja)){ // 「〜すぎる」「ちがう」「わからない」なども時制・否定で変わる
+  if(/ない$/.test(s.ja)){ const b=s.ja.slice(0,-1); return {plain:s.ja,past:b+'かった',neg:b+'くない',pastneg:b+'くなかった',ku:b+'くて'}[f]; }
+  if(/[うくぐすつぬぶむる]$/.test(s.ja)){ const j=jconj(s.ja,/[えいけげせてねべめれ]る$/.test(s.ja)?'i':'g'); return {plain:s.ja,past:j.ta,neg:j.na+'ない',pastneg:j.na+'なかった',ku:j.te}[f]; } }
+ return {plain:s.ja,past:s.ja.replace(/いる$/,'いた'),neg:s.ja.replace(/いる$/,'いない'),pastneg:s.ja.replace(/いる$/,'いなかった'),ku:s.ja.replace(/ている$/,'て')}[f]; }
  if(s.jt==='v'){ const j=jconj(s.ja,s.vt); return {plain:j.te+'いる',past:j.te+'いた',neg:j.te+'いない',pastneg:j.te+'いなかった',ku:j.te}[f]; }
  if(s.jt==='na'||(s.noun&&!s.jt)){ const a=s.ja; return {plain:a+'だ',past:a+'だった',neg:a+'じゃない',pastneg:a+'じゃなかった',ku:a+'に',stem:a}[f]; }
  const b=adjBase(s); return {plain:s.ja,past:b+'かった',neg:b+'くない',pastneg:b+'くなかった',ku:b+'く',stem:s.ja}[f];
