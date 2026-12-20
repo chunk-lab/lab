@@ -28,7 +28,7 @@
 {"h": "leave", "en": "Please do not leave the room yet.", "ty": "imp", "imp": "please", "ng": 1, "v": "leave|出る|fr=tr;part=を", "o": "the room|部屋", "t": "yet|まだ"}
 {"h": "number", "en": "The number of students is going up.", "s": "the number of students|生徒の数|sg", "v": "go up|増える|fr=intr", "tn": "prog"}
 {"h": "both", "en": "My sisters are here, and both are happy.", "s": "my sisters|姉妹|person;pl", "st": "here|ここに|loc", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "both|二人とも|person;pl;jtopic", "st": "happy"}}}}
-{"h": "own", "en": "I want my own room next year.", "s": "I", "v": "want", "o": "my own room|自分の部屋", "t": "next year|来年"}
+{"h": "own", "en": "I want my own room next year.", "s": "I", "v": "want", "o": "my own room|自分の部屋", "t": "next year|来年|ts=pres,fut"}
 {"h": "part", "en": "This part of the movie is funny.", "s": "this part of the movie|映画のこの部分", "st": "funny"}
 {"h": "point", "en": "She put a red point on the map.", "s": "she", "v": "put", "o": "a red point|赤い点", "p": "on the map|地図の上に", "tn": "past"}
 {"h": "little", "en": "My brother found a little green frog.", "s": "my brother|弟|person;g=m", "v": "find", "o": "a little green frog|小さな緑のカエル", "tn": "past"}
@@ -90,4 +90,4 @@
 {"h": "state", "en": "The house was in a good state.", "s": "the house|その家", "st": "in a good state|よい状態|jt=na", "tn": "past"}
 {"h": "move", "en": "The little boat moved slowly across the lake.", "s": "the little boat|小さなボート", "v": "move|進む|fr=intr", "m": "slowly", "p": "across the lake|湖を", "tn": "past"}
 {"h": "money", "en": "I saved some money for a new bike.", "s": "I", "v": "save|貯める|fr=tr", "o": "some money|お金", "p": "for a new bike|新しい自転車のために", "tn": "past"}
-{"h":"home","en":"My home is near the train station.","s":"my home|わたしの家","st":"near the train station|駅の近くに|loc"}
+{"h": "home", "en": "My home is near the train station.", "s": "my home|わたしの家", "st": "near the train station|駅の近くに|loc"}

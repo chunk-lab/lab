@@ -13,9 +13,9 @@
 {"h": "indifferent", "en": "He seemed indifferent to the results of the school competition.", "s": "he", "link": "seem", "st": "indifferent to the results of the school competition|学校の大会の結果に関心がない|jt=raw;lk=学校の大会の結果に関心がないように", "tn": "past"}
 {"h": "scramble", "en": "The children scrambled up the rocky hillside.", "s": "the children|子どもたち|person;pl", "v": "scramble up|よじのぼる|fr=tr", "o": "the rocky hillside|岩の多い丘の斜面", "tn": "past"}
 {"h": "wedge", "en": "Place a wooden wedge beneath the door.", "ty": "imp", "v": "place|はさむ|fr=tr", "o": "a wooden wedge|木のくさび", "p": "beneath the door|ドアの下に"}
-{"h": "lark", "en": "A lark was singing above the fields early this morning.", "s": "a lark|ひばり|animal", "v": "sing", "p": "above the fields|畑の上で", "t": "early this morning|けさ早く", "tn": "pastprog"}
+{"h": "lark", "en": "A lark was singing above the fields early this morning.", "s": "a lark|ひばり|animal", "v": "sing", "p": "above the fields|畑の上で", "t": "early this morning|けさ早く|ts=pastprog,past", "tn": "pastprog"}
 {"h": "invalid", "en": "This ticket is invalid after Sunday.", "s": "this ticket|このチケット", "st": "invalid|無効|jt=na", "t": "after Sunday|日曜日のあとは"}
-{"h": "accommodate", "en": "Can this guesthouse accommodate our entire group for three nights?", "s": "this guesthouse|この宿", "v": "accommodate|泊める|fr=tr;jt=i", "o": "our entire group|わたしたちのグループ全員", "t": "for three nights|3泊", "modal": "can", "q": 1}
+{"h": "accommodate", "en": "Can this guesthouse accommodate our entire group for three nights?", "s": "this guesthouse|この宿", "v": "accommodate|泊める|fr=tr;jt=i", "o": "our entire group|わたしたちのグループ全員", "t": "for three nights|3泊|ts=pres,fut", "modal": "can", "q": 1}
 {"h": "posture", "en": "Good posture can make long hours at a desk more comfortable.", "s": "good posture|よい姿勢|sg", "v": "make|する|fr=tr", "o": "long hours at a desk|机に向かう長い時間|pl", "m": "more comfortable|もっと楽に", "modal": "can", "canpos": true}
 {"h": "thrash", "en": "Strong winds can thrash the branches against the window.", "s": "strong winds|強い風|pl", "v": "thrash|打ちつける|fr=tr;jt=i", "o": "the branches|枝|pl", "p": "against the window|窓に", "modal": "can", "canpos": true}
 {"h": "stump", "en": "The children sat on a tree stump beside the trail.", "s": "the children|子どもたち|person;pl", "v": "sit|すわる|fr=intr;past=sat", "p": "on a tree stump beside the trail|小道のそばの切り株に", "tn": "past"}

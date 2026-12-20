@@ -40,11 +40,11 @@
 {"h": "collection", "en": "My grandfather has a collection of old postcards.", "s": "my grandfather|祖父|person;g=m", "v": "have|持っている|fr=tr;stative;jt=raw", "o": "a collection of old postcards|古いはがきのコレクション"}
 {"h": "accent", "en": "People in different regions often speak with different accents.", "s": "people in different regions|ちがう地域の人々|person;pl", "freq": "often", "v": "speak|話す|fr=intr", "m": "with different accents|ちがうなまりで"}
 {"h": "mobile", "en": "I left my mobile on the kitchen table.", "s": "I", "v": "leave|置き忘れる|fr=tr;jt=i", "o": "my mobile|携帯", "p": "on the kitchen table|台所のテーブルに", "tn": "past"}
-{"h": "balance", "en": "Can you balance on one foot for a minute?", "s": "you", "v": "balance|バランスをとる|fr=intr", "p": "on one foot|片足で", "t": "for a minute|1分間", "modal": "can", "q": 1}
+{"h": "balance", "en": "Can you balance on one foot for a minute?", "s": "you", "v": "balance|バランスをとる|fr=intr", "p": "on one foot|片足で", "t": "for a minute|1分間|ts=pres,past,fut", "modal": "can", "q": 1}
 {"h": "impression", "en": "The new teacher made a good impression on everyone.", "s": "the new teacher|新しい先生|person", "v": "make|あたえる|fr=tr;jt=i", "o": "a good impression|よい印象", "p": "on everyone|みんなに", "tn": "past"}
 {"h": "diamond", "en": "The small diamond shines brightly in the sunlight.", "s": "the small diamond|小さなダイヤモンド", "v": "shine|かがやく|fr=intr", "m": "brightly|明るく", "p": "in the sunlight|日の光の中で", "aord": ["manner", "place"]}
 {"h": "ceremony", "en": "The school held a ceremony for its new students.", "s": "the school|学校", "v": "hold|開く|fr=tr", "o": "a ceremony for its new students|新入生のための式", "tn": "past"}
-{"h": "self", "en": "His sense of self became stronger through new experiences.", "s": "his sense of self|かれの自分らしさ", "link": "become", "st": "stronger|強く|jt=raw;lk=強く", "m": "through new experiences|新しい経験を通して", "tn": "past"}
+{"h": "self", "en": "His sense of self became stronger through new experiences.", "s": "his sense of self|かれの自分らしさ", "link": "become", "st": "stronger|強い|jt=i", "m": "through new experiences|新しい経験を通して", "tn": "past"}
 {"h": "rip", "en": "Did you rip your jacket on that branch?", "s": "you", "v": "rip|やぶる|fr=tr;past=ripped", "o": "jacket|上着", "poss": "self", "p": "on that branch|あの枝で", "tn": "past", "q": 1}
 {"h": "entrance", "en": "The main entrance is beside the large parking area.", "s": "the main entrance|正面入口", "st": "beside the large parking area|広い駐車場の横に|loc"}
 {"h": "sweat", "en": "She wiped the sweat from her forehead with a towel.", "s": "she", "v": "wipe|ふく|fr=tr", "o": "the sweat from her forehead|ひたいのあせ", "m": "with a towel|タオルで", "tn": "past"}
@@ -72,7 +72,7 @@
 {"h": "centre", "en": "The children stood in the centre of the room.", "s": "the children|子どもたち|person;pl", "v": "stand|立つ|fr=intr;jt=g", "p": "in the centre of the room|部屋の真ん中に", "tn": "past"}
 {"h": "seal", "en": "The worker sealed the package with strong tape.", "s": "the worker|作業員|person", "v": "seal|封をする|fr=tr;part=に", "o": "the package|小包", "m": "with strong tape|じょうぶなテープで", "tn": "past"}
 {"h": "surround", "en": "Tall trees surround the small house near the river.", "s": "tall trees|高い木々|pl", "v": "surround|囲む|fr=tr", "o": "the small house near the river|川の近くの小さな家"}
-{"h": "construction", "en": "The construction of the new library starts next month.", "s": "the construction of the new library|新しい図書館の建設", "v": "start|始まる|fr=intr", "t": "next month|来月"}
+{"h": "construction", "en": "The construction of the new library starts next month.", "s": "the construction of the new library|新しい図書館の建設", "v": "start|始まる|fr=intr", "t": "next month|来月|ts=pres,prog,fut"}
 {"h": "confession", "en": "His confession about the broken cup surprised everyone.", "s": "his confession about the broken cup|われたカップについてのかれの告白", "v": "surprise|おどろかせる|fr=tr;jt=i", "o": "everyone|みんな|person;sg", "tn": "past"}
 {"h": "exit", "en": "The theater has several exits for its visitors.", "s": "the theater|その劇場", "v": "have|ある|fr=tr;part=が;sni", "o": "several exits for its visitors|客のためのいくつかの出口|pl"}
 {"h": "cancel", "en": "The school canceled the outdoor event because of wind.", "s": "the school|学校", "v": "cancel|中止する|fr=tr;past=canceled;pp=canceled", "o": "the outdoor event|野外の行事", "m": "because of wind|風のせいで", "tn": "past"}

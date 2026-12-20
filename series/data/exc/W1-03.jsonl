@@ -5,7 +5,7 @@
 {"h": "name", "en": "I forgot the name of that song.", "s": "I", "v": "forget|忘れる|fr=tr", "o": "the name of that song|あの歌の名前", "tn": "past"}
 {"h": "read", "en": "Can your little sister read this story?", "s": "your little sister|あなたの妹|person;g=f", "v": "read", "o": "this story|この話", "modal": "can", "q": 1}
 {"h": "friend", "en": "My friend lives near the station.", "s": "my friend|わたしの友だち|person", "v": "live", "p": "near the station|駅の近くに"}
-{"h": "month", "en": "We have a school trip next month.", "s": "we", "v": "have|ある|fr=tr;part=が;sni", "o": "a school trip|遠足", "t": "next month|来月"}
+{"h": "month", "en": "We have a school trip next month.", "s": "we", "v": "have|ある|fr=tr;part=が;sni", "o": "a school trip|遠足", "t": "next month|来月|ts=pres,prog,fut"}
 {"h": "large", "en": "They live in a large white house.", "s": "they", "v": "live", "p": "in a large white house|大きな白い家に"}
 {"h": "business", "en": "She wants to learn about the food business.", "s": "she", "v": "learn about|学ぶ|fr=tr;part=について", "o": "the food business|食品業界", "modal": "want"}
 {"h": "without", "en": "I cannot make this cake without eggs.", "s": "I", "v": "make", "o": "this cake|このケーキ", "m": "without eggs|卵なしで", "modal": "can", "ng": 1}
@@ -45,7 +45,7 @@
 {"h": "hour", "en": "He studied English for two hours yesterday.", "s": "he", "v": "study", "o": "English|英語", "t": "for two hours yesterday|昨日2時間|ts=past,pastprog", "tn": "past"}
 {"h": "student", "en": "Every student in our class likes music.", "s": "every student in our class|わたしたちのクラスのどの生徒も|person;sg;jtopic", "v": "like", "o": "music|音楽"}
 {"h": "face", "en": "The little girl has a happy face.", "s": "the little girl|その小さな女の子|person;g=f", "v": "have|している|fr=tr", "o": "a happy face|うれしそうな顔"}
-{"h": "hope", "en": "She hopes her friend feels better soon.", "s": "she", "v": "hope|いいなと思う|fr=cl", "subs": {"comp": {"c": {"s": "her friend|友だち|person", "v": "feel better|元気になる|fr=intr", "t": "soon|すぐに"}}}}
+{"h": "hope", "en": "She hopes her friend feels better soon.", "s": "she", "v": "hope|いいなと思う|fr=cl", "subs": {"comp": {"c": {"s": "her friend|友だち|person", "v": "feel better|元気になる|fr=intr", "t": "soon|すぐに|ts=pres,fut"}}}}
 {"h": "idea", "en": "My brother gave us two good ideas.", "s": "my brother|兄|person;g=m", "v": "give|くれる|fr=tr;dt=to", "io": "us", "o": "two good ideas|二つのいい考え|pl", "tn": "past"}
 {"h": "cost", "en": "The cost of this trip is low.", "s": "the cost of this trip|この旅行の費用", "st": "low|安い|jt=i"}
 {"h": "less", "en": "We need less water for this soup.", "s": "we", "v": "need", "o": "less water|もっと少ない水", "p": "for this soup|このスープには"}
@@ -94,4 +94,4 @@
 {"h": "lose", "en": "I do not want to lose my keys.", "s": "I", "v": "lose|なくす|fr=tr", "o": "keys|かぎ|pl", "poss": "self", "modal": "want", "ng": 1}
 {"h": "person", "en": "One person can sit next to me.", "s": "one person|一人|person;sg", "v": "sit|座る|fr=intr", "p": "next to me|わたしのとなりに", "modal": "can"}
 {"h": "free", "en": "This museum is free for children.", "s": "this museum|この博物館", "st": "free for children|子どもは無料|jt=na"}
-{"h":"nothing","en":"She said nothing about her new school.","s":"she","v":"say|言う|fr=tr","o":"nothing about her new school|新しい学校のことは何も|np;nq","tn":"past"}
+{"h": "nothing", "en": "She said nothing about her new school.", "s": "she", "v": "say|言う|fr=tr", "o": "nothing about her new school|新しい学校のことは何も|np;nq", "tn": "past"}

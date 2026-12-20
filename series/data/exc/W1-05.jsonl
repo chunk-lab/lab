@@ -71,7 +71,7 @@
 {"h": "alone", "en": "She felt alone in the new school.", "s": "she", "link": "feel", "st": "alone|ひとりぼっち|noun;lk=ひとりぼっちだと", "p": "in the new school|新しい学校で", "tn": "past"}
 {"h": "alive", "en": "The old tree is still alive.", "s": "the old tree|その古い木", "pa": "still|まだ", "st": "alive|生きている|jt=raw"}
 {"h": "dead", "en": "The battery in my clock is dead.", "s": "the battery in my clock|時計の電池", "st": "dead|切れている|jt=raw"}
-{"h": "ill", "en": "Are you feeling ill this morning?", "s": "you", "link": "feel", "st": "ill|気分が悪い|jt=i", "t": "this morning|けさ", "tn": "prog", "q": 1}
+{"h": "ill", "en": "Are you feeling ill this morning?", "s": "you", "link": "feel", "st": "ill|気分が悪い|jt=i", "t": "this morning|けさ|ts=prog,pres,past,pastprog,perf", "tn": "prog", "q": 1}
 {"h": "glad", "en": "Are you glad about the good news?", "s": "you", "st": "glad about the good news|そのよい知らせがうれしい|jt=i", "q": 1}
 {"h": "sorry", "en": "He felt sorry for his mistake.", "s": "he", "link": "feel", "st": "sorry for his mistake|自分のまちがいを申し訳ない|jt=i", "tn": "past"}
 {"h": "true", "en": "Do you think that answer is true?", "s": "you", "v": "think", "q": 1, "subs": {"comp": {"c": {"s": "that answer|その答え", "st": "true|正しい|jt=i"}}}}

@@ -35,7 +35,7 @@
 {"h": "either", "en": "I do not like that song either.", "s": "I", "v": "like", "o": "that song|あの歌", "m": "either|も", "ng": 1}
 {"h": "maybe", "en": "Maybe we can visit the park tomorrow.", "lead": "Maybe|たぶん", "s": "we", "v": "visit", "o": "the park|公園", "t": "tomorrow", "modal": "can"}
 {"h": "perhaps", "en": "Perhaps we should take the next bus.", "lead": "Perhaps|もしかしたら", "s": "we", "v": "take|乗る|fr=tr;part=に", "o": "the next bus|次のバス", "modal": "should"}
-{"h": "probably", "en": "It will probably rain this afternoon.", "s": "it", "v": "rain", "t": "this afternoon|今日の午後", "modal": "prob"}
+{"h": "probably", "en": "It will probably rain this afternoon.", "s": "it", "v": "rain", "t": "this afternoon|今日の午後", "modal": "prob", "tn": "fut"}
 {"h": "actually", "en": "I actually like this kind of music.", "s": "I", "pa": "actually|実は", "v": "like", "o": "this kind of music|この種類の音楽"}
 {"h": "quite", "en": "My brother can run quite fast.", "s": "my brother|兄|person;g=m", "v": "run", "m": "quite fast|かなり速く", "modal": "can"}
 {"h": "rather", "en": "She was rather tired after school.", "s": "she", "st": "rather tired|かなり疲れている|jt=raw", "t": "after school|放課後", "tn": "past"}

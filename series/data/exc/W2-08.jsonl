@@ -12,9 +12,9 @@
 {"h": "nest", "en": "A small bird built its nest under our roof.", "s": "a small bird|小さな鳥|animal", "v": "build|作る|fr=tr", "o": "its nest|巣", "p": "under our roof|うちの屋根の下に", "tn": "past"}
 {"h": "palm", "en": "She held the tiny flower in her palm.", "s": "she", "v": "hold|のせる|fr=tr;jt=i", "o": "the tiny flower|小さな花", "p": "in her palm|手のひらに", "tn": "past"}
 {"h": "fund", "en": "Our school started a fund for new library books.", "s": "our school|わたしたちの学校", "v": "start|始める|fr=tr;jt=i", "o": "a fund for new library books|図書館の新しい本のための基金", "tn": "past"}
-{"h": "phase", "en": "The first phase of the project begins next week.", "s": "the first phase of the project|計画の第一段階", "v": "begin|始まる|fr=intr", "t": "next week|来週"}
+{"h": "phase", "en": "The first phase of the project begins next week.", "s": "the first phase of the project|計画の第一段階", "v": "begin|始まる|fr=intr", "t": "next week|来週|ts=pres,prog,fut"}
 {"h": "fleet", "en": "Did the museum display pictures of the old fleet?", "s": "the museum|その博物館", "v": "display|展示する|fr=tr", "o": "pictures of the old fleet|昔の艦隊の写真|pl", "tn": "past", "q": 1}
-{"h": "temper", "en": "He has a quick temper but apologizes soon afterward.", "s": "he", "v": "have a quick temper|すぐにかっとなる|fr=intr;stative", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "he", "share": true, "v": "apologize|あやまる|fr=intr", "t": "soon afterward|そのあとすぐ"}}}}
+{"h": "temper", "en": "He has a quick temper but apologizes soon afterward.", "s": "he", "v": "have a quick temper|すぐにかっとなる|fr=intr;stative", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "he", "share": true, "v": "apologize|あやまる|fr=intr", "t": "soon afterward|そのあとすぐ|ts=pres,past,fut"}}}}
 {"h": "discussion", "en": "The students enjoyed discussions about their favorite books.", "s": "the students|生徒たち|person;pl", "v": "enjoy|楽しむ|fr=tr", "o": "discussions about their favorite books|好きな本についての話し合い|pl", "tn": "past"}
 {"h": "blanket", "en": "The children spread blankets on the grass outside.", "s": "the children|子どもたち|person;pl", "v": "spread|広げる|fr=tr;jt=i;past=spread;pp=spread", "o": "blankets|毛布|pl", "p": "on the grass outside|外の草の上に", "tn": "past"}
 {"h": "nut", "en": "A squirrel carried a nut up the tree.", "s": "a squirrel|りす|animal", "v": "carry|運ぶ|fr=tr", "o": "a nut|木の実", "p": "up the tree|木の上に", "tn": "past"}

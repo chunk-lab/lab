@@ -106,19 +106,20 @@ export function allowedTenses(c, ctx){
  let all = TENSE_ORDER.slice();
  const v=predV(c), s=predS(c);
  if(c.type==='exist') all=['pres','past','perf','fut','pastperf'];
- if(s || (c.pred&&c.pred.k==='s') || (v && v.stative) || c.type==='exist') all = all.filter(t=>!PROGS.includes(t));
+ if((s || (c.pred&&c.pred.k==='s') || (v && v.stative) || c.type==='exist') && !(s && ['get','become','grow','turn','feel'].includes(c.link))) all = all.filter(t=>!PROGS.includes(t));   // get/become など変化の動詞の補語は進行形にできる(is getting smaller)
  const m=c.modal;
  const M={can:['pres','past','fut'],want:['pres','past'],will:['fut','past'],prob:['fut'],might:['pres','prog','past'],may:['pres','prog','past'],must:['pres','prog','past'],haveto:['pres','past','fut'],should:['pres','past'],could:['pres','prog','past']};
  if(m && M[m]) all = all.filter(t=>M[m].includes(t));
  if(m==='can' && s && !v && !s.loc) all = all.filter(t=>t!=='fut'); // 状態の未来＋can（will be able to be tired）は英文として不自然なので出さない
  if(m && typeof MPAT!=='undefined' && MPAT[m]) all = all.filter(t=>MPAT[m].t.includes(t));
- if(c.time && !c.qten){ const t=TM(c.time); if(t){ const f=all.filter(x=>t.ts.includes(x)); if(f.length) all=f; } }
+ if(c.time && !c.qten){ const t=TM(c.time); if(t){ const ts=(['can','may','might','must','should','could'].includes(m)&&t.ts.includes('fut')&&!t.ts.includes('pres'))?t.ts.concat('pres'):t.ts; const f=all.filter(x=>ts.includes(x)); if(f.length) all=f; } }   // can/may など＋未来の時(tomorrow)は、現在形で未来を表せる
  if(ctx && (ctx.kind==='purpose'||ctx.kind==='part'||(ctx.kind==='comp'&&c.vform))) all=['pres'];
  if(c.lead){ const L=LEADF(c.lead); if(L&&L.ts){ const f=all.filter(x=>L.ts.includes(x)); if(f.length) all=f; } }
  return all;
 }
-// keep: 読みこんだ例文はそのまま(さわったら外れる)
-export function fixTense(c, ctx){ if(c.keep) return; const a=allowedTenses(c,ctx); if(!a.includes(c.tense)) c.tense = a.includes('pres')?'pres':a[0]; }
+// keep: 読みこんだ例文はそのまま(さわったら外れる)。レベルは「選べる時制」を絞るだけで、入っている文の時制は時間の言葉と合わないときだけ直す
+export let allowedTensesBase = null;
+export function fixTense(c, ctx){ if(c.keep) return; const a=(allowedTensesBase||allowedTenses)(c,ctx); if(!a.includes(c.tense)) c.tense = a.includes('pres')?'pres':a[0]; }
 export let REALMOD;
 export function setModal(c,m){ const S=['want','haveto'];
  if(REALMOD.includes(m)){ if(S.includes(c.modal)) c.semi=c.modal; c.modal=m; return; }
@@ -447,7 +448,7 @@ export function sentenceText(S){
 }
 // 前置詞・副詞のだぶり(on on)を1つに。助詞のだぶり(はは・をを)は日本語側で
 export function dedupEn(t){ return String(t).replace(/\b(on|in|out|up|off|over|down|at|to|of|for|with|about|from|into|away|back|through|around|along|after|against|by)\s+\1\b/gi,'$1'); }
-export function dedupJa(j){ return String(j).replace(/([がをへ])\1+/g,'$1').replace(/([はに])\1+(?![ぁ-ゖ])/g,'$1'); } // 「わたしははずかしい」の「はは」は消さない
+export function dedupJa(j){ return String(j).replace(/だだろう/g,'だろう').replace(/([がをへ])\1+/g,'$1').replace(/([はに])\1+(?![ぁ-ゖ])/g,'$1'); } // 「わたしははずかしい」の「はは」は消さない
 
 // ================= JAPANESE =================
 export let GD;
@@ -480,7 +481,7 @@ export let VMOM, VNV, VTEIRU;
 export function futTime(c){ try{ const t=c.time&&TM(c.time); return !!(t&&t.ts&&t.ts.includes('fut')&&!t.ts.includes('past')); }catch(e){ return false; } }
 export function jaPred(c, ctx, o){
  o=o||{};
- const v=predV(c), s=(o.sOverride)||predS(c), tn=c.tense, n=c.neg, m=c.modal;
+ const v=predV(c), s=(o.sOverride)||predS(c), n=c.neg, m=c.modal; let tn=c.tense;
  const first = !c.q && !c.passive && ((ctx && ctx.kind==='main' && c.subj==='p:i') || (c.subj==='p:we'));
  if(['may','might','must'].includes(m) || ((m==='will'||m==='should') && tn==='past') || (m==='could' && (tn!=='pres'||(s&&!predV(c))))){
   let b=jaPred(Object.assign({},c,{modal:c.semi||null,semi:null}), ctx, o); if(s && !v && !c.link && tn!=='past') b=b.replace(/だ$/,'');
@@ -555,6 +556,7 @@ export function jaPred(c, ctx, o){
  const aru=vt==='aru'; let J=jconj(vd, aru?'g':vt); if(aru){ const pre=vd.replace(/ある$/,''); J.na=pre; J.d=vd; } // 「ある」の否定は「ない」
  if(c.passive){ J=jconj(J.pas,'i'); J.pot=J.d+'ことができる'; } if(/^(見える|聞こえる|わかる|できる)$/.test(vd)) J.pot=J.d; // 見える・聞こえる はそれだけで「できる」(聞こえられる にしない) // 受け身の可能：〜られることができる（受け身と可能の「られる」を混ぜない）
  const teiru = (v.teiru || VTEIRU.has(v.id)) && !aru && !/^(いる|ある)$/.test(vd); // いる・ある はそれだけで状態
+ if(aru || /(^|[てで])いる$/.test(vd) || /ある$/.test(vd)) tn = ({perf:'pres',perfprog:'pres',pastperf:'past',pastperfprog:'past',futperf:'fut',futperfprog:'fut'})[tn]||tn;   // ある・いる・〜ている はそれだけで状態：完了形は「もうあっていた」にせず、ふつうの形で言う
  const vol = first && !aru && !v.stative && !VNV.has(v.id) && !/^(いる|ある)$/.test(vd); // 「つもり」は自分の意思でする動作だけ // know → 知っている / have → 持っている
  // modal
  if(m && typeof MPAT!=='undefined' && MPAT[m] && !(c.semi&&REALMOD.includes(m))) return MPAT[m].ja(J,tn,n,first,c);
@@ -1513,7 +1515,7 @@ VNV = new Set(["find", "lose", "win", "fall", "fall_down", "forget", "c2_die", "
 VTEIRU = new Set(['have','x_live']);
 if(false) module.exports={FRONTS,PVS,PARTICLE,OFFICIAL,MODALS,CONJS,TENSES,buildLex,newClause,genClause,sentenceText,sentenceJa,sentenceParts,allowedTenses,fixTense,sentenceComplete,jconj};
 SUBJ_PRON = {'p:i':'I','p:you':'you','p:he':'he','p:she':'she','p:we':'we','p:they':'they'};
-{ const _at=allowedTenses, _am=allowedModals; window.allowedModalsAll=_am;
+{ const _at=allowedTenses, _am=allowedModals; window.allowedModalsAll=_am; allowedTensesBase=_at;
   const TL=TLVL;
   allowedTenses=function(c,ctx){ const a=_at(c,ctx); if(c&&c.qfree) return a; const lv=typeof LV==='function'?LV():6; const ok=TL[lv]; if(!ok) return a; const f=a.filter(x=>ok.includes(x)); return f.length?f:a; };
   allowedModals=function(c){ const a=_am(c); if(c&&c.qfree) return a; const lv=typeof LV==='function'?LV():6; if(lv<=3) return a.filter(x=>['can','will'].includes(x.id)); return a; }; }

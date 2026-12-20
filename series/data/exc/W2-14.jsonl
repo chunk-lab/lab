@@ -11,7 +11,7 @@
 {"h": "nip", "en": "The puppy nipped my finger.", "s": "the puppy|子犬|animal", "v": "nip|かむ|fr=tr;past=nipped", "o": "my finger|わたしの指", "tn": "past"}
 {"h": "backward", "en": "The chair moved backward when he pushed the table.", "s": "the chair|いす", "v": "move|動く|fr=intr", "m": "backward|うしろに", "tn": "past", "subs": {"conj": {"x": {"conj": "when"}, "c": {"s": "he", "v": "push|おす|fr=tr", "o": "the table|テーブル", "tn": "past"}}}}
 {"h": "dominant", "en": "Our team was dominant in the first half.", "s": "our team|わたしたちのチーム", "st": "dominant|優勢|jt=na", "t": "in the first half|前半は", "tn": "past"}
-{"h": "upgrade", "en": "Can the hotel upgrade our room for tomorrow?", "s": "the hotel|ホテル", "v": "upgrade|グレードアップする|fr=tr", "o": "our room|わたしたちの部屋", "t": "for tomorrow|明日の分", "modal": "can", "q": 1}
+{"h": "upgrade", "en": "Can the hotel upgrade our room for tomorrow?", "s": "the hotel|ホテル", "v": "upgrade|グレードアップする|fr=tr", "o": "our room|わたしたちの部屋", "t": "for tomorrow|明日の分|ts=pres,fut", "modal": "can", "q": 1}
 {"h": "transit", "en": "Public transit makes traveling around the city easier.", "s": "public transit|公共交通|sg", "v": "make|する|fr=tr", "o": "traveling around the city|町の移動", "m": "easier|もっと楽に"}
 {"h": "decisive", "en": "Her decisive answer helped us choose a restaurant.", "s": "her decisive answer|かのじょのきっぱりした答え", "v": "caus_help", "o": "us", "tn": "past", "subs": {"caus": {"c": {"s": "us", "v": "choose|選ぶ|fr=tr", "o": "a restaurant|レストラン"}}}}
 {"h": "fertile", "en": "Vegetables grow well in the fertile soil here.", "s": "vegetables|野菜|pl", "v": "grow|育つ|fr=intr", "m": "well|よく", "p": "in the fertile soil here|ここの肥えた土で", "aord": ["manner", "place"]}

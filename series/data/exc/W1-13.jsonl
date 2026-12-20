@@ -65,7 +65,7 @@
 {"h": "polite", "en": "The children spoke in polite voices.", "s": "the children|子どもたち|person;pl", "v": "speak|話す|fr=intr", "m": "in polite voices|ていねいな声で", "tn": "past"}
 {"h": "rude", "en": "He made a rude comment yesterday.", "s": "he", "v": "make|言う|fr=tr", "o": "a rude comment|失礼なこと", "t": "yesterday", "tn": "past"}
 {"h": "gentle", "en": "Her gentle voice made everyone calm.", "s": "her gentle voice|かのじょのやさしい声", "v": "make|落ち着かせる|fr=tr;jt=i", "o": "everyone|みんな|person;sg", "m": "calm||", "tn": "past"}
-{"h": "calm", "en": "The sea looks calm this morning.", "s": "the sea|海", "link": "look", "st": "calm|おだやか|jt=na;lk=おだやかに", "t": "this morning|けさ"}
+{"h": "calm", "en": "The sea looks calm this morning.", "s": "the sea|海", "link": "look", "st": "calm|おだやか|jt=na;lk=おだやかに", "t": "this morning|けさ|ts=pres,past,perf"}
 {"h": "ugly", "en": "The children painted over the ugly wall.", "s": "the children|子どもたち|person;pl", "v": "paint over|ぬりかえる|fr=tr;jt=i", "o": "the ugly wall|みにくいかべ", "tn": "past"}
 {"h": "lovely", "en": "We enjoyed a lovely dinner together.", "s": "we", "v": "enjoy|楽しむ|fr=tr", "o": "a lovely dinner|すてきな夕食", "m": "together|いっしょに", "tn": "past"}
 {"h": "pleasant", "en": "The room has a pleasant smell.", "s": "the room|その部屋", "v": "have|する|fr=tr;part=が", "o": "a pleasant smell|いいにおい"}

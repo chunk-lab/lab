@@ -67,7 +67,7 @@
 {"h": "branch", "en": "The wind moved the branches outside my window.", "s": "the wind|風", "v": "move|ゆらす|fr=tr", "o": "the branches outside my window|窓の外の枝|pl", "tn": "past"}
 {"h": "muscle", "en": "This exercise helps strengthen the muscle in your leg.", "s": "this exercise|この運動", "v": "help strengthen|きたえるのに役立つ|fr=tr", "o": "the muscle in your leg|足の筋肉"}
 {"h": "tense", "en": "We learned the past tense in English class today.", "s": "we", "v": "learn|習う|fr=tr", "o": "the past tense|過去形", "p": "in English class|英語の授業で", "t": "today", "tn": "past"}
-{"h": "assignment", "en": "Our English assignment is due next Monday morning.", "s": "our English assignment|英語の課題", "st": "due|しめきり|noun", "t": "next Monday morning|来週の月曜日の朝"}
+{"h": "assignment", "en": "Our English assignment is due next Monday morning.", "s": "our English assignment|英語の課題", "st": "due|しめきり|noun", "t": "next Monday morning|来週の月曜日の朝|ts=pres,fut"}
 {"h": "expose", "en": "The workers exposed the old bricks beneath the paint.", "s": "the workers|作業員|person;pl", "v": "expose|むき出しにする|fr=tr", "o": "the old bricks beneath the paint|ペンキの下の古いれんが|pl", "tn": "past"}
 {"h": "stroke", "en": "One stroke of the brush covered the small mark.", "s": "one stroke of the brush|筆のひとぬり", "v": "cover|かくす|fr=tr", "o": "the small mark|小さなしみ", "tn": "past"}
 {"h": "motor", "en": "The motor makes this small fan turn quietly.", "s": "the motor|モーター", "v": "caus_make", "o": "this small fan|この小さな扇風機", "subs": {"caus": {"c": {"s": "this small fan|この小さな扇風機", "v": "turn|回る|fr=intr", "m": "quietly|静かに"}}}}

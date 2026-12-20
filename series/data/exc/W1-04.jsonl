@@ -68,7 +68,7 @@
 {"h": "draw", "en": "The teacher drew a line on the board.", "s": "the teacher|先生|person", "v": "draw|引く|fr=tr", "o": "a line|線", "p": "on the board|黒板に", "tn": "past"}
 {"h": "teach", "en": "I want to teach English someday.", "s": "I", "v": "teach|教える|fr=tr;jt=i", "o": "English|英語", "t": "someday|いつか", "modal": "want"}
 {"h": "forget", "en": "She forgot her friend's birthday last year.", "s": "she", "v": "forget|忘れる|fr=tr;jt=i", "o": "friend's birthday|友だちの誕生日", "poss": "self", "t": "last year|去年", "tn": "past"}
-{"h": "sleep", "en": "I usually sleep for eight hours.", "s": "I", "freq": "usually", "v": "sleep|寝る|fr=intr;jt=i", "t": "for eight hours|8時間"}
+{"h": "sleep", "en": "I usually sleep for eight hours.", "s": "I", "freq": "usually", "v": "sleep|寝る|fr=intr;jt=i", "t": "for eight hours|8時間|ts=pres,past,fut,perf,perfprog"}
 {"h": "sing", "en": "We sing together in music class.", "s": "we", "v": "sing", "m": "together|いっしょに", "p": "in music class|音楽の授業で"}
 {"h": "swim", "en": "We swam in the sea last summer.", "s": "we", "v": "swim", "p": "in the sea|海で", "t": "last summer|去年の夏", "tn": "past"}
 {"h": "drink", "en": "My grandfather drank tea in the garden.", "s": "my grandfather|祖父|person;g=m", "v": "drink|飲む|fr=tr", "o": "tea|お茶", "p": "in the garden|庭で", "tn": "past"}

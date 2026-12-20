@@ -151,10 +151,10 @@ export function normalize(){
  const m=APP.S.main; normClause(m,'main');
  const v=predV(m);
  if(m.keep){ for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]); const c0=AC(); if(c0.pred) APP.lsub=c0.pred.k==='s'?'be':(c0.useObj||predV(c0).fr!=='intr'&&predV(c0).fr!=='both'?APP.lsub:'do'); return; }   // 読みこんだ例文(keep)は、そのままの形で出す
- if(m.subs.comp && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && CLADJ.test(String(ST(m.pred.id).en).toLowerCase()))) delete m.subs.comp;
+ if(m.subs.comp && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
  if(m.subs.caus && !(v && v.caus && m.obj)) delete m.subs.caus;
  if(m.subs.rel){ const h=m.subs.rel.head; const ref = h==='thing'?(m.type==='exist'?m.thing:null):h==='pred'?predHead(m):h==='subj'?(m.passive?m.obj:m.subj):(m.passive?null:m.obj); if(!ref) delete m.subs.rel; }
- if(m.type!=='normal'){ if(!(m.type==='exist'&&m.subs.rel&&m.subs.rel.head==='thing')) delete m.subs.rel; delete m.subs.purpose; if(!(m.type==='imp'&&predV(m)&&(predV(m).fr==='cl'||(m.subs.comp&&m.subs.comp.c&&m.subs.comp.c.vform&&vcOf(predV(m)))))) delete m.subs.comp; }
+ if(m.type!=='normal'){ if(!(m.type==='exist'&&m.subs.rel&&m.subs.rel.head==='thing')) delete m.subs.rel; if(m.type!=='imp') delete m.subs.purpose; if(!(m.type==='imp'&&predV(m)&&(predV(m).fr==='cl'||(m.subs.comp&&m.subs.comp.c&&m.subs.comp.c.vform&&vcOf(predV(m)))))) delete m.subs.comp; }
  if(m.subs.relw && !m[m.subs.relw.slot]) delete m.subs.relw;
  for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]);
  if(APP.active!=='main' && !m.subs[APP.active]) APP.active='main';

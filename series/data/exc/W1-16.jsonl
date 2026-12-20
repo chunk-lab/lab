@@ -72,7 +72,7 @@
 {"h": "advice", "en": "My teacher gave me some useful advice.", "s": "my teacher|先生|person", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "me", "o": "some useful advice|役に立つアドバイス", "tn": "past"}
 {"h": "trial", "en": "The book describes a famous trial.", "s": "the book|その本", "v": "describe|えがく|fr=tr", "o": "a famous trial|有名な裁判"}
 {"h": "super", "en": "We had a super time at the beach.", "s": "we", "v": "have a super time|最高に楽しく過ごす|fr=intr", "p": "at the beach|浜辺で", "tn": "past"}
-{"h": "breath", "en": "Can you hold your breath for ten seconds?", "s": "you", "v": "hold|止める|fr=tr;jt=i", "o": "breath|息", "poss": "self", "t": "for ten seconds|10秒間", "modal": "can", "q": 1}
+{"h": "breath", "en": "Can you hold your breath for ten seconds?", "s": "you", "v": "hold|止める|fr=tr;jt=i", "o": "breath|息", "poss": "self", "t": "for ten seconds|10秒間|ts=pres,past,fut", "modal": "can", "q": 1}
 {"h": "crew", "en": "The ship has a friendly crew.", "s": "the ship|その船", "v": "have|いる|fr=tr;part=が;stative;sni;jt=i", "o": "a friendly crew|親切な乗組員"}
 {"h": "strength", "en": "Regular exercise can build your strength.", "s": "regular exercise|定期的な運動|sg", "v": "build|つける|fr=tr;jt=i", "o": "your strength|体力", "modal": "can"}
 {"h": "monster", "en": "The story has a friendly green monster.", "s": "the story|その話", "v": "have|出てくる|fr=tr;part=が;sni", "o": "a friendly green monster|やさしい緑の怪物"}

@@ -83,7 +83,7 @@
 {"h": "detail", "en": "She noticed small details in the picture.", "s": "she", "v": "notice|気づく|fr=tr;part=に", "o": "small details|細かいところ|pl", "p": "in the picture|その絵の", "tn": "past"}
 {"h": "direction", "en": "The birds flew in different directions.", "s": "the birds|鳥|pl", "v": "fly", "p": "in different directions|ばらばらの方向へ", "tn": "past"}
 {"h": "distance", "en": "The distance between the schools is short.", "s": "the distance between the schools|学校どうしの距離|sg", "st": "short|短い|jt=i"}
-{"h": "fear", "en": "Her fear of dogs is getting smaller.", "s": "her fear of dogs|かのじょの犬へのこわさ|sg", "link": "get", "st": "smaller|小さく|jt=raw", "tn": "prog"}
+{"h": "fear", "en": "Her fear of dogs is getting smaller.", "s": "her fear of dogs|かのじょの犬へのこわさ|sg", "link": "get", "st": "smaller|小さい|jt=i", "tn": "prog"}
 {"h": "feeling", "en": "I have a good feeling about today.", "s": "I", "v": "have|する|fr=tr;part=が", "o": "a good feeling about today|今日はいい予感"}
 {"h": "fun", "en": "We had fun at the park yesterday.", "s": "we", "v": "have fun|楽しむ|fr=intr", "p": "at the park|公園で", "t": "yesterday", "tn": "past"}
 {"h": "habit", "en": "She changed some of her old habits.", "s": "she", "v": "change|変える|fr=tr;jt=i", "o": "some of her old habits|昔からの習慣のいくつか", "tn": "past"}
