@@ -1,0 +1,100 @@
+{"h": "clear", "en": "Her voice was clear on the phone.", "s": "her voice|かのじょの声", "st": "clear|はっきりしている|jt=raw", "p": "on the phone|電話で", "tn": "past"}
+{"h": "recent", "en": "This recent photo shows our new house.", "s": "this recent photo|この最近の写真", "v": "show|写っている|fr=tr;part=が;stative;sni", "o": "our new house|わたしたちの新しい家"}
+{"h": "strong", "en": "My brother has very strong arms.", "s": "my brother|兄|person;g=m", "v": "have|している|fr=tr", "o": "very strong arms|とても強い腕|pl"}
+{"h": "short", "en": "We took a short walk after dinner.", "s": "we", "v": "take a short walk|少し散歩する|fr=intr", "t": "after dinner|夕食のあと", "tn": "past"}
+{"h": "single", "en": "She ate every single piece of cake.", "s": "she", "v": "eat", "o": "every single piece of cake|ケーキのすべてのかけら", "tn": "past"}
+{"h": "simple", "en": "My father made a simple wooden table.", "s": "my father|父|person;g=m", "v": "make", "o": "a simple wooden table|シンプルな木のテーブル", "tn": "past"}
+{"h": "personal", "en": "She wrote about her personal life in a book.", "s": "she", "v": "write about|書く|fr=tr;part=について", "o": "personal life|私生活", "poss": "self", "p": "in a book|本に", "tn": "past"}
+{"h": "current", "en": "His current job is at a small hotel.", "s": "his current job|かれの今の仕事", "st": "at a small hotel|小さなホテルでの仕事|noun"}
+{"h": "dark", "en": "We walked home under the dark sky.", "s": "we", "v": "walk home|歩いて帰る|fr=intr;jt=g", "p": "under the dark sky|暗い空の下を", "tn": "past"}
+{"h": "hot", "en": "My mother made hot tea for everyone.", "s": "my mother|母|person;g=f", "v": "make|いれる|fr=tr;jt=i", "o": "hot tea|熱いお茶", "p": "for everyone|みんなに", "tn": "past"}
+{"h": "cold", "en": "The morning air is very cold today.", "s": "the morning air|朝の空気", "st": "cold|冷たい|jt=i", "degree": "very", "t": "today"}
+{"h": "warm", "en": "The sun made the sand warm.", "s": "the sun|太陽", "v": "make|する|fr=tr", "o": "the sand|砂", "m": "warm|温かく", "tn": "past"}
+{"h": "cool", "en": "We enjoyed the cool morning air.", "s": "we", "v": "enjoy|楽しむ|fr=tr", "o": "the cool morning air|すずしい朝の空気", "tn": "past"}
+{"h": "nice", "en": "Your new school bag looks nice.", "s": "your new school bag|あなたの新しい通学かばん", "link": "look", "st": "nice|すてき|jt=na;lk=すてきに"}
+{"h": "happy", "en": "The children looked happy at the park.", "s": "the children|子どもたち|person;pl", "link": "look", "st": "happy", "p": "at the park|公園で", "tn": "past"}
+{"h": "sad", "en": "This story has a sad ending.", "s": "this story|この話", "v": "have|ある|fr=tr;part=が;sni", "o": "a sad ending|悲しい結末"}
+{"h": "beautiful", "en": "My grandmother has many beautiful flowers.", "s": "my grandmother|祖母|person;g=f", "v": "have", "o": "many beautiful flowers|たくさんの美しい花|pl"}
+{"h": "pretty", "en": "That pretty dress looks good on you.", "s": "that pretty dress|あのかわいいドレス", "link": "look", "st": "good on you|あなたに似合う|jt=raw;lk=あなたに似合って"}
+{"h": "wrong", "en": "He wrote the wrong date on the paper.", "s": "he", "v": "write", "o": "the wrong date|まちがった日付", "p": "on the paper|紙に", "tn": "past"}
+{"h": "fine", "en": "The weather was fine all day.", "s": "the weather|天気", "st": "fine|よい|jt=i", "t": "all day|一日じゅう", "tn": "past"}
+{"h": "ready", "en": "I am ready for the English test.", "s": "I", "st": "ready for the English test|英語のテストの準備ができている|jt=raw"}
+{"h": "difficult", "en": "This math problem is difficult for me.", "s": "this math problem|この数学の問題", "st": "difficult for me|わたしには難しい|jt=i"}
+{"h": "available", "en": "This book is available at our library.", "s": "this book|この本", "st": "available at our library|わたしたちの図書館で借りられる|jt=raw"}
+{"h": "popular", "en": "Soccer is popular at our school.", "s": "soccer|サッカー|sg", "st": "popular at our school|わたしたちの学校で人気がある|jt=raw"}
+{"h": "natural", "en": "This soap has a natural smell.", "s": "this soap|このせっけん", "v": "have|する|fr=tr;part=が", "o": "a natural smell|自然な香り"}
+{"h": "similar", "en": "We found similar shoes at different shops.", "s": "we", "v": "find", "o": "similar shoes|似たくつ|pl", "p": "at different shops|ちがうお店で", "tn": "past"}
+{"h": "common", "en": "These birds are common in our town.", "s": "these birds|これらの鳥|pl", "st": "common in our town|わたしたちの町ではよく見かける|jt=raw"}
+{"h": "serious", "en": "The teacher had a serious talk with us.", "s": "the teacher|先生|person", "v": "have a serious talk|真剣に話をする|fr=intr", "w": "us", "tn": "past"}
+{"h": "main", "en": "We ate lunch in the main room.", "s": "we", "v": "eat", "o": "lunch|昼食", "p": "in the main room|大広間で", "tn": "past"}
+{"h": "final", "en": "Our team won the final game.", "s": "our team|わたしたちのチーム", "v": "win|勝つ|fr=tr;part=に", "o": "the final game|決勝戦", "tn": "past"}
+{"h": "general", "en": "We had a general talk about school life.", "s": "we", "v": "have a general talk about|大まかに話す|fr=tr;part=について", "o": "school life|学校生活", "tn": "past"}
+{"h": "private", "en": "She keeps her private letters in a box.", "s": "she", "v": "keep|しまっている|fr=tr;stative", "o": "private letters|個人的な手紙|pl", "poss": "self", "p": "in a box|箱に"}
+{"h": "safe", "en": "This road is safe for children.", "s": "this road|この道", "st": "safe for children|子どもにとって安全|jt=na"}
+{"h": "quick", "en": "She took a quick look at the clock.", "s": "she", "v": "take a quick look at|ちらっと見る|fr=tr", "o": "the clock|時計", "tn": "past"}
+{"h": "slow", "en": "This old train is very slow.", "s": "this old train|この古い電車", "st": "slow|おそい|jt=i", "degree": "very"}
+{"h": "fast", "en": "He bought a fast new bike.", "s": "he", "v": "buy", "o": "a fast new bike|速い新しい自転車", "tn": "past"}
+{"h": "busy", "en": "The restaurant was busy at lunchtime.", "s": "the restaurant|そのレストラン", "st": "busy|混んでいる|jt=raw", "t": "at lunchtime|昼食どきに", "tn": "past"}
+{"h": "quiet", "en": "Our town is quiet at night.", "s": "our town|わたしたちの町", "st": "quiet", "t": "at night|夜は"}
+{"h": "tired", "en": "Are you tired of this game?", "s": "you", "st": "tired of this game|このゲームにあきている|jt=raw", "q": 1}
+{"h": "hungry", "en": "We felt hungry on the way home.", "s": "we", "link": "feel", "st": "hungry|おなかがすいた|jt=raw;lk=おなかがすいたと", "t": "on the way home|帰り道で", "tn": "past"}
+{"h": "sick", "en": "She felt sick on the bus.", "s": "she", "link": "feel", "st": "sick|気分が悪い|jt=i", "p": "on the bus|バスで", "tn": "past"}
+{"h": "angry", "en": "My sister was angry about the noise.", "s": "my sister|姉|person;g=f", "st": "angry about the noise|その音に怒っている|jt=raw", "tn": "past"}
+{"h": "afraid", "en": "My little brother is afraid of dogs.", "s": "my little brother|弟|person;g=m", "st": "afraid of dogs|犬がこわい|jt=i"}
+{"h": "careful", "en": "He was careful with his new camera.", "s": "he", "st": "careful with his new camera|新しいカメラのあつかいに慎重|jt=na", "tn": "past"}
+{"h": "famous", "en": "This town is famous for its flowers.", "s": "this town|この町", "st": "famous for its flowers|花で有名|jt=na"}
+{"h": "favorite", "en": "She wore her favorite blue dress.", "s": "she", "v": "wear|着る|fr=tr;jt=i", "o": "favorite blue dress|お気に入りの青いドレス", "poss": "self", "tn": "past"}
+{"h": "foreign", "en": "I want to learn a foreign language.", "s": "I", "v": "learn|学ぶ|fr=tr", "o": "a foreign language|外国語", "modal": "want"}
+{"h": "heavy", "en": "This box is too heavy for me.", "s": "this box|この箱", "st": "too heavy for me|わたしには重すぎる|jt=raw"}
+{"h": "cheap", "en": "My brother bought a cheap bicycle.", "s": "my brother|兄|person;g=m", "v": "buy", "o": "a cheap bicycle|安い自転車", "tn": "past"}
+{"h": "expensive", "en": "She chose an expensive red coat.", "s": "she", "v": "choose|選ぶ|fr=tr", "o": "an expensive red coat|高い赤いコート", "tn": "past"}
+{"h": "rich", "en": "That rich man owns a large house.", "s": "that rich man|あのお金持ちの男の人|person;g=m", "v": "own|持っている|fr=tr;stative", "o": "a large house|大きな家"}
+{"h": "poor", "en": "The team played poorly yesterday.", "s": "the team|そのチーム", "v": "play|試合をする|fr=intr", "m": "poorly|へたに", "t": "yesterday", "tn": "past"}
+{"h": "clean", "en": "My room is clean and bright.", "s": "my room|わたしの部屋", "st": "clean and bright|きれいで明るい|jt=i"}
+{"h": "dirty", "en": "Your shoes are dirty after the game.", "s": "your shoes|あなたのくつ|pl", "st": "dirty|よごれている|jt=raw", "t": "after the game|試合のあと"}
+{"h": "wide", "en": "This river is very wide here.", "s": "this river|この川", "st": "wide|広い|jt=i", "degree": "very", "p": "here|ここでは"}
+{"h": "deep", "en": "This pool is too deep for children.", "s": "this pool|このプール", "st": "too deep for children|子どもには深すぎる|jt=raw"}
+{"h": "dry", "en": "We walked on the dry grass.", "s": "we", "v": "walk", "p": "on the dry grass|かわいた草の上を", "tn": "past"}
+{"h": "wet", "en": "She put the wet towel outside.", "s": "she", "v": "put", "o": "the wet towel|ぬれたタオル", "p": "outside|外に", "tn": "past"}
+{"h": "soft", "en": "The baby slept under a soft blanket.", "s": "the baby|赤ちゃん|person", "v": "sleep|眠る|fr=intr;jt=g", "p": "under a soft blanket|やわらかい毛布の下で", "tn": "past"}
+{"h": "friendly", "en": "The dog gave us a friendly look.", "s": "the dog|その犬", "v": "give|向ける|fr=tr;dt=to;jt=i", "io": "us", "o": "a friendly look|人なつこい目", "tn": "past"}
+{"h": "wonderful", "en": "We had a wonderful time at the beach.", "s": "we", "v": "have a wonderful time|すばらしい時を過ごす|fr=intr", "p": "at the beach|浜辺で", "tn": "past"}
+{"h": "interesting", "en": "This book has many interesting stories.", "s": "this book|この本", "v": "have|のっている|fr=tr;part=が;sni", "o": "many interesting stories|たくさんのおもしろい話|pl"}
+{"h": "exciting", "en": "The soccer game was very exciting.", "s": "the soccer game|サッカーの試合", "st": "exciting|おもしろい|jt=i", "degree": "very", "tn": "past"}
+{"h": "boring", "en": "This movie is boring for me.", "s": "this movie|この映画", "st": "boring for me|わたしにはつまらない|jt=i"}
+{"h": "funny", "en": "The children made funny faces for the photo.", "s": "the children|子どもたち|person;pl", "v": "make|する|fr=tr", "o": "funny faces|おもしろい顔|pl", "p": "for the photo|写真のために", "tn": "past"}
+{"h": "strange", "en": "I heard a strange sound outside.", "s": "I", "v": "hear", "o": "a strange sound|変な音", "p": "outside|外で", "tn": "past"}
+{"h": "terrible", "en": "The weather was terrible yesterday afternoon.", "s": "the weather|天気", "st": "terrible|ひどい|jt=i", "t": "yesterday afternoon|昨日の午後|ts=past,pastprog", "tn": "past"}
+{"h": "excellent", "en": "She did an excellent job today.", "s": "she", "v": "do|する|fr=tr", "o": "an excellent job|すばらしい仕事", "t": "today", "tn": "past"}
+{"h": "bright", "en": "That bright student answered every question.", "s": "that bright student|あのかしこい生徒|person", "v": "answer|答える|fr=tr;part=に;jt=i", "o": "every question|すべての質問", "tn": "past"}
+{"h": "empty", "en": "This bottle is empty now.", "s": "this bottle|このびん", "st": "empty|空っぽ|jt=na", "t": "now"}
+{"h": "alone", "en": "She felt alone in the new school.", "s": "she", "link": "feel", "st": "alone|ひとりぼっち|noun;lk=ひとりぼっちだと", "p": "in the new school|新しい学校で", "tn": "past"}
+{"h": "alive", "en": "The old tree is still alive.", "s": "the old tree|その古い木", "pa": "still|まだ", "st": "alive|生きている|jt=raw"}
+{"h": "dead", "en": "The battery in my clock is dead.", "s": "the battery in my clock|時計の電池", "st": "dead|切れている|jt=raw"}
+{"h": "ill", "en": "Are you feeling ill this morning?", "s": "you", "link": "feel", "st": "ill|気分が悪い|jt=i", "t": "this morning|けさ", "tn": "prog", "q": 1}
+{"h": "glad", "en": "Are you glad about the good news?", "s": "you", "st": "glad about the good news|そのよい知らせがうれしい|jt=i", "q": 1}
+{"h": "sorry", "en": "He felt sorry for his mistake.", "s": "he", "link": "feel", "st": "sorry for his mistake|自分のまちがいを申し訳ない|jt=i", "tn": "past"}
+{"h": "true", "en": "Do you think that answer is true?", "s": "you", "v": "think", "q": 1, "subs": {"comp": {"c": {"s": "that answer|その答え", "st": "true|正しい|jt=i"}}}}
+{"h": "false", "en": "This sentence has a false answer.", "s": "this sentence|この文", "v": "have|ある|fr=tr;part=が;sni", "o": "a false answer|まちがった答え"}
+{"h": "huge", "en": "A huge tree stands near our school.", "s": "a huge tree|大きな木", "v": "stand|立っている|fr=intr;stative;jt=i", "p": "near our school|わたしたちの学校の近くに"}
+{"h": "tiny", "en": "A tiny bird sat on my window.", "s": "a tiny bird|とても小さな鳥", "v": "sit|とまる|fr=intr;jt=g", "p": "on my window|わたしの窓に", "tn": "past"}
+{"h": "tall", "en": "My older brother is very tall.", "s": "my older brother|兄|person;g=m", "st": "tall|背が高い|jt=i", "degree": "very"}
+{"h": "round", "en": "My mother bought a round mirror.", "s": "my mother|母|person;g=f", "v": "buy", "o": "a round mirror|丸い鏡", "tn": "past"}
+{"h": "straight", "en": "She gave me a straight answer.", "s": "she", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "me", "o": "a straight answer|率直な答え", "tn": "past"}
+{"h": "sweet", "en": "These apples are very sweet and fresh.", "s": "these apples|これらのりんご|pl", "st": "sweet and fresh|甘くて新鮮|jt=na", "degree": "very"}
+{"h": "traditional", "en": "We learned a traditional dance at school.", "s": "we", "v": "learn|習う|fr=tr", "o": "a traditional dance|伝統的なおどり", "p": "at school|学校で", "tn": "past"}
+{"h": "economic", "en": "The town has some economic problems.", "s": "the town|その町", "v": "have|かかえている|fr=tr;stative;jt=i", "o": "some economic problems|いくつかの経済問題|pl"}
+{"h": "medical", "en": "My aunt works at a medical center.", "s": "my aunt|おば|person;g=f", "v": "work", "p": "at a medical center|医療センターで"}
+{"h": "physical", "en": "Swimming is good for physical health.", "s": "swimming|水泳|sg", "st": "good for physical health|体の健康によい|jt=i"}
+{"h": "legal", "en": "My uncle reads legal papers at work.", "s": "my uncle|おじ|person;g=m", "v": "read", "o": "legal papers|法律の書類|pl", "p": "at work|仕事で"}
+{"h": "central", "en": "We met in the central room.", "s": "we", "v": "meet|集まる|fr=intr;jt=g", "p": "in the central room|中央の部屋で", "tn": "past"}
+{"h": "basic", "en": "We learned basic English words today.", "s": "we", "v": "learn|学ぶ|fr=tr", "o": "basic English words|基本的な英単語|pl", "t": "today", "tn": "past"}
+{"h": "necessary", "en": "Water is necessary for all plants.", "s": "water|水|sg", "st": "necessary for all plants|すべての植物に必要|jt=na"}
+{"h": "useful", "en": "This small book is very useful.", "s": "this small book|この小さな本", "st": "useful|役に立つ|jt=raw", "degree": "very"}
+{"h": "healthy", "en": "We eat healthy food every day.", "s": "we", "v": "eat", "o": "healthy food|健康的な食べ物", "t": "every day"}
+{"h": "fresh", "en": "The children enjoyed the fresh mountain air.", "s": "the children|子どもたち|person;pl", "v": "enjoy|楽しむ|fr=tr", "o": "the fresh mountain air|新鮮な山の空気", "tn": "past"}
+{"h": "wild", "en": "We saw a wild bird near the river.", "s": "we", "v": "see", "o": "a wild bird|野鳥", "p": "near the river|川の近くで", "tn": "past"}
+{"h": "smart", "en": "My little sister is very smart.", "s": "my little sister|妹|person;g=f", "st": "smart|かしこい|jt=i", "degree": "very"}
+{"h": "clever", "en": "My friend had a clever idea for the game.", "s": "my friend|友だち|person", "v": "have|思いつく|fr=tr", "o": "a clever idea for the game|ゲームのうまい考え", "tn": "past"}
+{"h": "lucky", "en": "Do you feel lucky today?", "s": "you", "link": "feel", "st": "lucky|運がいい|jt=i", "t": "today", "q": 1}
+{"h": "proud", "en": "My parents are proud of my sister.", "s": "my parents|両親|person;pl", "st": "proud of my sister|姉をほこりに思っている|jt=raw"}

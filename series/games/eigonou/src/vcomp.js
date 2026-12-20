@@ -15,10 +15,10 @@ export function jvol(d, jt){
 }
 // メインの文の「〜すること」部分の日本語 {pre, v}
 export function vcJa(main){
- const sb=main.subs.comp, sc=sb.c, form=sc.vform, x=vcOf(predV(main)); const T=(x&&x[form])||{pre:(P,J)=>P+J.d+(form==='ing'?'のを':'ことを')};
+ const sb=main.subs.comp, sc=sb.c, form=sc.vform, x=vcOf(predV(main)); const pg=(predV(main)||{}).part==='が'?'が':'を'; const T=(x&&x[form])||{pre:(P,J)=>P+J.d+(form==='ing'?'の':'こと')+pg};
  const base=jaClause(sc,{kind:'comp'}).replace(/[。？]$/,'');
  const sv=predV(sc);
- if(!sv){ let sfx=(form==='ing'?'のを':'ことを'); try{ if(!T.v&&T.pre){ const Z='\u0001'; const s2=T.pre('',{d:Z,ms:Z,pot:Z},Z); const k=s2.indexOf(Z); if(k===0&&s2.length>1&&!/練習|^\u0001$/.test(s2)) sfx=s2.slice(1); } }catch(e){}
+ if(!sv){ let sfx=(form==='ing'?'の':'こと')+pg; try{ if(!T.v&&T.pre){ const Z='\u0001'; const s2=T.pre('',{d:Z,ms:Z,pot:Z},Z); const k=s2.indexOf(Z); if(k===0&&s2.length>1&&!/練習|^\u0001$/.test(s2)) sfx=s2.slice(1); } }catch(e){}
   const bb=base.replace(/だ$/,''); const was=bb!==base; if(was) return {pre: bb+'でいる'+sfx, v:null};
   if(/(ある|いる)$/.test(base)) return {pre: base.replace(/ある$/,'いる')+sfx, v:null};
   if(/い$/.test(base)&&!/(ない|きれい|ゆうめい)$/.test(base)||/い$/.test(base)) return {pre: base+sfx, v:null};

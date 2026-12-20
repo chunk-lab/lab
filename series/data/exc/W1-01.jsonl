@@ -1,0 +1,87 @@
+{"h": "be", "en": "Will you be at home tomorrow?", "s": "you", "st": "at home|家に|loc", "t": "tomorrow", "tn": "fut", "q": 1}
+{"h": "and", "en": "She opened the door and went inside.", "s": "she", "v": "open", "o": "the door|ドア", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "she", "share": true, "v": "go inside|中に入る|fr=intr", "tn": "past"}}}}
+{"h": "of", "en": "One of my friends lives near here.", "s": "one of my friends|友だちの一人|person;sg", "v": "live", "p": "near here|この近くに"}
+{"h": "to", "en": "We walk to school every morning.", "s": "we", "v": "walk|歩いて行く|fr=intr;motion", "p": "school", "t": "every morning"}
+{"h": "in", "en": "My little cat sleeps in this box.", "s": "my little cat|うちの小さなねこ", "v": "sleep", "p": "in this box|この箱の中で"}
+{"h": "have", "en": "I have two dogs at my house.", "s": "I", "v": "have|飼っている|fr=tr;stative", "o": "two dogs|二ひきの犬|pl", "p": "at my house|わたしの家で"}
+{"h": "it", "en": "This cake is good, and I like it.", "s": "this cake|このケーキ", "st": "good", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "I", "v": "like", "o": "it"}}}}
+{"h": "you", "en": "Can you help me with this bag?", "s": "you", "v": "help|手伝う|fr=tr", "o": "me", "modal": "can", "q": {"req": 1}, "p": "with this bag|このかばんのことで"}
+{"h": "he", "en": "Does he walk to school every day?", "s": "he", "v": "walk|歩いて行く|fr=intr;motion", "p": "school", "t": "every day", "q": 1}
+{"h": "for", "en": "This small gift is for my mother.", "s": "this small gift|この小さな贈り物", "st": "for my mother|母へのもの"}
+{"h": "they", "en": "Where do they play soccer after school?", "s": "they", "v": "play|する|fr=tr", "o": "soccer|サッカー", "t": "after school|放課後", "q": "place"}
+{"h": "not", "en": "I am not ready for school yet.", "s": "I", "st": "ready for school|学校の準備ができている|jt=raw", "t": "yet|まだ", "ng": 1}
+{"h": "that", "en": "Is that your new bike over there?", "s": "that|あれ", "st": "your new bike over there|あそこのあなたの新しい自転車", "q": 1}
+{"h": "we", "en": "Can we use this room after school?", "s": "we", "v": "use", "o": "this room|この部屋", "t": "after school|放課後", "modal": "can", "q": 1}
+{"h": "on", "en": "Please put your books on this desk.", "ty": "imp", "v": "put", "o": "your books|あなたの本|pl", "p": "on this desk|この机の上に", "imp": "please"}
+{"h": "with", "en": "She made a cake with her little brother.", "s": "she", "v": "make", "o": "a cake", "w": "her little brother|弟|person", "tn": "past"}
+{"h": "this", "en": "I made this for my best friend.", "s": "I", "v": "make", "o": "this|これ", "p": "for my best friend|親友のために", "tn": "past"}
+{"h": "do", "en": "I do my homework after dinner every day.", "s": "I", "v": "do|する|fr=tr", "o": "homework|宿題", "poss": "self", "t": "after dinner every day|毎日夕食のあと"}
+{"h": "as", "en": "My mother works as a school teacher.", "s": "my mother|母|person;g=f", "v": "work as|働く|fr=tr;part=として", "o": "a school teacher|学校の先生"}
+{"h": "at", "en": "We usually eat dinner at seven.", "s": "we", "v": "eat", "o": "dinner|夕食", "t": "at seven|7時に", "freq": "usually"}
+{"h": "she", "en": "I hope she likes her new room.", "s": "I", "v": "hope|いいなと思う|fr=cl", "subs": {"comp": {"c": {"s": "she", "v": "like", "o": "new room|新しい部屋", "poss": "self"}}}}
+{"h": "but", "en": "We wanted to swim, but it rained.", "s": "we", "v": "swim", "modal": "want", "tn": "past", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "it", "v": "rain", "tn": "past"}}}}
+{"h": "from", "en": "This letter is from my friend in Canada.", "s": "this letter|この手紙", "st": "from my friend in Canada|カナダの友だちから"}
+{"h": "by", "en": "This cake was made by my sister.", "s": "my sister|姉|person;g=f", "v": "make", "tn": "past", "pass": 1, "o": "this cake|このケーキ"}
+{"h": "will", "en": "She has a strong will to learn English.", "s": "she", "v": "have", "o": "a strong will to learn English|英語を学ぶ強い意志"}
+{"h": "or", "en": "We can walk or take the bus.", "s": "we", "v": "walk", "modal": "can", "subs": {"conj": {"x": {"conj": "or"}, "c": {"s": "we", "share": true, "v": "take|乗る|fr=tr;part=に", "o": "the bus|バス"}}}}
+{"h": "say", "en": "My little brother says funny things every day.", "s": "my little brother|弟|person;g=m", "v": "say|言う|fr=tr", "o": "funny things|おもしろいこと|pl", "t": "every day"}
+{"h": "go", "en": "We are going to the park tomorrow.", "s": "we", "v": "go", "p": "park", "t": "tomorrow", "tn": "prog"}
+{"h": "so", "en": "It was raining, so we stayed home.", "s": "it", "v": "rain", "tn": "pastprog", "subs": {"conj": {"x": {"conj": "so"}, "c": {"s": "we", "v": "stay home|家にいる|fr=intr", "tn": "past"}}}}
+{"h": "all", "en": "Are all ready for the school trip?", "s": "all|みんな|person;pl", "st": "ready for the school trip|遠足の準備ができている|jt=raw", "q": 1}
+{"h": "one", "en": "My friends are here, but one is late.", "s": "my friends|友だち|person;pl", "st": "here|ここに|loc", "subs": {"conj": {"x": {"conj": "but"}, "c": {"s": "one|一人|person;sg", "st": "late"}}}}
+{"h": "about", "en": "We talked about our summer vacation at lunch.", "s": "we", "v": "talk about|話す|fr=tr;part=について", "o": "our summer vacation|わたしたちの夏休み", "t": "at lunch|昼食のときに", "tn": "past"}
+{"h": "which", "en": "Which is your bag, the red or blue one?", "s": "which|どれ", "st": "your bag, the red or blue one|あなたのかばん、赤いの、それとも青いの", "q": {"wh": "subj", "w": "which", "wj": "どれが？"}}
+{"h": "there", "en": "My aunt lives there with her family.", "s": "my aunt|おば|person;g=f", "v": "live", "p": "there|そこに", "w": "her family|家族", "aord": ["place", "with"]}
+{"h": "know", "en": "She knows my brother very well now.", "s": "she", "v": "know|知っている|fr=tr;stative", "o": "my brother|兄|person", "m": "very well|とてもよく", "t": "now"}
+{"h": "more", "en": "I want to learn more about animals.", "s": "I", "v": "learn more about|もっと学ぶ|fr=tr;part=について", "o": "animals|動物|pl", "modal": "want"}
+{"h": "get", "en": "I want to get a new bike.", "s": "I", "v": "get|手に入れる|fr=tr", "o": "a new bike|新しい自転車", "modal": "want"}
+{"h": "who", "en": "Who is that girl near the window?", "s": "that girl near the window|窓のそばのあの女の子|person;g=f", "st": "who|だれ", "q": {"wh": "state", "w": "who"}}
+{"h": "like", "en": "Does your father like Japanese food?", "s": "your father|あなたのお父さん|person;g=m", "v": "like", "o": "Japanese food|和食", "q": 1}
+{"h": "when", "en": "I listen to music when I study.", "s": "I", "v": "listen to", "o": "music|音楽", "subs": {"conj": {"x": {"conj": "when"}, "c": {"s": "I", "v": "study"}}}}
+{"h": "think", "en": "She thinks we can finish the work today.", "s": "she", "v": "think", "subs": {"comp": {"c": {"s": "we", "v": "finish", "o": "the work|その仕事", "t": "today", "modal": "can"}}}}
+{"h": "make", "en": "My father made a table for my room.", "s": "my father|父|person;g=m", "v": "make", "o": "a table|テーブル", "p": "for my room|わたしの部屋のために", "tn": "past"}
+{"h": "time", "en": "We had a good time at the beach.", "s": "we", "v": "have a good time|楽しい時を過ごす|fr=intr", "p": "at the beach|浜辺で", "tn": "past"}
+{"h": "see", "en": "I can see the mountains from my window.", "s": "I", "v": "see", "o": "the mountains|山々|pl", "p": "from my window|わたしの窓から", "modal": "can"}
+{"h": "what", "en": "What is your favorite food for breakfast?", "s": "your favorite food for breakfast|朝食のあなたの好きな食べ物", "st": "what|何", "q": {"wh": "state", "w": "what"}}
+{"h": "up", "en": "The little boy ran up the hill.", "s": "the little boy|その小さな男の子|person;g=m", "v": "run up|かけ上がる|fr=tr", "o": "the hill|丘", "tn": "past"}
+{"h": "some", "en": "Do you want some of these apples?", "s": "you", "v": "want", "o": "some of these apples|これらのりんごのいくつか|pl", "q": 1}
+{"h": "other", "en": "My other brother lives in this town.", "s": "my other brother|もう一人の兄|person;g=m", "v": "live", "p": "in this town|この町に"}
+{"h": "out", "en": "Can we eat out in the garden?", "s": "we", "v": "eat out|食べる|fr=intr", "p": "in the garden|外の庭で", "modal": "can", "q": 1}
+{"h": "good", "en": "My mother makes very good vegetable soup.", "s": "my mother|母|person;g=f", "v": "make", "o": "very good vegetable soup|とてもおいしい野菜スープ"}
+{"h": "people", "en": "The people in our town are very kind.", "s": "the people in our town|わたしたちの町の人たち|person;pl", "st": "kind", "degree": "very"}
+{"h": "year", "en": "We lived in that house for three years.", "s": "we", "v": "live", "p": "in that house|あの家に", "t": "for three years|3年間", "tn": "past"}
+{"h": "take", "en": "Can I take one of these apples?", "s": "I", "v": "take|取る|fr=tr", "o": "one of these apples|これらのりんごの一つ", "modal": "can", "q": 1}
+{"h": "no", "en": "No, I do not want any coffee.", "lead": "No|いいえ", "s": "I", "v": "want", "o": "any coffee|コーヒー", "ng": 1}
+{"h": "well", "en": "He speaks English well for his age.", "s": "he", "v": "speak", "o": "English|英語", "m": "well for his age|年のわりにじょうずに"}
+{"h": "because", "en": "I stayed home because it was raining.", "s": "I", "v": "stay home|家にいる|fr=intr", "tn": "past", "subs": {"conj": {"x": {"conj": "because"}, "c": {"s": "it", "v": "rain", "tn": "pastprog"}}}}
+{"h": "very", "en": "My new school is very big and clean.", "s": "my new school|わたしの新しい学校", "st": "big and clean|大きくてきれい", "degree": "very"}
+{"h": "just", "en": "We just want to have some fun.", "s": "we", "v": "have some fun|楽しむ|fr=intr", "modal": "want", "pa": "just|ただ", "pfront": true}
+{"h": "come", "en": "My aunt came to see us yesterday.", "s": "my aunt|おば|person;g=f", "v": "come to see|会いに来る|fr=tr;part=に", "o": "us", "t": "yesterday", "tn": "past"}
+{"h": "work", "en": "My parents work at a small hospital.", "s": "my parents|両親|person;pl", "v": "work", "p": "at a small hospital|小さな病院で"}
+{"h": "use", "en": "We use this room for music class.", "s": "we", "v": "use", "o": "this room|この部屋", "p": "for music class|音楽の授業に"}
+{"h": "than", "en": "My sister is younger than me.", "s": "my sister|姉|person;g=f", "st": "young", "degree": "more", "than": "me"}
+{"h": "now", "en": "I am reading a very funny book now.", "s": "I", "v": "read", "o": "a very funny book|とてもおもしろい本", "t": "now", "tn": "prog"}
+{"h": "then", "en": "We ate breakfast and then went outside.", "s": "we", "v": "eat", "o": "breakfast|朝食", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "we", "share": true, "pa": "then|それから", "v": "go outside|外に出る|fr=intr", "tn": "past"}}}}
+{"h": "also", "en": "Do you also want to visit the museum?", "s": "you", "v": "visit", "o": "the museum|博物館", "modal": "want", "q": 1, "pa": "also|も", "pfront": true}
+{"h": "into", "en": "The little cat jumped into the empty box.", "s": "the little cat|その小さなねこ", "v": "jump", "p": "into the empty box|空の箱の中へ", "tn": "past"}
+{"h": "only", "en": "She only eats fruit for breakfast.", "s": "she", "v": "eat", "o": "fruit|果物", "p": "for breakfast|朝食に", "only": true}
+{"h": "look", "en": "The flowers in our garden look beautiful.", "s": "the flowers in our garden|わたしたちの庭の花|pl", "st": "beautiful|きれい|jt=na;lk=きれいに", "link": "look"}
+{"h": "want", "en": "I want a new notebook for school.", "s": "I", "v": "want", "o": "a new notebook|新しいノート", "p": "for school|学校用に"}
+{"h": "give", "en": "My grandfather gave me a nice watch.", "s": "my grandfather|祖父|person;g=m", "v": "give", "io": "me", "o": "a nice watch|すてきな時計", "tn": "past"}
+{"h": "first", "en": "She won her first tennis game yesterday.", "s": "she", "v": "win|勝つ|fr=tr;part=に", "o": "first tennis game|初めてのテニスの試合", "poss": "self", "t": "yesterday", "tn": "past"}
+{"h": "new", "en": "I bought a new shirt for summer.", "s": "I", "v": "buy", "o": "a new shirt|新しいシャツ", "p": "for summer|夏用に", "tn": "past"}
+{"h": "way", "en": "We found a quiet way through the town.", "s": "we", "v": "find", "o": "a quiet way through the town|町を通る静かな道", "tn": "past"}
+{"h": "find", "en": "My sister found a pretty flower in the garden.", "s": "my sister|姉|person;g=f", "v": "find", "o": "a pretty flower|きれいな花", "p": "in the garden|庭で", "tn": "past"}
+{"h": "over", "en": "A small bird flew over our house.", "s": "a small bird|小さな鳥", "v": "fly", "p": "over our house|わたしたちの家の上を", "tn": "past"}
+{"h": "after", "en": "We went for a walk after dinner.", "s": "we", "v": "go for a walk|散歩に行く|fr=intr", "t": "after dinner|夕食のあと", "tn": "past"}
+{"h": "day", "en": "We played outside all day yesterday.", "s": "we", "v": "play", "p": "outside|外で", "t": "all day yesterday|昨日一日じゅう|ts=past,pastprog", "tn": "past"}
+{"h": "where", "en": "Where did you buy that nice hat?", "s": "you", "v": "buy", "o": "that nice hat|あのすてきなぼうし", "tn": "past", "q": "place"}
+{"h": "thing", "en": "The best thing about summer is swimming.", "s": "the best thing about summer|夏のいちばんいいこと", "st": "swimming|泳ぐこと"}
+{"h": "most", "en": "My sister sings most beautifully in our family.", "s": "my sister|姉|person;g=f", "v": "sing", "m": "most beautifully|いちばん美しく", "p": "in our family|家族の中で"}
+{"h": "need", "en": "My father needs a new pair of shoes.", "s": "my father|父|person;g=m", "v": "need", "o": "a new pair of shoes|新しいくつ一足"}
+{"h": "much", "en": "I like this song so much.", "s": "I", "v": "like", "o": "this song|この歌", "m": "so much|とても"}
+{"h": "right", "en": "You gave the right answer in class.", "s": "you", "v": "give|出す|fr=tr", "o": "the right answer|正しい答え", "p": "in class|授業で", "tn": "past"}
+{"h": "how", "en": "Can you tell me how old your dog is?", "s": "you", "v": "tell|教える|fr=tr;dt=to", "io": "me", "o": "how old your dog is|あなたの犬が何歳か", "modal": "can", "q": {"req": 1}}
+{"h": "back", "en": "The children ran back to their classroom.", "s": "the children|子どもたち|person;pl", "v": "run back|走って戻る|fr=intr", "p": "to their classroom|自分たちの教室に", "tn": "past"}
+{"h": "mean", "en": "What does this English word mean in Japanese?", "s": "this English word|この英単語", "v": "mean", "p": "in Japanese|日本語で", "q": "obj"}
+{"h": "if", "en": "If it is sunny, we will play outside.", "s": "we", "v": "play", "p": "outside|外で", "tn": "fut", "subs": {"conj": {"x": {"conj": "if", "front": true}, "c": {"s": "it", "st": "sunny"}}}}

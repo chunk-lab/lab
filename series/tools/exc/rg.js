@@ -1,0 +1,7 @@
+(() => { const { E } = window.__EG, L = E.LEX; let sd = 12345; const r = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648; const pk = a => a[Math.floor(r() * a.length)];
+const subs = ['p:i','p:you','p:he','p:she','p:we','p:they'].concat(L.people.slice(0,40).map(p=>'p:'+p.id));
+const vs = L.verbs.filter(v=>!v.hidden), sts = L.states.slice(0,200), cj = E.CONJS.filter(c=>['when','because','and','so','but','before','until','if','after'].includes(c.id)), fq=['always','usually','often','sometimes','never',null,null,null];
+const mk = () => { const c = E.newClause(); c.subj = pk(subs); if (r() < .8) { const v = pk(vs); c.pred = { k: 'v', id: v.id }; if (v.fr !== 'intr' && r() < .7) { c.useObj = true; c.obj = 't:' + pk(L.things).id; } } else c.pred = { k: 's', id: pk(sts).id };
+ if (r() < .4) c.time = pk(L.times).id; if (r() < .3) c.place = pk(L.places).id; if (r() < .2) c.manner = pk(L.manners).id; c.freq = pk(fq); c.neg = r() < .3; if (r() < .3) c.q = {}; if (r() < .2) c.modal = pk(['can','will','must','should','want','haveto']);
+ const a = E.allowedTenses(c); c.tense = pk(a.length ? a : ['pres']); return c; };
+const out = []; for (let i = 0; i < 3000; i++) { const c = mk(); if (r() < .25) { const s = mk(); s.q = null; c.subs.conj = { conj: pk(cj).id, c: s }; } let en, ja; try { en = E.sentenceText({ main: c }); ja = E.sentenceJa({ main: c }); } catch (e) { en = 'ERR ' + e.message; ja = ''; } out.push(en + ' / ' + ja); } return out; })()
