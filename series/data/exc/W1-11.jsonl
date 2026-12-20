@@ -1,0 +1,100 @@
+{"h": "secret", "en": "She told me two little secrets.", "s": "she", "v": "tell|教えてくれる|fr=tr;dt=to;jt=i", "io": "me", "o": "two little secrets|二つの小さなひみつ|pl", "tn": "past"}
+{"h": "sound", "en": "I heard a strange sound outside.", "s": "I", "v": "hear", "o": "a strange sound|変な音", "p": "outside|外で", "tn": "past"}
+{"h": "speech", "en": "He gave a speech about his school.", "s": "he", "v": "give a speech about|スピーチをする|fr=tr;part=について", "o": "his school|自分の学校", "tn": "past"}
+{"h": "spirit", "en": "Her kind spirit makes everyone happy.", "s": "her kind spirit|かのじょのやさしい心", "v": "make|する|fr=tr", "o": "everyone|みんな|person;sg", "m": "happy|幸せに"}
+{"h": "step", "en": "She walked up the steps slowly.", "s": "she", "v": "walk up|上がる|fr=tr;jt=g", "o": "the steps|階段|pl", "m": "slowly", "tn": "past"}
+{"h": "style", "en": "I like the style of this dress.", "s": "I", "v": "like", "o": "the style of this dress|このドレスのデザイン"}
+{"h": "technology", "en": "New technology makes our work easier.", "s": "new technology|新しい技術|sg", "v": "make|する|fr=tr", "o": "our work|わたしたちの仕事", "m": "easier|もっと楽に"}
+{"h": "theory", "en": "Our teacher explained a simple theory today.", "s": "our teacher|先生|person", "v": "explain|説明する|fr=tr", "o": "a simple theory|かんたんな理論", "t": "today", "tn": "past"}
+{"h": "thought", "en": "Can you share that thought with us?", "s": "you", "v": "share|話す|fr=tr", "o": "that thought|その考え", "modal": "can", "q": {"req": 1}, "p": "with us|わたしたちに"}
+{"h": "truth", "en": "He finally learned the truth yesterday.", "s": "he", "pa": "finally|やっと", "v": "learn|知る|fr=tr;jt=g", "o": "the truth|本当のこと", "t": "yesterday", "tn": "past"}
+{"h": "value", "en": "This old book has special value.", "s": "this old book|この古い本", "v": "have|ある|fr=tr;part=が;sni", "o": "special value|特別な価値"}
+{"h": "wealth", "en": "He shared his wealth with his family.", "s": "he", "v": "share|分ける|fr=tr;jt=i", "o": "wealth|財産", "poss": "self", "tn": "past", "p": "with his family|家族に"}
+{"h": "character", "en": "Her kind character makes her popular.", "s": "her kind character|かのじょのやさしい性格", "v": "make|する|fr=tr", "o": "her", "m": "popular|人気者に"}
+{"h": "century", "en": "This town has changed over the centuries.", "s": "this town|この町", "v": "change|変わる|fr=intr;jt=g", "t": "over the centuries|何世紀もかけて|ts=perf,past", "tn": "perf"}
+{"h": "date", "en": "We checked the dates on the calendar.", "s": "we", "v": "check|確かめる|fr=tr;jt=i", "o": "the dates|日付|pl", "p": "on the calendar|カレンダーで", "tn": "past"}
+{"h": "weekend", "en": "We often play tennis on weekends.", "s": "we", "freq": "often", "v": "play|する|fr=tr", "o": "tennis|テニス", "t": "on weekends|週末に"}
+{"h": "calendar", "en": "She bought two calendars for next year.", "s": "she", "v": "buy", "o": "two calendars|二つのカレンダー|pl", "p": "for next year|来年用に", "tn": "past"}
+{"h": "noon", "en": "The sun was high at noon.", "s": "the sun|太陽", "st": "high|高い|jt=i", "t": "at noon|正午に", "tn": "past"}
+{"h": "evening", "en": "We enjoyed the cool summer evenings.", "s": "we", "v": "enjoy|楽しむ|fr=tr", "o": "the cool summer evenings|すずしい夏の夕方|pl", "tn": "past"}
+{"h": "afternoon", "en": "I have a music lesson this afternoon.", "s": "I", "v": "have|ある|fr=tr;part=が", "o": "a music lesson|音楽のレッスン", "t": "this afternoon|今日の午後"}
+{"h": "midnight", "en": "Were you awake at midnight yesterday?", "s": "you", "st": "awake|起きている|jt=raw", "t": "at midnight yesterday|昨日の真夜中に|ts=past,pastprog", "tn": "past", "q": 1}
+{"h": "center", "en": "The table stands in the center.", "s": "the table|テーブル", "v": "stand|置いてある|fr=intr;stative", "p": "in the center|真ん中に"}
+{"h": "corner", "en": "She sat quietly in the corner.", "s": "she", "v": "sit|座る|fr=intr", "m": "quietly|静かに", "p": "in the corner|すみに", "aord": ["manner", "place"], "tn": "past"}
+{"h": "middle", "en": "My desk is in the middle.", "s": "my desk|わたしの机", "st": "in the middle|真ん中に|loc"}
+{"h": "top", "en": "Can you reach the top of the shelf?", "s": "you", "v": "reach|さわる|fr=tr;part=に;jt=g", "o": "the top of the shelf|たなのいちばん上", "modal": "can", "q": 1}
+{"h": "bottom", "en": "The key is at the bottom.", "s": "the key|かぎ", "st": "at the bottom|いちばん下に|loc"}
+{"h": "front", "en": "He stood at the front of the class.", "s": "he", "v": "stand|立つ|fr=intr", "p": "at the front of the class|クラスの前に", "tn": "past"}
+{"h": "edge", "en": "She sat near the edge of the bed.", "s": "she", "v": "sit|座る|fr=intr", "p": "near the edge of the bed|ベッドのはしの近くに", "tn": "past"}
+{"h": "surface", "en": "The surface of the lake looks smooth.", "s": "the surface of the lake|湖の水面", "link": "look", "st": "smooth|なめらか|jt=na;lk=なめらかに"}
+{"h": "north", "en": "Our grandparents live in the north.", "s": "our grandparents|祖父母|person;pl", "v": "live", "p": "in the north|北のほうに"}
+{"h": "south", "en": "The train is going toward the south.", "s": "the train|電車", "v": "go|進む|fr=intr", "p": "toward the south|南のほうへ", "tn": "prog"}
+{"h": "east", "en": "The sun rises in the east.", "s": "the sun|太陽", "v": "rise|のぼる|fr=intr;jt=g", "p": "in the east|東から"}
+{"h": "west", "en": "The sun sets in the west.", "s": "the sun|太陽", "v": "set|しずむ|fr=intr;past=set;pp=set", "p": "in the west|西に"}
+{"h": "address", "en": "Please write your address on this card.", "ty": "imp", "imp": "please", "v": "write", "o": "your address|あなたの住所", "p": "on this card|このカードに"}
+{"h": "size", "en": "The boxes are different in size.", "s": "the boxes|箱|pl", "st": "different in size|大きさがちがう|jt=raw"}
+{"h": "shape", "en": "This cake has a heart shape.", "s": "this cake|このケーキ", "v": "have|している|fr=tr", "o": "a heart shape|ハートの形"}
+{"h": "weight", "en": "The weight of this bag surprised me.", "s": "the weight of this bag|このかばんの重さ", "v": "surprise|おどろかせる|fr=tr;jt=i", "o": "me", "tn": "past"}
+{"h": "height", "en": "The height of that tree is amazing.", "s": "the height of that tree|あの木の高さ", "st": "amazing|おどろくほど|noun"}
+{"h": "length", "en": "The length of this table is two meters.", "s": "the length of this table|このテーブルの長さ", "st": "two meters|2メートル|noun"}
+{"h": "temperature", "en": "The temperature is high this afternoon.", "s": "the temperature|気温", "st": "high|高い|jt=i", "t": "this afternoon|今日の午後"}
+{"h": "amount", "en": "We reduced the amount of sugar.", "s": "we", "v": "reduce|減らす|fr=tr", "o": "the amount of sugar|砂糖の量", "tn": "past"}
+{"h": "total", "en": "The total is twenty dollars today.", "s": "the total|合計", "st": "twenty dollars|20ドル|noun", "t": "today"}
+{"h": "piece", "en": "She put the pieces in a box.", "s": "she", "v": "put|入れる|fr=tr;jt=i", "o": "the pieces|かけら|pl", "p": "in a box|箱に", "tn": "past"}
+{"h": "pair", "en": "I bought a pair of shoes.", "s": "I", "v": "buy", "o": "a pair of shoes|くつ一足", "tn": "past"}
+{"h": "list", "en": "Is my name on the list?", "s": "my name|わたしの名前", "st": "on the list|リストに|loc", "q": 1}
+{"h": "page", "en": "He turned the pages very slowly.", "s": "he", "v": "turn|めくる|fr=tr;jt=g", "o": "the pages|ページ|pl", "m": "very slowly|とてもゆっくり", "tn": "past"}
+{"h": "note", "en": "Did you read the note from Mom?", "s": "you", "v": "read", "o": "the note from Mom|お母さんからのメモ", "tn": "past", "q": 1}
+{"h": "sentence", "en": "The students wrote five short sentences.", "s": "the students|生徒たち|person;pl", "v": "write", "o": "five short sentences|五つの短い文|pl", "tn": "past"}
+{"h": "paragraph", "en": "Her story has four small paragraphs.", "s": "her story|かのじょの話", "v": "have|ある|fr=tr;part=が;sni", "o": "four small paragraphs|四つの短い段落|pl"}
+{"h": "grammar", "en": "We practiced grammar in class yesterday.", "s": "we", "v": "practice|練習する|fr=tr", "o": "grammar|文法", "p": "in class|授業で", "t": "yesterday", "tn": "past"}
+{"h": "meaning", "en": "Can you explain its meaning in English?", "s": "you", "v": "explain|説明する|fr=tr", "o": "its meaning|その意味", "m": "in English|英語で", "modal": "can", "q": {"req": 1}}
+{"h": "chapter", "en": "We read one chapter every week.", "s": "we", "v": "read", "o": "one chapter|1章", "t": "every week|毎週"}
+{"h": "text", "en": "The students studied two short texts.", "s": "the students|生徒たち|person;pl", "v": "study", "o": "two short texts|二つの短い文章|pl", "tn": "past"}
+{"h": "poem", "en": "We learned three poems at school.", "s": "we", "v": "learn|習う|fr=tr", "o": "three poems|三つの詩|pl", "p": "at school|学校で", "tn": "past"}
+{"h": "novel", "en": "He bought two novels at the shop.", "s": "he", "v": "buy", "o": "two novels|二冊の小説|pl", "p": "at the shop|お店で", "tn": "past"}
+{"h": "article", "en": "She writes short articles for our school paper.", "s": "she", "v": "write", "o": "short articles|短い記事|pl", "p": "for our school paper|学校新聞に"}
+{"h": "title", "en": "The title of this book is funny.", "s": "the title of this book|この本の題名", "st": "funny|おもしろい|jt=i"}
+{"h": "author", "en": "Several authors spoke at the library.", "s": "several authors|何人かの作家|person;pl", "v": "speak|話す|fr=intr", "p": "at the library|図書館で", "tn": "past"}
+{"h": "writer", "en": "My uncle wants to become a writer.", "s": "my uncle|おじ|person;g=m", "link": "become", "st": "a writer|作家|noun", "modal": "want"}
+{"h": "reader", "en": "Every reader can enjoy this story.", "s": "every reader|どの読者も|person;sg;jtopic", "v": "enjoy|楽しむ|fr=tr", "o": "this story|この話", "modal": "can"}
+{"h": "scientist", "en": "My aunt works as a scientist.", "s": "my aunt|おば|person;g=f", "v": "work as|働く|fr=tr;part=として", "o": "a scientist|科学者|person"}
+{"h": "engineer", "en": "The engineers made a new machine.", "s": "the engineers|技術者たち|person;pl", "v": "make", "o": "a new machine|新しい機械", "tn": "past"}
+{"h": "lawyer", "en": "My neighbor works as a lawyer.", "s": "my neighbor|となりの人|person", "v": "work as|働く|fr=tr;part=として", "o": "a lawyer|弁護士|person"}
+{"h": "manager", "en": "Our manager is friendly to everyone.", "s": "our manager|わたしたちの店長|person", "st": "friendly to everyone|みんなに親切|jt=na"}
+{"h": "soldier", "en": "The soldiers cleaned the town park.", "s": "the soldiers|兵士たち|person;pl", "v": "clean|そうじする|fr=tr", "o": "the town park|町の公園", "tn": "past"}
+{"h": "pilot", "en": "The pilot welcomed everyone onto the plane.", "s": "the pilot|パイロット|person", "v": "welcome|むかえる|fr=tr;jt=i", "o": "everyone|みんな|person;sg", "p": "onto the plane|飛行機に", "tn": "past"}
+{"h": "chef", "en": "The chef made soup for everyone.", "s": "the chef|料理人|person", "v": "make", "o": "soup|スープ", "p": "for everyone|みんなに", "tn": "past"}
+{"h": "dentist", "en": "My dentist checks my teeth every year.", "s": "my dentist|歯医者さん|person", "v": "check|みる|fr=tr;jt=i", "o": "my teeth|わたしの歯|pl", "t": "every year|毎年"}
+{"h": "president", "en": "The company president visited our school.", "s": "the company president|会社の社長|person", "v": "visit", "o": "our school|わたしたちの学校", "tn": "past"}
+{"h": "leader", "en": "Our team needs a good leader.", "s": "our team|わたしたちのチーム", "v": "need", "o": "a good leader|いいリーダー|person"}
+{"h": "customer", "en": "The shop had many customers today.", "s": "the shop|その店", "v": "have|来る|fr=tr;part=が;sni", "o": "many customers|たくさんのお客さん|person;pl", "t": "today", "tn": "past"}
+{"h": "guest", "en": "The hotel welcomed its guests warmly.", "s": "the hotel|ホテル", "v": "welcome|むかえる|fr=tr;jt=i", "o": "guests|お客さん|pl", "poss": "self", "m": "warmly|あたたかく", "tn": "past"}
+{"h": "owner", "en": "The owner of this cafe is friendly.", "s": "the owner of this cafe|このカフェのオーナー|person", "st": "friendly|親しみやすい|jt=i"}
+{"h": "partner", "en": "My partner helped me finish the project.", "s": "my partner|パートナー|person", "v": "caus_help", "o": "me", "tn": "past", "subs": {"caus": {"c": {"s": "me", "v": "finish|終える|fr=tr;jt=i", "o": "the project|その課題"}}}}
+{"h": "stranger", "en": "A stranger asked me for directions.", "s": "a stranger|知らない人|person", "v": "ask|たずねる|fr=tr;part=に;jt=i", "o": "me", "m": "for directions|道を", "tn": "past"}
+{"h": "visitor", "en": "The museum welcomed many visitors yesterday.", "s": "the museum|博物館", "v": "welcome|むかえる|fr=tr;jt=i", "o": "many visitors|たくさんの来館者|person;pl", "t": "yesterday", "tn": "past"}
+{"h": "audience", "en": "The audience enjoyed her beautiful song.", "s": "the audience|観客|person;sg", "v": "enjoy|楽しむ|fr=tr", "o": "her beautiful song|かのじょの美しい歌", "tn": "past"}
+{"h": "crowd", "en": "The crowds enjoyed the town festival.", "s": "the crowds|大勢の人|person;pl", "v": "enjoy|楽しむ|fr=tr", "o": "the town festival|町のお祭り", "tn": "past"}
+{"h": "population", "en": "The population of this town is growing.", "s": "the population of this town|この町の人口|sg", "v": "grow|増える|fr=intr;jt=i", "tn": "prog"}
+{"h": "citizen", "en": "Every citizen can help keep streets clean.", "s": "every citizen|市民はだれでも|person;sg;jtopic", "v": "help keep|保つのに協力する|fr=tr", "o": "streets|通り|pl", "m": "clean|きれいに", "modal": "can"}
+{"h": "adult", "en": "The adults watched the children play.", "s": "the adults|大人たち|person;pl", "v": "caus_watchb", "o": "the children|子どもたち|person;pl", "tn": "past", "subs": {"caus": {"c": {"s": "the children|子どもたち|person;pl", "v": "play"}}}}
+{"h": "teenager", "en": "My brother became a teenager this year.", "s": "my brother|兄|person;g=m", "link": "become", "st": "a teenager|十代|noun", "t": "this year|今年", "tn": "past"}
+{"h": "couple", "en": "A young couple walked through the park.", "s": "a young couple|若いカップル|person;sg", "v": "walk", "p": "through the park|公園を", "tn": "past"}
+{"h": "role", "en": "Everyone has a role in this game.", "s": "everyone|みんな|person;sg", "v": "have|ある|fr=tr;part=が;sni", "o": "a role in this game|このゲームでの役割"}
+{"h": "figure", "en": "She checked the figures on the page.", "s": "she", "v": "check|確かめる|fr=tr;jt=i", "o": "the figures on the page|そのページの数字|pl", "tn": "past"}
+{"h": "industry", "en": "The food industry employs many people.", "s": "the food industry|食品業界", "v": "employ|やとう|fr=tr", "o": "many people|たくさんの人|person;pl"}
+{"h": "economy", "en": "A strong economy helps many families.", "s": "a strong economy|強い経済", "v": "help|助ける|fr=tr;jt=i", "o": "many families|たくさんの家族|pl"}
+{"h": "law", "en": "This law helps keep our rivers clean.", "s": "this law|この法律", "v": "help keep|保つのに役立つ|fr=tr", "o": "our rivers|わたしたちの川|pl", "m": "clean|きれいに"}
+{"h": "crime", "en": "The story is about a small crime.", "s": "the story|その話", "st": "about a small crime|小さな犯罪の話|noun"}
+{"h": "army", "en": "The army helped build a new bridge.", "s": "the army|軍", "v": "help build|建てるのを手伝う|fr=tr", "o": "a new bridge|新しい橋", "tn": "past"}
+{"h": "security", "en": "The hotel has good security at night.", "s": "the hotel|ホテル", "v": "have|しっかりしている|fr=tr;part=が;stative;sni", "o": "good security|警備", "t": "at night|夜は"}
+{"h": "risk", "en": "We discussed the risks before the trip.", "s": "we", "v": "discuss|話し合う|fr=tr", "o": "the risks|危険|pl", "t": "before the trip|旅行の前に", "tn": "past"}
+{"h": "budget", "en": "Our class has a small budget.", "s": "our class|わたしたちのクラス", "v": "have|ある|fr=tr;part=が;sni", "o": "a small budget|少しの予算"}
+{"h": "tax", "en": "The price includes a small tax.", "s": "the price|値段", "v": "include|ふくまれている|fr=tr;part=が;stative;sni", "o": "a small tax|少しの税金"}
+{"h": "income", "en": "Her income comes from teaching English.", "s": "her income|かのじょの収入", "v": "come from|来ている|fr=tr;part=から;stative", "o": "teaching English|英語を教えること"}
+{"h": "profit", "en": "The shop made a small profit.", "s": "the shop|その店", "v": "make|出す|fr=tr", "o": "a small profit|少しの利益", "tn": "past"}
+{"h": "product", "en": "This product is made from milk.", "s": "this product|この製品", "st": "made from milk|牛乳から作られている|jt=raw"}
+{"h": "model", "en": "My brother built a model of a ship.", "s": "my brother|兄|person;g=m", "v": "build|作る|fr=tr", "o": "a model of a ship|船の模型", "tn": "past"}
+{"h": "data", "en": "The data shows how many students came.", "s": "the data|データ|sg", "v": "show|示す|fr=tr", "o": "how many students came|何人の生徒が来たか"}
+{"h": "evidence", "en": "The picture gave us useful evidence.", "s": "the picture|その写真", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "us", "o": "useful evidence|役に立つ証拠", "tn": "past"}

@@ -1,0 +1,100 @@
+{"h":"record","en":"Can I see your school records?","s":"I","v":"see|見る|fr=tr;jt=i","o":"your school records|あなたの学校の記録|pl","modal":"can","q":1}
+{"h":"material","en":"We need more material for this bag.","s":"we","v":"need","o":"more material|もっと材料","p":"for this bag|このかばんに"}
+{"h":"resource","en":"Our town uses its resources carefully.","s":"our town|わたしたちの町","v":"use","o":"resources|資源|pl","poss":"self","m":"carefully|大切に"}
+{"h":"machine","en":"The workers checked all the machines.","s":"the workers|作業員たち|person;pl","v":"check|点検する|fr=tr","o":"all the machines|すべての機械|pl","tn":"past"}
+{"h":"engine","en":"The train has two powerful engines.","s":"the train|その電車","v":"have|ある|fr=tr;part=が;sni","o":"two powerful engines|二つの強力なエンジン|pl"}
+{"h":"tool","en":"Dad keeps his tools in a box.","s":"Dad|お父さん|person;g=m","v":"keep|入れている|fr=tr;stative","o":"tools|道具|pl","poss":"self","p":"in a box|箱に"}
+{"h":"software","en":"This software helps me learn English.","s":"this software|このソフト","v":"caus_help","o":"me","subs":{"caus":{"c":{"s":"me","v":"learn|学ぶ|fr=tr","o":"English|英語"}}}}
+{"h":"site","en":"This site is perfect for our picnic.","s":"this site|この場所","st":"perfect for our picnic|ピクニックにぴったり|jt=na"}
+{"h":"website","en":"Our school has a new website.","s":"our school|わたしたちの学校","v":"have|ある|fr=tr;part=が;sni","o":"a new website|新しいウェブサイト"}
+{"h":"screen","en":"The children watched the big screen.","s":"the children|子どもたち|person;pl","v":"watch","o":"the big screen|大きなスクリーン","tn":"past"}
+{"h":"video","en":"I made a short video yesterday.","s":"I","v":"make","o":"a short video|短い動画","t":"yesterday","tn":"past"}
+{"h":"radio","en":"She turned off the radio before dinner.","s":"she","v":"turn off|消す|fr=tr","o":"the radio|ラジオ","t":"before dinner|夕食の前に","tn":"past"}
+{"h":"channel","en":"We changed channels after the news.","s":"we","v":"change|変える|fr=tr;jt=i","o":"channels|チャンネル|pl","t":"after the news|ニュースのあと","tn":"past"}
+{"h":"media","en":"Social media helps friends stay in touch.","s":"social media|SNS|sg","v":"caus_help","o":"friends|友だち|person;pl","subs":{"caus":{"c":{"s":"friends|友だち|person;pl","v":"stay in touch|連絡を取り合う|fr=intr"}}}}
+{"h":"advertisement","en":"I saw an advertisement for a new bicycle.","s":"I","v":"see","o":"an advertisement for a new bicycle|新しい自転車の広告","tn":"past"}
+{"h":"brand","en":"She compared two brands of tea.","s":"she","v":"compare|比べる|fr=tr;jt=i","o":"two brands of tea|二つのブランドのお茶|pl","tn":"past"}
+{"h":"factory","en":"My uncle works at a car factory.","s":"my uncle|おじ|person;g=m","v":"work","p":"at a car factory|自動車工場で"}
+{"h":"farm","en":"We visited a small farm last Sunday.","s":"we","v":"visit","o":"a small farm|小さな農場","t":"last Sunday|この前の日曜日","tn":"past"}
+{"h":"department","en":"My sister works in the sales department.","s":"my sister|姉|person;g=f","v":"work","p":"in the sales department|営業部で"}
+{"h":"institution","en":"Many institutions help people learn new skills.","s":"many institutions|たくさんの機関|pl","v":"caus_help","o":"people|人々|person;pl","subs":{"caus":{"c":{"s":"people|人々|person;pl","v":"learn|身につける|fr=tr;jt=i","o":"new skills|新しい技術|pl"}}}}
+{"h":"club","en":"I joined the tennis club yesterday.","s":"I","v":"join|入る|fr=tr;part=に;jt=g","o":"the tennis club|テニス部","t":"yesterday","tn":"past"}
+{"h":"committee","en":"Our committee meets every Friday afternoon.","s":"our committee|わたしたちの委員会","v":"meet|集まる|fr=intr;jt=g","t":"every Friday afternoon|毎週金曜日の午後"}
+{"h":"university","en":"Many universities have large libraries.","s":"many universities|たくさんの大学|pl","v":"have|ある|fr=tr;part=が;sni","o":"large libraries|大きな図書館|pl"}
+{"h":"college","en":"She wants to study music at college.","s":"she","v":"study","o":"music|音楽","p":"at college|大学で","modal":"want"}
+{"h":"graduate","en":"They graduated from college together.","s":"they","v":"graduate from|卒業する|fr=tr;part=を","o":"college|大学","m":"together|いっしょに","tn":"past"}
+{"h":"degree","en":"We all agreed to a certain degree.","s":"we all|わたしたちはみんな|person;pl;jtopic","v":"agree|賛成する|fr=intr","m":"to a certain degree|ある程度","tn":"past"}
+{"h":"grade","en":"My brother is in the fifth grade.","s":"my brother|弟|person;g=m","st":"in the fifth grade|5年生|noun"}
+{"h":"score","en":"Our team got a high score today.","s":"our team|わたしたちのチーム","v":"get|取る|fr=tr;jt=g","o":"a high score|高い得点","t":"today","tn":"past"}
+{"h":"prize","en":"She won a prize for her picture.","s":"she","v":"win|取る|fr=tr;jt=g","o":"a prize|賞","p":"for her picture|自分の絵で","tn":"past"}
+{"h":"award","en":"He received an award for his writing.","s":"he","v":"receive|受ける|fr=tr;jt=i","o":"an award|賞","p":"for his writing|書いた文章で","tn":"past"}
+{"h":"competition","en":"Many students joined the art competitions.","s":"many students|たくさんの生徒|person;pl","v":"join|参加する|fr=tr;part=に","o":"the art competitions|絵のコンクール|pl","tn":"past"}
+{"h":"race","en":"The race starts at nine tomorrow.","s":"the race|レース","v":"start|始まる|fr=intr","t":"at nine tomorrow|明日9時に|ts=pres,fut,prog"}
+{"h":"match","en":"They played three matches last weekend.","s":"they","v":"play|する|fr=tr","o":"three matches|3試合|pl","t":"last weekend|先週末","tn":"past"}
+{"h":"champion","en":"The champions smiled for a picture.","s":"the champions|優勝者たち|person;pl","v":"smile|ほほえむ|fr=intr","p":"for a picture|写真のために","tn":"past"}
+{"h":"fan","en":"The singer thanked all her fans.","s":"the singer|その歌手|person;g=f","v":"thank|感謝する|fr=tr;part=に","o":"all her fans|すべてのファン|person;pl","tn":"past"}
+{"h":"pool","en":"The children are swimming in the pool.","s":"the children|子どもたち|person;pl","v":"swim","p":"in the pool|プールで","tn":"prog"}
+{"h":"theater","en":"The town has two old theaters.","s":"the town|その町","v":"have|ある|fr=tr;part=が;sni","o":"two old theaters|二つの古い劇場|pl"}
+{"h":"stage","en":"The singer walked onto the stage.","s":"the singer|その歌手|person","v":"walk|歩いて出る|fr=intr;jt=i","p":"onto the stage|ステージに","tn":"past"}
+{"h":"hero","en":"The boy called his father a hero.","s":"the boy|その男の子|person;g=m","v":"call|呼ぶ|fr=tr","o":"father|お父さん|","poss":"self","m":"a hero|ヒーローと","tn":"past"}
+{"h":"band","en":"My sister plays guitar in a band.","s":"my sister|姉|person;g=f","v":"play|ひく|fr=tr;jt=g","o":"guitar|ギター","p":"in a band|バンドで"}
+{"h":"noise","en":"The children heard strange noises upstairs.","s":"the children|子どもたち|person;pl","v":"hear","o":"strange noises|変な物音|pl","p":"upstairs|2階で","tn":"past"}
+{"h":"silence","en":"The room fell into silence again.","s":"the room|部屋","v":"fall into silence|静まりかえる|fr=intr;jt=g","m":"again|また","tn":"past"}
+{"h":"smell","en":"I love the smell of fresh bread.","s":"I","v":"love|大好き|fr=tr;stative;part=が;jt=na;adj","o":"the smell of fresh bread|焼きたてのパンのにおい"}
+{"h":"scene","en":"My favorite scene is near the end.","s":"my favorite scene|わたしの好きな場面","st":"near the end|最後のほうに|loc"}
+{"h":"sight","en":"We enjoyed the sights around town.","s":"we","v":"enjoy|楽しむ|fr=tr","o":"the sights around town|町のあちこちの景色|pl","tn":"past"}
+{"h":"shadow","en":"The tree made a long shadow.","s":"the tree|その木","v":"make|作る|fr=tr","o":"a long shadow|長いかげ","tn":"past"}
+{"h":"dust","en":"She wiped the dust from the window.","s":"she","v":"wipe|ふき取る|fr=tr","o":"the dust|ほこり","p":"from the window|窓から","tn":"past"}
+{"h":"smoke","en":"The wind carried the smoke away.","s":"the wind|風","v":"carry away|運び去る|fr=tr;sep","o":"the smoke|けむり","sepEnd":true,"tn":"past"}
+{"h":"gas","en":"Some gases have no color at all.","s":"some gases|気体の中には|pl;jtopic","v":"have no color at all|まったく色がないものもある|fr=intr;jt=raw"}
+{"h":"oil","en":"Does this soup have oil in it?","s":"this soup|このスープ","v":"have|入っている|fr=tr;part=が;stative;sni","o":"oil|油","p":"in it||","q":1}
+{"h":"gold","en":"This ring is made of gold.","s":"this ring|この指輪","st":"made of gold|金でできている|jt=raw"}
+{"h":"silver","en":"The shop sells cups made of silver.","s":"the shop|その店","v":"sell|売る|fr=tr;jt=g","o":"cups made of silver|銀のカップ|pl"}
+{"h":"metal","en":"This chair is made of metal.","s":"this chair|このいす","st":"made of metal|金属でできている|jt=raw"}
+{"h":"wood","en":"Dad made this table from wood.","s":"Dad|お父さん|person;g=m","v":"make","o":"this table|このテーブル","m":"from wood|木で","tn":"past"}
+{"h":"plastic","en":"This bottle is made of plastic.","s":"this bottle|このボトル","st":"made of plastic|プラスチックでできている|jt=raw"}
+{"h":"cotton","en":"My shirt is made of soft cotton.","s":"my shirt|わたしのシャツ","st":"made of soft cotton|やわらかい綿でできている|jt=raw"}
+{"h":"cloth","en":"Please clean the table with this cloth.","ty":"imp","imp":"please","v":"clean|ふく|fr=tr","o":"the table|テーブル","m":"with this cloth|この布で"}
+{"h":"wool","en":"This sweater is made from wool.","s":"this sweater|このセーター","st":"made from wool|羊毛でできている|jt=raw"}
+{"h":"object","en":"Can you name this round object?","s":"you","v":"name|名前を言う|fr=tr;part=の","o":"this round object|この丸い物","modal":"can","q":1}
+{"h":"item","en":"The first item on the list is milk.","s":"the first item on the list|リストの最初の品","st":"milk|牛乳|noun"}
+{"h":"stuff","en":"The children made shapes from the soft stuff.","s":"the children|子どもたち|person;pl","v":"make","o":"shapes|いろいろな形|pl","m":"from the soft stuff|そのやわらかいもので","tn":"past"}
+{"h":"package","en":"A package arrived for my mother today.","s":"a package|小包","v":"arrive|とどく|fr=intr","p":"for my mother|母あてに","t":"today","tn":"past"}
+{"h":"mail","en":"Did you get any mail today?","s":"you","v":"get|受け取る|fr=tr;jt=g","o":"any mail|郵便物","t":"today","tn":"past","q":1}
+{"h":"post","en":"Can you see the wooden post outside?","s":"you","v":"see|見る|fr=tr;jt=i","o":"the wooden post|木の柱","p":"outside|外の","modal":"can","q":1}
+{"h":"stamp","en":"She collected stamps from many countries.","s":"she","v":"collect|集める|fr=tr;jt=i","o":"stamps from many countries|いろいろな国の切手|pl","tn":"past"}
+{"h":"envelope","en":"He bought some envelopes at the store.","s":"he","v":"buy","o":"some envelopes|封筒|pl","p":"at the store|お店で","tn":"past"}
+{"h":"umbrella","en":"The children opened their umbrellas outside.","s":"the children|子どもたち|person;pl","v":"open","o":"umbrellas|かさ|pl","poss":"self","p":"outside|外で","tn":"past"}
+{"h":"purse","en":"My mother keeps her keys in her purse.","s":"my mother|母|person;g=f","v":"keep|入れている|fr=tr;stative","o":"keys|かぎ|pl","poss":"self","p":"in her purse|さいふに"}
+{"h":"towel","en":"We put fresh towels by the pool.","s":"we","v":"put","o":"fresh towels|洗いたてのタオル|pl","p":"by the pool|プールのそばに","tn":"past"}
+{"h":"soap","en":"She bought some soap at the shop.","s":"she","v":"buy","o":"some soap|せっけん","p":"at the shop|お店で","tn":"past"}
+{"h":"brush","en":"I need a brush for my hair.","s":"I","v":"need","o":"a brush|ブラシ","p":"for my hair|髪用に"}
+{"h":"bath","en":"Did the baby enjoy the bath?","s":"the baby|赤ちゃん|person","v":"enjoy|楽しむ|fr=tr","o":"the bath|おふろ","tn":"past","q":1}
+{"h":"shower","en":"We had a short shower this afternoon.","s":"we","v":"have|ある|fr=tr;part=が","o":"a short shower|短いにわか雨","t":"this afternoon|今日の午後","tn":"past"}
+{"h":"lamp","en":"The lamp beside my bed is bright.","s":"the lamp beside my bed|ベッドのそばのランプ","st":"bright|明るい|jt=i"}
+{"h":"oven","en":"The cake is baking in the oven.","s":"the cake|ケーキ","v":"bake|焼ける|fr=intr;jt=i","p":"in the oven|オーブンで","tn":"prog"}
+{"h":"stove","en":"Our kitchen has a new stove.","s":"our kitchen|わたしたちの台所","v":"have|ある|fr=tr;part=が;sni","o":"a new stove|新しいコンロ"}
+{"h":"knife","en":"The cook washed all the knives.","s":"the cook|料理人|person","v":"wash|洗う|fr=tr","o":"all the knives|すべてのナイフ|pl","tn":"past"}
+{"h":"fork","en":"I need a fork for this salad.","s":"I","v":"need","o":"a fork|フォーク","p":"for this salad|このサラダに"}
+{"h":"spoon","en":"She put clean spoons in the drawer.","s":"she","v":"put|入れる|fr=tr;jt=i","o":"clean spoons|きれいなスプーン|pl","p":"in the drawer|引き出しに","tn":"past"}
+{"h":"bowl","en":"This bowl is full of rice.","s":"this bowl|このおわん","st":"full of rice|ご飯でいっぱい|jt=na"}
+{"h":"dish","en":"My favorite dish is vegetable soup.","s":"my favorite dish|わたしの好きな料理","st":"vegetable soup|野菜スープ|noun"}
+{"h":"pot","en":"The soup is in the big pot.","s":"the soup|スープ","st":"in the big pot|大きななべに|loc"}
+{"h":"pan","en":"Heat some oil in the pan.","ty":"imp","v":"heat|温める|fr=tr;jt=i","o":"some oil|油","p":"in the pan|フライパンで"}
+{"h":"roof","en":"Snow covered the roofs last winter.","s":"snow|雪|sg","v":"cover|おおう|fr=tr","o":"the roofs|屋根|pl","t":"last winter|去年の冬","tn":"past"}
+{"h":"gate","en":"They painted the garden gates green.","s":"they","v":"paint|ぬる|fr=tr;jt=g","o":"the garden gates|庭の門|pl","m":"green|緑に","tn":"past"}
+{"h":"fence","en":"Dad fixed the fences last Sunday.","s":"Dad|お父さん|person;g=m","v":"fix|直す|fr=tr","o":"the fences|フェンス|pl","t":"last Sunday|この前の日曜日","tn":"past"}
+{"h":"yard","en":"The children are playing in the yard.","s":"the children|子どもたち|person;pl","v":"play","p":"in the yard|庭で","tn":"prog"}
+{"h":"hall","en":"We met our teacher in the hall.","s":"we","v":"meet","o":"our teacher|先生|person","p":"in the hall|ろうかで","tn":"past"}
+{"h":"castle","en":"The old castle stands on a hill.","s":"the old castle|古いお城","v":"stand|建っている|fr=intr;stative;jt=i","p":"on a hill|丘の上に"}
+{"h":"temple","en":"The old temple stands near the river.","s":"the old temple|古いお寺","v":"stand|建っている|fr=intr;stative;jt=i","p":"near the river|川の近くに"}
+{"h":"tower","en":"The town has two old towers.","s":"the town|その町","v":"have|ある|fr=tr;part=が;sni","o":"two old towers|二つの古い塔|pl"}
+{"h":"bridge","en":"The river has several small bridges.","s":"the river|その川","v":"have|かかっている|fr=tr;part=が;stative;sni","o":"several small bridges|いくつかの小さな橋|pl"}
+{"h":"port","en":"The ship arrived at the port early.","s":"the ship|その船","v":"arrive|着く|fr=intr","p":"at the port|港に","m":"early|早く","aord":["place","manner"],"tn":"past"}
+{"h":"harbor","en":"Can you see the harbor from here?","s":"you","v":"see|見る|fr=tr;jt=i","o":"the harbor|港","p":"from here|ここから","modal":"can","q":1}
+{"h":"coast","en":"We drove along the coast yesterday.","s":"we","v":"drive|ドライブする|fr=intr","p":"along the coast|海岸沿いを","t":"yesterday","tn":"past"}
+{"h":"valley","en":"A small river runs through the valley.","s":"a small river|小さな川","v":"run|流れる|fr=intr;jt=i","p":"through the valley|谷を"}
+{"h":"cow","en":"A brown cow is eating grass.","s":"a brown cow|茶色い牛","v":"eat","o":"grass|草","tn":"prog"}
+{"h":"pig","en":"Three pigs walked across the farm.","s":"three pigs|三びきのぶた|pl","v":"walk","p":"across the farm|農場を","tn":"past"}
+{"h":"sheep","en":"A sheep is standing near the fence.","s":"a sheep|羊|sg","v":"stand|立つ|fr=intr","p":"near the fence|フェンスの近くに","tn":"prog"}
+{"h":"chicken","en":"A chicken is walking around the farm.","s":"a chicken|ニワトリ","v":"walk around|歩き回る|fr=tr;jt=g","o":"the farm|農場","tn":"prog"}

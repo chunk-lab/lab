@@ -493,6 +493,7 @@ export function jaPred(c, ctx, o){
   const L=LINKV[c.link]; let pre;
   if(c.link==='seem') pre = s.noun? s.ja+'のように' : (s.jt==='na'? s.ja+'な' : adjJa(s,'plain'))+'ように';
   else if((c.link==='look'||c.link==='sound') && s.lk) pre = s.lk;
+  else if(c.link==='taste') pre = (s.noun? s.ja+'の' : s.jt==='na'? s.ja+'な' : adjJa(s,'plain'))+'味が'; // tastes bitter → 苦い味がする
   else if(c.link==='look'||c.link==='sound') pre = s.noun? s.ja+'に' : (s.jt==='v'||s.jt==='raw')? adjJa(s,'plain')+'ように' : s.jt==='i'? (/いい$/.test(s.ja)?s.ja.slice(0,-2)+'よさ':adjBase(s))+'そうに' : s.jt==='na'? s.ja+'そうに' : adjJa(s,'ku');
   else if(c.link==='feel' && (s.jt==='v'||s.jt==='raw')) pre = adjJa(s,'plain')+'ように'; // つかれて感じる → つかれているように感じる
   else pre = s.noun||s.jt==='na'? s.ja+'に' : adjJa(s,'ku');
