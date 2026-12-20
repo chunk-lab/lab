@@ -1,0 +1,92 @@
+{"h": "immature", "en": "His behavior seems immature for his age.", "s": "his behavior|かれのふるまい", "link": "seem", "st": "immature for his age|年のわりに子どもっぽい|jt=i"}
+{"h": "cracker", "en": "I ate a cracker with cheese.", "s": "I", "v": "eat", "o": "a cracker|クラッカー", "m": "with cheese|チーズといっしょに", "tn": "past"}
+{"h": "flexible", "en": "This plastic ruler is very flexible.", "s": "this plastic ruler|このプラスチックの定規", "st": "flexible|よく曲がる|jt=raw", "degree": "very"}
+{"h": "canteen", "en": "We ate lunch in the school canteen.", "s": "we", "v": "eat", "o": "lunch|昼食", "p": "in the school canteen|学校の食堂で", "tn": "past"}
+{"h": "conclude", "en": "We can conclude that the answer is correct.", "s": "we", "v": "conclude|結論づける|fr=cl;jt=i", "modal": "can", "subs": {"comp": {"c": {"that": true, "s": "the answer|その答え", "st": "correct|正しい|jt=i"}}}}
+{"h": "default", "en": "The computer returned to its defaults.", "s": "the computer|パソコン", "v": "return to|もどる|fr=tr;part=に;jt=g", "o": "defaults|初期設定|pl", "poss": "self", "tn": "past"}
+{"h": "hybrid", "en": "Many hybrids use both gas and electricity.", "s": "many hybrids|多くのハイブリッド車|pl", "v": "use", "o": "both gas and electricity|ガソリンと電気の両方"}
+{"h": "tolerance", "en": "Our teacher asks for tolerance in class.", "s": "our teacher|先生|person", "v": "ask for|求める|fr=tr;jt=i", "o": "tolerance|寛容さ", "p": "in class|授業で"}
+{"h": "poll", "en": "Our class held a poll about lunch.", "s": "our class|わたしたちのクラス", "v": "hold|行う|fr=tr", "o": "a poll about lunch|昼食についてのアンケート", "tn": "past"}
+{"h": "freight", "en": "The workers loaded freight onto the truck.", "s": "the workers|作業員たち|person;pl", "v": "load|積む|fr=tr", "o": "freight|貨物", "p": "onto the truck|トラックに", "tn": "past"}
+{"h": "uneasy", "en": "She seemed uneasy in the new classroom.", "s": "she", "link": "seem", "st": "uneasy|落ち着かない|jt=i", "p": "in the new classroom|新しい教室で", "tn": "past"}
+{"h": "cone", "en": "The ice cream came in a cone.", "s": "the ice cream|アイスクリーム", "v": "come|入って出てくる|fr=intr", "m": "in a cone|コーンに", "tn": "past"}
+{"h": "insert", "en": "He inserted the key into the lock.", "s": "he", "v": "insert|さしこむ|fr=tr", "o": "the key|かぎ", "p": "into the lock|かぎ穴に", "tn": "past"}
+{"h": "domain", "en": "Music is not really my domain.", "s": "music|音楽|sg", "st": "really my domain|あまりわたしの得意分野|noun", "ng": 1}
+{"h": "wrestle", "en": "The children like to wrestle on the grass.", "s": "the children|子どもたち|person;pl", "v": "like|好き|fr=cl;stative;jt=na;adj;part=が", "subs": {"comp": {"c": {"vform": "to", "v": "wrestle|取っ組み合いをする|fr=intr", "p": "on the grass|草の上で"}}}}
+{"h": "skunk", "en": "A skunk walked across our garden.", "s": "a skunk|スカンク", "v": "walk", "p": "across our garden|わたしたちの庭を", "tn": "past"}
+{"h": "texture", "en": "I love the soft texture of this bread.", "s": "I", "v": "love|大好き|fr=tr;stative;part=が;jt=na;adj", "o": "the soft texture of this bread|このパンのやわらかい食感"}
+{"h": "jog", "en": "My father jogged along the river yesterday.", "s": "my father|父|person;g=m", "v": "jog|ジョギングする|fr=intr;past=jogged;pp=jogged", "p": "along the river|川沿いを", "t": "yesterday", "tn": "past"}
+{"h": "thump", "en": "The child thumped the drum with both hands.", "s": "the child|その子|person", "v": "thump|たたく|fr=tr", "o": "the drum|たいこ", "m": "with both hands|両手で", "tn": "past"}
+{"h": "melancholy", "en": "A little melancholy filled the quiet room.", "s": "a little melancholy|少しのもの悲しさ", "v": "fill|満たす|fr=tr", "o": "the quiet room|静かな部屋", "tn": "past"}
+{"h": "cooperative", "en": "Our classmates were very cooperative today.", "s": "our classmates|クラスメート|person;pl", "st": "cooperative|協力的|jt=na", "degree": "very", "t": "today", "tn": "past"}
+{"h": "mathematical", "en": "This game uses simple mathematical ideas.", "s": "this game|このゲーム", "v": "use", "o": "simple mathematical ideas|かんたんな数学の考え|pl"}
+{"h": "rim", "en": "The bicycle has two shiny wheel rims.", "s": "the bicycle|その自転車", "v": "have|ついている|fr=tr;part=が;stative;sni", "o": "two shiny wheel rims|二つのぴかぴかの車輪のふち|pl"}
+{"h": "animation", "en": "My sister made a short animation.", "s": "my sister|姉|person;g=f", "v": "make", "o": "a short animation|短いアニメ", "tn": "past"}
+{"h": "mash", "en": "She mashed the beans into a soft paste.", "s": "she", "v": "mash|つぶす|fr=tr", "o": "the beans|豆|pl", "p": "into a soft paste|やわらかいペーストに", "tn": "past"}
+{"h": "tenderness", "en": "Her voice was full of tenderness.", "s": "her voice|かのじょの声", "st": "full of tenderness|やさしさにあふれている|jt=raw", "tn": "past"}
+{"h": "limitation", "en": "This plan has some clear limitations.", "s": "this plan|この計画", "v": "have|ある|fr=tr;part=が;sni", "o": "some clear limitations|いくつかのはっきりした限界|pl"}
+{"h": "sensitivity", "en": "Does this camera have good light sensitivity?", "s": "this camera|このカメラ", "v": "have|ある|fr=tr;part=が;sni", "o": "good light sensitivity|よい光の感度", "q": 1}
+{"h": "hive", "en": "The farmer keeps several hives behind the house.", "s": "the farmer|その農家の人|person", "v": "keep|置いている|fr=tr;stative", "o": "several hives|いくつかの巣箱|pl", "p": "behind the house|家の裏に"}
+{"h": "disregard", "en": "She disregarded the sign and entered the room.", "s": "she", "v": "disregard|無視する|fr=tr", "o": "the sign|標示", "tn": "past", "subs": {"conj": {"x": {"conj": "and"}, "c": {"s": "she", "share": true, "v": "enter|入る|fr=tr;part=に;jt=g", "o": "the room|部屋"}}}}
+{"h": "shuffle", "en": "The children shuffled slowly across the floor.", "s": "the children|子どもたち|person;pl", "v": "shuffle|足を引きずって歩く|fr=intr", "m": "slowly", "p": "across the floor|床を", "aord": ["manner", "place"], "tn": "past"}
+{"h": "output", "en": "The machine has a high output.", "s": "the machine|その機械", "v": "have|ある|fr=tr;part=が;sni", "o": "a high output|高い出力"}
+{"h": "crumb", "en": "A small crumb fell onto my shirt.", "s": "a small crumb|小さなくず", "v": "fall|落ちる|fr=intr;jt=i", "p": "onto my shirt|わたしのシャツに", "tn": "past"}
+{"h": "correspondence", "en": "Our correspondence began with a short letter.", "s": "our correspondence|わたしたちの文通", "v": "begin|始まる|fr=intr", "m": "with a short letter|短い手紙から", "tn": "past"}
+{"h": "overlook", "en": "I overlooked a small mistake in the report.", "s": "I", "v": "overlook|見落とす|fr=tr", "o": "a small mistake|小さなまちがい", "p": "in the report|レポートの", "tn": "past"}
+{"h": "beginning", "en": "We liked the beginnings of both stories.", "s": "we", "v": "like", "o": "the beginnings of both stories|両方の話の始まり|pl", "tn": "past"}
+{"h": "whine", "en": "The child whined about the long wait.", "s": "the child|その子|person", "v": "whine about|ぐずる|fr=tr;part=で", "o": "the long wait|長い待ち時間", "tn": "past"}
+{"h": "strand", "en": "A strand of hair fell across her face.", "s": "a strand of hair|ひと房の髪", "v": "fall|かかる|fr=intr;jt=g", "p": "across her face|かのじょの顔に", "tn": "past"}
+{"h": "rebound", "en": "The ball will rebound off the wall.", "s": "the ball|ボール", "v": "rebound|はね返る|fr=intr;jt=g", "p": "off the wall|かべに当たって", "tn": "fut"}
+{"h": "restoration", "en": "The town paid for the park's restoration.", "s": "the town|町", "v": "pay for|費用を出す|fr=tr;part=の", "o": "the park's restoration|公園の修復", "tn": "past"}
+{"h": "fringe", "en": "Her scarf has a long fringe.", "s": "her scarf|かのじょのスカーフ", "v": "have|ついている|fr=tr;part=が;stative;sni", "o": "a long fringe|長いふさ"}
+{"h": "rigid", "en": "This box has a rigid plastic frame.", "s": "this box|この箱", "v": "have|ある|fr=tr;part=が;sni", "o": "a rigid plastic frame|かたいプラスチックのわく"}
+{"h": "hover", "en": "The bird can hover above the water.", "s": "the bird|その鳥", "v": "hover|空中にとまる|fr=intr;jt=g", "p": "above the water|水の上で", "modal": "can"}
+{"h": "knit", "en": "I want to knit a warm scarf.", "s": "I", "v": "knit|編む|fr=tr", "o": "a warm scarf|暖かいマフラー", "modal": "want"}
+{"h": "literal", "en": "He took her words in a literal way.", "s": "he", "v": "take|受け取る|fr=tr;jt=g", "o": "her words|かのじょの言葉|pl", "m": "in a literal way|文字どおりに", "tn": "past"}
+{"h": "chestnut", "en": "I found a chestnut under the tree.", "s": "I", "v": "find", "o": "a chestnut|クリ", "p": "under the tree|木の下で", "tn": "past"}
+{"h": "frail", "en": "The frail old man walked slowly.", "s": "the frail old man|弱々しいおじいさん|person;g=m", "v": "walk", "m": "slowly", "tn": "past"}
+{"h": "succession", "en": "We had three sunny days in succession.", "s": "we", "v": "have|ある|fr=tr;part=が", "o": "three sunny days|三日の晴れの日|pl", "m": "in succession|続けて", "tn": "past"}
+{"h": "coil", "en": "A coil of rope lay on the floor.", "s": "a coil of rope|ひと巻きのロープ", "v": "lie|置いてある|fr=intr;stative;past=lay;pp=lain", "p": "on the floor|床に", "tn": "past"}
+{"h": "trio", "en": "Two trios performed at the concert.", "s": "two trios|二組のトリオ|pl", "v": "perform|演奏する|fr=intr", "p": "at the concert|コンサートで", "tn": "past"}
+{"h": "craze", "en": "This game became a craze at school.", "s": "this game|このゲーム", "link": "become", "st": "a craze|大流行|noun", "p": "at school|学校で", "tn": "past"}
+{"h": "setting", "en": "The film uses several different settings.", "s": "the film|その映画", "v": "use", "o": "several different settings|いくつかのちがう舞台|pl"}
+{"h": "endorsement", "en": "The singer gave the product her endorsement.", "s": "the singer|その歌手|person;g=f", "v": "give|あたえる|fr=tr;dt=to;jt=i", "io": "the product|その製品", "o": "her endorsement|おすみつき", "tn": "past"}
+{"h": "wholesale", "en": "They moved from retail into wholesale.", "s": "they", "v": "move|移る|fr=intr;jt=g", "p": "from retail into wholesale|小売りから卸売りに", "tn": "past"}
+{"h": "commute", "en": "I commute to work by train.", "s": "I", "v": "commute|通う|fr=intr", "p": "to work|仕事に", "m": "by train|電車で", "aord": ["place", "manner"]}
+{"h": "gloss", "en": "The new shoes have a beautiful gloss.", "s": "the new shoes|新しいくつ|pl", "v": "have|ある|fr=tr;part=が;sni", "o": "a beautiful gloss|美しいつや"}
+{"h": "nurture", "en": "Can we nurture these plants indoors?", "s": "we", "v": "nurture|育てる|fr=tr;jt=i", "o": "these plants|これらの植物|pl", "p": "indoors|室内で", "modal": "can", "q": 1}
+{"h": "throb", "en": "Does your head still throb today?", "s": "your head|あなたの頭", "pa": "still|まだ", "v": "throb|ずきずきする|fr=intr;past=throbbed;pp=throbbed", "t": "today", "q": 1}
+{"h": "stout", "en": "The table stands on stout wooden legs.", "s": "the table|そのテーブル", "v": "stand|立っている|fr=intr;stative;jt=i", "p": "on stout wooden legs|がっしりした木の脚で"}
+{"h": "remainder", "en": "We saved the remainder of the cake.", "s": "we", "v": "save|とっておく|fr=tr", "o": "the remainder of the cake|ケーキの残り", "tn": "past"}
+{"h": "nibble", "en": "The mouse nibbled a piece of cheese.", "s": "the mouse|ネズミ", "v": "nibble|かじる|fr=tr;jt=g", "o": "a piece of cheese|チーズのかけら", "tn": "past"}
+{"h": "wring", "en": "Can you wring out the wet towel?", "s": "you", "v": "wring out|しぼる|fr=tr", "o": "the wet towel|ぬれたタオル", "modal": "can", "q": {"req": 1}}
+{"h": "format", "en": "Can you change the file format?", "s": "you", "v": "change|変える|fr=tr;jt=i", "o": "the file format|ファイルの形式", "modal": "can", "q": {"req": 1}}
+{"h": "snug", "en": "The cat slept in a snug corner.", "s": "the cat|ねこ", "v": "sleep|眠る|fr=intr;jt=g", "p": "in a snug corner|居心地のいいすみで", "tn": "past"}
+{"h": "conserve", "en": "The town conserved its old trees.", "s": "the town|町", "v": "conserve|保護する|fr=tr", "o": "old trees|古い木|pl", "poss": "self", "tn": "past"}
+{"h": "stripe", "en": "The bag has three red stripes.", "s": "the bag|そのかばん", "v": "have|入っている|fr=tr;part=が;stative;sni", "o": "three red stripes|3本の赤いしま|pl"}
+{"h": "climber", "en": "The climbers rested near the mountain path.", "s": "the climbers|登山者たち|person;pl", "v": "rest|休む|fr=intr", "p": "near the mountain path|山道の近くで", "tn": "past"}
+{"h": "uneven", "en": "The cake has an uneven top.", "s": "the cake|そのケーキ", "v": "have|ある|fr=tr;part=が;sni", "o": "an uneven top|でこぼこの上面"}
+{"h": "savor", "en": "She savored every bite of her cake.", "s": "she", "v": "savor|味わう|fr=tr", "o": "every bite of her cake|ケーキのひと口ひと口", "tn": "past"}
+{"h": "radish", "en": "I put a radish in the salad.", "s": "I", "v": "put|入れる|fr=tr;jt=i", "o": "a radish|ラディッシュ", "p": "in the salad|サラダに", "tn": "past"}
+{"h": "stub", "en": "She found two old stubs in her bag.", "s": "she", "v": "find", "o": "two old stubs|二枚の古い半券|pl", "p": "in her bag|かばんの中に", "tn": "past"}
+{"h": "bore", "en": "The slow film bored my little brother.", "s": "the slow film|テンポのおそい映画", "v": "bore|たいくつさせる|fr=tr;jt=i", "o": "my little brother|弟|person;g=m", "tn": "past"}
+{"h": "tier", "en": "The cake has a beautiful top tier.", "s": "the cake|そのケーキ", "v": "have|ある|fr=tr;part=が;sni", "o": "a beautiful top tier|美しいいちばん上の段"}
+{"h": "subscribe", "en": "I want to subscribe to this magazine.", "s": "I", "v": "subscribe to|定期購読する|fr=tr", "o": "this magazine|この雑誌", "modal": "want"}
+{"h": "whisk", "en": "Can you whisk the cream for me?", "s": "you", "v": "whisk|あわ立てる|fr=tr;jt=i", "o": "the cream|クリーム", "p": "for me|わたしのために", "modal": "can", "q": {"req": 1}}
+{"h": "bent", "en": "The old bike has a bent wheel.", "s": "the old bike|古い自転車", "v": "have|ある|fr=tr;part=が;sni", "o": "a bent wheel|曲がった車輪"}
+{"h": "broken", "en": "The broken clock is on the shelf.", "s": "the broken clock|こわれた時計", "st": "on the shelf|たなの上に|loc"}
+{"h": "married", "en": "My older sister is married now.", "s": "my older sister|姉|person;g=f", "st": "married|結婚している|jt=raw", "t": "now"}
+{"h": "stair", "en": "The child sat on the bottom stair.", "s": "the child|その子|person", "v": "sit|座る|fr=intr", "p": "on the bottom stair|階段のいちばん下の段に", "tn": "past"}
+{"h": "best", "en": "This is the best cake in town.", "s": "this|これ|sg", "st": "the best cake in town|町でいちばんおいしいケーキ|noun"}
+{"h": "overcast", "en": "We walked outside under an overcast sky.", "s": "we", "v": "walk", "p": "outside under an overcast sky|くもり空の下、外を", "tn": "past"}
+{"h": "fillet", "en": "I ordered a fish fillet for lunch.", "s": "I", "v": "order|注文する|fr=tr", "o": "a fish fillet|魚の切り身", "p": "for lunch|昼食に", "tn": "past"}
+{"h": "frozen", "en": "The shop sells frozen fruit all year.", "s": "the shop|その店", "v": "sell|売る|fr=tr;jt=g", "o": "frozen fruit|冷凍の果物", "t": "all year|一年じゅう"}
+{"h": "worst", "en": "He made his worst mistake in the final question.", "s": "he", "v": "make|する|fr=tr", "o": "worst mistake|いちばんひどいまちがい", "poss": "self", "p": "in the final question|最後の問題で", "tn": "past"}
+{"h": "stopper", "en": "The sink has a small plastic stopper.", "s": "the sink|流し", "v": "have|ついている|fr=tr;part=が;stative;sni", "o": "a small plastic stopper|小さなプラスチックの栓"}
+{"h": "throwaway", "en": "We should use fewer throwaway cups.", "s": "we", "v": "use", "o": "fewer throwaway cups|もっと少ない使い捨てのカップ|pl", "modal": "should"}
+{"h": "superlative", "en": "The students practiced superlatives in English class.", "s": "the students|生徒たち|person;pl", "v": "practice|練習する|fr=tr", "o": "superlatives|最上級|pl", "p": "in English class|英語の授業で", "tn": "past"}
+{"h": "freshness", "en": "The shop checks the freshness of its fish.", "s": "the shop|その店", "v": "check|確かめる|fr=tr;jt=i", "o": "the freshness of its fish|魚の新鮮さ"}
+{"h": "rerun", "en": "I watched a rerun of my favorite show.", "s": "I", "v": "watch", "o": "a rerun of my favorite show|好きな番組の再放送", "tn": "past"}
+{"h": "hardness", "en": "The workers tested the hardness of the metal.", "s": "the workers|作業員たち|person;pl", "v": "test|調べる|fr=tr;jt=i", "o": "the hardness of the metal|その金属のかたさ", "tn": "past"}
+{"h": "keynote", "en": "The teacher gave a keynote at the meeting.", "s": "the teacher|先生|person", "v": "give|する|fr=tr", "o": "a keynote|基調講演", "p": "at the meeting|会議で", "tn": "past"}
+{"h": "indirect", "en": "She gave me an indirect answer.", "s": "she", "v": "give|くれる|fr=tr;dt=to;jt=i", "io": "me", "o": "an indirect answer|遠回しな答え", "tn": "past"}

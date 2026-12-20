@@ -124,5 +124,5 @@ A2_ICON = {thing:'📦',wear:'👕',food:'🍽️',drink:'🥤',instr:'🎼',roa
 VA2 = buildA2();
 if(typeof VX!=='undefined'){ for(const k in VA2.lex){ VX.lex[k]=(VX.lex[k]||[]).concat(VA2.lex[k]); } }
 A2_FREQADV.split(',').forEach(x=>{ const [en,ja]=x.split('='); if(typeof FREQADV!=='undefined' && !FREQADV.find(f=>f.id===en)) FREQADV.push({id:en,en,ja}); });
-if(typeof LINKV!=='undefined'){ LINKV.seem={en:'seem',ja:'思える',jt:'i',lab:'ように思える'}; LINKV.sound={en:'sound',ja:'聞こえる',jt:'i',lab:'聞こえる'};LINKV.taste={en:'taste',ja:'する',jt:'s',lab:'味がする'}; }
+if(typeof LINKV!=='undefined'){ LINKV.seem={en:'seem',ja:'思える',jt:'i',lab:'ように思える'}; LINKV.sound={en:'sound',ja:'聞こえる',jt:'i',lab:'聞こえる'};LINKV.taste={en:'taste',ja:'する',jt:'s',lab:'味がする'};LINKV.stay={en:'stay',ja:'いる',jt:'i',lab:'ままでいる'}; }
 }
