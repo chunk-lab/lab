@@ -1639,3 +1639,23 @@
 .ct-eigo .wd-w{border:2px solid #e3dcf3;border-radius:999px;background:#fff;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;color:#3b3552}.ct-eigo .wd-w.ok{border-color:#9ad8b0;background:#eefaf2;color:#3a9a5c}
 .ct-eigo .wd-row{display:flex;gap:6px;margin-bottom:6px}.ct-eigo .wd-rl{flex:1;text-align:left;border:0;border-radius:12px;background:#f4f1fb;padding:9px 12px;font:inherit;font-weight:700;color:#3b3552}.ct-eigo .wd-rl small{display:block;color:#8d7f9e;font-weight:600}
 .ct-eigo .wd-x{border:0;border-radius:12px;background:#f4f1fb;width:38px;font:inherit;color:#b08}
+/* 熟語・慣用句:役割のかたまりの外に、紺の二重線の枠＋札(役割の色とは別の括り) */
+.ct-eigo{--idw:#1f2f6b}
+.ct-eigo #chunks .idmw{position:relative;display:inline-flex;align-items:stretch;gap:4px;flex:none;padding:12px 4px 4px;margin:0 2px;border:3px double var(--idw);border-radius:14px}
+.ct-eigo .idmt{position:absolute;left:6px;top:-9px;font:800 10px/1 sans-serif;font-style:normal;color:#fff;background:var(--idw);border-radius:6px;padding:3px 6px;letter-spacing:.05em}
+.ct-eigo .idmu{text-decoration:underline double var(--idw);text-underline-offset:3px}
+.ct-eigo .idmcard{position:absolute;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(8,12,30,.45)}
+.ct-eigo .idmcard .box{position:relative;width:min(86%,340px);box-sizing:border-box;background:var(--panel,#fff);border:3px double var(--idw);border-radius:18px;padding:18px 16px 14px;color:inherit}
+.ct-eigo .idmcard .hd{display:flex;align-items:center;gap:8px}.ct-eigo .idmcard .hd .idmt{position:static}
+.ct-eigo .idmcard .hd b{font-size:20px;font-weight:900}
+.ct-eigo .idmcard .mean{margin:6px 0 10px;font-size:16px;font-weight:700}
+.ct-eigo .idmcard p{margin:0 0 12px;font-size:13px;opacity:.8}
+.ct-eigo .idmcard .row{display:flex;gap:8px}.ct-eigo .idmcard .row button{flex:1;min-height:44px;border-radius:12px;font:inherit;font-weight:800;border:2px solid var(--idw);background:transparent;color:inherit;cursor:pointer}
+.ct-eigo .idmcard .row .ok{background:var(--idw);color:#fff}
+/* 副詞句(場所・時・やり方・ようす・だれと・前置き)は1色にまとめ、種類は札で見せる。色＝文の骨組み、札＝付け足しの種類 */
+.ct-eigo .ck[data-cat="place"],.ct-eigo .ck[data-cat="time"],.ct-eigo .ck[data-cat="manner"],.ct-eigo .fc2[data-cat="place"],.ct-eigo .fc2[data-cat="time"],.ct-eigo .fc2[data-cat="manner"],.ct-eigo .cse span[data-cat="place"],.ct-eigo .cse span[data-cat="time"],.ct-eigo .cse span[data-cat="manner"],.ct-eigo .ck[data-r="P"],.ct-eigo .ck[data-rc="P"],.ct-eigo .ck[data-r="T"],.ct-eigo .ck[data-rc="T"]{--c:var(--rM)}
+.ct-eigo #chunks .ck{position:relative}
+.ct-eigo .fuda{position:absolute;right:4px;top:-8px;font:800 9px/1 sans-serif;font-style:normal;color:#fff;background:var(--rM);border-radius:5px;padding:2px 5px}
+.ct-eigo{--idm:#1f2f6b}.ct-eigo .ck.idmc{border-style:double;border-width:4px}
+.ct-eigo #chunks{padding-top:12px}
+.ct-eigo .idmb{background:var(--idw)!important;color:#fff!important}

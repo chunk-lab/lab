@@ -4,15 +4,16 @@
 //         O 何を(目的語)  C どんな感じ？(補語)  P どこで(場所)  T いつ(時)
 //   英語は、ふつうは「F S V I O C P T」の順。名前や I 以外は小文字ではじめる(文頭で自動的に大文字になる)。
 //   T(いつ)は、文のはじめに置いてもよい(その時は「,」が自動でつく)。F の英語には、最後の「,」を自分で書く。
+// 色は英ラボと同じ決まり:文の骨組み(主語・動詞・誰に・何を・補語)は役割の色、付け足し(前提・どこで・いつ)は同じ灰色。種類は枠の名前で見せる
 export const ROLES = {
-  F: { name: '前提', gram: '文頭の副詞', col: '#c3b1ee' },
-  S: { name: '主役', gram: '主語', col: '#ff9fb4' },
-  V: { name: 'どうしてる？', gram: '動詞', col: '#ffd36b' },
-  I: { name: '誰に', gram: '間接目的語', col: '#9fd7ff' },
-  O: { name: '何を', gram: '目的語', col: '#9fe0c0' },
-  C: { name: 'どんな感じ？', gram: '補語', col: '#ffb88a' },
-  P: { name: 'どこで', gram: '場所の副詞', col: '#c8e6a0' },
-  T: { name: 'いつ', gram: '時の副詞', col: '#e8b0e8' },
+  F: { name: '前提', gram: '文頭の副詞', col: '#d5d9e2' },
+  S: { name: '主役', gram: '主語', col: '#9cc2ff' },
+  V: { name: 'どうしてる？', gram: '動詞', col: '#ffa29b' },
+  I: { name: '誰に', gram: '間接目的語', col: '#8fe0da' },
+  O: { name: '何を', gram: '目的語', col: '#9fe0b4' },
+  C: { name: 'どんな感じ？', gram: '補語', col: '#ffc48a' },
+  P: { name: 'どこで', gram: '場所の副詞', col: '#d5d9e2' },
+  T: { name: 'いつ', gram: '時の副詞', col: '#d5d9e2' },
 };
 export const ORDER = ['F', 'S', 'V', 'I', 'O', 'C', 'P', 'T'];   // 英語の順番
 

@@ -22,7 +22,10 @@ export function runCoach(steps, opt = {}) {
     const ok = ring(hole, target(), free); ring(hole2, el2, true);
     ov.classList.toggle('has', ok); ov.classList.toggle('free', free);
     const r = ok && target().getBoundingClientRect();
-    box.classList.toggle('top', free || !!(r && r.top + r.height / 2 > innerHeight * .55));   // 触る場面は説明を上に出して、下の手札などを隠さない
+    // 説明は、押す場所(光っている枠)と絶対に重ねない:押す場所の反対側に出し、それでも重なれば逆側へ。触る場面で押す場所がないときは上
+    const hit = () => { if (!r) return false; const b = box.getBoundingClientRect(); return b.bottom > r.top - 6 && b.top < r.bottom + 6; };
+    box.classList.toggle('top', r ? r.top + r.height / 2 > innerHeight * .5 : free);
+    if (hit()) { box.classList.toggle('top'); if (hit()) box.classList.toggle('top'); }
   }
   function show() {
     const s = steps[i];

@@ -21,6 +21,7 @@ export function startEpisodePractice({ finish }) {
 @keyframes epBob{to{margin-top:10px}}
 .ep-cap{position:absolute;z-index:2001;pointer-events:none;left:5%;right:5%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#fffaf0;color:#4b3e58;font:700 16px/1.5 sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:opacity .25s}
 .ep-cap img{width:54px;height:54px;object-fit:contain;flex:none;transform:scaleX(-1)}
+.ep-cap.ep-small{padding:6px 10px;gap:8px;font-size:13px;line-height:1.4}.ep-cap.ep-small img{width:36px;height:36px}
 .ep-off{opacity:0!important}
 .ep-spot.nodim{box-shadow:0 0 0 3px #ffd36b,0 0 14px 2px #ffd36b88}
 .ep-cap .epgo{pointer-events:auto;flex:none;font:inherit;font-weight:800;min-height:42px;border:0;border-radius:12px;padding:4px 14px;background:#786184;color:#fff;cursor:pointer}
@@ -55,11 +56,15 @@ export function startEpisodePractice({ finish }) {
     const ar = app.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 6;
     spot.style.cssText = `left:${r.left - ar.left - pad}px;top:${r.top - ar.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
     capText.textContent = text;
-    const upper = r.top - ar.top < ar.height * 0.5, ch = cap.offsetHeight || 80;
-    hand.textContent = upper ? '👆' : '👇';
-    hand.style.cssText = `left:${r.left - ar.left + r.width / 2}px;top:${upper ? r.bottom - ar.top + 4 : r.top - ar.top - 54}px`;
-    const capTop = upper ? r.bottom - ar.top + 58 : r.top - ar.top - 54 - ch - 6;
-    cap.style.top = Math.max(6, Math.min(ar.height - ch - 6, capTop)) + 'px';
+    // 吹き出しと指は、押す場所(光っている枠)に絶対に重ねない:広いほうの側に出し、入りきらなければ小さくし、それでもだめなら指を消す
+    const H = ar.height, t0 = r.top - ar.top - pad, b0 = r.bottom - ar.top + pad, HAND = 52, G = 6;
+    const below = H - b0 >= t0, room = below ? H - b0 : t0;
+    cap.classList.remove('ep-small'); let ch = cap.offsetHeight || 80;
+    if (room < ch + HAND + G * 2) { cap.classList.add('ep-small'); ch = cap.offsetHeight || 56; }
+    const useHand = room >= ch + HAND + G * 2, hh = useHand ? HAND : 0;
+    hand.textContent = below ? '👆' : '👇';
+    hand.style.cssText = `left:${r.left - ar.left + r.width / 2}px;top:${below ? b0 + 2 : t0 - HAND}px;display:${useHand ? 'block' : 'none'}`;
+    cap.style.top = (below ? Math.max(b0 + hh + G, Math.min(H - ch - G, b0 + hh + G)) : Math.min(t0 - hh - G - ch, Math.max(G, t0 - hh - G - ch))) + 'px';
   };
   const tick = () => {
     if (completed) return;

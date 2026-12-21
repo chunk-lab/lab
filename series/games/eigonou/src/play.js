@@ -392,22 +392,40 @@ export function render(){
 
 // ---------- sentence bar ----------
 export let prevTexts;
+const FUDA={place:'どこ',time:'いつ',manner:'どう',freq:'ようす',with:'だれと',lead:'前置き'};
+// 熟語・慣用句の中の語をタップしたとき:意味を見せて、熟語は「変えると意味が変わる」ことを確かめる。慣用句は変えさせない
+function idmCard(el){
+ const root=ENV.root||document.body, k=+el.dataset.idm, d=document.createElement('div'); d.className='idmcard';
+ d.innerHTML=`<div class="box"><div class="hd"><i class="idmt">${k===2?'慣用句':'熟語'}</i><b>${esc(el.dataset.idf)}</b></div><div class="mean">${esc(el.dataset.idj||'')}</div>`
+  +(k===2?`<p>決まった言い方なので、中の語だけを変えることはできません。まるごとほかの言葉に入れかえることはできます。</p><div class="row"><button class="ok">このままにする</button><button class="chg">ほかの言葉にする</button></div>`
+         :`<p>この語を変えると、熟語の意味ではなくなります。</p><div class="row"><button class="ok">このままにする</button><button class="chg">変える</button></div>`)+'</div>';
+ root.appendChild(d); try{ say(el.dataset.idf.replace(/〜/g,'')); }catch(e){}
+ const close=()=>d.remove();
+ d.onclick=e=>{ if(e.target===d) close(); };
+ d.querySelector('.ok').onclick=close;
+ const ch=d.querySelector('.chg'); if(ch) ch.onclick=()=>{ close(); APP.idmOk=APP.idmOk||{}; APP.idmOk[el.dataset.idg]=1; el.click(); };
+}
 export function renderBar(){
  const bar=$('#chunks');
  const rects={}; bar.querySelectorAll('[data-key]').forEach(el=>rects[el.dataset.key]=el.getBoundingClientRect());
  const parts=sentenceParts(APP.S);
  const actKey = APP.active==='main'?'m':APP.active;
  let html='', fold=[], foldKey=null, firstEn=true; const texts={};
- const flush=()=>{ if(fold.length){ html+=`<button class="fold" data-key="fold-${foldKey}" data-act="${foldKey}">${esc(fold.join(' '))}</button>`; fold=[]; } };
+ let idOpen=null; const idClose=()=>{ if(idOpen){ html+='</span>'; idOpen=null; } };   // 熟語・慣用句は、役割のかたまりの外にもう1つ枠(二重)
+ const flush=()=>{ idClose(); if(fold.length){ html+=`<button class="fold" data-key="fold-${foldKey}" data-act="${foldKey}">${esc(fold.join(' '))}</button>`; fold=[]; } };
  parts.forEach(p=>{
   if(p.subStart) return; if(p.subEnd){ if(foldKey===p.subEnd) flush(); return; }
   const ck=p.clause; let en=p.en||''; if(en && firstEn){ en=cap(en); firstEn=false; }
   texts[p.key]=p.hole?'':en;
   if(ck!==actKey){ if(foldKey!==ck) flush(); foldKey=ck; if(en) fold.push(en); return; }
   flush(); foldKey=null;
+  if(p.idg!==idOpen){ idClose(); if(p.idg){ idOpen=p.idg; html+=`<span class="idmw k${p.idm}"><i class="idmt">${p.idm===2?'慣用句':'熟語'}</i>`; } }
   const cls=['ck','pos-'+p.pos]; if(p.hole) cls.push('hole'); if(APP.finished&&APP.diceKey===p.key) cls.push('dice'); if(isNegChunk(p)) cls.push('negc'); if(p.subject) cls.push('subject');
   if(!p.hole && prevTexts[p.key]!==en) cls.push('pop');
-  html+=`<button class="${cls.join(' ')}" data-key="${p.key}" data-cat="${p.cat}" data-cl="${ck}">${p.hole?'':`<span class="en">${esc(en)}</span>`}<span class="ja">${esc(p.ja||'')}</span></button>`;
+  const fu=FUDA[p.cat]&&!p.idg?`<i class="fuda">${FUDA[p.cat]}</i>`:'';   // 副詞句は1色。種類は札で見せる
+  const enH=p.idmw&&en.toLowerCase().startsWith(p.idmw.toLowerCase()+' ')?`<u class="idmu">${esc(en.slice(0,p.idmw.length))}</u>${esc(en.slice(p.idmw.length))}`:esc(en);   // 熟語の前置詞(of など)だけ熟語の線
+  const idA=p.idg?` data-idg="${esc(p.idg+'|'+p.idf)}" data-idm="${p.idm}" data-idf="${esc(p.idf)}" data-idj="${esc(p.idj||'')}"`:'';
+  html+=`<button class="${cls.join(' ')}" data-key="${p.key}" data-cat="${p.cat}" data-cl="${ck}"${idA}>${fu}${p.hole?'':`<span class="en">${enH}</span>`}<span class="ja">${esc(p.ja||'')}</span></button>`;
  });
  flush();
  const complete=sentenceComplete(APP.S);
@@ -422,7 +440,7 @@ export function renderBar(){
    const hp=$('#htPre'); if(hp) hp.onclick=()=>{ APP.active='main'; APP.open = APP.open==='pre'?null:'pre'; APP.finished=false; render(); }; }
  bar.querySelectorAll('[data-key]').forEach(el=>{ const r0=rects[el.dataset.key]; if(!r0) return; const r1=el.getBoundingClientRect(); const dx=r0.left-r1.left, dy=r0.top-r1.top; if(Math.abs(dx)>2||Math.abs(dy)>2){ el.classList.remove('pop'); } });
  { const last=bar.querySelector('.ck:not(.hole):last-of-type')||bar.lastElementChild; const target=bar.querySelector('.ck.hole')||last; if(target) requestAnimationFrame(()=>{ bar.scrollLeft = Math.max(0, target.offsetLeft - bar.clientWidth*0.55); }); }
- bar.querySelectorAll('.ck').forEach(el=>el.onclick=()=>{ if(APP.finished&&APP.diceHook&&APP.diceHook(el)) return; const t=el.querySelector('.en'); if(t) say(t.textContent); chunkTap(el.dataset.cl, el.dataset.cat); });
+ bar.querySelectorAll('.ck').forEach(el=>el.onclick=()=>{ if(el.dataset.idg&&!(APP.idmOk||{})[el.dataset.idg]){ idmCard(el); return; } if(APP.finished&&APP.diceHook&&APP.diceHook(el)) return; const t=el.querySelector('.en'); if(t) say(t.textContent); chunkTap(el.dataset.cl, el.dataset.cat); });
  bar.querySelectorAll('.fold').forEach(el=>el.onclick=()=>setActive(el.dataset.act==='m'?'main':el.dataset.act));
  const fin=$('#finish'); fin.disabled=!complete; fin.classList.toggle('ready',complete && !APP.finished);
  $('#barnote').textContent = parts.futNote? 'when / if の中では「これから」の話も現在形で言います' : '';
