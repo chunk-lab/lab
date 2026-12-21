@@ -52,7 +52,11 @@ for (const id of apps) {
   const branch = process.env.BUILD_BRANCH;
   const jst = new Date(Date.now() + 9 * 36e5).toISOString().slice(5,16).replace('T',' ');
   const townBuild = app.town3d ? `${jst} ${(REV || BUILD).slice(0,5)}${branch && branch !== 'polish' ? ' '+branch : ''}` : undefined;
-  const cfg = JSON.stringify({ build: BUILD, rev: REV, townBuild, hashes: hashes, appId: id, title: app.title, games: app.games, grants: app.grants, backButton: !!app.backButton, backLabel: app.backLabel, theme: app.theme, opts: app.opts || undefined }).replace(/</g, '\\u003c');
+  // OP完成後は apps/town/img/opening.mp4 を置く。動画なしの版では通信もUIも追加しない。
+  const movie = 'img/opening.mp4';
+  const opening = id === 'town' && fs.existsSync(path.join(out, movie)) && fs.statSync(path.join(out, movie)).size
+    ? movie + '?v=' + assetTag(movie) : undefined;
+  const cfg = JSON.stringify({ build: BUILD, rev: REV, townBuild, opening, hashes: hashes, appId: id, title: app.title, games: app.games, grants: app.grants, backButton: !!app.backButton, backLabel: app.backLabel, theme: app.theme, opts: app.opts || undefined }).replace(/</g, '\\u003c');
   const head = `<title>${app.title}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<link rel="stylesheet" href="app.css?v=${cssTag}">`;
   const body = `<script>window.__APP__=${cfg}</script>\n<script src="app.js?v=${jsTag}"></script>`;
   // 町: 開いたら、何も読む前に公開の版だけ確かめる。新しければ、すぐ読み直す(前の版を起動してから捨てる二度手間をなくす)。電波がない・遅い(2.5秒)ときは手元の版のまま
