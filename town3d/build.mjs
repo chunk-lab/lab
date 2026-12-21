@@ -28,6 +28,11 @@ fs.cpSync('sdk', 'dist/sdk', { recursive: true });
 // assets/ の中のフォルダ(tarot・bgm・models など)は、全部そのまま dist/ に置く。
 // 素材の種類を増やしても、ここ・統合アプリ・確認ページのどれも直さなくてよい(dist/ をまるごと使う決まり)。
 for (const d of fs.readdirSync('assets', { withFileTypes: true })) if (d.isDirectory()) fs.cpSync('assets/' + d.name, 'dist/' + d.name, { recursive: true });
+// The editor is loaded on demand with a build-specific URL. Bundle its local
+// imports too, so mobile caches cannot mix different versions of the player.
+await build({entryPoints:['assets/studio/index.js'],outfile:'dist/studio/index.js',
+  bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'none'});
+
 // 画質モード: dist/models は「形を詰めたもの」(高画質)、dist/models_lite は「絵も軽くしたもの」(軽量)。作り方は tools/gen_models.py
 // 元(assets/models)と印がちがう=作り直し忘れのときは、元のファイルをそのまま使う(見た目が古くなったり、壊れたりしない)
 if (fs.existsSync('dist/models')) {

@@ -103,9 +103,11 @@ export function bridgePlayer(T){
       if(covered?.has(j))continue;
       const left=exits.findLast(o=>o.ends.exit.ids?.includes(j));
       const right=entries.findLast(o=>o.ends.entry.ids?.includes(j));
-      if(!left&&!right&&!d)continue;
-      const before=left?posePad(left,'exit',c.duration):d?seam-normal.start:0;
-      const after=right?posePad(right,'entry',c.duration):d?normal.end-seam:0;
+      // An unpaired endpoint belongs to the band all the way to the cut.
+      // Never use the background at the cut as a substitute for a missing key.
+      if(!d&&(!left||!right))continue;
+      const before=left?(right?posePad(left,'exit',c.duration):0):seam-normal.start;
+      const after=right?(left?posePad(right,'entry',c.duration):0):normal.end-seam;
       const start=seam-before,end=seam+after;
       if(t<start||t>=end||end-start<1e-7)continue;
       const anchored=!!(left||right);

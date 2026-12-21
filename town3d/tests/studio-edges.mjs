@@ -41,4 +41,14 @@ for(const d of [undefined,presets[0]]){
   assert.equal(deg(3.12),30);
   a.ends.exit=key(90);
 }
+
+// Isolated band: there is no adjacent pose to interpolate toward. The preview
+// must not fall back to the stand pose between the edited key and the cut.
+c.routine.regions=[a];
+a.ends.entry=key(30);
+for(const d of [undefined,...presets]){
+  a.bridge=d;
+  for(const t of [1,1.06,1.12])assert.equal(deg(t),30);
+  for(const t of [2.88,2.94,2.99999])assert.equal(deg(t),90);
+}
 console.log('Studio edge transitions passed');

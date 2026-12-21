@@ -695,24 +695,45 @@ export async function open(api){
     let lens=wideMode?1:0;
     const viewMode=()=>{$('#liveView').textContent=['追従','全景','本番'][lens];rig.wide(lens===1,lens===2);};
     $('#liveView').onclick=()=>{lens=(lens+1)%3;viewMode();};viewMode();
-    toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'▶':'❚❚';start=performance.now()-elapsed*1000;};
-    seek.oninput=()=>{elapsed=get().length*+seek.value/1000;paused=true;toggle.textContent='▶';};
+    toggle.onclick=()=>{editing=null;paused=!paused;toggle.textContent=paused?'▶':'❚❚';start=performance.now()-elapsed*1000;};
+    seek.oninput=()=>{editing=null;elapsed=get().length*+seek.value/1000;paused=true;toggle.textContent='▶';};
+    let editing;
+    function renderEdit(){
+      const frame=editing.pose.slice();
+      frame.equipment=editing.pose.equipment;
+      if(editing.pose.mic)frame.mic=editing.pose.mic.slice();
+      editing.apply(frame);
+      rig.apply(frame,s.mic,spec.sex==='m');
+    }
     function tick(now){
       if(closed)return;
       raf=requestAnimationFrame(tick);if(now-last<32)return;last=now;
       try{
+        if(paused&&editing)return;
+        editing=null;
         const {c,at,length,track}=get();
         if(!paused)elapsed=((now-start)/1000)%length;
         const time=at+clamp(elapsed,0,Math.max(0,length-.00001));
         controls.before?.(now);rig.cue(s.song,time);
         const frame=anim.sample(c,time);
-        if(paused)controls.editFrame?.(frame,time-at);
         rig.apply(frame,s.mic,spec.sex==='m');
         seek.value=1000*(time-at)/length;
         $('#liveClock').textContent=secs(time);track?.(time-at);
       }catch(e){cancelAnimationFrame(raf);$('#alert').textContent=e.message;}
     }
-    const controls={seek(x){elapsed=x;paused=true;toggle.textContent='▶';},time:()=>elapsed};
+    const controls={
+      seek(x){editing=null;elapsed=x;paused=true;toggle.textContent='▶';},
+      time:()=>elapsed,
+      edit(x,pose,apply){
+        this.seek(x);
+        editing={pose,apply};
+        const {at,length}=get();
+        seek.value=1000*x/length;
+        $('#liveClock').textContent=secs(at+x);
+        rig.cue(s.song,at+x);
+        renderEdit();
+      }
+    };
     stopPreview=()=>{cancelAnimationFrame(raf);controls.dispose?.();home.prepend(view);restore();stopPreview=null;pins();draw();};
     raf=requestAnimationFrame(tick);
     return controls;
