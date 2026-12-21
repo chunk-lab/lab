@@ -45,7 +45,6 @@ export function startEpisodePractice({ finish }) {
   const subjDone = () => APP.S.main.subj !== 'p:i';
   const predDone = () => { const c = chip('pred'); return !!c && !/^rest$/i.test(c.querySelector('.en')?.textContent || 'rest'); };
   const find = () => {
-    if (!APP.finished) { APP.finished = true; render(); }   // 組み立てに戻らない。完成した文のまま、タブを押して遊ぶ
     const t = !subjDone() ? 'subj' : 'pred', c = chip(t);
     if (!c) return null;
     const dice = APP.diceKey === c.dataset.key;
@@ -68,6 +67,8 @@ export function startEpisodePractice({ finish }) {
   };
   const tick = () => {
     if (completed) return;
+    // 「つくる」で完成した文のときだけ案内する。ほかの画面(ことば・登録など)や、自分で組み立てに戻ったときは、案内を消して何もしない(画面を描き直さない＝入力を止めない)
+    if (APP.view !== 'play' || !APP.finished) { if (key) { key = ''; clearTimeout(offT); hideAll(true); app.querySelectorAll('.ep-tutorial-target').forEach(e => e.classList.remove('ep-tutorial-target')); } return; }
     if (!playing && subjDone() && predDone()) { playing = true; flash(); key = ''; hideAll(true); }
     app.querySelectorAll('.ep-tutorial-target').forEach(e => e.classList.remove('ep-tutorial-target'));
     const f = playing ? findPlay() : find();
