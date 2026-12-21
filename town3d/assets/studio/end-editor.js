@@ -46,7 +46,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
   let release;
   function clean(){
     release?.();release=null;
-    grid?.dispose();grid=null;clock.before=null;
+    grid?.dispose();grid=null;clock.before=null;clock.editFrame=null;
     control(null);stage.classList.remove('editPins');rig.pins(false);
   }
   clock.dispose=clean;
@@ -88,6 +88,14 @@ export function editEnds(api,source,preview,save,cancel,initial){
     const e=snapshot();
     if(!e.ids.length){page='parts';show();msg('調整する部位を選んでください');return;}
     panel.innerHTML=row(btn('parts','部位を選択')+btn('register','新規ポーズ保存')+btn('pose','調整完了',true));
+    // Creating a key can move its preview time inward. Display the edited
+    // local rotations directly, preserving stage position and equipment.
+    seek();
+    clock.editFrame=(p,x)=>{
+      if(Math.abs(x-at())>.00002)return;
+      for(const j of e.ids)if(j<18)for(let k=4*j;k<4*j+4;k++)p[k]=e.p[k];
+      if(e.yaw!=null)p[78]=e.yaw*Math.PI/180;
+    };
     stage.classList.add('editPins');
     panel.insertAdjacentHTML('afterbegin','<div class="poseControls"></div>');
     release=api.poseControls(panel.querySelector('.poseControls'),e,()=>{

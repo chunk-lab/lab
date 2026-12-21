@@ -704,7 +704,10 @@ export async function open(api){
         const {c,at,length,track}=get();
         if(!paused)elapsed=((now-start)/1000)%length;
         const time=at+clamp(elapsed,0,Math.max(0,length-.00001));
-        controls.before?.(now);rig.cue(s.song,time);rig.apply(anim.sample(c,time),s.mic,spec.sex==='m');
+        controls.before?.(now);rig.cue(s.song,time);
+        const frame=anim.sample(c,time);
+        if(paused)controls.editFrame?.(frame,time-at);
+        rig.apply(frame,s.mic,spec.sex==='m');
         seek.value=1000*(time-at)/length;
         $('#liveClock').textContent=secs(time);track?.(time-at);
       }catch(e){cancelAnimationFrame(raf);$('#alert').textContent=e.message;}

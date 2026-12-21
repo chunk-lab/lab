@@ -1,3 +1,4 @@
+import {posePad} from './ends.js';
 import {transfer} from './pace.js';
 import {easeHands} from './hands.js';
 import {all,combine} from './parts.js';
@@ -81,21 +82,69 @@ export function bridgePlayer(T){
     }
     return p;
   }
-  function apply(v,p,t,c,read){
-    const d=v.bridge;
-    if(d){
-      const {start,end,span}=spanOf(v,d,c.duration);
-      if(span>.001&&t>start&&t<end){
-        const a=read(start),b=read(end);
-        const ids=v.type==='travel'?all:v.ids||all;
-        render(p,a,b,d,(t-start)/span,ids,span);
+  // Each joint can have a different pair of anchors (e.g. arm over footwork).
+  // Only inspect neighbouring bands when an edge or a bridge is in range.
+  function join(rows,seam,v,p,t,c,read,covered){
+    const d=v?.bridge,normal=d&&spanOf(v,d,c.duration);
+    if(d&&!(t>normal.start&&t<normal.end)&&Math.abs(t-seam)>.18001)return;
+    const exits=[],entries=[];
+    for(const o of rows){
+      if(o.ends?.exit?.p&&Math.abs(o.at+o.length-seam)<1e-6)exits.push(o);
+      if(o.ends?.entry?.p&&Math.abs(o.at-seam)<1e-6)entries.push(o);
+    }
+    if(!exits.length&&!entries.length){
+      if(d&&normal.span>.001&&t>normal.start&&t<normal.end)
+        render(p,read(normal.start),read(normal.end),d,(t-normal.start)/normal.span,v.type==='travel'?all:v.ids||all,normal.span);
+      return;
+    }
+    const groups=new Map();
+    const channels=d?(v.type==='travel'?all:v.ids||all):all;
+    for(const j of channels){
+      if(covered?.has(j))continue;
+      const left=exits.findLast(o=>o.ends.exit.ids?.includes(j));
+      const right=entries.findLast(o=>o.ends.entry.ids?.includes(j));
+      if(!left&&!right&&!d)continue;
+      const before=left?posePad(left,'exit',c.duration):d?seam-normal.start:0;
+      const after=right?posePad(right,'entry',c.duration):d?normal.end-seam:0;
+      const start=seam-before,end=seam+after;
+      if(t<start||t>=end||end-start<1e-7)continue;
+      const anchored=!!(left||right);
+      const key=start+':'+end+':'+anchored;
+      if(!groups.has(key))groups.set(key,{start,end,anchored,ids:[]});
+      groups.get(key).ids.push(j);
+    }
+    for(const {start,end,anchored,ids} of groups.values()){
+      // With no lead-in, read the outgoing band just before the half-open cut.
+      const a=read(start===seam?Math.max(0,start-.00001):start),b=read(end);
+      const style=d||presets[0],x=(t-start)/(end-start);
+      render(p,a,b,anchored&&style.flow?{...style,flow:false}:style,x,ids,end-start);
+      if(anchored&&ids.includes(18)){
+        const u=ease(x);
+        for(let k=72;k<78;k++)p[k]=a[k]+(b[k]-a[k])*u;
       }
     }
-    if(v.children)for(const child of v.children)apply(child,p,t,c,read);
+  }
+  function apply(rows,p,t,c,read){
+    let cuts;
+    for(const v of rows){
+      if(v.children)apply(v.children,p,t,c,read);
+      if(!v.ends)continue;
+      const seam=v.at+v.length;
+      if(v.ends.exit?.p&&t<seam&&t>=seam-posePad(v,'exit',c.duration))(cuts??=new Set()).add(seam);
+      if(v.ends.entry?.p&&t>=v.at&&t<v.at+posePad(v,'entry',c.duration))(cuts??=new Set()).add(v.at);
+    }
+    if(cuts)for(const cut of cuts){
+      const covered=new Set();
+      for(const v of rows)if(v.bridge&&Math.abs(v.at+v.length-cut)<1e-6)
+        for(const j of v.type==='travel'?all:v.ids||all)covered.add(j);
+      if(covered.size<all.length)join(rows,cut,null,p,t,c,read,covered);
+    }
+    for(const v of rows)if(v.bridge)join(rows,v.at+v.length,v,p,t,c,read);
   }
   return (p,t,c,read)=>{
-    for(const v of c.routine.regions||[])apply(v,p,t,c,read);
-    for(const v of c.routine.connections||[])apply(v,p,t,c,read);
+    const rows=c.routine.regions||[];
+    apply(rows,p,t,c,read);
+    for(const v of c.routine.connections||[])if(v.bridge)join(rows,v.at+v.length,v,p,t,c,read);
     return p;
   };
 }

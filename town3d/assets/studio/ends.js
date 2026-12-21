@@ -34,7 +34,8 @@ function edgeAmount(v,slot,x,key,pad=0){
   const w=edgeWindow(v,slot);
   let d=slot==='exit'?v.length-x:x;
   if(pad){
-    if(d<pad)return smooth(d/pad,key);
+    // The connector reads this pose as its endpoint, including at the seam.
+    if(d<pad)return 1;
     d-=pad;w.fade-=pad;
   }
   if(slot==='peak'){
