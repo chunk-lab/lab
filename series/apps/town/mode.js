@@ -97,7 +97,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     let texTag = '';   // どちらの画質で読んでいるか(キャラの絵: 軽量 / 高画質)
     const trace = new URLSearchParams(location.search).get('bootstats') === '1';
     if (trace) performance.setResourceTimingBufferSize?.(3000);
-    const stopDrill = loadingDrill(bar);   // 待っている間、直近でまちがえた言葉を「英語 → 日本語」で出して読み上げる
+    const stopDrill = autoOP ? () => {} : loadingDrill(bar);   // 待っている間、直近でまちがえた言葉を「英語 → 日本語」で出して読み上げる
     preload = (async () => {
       try {
         // 実行順は three → town のまま、転送だけを重ねる。
@@ -140,9 +140,35 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     })();
     return preload;
   }
-  startPreload();   // 最初の画面に必要な町だけを準備
+  const forceIntro = /[?&]intro=1/.test(location.search);   // 確認用: ?intro=1 で、もう一度導入を見る
+  const needIntro = () => { if (forceIntro) return true; if (/[?&]intro=0/.test(location.search)) return false; if (core.profile.name) return false; try { return !localStorage.getItem('hoshimiya:introDone'); } catch (e) { return false; } };
+  let introOn = false;
+  // OP中も既存のpreloadを共有。初めて街に入った時に名前入力・操作練習を行う。
+  const opKey = 'cs:town:openingSeen';
+  const seenOP = () => { try { return localStorage.getItem(opKey) === '1'; } catch { return false; } };
+  const firstWithMovie = !!window.__APP__?.opening && needIntro() && !forceIntro;
+  const autoOP = firstWithMovie && !seenOP();
+  let pendingIntro = firstWithMovie;
+  startPreload();
   async function go(m) {
     if (m !== '3d') { suspend3D(); document.body.classList.remove('md-3d-on'); home.show(); return; }   // 町は捨てずに、止めて隠すだけ(次に入るときは読み込みなしですぐ入れる)   // 勉強部屋(ホーム)へ
+    if (pendingIntro) {
+      if (introOn) return;
+      introOn = true;
+      document.body.classList.add('md-story3d');
+      try {
+        await enterTown();
+        if (town) { await town.intro(); pendingIntro = false; }
+      } catch (e) {
+        console.error(e);
+        suspend3D(); document.body.classList.remove('md-3d-on');
+        home.show({ text: '町の案内を開始できませんでした。' });
+      } finally { introOn = false; document.body.classList.remove('md-story3d'); }
+      return;
+    }
+    return enterTown();
+  }
+  async function enterTown() {
     if (preload) await preload;
     const enter = () => { home.remember({ kind: '3d' }); core.daylog.act('base', { cat: 'relax', label: '街を歩く' }); try { if (core.profile.name && !introOn && town.quickStart) town.quickStart(); } catch (e) { console.error(e); } };
     if (town) { home.hide(); document.body.classList.add('md-3d-on'); if (box) box.style.display = ''; try { town.resume(); } catch (e) { } enter(); return; }
@@ -168,7 +194,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     town = window.town3d = window.Hoshimiya.mount(box, {
       playerName: () => core.profile.name,
       setPlayerName: n => { try { core.profile.setName(n); } catch (e) { } },   // 導入で決めた名前を、2Dと共通の名前にする
-      noTitle: () => introOn,   // 導入の間は、3Dのタイトルを出さない   // 物語ではじめに入れた名前を、3Dのはじめの画面に入れておく
+      noTitle: () => introOn || pendingIntro,   // 導入の間は、3Dのタイトルを出さない   // 物語ではじめに入れた名前を、3Dのはじめの画面に入れておく
       wallet: core.wallet,   // コインは2Dと共通
       gems: { get: () => core.member.gems(), spend: n => core.member.spendGems(n, 'house'), add: n => core.member.addGems(n, 'shop'), onChange: f => core.member.onChange(f) },   // ダイヤも2Dと共通(自宅を広げる・部屋を増やす)
       house: ECON.house,
@@ -269,9 +295,6 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
   function stop3D() { document.body.classList.remove('md-app-open', 'tw-talking'); core.daylog.act('base', null); if (!town) return; try { town.unmount(); } catch (e) { console.error(e); } box.remove(); town = null; box = null; }
 
   // ゲームを開いている間は3Dの町を止め、閉じたら再開する
-  const forceIntro = /[?&]intro=1/.test(location.search);   // 確認用: ?intro=1 で、もう一度導入を見る
-  const needIntro = () => { if (forceIntro) return true; if (/[?&]intro=0/.test(location.search)) return false; if (core.profile.name) return false; try { return !localStorage.getItem('hoshimiya:introDone'); } catch (e) { return false; } };
-  let introOn = false;
   async function runIntro() {
     introOn = true; document.body.classList.add('md-story3d');   // 物語と同じく、2Dの帯やボタンは出さない
     try { await go('3d'); if (!town || !town.intro) throw new Error('no intro'); await town.intro(); }
@@ -286,7 +309,14 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
   return {
     start() {
       // はじめての人(名前がなく、導入をまだ見ていない): タイトルの前に、3Dの町で はな・そらの導入。おわったら、ロゴが降りてきてタイトルへ
-      if (needIntro()) { runIntro(); return; }
+      if (autoOP) {
+        home.playOpening(preload).then(ok => {
+          if (ok) { try { localStorage.setItem(opKey, '1'); } catch {} }
+          else { pendingIntro = false; runIntro(); }
+        });
+        return;
+      }
+      if (!pendingIntro && needIntro()) { runIntro(); return; }
       home.show();
     },
     to3D: () => go('3d'),
