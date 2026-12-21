@@ -1659,3 +1659,30 @@
 .ct-eigo{--idm:#1f2f6b}.ct-eigo .ck.idmc{border-style:double;border-width:4px}
 .ct-eigo #chunks{padding-top:12px}
 .ct-eigo .idmb{background:var(--idw)!important;color:#fff!important}
+/* ことば(案A):ランクのタブ＋つぎの言葉＋セットのカード。ボタンは英ラボの「かたまり」と同じ、太い縁と下の影 */
+.ct-eigo .wd-gem{font-weight:900;font-size:14px;color:#4a3f8f;background:#efe9fb;border-radius:999px;padding:4px 10px}
+.ct-eigo .wd-rank{display:flex;gap:6px;margin:2px 0 10px}
+.ct-eigo .wd-rank button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;border:2.5px solid #d9cdea;border-radius:14px;background:#fff;padding:7px 4px 6px;font:inherit;color:#6b5a85;box-shadow:0 3px 0 #d9cdea}
+.ct-eigo .wd-rank button b{font-size:16px;font-weight:900}.ct-eigo .wd-rank button small{font-size:11px;font-weight:700;opacity:.8}
+.ct-eigo .wd-rank button.on{border-color:#786184;background:#786184;color:#fff;box-shadow:0 3px 0 #4f3f58}
+.ct-eigo .wd-next{border:2.5px solid #e8a91a;box-shadow:0 4px 0 #d19112}
+.ct-eigo .wd-next:active,.ct-eigo .wd-rank button:active,.ct-eigo .wd-set:active{transform:translateY(2px);box-shadow:none}
+.ct-eigo .wd-buyr{display:block;width:100%;margin:0 0 10px;border:2px dashed #b9a8d6;border-radius:12px;background:#faf7ff;padding:9px;font:inherit;font-weight:800;font-size:13px;color:#5d4d79}.ct-eigo .wd-buyr b{margin-left:6px}
+.ct-eigo .wd-set{border:2.5px solid #e3dcf3;border-radius:14px;margin:0 0 8px;padding:11px 12px;background:#fff;box-shadow:0 3px 0 #e3dcf3}
+.ct-eigo .wd-set.op{border-color:#b9a8d6;box-shadow:0 3px 0 #b9a8d6;margin-bottom:4px}
+.ct-eigo .wd-set .nm{flex:none;width:auto;height:auto;background:none;border-radius:0;font-weight:900;min-width:64px;text-align:left}
+.ct-eigo .wd-set .pb{flex:1;height:10px;border-radius:9px;background:#eee8f7;overflow:hidden}.ct-eigo .wd-set .pb i{display:block;height:100%;background:#7ccf9a}
+.ct-eigo .wd-set.full{border-color:#9ad8b0;box-shadow:0 3px 0 #9ad8b0}
+.ct-eigo .wd-set.lock{background:#f6f3fb;border-style:dashed;box-shadow:none;color:#9a8fae}
+.ct-eigo .wd-set.lock em{flex:1;text-align:left;font-size:12px}
+.ct-eigo .wd-buy{border:2px solid #786184;border-radius:10px;background:#fff;color:#4f3f58;font:inherit;font-weight:900;font-size:13px;padding:4px 10px}
+.ct-eigo .wd-ws{padding:6px 4px 12px}
+.ct-eigo .idmcard .row .ng{background:transparent}
+/* つくるの上:Lv・最初から・保存・遊び方などは「…」の中へ */
+.ct-eigo .top.tidy #lvl,.ct-eigo .top.tidy #bUndo,.ct-eigo .top.tidy .eg-how,.ct-eigo .top.tidy .eg-memo-b,.ct-eigo .top.tidy .eg-study-b,.ct-eigo .top.tidy .eg-try-b,.ct-eigo .top.tidy .eg-pl{display:none!important}
+.ct-eigo .top.tidy .eg-more{margin-left:auto;font-size:20px;font-weight:900;width:44px;height:38px}
+.ct-eigo .eg-menu{display:flex;flex-direction:column;gap:8px}
+.ct-eigo .eg-menu button{min-height:46px;border:2.5px solid #e3dcf3;border-radius:14px;background:#fff;font:inherit;font-weight:800;font-size:15px;color:#3b3552;box-shadow:0 3px 0 #e3dcf3;text-align:left;padding:0 14px}
+.ct-eigo .eg-menu .x{text-align:center;border-color:transparent;box-shadow:none;background:transparent;color:#8d7f9e}
+.ct-eigo .wd-set{width:100%;box-sizing:border-box}
+.ct-eigo #words .wd-set{display:flex!important;width:100%!important;max-width:none!important}

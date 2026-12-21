@@ -2,7 +2,7 @@
 import './eigo.css';
 import { ENV, attach, detach } from './env.js';
 import { PR } from './prac.js';
-import { go } from './play.js';
+import { esc, go } from './play.js';
 import './words.js';
 import { init_i18n } from './i18n.js';
 import { init_vocab } from './vocab.js';
@@ -82,6 +82,19 @@ window.__EIGONOU = {
         const mk = (cls, label, fn) => { const b = document.createElement('button'); b.className = 'ib ' + cls; b.textContent = label; b.style.cssText = 'font-size:12px;padding:4px 8px;white-space:nowrap;width:auto;height:34px;flex:0 0 auto'; b.onclick = fn; top.appendChild(b); };
         if (ctx.core.config?.appId !== 'town') mk('eg-memo-b', '☆ 保存', () => saveMemo());   // 単独アプリ:上は「保存」だけ(さがす・一覧は「ことば」の画面)
         else { mk('eg-study-b', coreLabel(ctx), () => openList()); mk('eg-try-b', '✨ 使ってみる', () => openTry()); mk('eg-memo-b', '💾 記憶', () => saveMemo()); mk('eg-pl', '📚 記憶した文', () => showPlays()); }
+        // 上はすっきり:Lv・最初から・保存・遊び方などは隠して、「…」1つの中から押す(中身は今のボタンをそのまま押すだけ)
+        top.classList.add('tidy');
+        const more = document.createElement('button'); more.className = 'ib eg-more'; more.textContent = '…'; more.setAttribute('aria-label', 'メニュー'); top.appendChild(more);
+        more.onclick = () => {
+          const L = [['#bUndo', '⟲ 最初から'], ['.eg-memo-b', null], ['.eg-how', '❓ 遊び方'], ['.eg-study-b', null], ['.eg-try-b', null], ['.eg-pl', null]].map(([q, l]) => [top.querySelector(q), l]).filter(([b]) => b);
+          const d = document.createElement('div'); d.className = 'idmcard';
+          d.innerHTML = `<div class="box eg-menu">${L.map(([b, l], i) => `<button data-i="${i}">${esc(l || b.textContent)}</button>`).join('')}<button data-cfg>⚙ 設定(文法のレベルなど)</button><button class="x">とじる</button></div>`;
+          root.appendChild(d);
+          d.onclick = e => { if (e.target === d) d.remove(); };
+          d.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { d.remove(); L[+x.dataset.i][0].click(); });
+          d.querySelector('[data-cfg]').onclick = () => { d.remove(); go('settings'); };
+          d.querySelector('.x').onclick = () => d.remove();
+        };
       }
     } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
