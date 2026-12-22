@@ -15,7 +15,33 @@ const sideOf=j=>j>=15||j>=9&&j<=11?1:0;
 const start=j=>6+3*Math.floor((j-6)/3);
 const opposite=j=>j+(sideOf(j)?-3:3);
 function copy(p){return Object.assign(p.slice(),{toes:p.toes,free:p.free?.slice()});}
-export function foundationUI({app,view,rig,male,initial,range,existing,kind,locks,finish}){
+function segments(rig){
+  const b=rig.bodyScreen(),out=[];
+  for(let i=0;i<18;i++){
+    const a=b[i];let end=b[i+1],width=24;
+    if(i===0){end=b[1];width=52;}
+    if(i>0&&i<4)width=41;
+    if(i===5){end={...a,y:a.y-Math.max(22,.13/a.unit)};width=65;}
+    if(i===4)width=17;
+    if(i===8||i===11||i===14||i===17)end=b[i+10];
+    if(i>=12)width=30;
+    out.push({i,a,end,width:clamp(width*.0032/a.unit,15,94)});
+  }
+  return out;
+}
+export function partAt(rig,x,y,j=-1){
+  let best,dist=Infinity;
+  for(const seg of segments(rig)){
+    const {i,a,end,width}=seg,dx=end.x-a.x,dy=end.y-a.y;
+    const u=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+    const d=Math.hypot(x-a.x-u*dx,y-a.y-u*dy);
+    if(d>Math.max(19,width*.7))continue;
+    const score=d-(i===j?2:0)+(a.z-.992)*370-(i===8||i===11||i===14||i===17?3:0);
+    if(score<dist){best={...seg,u};dist=score;}
+  }
+  return best;
+}
+export function foundationUI({app,view,rig,male,initial,range,existing,kind,locks,finish,touch,adjusting=false}){
   const body=rig.profile().body(),restore=rig.frameView();
   const head=node(app,'div','fbHead'),dock=node(app,'div','fbDock');
   const hit=node(view,'div','fbHit'),camera=node(view,'div','fbCamera'),note=node(view,'div','fbNote');
@@ -26,9 +52,16 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     // Recover the original unsnapped altitude for poses created by older builds.
     p=body.classify(p,s);
   }
+  const opened=copy(p);
   let cam=s.kind>=3?3:0,scale=1,j=0,page='土台',mirror=false,bothFeet=false,solo=false,axis='move',dead=false;
   const resetView=i=>({azimuth:[0,-Math.PI/2,Math.PI/2,0][i],altitude:i===3?Math.PI/2:0,panX:0,panY:0});
   let orbit=resetView(cam);
+  if(touch){
+    const [right,up]=touch.plane;
+    orbit.azimuth=Math.atan2(-right.z,right.x)-initial[78];
+    orbit.altitude=Math.asin(clamp(-up.z*Math.cos(orbit.azimuth+initial[78])-up.x*Math.sin(orbit.azimuth+initial[78]),-1,1));
+    if(Math.abs(orbit.azimuth)+Math.abs(orbit.altitude)>.001)cam=-1;
+  }
   function preset(i){cam=i;orbit=resetView(i);scale=1;}
   const snap=()=>({s:structuredClone(s),p:copy(p),j,page,axis});
   function remember(state=snap()){undo.push(state);if(undo.length>120)undo.shift();redo.length=0;}
@@ -42,11 +75,11 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   const title=node(head,'strong','','基本姿勢');
   btn(head,'決定',()=>{
     if(s.kind<2)p=body.classify(p,s);
-    finish({p:copy(p),base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]});
+    finish({p:copy(p),base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened);
   }).className='accent';
   app.classList.add('fbOpen');rig.pins(false);
   function stage(){
-    title.textContent=stances[s.kind];
+    title.textContent=adjusting?range+' ・ '+stances[s.kind]:stances[s.kind];
     const a=copy(p);
     for(const k of locks){
       if(k<18)a.splice(4*k,4,...initial.slice(4*k,4*k+4));
@@ -59,23 +92,9 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     mark();
     prev.disabled=!undo.length;next.disabled=!redo.length;
   }
-  function segments(){
-    const b=rig.bodyScreen(),out=[];
-    for(let i=0;i<18;i++){
-      const a=b[i];let end=b[i+1],width=24;
-      if(i===0){end=b[1];width=52;}
-      if(i>0&&i<4)width=41;
-      if(i===5){end={...a,y:a.y-Math.max(22,.13/a.unit)};width=65;}
-      if(i===4)width=17;
-      if(i===8||i===11||i===14||i===17)end=b[i+10];
-      if(i>=12)width=30;
-      out.push({i,a,end,width:clamp(width*.0032/a.unit,15,94)});
-    }
-    return out;
-  }
   function mark(){
     hit.replaceChildren();
-    for(const {i,a,end,width} of segments()){
+    for(const {i,a,end,width} of segments(rig)){
       if(i!==j&&!((page==='接地'?bothFeet:mirror)&&j>=6&&opposite(j)===i))continue;
       const glow=node(hit,'i','fbGlow');
       glow.style.cssText='left:'+a.x+'px;top:'+a.y+'px;width:'+width+'px;height:'+(Math.hypot(end.y-a.y,end.x-a.x)+width)+'px;transform:translate(-50%,-'+width/2+'px) rotate('+(180+heading(a,end))+'deg);transform-origin:50% '+width/2+'px';
@@ -88,18 +107,6 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     btn(camera,scale===1?'拡大':'全身',()=>{scale=scale===1?1.32:1;orbit.panX=orbit.panY=0;cameraTools();stage();});
   }
   function choose(k){j=k;axis=k<4?'move':'angle';page='部位';draw();}
-  function hitTest(x,y){
-    let best,dist=Infinity;
-    for(const seg of segments()){
-      const {i,a,end,width}=seg,dx=end.x-a.x,dy=end.y-a.y;
-      const u=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
-      const d=Math.hypot(x-a.x-u*dx,y-a.y-u*dy);
-      if(d>Math.max(19,width*.7))continue;
-      const score=d-(i===j?2:0)+(a.z-.992)*370-(i===8||i===11||i===14||i===17?3:0);
-      if(score<dist){best={...seg,u};dist=score;}
-    }
-    return best;
-  }
   function syncLimb(a){
     if(!mirror||j<6)return a;
     rig.apply(a,true,male,true);
@@ -167,6 +174,9 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     }else{
       // Dragging a planted ankle into the ground keeps the sole down.
       if((j===14||j===17)&&s.kind<3&&g.old.s.feet[sideOf(j)]!==5&&delta.y<=0){
+        if(adjusting&&!mirror){
+          p=body.slide(base,j,delta);stage();return;
+        }
         s.feet=g.old.s.feet.slice();
         for(const i of mirror?[0,1]:[sideOf(j)]){
           const linked=i!==sideOf(j),side=Math.abs(right.z)>Math.abs(right.x);
@@ -206,7 +216,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       restoreGesture(motion);
       motion={pinch:pair(),scale,orbit:{...orbit},unit:rig.bodyScreen()[0].unit};return;
     }
-    const seg=hitTest(pos.x,pos.y);
+    const seg=touch?.event===e?{...segments(rig)[touch.i],u:touch.u}:partAt(rig,pos.x,pos.y,j);
     motion=seg?{...pos,...seg,old:snap(),plane:rig.bodyPlane()}:{...pos,orbit:{...orbit}};
   };
   hit.onpointermove=e=>{
@@ -444,6 +454,19 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   }
   const observer=new ResizeObserver(()=>{if(!dead)mark();});observer.observe(view);
   draw();
+  // A touch on the live figure starts the same gesture, with the original
+  // finger/foot handle even though the timeline has just collapsed.
+  if(touch){
+    // Match the previous projection at the exact point being held. Switching
+    // panels changes the viewport height and would otherwise move the hand.
+    const point=(seg,k)=>seg.a[k]+touch.u*(seg.end[k]-seg.a[k]);
+    const first=segments(rig)[touch.i];
+    scale=clamp(first.a.unit/touch.a.unit,.65,3.6);stage();
+    const now=segments(rig)[touch.i],rect=hit.getBoundingClientRect();
+    orbit.panX=(point(now,'x')+rect.left-point(touch,'x')-touch.left)*now.a.unit;
+    orbit.panY=(point(touch,'y')+touch.top-point(now,'y')-rect.top)*now.a.unit;
+    stage();hit.onpointerdown(touch.event);
+  }
   return ()=>{
     dead=true;observer.disconnect();
     for(const el of [head,dock,hit,camera,note])el.remove();

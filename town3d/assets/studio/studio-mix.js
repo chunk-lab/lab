@@ -1,6 +1,8 @@
 import {defaults} from './foundation.js';
 import {positions,keyAt,putKey,retime,tick} from './studio-frames.js';
-import {foundationUI,stanceGrid} from './foundation-ui.js';
+import {changedParts,correct,peak,zones} from './studio-adjust.js';
+import {gestureStep} from './gestures.js';
+import {foundationUI,stanceGrid,partAt} from './foundation-ui.js';
 import {presets} from './pose-maker.js';
 import {all,lower,subsets} from './parts.js';
 import {hands,encode} from './hands.js';
@@ -8,7 +10,7 @@ import {isoIds,isolations} from './routine.js';
 import {empty,clamp,joints,round} from './animation.js';
 import {cycle} from './live.js';
 import {defaultMic} from './performance.js';
-import {ease,reflected,overlaps,endOf} from './studio-track.js';
+import {sourceTime,ease,reflected,overlaps,endOf} from './studio-track.js';
 
 const liveBeat=60/176;
 const choices={全身:all,右腕:subsets.右腕,左腕:subsets.左腕,両腕:subsets.両腕,頭:[4,5],胸:[1,2,3],腰:[0,18],右脚:[12,13,14],左脚:[15,16,17],両脚:subsets.両脚,下半身:lower,上半身:subsets.上半身,右手:[8,20],左手:[11,19]};
@@ -124,6 +126,10 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     stop();keep(rows.filter((_,k)=>i!==k),-1);replace='';sub='';render();
   }
   function go(next,detail=''){
+    if(next==='つなぎ'&&page!=='つなぎ'&&sub!=='settings'){
+      targetOnly=false;
+      if(rows.some(v=>v.type==='adjust'&&overlaps(v,a,b)))ids=all;
+    }
     if(detail!=='parts'&&detail!=='multi'){assignKeys=false;partReturn='';}
     stop();page=next;sub=detail;replace='';compare=false;render();
   }
@@ -132,7 +138,14 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     partReturn=back;assignKeys=assign;go(page,'parts');
   }
   function finishParts(){
-    const detail=partReturn;assignKeys=false;partReturn='';go(page,detail);
+    const detail=partReturn;
+    if(detail==='project')pasteScope=ids;
+    if(detail==='settings'&&active()?.item){
+      const scope=available(ids);
+      if(!scope.length)return hint('この部位は固定中です');
+      if(!same(scope,active().ids))modify({ids:scope},false);
+    }
+    assignKeys=false;partReturn='';go(page,detail);
   }
   function pick(list){
     if(!list.length)return hint('部位を選んでください');
@@ -152,11 +165,13 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
   const closeButton=button(head,'取消',()=>work?backLive():cancel(),'quiet');
   const back=button(head,'↶',()=>transfer(undo,redo)),forward=button(head,'↷',()=>transfer(redo,undo));
   back.setAttribute('aria-label','一手戻す');forward.setAttribute('aria-label','やり直す');
-  const workButton=button(head,'新規・作品',()=>go(page,'project'),'smWork');
+  let pasteScope=null;
+  const workButton=button(head,'新規・作品',()=>{pasteScope=null;go(page,'project');},'smWork');
   workButton.setAttribute('title','振付スタジオ');
   const commit=button(head,'反映',()=>{stop();if(work)openSave(false);else save(rows,a);},'accent');
   const part=button(tools,'全身',()=>sub==='parts'?finishParts():chooseParts(),'on');
   button(tools,'マイク',()=>go(page,sub==='mic'?'':'mic'));
+  const touchEdit=button(tools,'ここを編集',()=>editCurrent(),'violet');
   const dots=button(tools,'操作点',()=>{pins=!pins;rig.pins(pins);sync();},'on');
   button(tools,'拡大',()=>{zoomed=!zoomed;rig.view(zoomed?'focus':'reset');});
   button(tools,'正面',()=>{zoomed=false;rig.view('reset');});
@@ -185,11 +200,12 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
   const row=()=>el(panel,'div','smRow');
   const pct=x=>(x-start)/span*100+'%';
   function cursor(){
-    needle.style.left=pct(time);timing.textContent=fmt(a)+' – '+fmt(b)+' 秒';
+    needle.style.left=pct(time);
+    touchEdit.textContent=(work?(Math.round(100+time/beat*100)/100)+'拍':fmt(time)+'秒')+' 編集';timing.textContent=fmt(a)+' – '+fmt(b)+' 秒';
     length.textContent=fmt(b-a)+'s';scrub.value=a;
     if(work){
       const count=n=>Math.round(n/beat*100)/100;
-      timing.textContent=(1+count(a))+'拍 〜 '+(Math.abs(b-D)<.001?'終点':(1+count(b))+'拍');
+      timing.textContent=count(a+beat)+'拍 〜 '+(Math.abs(b-D)<.001?'終点':count(b+beat)+'拍');
       length.textContent=count(b-a)+'拍';
     }
     left.style.left=pct(a);right.style.left=pct(b);band.style.left=pct(a);band.style.width=(b-a)/span*100+'%';
@@ -213,6 +229,9 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     }
     rows.forEach((v,i)=>{
       if(!overlaps(v,start,start+span))return;
+      if(v.type==='adjust'){
+        const dot=el(track,'em','smDot smAdjust');dot.style.left=pct(peak(v));
+      }
       if(v.type==='keys')for(const k of v.keys){
         const dot=el(track,'em','smDot');dot.style.left=pct(v.at+k.at*v.length);
       }
@@ -241,6 +260,12 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     const g=gesture;gesture=null;
     if(!g.moved||g.mode==='seek'){
       time=clamp(g.moved?time:g.seek,0,D);
+      if(!g.moved){
+        const targets=rows.filter(v=>v.type==='adjust').map(peak);
+        if(work)targets.push(Math.round(time/beat)*beat);
+        const nearest=targets.sort((x,y)=>Math.abs(x-time)-Math.abs(y-time))[0];
+        if(Math.abs(nearest-time)<Math.min(.075,g.dx*7))time=clamp(nearest,0,D);
+      }
       if(time<a||time>b){const x=clamp(time,0,D-(b-a));return setRange(x,x+b-a,true);}
     }
     if(work&&g.moved&&g.mode!=='seek'){
@@ -293,14 +318,20 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     for(const [name,list] of Object.entries(choices))button(grid,name,()=>{pick(list);finishParts();},same(ids,list)?'on':'');
     const r=row();
     select(r,'関節単位',['個別に選択',...joints,'腰位置','左指','右指'],0,i=>{if(i)pick([i-1]);});
-    button(r,'複数選択',()=>go(page,'multi'));
+    button(r,'複数選択',()=>{sub='multi';render();});
     button(r,'完了',finishParts,'accent');
   }
   function multiPanel(){
     const r=row();button(r,'全選択',()=>pick(all));button(r,'選択解除',()=>{ids=[];render();});
     button(r,'完了',()=>ids.length?finishParts():hint('部位を選んでください'),'accent');
     const grid=el(panel,'div','smGrid');
-    [...joints,'腰位置','左指','右指'].forEach((n,i)=>button(grid,n,()=>{
+    for(const [n,group] of zones){
+      const on=group.every(j=>ids.includes(j));
+      button(grid,n,()=>{ids=on?ids.filter(j=>!group.includes(j)):[...new Set([...ids,...group])];render();},on?'on':'');
+    }
+    const detail=el(panel,'details');el(detail,'summary','','関節を個別に選択');
+    const jointsGrid=el(detail,'div','smGrid');
+    [...joints,'腰位置','左指','右指'].forEach((n,i)=>button(jointsGrid,n,()=>{
       ids=ids.includes(i)?ids.filter(j=>j!==i):[...ids,i];render();
     },ids.includes(i)?'on':''));
   }
@@ -439,7 +470,7 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     let item,label,scopeIds;
     if(paste){
       if(!rows.length)return hint('先に動きを追加してください');
-      scopeIds=ids.filter(i=>!liveDraft.locks.includes(i));
+      scopeIds=(pasteScope||projectParts()).filter(i=>!liveDraft.locks.includes(i));
       if(!scopeIds.length)return hint('ライブでこの部位が固定されています');
       item=record(a,b);label=work.name||'自作振付';
     }
@@ -455,6 +486,9 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     const item=anim.capture({...clip,studioMix:rows},x,y);
     if(work)item.studioFrame=true;
     return item;
+  }
+  function projectParts(){
+    return [...new Set(rows.filter(v=>v.type!=='repair'&&overlaps(v,a,b)).flatMap(v=>v.ids))];
   }
   function projectPanel(){
     const top=row();
@@ -472,7 +506,7 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     button(r,clicks?'拍音 ON':'拍音 OFF',()=>{clicks=!clicks;render();},clicks?'on':'');
     button(row(),'作品を保存',()=>openSave(false),'violet');
     const put=row();
-    button(put,title(ids)+' ▾',()=>chooseParts('project'),'on');
+    button(put,pasteScope?title(pasteScope)+' ▾':'編集した部位 ▾',()=>{ids=pasteScope||projectParts();chooseParts('project');},'on');
     button(put,'選択範囲をライブへ配置',()=>backLive(true));
     el(panel,'small','','ライブの '+fmt(liveDraft.a)+'〜'+fmt(liveDraft.b)+' 秒に長さを合わせます。');
   }
@@ -561,14 +595,14 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     const v=keyLayer();
     return sample(frameTime(),{...clip,studioMix:v?rows.slice(0,selected+1):rows});
   }
-  function changeKey(value,at=frameX){
-    const v=keyLayer(),scope=v?.ids||available(ids);
+  function changeKey(value,at=frameX,extra=[]){
+    const v=keyLayer(),scope=[...new Set([...(v?.ids||available(ids)),...available(extra)])];
     if(!scope.length)return hint('部位を選んでください');
     const keys=putKey(v?.keys||[],at,value);
     if(!keys.length){remove(selected);return;}
     const layerData=v||layer({type:'keys',ids:scope,name:title(scope)+'・コマ',enter:0,leave:0});
     const next=rows.slice(),index=v?selected:rows.length;
-    next[index]={...layerData,keys};
+    next[index]={...layerData,keys,ids:scope};
     keep(next,index);frameX=at;time=frameTime();go('コマ');
   }
   function editKey(kind){
@@ -585,12 +619,12 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       else if(base.kind===2)base.kind=0;
       existing={base};
     }
-    editing=foundationUI({app,view,rig,male,initial,existing,kind,locks:all.filter(j=>!scope.includes(j)),
+    editing=foundationUI({app,view,rig,male,initial,existing,kind,locks,
       range:frameLabel(frameX)+' ・ '+title(scope),
-      finish:value=>{
+      finish:(value,opened)=>{
         editing();editing=null;rig.pins(pins);
         if(!value)return render();
-        changeKey({...value,p:neutral(value.p),style:current?.style});
+        changeKey({...value,p:neutral(value.p),style:current?.style},frameX,changedParts(opened,value.p));
       }});
   }
   function pickFrame(){
@@ -676,14 +710,14 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       initial[79]=frame[79];
     }
     const scope=old?.ids||available(ids);
-    editing=foundationUI({app,view,rig,male,initial,locks:all.filter(j=>!scope.includes(j)),existing:old,kind,
+    editing=foundationUI({app,view,rig,male,initial,locks,existing:old,kind,
       range:fmt(a)+'〜'+fmt(b)+'秒',
-      finish:value=>{
+      finish:(value,opened)=>{
         editing();editing=null;rig.pins(pins);
         if(value){
           if(old){selected=rows.indexOf(old);replace='basic';}
           const entry=old?{...old}:{...layer({type:'pose',ids:scope}),enter:0,leave:0};
-          add({...entry,...value,name:'基本・'+value.name},'basic');
+          add({...entry,...value,ids:[...new Set([...scope,...available(changedParts(opened,value.p))])],name:'基本・'+value.name},'basic');
           page='ポーズ';sub='';poseTab=0;
         }
         render();
@@ -765,12 +799,13 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       motion=categories[i];replace='';ids=[all,lower,[4,5],subsets.両腕,[0,1,2,3,4,18],all][i];render();
     });
     button(r,title(ids)+' ▾',()=>go(page,'parts'),'on');
-    button(r,'＋ 重ねる',()=>{replace='';hint('次の候補を別の動きとして追加します');});
+    button(r,'＋ 重ねる',()=>{replace='';hint('次の動きを追加します。同じ部位は比率を調整できます');});
     if(motion==='ステップ')button(r,'＋ 作る',()=>{selected=-1;frameX=0;ids=lower;go('コマ');},'violet');
     const key='motion'+motion+ids;
     function move(name,item){
-      const repeat=work&&motion==='ステップ'&&b-a>item.duration+.002;
-      return {name,frame:u=>sample(u*item.duration,item),pick:()=>add(layer({type:'move',item,name,ids:available(ids),
+      const stepMotion=motion==='ステップ',repeat=work&&stepMotion&&b-a>item.duration+.002;
+      const parts=stepMotion&&gestureStep(item.step)&&same(ids,lower)?[...ids,...subsets.両腕]:ids;
+      return {name,frame:u=>sample(u*item.duration,item),pick:()=>add(layer({type:'move',item,name,ids:available(parts),stepMotion,blend:.5,
         fit:repeat?'repeat':'fit',...(work&&a===0&&b===D?{enter:0,leave:0}:{})}),key,true)};
     }
     if(motion==='自作')return tiles(library.filter(v=>v.type!=='ポーズ'&&v.clip?.duration).map(v=>move(v.name,v.clip)),true);
@@ -879,11 +914,23 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     if(active())button(scope,'選択中のみ',()=>{targetOnly=true;render();},targetOnly?'violet':'');
     function applyJoin(reset=false){
       stop();
-      const matches=v=>v.type!=='mic'&&overlaps(v,a,b)&&(!targetOnly||!active()||v===active())&&v.ids.some(j=>ids.includes(j));
+      const matches=v=>v.type!=='mic'&&v.type!=='adjust'&&overlaps(v,a,b)&&(!targetOnly||!active()||v===active())&&v.ids.some(j=>ids.includes(j));
       const next=[];
       let count=0;
       for(const v of rows){
+        if(v.type==='adjust'&&(!targetOnly||v===active())&&peak(v)>=a&&peak(v)<b&&v.ids.some(j=>ids.includes(j))){
+          const x=peak(v),start=Math.max(a,x-(reset?beat:enter)),end=Math.min(b,x+(reset?beat:leave));
+          const rest=v.ids.filter(j=>!ids.includes(j));
+          if(rest.length)next.push({...v,ids:rest});
+          const length=Math.max(.000001,end-start);
+          next.push({...v,ids:v.ids.filter(j=>ids.includes(j)),at:start,length,center:(x-start)/length,style:reset?'soft':styles[style]});
+          count++;continue;
+        }
         if(!matches(v)){next.push(v);continue;}
+        // A local join must not change the fades at either end of a longer clip.
+        if(!targetOnly&&v.at<a-.000001&&endOf(v)>b+.000001&&v.type!=='repair'&&v.type!=='keys'){
+          next.push(v);continue;
+        }
         if(v.type==='repair'){
           const idsLeft=v.ids.filter(j=>!ids.includes(j));
           if(idsLeft.length)next.push({...v,ids:idsLeft});
@@ -905,16 +952,21 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
             enter:reset?0:enter,leave:reset?0:leave,outside:reset?false:outside});
           continue;
         }
-        const duration=Math.min(.15,v.length*.22);
-        next.push({...v,ids:v.ids.filter(j=>ids.includes(j)),enter:reset?duration:enter,leave:reset?duration:leave,
+        const duration=work&&v.at===0&&endOf(v)===D?0:Math.min(.15,v.length*.22);
+        const whole=work&&!targetOnly&&v.at===0&&Math.abs(endOf(v)-D)<.001;
+        next.push({...v,ids:v.ids.filter(j=>ids.includes(j)),enter:whole||!targetOnly&&v.at<a?v.enter:reset?duration:enter,
+          leave:whole||!targetOnly&&endOf(v)>b?v.leave:reset?duration:leave,
           style:reset?'soft':styles[style],outside:reset?false:outside});
       }
       if(!targetOnly||!active()){
         const points=[...cues.steps,...cues.poses,...clip.parts,...Object.values(clip.layers||{}).flat(),
           ...clip.routine?.steps||[],...clip.routine?.poses||[],...clip.routine?.regions||[]];
         const cuts=[...new Set(points.flatMap(v=>[v.at,endOf(v)]).filter(n=>n>a+.001&&n<b-.001))];
-        if((count||cuts.length)&&!reset&&(enter||leave))
-          next.push({...range(),name:'区間のつなぎ',type:'repair',ids:available(ids),cuts,enter,leave,style:styles[style]});
+        const inner=x=>x>a+.001&&x<b-.001;
+        const scope=available(ids).filter(j=>cuts.length||next.some(v=>v.type!=='adjust'&&v.type!=='repair'&&
+          v.ids.includes(j)&&(inner(v.at)||inner(endOf(v)))));
+        if(scope.length&&!reset&&(enter||leave))
+          next.push({...range(),name:'区間のつなぎ',type:'repair',ids:scope,cuts,enter,leave,style:styles[style]});
         if(!count&&!cuts.length&&!reset)return hint('区間内に境目がありません。「両端から作成」でつなげます');
       }
       keep(next,-1);replace='';render();loop(true);
@@ -942,10 +994,10 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       button(row(),'この区間の手動調整だけを外す',()=>{
         const next=[];
         for(const v of rows){
-          if(!v.manual||!overlaps(v,a,b)){next.push(v);continue;}
+          if(!v.manual||!overlaps(v,a,b)||v.type==='adjust'&&(peak(v)<a||peak(v)>=b)){next.push(v);continue;}
           const rest=v.ids.filter(j=>!ids.includes(j)),shared=v.ids.filter(j=>ids.includes(j));
           if(rest.length)next.push({...v,ids:rest});
-          if(!shared.length)continue;
+          if(!shared.length||v.type==='adjust')continue;
           if(v.at<a)next.push({...v,ids:shared,length:a-v.at,leave:0});
           if(endOf(v)>b)next.push({...v,ids:shared,at:b,length:endOf(v)-b,enter:0});
         }
@@ -963,11 +1015,16 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       const v=rows[i];if(sub!=='all'&&!overlaps(v,a,b))continue;
       const item=el(list,'div','smItem');
       const edit=button(item,'',()=>{
-        selected=i;a=v.at;b=endOf(v);time=mid();focus();stop();sub='settings';render();
+        selected=i;a=v.at;b=endOf(v);time=v.type==='adjust'?peak(v):mid();focus();stop();sub='settings';render();
       },i===selected?'on':'');
-      el(edit,'strong','',v.name);
-      const label=work?(1+Math.round(v.at/beat*100)/100)+'拍目から '+Math.round(v.length/beat*100)/100+'拍':fmt(v.at)+'〜'+fmt(endOf(v))+'秒';
-      el(edit,'small','',(v.type==='mic'?'マイク':title(v.ids))+'　'+label);
+      el(edit,'strong','',v.name+(v.type==='adjust'?' ・ '+stamp(peak(v)):''));
+      if(v.item){
+        const thumb=el(edit,'canvas','smMotionThumb');thumb.width=thumb.height=104;
+        const p=sample(sourceTime(v,v.at+v.length*.375),v.item).slice();p.fill(0,75,79);
+        rig.card(thumb,p,true,male);show(sample());
+      }
+      const label=work?(Math.round(100+v.at/beat*100)/100)+'拍目から '+Math.round(v.length/beat*100)/100+'拍':fmt(v.at)+'〜'+fmt(endOf(v))+'秒';
+      el(edit,'small','',(v.type==='mic'?'マイク':v.part||title(v.ids))+'　'+label);
       const rail=el(edit,'div','smRail');
       const band=el(rail,'i');band.style.left=100*v.at/D+'%';band.style.width=100*v.length/D+'%';
       button(item,'解除',()=>remove(i),'danger');
@@ -979,6 +1036,21 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     if(v.type==='keys')button(row(),'コマを再編集',()=>{frameX=0;ids=v.ids;go('コマ');},'accent');
     if(v.base)button(row(),'基本姿勢を再編集',()=>openBase(null,v),'accent');
     const top=row();button(top,'‹ 一覧',()=>go('合成中'));el(top,'strong','',v.name);button(top,'解除',()=>remove(selected),'danger');
+    if(v.type==='adjust'){
+      const x=peak(v);
+      button(top,stamp(x)+' を編集',()=>{time=x;editCurrent();},'accent');
+      const set=(start,end,style=v.style)=>{
+        if(end-start<.001)return hint('入りか抜きの長さを指定してください');
+        a=start;b=end;time=x;modify({at:a,length:b-a,center:(x-a)/(b-a),style});
+      };
+      const r=row();el(r,'span','','前後の拍数');
+      number(r,'手直しの入り',(x-a)/beat,n=>set(Math.max(0,x-n*beat),b),0,x/beat,.25);
+      number(r,'手直しの抜き',(b-x)/beat,n=>set(a,Math.min(D,x+n*beat)),0,(D-x)/beat,.25);
+      const opts=row();
+      for(const n of [.25,.5,1,2])button(opts,n+'拍',()=>set(Math.max(0,x-beat*n),Math.min(D,x+beat*n)));
+      select(opts,'手直しのつなぎ',['自然','一定','キレ','タメ'],styles.indexOf(v.style),i=>set(a,b,styles[i]));
+      return;
+    }
     const r=row();
     number(r,'開始秒',v.at,n=>{a=n;modify({at:a,length:b-a});},0,b-.04);
     el(r,'span','','〜');
@@ -986,6 +1058,10 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     button(r,'入り・抜き',()=>{
       if(v.ids.length)ids=v.ids;enter=v.enter;leave=v.leave;outside=!!v.outside;style=Math.max(0,styles.indexOf(v.style));targetOnly=true;go('つなぎ');
     });
+    if(v.item){
+      const parts=row();
+      button(parts,'適用部位　'+title(v.ids)+' ▾',()=>{ids=v.ids;chooseParts('settings');},'on');
+    }
     if(v.item||v.type==='iso'){
       const opts=row(),vals=[.5,.75,1,1.25,1.5,2];
       select(opts,'速度',vals.map(x=>'速さ '+x+'倍'),vals.indexOf(v.speed||1),i=>{
@@ -996,9 +1072,14 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     }
     if(v.item||v.type==='pose'){
       const mode=row();
-      button(mode,'置き換え',()=>modify({ref:null}),v.ref?'':'on');
-      button(mode,'重ねる',()=>modify({ref:v.item?neutral(sample(0,v.item)):neutral(sample(a,{...clip,studioMix:rows.slice(0,selected)}))}),v.ref?'on':'');
-      if(v.item)button(mode,v.fit==='repeat'?'繰り返し':'区間に合わせる',()=>modify({speed:1,fit:v.fit==='repeat'?'fit':'repeat'}),'on');
+      button(mode,'置き換え',()=>modify({ref:null,blend:null}),!v.ref&&v.blend==null?'on':'');
+      if(v.item){
+        const ratios=[.1,.25,.5,.75,.9];
+        select(mode,'同じ部位の合成比率',['混ぜる',...ratios.map(x=>'元 '+Math.round(100-100*x)+'：'+Math.round(100*x))],
+          1+ratios.indexOf(v.blend),i=>modify({ref:null,blend:ratios[i-1]??.5}));
+      }
+      button(mode,'差分を重ねる',()=>modify({blend:null,ref:v.item?neutral(sample(0,v.item)):neutral(sample(a,{...clip,studioMix:rows.slice(0,selected)}))}),v.ref?'on':'');
+      if(v.item)button(row(),v.fit==='repeat'?'繰り返し':'区間に合わせる',()=>modify({speed:1,fit:v.fit==='repeat'?'fit':'repeat'}),'on');
       if(v.item)button(mode,'左右反転',()=>modify({ids:v.ids.map(i=>reflected[i]),mirror:v.mirror?null:rig.reflection()}),v.mirror?'on':'');
     }
     if(v.type==='mic')button(row(),'マイク調整',()=>go(page,'mic'));
@@ -1056,43 +1137,57 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       }};
     fn[sub||page]();
   }
-  function direct(j){
-    stop();rig.select(j);
-    const base=sample(),z=[0,0,0];
-    rig.apply(base,true,male,true);
-    const {step}=rig.partMove(clone(base),j,z,z,true,new Set(),locks);
-    let i=-1;
-    const move=delta=>{
-      if(locks.includes(j))return;
-      if(i<0){
-        app.classList.add('smDragging');cancelAnimationFrame(painting);
-        i=rows.length;keep([...rows,layer({type:'pose',name:joints[j]+' 手動',manual:true,p:base.slice(),ids:[j]})]);
-      }
-      const p=clone(base);rig.apply(p,true,male,true);
-      rig.partMove(p,j,delta.map(n=>n/step),z,true,new Set(),locks);
-      if(j===8||j===11)p.splice(j*4,4,...base.slice(j*4,j*4+4));
-      const changed=all.filter(k=>k<=18&&p.slice(4*k,4*k+(k===18?3:4)).some((x,n)=>Math.abs(x-base[4*k+n])>.000001));
-      rows[i]={...rows[i],p:neutral(p),ids:changed};show(p);
-    };
-    move.tap=()=>{
-      const group=j<6?j===0?'腰':j<4?'胸':'頭':j<9?'右腕':j<12?'左腕':j<15?'右脚':'左脚';
-      ids=choices[group];side=group[0];if(!['左','右'].includes(side))side='両方';
-      if(page==='ポーズ')poseTab=1;
-      if(page==='ポーズ')category=[7,6,6,6,5,5,1,2,3,1,2,3,8,9,10,8,9,10][j];
-      replace='';sub='';render();
-    };
-    return move;
+  const stamp=x=>work?(Math.round(100+x/beat*100)/100)+'拍':fmt(x)+'秒';
+  function editCurrent(touch){
+    if(editing||setupDraft)return;
+    stop();cancelAnimationFrame(painting);compare=false;
+    const x=time=Math.min(time,D-.000001);
+    const initial=sample(x),body=rig.profile().body();
+    const gaps=body.probe(initial).map(f=>f.gap);
+    const base=defaults(initial[76]>.001?2:0);
+    base.height=initial[76]*100;
+    base.toes=initial.toes;
+    base.free=gaps.map(g=>base.kind===2||g>Math.min(...gaps)+.006);
+    base.feet=base.free.map(f=>f?5:1);
+    editing=foundationUI({app,view,rig,male,initial,existing:{base},locks,touch,adjusting:true,range:stamp(x),
+      finish:value=>{
+        editing();editing=null;rig.pins(pins);
+        if(value){
+          const reference=sample(x,{...clip,studioMix:rows.filter(v=>v.type!=='adjust')});
+          // Height restored by the ground solver belongs to the foot edit.
+          // It must disappear when that edit is removed.
+          const edited=value.p;
+          if([72,73,76].every(i=>Math.abs(initial[i]-edited[i])<1e-6)&&
+            Math.abs(initial[74]-edited[74])>1e-6){
+            const check=Object.assign(edited.slice(),{toes:edited.toes});
+            check[74]=initial[74];body.floorAfterMix(check,true,{kind:2});
+            if(Math.abs(check[74]-edited[74])<1e-6)edited[74]=initial[74];
+          }
+          const next=correct(rows,x,beat,D,initial,edited,reference,locks,value.base);
+          if(next.some((v,i)=>v!==rows[i])){
+            keep(next,-1);replace='';sub='';
+            if(page==='コマ')page='合成中';
+          }
+        }
+        render();
+      }});
   }
-  function endDrag(){
-    if(!app.classList.contains('smDragging'))return;
-    app.classList.remove('smDragging');replace='';render();
+  function beginTouch(e){
+    if(editing||setupDraft||!e.isPrimary||e.target.closest('.smTools,select,button:not(.pin)'))return;
+    const rect=view.getBoundingClientRect();
+    const hit=partAt(rig,e.clientX-rect.left,e.clientY-rect.top);
+    if(!hit)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    editCurrent({...hit,event:e,left:rect.left,top:rect.top,plane:rig.bodyPlane()});
   }
-  view.addEventListener('lostpointercapture',endDrag);
+  view.addEventListener('pointerdown',beginTouch,true);
+  // Keep the existing rig's camera gestures and optional joint markers.
+  function direct(){return null;}
   direct.marked=j=>ids.length===all.length?undefined:ids.includes(j);
   drag(direct);rig.select(-1);render();
   return {dispose(){
     editing?.();stop();metronome?.close().catch(()=>{});app.classList.remove('smFree','smPreparing');clearTimeout(notice);cancelAnimationFrame(painting);
-    view.removeEventListener('lostpointercapture',endDrag);
+    view.removeEventListener('pointerdown',beginTouch,true);
     head.remove();dock.remove();tools.remove();toast.remove();app.classList.remove('making','studioMix','smDragging');
   }};
 }

@@ -1,4 +1,5 @@
 // Live layers are evaluated in insertion order, never baked into the source.
+import {corrections} from './studio-adjust.js';
 import {segment} from './studio-frames.js';
 import {hands,encode,easeHands} from './hands.js';
 import {defaultMic} from './performance.js';
@@ -33,7 +34,7 @@ export function sourceTime(v,t){
 export function joins(list,rule,channel){
   const edges=new Set(rule.cuts||[]);
   for(const v of list){
-    if(v.type==='repair'||!v.ids.includes(channel))continue;
+    if(v.type==='repair'||v.type==='adjust'||!v.ids.includes(channel))continue;
     edges.add(v.at);edges.add(Math.round(endOf(v)*1000)/1000);
   }
   const points=[...edges].filter(x=>x>rule.at+.001&&x<endOf(rule)-.001).sort((x,y)=>x-y);
@@ -77,11 +78,14 @@ export function trackPlayer(T){
   }
   return function play(out,t,list,env){
     let guard=false,stance=null;
+    const adjusted=[],occupied=new Map();
+    let hasStep=false;
     const actor=env.actor||(p=>p);
     for(const v of list){
+      if(v.type==='adjust'){adjusted.push(v);continue;}
       if(v.type==='repair'){
         if(t<v.at||t>=endOf(v))continue;
-        const sources=list.slice(0,list.indexOf(v)).filter(o=>o.type!=='repair');
+        const sources=list.slice(0,list.indexOf(v)).filter(o=>o.type!=='repair'&&o.type!=='adjust');
         const sections=new Map();
         for(const j of v.ids){
           const pair=joins(sources,v,j).find(([a,b])=>t>=a&&t<b);
@@ -160,16 +164,49 @@ export function trackPlayer(T){
           target=local;
         }
       }
-      if(v.item?.studioFrame&&v.ids.includes(18)){
+      if(v.item?.studioFrame&&!v.stepMotion&&v.ids.includes(18)){
         out[76]+=u*(target[76]-out[76]);
         stance={kind:2};
       }
       let ref=v.ref?actor(v.ref):null;
       if(v.mirror){target=reflect(target,v.mirror);if(ref)ref=reflect(ref,v.mirror);}
-      mix(out,target,v.ids,u*(v.power??1),ref);
+      // Only simultaneously active motion sources share a channel. Removing
+      // the bottom source immediately gives the remaining one its full weight.
+      const motion=v.type==='move'||v.type==='keys';
+      const power=u*(v.power??1),step=v.stepMotion&&v.ids.includes(18);
+      const k=v.item?.step,turn=step&&(k===15||k===27);
+      const turnOnly=turn&&hasStep&&v.blend!=null;
+      if(step){
+        if(turn){
+          const phase=(t-v.at)*(v.speed||1)/(v.fit==='repeat'?v.item.duration:v.length);
+          out[78]+=(v.reverse?-1:1)*power*(k===15?2:1)*Math.PI*phase;
+        }else{
+          // As in combo.decorate, travel adds to the route. Footwork owns
+          // the legs when combined with a turn, regardless of insertion order.
+          for(const i of [75,77,78])out[i]+=power*target[i];
+          out[76]+=power*(target[76]-out[76])*(hasStep?v.blend??1:1);
+          hasStep=true;
+        }
+        stance={kind:2};
+      }
+      if(!turnOnly){
+        if(v.blend!=null&&motion&&!ref){
+          const groups=new Map();
+          for(const j of v.ids){
+            const old=occupied.get(j)||0;
+            const ratio=old?1-old*(1-v.blend):1;
+            if(!groups.has(ratio))groups.set(ratio,[]);
+            groups.get(ratio).push(j);
+          }
+          for(const [ratio,ids] of groups)mix(out,target,ids,power*ratio);
+        }else mix(out,target,v.ids,power,ref);
+      }
+      if(motion&&!turn&&!(step&&k===0))for(const j of v.ids)occupied.set(j,Math.max(occupied.get(j)||0,u));
     }
     if(guard&&out.equipment==='hand')env.profile?.guardMic(out,env.mount,hands(out[79]).swap);
     if(stance)env.profile?.body?.().floorAfterMix(out,true,stance);
+    if(adjusted.length&&corrections(T,out,adjusted,t,ease))
+      env.profile?.body?.().floorAfterMix(out,true,{kind:2});
     return out;
   };
 }

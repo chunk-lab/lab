@@ -1310,3 +1310,8 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 @media(orientation:landscape) and (min-width:680px){
  #app.studioMix.smPreparing{grid-template-rows:0 minmax(0,1fr)!important}
 }
+.smDot.smAdjust{background:#ffb784;box-shadow:0 0 0 1px #723f2b}
+.smItem>button:first-child:has(.smMotionThumb){position:relative;padding-left:56px!important}
+.smMotionThumb{position:absolute;left:3px;top:50%;transform:translateY(-50%);width:48px;height:48px;pointer-events:none}
+#app.studioMix .smTools button{min-width:0;white-space:nowrap;padding-inline:4px}
+#app.studioMix .smTools button:nth-child(3){color:#fff0bc;border-color:#efc274}

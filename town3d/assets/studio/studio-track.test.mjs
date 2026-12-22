@@ -129,3 +129,47 @@ test('a hand layer over a new step survives capture, reload and reuse in another
   near(rot(placed,13),.9);near(rot(placed,6),.15);near(placed[76],.24);
   near(rot(anim.sample(dest,.5),13),.15);
 });
+
+import {correct,peak} from './studio-adjust.js';
+
+test('ordinary steps share only active channels and removing either leaves the other intact',()=>{
+  const play=trackPlayer(T),env={read:item=>pose(item.angle)};
+  const step={type:'move',stepMotion:true,at:0,length:4,enter:0,leave:0,ids:[0,12,13,14,18],item:{step:1,angle:.2,duration:2},blend:.5};
+  const over={...step,ids:[12,13,14,15,16,17,18],at:1,length:2,item:{step:2,angle:1,duration:2}};
+  for(const [t,rows,expected] of [[.5,[step,over],.2],[1.75,[step,over],.6],[2,[over],1],[2,[step],.2],[2,[step,{...over,blend:.25}],.4],[3,[step,over],.2]]){
+    const out=play(pose(0),t,rows,env);
+    near(rot(out,12),expected);near(rot(out,8),0);
+    if(t===1.75){near(rot(out,0),.2);near(rot(out,15),1);}
+  }
+  const turn={...step,item:{step:15,angle:.8,duration:4}};
+  for(const list of [[step,turn],[turn,step]]){
+    const p=play(pose(0),2,list,env);
+    near(rot(p,12),.2);near(p[78],Math.PI);
+  }
+});
+test('hand and foot corrections follow the moving base, peak exactly, and can be removed separately',()=>{
+  const play=trackPlayer(T);
+  const raw=t=>pose(.1+t*.15);
+  const edit=(t,joints,amount)=>{
+    const p=raw(t),delta=pose(.1+t*.15+amount);
+    for(const j of joints)p.splice(j*4,4,...delta.slice(j*4,j*4+4));
+    return correct([],t,.5,4,raw(t),p,raw(t),[],{feet:[5,1],kind:0});
+  };
+  const both=edit(1.5,[6,7,12,13,14],.7);
+  assert.deepEqual(both.map(v=>v.part),['右腕','右脚']);
+  const restored=JSON.parse(JSON.stringify(both));
+  for(let i=0;i<240;i++){
+    const t=i/60,base=.1+t*.15,f=Math.max(0,1-2*Math.abs(1.5-t));
+    const layer=base+.7*f*f*(3-2*f);
+    const out=play(raw(t),t,restored,{});
+    for(let j=0;j<18;j++)near(rot(out,j),[6,7,12,13,14].includes(j)?layer:base);
+    const hand=play(raw(t),t,restored.slice(0,1),{});
+    near(rot(hand,6),layer);near(rot(hand,12),base);
+  }
+  const first=edit(0,[6],.35);
+  near(rot(play(raw(0),0,first,{}),6),.45);
+  const next=edit(2.5,[6,7],.3);
+  near(rot(play(raw(2),2,[...next,...both],{}),6),.9);
+  near(rot(play(raw(2),2,both,{}),6),.4);
+  near(peak(retime(next,2)[0]),5);
+});

@@ -232,6 +232,24 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     }else elbow(a,target);
     extend(j,s,flat);
   }
+  // A sampled step has no stance sliders to rebuild it from. Slide only
+  // the foot being dragged, keeping its orientation and the other leg.
+  function slide(p,j,delta){
+    apply(p);
+    const target=at(j),hip=at(j-2);
+    target.x+=delta.x;target.z+=delta.z;
+    target.y+=floor-surface(j);
+    const reach=Math.sqrt(Math.max(0,(lengths[j-2]+lengths[j-1]-.000001)**2-(target.y-hip.y)**2));
+    const d=vec(target.x-hip.x,0,target.z-hip.z).clampLength(0,reach);
+    target.x=hip.x+d.x;target.z=hip.z+d.z;
+    for(let i=0;i<4;i++){
+      elbow(j-2,target);
+      const error=floor-surface(j);
+      if(Math.abs(error)<.00005)break;
+      target.y+=error;
+    }
+    return saveBody(Object.assign(p.slice(),{free:p.free?.slice()}));
+  }
   function clearHands(){
     // A deep squat can bring a relaxed hand below its feet. Bend the arm
     // before moving the pelvis, so planted legs stay on the ground.
@@ -637,5 +655,5 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
         point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
     });
   }
-  return {build,move,turn,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
+  return {build,move,slide,turn,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
 }
