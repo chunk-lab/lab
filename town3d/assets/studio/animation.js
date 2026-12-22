@@ -1,3 +1,4 @@
+import {applyEdits} from './edit-points.js';
 import {trackPlayer,windowOf} from './studio-track.js';
 import {equipmentAt,equipmentCode} from './equipment.js';
 import {bridgePlayer} from './bridges.js';
@@ -132,6 +133,7 @@ export function engine({T,score,stand,festival},binary){
   }
   // キーには腰の基準位置からの相対量を保存。キャラを替えても高さを引き継がない。
   const origin=[.0155744,-.000038455,.438662];
+  const offset=[0,0,0];
   function relative(p){
     for(let i=0;i<3;i++)p[72+i]+=origin[i]-hips.idle[1][i];
     return p;
@@ -237,6 +239,7 @@ export function engine({T,score,stand,festival},binary){
           return perform({routine,duration:region.length,swing:contactRig?.swing},clamp(x-v.at,0,v.length),p.slice(),read);
         }});
     }
+    if(routine?.edits&&!raw)applyEdits(result,routine.edits,t,offset);
     return result;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
@@ -517,5 +520,5 @@ export function engine({T,score,stand,festival},binary){
     }
     const data=new Float32Array(index.length+frames.length);data.set(index);data.set(frames,index.length);return data;
   }
-  return {sample,relative,capture,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g,rig)=>{hips=h;sex=g;contactRig=rig;}};
+  return {sample,offset,relative,capture,bake,bars,danceMix,setMotions:m=>{motions=m;},get motions(){return motions;},cast:(h,g,rig)=>{hips=h;sex=g;contactRig=rig;for(let i=0;i<3;i++)offset[i]=h.idle[1][i]-origin[i];}};
 }

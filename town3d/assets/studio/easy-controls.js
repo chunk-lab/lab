@@ -1,0 +1,499 @@
+import {partAt,foundationUI,stanceGrid} from './foundation-ui.js';
+import {placeKnots} from './timeline.js';
+import {defaults} from './foundation.js';
+import {changedParts,zones} from './studio-adjust.js';
+import {all,bodyPicker,combine} from './parts.js';
+import {hands} from './hands.js';
+import {id,joints,clamp} from './animation.js';
+import {ms,endOf} from './routine.js';
+import {affected,applyEdits,blankEdits,blocked,connect,freeze,inSpan,intersects,movePoint,point,put,rebuild,selection,seams} from './edit-points.js';
+
+const clone=structuredClone;
+const starKey='town:studio:favoritePoses';
+const label=ids=>all.every(j=>ids.includes(j))?'全身':zones.filter(([,g])=>intersects(ids,g)).map(([n])=>n).join('・');
+const row=(...parts)=>'<div class="ecRow">'+parts.join('')+'</div>';
+const btn=(key,text,cls='')=>'<button type="button" class="'+cls+'" data-ec="'+key+'">'+text+'</button>';
+const pct=x=>Math.round(x*1000)/10+'%';
+const fmt=x=>Number(x.toFixed(3))+'秒';
+const empty=blankEdits();
+const same=(x,y)=>Math.abs(x-y)<.0005;
+const nearest=(list,x)=>list.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b,x+10000);
+
+export function easyControls(api){
+  const {app,view,rig,anim,now,seek,current,stop,change,render,message,esc,run,trial,book}=api;
+  const $=s=>app.querySelector(s);
+  const r=()=>current().routine;
+  const data=()=>r()?.edits||empty;
+  const edit=()=>r().edits??=blankEdits();
+  const time=()=>ms(now());
+  const state=()=>trial().pointState??={keys:[],ids:all.slice(),snap:true};
+  const beats=()=>trial().grid??=(api.beats());
+  const next=(t=time())=>beats().find(x=>x>t+.001)??current().duration;
+  const prev=(t=time())=>beats().findLast(x=>x<t-.001)??0;
+  const atBeat=(t=time())=>beats().findLast(x=>x<=t+.001)??0;
+  const title=t=>{const b=beats(),i=Math.max(0,b.findLastIndex(x=>x<=t+.001));return (i+1)+'拍'+(same(t,b[i]||0)?'':'・'+fmt(t));};
+  const times=()=>selection(data(),state().keys,state().range);
+  const span=()=>{const list=times();return list.length>1?[list[0],list.at(-1)]:[time(),time()];};
+  const pointHere=()=>data().points.findLast(k=>same(time(),k.at));
+  const frame=t=>anim.sample(current(),t);
+  const neutral=p=>Object.assign(anim.relative(p.slice()),{toes:p.toes});
+  function env(c=current()){
+    const profile=rig.profile(),raw={...c,routine:{...c.routine,edits:{...c.routine.edits,locks:[],mic:[]}}};
+    return {T:api.T,profile,mount:api.mount,offset:anim.offset,neutral,body:profile.body(),
+      sample:t=>anim.sample(c,t),raw:t=>anim.sample(raw,t)};
+  }
+  function prepare(c=current()){
+    const d=c.routine?.edits;
+    if(d&&(d.locks.length||d.mic.some(m=>m.guard)))rebuild(d,env(c));
+    return c;
+  }
+  function clear(){
+    Object.assign(state(),{keys:[],range:null,multi:false,start:null});
+  }
+  function select(k){
+    const s=state();
+    if(s.multi){
+      s.keys=s.keys.includes(k.id)?s.keys.filter(x=>x!==k.id):s.keys.concat(k.id);
+    }else if(s.start==null){clear();s.keys=[k.id];s.ids=k.ids.slice();}
+    seek(k.at);sync();
+  }
+  function range(){
+    const s=state();
+    if(s.start==null){
+      clear();s.start=time();message('終点に移動し「終点」をタップ');
+    }else{
+      if(same(s.start,time()))return message('違う時刻を選んでください');
+      s.range=[s.start,time()].sort((a,b)=>a-b);s.start=null;
+    }
+    sync();
+  }
+  let dispose,dialog,preview,restoreDialog,backDialog;
+  function close(){
+    dialog?.remove();dialog=null;backDialog=null;
+    if(restoreDialog){const fn=restoreDialog;restoreDialog=null;fn();}
+  }
+  function panel(name,html,fn,back){
+    close();stop();dialog=document.createElement('section');dialog.className='ecPanel';
+    dialog.innerHTML=row(btn('back','‹ 戻る'),'<strong>'+esc(name)+'</strong>',btn('cancel','取消'))+html;
+    app.append(dialog);backDialog=back;
+    dialog.onclick=e=>{
+      const el=e.target.closest('[data-ec]');if(!el)return;
+      e.stopPropagation();const [key,n]=el.dataset.ec.split(':');
+      if(key==='cancel'||key==='back'){const b=backDialog;close();if(key==='back')b?.();return;}
+      run(()=>fn(key,n,el));
+    };
+    return dialog;
+  }
+  function parts(done,initial=state().ids,back){
+    const s={ids:initial.slice(),lock:[]};
+    const el=panel('部位を選択','<div class="ecBody"></div>'+row(btn('use','この部位を使う','accent')),()=>{
+      if(!s.ids.length)return message('部位を選んでください');
+      close();done(s.ids);
+    },back);
+    const box=el.querySelector('.ecBody');
+    box.addEventListener('click',e=>{
+      if(e.target.closest('[data-part]')&&s.ids.length===all.length)s.ids=[];
+    },true);
+    bodyPicker(box,s,()=>{});
+  }
+  function target(done,back){parts(ids=>{state().ids=ids;sync();done?.();},state().ids,back);}
+  function save(p,base,name,ids=all){
+    const el=panel('ポーズを保存','<input id="ecName" maxlength="60" placeholder="ポーズ名" value="'+esc(name||'')+'">'+
+      row(btn('whole','全身',ids.length===all.length?'on':''),btn('part',ids.length===all.length?'部位を選ぶ':label(ids),ids.length===all.length?'':'on'))+row(btn('save','自作に保存','accent')),(key)=>{
+      const name=$('#ecName').value.trim();
+      if(key==='whole')return save(p,base,name,all);
+      if(key==='part')return parts(mask=>save(p,base,name,mask),ids,()=>save(p,base,name,ids));
+      if(!name)return message('ポーズ名を入れてください');
+      const value=neutral(p),mask=ids.slice();
+      value.fill(0,75,76);value.fill(0,77,79);
+      const item={id:id(),version:id(),savedExplicitly:true,type:'ポーズ',name,clip:api.poseOf(value),poseIds:mask,
+        storedPose:{p:value.slice(),base:clone({...base,toes:p.toes})},image:rig.snapshot(true)};
+      close();api.add(item);message('自作に保存 ・ '+label(mask));
+    });
+    el.querySelector('input').select();
+  }
+  function buildKey(p,ids,base,at,name,thumb,c=current()){
+    const active=c.routine?.regions?.some(v=>v.at<=at&&endOf(v)>at&&v.type!=='travel')||!c.routine?.blank;
+    const until=active?next(at):undefined;
+    return point(neutral(p),ids,{id:id(),at,until,base:clone(base),name,thumb});
+  }
+  function record(k,d=edit()){
+    // A deliberate edit takes priority from its instant. Leave earlier samples
+    // of an existing curve alone, including every fixed boundary.
+    put(d,k);
+  }
+  function direct({touch,initial,base,kind,mask,at=time(),name,sequence,context,edge}={}){
+    stop();close();
+    const c=context?.clip||current(),d=c.routine?.edits||empty;
+    const prior=d.points.findLast(k=>k.at<=at);
+    const p=initial||anim.sample(c,at),locks=[...new Set(d.locks.filter(l=>inSpan(l,at)).flatMap(l=>l.ids))];
+    const cfg=clone(base||(prior?.until==null||at<prior.until?prior?.base:null)||defaults());
+    cfg.toes=p.toes;
+    if(p[76]>.001){cfg.kind=2;cfg.height=p[76]*100;}
+    else if(cfg.kind===2)cfg.kind=0;
+    if(touch&&locks.includes(touch.i))return message('この部位は固定中です。鍵から解除できます');
+    const nextAt=next(at);
+    const opts={camera:sequence,undoLast:!context&&api.canUndo()?()=>{dispose();dispose=null;api.undo();}:null,next:!context&&nextAt>at,save:(v,b)=>save(v,b,name||title(at))};
+    if(context){context.pause(true);$('main').prepend(view);}
+    dispose=foundationUI({app,view,rig,male:api.male(),initial:p,existing:kind==null?{base:cfg}:null,
+      kind,range:edge||title(at),touch,locks,sequence:opts,adjusting:true,
+      finish:(value,opened,camera)=>{
+        const thumb=value&&rig.snapshot(true);
+        dispose();dispose=null;
+        if(context){context.home.prepend(view);context.pause(false);}
+        if(!value){if(!context)render();return;}
+        const changed=affected(opened,value.p,changedParts,rig.profile().toeDefaults)
+          .filter(j=>!value.limbs||value.limbs.includes(j));
+        const ids=[...new Set([...(mask||[]),...changed])].filter(j=>!locks.includes(j));
+        if(!ids.length)ids.push(...(context?.mask||all).filter(j=>!locks.includes(j)));
+        if(!ids.length)return message('この位置は固定中です');
+        const k=buildKey(value.p,ids,value.base,at,edge||name||label(ids),thumb,c);
+        if(context||edge)k.until=next(at);
+        if(context){context.accept(k,neutral(value.p));return;}
+        change(()=>{record(k);clear();state().keys=[k.id];state().ids=ids;seek(at);});
+        if(camera&&nextAt>at){
+          const nextPose=frame(nextAt);
+          if(!data().points.some(p=>p.at===nextAt)){
+            const carried=combine(nextPose,value.p,ids);
+            if(!ids.includes(18))carried[76]=nextPose[76];
+            carried[75]=nextPose[75];carried[77]=nextPose[77];carried[78]=nextPose[78];
+            carried.toes=value.p.toes||nextPose.toes;carried.equipment=nextPose.equipment;
+            seek(nextAt);direct({initial:carried,base:value.base,sequence:camera,mask:ids});
+          }else{seek(nextAt);direct({sequence:camera});}
+        }
+      }});
+  }
+  function touch(e){
+    if(!trial()||dispose||!e.isPrimary||e.target.closest('button:not(.pin),select,input')||api.busy())return;
+    if(!$('#sheet').hidden&&!preview)return;
+    const rect=view.getBoundingClientRect(),hit=partAt(rig,e.clientX-rect.left,e.clientY-rect.top);
+    if(!hit)return;
+    const context=preview?.();
+    e.preventDefault();e.stopImmediatePropagation();
+    direct({touch:{...hit,event:e,left:rect.left,top:rect.top,plane:rig.bodyPlane()},context,at:context?.at});
+  }
+  view.addEventListener('pointerdown',touch,true);
+  function gallery(tab=0,edge){
+    const nav=row(...['基本姿勢','既存ポーズ','自作・★'].map((n,i)=>btn('tab:'+i,n,tab===i?'on':'')),btn('more','詳細'));
+    let stars=new Set();
+    try{stars=new Set(JSON.parse(localStorage.getItem(starKey)||'[]'));}catch{}
+    const cards=api.catalog().filter(o=>o.group!==-3).filter(o=>tab===2?o.id.includes('/own/')||stars.has('builtin:'+o.id.split('/')[1]):!o.id.includes('/own/'));
+    const own=o=>book().library.find(i=>'pose/own/'+i.id===o.id);
+    const pane=panel(edge||'ポーズ',nav+'<div class="ecCards"></div>',(op,n)=>{
+      if(op==='tab')return gallery(+n,edge);
+      if(op==='more'){close();return api.chooser('pose');}
+      const o=cards[+n],v=o.make(),saved=own(o);
+      if(op==='star'){
+        const key='builtin:'+o.id.split('/')[1];
+        if(stars.has(key))stars.delete(key);else stars.add(key);
+        localStorage.setItem(starKey,JSON.stringify([...stars]));return gallery(tab,edge);
+      }
+      const apply=mask=>{
+        const now=frame(time()),p=(saved?.storedPose?.p||v.p).slice();
+        for(let j=0;j<3;j++)p[72+j]+=anim.offset[j];
+        const initial=combine(now,p,mask);
+        initial[75]=now[75];initial[77]=now[77];initial[78]=now[78];initial.equipment=now.equipment;
+        initial.toes=saved?.storedPose?.base?.toes||now.toes;
+        direct({initial,base:saved?.storedPose?.base,mask,name:o.name,edge});
+      };
+      if(op==='part')return parts(apply,saved?.poseIds||all,()=>gallery(tab,edge));
+      apply(saved?.poseIds||all);
+    });
+    const box=pane.querySelector('.ecCards');
+    if(!tab)return stanceGrid(box,kind=>direct({kind,mask:all,edge}));
+    box.classList.add('ecList');
+    box.innerHTML=cards.map((o,i)=>{
+      const item=own(o),n=Number(o.id.split('/')[1]),k=n%100;
+      const url=item?.image||api.asset(n>=100?'idol-gallery.webp':'gallery.webp').href;
+      const bg=item?.image?'center/cover':k%10*100/9+'% '+Math.floor(k/10)*100/(n>=100?11:9)+'% /1000% '+(n>=100?'1200%':'1000%');
+      return '<div>'+btn('pose:'+i,'<i style="background:url(&quot;'+esc(url)+'&quot;) '+bg+'"></i><span>'+esc(o.name)+'</span>','ecPic')+
+        (item?'':btn('star:'+i,stars.has('builtin:'+n)?'★':'☆','ecStar'))+btn('part:'+i,item?.poseIds?label(item.poseIds):'部分','ecPart')+'</div>';
+    }).join('')||'<p>既存ポーズの☆でお気に入りに登録できます</p>';
+  }
+  function join(){
+    const list=times(),s=state();
+    if(list.length<2)return panel('つなぎ',row(btn('range','範囲を選ぶ'),btn('multi','点を複数選ぶ'))+
+      row(btn('old','従来のつなぎ・詳細')),op=>{close();if(op==='old')api.legacy('ezTiming');else action(op);});
+    const a=list[0],b=list.at(-1);
+    const cuts=s.range?seams(r().regions||[],a,b,s.ids):[];
+    const onlySteps=!data().points.some(k=>inSpan({at:a,end:b},k.at)&&intersects(k.ids,s.ids));
+    const el=panel('つなぎ ・ '+fmt(a)+' 〜 '+fmt(b),row(btn('part',label(s.ids)+' ▾','on'),
+      '<select aria-label="つなぎ方"><option value="soft">ソフト</option><option value="sharp">キレ</option><option value="linear">一定</option><option value="wait">タメ</option></select>')+
+      (cuts.length?row('<label><input type="checkbox" '+(onlySteps?'checked':'')+'> ステップの境目だけつなぐ</label>'):'')+
+      ['始めの静止','終わりの静止'].map(n=>row(n,'<input type="range" min="0" max="80" value="0" aria-label="'+n+'"><output>0%</output>')).join('')+
+      row(btn('test','試す'),btn('remove','つなぎを消す'),btn('join',data().links.some(v=>v.at<b&&v.end>a&&intersects(v.ids,s.ids))?'再適用':'つなぐ','accent')),op=>{
+      if(op==='part')return target(join,join);
+      const [start,stopAt]=el.querySelectorAll('input[type=range]');
+      const edges=el.querySelector('input[type=checkbox]')?.checked;
+      const options={style:el.querySelector('select').value,wait:start.value/100,rest:stopAt.value/100,remove:op==='remove'};
+      if(options.wait+options.rest>=1)return message('動く時間を残してください');
+      const apply=(d,c)=>{
+        if(edges)connect(d,list,s.ids,env(c),{...options,cuts});
+        else connect(d,list,s.ids,env(c),options);
+      };
+      if(op==='test'){
+        const c=current(),d=clone(data());c.routine={...c.routine,edits:d};
+        apply(d,c);prepare(c);return audition(c,a,b);
+      }
+      close();
+      change(()=>{const d=edit();apply(d,current());});
+      if(!options.remove)api.play(a,b);
+    });
+    el.oninput=e=>{if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+'%';};
+  }
+  function audition(c,a,b){
+    restoreDialog?.();
+    let raf;const start=performance.now();
+    const tick=()=>{
+      const x=a+((performance.now()-start)/1000)%(b-a);
+      api.show(anim.sample(c,x));raf=requestAnimationFrame(tick);
+    };
+    restoreDialog=()=>{cancelAnimationFrame(raf);api.show(frame(time()));};tick();
+  }
+  function lock(){
+    const s=state(),[a,b]=span(),d=data();
+    const names=['腰','背中','胸','上胸','首','頭','右肩','右肘','右手','左肩','左肘','左手','右股','右膝','右足','左股','左膝','左足'];
+    const ref=s.ids.includes(0)?0:s.ids.includes(6)?6:s.ids.includes(9)?9:0;
+    const el=panel('固定 ・ '+fmt(a)+(a===b?' の点':' 〜 '+fmt(b)),row(btn('part',label(s.ids)+' ▾','on'),btn('space','空間固定'),btn('relative','相対位置固定','accent'))+
+      row('相対基準','<select aria-label="固定の基準">'+names.map((n,i)=>'<option value="'+i+'" '+(i===ref?'selected':'')+'>'+n+'</option>').join('')+'</select>',
+      '<label><input type="checkbox" checked> 回転にも追従</label>')+
+      d.locks.map((l,i)=>row('<span>🔒 '+label(l.ids)+' '+(l.ref<0?'空間':names[l.ref])+' '+fmt(l.at)+(l.end===l.at?'':'〜'+fmt(l.end))+'</span>',btn('unlock:'+i,'解除'))).join(''),(op,n)=>{
+        if(op==='part')return target(lock,lock);
+        const ref=op==='space'?-1:Number(el.querySelector('select').value),rotate=el.querySelector('input').checked;
+        close();change(()=>{
+          if(op==='unlock'){edit().locks.splice(+n,1);return;}
+          const ids=[...new Set(s.ids.flatMap(j=>j===8?[6,7,8]:j===11?[9,10,11]:j===14?[12,13,14]:j===17?[15,16,17]:[j]))];
+          freeze(edit(),{at:a,end:b,ids,ref,rotate},env());
+        });
+      });
+  }
+  function microphone(){
+    const [a,b]=span(),end=b===a?next(a):b,old=data().mic.findLast(v=>inSpan(v,a));
+    const p=frame(a),mic=[...(old?.mic||p.mic||[0,0,0,0,0])];
+    const el=panel('マイク ・ '+fmt(a)+' 〜 '+fmt(end),row(btn('normal','普通に持つ',mic[0]===2?'':'on'),btn('arm','前腕に沿わせる',mic[0]===2?'on':''))+
+      ['前後','ひねり','左右'].map((n,i)=>row(n,'<input aria-label="'+n+'" type="range" min="-180" max="180" value="'+mic[1+i]+'"><output>'+mic[1+i]+'°</output>')).join('')+
+      row('<label><input type="checkbox" '+(old?.guard?'checked':'')+'> 顔を避ける</label>',btn('equipment','装備変更'),btn('apply','決定','accent')),op=>{
+      if(op==='equipment'){close();return api.equipment();}
+      if(op==='apply'){
+        const guard=el.querySelector('[type=checkbox]').checked;
+        close();change(()=>{
+          const d=edit();
+          d.mic=d.mic.filter(v=>v.at!==a||v.end!==end);
+          d.mic.push({at:a,end,mic,guard,ids:hands(p[79]).swap?[9,10]:[6,7]});
+        });return;
+      }
+      mic[0]=op==='arm'?2:0;
+      for(const key of ['arm','normal'])el.querySelector('[data-ec='+key+']').classList.toggle('on',key===op);
+      show();
+    });
+    function show(){
+      const out=p.slice();out.equipment=p.equipment;out.toes=p.toes;out.mic=mic;
+      if(el.querySelector('[type=checkbox]').checked)rig.profile().guardMic(out,api.mount,hands(p[79]).swap);
+      api.show(out);
+    }
+    el.oninput=e=>{
+      if(e.target.type==='range'){
+        const i=[...el.querySelectorAll('[type=range]')].indexOf(e.target);
+        mic[i+1]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'°';
+      }
+      show();
+    };
+    restoreDialog=()=>api.show(p);
+  }
+  function applied(){
+    const d=data(),list=[];
+    function layers(items,path=[]){
+      (items||[]).forEach((v,i)=>{
+        if(time()<v.at||time()>=endOf(v))return;
+        if(v.children)layers(v.children,[...path,i]);
+        else list.push({v,path,i,items});
+      });
+    }
+    layers(r().regions);
+    for(const type of ['points','links','mic','locks'])d[type].forEach((v,i)=>{
+      if(type==='points'?same(v.at,time()):inSpan(v,time()))list.push({type,v,i});
+    });
+    const names={points:'ポーズ',links:'つなぎ',locks:'🔒 固定',mic:'マイク'};
+    panel('適用中 ・ '+title(time()),row(btn('add','＋ 混ぜる','accent'),btn('save','ポーズ保存'),btn('clip','区間保存'),btn('mic','マイク'))+
+      list.map(({type,v},k)=>row('<span>'+esc(v.name||names[type]||v.type)+'<small>'+label(v.ids||all)+'</small></span>',
+        btn('edit:'+k,'編集'),!type?btn('pick:'+k,'変更'):'',btn('del:'+k,type==='locks'?'解除':'削除','danger'))).join('')+
+      row(btn('clear','選択解除'),btn('more','従来の操作')), (op,n)=>{
+        close();
+        if(n==null)return action(op);
+        const {type,v,i,path,items}=list[+n];
+        if(op==='del'){
+          if(type==='points'&&blocked(d,v.at,v.ids))return message('固定を解除してください');
+          change(()=>{
+            if(type){edit()[type].splice(i,1);if(type==='points')unlink(v);return;}
+            items.splice(i,1);
+            for(let j=path.length-1;j>=0;j--){
+              const parent=path.slice(0,j).reduce((a,b)=>a[b].children,r().regions),item=parent[path[j]];
+              if(!item.children.length)parent.splice(path[j],1);
+              else{item.name=item.children.map(c=>c.name).join(' ＋ ');item.ids=[...new Set(item.children.flatMap(c=>c.ids))];}
+            }
+          });return;
+        }
+        if(type==='points')return direct();
+        if(type==='locks')return lock();
+        if(type==='mic')return microphone();
+        if(type==='links'){clear();state().range=[v.at,v.end];state().ids=v.ids;return join();}
+        if(v.type==='travel')return api.travel(v,path,i);
+        api.chooser(v.type,{edit:v,path:path.length?path:null,slot:i,reselect:op==='pick'});
+      });
+  }
+  function unlink(k){
+    const d=edit();
+    d.links=d.links.flatMap(l=>{
+      if(!same(l.at,k.at)&&!same(l.end,k.at))return [l];
+      const ids=l.ids.filter(j=>!k.ids.includes(j));return ids.length?[{...l,ids}]:[];
+    });
+  }
+  function detail(k){
+    panel(title(k.at)+' ・ '+label(k.ids),row(btn('edit','編集','on'),btn('copy','複製'),btn('save','保存'),btn('lock','固定'),btn('delete','削除','danger'))+
+      row('時刻','<input type="number" step=".001" min="0" value="'+k.at+'">',btn('move','移動')),op=>{
+        const at=Number(dialog.querySelector('input').value);close();
+        if(op==='delete')return change(()=>{
+          if(blocked(data(),k.at,k.ids))throw Error('先に固定を解除してください');
+          const d=edit();d.points=d.points.filter(p=>p!==k);unlink(k);clear();
+        });
+        if(op==='move'||op==='copy')return change(()=>{
+          if(!Number.isFinite(at)||at<0||at>current().duration)throw Error('時刻を確認してください');
+          const to=op==='copy'&&at===k.at?next(at):ms(at);
+          if(op==='copy'){
+            if(to===k.at||data().points.some(v=>v.at===to&&intersects(k.ids,v.ids)))throw Error('空いている時刻を指定してください');
+            record({...clone(k),id:id(),at:to,until:k.until==null?undefined:next(to)});
+          }else{movePoint(edit(),k,to);unlink({...k,at:time()});}
+          clear();seek(to);
+        });
+        action(op);
+      });
+  }
+  function edges(){
+    panel('入り・抜き',row(btn('in','入り ・ 拍の頭','on'),btn('out','抜き ・ 次の拍の手前'))+
+      row(btn('here','今の位置で編集'),btn('pick','ポーズから選択')),op=>{
+      close();
+      if(op==='pick')return gallery();
+      if(op==='here')return direct();
+      const a=atBeat(),b=next(a),t=op==='in'?a:ms(a+(b-a)*.75);
+      clear();seek(t);const name=op==='in'?'入り':'抜き';
+      panel(name+' ・ '+fmt(t),row(btn('edit','直接編集','accent'),btn('pick','ポーズから選択'),btn('record','今の姿勢を置く')),k=>{
+        close();
+        if(k==='edit')return direct({edge:name});
+        if(k==='pick')return gallery(0,name);
+        change(()=>record(buildKey(frame(t),state().ids,defaults(),t,name,rig.snapshot(true))));
+      },edges);
+    });
+  }
+  function action(op){
+    stop();
+    const s=state(),[a,b]=span();
+    switch(op){
+      case 'pose':return gallery();
+      case 'edit':return direct();
+      case 'save':return save(frame(time()),pointHere()?.base||defaults(),pointHere()?.name||title(time()));
+      case 'edges':return edges();
+      case 'parts':return target();
+      case 'lock':return lock();
+      case 'mic':return microphone();
+      case 'join':return join();
+      case 'applied':return applied();
+      case 'range':return range();
+      case 'multi':{const enabled=!s.multi;clear();s.multi=enabled;sync();return;}
+      case 'clear':clear();sync();return;
+      case 'snap':s.snap=!s.snap;sync();return;
+      case 'prev':if(!s.multi&&s.start==null)clear();seek(prev());return;
+      case 'next':if(!s.multi&&s.start==null)clear();seek(next());return;
+      case 'add':return api.chooser('step',{at:a,...(s.ids.length<all.length?{ids:s.ids.slice()}:{}),...(b>a?{length:ms(b-a)}:{}),parts:true,overlay:true});
+      case 'step':return api.chooser('step',{at:a,...(b>a?{length:ms(b-a)}:{})});
+      case 'clip':return api.register(a,b,s.ids.slice());
+      case 'more':return panel('その他の操作',row(btn('save','ポーズ保存'),btn('clip','区間を辞書に保存'),btn('mic','マイク'))+row(btn('menuMaker','ポーズ作成'),btn('menuStudio','振付スタジオ'),btn('menuPhrase','振付メーカー'))+row(btn('ezKey','姿勢を記録'),btn('ezParts','部位'),btn('ezRange','範囲'),btn('ezTiming','つなぎ'))+
+        row(btn('pad','位置・向き'),btn('ezMore','調整'),btn('ezJump','ジャンプ'),btn('ezRemove','削除')),key=>{close();if(['clip','mic','save'].includes(key))return action(key);api.legacy(key);});
+    }
+  }
+  function sync(){
+    if(!trial()||dispose||!$('#ecLane'))return;
+    const s=state(),d=data(),lane=$('#ecLane'),track=$('#track');
+    const x=+track.dataset.a,len=+track.dataset.span;
+    if(!len)return;
+    const pos=u=>(u-x)/len;
+    const marker=(v,cls)=>v.end<x||v.at>x+len?'':'<i class="'+cls+'" style="left:'+pct(pos(v.at))+';width:'+pct((v.end-v.at)/len)+'"></i>';
+    const visible=d.points.filter(k=>k.at>=x&&k.at<=x+len);
+    const width=lane.clientWidth||320;
+    const knots=placeKnots(visible.map(k=>({k,x:pos(k.at)*width})),width);
+    lane.innerHTML=(s.range?marker({at:s.range[0],end:s.range[1]},'ecSelected'):'')+d.links.map(v=>marker(v,'ecLink')).join('')+
+      d.locks.map(v=>marker(v,'ecLocked')).join('')+
+      beats().map((t,i)=>t<x||t>x+len?'':'<small style="left:'+pct(pos(t))+'">'+(i+1)+'</small>').join('')+
+      knots.map(({k,left})=>{
+        const on=s.keys.includes(k.id)||!s.multi&&same(time(),k.at);
+        return '<button data-k="'+k.id+'" style="left:'+(left-15)+'px" aria-label="'+esc(k.name)+' '+title(k.at)+'" class="'+(on?'on':'')+'"><img src="'+esc(k.thumb||'')+'">'+
+          (blocked(d,k.at,k.ids)?'🔒':k.name==='抜き'?'抜':k.name==='入り'?'入':'')+'</button>';
+      }).join('')+'<b></b>';
+    const select=$('[data-ec="multi"]');
+    if(select){
+      select.classList.toggle('on',!!s.multi);select.textContent=s.multi?s.keys.length+'点':'複数';
+      $('[data-ec="range"]').textContent=s.start!=null?'終点':s.range?'選択中':'範囲';
+      $('[data-ec="parts"]').textContent=s.ids.length===all.length?'全身':label(s.ids).includes('・')?'部位 '+label(s.ids).split('・').length:label(s.ids);
+      $('[data-ec="lock"]').textContent=d.locks.some(v=>inSpan(v,time()))?'🔒固定':'固定';
+      $('[data-ec="snap"]').classList.toggle('on',s.snap);
+      $('[data-ec="clear"]').hidden=!s.range&&s.start==null&&!s.multi&&!s.keys.length;
+    }
+    cursor();
+  }
+  function cursor(){
+    const el=$('#ecLane b');if(!el||!trial())return;
+    const tr=$('#track');
+    el.style.left=pct((now()-Number(tr.dataset.a))/Number(tr.dataset.span));
+    const tag=$('#ecBeat');if(tag&&!api.playing())tag.textContent=title(time()).split('・')[0];
+  }
+  function mount(){
+    const lane=document.createElement('div');lane.id='ecLane';lane.className='easyOnly';
+    $('#track').before(lane);
+    let g;
+    const x=e=>{
+      const box=lane.getBoundingClientRect(),tr=$('#track'),len=+tr.dataset.span;
+      const value=ms(clamp(+tr.dataset.a+(e.clientX-box.left)*len/box.width,0,current().duration));
+      const near=nearest(beats(),value);
+      return state().snap&&Math.abs(value-near)<Math.min(.1,len*11/box.width)?near:value;
+    };
+    lane.onpointerdown=e=>{
+      if(!e.isPrimary)return;
+      e.preventDefault();stop();const k=data().points.find(k=>k.id===e.target.closest('button')?.dataset.k);
+      g={id:e.pointerId,k,x:e.clientX,start:performance.now(),at:k?.at};lane.setPointerCapture(g.id);
+    };
+    lane.onpointermove=e=>{
+      if(!g||g.id!==e.pointerId||Math.abs(e.clientX-g.x)<5&&!g.drag)return;
+      g.drag=true;g.at=x(e);
+      if(!g.k)return seek(g.at);
+      const el=lane.querySelector('[data-k="'+g.k.id+'"]');
+      if(el)el.style.left=(e.clientX-lane.getBoundingClientRect().left-15)+'px';
+      $('#ecBeat').textContent=fmt(g.at);
+    };
+    lane.onpointercancel=()=>{g=null;sync();};
+    lane.onpointerup=e=>{
+      if(!g||g.id!==e.pointerId)return;
+      const {k,drag,at,start}=g;g=null;
+      if(!k){if(!drag){if(!state().multi&&state().start==null)clear();seek(x(e));}return;}
+      if(drag&&k.at!==at)return run(()=>change(()=>{
+        const old=clone(k);movePoint(edit(),k,at);unlink(old);select(k);
+      }));
+      const again=same(k.at,time())&&!state().multi&&state().start==null;
+      select(k);
+      if(again||performance.now()-start>450)detail(k);
+    };
+    app.addEventListener('click',e=>{
+      if(!trial()||dialog?.contains(e.target))return;
+      const b=e.target.closest('[data-ec]');
+      if(b){e.stopPropagation();run(()=>action(b.dataset.ec));}
+    });
+  }
+  function controls(){
+    return '<div class="ecControls">'+row(btn('prev','‹'),'<strong id="ecBeat"></strong>',btn('next','›'),btn('edges','入り・抜き'),btn('edit','直接編集'),btn('applied','適用中'),btn('more','…'))+
+      row(btn('parts','全身'),btn('range','範囲'),btn('multi','複数'),btn('join','つなぎ'),btn('lock','固定'),btn('snap','吸着'),btn('clear','解除'))+'</div>';
+  }
+  mount();
+  return {sync,cursor,prepare,controls,action,setPreview:fn=>preview=fn,active:()=>!!dispose,
+    direct(){const context=preview?.();if(context)direct({at:context.at,context});},
+    reset(){close();dispose?.();dispose=null;preview=null;},
+    back(){if(!dialog)return false;close();return true;},
+    clear,range:span};
+}

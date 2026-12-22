@@ -346,5 +346,40 @@ export function floorRig(T,model,source,stand){
   const origin=hip.position.clone();
   let controller;
   const body=()=>controller??=foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,aim,solve,tip,surface,up});
-  return {body,pinParts,guardMic,swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
+  // Save the moving reference and wrist/ankle in stage coordinates. Shoulders
+  // use their parent frame, so the arm cannot be its own rotation reference.
+  function anchor(p,{ids,ref,rotate}){
+    apply(p);
+    const yaw=q().setFromAxisAngle(v(0,1,0),p[78]);
+    const at=j=>pos(bones[j]).applyQuaternion(yaw).add(v(p[75]/2,p[76]/2,p[77]/2));
+    const own=ref>=0&&ids.includes(ref);
+    const r=ref>=0&&rotate?yaw.clone().multiply(rot(own?bones[ref].parent:bones[ref])):q();
+    const center=ref>=0?at(ref):v();
+    const result={center:center.toArray(),r:r.toArray(),ends:{},angles:{}};
+    for(let j=0;j<6;j++)if(ids.includes(j)&&!ids.includes(j-1)){
+      result.angles[j]=r.clone().invert().multiply(yaw).multiply(rot(bones[j])).toArray();
+    }
+    for(const j of [8,11,14,17])if(ids.includes(j))
+      result.ends[j]=at(j).sub(center).applyQuaternion(r.clone().invert()).toArray();
+    return result;
+  }
+  function follow(p,rule,source,current){
+    apply(p);
+    const inverse=q().setFromAxisAngle(v(0,1,0),-p[78]);
+    for(const [key,angle] of Object.entries(source.angles||{})){
+      const target=inverse.clone().multiply(q().fromArray(current.r)).multiply(q().fromArray(angle));
+      if(Math.abs(rot(bones[+key]).dot(target))<1-1e-12)put(bones[+key],target);
+    }
+    for(const [key,offset] of Object.entries(source.ends)){
+      const j=+key;
+      const target=v().fromArray(offset).applyQuaternion(q().fromArray(current.r))
+        .add(v().fromArray(current.center)).sub(v(p[75]/2,p[76]/2,p[77]/2)).applyQuaternion(inverse);
+      if(pos(bones[j]).distanceToSquared(target)<1e-12)continue;
+      const hand=bones[j].quaternion.clone();
+      solve(j-2,target);
+      if(j<12)bones[j].quaternion.copy(hand);
+    }
+    save(p);
+  }
+  return {body,toeDefaults:toeRest.map(t=>t?.toArray()),anchor,follow,pinParts,guardMic,swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
 }

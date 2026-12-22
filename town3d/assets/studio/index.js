@@ -1,3 +1,6 @@
+import {defaults as foundationDefaults} from './foundation.js';
+import {easyControls} from './easy-controls.js';
+import {blankEdits,put} from './edit-points.js';
 import {studioMix} from './studio-mix.js';
 import {poseMaker} from './pose-maker.js';
 import {partEditor,neckPad} from './part-pad.js';
@@ -64,7 +67,7 @@ function stageHTML(){
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
-  <div class="tools">${btn('ik','IK ON','on')}${btn('pins','操作点','on')}${btn('focus','拡大')}${btn('equipment','🎤 マイク')}${btn('help','？')}</div>
+  <div class="tools">${btn('ik','IK ON','on')}${btn('pins','操作点','on')}${btn('focus','拡大')}${btn('ezMic','マイク','easyOnly')+btn('equipment','🎤 マイク')}${btn('help','？')}</div>
   <div class="hud"><small>視点のみ</small>${btn('reset','正面')}${btn('side','横')}${btn('back','後ろ')}${btn('wide','全景')}${btn('concert','本番')}${btn('trackActor','追従')}</div>
   </div>
   <div id="transport"><div class="bar">
@@ -100,6 +103,7 @@ export async function open(api){
   }
   let jointOpen=false,easy=null,pickRig=null;
   let s,t=0,axis=11,ik=true,show=true,loop=false,playing=false,lo=0,hi=null,pen,clipBoard,pose,anim,spec,cast,hips,src,preview,baseTime,started,zoom=false;
+  let ec;
   let strip,magnet=true,space='joint',wide=false,readPoint,pendingInsert;
   const undo=[],redo=[],hipCache={};
   let published='',lastShows='',lastContext='',previewOnClose=false;
@@ -131,7 +135,7 @@ export async function open(api){
   const sessionState=()=>({state:s,time:t,ik,lo,hi,zoom,scope,published,space,magnet,lane,part,beats,audible,paired:compare,wave});
   function store(){
     if(!ready)return;
-    const v=easy?{...easy.base,trial:{time:t,actor:s.actor,blank:easy.blank,catalog:s.book.studioCatalog,other:s.book.keys?.[s.song==="short"?"long":"short"],replacements:s.replacements,library:s.book.library.slice(easy.base.state.book.library.length),data:songData(s.book,s.song)}}:sessionState();
+    const v=easy?{...easy.base,trial:{time:t,silent:easy.silent,actor:s.actor,blank:easy.blank,catalog:s.book.studioCatalog,other:s.book.keys?.[s.song==="short"?"long":"short"],replacements:s.replacements,library:s.book.library.slice(easy.base.state.book.library.length),data:songData(s.book,s.song)}}:sessionState();
     v.waiting=waiting;
     try{
       if(db)db.write(v).catch(()=>message('端末への保存に失敗しました',6000));
@@ -152,7 +156,7 @@ export async function open(api){
     const prev=stamp();
     const model=easy?.form?.old;
     const idx=model?(model.kind!=null?routine().isolations:routine().steps).indexOf(model):-1;
-    try{fn();hide();render();}
+    try{fn();if(easy)stopPreview?.commit?.();if(easy&&current().routine?.edits)ec.prepare();hide();render();}
     catch(e){({s,t,lo,hi,lane,part,zoom,ids:scope.ids,lock:scope.lock}=prev);if(idx>=0)easy.form.old=(model.kind!=null?routine().isolations:routine().steps)[idx];render();throw e;}
     remember(prev);button('undo').disabled=false;button('redo').disabled=true;store();
   }
@@ -252,7 +256,7 @@ export async function open(api){
       track.querySelector('[aria-current]')?.removeAttribute('aria-current');
       track.querySelector('[data-point="height"][data-at="'+t+'"]')?.setAttribute('aria-current','true');
     }
-    if(easy)easyStatus();else{context();strip?.show(t);}
+    if(easy){easyStatus();if(playing)ec?.cursor();else ec?.sync();}else{context();strip?.show(t);}
   }
   const binding=()=>windowFor('live',null,s.song,current().duration);
   const songTime=x=>toSong(binding(),x);
@@ -700,7 +704,7 @@ export async function open(api){
     $('#liveView').onclick=()=>{lens=(lens+1)%3;viewMode();};viewMode();
     toggle.onclick=()=>{editing=null;paused=!paused;toggle.textContent=paused?'▶':'❚❚';start=performance.now()-elapsed*1000;};
     seek.oninput=()=>{editing=null;elapsed=get().length*+seek.value/1000;paused=true;toggle.textContent='▶';};
-    let editing;
+    let editing,bodyOpen=false;
     function renderEdit(){
       const frame=editing.pose.slice();
       frame.equipment=editing.pose.equipment;
@@ -712,7 +716,7 @@ export async function open(api){
       if(closed)return;
       raf=requestAnimationFrame(tick);if(now-last<32)return;last=now;
       try{
-        if(paused&&editing)return;
+        if(bodyOpen||paused&&editing)return;
         editing=null;
         const {c,at,length,track}=get();
         if(!paused)elapsed=((now-start)/1000)%length;
@@ -737,7 +741,23 @@ export async function open(api){
         renderEdit();
       }
     };
-    stopPreview=()=>{cancelAnimationFrame(raf);controls.dispose?.();home.prepend(view);restore();stopPreview=null;pins();draw();};
+    if(easy)ec.setPreview(()=>{
+      const {c,at,length}=get(),time=ms(at+clamp(elapsed,0,length));
+      return {at:time,clip:c,home:$('#liveStage'),
+        pause:on=>{bodyOpen=on;controls.seek(elapsed);},
+        accept:(k,p)=>{
+          if(controls.adjust)return controls.adjust(k,p);
+          // Retain this change in the modal until its own confirmation.
+          (controls.manual??=[]).push(k);
+          controls.edit(elapsed,anim.sample(c,time),frame=>{
+            const changed=p.slice();
+            for(let j=0;j<3;j++)changed[72+j]+=anim.offset[j];
+            const out=combine(frame,changed,k.ids);for(let j=0;j<80;j++)frame[j]=out[j];
+          });
+        }};
+    });
+    stopPreview=()=>{ec?.setPreview(null);cancelAnimationFrame(raf);controls.dispose?.();home.prepend(view);restore();stopPreview=null;pins();draw();};
+    stopPreview.commit=()=>{for(const k of controls.manual||[])put(routine().edits??=blankEdits(),k);};
     raf=requestAnimationFrame(tick);
     return controls;
   }
@@ -813,7 +833,7 @@ export async function open(api){
     bands?.render(showScore?easy:null);
     el.querySelector('b').hidden=t<a-.0005||t>a+span+.0005;
     drawGuides(el,a,span);
-    if(easy){easy.tag=null;easyStatus();}
+    if(easy){easy.tag=null;easyStatus();ec?.sync();}
     $('#range span').textContent=rangeLabel(lo,rangeEnd());
     button('clear').classList.toggle('on',lo>0||hi!=null);
   }
@@ -1439,16 +1459,18 @@ export async function open(api){
     readPoint=mapView(root,route(),at,existing);
   }
   // Work on a copy and keep the normal undo stack separate. Only "反映" transfers edits.
-  function enterEasy(blank,resumeTrial){
+  function enterEasy(blank,resumeTrial,silent=resumeTrial?.silent){
     hide();stop();clearTimeout(timer);$('#status').hidden=true;
     easy={base:sessionState(),undo:undo.splice(0),redo:redo.splice(0),viewport,show,selecting,jointOpen,axis,
-      blank};
+      blank,silent};
+    if(silent)audible=false;
     easy.base.scope=copy(scope);
     s=copy(s);
     if(resumeTrial)setSongData(s.book,s.song,resumeTrial.data);
     else if(blank){
       const duration=current().duration;
-      setSongData(s.book,s.song,{shows:[gap(0,duration,anim.danceMix.pose(92))]});
+      const upright=anim.relative(rig.profile().body().build(foundationDefaults(),anim.danceMix.pose(92)));
+      setSongData(s.book,s.song,{shows:[gap(0,duration,upright)]});
     }
     if(resumeTrial?.catalog)s.book.studioCatalog=resumeTrial.catalog;
     if(resumeTrial?.other)(s.book.keys??={})[s.song==='short'?'long':'short']=resumeTrial.other;
@@ -1463,7 +1485,7 @@ export async function open(api){
     for(const v of current().routine?.regions||[])if(v.snap&&v.outerFade==null){
       v.outerFade=true;v.enter=ms(Math.min(v.at,.16));v.leave=.18;
     }
-    selecting=jointOpen=false;show=ik=compare=zoom=true;magnet=wave=false;
+    selecting=jointOpen=show=false;ik=compare=zoom=true;magnet=wave=false;
     lane='all';lo=beats=0;hi=null;scope.ids=[...all];scope.lock=[];
     t=resumeTrial?.time??(blank?0:t);
     const span=Math.min(4,current().duration);
@@ -1471,6 +1493,7 @@ export async function open(api){
     rig.select(-1);render();store();
   }
   async function finishEasy(apply){
+    ec.reset();
     const staged=s.book;
     if(apply&&s.replacements)await work.replaceSaved(s.replacements);
     hide();stop();
@@ -1487,7 +1510,11 @@ export async function open(api){
         if(staged.keys?.[other])(s.book.keys??={})[other]=copy(staged.keys[other]);
         setSongData(s.book,s.song,data);s.book.library.push(...added);t=time;revealPoint(t);});
       message('下書きに反映しました。↶ で元に戻せます');
-    }else{render();store();}
+    }else{
+      const keep=added.filter(item=>item.savedExplicitly);
+      if(keep.length)change(()=>s.book.library.push(...keep));
+      else{render();store();}
+    }
   }
   function confirmPose(){
     if(!easy?.pending)return false;
@@ -1676,8 +1703,8 @@ export async function open(api){
   function easyPanel(){
     if(jointOpen)return easyJointPanel();
     return '<div id="detail" hidden></div><div id="easyHint" hidden></div>'+
-      '<div class="row mainActions">'+btn('ezGallery','ポーズ','grow')+btn('ezSteps','ステップ','grow')+btn('ezIso','アイソレ','grow')+btn('ezSnap','スナップ','grow')+btn('ezTravel','移動')+btn('ezLibrary','辞書')+'</div>'+
-      '<div class="row easyLinks">'+btn('ezKey','差し込み','grow')+btn('partPad','位置・向き','grow')+btn('ezTiming','つなぎ','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','部位','grow')+btn('ezJump','ジャンプ')+btn('ezMore','調整')+btn('ezRemove','削除','danger')+'</div>';
+      '<div class="row mainActions">'+btn('ezGallery','ポーズ','grow')+btn('ezBlend','混ぜる','grow')+btn('ezSteps','ステップ','grow')+btn('ezIso','アイソレ','grow')+btn('ezSnap','スナップ','grow')+btn('ezTravel','移動')+btn('ezLibrary','辞書')+'</div>'+
+      ec.controls()+'<div hidden class="row easyLinks">'+btn('ezKey','差し込み','grow')+btn('partPad','位置・向き','grow')+btn('ezTiming','つなぎ','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','部位','grow')+btn('ezJump','ジャンプ')+btn('ezMore','調整')+btn('ezRemove','削除','danger')+'</div>';
   }
   function easyStatus(){
     if(!easy)return;
@@ -2097,13 +2124,13 @@ export async function open(api){
     store();updateStatus();return "pose/own/"+item.id;
   }
   function ends(v,preview,save,cancel,slot){
-    return editEnds({$,esc,run,live,rig,poseControls,paint:paintEdge,poses:edgeGallery,addEdgePose,
+    return editEnds({$,esc,run,live,rig,poseControls,editBody:easy?()=>ec.direct():null,paint:paintEdge,poses:edgeGallery,addEdgePose,
       sample:(c,x)=>anim.sample(c,Math.min(c.duration,x)),relative:p=>anim.relative(p),
       control:handler=>{pickRig=handler;rig.setIK(handler?ik&&handler.marked(6)&&handler.marked(9):ik);}
     },v,preview,save,cancel,slot);
   }
   function planPose(config){
-    if(!config.old&&operatorCatalog().defaultBridge)config.bridge=copy(operatorCatalog().defaultBridge);
+    if(!easy&&!config.old&&operatorCatalog().defaultBridge)config.bridge=copy(operatorCatalog().defaultBridge);
     poseEditor({$,live,ends,clip:current,now:()=>t,run,change,source:nativeScore,
       sample:(c,x)=>anim.relative(anim.sample(c,Math.min(x,c.duration-.000001)).slice()),
       time:x=>{bands.clear();t=x;revealPoint(x);},choose:openChooser},config);
@@ -2168,7 +2195,7 @@ export async function open(api){
       return bundle(draft,false,first,{name:draft.map(v=>v.name).join(' ＋ '),mixSet:true,
         isolation:!draft.some(v=>v.type==='step'||v.type==='motion'),
         ...(old?.ends?{ends:old.ends}:{}),
-        ...(old?.bridge?{bridge:old.bridge}:!old&&operatorCatalog().defaultBridge?{bridge:operatorCatalog().defaultBridge}:{}),
+        ...(old?.bridge?{bridge:old.bridge}:!easy&&!old&&operatorCatalog().defaultBridge?{bridge:operatorCatalog().defaultBridge}:{}),
         enter:old?.mixSet?old.enter:0,leave:old?.mixSet?old.leave:0,style:old?.style||'soft'});
     }
     function sharedIds(v,i){
@@ -2194,12 +2221,22 @@ export async function open(api){
       else a.splice(a.indexOf(old),1,...values);
       return a;
     }
-    const adjusted=()=>regionClip(clip,assemble(draft.length>1?[mixed()]:draft));
+    let review,editingBody=false,cursor=at,manual=[],stepsBack=[];
+    const adjusted=()=>{
+      if(review)return review;
+      const c=regionClip(clip,assemble(draft.length>1?[mixed()]:draft));
+      if(manual.length||clip.routine.edits){
+        const d=c.routine.edits=copy(clip.routine.edits||blankEdits());
+        for(const k of manual)put(d,copy(k));
+        ec.prepare(c);
+      }
+      return review=c;
+    };
     const poseDefault=()=>options.length??(clip.routine.blank?1:span);
     function entry(type,name,d,length,ids){
       const len=Math.min((options.limit??duration)-at,options.length??length);
       return {type,name,at,length:ms(len),period:ms(length),ids:(options.ids||ids).slice(),style:'soft',
-        strength:1,enter:Math.min(.12,len/4),leave:Math.min(.16,len/4),...(options.overlay?{ratio:1,mixIds:all.slice()}:{}),...d};
+        strength:1,enter:0,leave:0,...(options.overlay?{ratio:1,mixIds:all.slice()}:{}),...d};
     }
     function poseItem(name,p,thumb,ground){
       return entry('pose',name,{p:p.slice(),thumb,ground,period:undefined},poseDefault(),all);
@@ -2231,12 +2268,12 @@ export async function open(api){
     function libraryItem(v){
       if(v.type==='ポーズ'){
         const p=Array.from({length:20},(_,j)=>v.clip.tracks?.[j]?.[0]?.[1]||[]).flat();
-        return poseItem(v.name,p.length===80?p:anim.relative(anim.sample(v.clip,0)),v.image,v.clip.ground);
+        return {...poseItem(v.name,p.length===80?p:anim.relative(anim.sample(v.clip,0)),v.image,v.clip.ground),...(v.poseIds?{ids:v.poseIds.slice(),pickedParts:true}:{})};
       }
       if(v.region?.children&&!isGroup&&!stack)return fitBand({...copy(v.region),name:v.name},at,Math.min(duration-at,v.region.length));
       if(v.region?.children)return {type:'motion',name:v.name,item:v.clip,ids:v.region.ids.slice(),at,length:Math.min(duration-at,v.clip.duration),period:v.clip.duration,strength:1,style:'soft'};
       if(v.region)return {...copy(v.region),name:v.name,ids:(options.ids||v.region.ids).slice(),at,length:Math.min(duration-at,options.length??v.region.length)};
-      return entry(v.type==='ステップ'?'step':'motion',v.name,{item:v.clip},v.clip.duration,v.type==='ステップ'?stepParts(v.clip.step):all);
+      return entry(v.type==='ステップ'?'step':'motion',v.name,{item:v.clip},v.clip.duration,v.motionIds||(v.type==='ステップ'?stepParts(v.clip.step):all));
     }
     let filterGroup='';
     function listFor(kind){
@@ -2330,7 +2367,7 @@ export async function open(api){
       control('apply').textContent=options.extra?'選択':old?'変更を確定':'決定';
       control('prev').hidden=index<=0&&!pending&&!checkpoint;
       control('prev').textContent=pending||checkpoint&&page==='parts'?'‹ 戻る・選び直す':'‹ 戻る';
-      const title=snap?'スナップ':member?partsTitle(member):isGroup?'アイソレ':regionNames[tab]||'振付';
+      const title=snap?'スナップ':member?partsTitle(member):options.overlay?'混ぜる':isGroup?'アイソレ':regionNames[tab]||'振付';
       article.querySelector('.head strong').textContent=title+' ・ '+secs(v?.at??at);
       $('#layers').hidden=!v||options.extra||!!member||snap||v.type==='link'||!!v.children;
       control('only').disabled=!valid;
@@ -2402,6 +2439,7 @@ export async function open(api){
 
     pickRig={active:()=>page==='parts',marked:j=>scopeIds.includes(j),select:selectBody,patch:()=>{}};
     function autoTransition(v){
+      if(easy&&!old&&!options.admin&&v&&v.type!=='link'&&!v.insert){v.autoEase=false;return;}
       if(!v||v.autoEase===false||old&&v.autoEase==null||v.insert||v.snap||v.jump||v.manual||v.shapeSide||v.children||v.type==='link'||v.type==='iso')return;
       if(!v.p&&!v.item||!v.ids.length)return;
       const from=regionSample(clean,v.at),to=regionSample(clean,endOf(v));
@@ -2417,6 +2455,7 @@ export async function open(api){
       v.autoEase=true;
     }
     function refresh(reset=true){
+      review=null;
       const v=currentDraft();
       if(reset){started=performance.now();elapsed=0;}
       refreshRatios();
@@ -2461,7 +2500,7 @@ export async function open(api){
         draft[replace]=v;selected=replace;
       }
       else{draft.push(v);selected=draft.length-1;}
-      if(v.type==='pose'&&!v.snap&&!v.shapeSide&&!options.extra)setInsert(v,draft.length===1&&(old?!!old.insert:!options.length&&!options.fixed&&!clip.routine.blank));
+      if(v.type==='pose'&&!v.snap&&!v.shapeSide&&!options.extra&&old?.insert)setInsert(v,true);
       scopeIds=v.ids.slice();autoTransition(v);
       mode='mix';paused=false;control('play').textContent='❚❚';refresh();
     }
@@ -2561,7 +2600,9 @@ export async function open(api){
         buttonHTML('landAuto','指定なし',v.landing==null?'class="on"':'')+
         (v.landing==null?'':'<div class="row">'+[[-1,'↻'],[0,'最短'],[1,'↺']].map(([d,n])=>buttonHTML('spinSign:'+d,n,(v.spinSign||0)===d?'class="on"':'')).join('')+'</div>')+'</div></div>'+
         (v.landing==null?slider('turnDeg',v.jump.turn||0,720,'回転 °',0,15):slider('spins',v.spins||0,3,'追加回転',0,1)):'';
-      const tempo=paced(v)?amplitude+'<div class="row">'+buttonHTML('once','１回','class="grow '+(!loops(v)?'on':'')+'"')+buttonHTML('loopStep','繰り返す','class="grow '+(loops(v)?'on':'')+'"')+'</div>'+
+      const cut=paced(v)&&v.item&&!v.jump?
+        slider('trimStart',v.trimStart||0,99,'素材の始点 %',0,1)+slider('trimEnd',v.trimEnd??100,100,'素材の終点 %',1,1):'';
+      const tempo=paced(v)?cut+amplitude+'<div class="row">'+buttonHTML('once','１回','class="grow '+(!loops(v)?'on':'')+'"')+buttonHTML('loopStep','繰り返す','class="grow '+(loops(v)?'on':'')+'"')+'</div>'+
         slider('speed',ms(multiplier(v)),3,'倍率 ×',.25,.05)+
         (v.jump?landing+slider('heightCm',v.jump.cm,180,'高さ cm',1,1):'')+
         '<small id="motionPeriod">１回 '+secs(cycleSeconds(v))+'</small>':'';
@@ -2648,6 +2689,11 @@ export async function open(api){
         return refresh(commit);
       }
       if(['enter','leave'].includes(k))v.autoEase=false;
+      if(k==='trimStart'||k==='trimEnd'){
+        v[k]=k==='trimStart'?Math.min(n,(v.trimEnd??100)-1):Math.max(n,(v.trimStart||0)+1);
+        el.value=v[k];el.nextElementSibling.textContent=v[k];
+        return refresh(false);
+      }
       if(paced(v)&&['speed','heightCm','turnDeg'].includes(k)){
         const previous=cycleSeconds(v);
         if(k==='speed')v.speed=n;
@@ -2696,6 +2742,8 @@ export async function open(api){
       }
       refresh(false);
     }
+    form.addEventListener('pointerdown',e=>{if(e.target.matches('[data-set],#mixWeight'))rememberDraft();},true);
+    form.addEventListener('click',e=>{if(e.target.closest('[data-group],[data-part],[data-none]'))rememberDraft();},true);
     form.oninput=e=>tune(e.target,false);form.onchange=e=>tune(e.target,true);
     function finish(){
       syncMove();draft.forEach(checkSpan);draft.forEach(autoTransition);refreshRatios();if(currentDraft()?.snap)currentDraft().outerFade=true;
@@ -2706,7 +2754,7 @@ export async function open(api){
       }
       if(options.extra){const step=currentDraft().step;hide();options.extra(step);return;}
       const v=currentDraft();
-      if(!old&&draft.length===1&&operatorCatalog().defaultBridge&&!draft[0].bridge&&endOf(draft[0])<duration)draft[0].bridge=copy(operatorCatalog().defaultBridge);
+      if(!easy&&!old&&draft.length===1&&operatorCatalog().defaultBridge&&!draft[0].bridge&&endOf(draft[0])<duration)draft[0].bridge=copy(operatorCatalog().defaultBridge);
       change(()=>{
         for(const item of draft)if(isSwing(item)){
           item.ids=isoIds(item.kind).filter(j=>item.ids.includes(j));
@@ -2721,7 +2769,8 @@ export async function open(api){
           if(!old)bands?.clear();
           easy.focusLast=!old&&(v.isolation||v.snap&&v.ids.length<all.length);
         }
-        t=v.finishHold?duration:v.at;revealPoint(t);
+        for(const k of manual)put(r.edits??=blankEdits(),k);
+        t=manual.at(-1)?.at??(v.finishHold?duration:v.at);revealPoint(t);
       });
     }
     function pick(op,n){
@@ -2768,7 +2817,7 @@ export async function open(api){
       if(op==='phase')return phase(n);
       if(op==='insert'||op==='replace'){setInsert(v,op==='insert');autoTransition(v);return phase('placement');}
       if(op==='resetPose'){v.p=before.slice();delete v.ground;pickRig?.sync?.();return refresh();}
-      if(op==='tab')return gallery(n);
+      if(op==='tab'){page='motion';return gallery(n);}
       if(op==='play'){paused=!paused;if(!paused)started=performance.now()-elapsed;control('play').textContent=paused?'▶':'❚❚';return;}
       if(['mix','before','only'].includes(op)){mode=op;refresh();return;}
       if(op==='layer'){if(draft[+n]?.type==='travel')return mixMove();pending=checkpoint=null;stack=replaceLayer=false;selected=+n;segment=currentDraft().type;scopeIds=currentDraft().ids.slice();phase('parts');return;}
@@ -2791,7 +2840,7 @@ export async function open(api){
       if(op==='swing'){
         const o=dictRows('iso').find(x=>x.key===+n);if(!o)return;
         choose(o.value?fitBand(o.make(),at,Math.min(duration-at,o.value.length)):fromCatalog(o,isoItem(+n)));return phase(member?'finish':'time');}
-      if(op==='joint')return directPage();
+      if(op==='joint')return easy?ec.direct():directPage();
       if(op==='fixed'||op==='isoParts'){
         choose(entry('pose','部分固定',{p:before.slice(),period:undefined},Math.min(1,duration-at),scopeIds),true);phase(member?'finish':'time');return;
       }
@@ -2859,6 +2908,13 @@ export async function open(api){
     article.addEventListener('click',e=>{
       if(performance.now()<ignoreTap&&layerBox.contains(e.target))return;
       const b=e.target.closest('[data-pick],[data-slot]');if(!b)return;
+      if(b.dataset.pick==='undoDraft'){
+        if(!stepsBack.length){hide();return;}
+        let lastPage;
+        ({draft,selected,manual,segment,scopeIds,page:lastPage,isGroup,stack,editing,replaceLayer}=stepsBack.pop());review=null;
+        phase(lastPage);refresh();return;
+      }
+      if(b.dataset.slot!=null||/^(remove|mirror|reverse|hold|delta|layer|stack|sharp|soft)/.test(b.dataset.pick||''))rememberDraft();
       try{
         if(b.dataset.slot!=null){
           const item=items[+b.dataset.slot],v=item.make();
@@ -2876,19 +2932,39 @@ export async function open(api){
           if(draft.length>1)return phase('parts');
           if(v.snap){snap=true;return phase('parts');}
           if(v.children)return phase('time');
+          if(!options.extra&&v.type==='step'&&draft.length===1&&page==='motion'){
+            const go=control('next');go.hidden=false;go.textContent=isGroup?'時間 ›':'部位・時間 ›';
+            return;
+          }
           if(!options.extra)phase(isGroup?(member?'finish':'time'):v.type==='pose'?'placement':'parts');
           return;
         }
         pick(...b.dataset.pick.split(':'));
       }catch(e){report(e);}
     });
+    function rememberDraft(){
+      stepsBack.push(copy({draft,selected,manual,segment,scopeIds,page,isGroup,stack,editing,replaceLayer}));
+      if(stepsBack.length>40)stepsBack.shift();
+    }
+    article.querySelector('.head').insertAdjacentHTML('afterbegin',buttonHTML('undoDraft','↶','aria-label="一手戻す"'));
     const scrub=$('#scrubDraft');
     scrub.oninput=()=>{paused=true;elapsed=+scrub.value;control('play').textContent='▶';};
     const startHeight=headroom;
+    ec.setPreview(()=>({
+      at:ms(cursor),mask:scopeIds.length?scopeIds:null,clip:mode==='only'&&currentDraft()?previewClip(currentDraft(),true):mode==='before'?clip:adjusted(),home:$('#tryStage'),
+      pause:on=>{editingBody=on;paused=true;control('play').textContent='▶';},
+      accept:k=>{
+        rememberDraft();manual.push(k);
+        if(!draft.length){
+          hide();change(()=>{put(routine().edits??=blankEdits(),k);t=k.at;});return;
+        }
+        mode='mix';refresh(false);
+      }
+    }));
     function loopFrame(now){
       if(!article.isConnected||closed)return;
       raf=requestAnimationFrame(loopFrame);
-      if(document.hidden||now-last<32)return;last=now;
+      if(editingBody||document.hidden||now-last<32)return;last=now;
       try{
         if(!paused)elapsed=now-started;
         const v=currentDraft(),start=mode==='only'?v?.at??at:draft.length?Math.min(...draft.map(d=>d.at)):at;
@@ -2898,7 +2974,7 @@ export async function open(api){
         const cycleMs=Math.max(1,Math.round((len+lead+pad*2)*1000));
         const playhead=elapsed%cycleMs;
         const local=direct?currentDraft().at:clamp(start-lead-pad+playhead/1000,0,duration-.00001);
-        scrub.max=cycleMs-1;scrub.value=playhead;scrub.nextElementSibling.textContent=secs(local);
+        cursor=local;scrub.max=cycleMs-1;scrub.value=playhead;scrub.nextElementSibling.textContent=secs(local);
         const c=mode==='before'||!v?clip:mode==='only'?previewClip(v,true):adjusted();
         tiles.tick(now);
         headroom=v?.jump?Math.max(.4,v.jump.cm/100):startHeight;
@@ -2907,7 +2983,7 @@ export async function open(api){
       }catch(e){cancelAnimationFrame(raf);report(e);}
     }
     stopPreview=()=>{
-      cancelPress();leaveDirect();pickRig=null;rig.setIK(ik);cancelAnimationFrame(raf);tiles.dispose();headroom=startHeight;
+      ec.setPreview(null);cancelPress();leaveDirect();pickRig=null;rig.setIK(ik);cancelAnimationFrame(raf);tiles.dispose();headroom=startHeight;
       home.prepend(view);restore();stopPreview=null;pins();draw();
       if(options.returnTo&&!closed)queueMicrotask(()=>{
         const el=$('#sheet');el.replaceChildren(options.returnTo);el.hidden=false;
@@ -2922,8 +2998,7 @@ export async function open(api){
       selected=0;
       const held=draft[0];
       if(terminal)asHold(held,at,1,duration,true);
-      held.enter=Math.min(at,transfer(regionSample(clean,Math.max(0,at-.3)),held.p,held.ids));
-      held.leave=terminal?0:transfer(held.p,regionSample(clean,endOf(held)),held.ids);
+      held.enter=held.leave=0;held.outerFade=false;
     }
     if(options.flight){
       const o=dictRows('step').find(o=>o.id==='step/'+options.flight);
@@ -2935,6 +3010,7 @@ export async function open(api){
     phase(resume?'time':options.replaceHold?'motion':options.flight?'time':snap?'parts':tab==='link'?'link':member?'motion':options.parts?'parts':old||options.fixed?'time':isGroup?'parts':'motion');
     if(!resume&&options.remix)phase('parts');
     if(options.mixStart)pick('stack');
+    if(options.reselect){page='motion';gallery(tab);}
     raf=requestAnimationFrame(loopFrame);
   }
   let registration,regionCopy;
@@ -2950,6 +3026,7 @@ export async function open(api){
     const clip=anim.capture(source,at,ms(at+length));
     const item={id:id(),version:id(),name,clip,type:value?.type==='step'?'ステップ':'動き'};
     if(value)item.region=copy(value);
+    if(registration.ids)item.motionIds=registration.ids;
     change(()=>s.book.library.push(item));
     message('辞書に登録しました');
   }
@@ -3117,6 +3194,7 @@ export async function open(api){
       return openChooser('step',{flight:14});
     }
     if(cmd==='ezIso'){
+      const [a,b]=ec.range();if(b>a)return openChooser('iso',{at:a,length:ms(b-a)});
       const hold=r.regions?.findLast(v=>v.snap&&inside(v,t));
       return openChooser('iso',hold?{limit:endOf(hold)}:{});
     }
@@ -3156,7 +3234,7 @@ export async function open(api){
       else r.steps=r.steps.filter(x=>x!==old);
       t=old.at;revealPoint(t);
     });
-    if(cmd==='ezSnap')return openChooser('pose',{snap:true,thumb:rig.snapshot(true)});
+    if(cmd==='ezSnap'){const [a,b]=ec.range();return openChooser('pose',{snap:true,at:a,...(b>a?{length:ms(b-a)}:{}),thumb:rig.snapshot(true)});}
     if(cmd==='ezGallery')return openChooser('pose');
     if(cmd==='ezLibrary')return openChooser('library');
     if(cmd==='ezSavePose')return sheet('ポーズを登録','<input id="poseName" placeholder="ポーズ名" maxlength="64">'+btn('ezStorePose','試作の辞書に追加','accent full'));
@@ -3186,7 +3264,7 @@ export async function open(api){
     button('close').setAttribute('aria-label',easy?'通常編集に戻る':'編集を閉じる');
     if(easy){
       $('#sync').textContent='かんたん編集';
-      $('#trialName').textContent=s.song==='short'?'ショート':'ロング';
+      $('#trialName').textContent=easy.silent?'曲なし':s.song==='short'?'ショート':'ロング';
       button('undo').disabled=!easy.pending&&!undo.length;
       button('redo').disabled=!!easy.pending||!redo.length;
     }else{updateStatus();context();}
@@ -4046,6 +4124,7 @@ export async function open(api){
   }
   async function action(code){
     const [cmd,n]=code.split(':'),i=Number(n),c=current();
+    if(easy&&cmd!=='undo')ec?.back();
     if(easy&&cmd!=='ezKey'&&cmd!=='visualPick'&&confirmPose())easyStatus();
     if(cmd==='close'&&easy){stop();return easyChoice('ezBack');}
     if(cmd==='close'){stopDetail?.();if(previewOnClose)api.setTake(await bake());close();return;}
@@ -4059,6 +4138,7 @@ export async function open(api){
     if(cmd==='studioMix')return openStudioMix();
     if(cmd==='makePose')return openMaker();
     if(cmd==='partPad')return openPartPad();
+    if(easy&&['ezGallery','ezSteps','ezBlend','ezMic'].includes(cmd))return ec.action({ezGallery:'pose',ezSteps:'step',ezBlend:'add',ezMic:'mic'}[cmd]);
     if(cmd==='sound'){
       const resume=playing;stop();audible=!audible;if(audible)prepareSong();if(media)media.muted=!audible;refreshPlay();store();if(resume)return play();return;
     }
@@ -4078,9 +4158,9 @@ export async function open(api){
     if(cmd==='dismiss'){hide();return;}
     if(cmd==='easy')return sheet('かんたん編集',
       '<p>この曲のコピーで試せます。「反映」するまで元の下書きは変わりません。</p>'+
-      btn('ezStart:copy','今の振付で試す','accent full')+btn('ezStart:blank','白紙から試す','full')+
+      btn('ezStart:copy','今の振付で試す','accent full')+btn('ezStart:silent','曲なし・新規作成','full')+btn('ezStart:blank','白紙から試す','full')+
       '<p>白紙では曲の最初から静止した状態で始めます。</p>');
-    if(cmd==='ezStart')return enterEasy(n==='blank');
+    if(cmd==='ezStart')return enterEasy(n==='blank'||n==='silent',null,n==='silent');
     if(easy&&cmd==='help')return easyChoice('ezHelp');
     if(easy&&cmd.startsWith('ez'))return easyChoice(cmd,n);
     if(['timePoint','erasePointKey','replacePoint','refinePoint'].includes(cmd))return handlePoint(cmd);
@@ -4097,7 +4177,7 @@ export async function open(api){
     if(cmd.startsWith('lane'))return laneAction(cmd,n);
     if(['reset','side','back','focus'].includes(cmd)){if(wide||concert)cameraMode('trackActor');return rig.view(cmd);}
     if(cmd==='place')return picker(cmd);
-    if(cmd==='undo')return history(undo,redo);
+    if(cmd==='undo'){if(easy&&ec.back())return;return history(undo,redo);}
     if(cmd==='redo')return history(redo,undo);
     if(cmd==='jumpHook'){
       const hooks=api.festival.catalog.hooks[s.song].map(([i])=>anim.bars[s.song].phrases[i][0]);
@@ -4529,6 +4609,19 @@ export async function open(api){
         openJoint(j);return false;
       },begin:()=>{if(!pickRig)begin();},patch:v=>pickRig?pickRig.patch(v):patch(v),
       commit:()=>{if(!pickRig)commit();},mic:setMic,background:()=>{if(!pickRig&&!stopDetail)closeJoint();}});
+    ec=easyControls({app:$('#app'),view:$('#view'),rig,anim,T:api.T,mount:api.score.mount,
+      stop,render,run,change,current,asset,esc,message,poseOf,book:()=>s.book,now:()=>t,playing:()=>playing,
+      canUndo:()=>!!undo.length,undo:()=>history(undo,redo),register:(a,b,ids)=>{
+        if(b<=a)return message('保存したい範囲か複数の点を選んでください');
+        registerInterval(a,ms(b-a));registration.ids=ids;
+      },
+      trial:()=>easy,busy:()=>busy||!ready||!!stopDetail||jointOpen||!!partDrag,
+      seek:x=>{locate(x);ec.sync();},beats:()=>localBeats(),male:()=>spec.sex==='m',
+      show:p=>rig.apply(p,s.mic,spec.sex==='m'),catalog:()=>dictRows('pose'),
+      play:(a,b)=>{locate(a);const prev=[lo,hi];lo=a;hi=b;const result=play();[lo,hi]=prev;return result;},
+      add:item=>{remember();s.book.library.push(item);store();button('undo').disabled=false;},
+      chooser:openChooser,travel:(v,path,i)=>work.travelEditor(v,path,i),
+      legacy:key=>key==='pad'?openPartPad():key==='menuMaker'?openMaker():key==='menuStudio'?openStudioMix():key==='menuPhrase'?openStudioMix(true):easyChoice(key),equipment:equipmentTools});
     if(draft?.trial&&cast[draft.trial.actor])s.actor=draft.trial.actor;
     hips=await getHips(idol);if(closed)return;
     await choose(s.actor);if(closed)return;
@@ -4538,7 +4631,7 @@ export async function open(api){
     if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
     else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
-    work=workshop({$,esc,danceState,dictRows,defaultBridge:()=>operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
+    work=workshop({$,esc,danceState,dictRows,defaultBridge:()=>easy?null:operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
       reset:x=>{bands?.reset();easy.anchor=null;easy.blank=!!routine()?.blank;t=x;viewport={a:x,span:Math.min(4,current().duration),song:s.song};},
       mark:()=>{easy.anchor=t;render();message('終点へ移動して「終点」をタップ');},
       overlay:items=>regionClip(current(),[...(routine().regions||[]),...items]),

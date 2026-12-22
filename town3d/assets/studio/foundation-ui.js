@@ -64,20 +64,31 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     if(Math.abs(orbit.azimuth)+Math.abs(orbit.altitude)>.001)cam=-1;
   }
   function preset(i){cam=i;orbit=resetView(i);scale=1;}
-  const snap=()=>({s:structuredClone(s),p:copy(p),j,page,axis});
-  function remember(state=snap()){undo.push(state);if(undo.length>120)undo.shift();redo.length=0;}
+  // The floor solver may correct an unrelated foot in a moving source.
+  // Only author the limb the user touched, including its mirrored side.
+  let limbs=[];
+  const snap=()=>({s:structuredClone(s),p:copy(p),j,page,axis,limbs});
+  function remember(state=snap(),part=-1){
+    undo.push(state);if(undo.length>120)undo.shift();redo.length=0;
+    if(part<4)limbs=null;
+    else if(limbs){
+      const side=i=>i<6?[4,5]:[start(i),start(i)+1,start(i)+2,...(i<12?[i<9?20:19]:[0,18])];
+      limbs=[...new Set([...limbs,...side(part),...(mirror&&part>=6?side(opposite(part)):[])])];
+    }
+  }
   function back(a,b){
     if(!a.length)return;
-    b.push(snap());({s,p,j,page,axis}=a.pop());draw();
+    b.push(snap());({s,p,j,page,axis,limbs}=a.pop());draw();
   }
-  const prev=btn(head,'↶',()=>back(undo,redo)),next=btn(head,'↷',()=>back(redo,undo));
+  const prev=btn(head,'↶',()=>undo.length?back(undo,redo):sequence?.undoLast?.()),next=btn(head,'↷',()=>back(redo,undo));
   prev.setAttribute('aria-label','一手戻す');next.setAttribute('aria-label','やり直す');
   btn(head,'取消',()=>finish());
   const title=node(head,'strong','','基本姿勢');
   function commit(advance){
     if(s.kind<2)p=body.classify(p,s);
-    finish({p:copy(p),base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened,advance?{cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}:null);
+    finish({p:copy(p),limbs:limbs?.length?limbs:null,base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened,advance?{cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}:null);
   }
+  if(sequence?.save)btn(head,'保存',()=>sequence.save(copy(p),structuredClone(s)));
   btn(head,'決定',()=>commit(false)).className='accent';
   if(sequence?.next)btn(head,'決定して次へ',()=>commit(true)).className='fbNext';
   if(sequence?.camera)({cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}=sequence.camera);
@@ -94,7 +105,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     rig.apply(a,true,male,true);
     rig.frameBody({...orbit,lying:s.kind>=3,jump:s.kind===2&&!s.autoAir?s.height/100:0,scale});
     mark();
-    prev.disabled=!undo.length;next.disabled=!redo.length;
+    prev.disabled=!undo.length&&!sequence?.undoLast;next.disabled=!redo.length;
   }
   function mark(){
     hit.replaceChildren();
@@ -161,7 +172,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       if(!drag||drag.id!==e.pointerId)return;
       const x=e.clientX-drag.r.left,y=e.clientY-drag.r.top;
       if(!drag.tap&&!drag.moved&&Math.hypot(x-drag.x,y-drag.y)<4)return;
-      if(!drag.moved){remember(drag.old);drag.moved=true;}
+      if(!drag.moved){remember(drag.old,page==='部位'?j:-1);drag.moved=true;}
       move(drag,x,y);
     };
     el.onlostpointercapture=e=>{
@@ -209,7 +220,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   }
   function restoreGesture(g){
     if(!g?.old||!g.moved)return;
-    ({s,p,j,page,axis}=g.old);stage();
+    ({s,p,j,page,axis,limbs}=g.old);stage();
   }
   hit.onpointerdown=e=>{
     e.stopPropagation();e.preventDefault();
@@ -251,7 +262,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     if(!touches.delete(e.pointerId)||touches.size||!motion)return;
     const g=motion;motion=null;
     if(g.cancelled){restoreGesture(g);return;}
-    if(g.old){if(g.moved)remember(g.old);choose(g.i);}
+    if(g.old){if(g.moved)remember(g.old,g.i);choose(g.i);}
     else cameraTools();
   };
   hit.onwheel=e=>{
@@ -364,7 +375,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       const list=node(box,'div','fbHands'),which=sideOf(j)?'l':'r';
       const h=hands(p[79]);
       labels.forEach((name,i)=>{
-        const b=btn(list,'',()=>{remember();h[which]=i;if(mirror)h.l=h.r=i;p[79]=encode(h);draw();},h[which]===i);
+        const b=btn(list,'',()=>{remember(snap(),j);h[which]=i;if(mirror)h.l=h.r=i;p[79]=encode(h);draw();},h[which]===i);
         const canvas=node(b,'canvas');canvas.width=canvas.height=96;rig.handTile(canvas,which,i);node(b,'small','',name);
       });
       return;
@@ -398,7 +409,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     const readout=node(options,'strong','','22.5° 刻み');
     const ankle=j===14||j===17;
     btn(options,ankle?'足先を伸ばす':'まっすぐ',()=>{
-      remember();p=copy(p);
+      remember(snap(),j);p=copy(p);
       if(ankle){
         if(s.ankle)for(const i of mirror?[0,1]:[sideOf(j)])s.ankle[i]=null;
         p=body.pointFoot(p,s,j);

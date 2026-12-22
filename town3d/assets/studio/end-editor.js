@@ -50,6 +50,12 @@ export function editEnds(api,source,preview,save,cancel,initial){
     control(null);stage.classList.remove('editPins');rig.pins(false);
   }
   clock.dispose=clean;
+  if(api.editBody)clock.adjust=(k,p)=>{
+    const e=key();
+    e.name='直接調整';e.ids=[...new Set([...(e.p?e.ids:[]),...k.ids])];
+    e.p=p.slice();delete e.dictId;delete e.dictVersion;
+    page='pose';show();
+  };
   if(cancel){
     const back=$('#sheet [data-a=dismiss]');
     back.removeAttribute('data-a');back.textContent='‹ 戻る';back.onclick=cancel;
@@ -111,7 +117,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
     redraw();
     $('#edgeNav').innerHTML=row([['pose','ポーズ'],['face','向き'],['parts','部位'],['time','時間']].map(([k,n])=>btn(k,n,page===k||k==='pose'&&['direct','gallery','register'].includes(page))).join(''));
     if(page==='gallery')return gallery();
-    if(page==='direct')return direct();
+    if(page==='direct')return api.editBody?api.editBody():direct();
     if(page==='register'){
       panel.innerHTML='<input id="edgeName" aria-label="ポーズ名" placeholder="新しいポーズ名" maxlength="64">'+
         row(btn('pose','戻る')+btn('storePose','自作に保存',true))+

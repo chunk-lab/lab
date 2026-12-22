@@ -1,3 +1,4 @@
+import {carry} from './edit-points.js';
 import {edgePose} from './ends.js';
 import {heart,armIds} from './gestures.js';
 import {motionClock,transfer} from './pace.js';
@@ -291,7 +292,8 @@ export function player(T){
           }else target=body({duration:clock.period,routine:{blank:true,steps:[local],poses:[],isolations:[]}},clock.unit*clock.period,out,read);
           target[78]+=clock.turns*jumpOffset(local,clock.period);
         }else{
-          target=read(s.item,Math.min(s.item.duration-.000001,clock.progress*s.item.duration));
+          const start=s.trimStart||0,progress=(start+clock.progress*((s.trimEnd??100)-start))/100;
+          target=read(s.item,Math.min(s.item.duration-.000001,progress*s.item.duration));
           if(s.item.step===45||s.item.step===46){
             // Match the torso used by this mix, including partial arm isolations.
             const body=combine(out,target,s.ids);
@@ -458,6 +460,7 @@ export function player(T){
       out.ground=a?.key?.ground||'contact';
       if(a&&b?.key?.ground&&['back','crawl','pivot'].includes(b.key.ground)&&t>a.at&&out.ground!=='off')out.ground='pivot';
     }
+    if(data.edits)carry(out,data.edits,t);
     for(const s of data.isolations){
       if(!inside(s,t))continue;
       const applied=out.slice();
@@ -471,7 +474,8 @@ export function player(T){
 
 export function rangeTimes(data){
   const times=s=>s.children?[s.at,endOf(s),...s.children.flatMap(times)]:s.insert?[ms(s.at-s.lead),s.at,endOf(s)]:s.outerFade?[Math.max(0,ms(s.at-(s.enter||0))),s.at,endOf(s)]:[s.at,endOf(s)];
-  return [...new Set([...(data.connections||[]).flatMap(times),...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[]),...(data.muted||[])].flatMap(times)])].sort((a,b)=>a-b);
+  const edits=data.edits?Object.values(data.edits).flatMap(row=>row.flatMap(v=>[v.at,v.end??v.at])):[];
+  return [...new Set([...edits,...(data.connections||[]).flatMap(times),...markers(data).map(k=>k.at),...[...data.isolations,...(data.regions||[]),...(data.muted||[])].flatMap(times)])].sort((a,b)=>a-b);
 }
 // In the editing copy replace migrated records, never layer them under their replacements.
 export function migrate(c,sample,jumpAt,legPoints,blank=false){

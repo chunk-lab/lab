@@ -357,3 +357,64 @@ for(const key of ['paid:idol_hikari','sora']){
     }
   });
 }
+
+import {blankEdits,point,put,connect,freeze,applyEdits,rebuild} from './edit-points.js';
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' easy editor keeps stage and relative anchors independent of the next step',async()=>{
+    const {solver,p}=await rig(key);
+    const ready=solver.body().build(defaults(),p);
+    const ids=[6,7,8,20];
+    // Leave enough bend that a small stage translation is reachable.
+    const base=solver.body().move(ready,defaults(),8,[.055,.13,.06],false);
+    const offset=[0,0,0];
+    for(const [ref,rotate] of [[-1,false],[6,true],[6,false],[5,true]]){
+      const d=blankEdits(),span={at:0,end:1,ids,ref,rotate};
+      const env={T,offset,profile:solver,sample:()=>base,neutral:p=>p,raw:()=>{
+        const a=base.slice();a[75]=.015;a[78]=.09;return a;
+      }};
+      freeze(d,span,env);
+      rebuild(d,env);
+      const result=env.raw();applyEdits(result,d,.5,offset);
+      const diff=solver.anchor(base,span).ends[8].map((n,i)=>n-solver.anchor(result,span).ends[8][i]);
+      assert.ok(Math.hypot(...diff)<.001,ref+' '+rotate+' '+diff);
+      assert.deepEqual(result.slice(32,36),base.slice(32,36));
+      assert.deepEqual(result.slice(48,75),base.slice(48,75));
+    }
+  });
+  test(key+' head uses stage or moving chest reference independently of step yaw',async()=>{
+    const {solver,p}=await rig(key),base=solver.body().build(defaults(),p);
+    for(const ref of [-1,2]){
+      const d=blankEdits(),span={at:0,end:.5,ids:[4,5],ref,rotate:true};
+      const env={T,offset:[0,0,0],profile:solver,sample:()=>base,neutral:p=>p,raw:()=>{
+        const a=base.slice();a[78]=.37;return a;
+      }};
+      freeze(d,span,env);rebuild(d,env);
+      const result=env.raw();applyEdits(result,d,.2,env.offset);
+      const rot=x=>new T.Quaternion().fromArray(solver.anchor(x,span).angles[4]);
+      assert.ok(rot(result).angleTo(rot(base))<.00001);
+      assert.deepEqual(result.slice(24),env.raw().slice(24));
+    }
+  });
+  test(key+' easy editor keeps feet above the floor and exports the displayed samples',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    const e=engine({T,score:{short:[80,1],long:[80,1]}},new Float32Array(200));
+    e.cast({idle:[[0],p.slice(72,75)]},json('cast.json')[key].sex,solver);
+    const edits=blankEdits(),routine={...newRoutine(),blank:true,edits},c={...empty('short',2),routine};
+    const sample=x=>e.sample(c,x),neutral=v=>Object.assign(e.relative(v.slice()),{toes:v.toes});
+    for(const [i,base] of [defaults(),defaults(1),defaults()].entries()){
+      const pose=body.build(base,p);
+      put(edits,point(neutral(pose),all,{base,id:i,at:i*.5}));
+    }
+    connect(edits,[0,.5,1],all,{T,body,neutral,sample});
+    const data=e.bake({short:[],long:[]},{},{},{short:{routine,tracks:{}}});
+    for(let i=0;i<=30;i++){
+      const frame=sample(i/30);
+      assert.ok(Math.min(...solver.measure(frame))>-.004);
+      const ground=body.probe(frame);
+      assert.ok(ground.some(foot=>foot.gap<.006));
+      body.portable(frame);
+      const start=data[i+1];
+      assert.ok(frame.every((x,j)=>Math.abs(x-data[start+j])<.000011),'bake frame '+i);
+    }
+  });
+}
