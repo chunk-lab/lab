@@ -60,7 +60,7 @@ function stageHTML(){
   return `<div id="app">
   <header>${btn('close','×','icon quiet','aria-label="編集を閉じる"')}<strong id="sync" class="grow ellip">端末の下書き</strong>
   ${btn('undo','↶','icon','aria-label="元に戻す"')}${btn('redo','↷','icon','aria-label="やり直し"')}${btn('save','辞書登録','accent')}${btn('publish','公開','violet')}${btn('ezApply','反映','accent easyOnly')}</header>
-  <nav>${btn('studioMix','振付スタジオ','accent')}${btn('easy','かんたん編集','on')}${btn('makePose','ポーズ作成','violet')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
+  <nav>${btn('phrase','振付メーカー','accent')}${btn('studioMix','振付スタジオ','accent')}${btn('easy','かんたん編集','on')}${btn('makePose','ポーズ作成','violet')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
@@ -3375,14 +3375,14 @@ export async function open(api){
       catch(err){pen=null;throw err;}
     });
   }
-  function openStudioMix(){
+  function openStudioMix(flow=false){
     stop();
     const restore=rig.frameView(),app=$('#app');
     const finish=()=>{
       studio.dispose();partDrag=null;stopDetail=null;
       rig.select(jointOpen?axis:-1);restore();pins();draw();
     };
-    const studio=studioMix({app,rig,anim,clip:current(),song:s.song,t,lo,hi,locks:scope.lock,
+    const studio=studioMix({flow,app,rig,anim,clip:current(),song:s.song,t,lo,hi,locks:scope.lock,
       audio:()=>audible&&!loadingSong?media:null,songTime,clipTime:x=>toClip(binding(),x),
       male:spec.sex==='m',catalog:api.festival.catalog,cues:nativeScore(),library:s.book.library,
       data:songClip,builtin:i=>i<100?anim.danceMix.pose(i):heartPose(api.T,idols[i-100].p.slice(),idols[i-100].name),
@@ -4055,6 +4055,7 @@ export async function open(api){
       return rig.view(cmd);
     }
     stopDetail?.();
+    if(cmd==='phrase')return openStudioMix(true);
     if(cmd==='studioMix')return openStudioMix();
     if(cmd==='makePose')return openMaker();
     if(cmd==='partPad')return openPartPad();

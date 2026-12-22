@@ -1,7 +1,7 @@
 // All distances here are in performer space, independent of camera and stage travel.
 import {hands,encode} from './hands.js';
 export const stances=['立つ','しゃがむ','ジャンプ','横向き','仰向け','うつ伏せ'];
-export const contacts=['自動','足裏全体','かかと','指の付け根','つま先','浮かせる'];
+export const contacts=['自動','足裏全体','かかと','指の付け根','つま先','浮かせる','一番近い部分'];
 export function defaults(kind=0){
   return {kind,spread:kind===1?2:0,shift:0,front:0,drop:kind===1?60:0,
     height:30,side:1,feet:[0,0],roll:[0,0],x:[0,0],z:[0,0]};
@@ -48,9 +48,17 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     return save(p);
   }
   // Keep the weight-bearing part of the sole in place as the heel rises.
-  function shoe(i,mode,amount,yaw){
-    const j=feet[i],toe=toes[i],pitch=[0,0,-18,19,47,0][mode]+amount;
+  function shoe(i,mode,amount,yaw,near){
+    const j=feet[i],toe=toes[i],pitch=[0,0,-18,19,47,0,0][mode]+amount;
     const flat=spin(Y,yaw).multiply(rest[j]);
+    if(near&&(mode===4||mode===6)){
+      const tilt=spin(X,amount).multiply(q().fromArray(near.tilt));
+      set(j,tilt);
+      if(toe&&near.toe){toe.quaternion.fromArray(near.toe);toe.updateMatrixWorld(true);}
+      const point=vec();surface(j,point);
+      const offset=point.sub(at(j));
+      return {tilt,pivot:offset.clone(),offset};
+    }
     const tilt=flat.clone().multiply(rest[j].clone().invert()).multiply(spin(X,pitch)).multiply(rest[j]);
     set(j,tilt);
     if(toe&&mode===3){
@@ -76,7 +84,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     for(const [i,j] of feet.entries()){
       const sign=i?1:-1,mode=active[i];
       if(mode===5&&preserve?.[i])continue;
-      const {tilt,pivot,offset}=shoe(i,mode,s.roll[i],0);
+      const {tilt,pivot,offset}=shoe(i,mode,s.roll[i],0,s.nearest?.[i]);
       const goal=vec(mid.x+sign*width+s.x[i],0,mid.z+s.z[i]).add(pivot).sub(offset);
       goal.y=floor-offset.y+(mode===5?.07:0);
       const top=at(j-2).sub(at(0)),L=lengths[j-2]+lengths[j-1];
@@ -283,7 +291,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     clampLocal(k,q().fromArray(blank,4*k),34);
     return at(k).sub(from).sub(before);
   }
-  function position(p,s,j,delta,isolated=false){
+  function position(p,s,j,delta,isolated=false,retry=true){
     apply(p);
     const d=vec().fromArray(delta),out=Object.assign(p.slice(),{free:p.free?.slice()});
     const oldHip=at(0);
@@ -300,8 +308,10 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
       d.x=length*(limit(offset[0]+d.x/length)-offset[0]);
       d.z=length*(limit(offset[1]+d.z/length)-offset[1]);
       const drop=s.drop,range=length*.56;
-      const next=Math.max(0,Math.min(s.kind===1?100:35,drop-d.y*100/range));
-      d.y=(drop-next)*range/100;
+      // The slider can be stale after replanting, switching poses, or
+      // sampling a step. Actual hip-to-ankle reach determines vertical travel.
+      const requested=d.y;
+      d.y=Math.max(Math.min(0,length*.52-oldHip.y),Math.min(range*1.5,d.y));
       // Anchor the actual footprints (including a hand-placed landing).
       // Limit travel at full extension instead of sliding the planted shoe.
       const anchors=[];
@@ -322,6 +332,18 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
             if(Math.hypot(span.x+d.x*t,span.z+d.z*t)>max)hi=t;else lo=t;
           }
           d.x*=lo;d.z*=lo;
+        }
+      }
+      if(anchors.length&&requested>0&&Math.hypot(d.x,d.z)<requested*.25){
+        // Unfold from a deep squat by bringing the hips over the supports
+        // once the current line reaches extension. Feet stay anchored.
+        const slack=Math.min(...anchors.map(({span,L})=>
+          Math.sqrt(Math.max(0,L*L-span.x**2-span.z**2))-span.y));
+        if(requested>slack){
+          const center=anchors.reduce((v,a)=>v.add(a.span),vec()).multiplyScalar(-1/anchors.length);
+          center.y=0;center.clampLength(0,Math.max(0,requested-slack));
+          const fits=anchors.every(({span,L})=>span.clone().add(center).length()<=L+.0001);
+          if(fits){d.x=center.x;d.z=center.z;}
         }
       }
       for(const {span,L} of anchors){
@@ -345,7 +367,22 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
           extend(k,s,flat);
         }
         clearHands();
-        if(minimum()<-.0003||anchors.some(({k})=>surface(k)>.005))return p;
+        if(minimum()<-.0003||anchors.some(({k})=>surface(k)>.005)){
+          if(!retry)return p;
+          let lo=0,hi=1,result=p,best;
+          for(let n=0;n<7;n++){
+            const f=(lo+hi)/2,attempt=structuredClone(s);
+            const current=position(p,attempt,j,delta.map(x=>x*f),isolated,false);
+            if(current===p)hi=f;else{result=current;best=attempt;lo=f;}
+          }
+          if(best)Object.assign(s,best);
+          return result;
+        }
+        const remaining=anchors.length?Math.min(...anchors.map(({span,L})=>
+          Math.sqrt(Math.max(0,L*L-(span.x+d.x)**2-(span.z+d.z)**2))-span.y-d.y)):0;
+        const next=Math.max(0,Math.min(100,remaining*100/range));
+        if(next<.8&&requested>0)s.kind=0;
+        else if(next>35)s.kind=1;
         s.drop=next;
         s.offset=[offset[0]+d.x/length,offset[1]+d.z/length+.0032*(next-drop)];
       }
@@ -534,7 +571,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
 
   // Explicit landing preserves the upper body and the lifted leg. First try
   // the current footprint. When unreachable, lower the pelvis or fit the stance.
-  function land(p,s,which){
+  function land(p,s,which,nearest=false){
     if(s.kind>=3)return floorAfterMix(p,true);
     const fromJump=s.kind===2;
     if(fromJump)s.kind=s.landKind===1?1:0;
@@ -557,12 +594,18 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     p.free=free;
     const active=modes(s);
     if(active.every(k=>k===5))return classify(p,s);
-    // Reset toe flexion before applying a new shoe contact.
-    p.toes=null;apply(p);
+    // Measure the deformed shoe in its current orientation. Translate to
+    // the lowest contact without imposing a preset ankle or toe angle.
+    apply(p);
+    s.nearest=s.nearest?.slice()||[null,null];
+    for(const i of which){
+      s.nearest[i]=nearest||active[i]===6?{tilt:world(feet[i]).toArray(),toe:toes[i]?.quaternion.toArray()}:null;
+      if(!s.nearest[i]&&toes[i])localToe(i);
+    }
     const planted=[];
     for(const [i,j] of feet.entries()){
       if(active[i]===5)continue;
-      shoe(i,active[i],s.roll[i],0);
+      if(which.includes(i))shoe(i,active[i],s.roll[i],0,s.nearest[i]);
       planted.push(j);
     }
     const low=Math.min(...planted.map(k=>surface(k)));

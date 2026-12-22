@@ -41,7 +41,7 @@ export function partAt(rig,x,y,j=-1){
   }
   return best;
 }
-export function foundationUI({app,view,rig,male,initial,range,existing,kind,locks,finish,touch,adjusting=false}){
+export function foundationUI({app,view,rig,male,initial,range,existing,kind,locks,finish,touch,adjusting=false,sequence}){
   const body=rig.profile().body(),restore=rig.frameView();
   const head=node(app,'div','fbHead'),dock=node(app,'div','fbDock');
   const hit=node(view,'div','fbHit'),camera=node(view,'div','fbCamera'),note=node(view,'div','fbNote');
@@ -52,6 +52,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     // Recover the original unsnapped altitude for poses created by older builds.
     p=body.classify(p,s);
   }
+  if(sequence&&!existing)body.floorAfterMix(p,true,s);
   const opened=copy(p);
   let cam=s.kind>=3?3:0,scale=1,j=0,page='土台',mirror=false,bothFeet=false,solo=false,axis='move',dead=false;
   const resetView=i=>({azimuth:[0,-Math.PI/2,Math.PI/2,0][i],altitude:i===3?Math.PI/2:0,panX:0,panY:0});
@@ -73,13 +74,16 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   prev.setAttribute('aria-label','一手戻す');next.setAttribute('aria-label','やり直す');
   btn(head,'取消',()=>finish());
   const title=node(head,'strong','','基本姿勢');
-  btn(head,'決定',()=>{
+  function commit(advance){
     if(s.kind<2)p=body.classify(p,s);
-    finish({p:copy(p),base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened);
-  }).className='accent';
+    finish({p:copy(p),base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened,advance?{cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}:null);
+  }
+  btn(head,'決定',()=>commit(false)).className='accent';
+  if(sequence?.next)btn(head,'決定して次へ',()=>commit(true)).className='fbNext';
+  if(sequence?.camera)({cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}=sequence.camera);
   app.classList.add('fbOpen');rig.pins(false);
   function stage(){
-    title.textContent=adjusting?range+' ・ '+stances[s.kind]:stances[s.kind];
+    title.textContent=sequence?range:adjusting?range+' ・ '+stances[s.kind]:stances[s.kind];
     const a=copy(p);
     for(const k of locks){
       if(k<18)a.splice(4*k,4,...initial.slice(4*k,4*k+4));
@@ -124,13 +128,13 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   function plant(which,mode){
     remember();
     if(mode!=null)for(const i of which){s.feet[i]=mode;s.roll[i]=0;}
-    p=body.land(copy(p),s,which);
+    p=body.land(copy(p),s,which,mode===4||mode===6);
     draw();
   }
   function quickLand(){
     const chosen=page==='接地'||j>=12;
     const points=chosen&&!(page==='接地'?bothFeet:mirror)?[sideOf(j)]:[0,1];
-    plant(points);
+    plant(points,6);
   }
   function freeLeg(){
     if(j<12||s.kind>=3)return;

@@ -1,3 +1,5 @@
+import {spans} from './phrase.js';
+import {offset} from './travel.js';
 // Live layers are evaluated in insertion order, never baked into the source.
 import {corrections} from './studio-adjust.js';
 import {segment} from './studio-frames.js';
@@ -25,16 +27,16 @@ export function weight(v,t){
   return ease(Math.min(a,b),v.style);
 }
 export function sourceTime(v,t){
-  const d=v.item.duration,elapsed=Math.min(v.length,Math.max(0,t-v.at))*(v.speed||1);
+  const start=v.trimIn||0,d=(v.trimOut||v.item.duration)-start,elapsed=Math.min(v.length,Math.max(0,t-v.at))*(v.speed||1);
   const x=v.fit==='repeat'?elapsed%d:v.fit==='raw'?Math.min(d,elapsed):Math.min(d,elapsed*d/v.length);
-  return Math.max(0,Math.min(d-.000001,v.reverse?d-x:x));
+  return start+Math.max(0,Math.min(d-.000001,v.reverse?d-x:x));
 }
 // Rebuild only where an actual boundary still exists. No seam samples are saved.
 // Removing a move also removes its auto-generated entry/exit interpolation.
 export function joins(list,rule,channel){
   const edges=new Set(rule.cuts||[]);
   for(const v of list){
-    if(v.type==='repair'||v.type==='adjust'||!v.ids.includes(channel))continue;
+    if(v.hidden||v.type==='phrase'||v.type==='repair'||v.type==='adjust'||!v.ids.includes(channel))continue;
     edges.add(v.at);edges.add(Math.round(endOf(v)*1000)/1000);
   }
   const points=[...edges].filter(x=>x>rule.at+.001&&x<endOf(rule)-.001).sort((x,y)=>x-y);
@@ -82,6 +84,7 @@ export function trackPlayer(T){
     let hasStep=false;
     const actor=env.actor||(p=>p);
     for(const v of list){
+      if(v.hidden)continue;
       if(v.type==='adjust'){adjusted.push(v);continue;}
       if(v.type==='repair'){
         if(t<v.at||t>=endOf(v))continue;
@@ -102,6 +105,41 @@ export function trackPlayer(T){
       }
       const u=weight(v,t);
       if(!u)continue;
+      if(v.type==='path'){
+        const x=limit((t-v.at)/v.length),strength=u*(v.power??1);
+        const [dx,dz]=offset(v,x);
+        out[75]+=dx*strength;out[77]+=dz*strength;
+        if(v.kind==='turn')out[78]+=(v.reverse?-1:1)*x*2*Math.PI*strength;
+        continue;
+      }
+      if(v.type==='phrase'){
+        const body=env.profile?.body?.();
+        const frame=k=>Object.assign(actor(k.p).slice(),{toes:k.base?.toes,free:k.base?.free});
+        for(const {a,b,f,u:gain,ids} of spans(v,(t-v.at)/v.length,ease)){
+          const src=frame(a),target=Object.assign(src.slice(),{toes:src.toes});
+          if(f>0&&b){
+            const dest=frame(b);mix(target,dest,ids,f);
+            target[76]+=f*(dest[76]-target[76]);
+            target.toes=[0,1].map(i=>{
+              const l=src.toes?.[i],r=dest.toes?.[i];
+              return l&&r?q().fromArray(l).slerp(q().fromArray(r),f).toArray():f<.5?l:r;
+            });
+            if(body&&[0,12,13,14,15,16,17,18].every(j=>ids.includes(j)))
+              body.connectFeet(target,src,dest,f,a.base,b.base);
+          }
+          mix(out,target,ids,u*gain);
+          if(ids.includes(18))out[76]+=u*gain*(target[76]-out[76]);
+          if(ids.some(j=>j>=12&&j<=18||j===0)){
+            stance={kind:2};
+            for(let i=0;i<2;i++)if(ids.includes(i?17:14)){
+              out.toes=out.toes?.slice()||[null,null];
+              const l=out.toes[i],r=target.toes?.[i];
+              out.toes[i]=l&&r?q().fromArray(l).slerp(q().fromArray(r),u*gain).toArray():gain<.5?l:r;
+            }
+          }
+        }
+        continue;
+      }
       if(v.type==='mic'){
         const base=out.mic||defaultMic;
         out.mic=[v.mic[0],...v.mic.slice(1,4).map((x,i)=>base[i+1]+u*(x-base[i+1])),base[4]];

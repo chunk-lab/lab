@@ -325,3 +325,35 @@ for(const key of ['paid:idol_hikari','sora']){
     }
   });
 }
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' nearest / toe contact retains the current angle of a lifted shoe',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),v=a=>new T.Vector3().fromArray(a);
+    for(const mode of [4,6])for(const i of [0,1]){
+      const s=defaults(1),j=14+i*3;
+      const stand=body.build(s,p);
+      const raised=body.move(stand,s,j,[0,.075,.05]);
+      const axis=frame=>{
+        const foot=body.probe(frame)[i];return v(foot.toe).sub(v(foot.ankle)).normalize();
+      };
+      const before=axis(raised);s.feet[i]=mode;
+      const after=body.land(raised,s,[i],true);
+      const angle=before.angleTo(axis(after));
+      assert.ok(angle<.002,'ankle drift '+angle);
+      for(const f of body.probe(after))assert.ok(f.gap>=0&&f.gap<.005,'gap '+f.gap);
+    }
+  });
+  test(key+' repeated crouch / stand from a sampled pose with stale depth',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),s=defaults(1);
+    let a=body.build(s,p);
+    for(let i=0;i<4;i++){
+      const low=body.probe(a)[0].hip[1];
+      s.drop=0;s.kind=0;
+      a=body.move(a,s,0,[0,.45,0]);
+      const high=body.probe(a)[0].hip[1];
+      assert.ok(high-low>body.length*.19,'rise '+(high-low));
+      for(const f of body.probe(a))assert.ok(f.gap>=0&&f.gap<.006,'gap '+f.gap);
+      a=body.move(a,s,0,[0,-body.length*.31,0]);
+    }
+  });
+}
