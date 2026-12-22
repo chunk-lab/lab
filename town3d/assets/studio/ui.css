@@ -1300,3 +1300,13 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
  #app.studioMix .smNav button,#app.studioMix .smPanel .smRow button{font-size:11px;padding-inline:2px}
  #app.studioMix .smHead button{font-size:12px}
 }
+/* Only the new, silent timeline can play during project setup. */
+#app.studioMix.smPreparing :is(.smHead,.smNav,.smTools,.smBar button:not(:first-child)){display:none}
+#app.studioMix.smPreparing{grid-template-rows:0 minmax(0,1fr) 267px!important}
+#app.studioMix.smPreparing :is(.smScrub,.smGrip){display:none}
+#app.studioMix.smPreparing .smPanel .smRow:first-child strong{flex:1;font-size:14px}
+#app.studioMix.smPreparing .smPanel .smRow:first-child button{flex:0 0 66px}
+#app.studioMix.smPreparing .smPanel .smRow:last-child button{min-height:42px}
+@media(orientation:landscape) and (min-width:680px){
+ #app.studioMix.smPreparing{grid-template-rows:0 minmax(0,1fr)!important}
+}
