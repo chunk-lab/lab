@@ -22,6 +22,14 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
   const lengths=bones.map((_,i)=>i<17?at(i).distanceTo(at(i+1)):0);
   const length=lengths[12]+lengths[13],floor=.00045;
   const toes=feet.map(j=>tip(j,'Toe'));
+  // Calibrate each ankle in the character's own rest frame. Preserve roll
+  // around the shin, including when the leg is pointing behind the body.
+  const pointed=feet.map((j,i)=>{
+    if(!toes[i])return q().fromArray(blank,j*4);
+    const ray=pos(toes[i]).sub(at(j)).normalize();
+    return world(j-1).invert().multiply(q().setFromUnitVectors(ray,axis(j-1))).multiply(world(j)).normalize();
+  });
+  const toeRest=toes.map(t=>t?.quaternion.clone());
   const straight=[8,11].map(j=>{
     const middle=tip(j,'Middle');
     if(!middle)return q().fromArray(blank,j*4);
@@ -62,8 +70,8 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     const width=(base[15].x-base[12].x)*.5+spread;
     const shift=s.shift*(width*.83),drop=s.drop/100;
     const hip=base[0].clone();
-    hip.x+=shift;
-    hip.z+=length*(s.front*.18-drop*.32);
+    hip.x+=shift+(s.offset?.[0]||0)*length;
+    hip.z+=length*(s.front*.18-drop*.32+(s.offset?.[1]||0));
     let height=Infinity;
     for(const [i,j] of feet.entries()){
       const sign=i?1:-1,mode=active[i];
@@ -110,7 +118,20 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
           for(let k=j-2;k<=j;k++)local(k,q().fromArray(prev,k*4));
       }
       if(s.kind===1&&!prev)set(1,spin(X,18).multiply(world(1)));
+      if(prev&&prev.free?.every(Boolean)&&s.feet.every(k=>k===5))root.position.fromArray(prev,72);
       support(s,prev?.free);
+      for(const [i,j] of feet.entries()){
+        if(prev?.free?.[i]||s.kind!==2&&s.feet[i]!==5)continue;
+        if(toes[i])localToe(i);
+        local(j,pointed[i]);
+        if(s.kind===2)continue;
+        // The float command specifies clearance under the shoe, not ankle height.
+        for(let n=0;n<5;n++){
+          const extra=.07-surface(j);
+          if(extra<=.0001)break;
+          elbow(j-2,at(j).addScaledVector(Y,extra));local(j,pointed[i]);
+        }
+      }
       p.free=prev?.free?.slice()||[false,false];
     }else{
       for(const i of [12,15]){
@@ -167,6 +188,50 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     solve(j,a.addScaledVector(line,Math.max(min,distance)),pole);
     if(arm)local(j+2,wrist);
   }
+  // Point a released foot along the shin. At low clearance only extend as
+  // far as the skinned shoe allows, without lifting the opposite foot.
+  function extend(j,s,flat){
+    const i=feet.indexOf(j);
+    if(toes[i])localToe(i);
+    const target=s.ankle?.[i]?q().fromArray(s.ankle[i]):pointed[i];
+    set(j,flat);
+    const clearance=Math.max(floor,Math.min(.033,surface(j)*.47));
+    local(j,target);
+    if(surface(j)>=clearance||s.kind===2)return;
+    const end=world(j);
+    set(j,flat);
+    if(surface(j)<0)set(j,rest[j]);
+    const start=world(j);
+    let lo=0,hi=1;
+    for(let n=0;n<10;n++){
+      const t=(lo+hi)/2;
+      set(j,start.clone().slerp(end,t));
+      if(surface(j)<clearance)hi=t;else lo=t;
+    }
+    set(j,start.slerp(end,lo));
+  }
+  function localToe(i){
+    toes[i].quaternion.copy(toeRest[i]);toes[i].updateMatrixWorld(true);
+  }
+  // A grab near the toe adds that part of the shoe to the lower link.
+  function reachFoot(a,d,handle,s){
+    const j=a+2,i=feet.indexOf(j),flat=world(j);
+    const target=at(j).add(d);
+    const extra=handle?vec().fromArray(handle):vec();
+    if(extra.length()>.001&&!s.ankle?.[i]){
+      const l=lengths[a],m=lengths[a+1]+extra.length();
+      const ray=target.add(extra).sub(at(a)),r=Math.min(l+m-.000001,Math.max(
+        Math.sqrt(l*l+m*m+2*l*m*Math.cos(145*rad)),ray.length()));
+      ray.normalize();
+      const pole=vec(i?.24:-.24,0,1).applyQuaternion(world(0).multiply(rest[0].clone().invert()));
+      pole.addScaledVector(ray,-ray.dot(pole));
+      if(pole.lengthSq()<1e-8)pole.crossVectors(ray,Y);
+      const u=(l*l+r*r-m*m)/(2*r);
+      const knee=ray.clone().multiplyScalar(u).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,l*l-u*u)));
+      aim(a,knee.clone());aim(a+1,ray.multiplyScalar(r).sub(knee));
+    }else elbow(a,target);
+    extend(j,s,flat);
+  }
   function clearHands(){
     // A deep squat can bring a relaxed hand below its feet. Bend the arm
     // before moving the pelvis, so planted legs stay on the ground.
@@ -186,7 +251,100 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     }
     return saveBody(Object.assign(p.slice(),{free:p.free?.slice()}));
   }
+  // Translate a torso section by bending the links below it and countering
+  // their rotation at the selected section. No stretch or extra bone channels.
+  function shiftSpine(k,delta){
+    const from=at(1),span=at(k).sub(from),before=span.clone();
+    const target=span.clone().add(delta);
+    if(target.lengthSq()<1e-8)return vec();
+    const turn=q().setFromUnitVectors(span.normalize(),target.normalize());
+    const saved=world(k);
+    set(1,turn.multiply(world(1)));
+    clampLocal(1,q().fromArray(blank,4),29);
+    set(k,saved);
+    clampLocal(k,q().fromArray(blank,4*k),34);
+    return at(k).sub(from).sub(before);
+  }
+  function position(p,s,j,delta,isolated=false){
+    apply(p);
+    const d=vec().fromArray(delta),out=Object.assign(p.slice(),{free:p.free?.slice()});
+    const oldHip=at(0);
+    if(j>=2){
+      const amount=shiftSpine(j,vec(d.x,0,d.z));
+      d.x-=amount.x;d.z-=amount.z;
+      if(isolated)d.x=d.z=0;
+    }
+    if(s.kind>=2){
+      if(s.kind===2||!j)translate(vec(d.x,0,d.z));
+    }else{
+      const offset=s.offset?.slice()||[0,0];
+      const limit=v=>Math.max(-.42,Math.min(.42,v));
+      d.x=length*(limit(offset[0]+d.x/length)-offset[0]);
+      d.z=length*(limit(offset[1]+d.z/length)-offset[1]);
+      const drop=s.drop,range=length*.56;
+      const next=Math.max(0,Math.min(s.kind===1?100:35,drop-d.y*100/range));
+      d.y=(drop-next)*range/100;
+      // Anchor the actual footprints (including a hand-placed landing).
+      // Limit travel at full extension instead of sliding the planted shoe.
+      const anchors=[];
+      for(const [i,k] of feet.entries())if(s.feet[i]!==5){
+        const target=at(k),a=at(k-2),span=a.clone().sub(target);
+        const L=lengths[k-2]+lengths[k-1]-.000001;
+        const pole=at(k-1).sub(a);
+        // Preserve the bend plane, not the old thigh vector. Otherwise a
+        // lateral shift of a straight leg makes the knee buckle sideways.
+        pole.addScaledVector(span,-pole.dot(span)/Math.max(1e-8,span.lengthSq()));
+        if(pole.length()<.014)pole.set(i?.12:-.12,0,1).applyQuaternion(world(0).multiply(rest[0].clone().invert()));
+        anchors.push({k,target,pole,span,L});
+        const max=Math.max(Math.hypot(span.x,span.z),L*.86);
+        if(Math.hypot(span.x+d.x,span.z+d.z)>max){
+          let lo=0,hi=1;
+          for(let n=0;n<12;n++){
+            const t=(lo+hi)/2;
+            if(Math.hypot(span.x+d.x*t,span.z+d.z*t)>max)hi=t;else lo=t;
+          }
+          d.x*=lo;d.z*=lo;
+        }
+      }
+      for(const {span,L} of anchors){
+        const h=Math.sqrt(Math.max(0,L*L-(span.x+d.x)**2-(span.z+d.z)**2));
+        d.y=Math.min(d.y,h-span.y);
+      }
+      if(d.lengthSq()>1e-10){
+        translate(d);
+        for(const {k,target,pole} of anchors){
+          for(let n=0;n<5;n++){
+            solve(k-2,target,pole.clone());
+            const gap=surface(k)-floor;
+            if(Math.abs(gap)<.00015)break;
+            target.y-=gap;
+          }
+        }
+        // Keep a free foot from forcing both supports up when lowering the hips.
+        for(const [i,k] of feet.entries())if(s.feet[i]===5&&surface(k)<0){
+          const flat=world(k);
+          elbow(k-2,at(k).addScaledVector(Y,.005-surface(k)));
+          extend(k,s,flat);
+        }
+        clearHands();
+        if(minimum()<-.0003||anchors.some(({k})=>surface(k)>.005))return p;
+        s.drop=next;
+        s.offset=[offset[0]+d.x/length,offset[1]+d.z/length+.0032*(next-drop)];
+      }
+    }
+    if(j<2&&isolated){
+      const undo=oldHip.sub(at(0));undo.y=0;shiftSpine(j===1?2:3,undo);
+    }
+    if(s.kind===2){
+      s.height=Math.max(1,Math.min(180,Math.round(s.height+200*delta[1])));
+      out[76]=s.height/100;
+    }
+    clearHands();
+    if(s.kind>=2||minimum()<0)lift(floor-minimum());
+    return saveBody(out);
+  }
   function move(p,s,j,delta,isolated=false,handle=false){
+    if(j<4)return position(p,s,j,delta,isolated);
     apply(p);
     const d=vec().fromArray(delta),arm=j<12;
     if(j>=6){
@@ -211,25 +369,23 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
           const correction=q().setFromUnitVectors(C.sub(B).normalize(),dir.multiplyScalar(reach).sub(elbowDir).normalize());
           const end=correction.multiply(world(a+1));
           aim(a,elbowDir);set(a+1,end);
-        }else elbow(a,target);
+        }else if(!arm&&s.kind<3)reachFoot(a,d,j===tip?handle:null,s);
+        else elbow(a,target);
       }else{
         const ray=at(j+1).add(d).sub(at(a));
         if(ray.lengthSq()<1e-8)return p;
+        const flat=arm?null:world(a+2);
         aim(a,ray);
         clampLocal(a,q().fromArray(blank,4*a),arm?172:121);
+        if(!arm&&s.kind<3)extend(a+2,s,flat);
       }
     }else{
-      if(j===0)return build(s,p,p);
-      const a=j===5?4:j;
+      const a=4;
       const goal=at(a+1).add(d).sub(at(a));
       if(goal.lengthSq()>.00001)aim(a,goal);
-      clampLocal(a,q().fromArray(blank,4*a),a===4?46:28);
-      if(isolated&&a<4)set(a+1,q().fromArray(savedWorld(p,a+1)));
+      clampLocal(a,q().fromArray(blank,4*a),46);
     }
     return keepFloor(p,s);
-  }
-  function savedWorld(p,i){
-    const now=saveBody(p.slice());apply(p);const r=world(i).toArray();apply(now);return r;
   }
   const planes=[[X,Y],[Z,Y],[vec(0,0,-1),Y],[X,vec(0,0,-1)]];
   function turn(p,s,j,cam,mode,degrees,isolated){
@@ -237,6 +393,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     const [right,vertical]=Array.isArray(cam)?cam:planes[cam],normal=right.clone().cross(vertical).normalize();
     const a=j>=6?6+3*Math.floor((j-6)/3):0,segment=j-a;
     const ref=k=>q().fromArray(blank,k*4),sign=a===6||a===12?-1:1;
+    const flat=a>=12?world(a+2):null;
     if(j<6){
       const child=j===0?1:j+1,old=child<6?world(child):null;
       const ankles=j===0?feet.map(k=>[at(k),world(k)]):[];
@@ -260,7 +417,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     }else if(mode==='twist'){
       const axisOf=axis(segment===2?j-1:j);
       set(j,spin(axisOf,degrees).multiply(world(j)));
-      if(segment===2)clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:58);
+      if(segment===2)clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:72);
       else if(segment===1)clampLocal(j,ref(j),153);
       else clampLocal(j,ref(j),a<12?166:123);
     }else if(segment===0){
@@ -287,8 +444,13 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
       aim(j,line.multiplyScalar(Math.cos(angle)).addScaledVector(pole.normalize(),Math.sin(angle)));
     }else{
       set(j,spin(normal,degrees).multiply(world(j)));
-      clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:58);
+      clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:72);
     }
+    if(a>=12&&segment<2&&s.kind<3)extend(a+2,s,flat);
+    return keepFloor(p,s);
+  }
+  function pointFoot(p,s,j){
+    apply(p);extend(j,s,world(j));
     return keepFloor(p,s);
   }
   // Older motion frames store the ankle but have no toe joint channel.
@@ -368,6 +530,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
           s.roll[i]=s.last?.[i]?.roll??0;
         }
         free[i]=false;
+        if(s.ankle)s.ankle[i]=null;
       }else if(fromJump){
         if(s.feet[i]!==5)(s.last??=[null,null])[i]={mode:s.feet[i],roll:s.roll[i]};
         s.feet[i]=5;free[i]=true;
@@ -428,9 +591,10 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
   function probe(p){
     apply(p);
     return feet.map(j=>{
-      const point=vec(),gap=surface(j,point);
-      return {gap,point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
+      const point=vec(),gap=surface(j,point),toe=toes[feet.indexOf(j)];
+      return {gap,hip:at(j-2).toArray(),shin:at(j-1).toArray(),toe:toe&&pos(toe).toArray(),
+        point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
     });
   }
-  return {build,move,turn,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
+  return {build,move,turn,pointFoot,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
 }

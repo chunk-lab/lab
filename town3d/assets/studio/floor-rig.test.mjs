@@ -238,3 +238,69 @@ for(const key of ['paid:idol_hikari','sora']){
     }
   });
 }
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' toe drag follows the finger, shin and ankle align, landing restores the heel',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    const v=a=>new T.Vector3().fromArray(a);
+    for(const i of [0,1]){
+      const j=14+i*3,s=defaults();
+      s.feet[i]=2;
+      const src=body.build(s,p),start=body.probe(src)[i];
+      const handle=v(start.toe).sub(v(start.ankle));
+      // The shorter rig cannot reach this close to the hip with a pointed
+      // shoe. Stop at the knee limit rather than folding it through the leg.
+      const tight=body.move(src,s,j,[0,.14,-.08],false,handle.toArray());
+      const limit=body.probe(tight)[i],knee=v(limit.shin);
+      assert.ok(knee.clone().sub(v(limit.hip)).angleTo(v(limit.ankle).sub(knee))<=145.01*Math.PI/180);
+      assert.ok(Math.min(...solver.measure(tight))>=0);
+      const delta=[0,.12,-.17];
+      const a=body.move(src,s,j,delta,false,handle.toArray());
+      const [foot,other]=[body.probe(a)[i],body.probe(a)[1-i]];
+      const shin=v(foot.ankle).sub(v(foot.shin)),shoe=v(foot.toe).sub(v(foot.ankle));
+      assert.ok(shin.angleTo(shoe)<.001);
+      assert.ok(v(foot.toe).distanceTo(v(start.toe).add(v(delta)))<.002);
+      assert.ok(other.gap>=0&&other.gap<.006&&foot.gap>.03);
+      s.feet[i]=5;a.free[i]=true;
+      const bent=body.turn(a,s,j,1,'angle',-22.5,false);
+      s.ankle=[null,null];s.ankle[i]=bent.slice(j*4,j*4+4);
+      const moved=body.move(bent,s,j,[0,.015,.015]);
+      const rotation=t=>new T.Quaternion().fromArray(t,j*4);
+      assert.ok(rotation(moved).angleTo(rotation(bent))<.001);
+      s.ankle[i]=null;
+      const pointed=body.pointFoot(moved,s,j);
+      const t=body.probe(pointed)[i];
+      assert.ok(v(t.ankle).sub(v(t.shin)).angleTo(v(t.toe).sub(v(t.ankle)))<.001);
+      s.feet[i]=2;
+      const landed=body.probe(body.land(pointed,s,[i]))[i];
+      assert.ok(landed.gap>=0&&landed.gap<.006&&landed.local[2]<0);
+    }
+  });
+  test(key+' moving pelvis and chest preserves planted shoes and upper body orientation',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    const rotation=(a,end)=>{
+      const rot=new T.Quaternion();
+      for(let j=0;j<=end;j++)rot.multiply(new T.Quaternion().fromArray(a,4*j));
+      return rot.normalize();
+    };
+    for(const kind of [0,1]){
+      const s=defaults(kind);s.feet=[2,3];
+      const src=body.build(s,p),feet=body.probe(src);
+      const a=body.move(src,s,0,[.044,-.021,.018]);
+      assert.notDeepEqual(src.slice(72,75),a.slice(72,75));
+      assert.ok(rotation(src,0).angleTo(rotation(a,0))<.001);
+      const b=body.move(a,s,3,[-.019,0,.014],true);
+      assert.notDeepEqual(b.slice(4,16),a.slice(4,16));
+      assert.ok(rotation(a,3).angleTo(rotation(b,3))<.001);
+      const c=body.turn(b,s,3,0,'angle',22.5,false);
+      assert.ok(rotation(b,3).angleTo(rotation(c,3))>.1);
+      for(const frame of [a,b,c]){
+        assert.ok(Math.min(...solver.measure(frame))>=-.00001);
+        body.probe(frame).forEach((foot,i)=>{
+          assert.ok(foot.gap<.006);
+          for(const k of [0,2])assert.ok(Math.abs(foot.ankle[k]-feet[i].ankle[k])<.002);
+        });
+      }
+    }
+  });
+}

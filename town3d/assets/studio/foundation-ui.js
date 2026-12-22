@@ -26,7 +26,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     // Recover the original unsnapped altitude for poses created by older builds.
     p=body.classify(p,s);
   }
-  let cam=s.kind>=3?3:0,scale=1,j=0,page='土台',mirror=false,bothFeet=false,solo=false,axis='angle',dead=false;
+  let cam=s.kind>=3?3:0,scale=1,j=0,page='土台',mirror=false,bothFeet=false,solo=false,axis='move',dead=false;
   const resetView=i=>({azimuth:[0,-Math.PI/2,Math.PI/2,0][i],altitude:i===3?Math.PI/2:0,panX:0,panY:0});
   let orbit=resetView(cam);
   function preset(i){cam=i;orbit=resetView(i);scale=1;}
@@ -87,7 +87,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     views.forEach((label,i)=>btn(camera,label,()=>{preset(i);cameraTools();stage();},cam===i));
     btn(camera,scale===1?'拡大':'全身',()=>{scale=scale===1?1.32:1;orbit.panX=orbit.panY=0;cameraTools();stage();});
   }
-  function choose(k){j=k;axis='angle';page='部位';draw();}
+  function choose(k){j=k;axis=k<4?'move':'angle';page='部位';draw();}
   function hitTest(x,y){
     let best,dist=Infinity;
     for(const seg of segments()){
@@ -162,11 +162,8 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     j=g.i;const base=g.old.p;s=structuredClone(g.old.s);
     const [right,up]=g.plane;
     const delta=right.clone().multiplyScalar((x-g.x)*g.a.unit).addScaledVector(up,(g.y-y)*g.a.unit);
-    if(j===0&&s.kind<3){
-      s.shift=clamp(g.old.s.shift+delta.x/.125,-1,1);
-      s.front=clamp(g.old.s.front+delta.z/.095,-1,1);
-      s.drop=clamp(g.old.s.drop-delta.y*480,0,s.kind===1?100:35);
-      p=body.build(s,initial,base);
+    if(j<4){
+      p=body.move(base,s,j,delta.toArray(),solo);
     }else{
       // Dragging a planted ankle into the ground keeps the sole down.
       if((j===14||j===17)&&s.kind<3&&g.old.s.feet[sideOf(j)]!==5&&delta.y<=0){
@@ -178,7 +175,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
         }
         p=body.build(s,initial,base);stage();return;
       }
-      const handle=j===8||j===11?g.end.xyz.map((x,i)=>(x-g.a.xyz[i])*g.u):null;
+      const handle=j===8||j===11||j===14||j===17?g.end.xyz.map((x,i)=>(x-g.a.xyz[i])*g.u):null;
       const moved=body.move(base,s,j,delta.toArray(),solo,handle);
       if(moved===base)return;
       p=syncLimb(moved);freeLeg();
@@ -272,7 +269,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     const top=row(box);
     const list=node(top,'select');list.setAttribute('aria-label','基本姿勢');
     stances.forEach((name,k)=>list.add(new Option(name,k)));list.value=s.kind;
-    list.onchange=()=>change(()=>{s=defaults(+list.value);preset(s.kind>=3?3:0);j=0;},true);
+    list.onchange=()=>change(()=>{s=defaults(+list.value);axis='move';preset(s.kind>=3?3:0);j=0;},true);
     node(top,'small','',range);btn(top,'選び直す',()=>{page='姿勢';draw();});
     if(s.kind>=3){
       if(s.kind===3){
@@ -301,7 +298,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     },()=>draw());
     for(const [key,title,items] of [['shift','重心',['右','中央','左']],['front','前後',['後','中央','前']]]){
       const r=row(right);node(r,'span','',title);
-      items.forEach((item,k)=>btn(r,item,()=>change(()=>s[key]=k-1),Math.round(s[key])===k-1));
+      items.forEach((item,k)=>btn(r,item,()=>change(()=>{s[key]=k-1;if(s.offset)s.offset[key==='shift'?0:1]=0;}),Math.round(s[key])===k-1));
     }
     slider(right,s.kind===1?'深さ':'腰下げ',0,s.kind===1?100:35,1,()=>Math.round(s.drop),x=>s.drop=x);
     node(box,'small','','背景をなぞると視点回転　・　2本指で拡大・移動');
@@ -360,14 +357,38 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     }
     const group=node(box,'div','fbAdjust'),dial=node(group,'div','fbDial'),options=node(group,'div','fbSides');
     const line=row(options);
+    if(j<4)btn(line,'位置',()=>{axis='move';draw();},axis==='move');
     btn(line,mid?'曲げ':j<6?'傾き':'角度',()=>{axis='angle';draw();},axis==='angle');
     btn(line,'ひねり',()=>{axis='twist';draw();},axis==='twist');
+    if(j<4&&axis==='move'){
+      node(options,'strong','',names[j]+'を移動');
+      node(options,'small','','体をドラッグ、または左のパッドで微調整');
+      node(options,'small','','奥行きは側面・真上から');
+      const grid=Array.from({length:11},(_,i)=>'<path d="M'+(10+i*12)+' 10v120 M10 '+(10+i*12)+'h120" stroke="'+(i===5?'#b2b9cf':'#454b68')+'"/>').join('');
+      dial.innerHTML='<svg viewBox="0 0 140 140"><rect x="5" y="5" width="130" height="130" rx="9" fill="#1e243b"/>'+grid+'<circle cx="70" cy="70" r="7" fill="#7af1dc"/></svg>';
+      const dot=dial.querySelector('circle');
+      gesture(dial,()=>({tap:true,plane:rig.bodyPlane()}),(g,x,y)=>{
+        const dx=clamp(Math.round((x/g.r.width-.5)*140/12),-5,5);
+        const dy=clamp(Math.round((.5-y/g.r.height)*140/12),-5,5);
+        dot.setAttribute('cx',70+12*dx);dot.setAttribute('cy',70-12*dy);
+        const [right,up]=g.plane,step=body.length*.04;
+        const d=right.clone().multiplyScalar(dx*step).addScaledVector(up,dy*step);
+        s=structuredClone(g.old.s);
+        p=dx||dy?body.move(g.old.p,s,j,d.toArray(),solo):copy(g.old.p);
+        stage();
+      },()=>{dot.setAttribute('cx',70);dot.setAttribute('cy',70);});
+      return;
+    }
     const absolute=j>=6&&j===a&&axis==='angle',bend=mid&&axis==='angle';
     const msg=node(options,'small','',absolute?'見ている面で方向を選択':bend?'上から時計回りに曲げる':'上を基準に左右に回す');
     const readout=node(options,'strong','','22.5° 刻み');
-    btn(options,'まっすぐ',()=>{
+    const ankle=j===14||j===17;
+    btn(options,ankle?'足先を伸ばす':'まっすぐ',()=>{
       remember();p=copy(p);
-      if(j>=6&&j===a+1)p=body.turn(p,s,j,rig.bodyPlane(),'angle',0,solo);
+      if(ankle){
+        if(s.ankle)for(const i of mirror?[0,1]:[sideOf(j)])s.ankle[i]=null;
+        p=body.pointFoot(p,s,j);
+      }else if(j>=6&&j===a+1)p=body.turn(p,s,j,rig.bodyPlane(),'angle',0,solo);
       else if(j===8||j===11)p.splice(4*j,4,...body.build(defaults(),initial).slice(4*j,4*j+4));
       else p.splice(4*j,4,...body.build(s,initial).slice(4*j,4*j+4));
       p=syncLimb(p);if(j>=12)freeLeg();body.floorAfterMix(p,s.kind>=3);draw();
@@ -390,7 +411,14 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       s=structuredClone(g.old.s);
       const moved=body.turn(g.old.p,s,j,rig.bodyPlane(),axis,degrees,solo);
       if(moved===g.old.p){msg.textContent='床・可動域の限界';return;}
-      p=syncLimb(moved);freeLeg();stage();
+      p=syncLimb(moved);
+      if(ankle){
+        s.ankle??=[null,null];
+        for(const i of mirror?[0,1]:[sideOf(j)]){
+          const n=4*(14+i*3);s.ankle[i]=p.slice(n,n+4);
+        }
+      }
+      freeLeg();stage();
       ring((k+16)%16);readout.textContent=degrees+'°';
 
     },()=>{});
@@ -403,11 +431,12 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
         bothFeet=j<12||mirror;
         if(j<12)j=sideOf(j)?17:14;
       }
+      if(label==='部位'&&j<4&&page!==label)axis='move';
       page=label;draw();
     },page===label);
     if(s.kind<3)btn(bar,'一発接地',quickLand).className='accent fbLand';
     const box=node(dock,'div','fbPanel');
-    if(page==='姿勢')stanceGrid(box,k=>change(()=>{s=defaults(k);j=0;page='土台';preset(k>=3?3:0);},true));
+    if(page==='姿勢')stanceGrid(box,k=>change(()=>{s=defaults(k);j=0;axis='move';page='土台';preset(k>=3?3:0);},true));
     if(page==='土台')basePanel(box);
     if(page==='部位')parts(box);
     if(page==='接地')feetPanel(box);
