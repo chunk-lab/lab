@@ -277,6 +277,7 @@ export function makeRig(api,box,callbacks){
     if(a.view){if(!a.drag&&Math.hypot(a.x-x,a.y-y)<6)return;a.drag=true;yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();callbacks.viewChanged?.();return;}
     if(!a.live&&Math.hypot(x-a.x,y-a.y)<3)return;
     if(a.partMove){
+      a.moved=true;
       if(callbacks.partDrag?.())a.partMove(displacement(a,x,y,a.org).applyQuaternion(a.inv).toArray(),x-a.x,y-a.y);
       return;
     }
@@ -314,6 +315,7 @@ export function makeRig(api,box,callbacks){
   box.onlostpointercapture=e=>{
     points.delete(e.pointerId);
     if(moving?.view&&!moving.drag&&e.type!=='pointercancel')callbacks.background?.();
+    if(moving?.partMove&&!moving.moved&&callbacks.partDrag?.())moving.partMove.tap?.();
     if(moving?.live)callbacks.commit();
     const finger=moving?.finger;moving=null;if(finger)showPins();
   };
@@ -365,6 +367,25 @@ export function makeRig(api,box,callbacks){
       .multiply(delta).multiply(frame.clone().invert()).normalize().toArray();
   }
   return {load,apply,reference,profile:()=>activeProfile,
+    // Directions are in the performer's frame. Aim both links independently
+    // so a preset still works after a turn or a change of costume.
+    poseLimb(p,j,upper,lower,bend){
+      const a=bones[j],b=bones[j+1],c=bones[j+2];
+      const dir=v=>vec().fromArray(v).applyQuaternion(stage.quaternion);
+      if(upper){
+        [a,b].forEach(v=>v.quaternion.fromArray(stand[sex][v.name]));
+        aim(a,b,dir(upper));
+        aim(b,c,dir(lower||upper));
+      }else{
+        const u=pos(b).sub(pos(a)).normalize();
+        const v=dir([0,0,j<12?1:-1]);
+        if(Math.abs(u.dot(v))>.95)v.copy(dir([0,1,0]));
+        v.addScaledVector(u,-v.dot(u)).normalize();
+        const angle=bend*Math.PI/180;
+        aim(b,c,u.multiplyScalar(Math.cos(angle)).addScaledVector(v,Math.sin(angle)));
+      }
+      a.quaternion.toArray(p,j*4);b.quaternion.toArray(p,j*4+4);
+    },
     partMove(p,...args){
       const result=adjustParts({T,bones,stage,chainState,solve},...args);
       bones.forEach((b,i)=>b.quaternion.toArray(p,4*i));

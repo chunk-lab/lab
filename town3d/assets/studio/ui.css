@@ -1089,3 +1089,43 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
   #app.easy #panel .jointEditor>.row:first-child:has([data-a=partPad]){flex-wrap:wrap}
   #app.easy #panel .jointEditor>.row:first-child [data-a=partPad]{order:5;flex:auto}
 }
+
+/* Pose maker keeps the live rig mounted, including touch and camera controls. */
+#app nav [data-a=makePose]{padding-inline:4px;font-size:12px;flex:none}
+#app.making{grid-template-rows:auto minmax(0,1fr) clamp(252px,39dvh,370px)!important;grid-template-columns:100%!important}
+#app.making>:is(header,nav,#context),#app.making main>:not(#view),#app.making #view>:is(.hud,.tools,#cast){display:none!important}
+#app.making main{display:block!important;grid-area:2/1!important;min-height:0!important;height:100%!important}
+#app.making main #view{display:block!important;width:100%;height:100%!important;min-height:0!important}
+.mkHead,.mkRow,.mkView{display:flex;gap:4px}
+.mkHead{grid-area:1/1;padding:5px 7px}
+.mkHead>*,.mkRow button{flex:auto}
+.mkView{position:absolute;top:8px;right:7px;z-index:9;flex-direction:row}
+#app.making :is(.mkView,.mkHead,.mkBody,.partPad) :is(button,select){font-size:12px;padding:3px 4px;min-height:34px}
+#app.making .mkView button{background:#191a32cc;color:#efeeff}
+#app.making .mkView button.on{color:var(--a)}
+.mkBody,#app.making>.partPad{grid-area:3/1;display:flex;flex-direction:column;gap:5px;padding:5px 7px;min-height:0;overflow:auto}
+.mkTabs,.mkList{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.mkList{grid-auto-rows:max-content;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start}
+.mkList p{grid-column:1/-1;color:var(--t)}
+.mkList button{display:grid;justify-items:center;overflow:hidden}
+.mkList canvas{position:static;width:min(100%,8dvh);height:auto;aspect-ratio:1;pointer-events:none}
+.mkList span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mkBody button.on{border-color:#62e4ca}
+.mkNote{text-align:center;font-size:11px;color:var(--t)}
+@media(max-width:440px){
+ #app nav:has([data-a=makePose]){gap:3px;padding-inline:4px;overflow-x:auto}
+ #app nav:has([data-a=makePose]) button{font-size:clamp(10px,2.97vw,12px);padding-inline:2px;flex:auto;min-width:max-content}
+ #app nav:has([data-a=makePose]) #song{min-width:58px;width:18%;font-size:11px;padding-inline:1px}
+}
+@media(min-width:640px){
+ .mkList{grid-template-columns:repeat(auto-fill,minmax(95px,1fr))}
+}
+@media(orientation:landscape) and (max-height:580px){
+ #app.making{grid-template-columns:1fr 48%!important;grid-template-rows:auto minmax(0,1fr)!important}
+ .mkHead{grid-column:1/3}
+ .mkBody,#app.making>.partPad{grid-area:2/2}
+ .mkList{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mkList canvas{width:min(100%,16dvh)}
+}
+.mkTabs button.used:not(.on){box-shadow:inset 0 -3px #53bdaa;color:#a6f5e6}
+#app.making .mkView button{min-width:40px}

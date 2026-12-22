@@ -1,3 +1,4 @@
+import {poseMaker} from './pose-maker.js';
 import {partEditor,neckPad} from './part-pad.js';
 import {entriesOf,ownKey,equalPublic,liveData,liveRefs,stateOf} from './publication.js';
 import {equipmentAt,equipmentNames} from './equipment.js';
@@ -58,7 +59,7 @@ function stageHTML(){
   return `<div id="app">
   <header>${btn('close','×','icon quiet','aria-label="編集を閉じる"')}<strong id="sync" class="grow ellip">端末の下書き</strong>
   ${btn('undo','↶','icon','aria-label="元に戻す"')}${btn('redo','↷','icon','aria-label="やり直し"')}${btn('save','辞書登録','accent')}${btn('publish','公開','violet')}${btn('ezApply','反映','accent easyOnly')}</header>
-  <nav>${btn('easy','かんたん編集','on')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
+  <nav>${btn('easy','かんたん編集','on')}${btn('makePose','ポーズ作成','violet')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
@@ -3351,6 +3352,43 @@ export async function open(api){
     if(!jointOpen)return;
     jointOpen=false;rig.select(-1);render();$('#panel').scrollTop=0;
   }
+  function saveParts(initial,p,includeHands=false){
+    return run(()=>{
+      stopDetail();
+      const changes={};
+      for(let i=0;i<18;i++){
+        const a=portion(p,i),b=portion(initial,i);
+        if(a.some((x,k)=>Math.abs(x-b[k])>1e-6))changes[i]=a;
+      }
+      if(includeHands&&p[79]!==initial[79])changes[19]=[p[79]];
+      const delta=p.slice(72,75).map((x,k)=>x-initial[72+k]);
+      const hips=delta.some(x=>Math.abs(x)>1e-6);
+      if(!hips&&!Object.keys(changes).length)return;
+      begin();
+      if(hips){
+        changes[18]=portion(pen.body||pen.start,18);
+        delta.forEach((x,k)=>changes[18][k]+=x);
+      }
+      pen.partPad=true;
+      try{patch(changes);commit();}
+      catch(err){pen=null;throw err;}
+    });
+  }
+  function openMaker(){
+    stop();
+    const initial=sample(),restore=rig.frameView();
+    const maker=poseMaker({app:$('#app'),initial,rig,male:spec.sex==='m',mic:s.mic,joints,locks:scope.lock,
+      builtin:i=>i<100?anim.danceMix.pose(i):idols[i-100].p,
+      library:()=>s.book.library.filter(v=>v.type==='ポーズ').map(v=>[v.name,anim.sample(v.clip,0)]),
+      register:(name,p)=>addEdgePose(name,anim.relative(p.slice()).fill(0,75,79),'off'),
+      save:p=>saveParts(initial,p,true),cancel:()=>stopDetail(),
+      drag:fn=>{partDrag=fn;pins();}
+    });
+    stopDetail=()=>{
+      maker.dispose();partDrag=null;stopDetail=null;
+      rig.select(jointOpen?axis:-1);restore();pins();draw();
+    };
+  }
   function openPartPad(){
     stop();rig.pins(false);
     const box=$('#detail'),initial=sample(),male=spec.sex==='m';
@@ -3368,25 +3406,7 @@ export async function open(api){
       box.replaceChildren();box.className='';box.hidden=true;panel.scrollTop=scroll;
       stopDetail=null;pins();draw();
     };
-    const save=p=>run(()=>{
-      stopDetail();
-      const changes={};
-      for(let i=0;i<18;i++){
-        const a=portion(p,i),b=portion(initial,i);
-        if(a.some((x,k)=>Math.abs(x-b[k])>1e-6))changes[i]=a;
-      }
-      const delta=p.slice(72,75).map((x,k)=>x-initial[72+k]);
-      const hips=delta.some(x=>Math.abs(x)>1e-6);
-      if(!hips&&!Object.keys(changes).length)return;
-      begin();
-      if(hips){
-        changes[18]=portion(pen.body||pen.start,18);
-        delta.forEach((x,k)=>changes[18][k]+=x);
-      }
-      pen.partPad=true;
-      try{patch(changes);commit();}
-      catch(err){pen=null;throw err;}
-    });
+    const save=p=>saveParts(initial,p);
     const fit=p=>rig.profile().contact(p,'contact');
     partDrag=partEditor(box,{initial,joints,fit,poses:stock('pose').filter(item=>item.category!=='床'),
       start:jointOpen&&axis<18?axis:3,locks:scope.lock,preview,save,cancel:stopDetail});
@@ -4003,6 +4023,7 @@ export async function open(api){
       return rig.view(cmd);
     }
     stopDetail?.();
+    if(cmd==='makePose')return openMaker();
     if(cmd==='partPad')return openPartPad();
     if(cmd==='sound'){
       const resume=playing;stop();audible=!audible;if(audible)prepareSong();if(media)media.muted=!audible;refreshPlay();store();if(resume)return play();return;
@@ -4403,7 +4424,7 @@ export async function open(api){
     try{await fn();}catch(e){error(e);}
     finally{busy=false;if(ready&&!closed)pins();}
   }
-  function visibility(){if(document.hidden&&ready){stopDetail?.();stopPreview?.pause();stop();}}
+  function visibility(){if(document.hidden&&ready){if(!$('#app').classList.contains('making'))stopDetail?.();stopPreview?.pause();stop();}}
   document.addEventListener('visibilitychange',visibility);
   const init=async()=>{
     const [catalog,poses,initial,revue,extra]=await Promise.all([read('catalog.json'),...['poses.bin','steps.bin','../paid/revue.bin','extra-steps.bin'].map(path=>read(path,'arrayBuffer').then(a=>new Float32Array(a)))]);
@@ -4420,6 +4441,7 @@ export async function open(api){
     host.tabIndex=-1;host.focus({preventScroll:true});
     host.onkeydown=host.onkeyup=keys;
     root.addEventListener('pointerdown',e=>{
+      if($('#app').classList.contains('making'))return;
       if($('#detail.partPad')&&e.target.closest('#view')&&(!e.target.closest('button,select')||
         e.target.closest('.pin,[data-a=reset],[data-a=side],[data-a=back],[data-a=focus]')))return;
       if(stopDetail&&!e.target.closest('#quick,#detail'))stopDetail();
