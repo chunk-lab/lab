@@ -1,0 +1,334 @@
+import {stances,contacts,defaults,modes} from './foundation.js';
+import {hands,encode,labels} from './hands.js';
+const names=['腰','背中','胸','上胸','首','頭','右上腕','右前腕','右手','左上腕','左前腕','左手','右もも','右すね','右足','左もも','左すね','左足'];
+const views=['正面','右側面','左側面','真上'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function node(parent,tag,cls='',text=''){
+  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
+}
+function btn(parent,name,fn,on=false){
+  const b=node(parent,'button',on?'on':'',name);b.onclick=fn;return b;
+}
+const row=p=>node(p,'div','fbRow');
+const heading=(a,b)=>Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI;
+const sideOf=j=>j>=15||j>=9&&j<=11?1:0;
+const start=j=>6+3*Math.floor((j-6)/3);
+const opposite=j=>j+(sideOf(j)?-3:3);
+function copy(p){return Object.assign(p.slice(),{toes:p.toes,free:p.free?.slice()});}
+export function foundationUI({app,view,rig,male,initial,range,existing,kind,locks,finish}){
+  const body=rig.profile().body(),restore=rig.frameView();
+  const head=node(app,'div','fbHead'),dock=node(app,'div','fbDock');
+  const hit=node(view,'div','fbHit'),camera=node(view,'div','fbCamera'),note=node(view,'div','fbNote');
+  const undo=[],redo=[];
+  let s=existing?structuredClone(existing.base):defaults(kind),p=existing?copy(initial):body.build(s,initial);
+  if(existing){p.toes=existing.base.toes;p.free=existing.base.free;p[76]=s.kind===2?s.height/100:0;}
+  let cam=s.kind>=3?3:0,scale=1,j=0,page='土台',mirror=false,solo=false,axis='angle',dead=false;
+  const snap=()=>({s:structuredClone(s),p:copy(p),j,page,axis});
+  function remember(state=snap()){undo.push(state);if(undo.length>120)undo.shift();redo.length=0;}
+  function back(a,b){
+    if(!a.length)return;
+    b.push(snap());({s,p,j,page,axis}=a.pop());draw();
+  }
+  const prev=btn(head,'↶',()=>back(undo,redo)),next=btn(head,'↷',()=>back(redo,undo));
+  prev.setAttribute('aria-label','一手戻す');next.setAttribute('aria-label','やり直す');
+  btn(head,'取消',()=>finish());
+  node(head,'strong','','基本姿勢');
+  btn(head,'決定',()=>{
+    finish({p:copy(p),base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]});
+  }).className='accent';
+  app.classList.add('fbOpen');rig.pins(false);
+  function stage(){
+    const a=copy(p);
+    for(const k of locks){
+      if(k<18)a.splice(4*k,4,...initial.slice(4*k,4*k+4));
+      if(k===18)a.splice(72,3,...initial.slice(72,75));
+    }
+    a[75]=a[77]=a[78]=0;
+    a.mic=initial.mic;a.equipment=initial.equipment;
+    rig.apply(a,true,male,true);
+    rig.frameBody({camIndex:cam,lying:s.kind>=3,jump:s.kind===2?s.height/100:0,scale});
+    mark();
+    prev.disabled=!undo.length;next.disabled=!redo.length;
+  }
+  function segments(){
+    const b=rig.bodyScreen(),out=[];
+    for(let i=0;i<18;i++){
+      const a=b[i];let end=b[i+1],width=24;
+      if(i===0){end=b[1];width=52;}
+      if(i>0&&i<4)width=41;
+      if(i===5){end={...a,y:a.y-Math.max(22,.13/a.unit)};width=65;}
+      if(i===4)width=17;
+      if(i===8||i===11||i===14||i===17)end=b[i+10];
+      if(i>=12)width=30;
+      out.push({i,a,end,width:clamp(width*.0032/a.unit,15,94)});
+    }
+    return out;
+  }
+  function mark(){
+    hit.replaceChildren();
+    for(const {i,a,end,width} of segments()){
+      if(i!==j&&!(mirror&&j>=6&&opposite(j)===i))continue;
+      const glow=node(hit,'i','fbGlow');
+      glow.style.cssText='left:'+a.x+'px;top:'+a.y+'px;width:'+width+'px;height:'+(Math.hypot(end.y-a.y,end.x-a.x)+width)+'px;transform:translate(-50%,-'+width/2+'px) rotate('+(180+heading(a,end))+'deg);transform-origin:50% '+width/2+'px';
+    }
+    note.textContent=names[j]+'　'+(s.kind<2?'右 '+contacts[modes(s)[0]]+'　左 '+contacts[modes(s)[1]]:stances[s.kind]);
+  }
+  function cameraTools(){
+    camera.replaceChildren();
+    views.forEach((label,i)=>btn(camera,label,()=>{cam=i;draw();},cam===i));
+    btn(camera,scale===1?'拡大':'全身',()=>{scale=scale===1?1.32:1;draw();});
+  }
+  function choose(k){j=k;axis='angle';page='部位';draw();}
+  function hitTest(x,y){
+    let best,dist=Infinity;
+    for(const seg of segments()){
+      const {i,a,end,width}=seg,dx=end.x-a.x,dy=end.y-a.y;
+      const u=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+      const d=Math.hypot(x-a.x-u*dx,y-a.y-u*dy);
+      if(d>Math.max(19,width*.7))continue;
+      const score=d-(i===j?2:0)+(a.z-.992)*370-(i===8||i===11||i===14||i===17?3:0);
+      if(score<dist){best={...seg,u};dist=score;}
+    }
+    return best;
+  }
+  function syncLimb(a){
+    if(!mirror||j<6)return a;
+    rig.apply(a,true,male,true);
+    const result=rig.mirror(a),dest=start(opposite(j));
+    a.splice(4*dest,12,...result.slice(4*dest,4*dest+12));
+    if(j>=12&&a.toes)a.toes=a.toes.map((t,i)=>i===sideOf(j)?t:null);
+    body.mirrorPlane(a,start(j),cam);
+    body.floorAfterMix(a,s.kind>=3);
+    return a;
+  }
+  function freeLeg(){
+    if(j<12||s.kind>=3)return;
+    p.free=p.free?.slice()||[false,false];
+    for(const i of mirror?[0,1]:[sideOf(j)]){
+      s.feet[i]=5;s.roll[i]=0;p.free[i]=true;
+      if(p.toes)p.toes=p.toes.map((t,k)=>i===k?null:t);
+    }
+  }
+  function gesture(el,init,move,end){
+    let drag;
+    el.onpointerdown=e=>{
+      e.stopPropagation();e.preventDefault();
+      if(drag)return;
+      const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+      const g=init(x,y,r);
+      if(!g)return;
+      drag={...g,x,y,r,id:e.pointerId,old:snap()};el.setPointerCapture(e.pointerId);
+      if(g.tap)el.onpointermove(e);
+    };
+    el.onpointermove=e=>{
+      e.stopPropagation();
+      if(!drag||drag.id!==e.pointerId)return;
+      const x=e.clientX-drag.r.left,y=e.clientY-drag.r.top;
+      if(!drag.tap&&!drag.moved&&Math.hypot(x-drag.x,y-drag.y)<4)return;
+      if(!drag.moved){remember(drag.old);drag.moved=true;}
+      move(drag,x,y);
+    };
+    el.onlostpointercapture=e=>{
+      e.stopPropagation();if(!drag||drag.id!==e.pointerId)return;
+      const g=drag;drag=null;end(g);
+    };
+  }
+  gesture(hit,(x,y)=>hitTest(x,y),(g,x,y)=>{
+    j=g.i;const base=g.old.p;s=structuredClone(g.old.s);
+    const [right,up]=body.planes[cam];
+    const delta=right.clone().multiplyScalar((x-g.x)*g.a.unit).addScaledVector(up,(g.y-y)*g.a.unit);
+    if(j===0&&s.kind<3){
+      s.shift=clamp(g.old.s.shift+delta.x/.125,-1,1);
+      s.front=clamp(g.old.s.front+delta.z/.095,-1,1);
+      s.drop=clamp(g.old.s.drop-delta.y*480,0,s.kind===1?100:35);
+      p=body.build(s,initial,base);
+    }else{
+      // Dragging a planted ankle into the ground keeps the sole down.
+      if((j===14||j===17)&&s.kind<3&&g.old.s.feet[sideOf(j)]!==5&&delta.y<=0){
+        s.feet=g.old.s.feet.slice();
+        for(const i of mirror?[0,1]:[sideOf(j)]){
+          const linked=i!==sideOf(j),side=cam===1||cam===2;
+          s.x[i]=clamp(g.old.s.x[i]+delta.x*(linked&&!side?-1:1),-.22,.22);
+          s.z[i]=clamp(g.old.s.z[i]+delta.z*(linked&&side?-1:1),-.22,.22);
+        }
+        p=body.build(s,initial,base);stage();return;
+      }
+      const handle=j===8||j===11?g.end.xyz.map((x,i)=>(x-g.a.xyz[i])*g.u):null;
+      const moved=body.move(base,s,j,delta.toArray(),solo,handle);
+      if(moved===base)return;
+      p=syncLimb(moved);freeLeg();
+    }
+    stage();
+  },g=>{choose(g.i);});
+  function change(fn,reset=false){
+    remember();fn();
+    p=body.build(s,initial,reset?null:p);
+    draw();
+  }
+  function slider(parent,label,low,high,step,read,write){
+    const r=row(parent);node(r,'span','',label);
+    const input=node(r,'input'),out=node(r,'output');
+    input.type='range';input.min=low;input.max=high;input.step=step;input.value=read();out.value=input.value;
+    input.setAttribute('aria-label',label);
+    let origin;
+    input.oninput=()=>{
+      if(!origin){remember();origin=copy(p);}
+      write(+input.value);out.value=input.value;p=body.build(s,initial,origin);stage();
+    };
+    input.onchange=()=>{origin=null;draw();};
+  }
+  function basePanel(box){
+    const top=row(box);
+    const list=node(top,'select');list.setAttribute('aria-label','基本姿勢');
+    stances.forEach((name,k)=>list.add(new Option(name,k)));list.value=s.kind;
+    list.onchange=()=>change(()=>{s=defaults(+list.value);cam=s.kind>=3?3:0;j=0;},true);
+    node(top,'small','',range);btn(top,'選び直す',()=>{page='姿勢';draw();});
+    if(s.kind>=3){
+      if(s.kind===3){
+        const sides=row(box);
+        for(const n of [-1,1])btn(sides,n===1?'右を下に':'左を下に',()=>change(()=>s.side=n,true),s.side===n);
+      }
+      node(box,'small','','体をタップして向きや手足の角度を調整');
+      return;
+    }
+    if(s.kind===2)slider(box,'跳ぶ高さ cm',5,120,5,()=>s.height,x=>s.height=x);
+    const layout=node(box,'div','fbBase');
+    const arc=node(layout,'div','fbArc');
+    const graph=node(arc,'div','fbFan');
+    const right=node(layout,'div','fbWeight');
+    function fan(){
+      const angle=s.spread*7.5;
+      const line=(a,r)=>'M75 8 L'+(75+Math.sin(a*Math.PI/180)*r)+' '+(8+Math.cos(a*Math.PI/180)*r);
+      graph.innerHTML='<svg viewBox="0 0 150 87">'+[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(v=>'<path d="'+line(v*7.5,75)+'" stroke="#545b78"/>').join('')+'<path d="'+line(-angle,75)+' '+line(angle,75)+'" stroke="#7af1dc" stroke-width="6" stroke-linecap="round"/></svg>';
+    }
+    fan();
+    const caption=node(arc,'small','','脚の開き　'+Math.round(15*s.spread)+'°');
+    gesture(graph,()=>({tap:true}),(g,x,y)=>{
+      s.x=[0,0];s.z=[0,0];
+      s.spread=clamp(Math.round(Math.abs(Math.atan2(x-g.r.width/2,Math.max(1,y-g.r.height*.09)))*24/Math.PI),0,6);
+      caption.textContent='脚の開き　'+Math.round(15*s.spread)+'°';fan();p=body.build(s,initial,g.old.p);stage();
+    },()=>draw());
+    for(const [key,title,items] of [['shift','重心',['右','中央','左']],['front','前後',['後','中央','前']]]){
+      const r=row(right);node(r,'span','',title);
+      items.forEach((item,k)=>btn(r,item,()=>change(()=>s[key]=k-1),Math.round(s[key])===k-1));
+    }
+    slider(right,s.kind===1?'深さ':'腰下げ',0,s.kind===1?100:35,1,()=>Math.round(s.drop),x=>s.drop=x);
+    node(box,'small','','脚の開きは扇をなぞる　・　重心の左右はキャラ基準');
+  }
+  function feetPanel(box){
+    if(s.kind>=3){node(box,'p','','床に寝ている間は体の一番低いところを接地します。');return;}
+    const i=sideOf(j),r=row(box);
+    for(const k of [0,1])btn(r,k?'左足':'右足',()=>{j=k?17:14;draw();},i===k);
+    check(r,'左右対称',mirror,v=>mirror=v);
+    const area=node(box,'div','fbFoot');
+    const art=node(area,'div','fbSole');
+    const selected=s.feet[i];
+    function contact(k){change(()=>{
+      for(const a of mirror?[0,1]:[i]){
+        s.feet[a]=k;s.roll[a]=0;if(p.free)p.free[a]=false;
+      }
+    });}
+    art.innerHTML='<svg viewBox="0 0 86 152"><path fill="#454b6b" d="M11 59 Q6 41 18 34 Q70 8 76 50 C81 70 56 82 68 115 Q78 148 44 150 Q18 149 20 117 Z"/>'+
+      ['M22 125 Q18 94 63 108 Q79 145 44 146 Q24 146 22 125','M12 52 Q29 29 69 38 L72 65 Q31 79 14 66Z','M8 39 Q6 12 18 20 Q26 8 33 15 Q37 4 47 11 Q54 0 62 10 Q84 -4 78 30Z'].map((d,k)=>'<path data-contact="'+(k+2)+'" fill="'+(modes(s)[i]===k+2||modes(s)[i]===1?'#7af1dc':'#a5abc4')+'" d="'+d+'"/>').join('')+'</svg>';
+    if(i)art.style.transform='scaleX(-1)';
+    art.onclick=e=>contact(+(e.target.dataset.contact||1));
+    const opts=node(area,'div','fbFeetOpts');
+    contacts.forEach((name,k)=>btn(opts,name,()=>contact(k),k===selected));
+    const mode=modes(s)[i];
+    if([2,3,4].includes(mode))slider(box,'傾き °',...({2:[-9,9],3:[-6,9],4:[-8,11]}[mode]),1,()=>s.roll[i],x=>{s.roll[i]=x;if(mirror)s.roll[1-i]=x;});
+    else node(box,'small','','足裏の絵か名前をタップ　・　手動の指定を優先');
+  }
+  function check(parent,text,v,set){
+    const label=node(parent,'label'),input=node(label,'input');input.type='checkbox';input.checked=v;
+    label.append(text);input.onchange=()=>{set(input.checked);draw();};
+  }
+  function parts(box){
+    const r=row(box),select=node(r,'select');select.setAttribute('aria-label','体のパーツ');
+    names.forEach((name,k)=>select.add(new Option(name,k)));select.value=j;select.onchange=()=>choose(+select.value);
+    if(j>=6)check(r,'左右対称',mirror,v=>mirror=v);
+    else for(const on of [false,true])btn(r,on?'アイソレ':'追従',()=>{solo=on;draw();},solo===on);
+    if(j>=6)btn(r,'反対側',()=>choose(opposite(j)));
+    const a=start(j),mid=j>=6&&j===a+1;
+    const lower=row(box);
+    for(const k of j<6?[0,1,2,3,4,5]:[a,a+1,a+2])btn(lower,names[k],()=>choose(k),axis!=='hand'&&j===k);
+    if(j>=6&&j<12)btn(lower,'手の形',()=>{j=a+2;axis='hand';draw();},axis==='hand');
+    if(j>=12)btn(lower,'接地',()=>{j=a+2;page='接地';draw();});
+    if(axis==='hand'){
+      const list=node(box,'div','fbHands'),which=sideOf(j)?'l':'r';
+      const h=hands(p[79]);
+      labels.forEach((name,i)=>{
+        const b=btn(list,'',()=>{remember();h[which]=i;if(mirror)h.l=h.r=i;p[79]=encode(h);draw();},h[which]===i);
+        const canvas=node(b,'canvas');canvas.width=canvas.height=96;rig.handTile(canvas,which,i);node(b,'small','',name);
+      });
+      return;
+    }
+    const group=node(box,'div','fbAdjust'),dial=node(group,'div','fbDial'),options=node(group,'div','fbSides');
+    const line=row(options);
+    btn(line,mid?'曲げ':j<6?'傾き':'角度',()=>{axis='angle';draw();},axis==='angle');
+    btn(line,'ひねり',()=>{axis='twist';draw();},axis==='twist');
+    const absolute=j>=6&&j===a&&axis==='angle',bend=mid&&axis==='angle';
+    const msg=node(options,'small','',absolute?'見ている面で方向を選択':bend?'上から時計回りに曲げる':'上を基準に左右に回す');
+    const readout=node(options,'strong','','22.5° 刻み');
+    btn(options,'まっすぐ',()=>{
+      remember();p=copy(p);
+      if(j>=6&&j===a+1)p=body.turn(p,s,j,cam,'angle',0,solo);
+      else if(j===8||j===11)p.splice(4*j,4,...body.build(defaults(),initial).slice(4*j,4*j+4));
+      else p.splice(4*j,4,...body.build(s,initial).slice(4*j,4*j+4));
+      p=syncLimb(p);if(j>=12)freeLeg();body.floorAfterMix(p,s.kind>=3);draw();
+    });
+    const max=bend?6:absolute?8:axis==='twist'?3:j<6?2:3;
+    function ring(n){
+      const dots=Array.from({length:16},(_,i)=>{
+        const x=70+55*Math.sin(i*Math.PI/8),y=70-55*Math.cos(i*Math.PI/8);
+        const active=bend?i<=max:Math.min(i,16-i)<=max;
+        return '<circle cx="'+x+'" cy="'+y+'" r="'+(i%2?3.6:i%4?5:7)+'" fill="'+(i===n?'#7af1dc':active?'#cdd2ed':'#464963')+'"/>';
+      });
+      dial.innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="55" fill="#1e243b" stroke="#62698f"/>'+dots.join('')+(n==null?'':'<path d="M70 70 V21" transform="rotate('+n*22.5+' 70 70)" stroke="#7af1dc" stroke-width="4"/>')+'<circle cx="70" cy="70" r="8" fill="#7af1dc"/></svg>';
+    }
+    ring();
+    gesture(dial,()=>({tap:true}),(g,x,y)=>{
+      const n=Math.round(Math.atan2(x-g.r.width/2,g.r.height/2-y)*8/Math.PI);
+      const k=bend?clamp(n< -6?8:n,0,max):clamp(n,-max,max);
+      const degrees=22.5*k;
+      if(g.k===k)return;g.k=k;
+      const moved=body.turn(g.old.p,s,j,cam,axis,degrees,solo);
+      if(moved===g.old.p){msg.textContent='床・可動域の限界';return;}
+      p=syncLimb(moved);freeLeg();stage();
+      ring((k+16)%16);readout.textContent=degrees+'°';
+
+    },()=>{});
+  }
+  function draw(){
+    if(dead)return;
+    cameraTools();dock.replaceChildren();const bar=row(dock);
+    for(const label of ['姿勢','土台','接地','部位'])btn(bar,label,()=>{
+      page=label;if(page==='接地'&&j<12)j=sideOf(j)?17:14;draw();
+    },page===label);
+    const box=node(dock,'div','fbPanel');
+    if(page==='姿勢')stanceGrid(box,k=>change(()=>{s=defaults(k);j=0;page='土台';cam=k>=3?3:0;},true));
+    if(page==='土台')basePanel(box);
+    if(page==='部位')parts(box);
+    if(page==='接地')feetPanel(box);
+    stage();
+  }
+  const observer=new ResizeObserver(()=>{if(!dead)mark();});observer.observe(view);
+  draw();
+  return ()=>{
+    dead=true;observer.disconnect();
+    for(const el of [head,dock,hit,camera,note])el.remove();
+    app.classList.remove('fbOpen');rig.frameBody(null);restore();
+  };
+}
+export function stanceGrid(parent,fn){
+  const grid=node(parent,'div','fbGrid');
+  const limbs=['M40 21V42 M27 39L31 23H49L53 39 M33 64L36 42H44L47 64',
+    'M40 32V47 M25 44L32 33H48L55 44 M26 64L22 47H58L54 64',
+    'M40 15V34 M29 29L33 17H47L51 29 M35 52L37 34H43L45 52 M40 61V65',
+    'M24 48H43L55 42L69 50 M26 48L38 58H50',
+    'M24 49H69 M28 49L39 42H53 M13 38V34',
+    'M24 48H69 M26 48L34 56H45 M13 52V55'];
+  stances.forEach((name,i)=>{
+    const b=btn(grid,'',()=>fn(i)),cx=i<3?40:14,cy=[12,23,8,48,46,46][i];
+    b.innerHTML='<svg viewBox="0 0 80 70" fill="none"><path d="M6 '+(i<3?67:59)+'h68" stroke="#727b99" stroke-width="2"/><path d="'+limbs[i]+'" stroke="#83e6d9" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/><circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#ecf2ff"/><path stroke="#3c5167" stroke-width="3" stroke-linecap="round" d="M'+(cx-2)+' '+(cy+(i===4?-4:i===5?4:0))+'h4"/></svg><span>'+name+'</span>';
+  });
+}

@@ -1,3 +1,4 @@
+import {foundationUI,stanceGrid} from './foundation-ui.js';
 import {presets} from './pose-maker.js';
 import {all,lower,subsets} from './parts.js';
 import {hands,encode} from './hands.js';
@@ -252,6 +253,17 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       },active()?.name===v.name?'on':'');
       tile.title=v.name;
       const c=el(tile,'canvas');c.width=c.height=112;el(tile,'span','',v.name);
+      if(v.favorite){
+        const star=el(tile,'i','fbStar');
+        const syncStar=()=>{star.textContent=stars.has(v.favorite)?'★':'☆';};
+        syncStar();star.title='お気に入りを切り替える';
+        star.onclick=e=>{
+          e.stopPropagation();
+          if(stars.has(v.favorite))stars.delete(v.favorite);else stars.add(v.favorite);
+          try{localStorage.setItem(starKey,JSON.stringify([...stars]));}catch{hint('この端末への保存ができません');}
+          syncStar();if(poseTab===2)render();
+        };
+      }
       cells.push({tile,c,v});
     }
     let clock=0,index=0;
@@ -292,9 +304,49 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
     grid.onscroll=()=>{if(!painting)painting=requestAnimationFrame(paint);};
     painting=requestAnimationFrame(paint);
   }
+  let editing,poseTab=0;
+  const starKey='town:studio:favoritePoses';
+  let stars=new Set();
+  try{stars=new Set(JSON.parse(localStorage.getItem(starKey)||'[]'));}catch{}
+  function openBase(kind,old){
+    stop();cancelAnimationFrame(painting);compare=false;
+    const initial=sample(mid());
+    if(old){
+      const at=rows.indexOf(old);
+      const frame=sample(mid(),{...clip,studioMix:rows.slice(0,at+1)});
+      for(let i=0;i<75;i++)initial[i]=frame[i];
+      initial[79]=frame[79];
+    }
+    editing=foundationUI({app,view,rig,male,initial,locks,existing:old,kind,
+      range:fmt(a)+'〜'+fmt(b)+'秒',
+      finish:value=>{
+        editing();editing=null;rig.pins(pins);
+        if(value){
+          const ids=available(all);
+          if(old){selected=rows.indexOf(old);replace='basic';}
+          const entry=old?{...old}:{...layer({type:'pose',ids}),enter:0,leave:0};
+          add({...entry,...value,name:'基本・'+value.name},'basic');
+          page='ポーズ';sub='';poseTab=0;
+        }
+        render();
+      }});
+  }
   function posePanel(){
+    const nav=row();
+    ['基本姿勢','既存ポーズ','自作・お気に入り'].forEach((label,i)=>button(nav,label,()=>{
+      poseTab=i;category=i===2?11:0;replace='';render();
+    },poseTab===i?'on':''));
+    if(!poseTab){
+      const current=active()?.base?active():rows.findLast(v=>v.base&&overlaps(v,a,b));
+      if(current)button(nav,'再編集',()=>{a=current.at;b=endOf(current);openBase(null,current);},'violet');
+      stanceGrid(panel,k=>openBase(k));
+      const r=row();
+      button(r,'現在の姿勢を保存',()=>go(page,'store'));
+      el(r,'small','','選択区間に全身で適用');
+      return;
+    }
     const top=row();
-    select(top,'ポーズの種類',cats,category,i=>{category=i;replace='';render();});
+    select(top,'ポーズの種類',cats,category,i=>{category=i;poseTab=i===11?2:1;replace='';render();});
     if(sides.includes(category))for(const s of ['右','両方','左'])button(top,s,()=>{side=s;replace='';render();},side===s?'on':'');
     else button(top,'適用 '+title(ids),()=>go(page,'parts'),'on');
     button(top,'保存',()=>go(page,'store'));
@@ -303,7 +355,13 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       const v=layer({name,type:'pose',p:pick().slice(),ids:available(scope)});
       add(v,key);
     }});
-    if(category===11)return tiles(library.filter(v=>v.type==='ポーズ').map(v=>make(v.name,()=>sample(0,v.clip),ids)));
+    if(category===11){
+      const own=library.filter(v=>v.type==='ポーズ').map(v=>make(v.name,()=>sample(0,v.clip),ids));
+      const saved=[...stars].filter(key=>key.startsWith('builtin:')).map(key=>+key.slice(8))
+        .filter(i=>names[i]).map(i=>make(names[i],()=>builtin(i),ids,{favorite:'builtin:'+i}));
+      if(!own.length&&!saved.length)el(panel,'small','','既存ポーズの ☆ を押すとここに追加されます');
+      return tiles([...saved,...own]);
+    }
     if(category===0){
       const cards=presets[0].map(([name,i])=>make(name,()=>{
         const p=clone(base);
@@ -318,7 +376,7 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
         }
         rig.profile().settle(p,true);return p;
       },ids));
-      return tiles(cards.concat(names.map((name,i)=>make(name,()=>builtin(i),ids))));
+      return tiles(cards.concat(names.map((name,i)=>make(name,()=>builtin(i),ids,{favorite:'builtin:'+i}))));
     }
     const which=sides.includes(category)?(side==='両方'?[0,3]:side==='右'?[0]:[3]):[0];
     const list=which.flatMap(k=>{
@@ -533,6 +591,7 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
   }
   function settings(){
     const v=active();if(!v)return go('合成中');
+    if(v.base)button(row(),'基本姿勢を再編集',()=>openBase(null,v),'accent');
     const top=row();button(top,'‹ 一覧',()=>go('合成中'));el(top,'strong','',v.name);button(top,'解除',()=>remove(selected),'danger');
     const r=row();
     number(r,'開始秒',v.at,n=>{a=n;modify({at:a,length:b-a});},0,b-.04);
@@ -602,7 +661,7 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       ポーズ:posePanel,動き:motionPanel,コピー:copyPanel,つなぎ:joinPanel,合成中:listPanel,store:()=>{
         const r=row(),input=el(r,'input');input.placeholder='ポーズ名';
         button(r,'辞書に保存',()=>{
-          try{savePose(input.value.trim(),sample());category=11;go('ポーズ');}
+          try{savePose(input.value.trim(),sample());category=11;poseTab=2;go('ポーズ');}
           catch(e){hint(e.message);}
         },'accent');
       }};
@@ -622,12 +681,14 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
       }
       const p=clone(base);rig.apply(p,true,male,true);
       rig.partMove(p,j,delta.map(n=>n/step),z,true,new Set(),locks);
+      if(j===8||j===11)p.splice(j*4,4,...base.slice(j*4,j*4+4));
       const changed=all.filter(k=>k<=18&&p.slice(4*k,4*k+(k===18?3:4)).some((x,n)=>Math.abs(x-base[4*k+n])>.000001));
       rows[i]={...rows[i],p:neutral(p),ids:changed};show(p);
     };
     move.tap=()=>{
       const group=j<6?j===0?'腰':j<4?'胸':'頭':j<9?'右腕':j<12?'左腕':j<15?'右脚':'左脚';
       ids=choices[group];side=group[0];if(!['左','右'].includes(side))side='両方';
+      if(page==='ポーズ')poseTab=1;
       if(page==='ポーズ')category=[7,6,6,6,5,5,1,2,3,1,2,3,8,9,10,8,9,10][j];
       replace='';sub='';render();
     };
@@ -635,13 +696,13 @@ export function studioMix({app,rig,anim,audio,songTime,clipTime,clip,song,t,lo,h
   }
   function endDrag(){
     if(!app.classList.contains('smDragging'))return;
-    app.classList.remove('smDragging');replace='';time=mid();render();
+    app.classList.remove('smDragging');replace='';render();
   }
   view.addEventListener('lostpointercapture',endDrag);
   direct.marked=j=>ids.length===all.length?undefined:ids.includes(j);
   drag(direct);rig.select(-1);render();
   return {dispose(){
-    stop();clearTimeout(notice);cancelAnimationFrame(painting);
+    editing?.();stop();clearTimeout(notice);cancelAnimationFrame(painting);
     view.removeEventListener('lostpointercapture',endDrag);
     head.remove();dock.remove();tools.remove();toast.remove();app.classList.remove('making','studioMix','smDragging');
   }};

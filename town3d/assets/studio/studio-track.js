@@ -75,7 +75,7 @@ export function trackPlayer(T){
     }
   }
   return function play(out,t,list,env){
-    let guard=false;
+    let guard=false,stance=null;
     const actor=env.actor||(p=>p);
     for(const v of list){
       if(v.type==='repair'){
@@ -103,17 +103,36 @@ export function trackPlayer(T){
         guard=v.guard;continue;
       }
       if(v.type==='pin'){env.profile?.pinParts(out,actor(v.p),v.ids,u);continue;}
+      if(v.base&&v.ids.includes(18)){
+        const b=v.base;
+        stance=b;
+        const clock=limit((t-v.at)/v.length);
+        const rise=b.kind===2?b.height/100*4*clock*(1-clock):0;
+        out[76]+=u*(rise-out[76]);
+        if(b.toes&&b.feet.includes(3))out.toes=b.toes;
+        else delete out.toes;
+      }
       let target=v.p?actor(v.p):null;
       if(v.type==='bridge'){
         target=actor(v.p).slice();mix(target,actor(v.to),v.ids,ease((t-v.at)/v.length,v.style));
       }else if(v.type==='iso'){
         target=env.iso(out,v,t);
       }else if(v.item)target=env.read(v.item,sourceTime(v,t));
+      // Recalculate the base on a different performer, preserving upper-body edits.
+      if(v.base?.legLength&&target&&env.profile?.body&&v.base.kind<3){
+        const body=env.profile.body();
+        if(Math.abs(body.length-v.base.legLength)>.00001){
+          const local=body.build(v.base,target,Object.assign(target.slice(),{free:v.base.free}));
+          if(v.base.feet.includes(3))out.toes=local.toes;
+          target=local;
+        }
+      }
       let ref=v.ref?actor(v.ref):null;
       if(v.mirror){target=reflect(target,v.mirror);if(ref)ref=reflect(ref,v.mirror);}
       mix(out,target,v.ids,u*(v.power??1),ref);
     }
     if(guard&&out.equipment==='hand')env.profile?.guardMic(out,env.mount,hands(out[79]).swap);
+    if(stance)env.profile?.body?.().floorAfterMix(out,stance.kind>=3||!stance.feet.every(x=>x===5));
     return out;
   };
 }

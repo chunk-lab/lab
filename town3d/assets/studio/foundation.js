@@ -1,0 +1,337 @@
+// All distances here are in performer space, independent of camera and stage travel.
+import {hands,encode} from './hands.js';
+export const stances=['立つ','しゃがむ','ジャンプ','横向き','仰向け','うつ伏せ'];
+export const contacts=['自動','足裏全体','かかと','指の付け根','つま先','浮かせる'];
+export function defaults(kind=0){
+  return {kind,spread:kind===1?2:0,shift:0,front:0,drop:kind===1?60:0,
+    height:30,side:1,feet:[0,0],roll:[0,0],x:[0,0],z:[0,0]};
+}
+export function modes(s){
+  return [0,1].map(i=>s.feet[i]||(s.shift*(i?1:-1)<-.38?4:1));
+}
+export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,aim,solve,tip,surface,up}){
+  const vec=(...x)=>new T.Vector3(...x),q=()=>new T.Quaternion(),rad=Math.PI/180;
+  const X=vec(1,0,0),Y=vec(0,1,0),Z=vec(0,0,1);
+  const at=i=>pos(bones[i]),world=i=>rot(bones[i]),set=(i,r)=>put(bones[i],r);
+  const spin=(axis,degrees)=>q().setFromAxisAngle(axis,degrees*rad);
+  const axis=i=>at(i+1).sub(at(i)).normalize(),root=bones[0];
+  const feet=[14,17],blank=Array(80).fill(0);
+  names.forEach((n,j)=>blank.splice(j*4,4,...stand[n]));
+  origin.toArray(blank,72);apply(blank);
+  const base=bones.map((_,i)=>at(i)),rest=bones.map((_,i)=>world(i));
+  const lengths=bones.map((_,i)=>i<17?at(i).distanceTo(at(i+1)):0);
+  const length=lengths[12]+lengths[13],floor=.00045;
+  const toes=feet.map(j=>tip(j,'Toe'));
+  const straight=[8,11].map(j=>{
+    const middle=tip(j,'Middle');
+    if(!middle)return q().fromArray(blank,j*4);
+    const ray=pos(middle).sub(at(j)).normalize();
+    return world(j-1).invert().multiply(q().setFromUnitVectors(ray,axis(j-1))).multiply(world(j)).normalize();
+  });
+  const local=(j,r)=>{bones[j].quaternion.copy(r);bones[j].updateMatrixWorld(true);};
+  const translate=d=>{
+    root.position.add(d.applyQuaternion(rot(root.parent).invert()).divide(vec().setFromMatrixScale(root.parent.matrixWorld)));
+    root.updateMatrixWorld(true);
+  };
+  const lift=y=>{root.position.addScaledVector(up,y);root.updateMatrixWorld(true);};
+  function minimum(){let y=Infinity;for(let j=0;j<18;j++)y=Math.min(y,surface(j));return y;}
+  function saveBody(p){
+    p.toes=toes.map(b=>b?.quaternion.toArray()||null);
+    return save(p);
+  }
+  // Keep the weight-bearing part of the sole in place as the heel rises.
+  function shoe(i,mode,amount,yaw){
+    const j=feet[i],toe=toes[i],pitch=[0,0,-18,19,47,0][mode]+amount;
+    const flat=spin(Y,yaw).multiply(rest[j]);
+    const tilt=flat.clone().multiply(rest[j].clone().invert()).multiply(spin(X,pitch)).multiply(rest[j]);
+    set(j,tilt);
+    if(toe&&mode===3){
+      const ground=spin(Y,yaw).multiply(spin(X,-pitch-8)).multiply(spin(Y,-yaw));
+      put(toe,ground.multiply(rot(toe)));
+    }
+    const point=vec();surface(j,point);
+    const offset=point.sub(at(j));
+    const pivot=offset.clone().applyQuaternion(tilt.clone().invert()).applyQuaternion(flat);
+    return {tilt,pivot,offset};
+  }
+  function support(s,preserve){
+    const active=modes(s),goals=[];
+    const distance=length*Math.sin(s.spread*7.5*rad);
+    const spread=Math.max(0,distance);
+    const mid=base[12].clone().lerp(base[15],.5);
+    const width=(base[15].x-base[12].x)*.5+spread;
+    const shift=s.shift*(width*.83),drop=s.drop/100;
+    const hip=base[0].clone();
+    hip.x+=shift;
+    hip.z+=length*(s.front*.18-drop*.32);
+    let height=Infinity;
+    for(const [i,j] of feet.entries()){
+      const sign=i?1:-1,mode=active[i];
+      if(mode===5&&preserve?.[i])continue;
+      const {tilt,pivot,offset}=shoe(i,mode,s.roll[i],0);
+      const goal=vec(mid.x+sign*width+s.x[i],0,mid.z+s.z[i]).add(pivot).sub(offset);
+      goal.y=floor-offset.y+(mode===5?.07:0);
+      const top=at(j-2).sub(at(0)),L=lengths[j-2]+lengths[j-1];
+      // Reduce the stride if the far leg cannot reach after a weight transfer.
+      const dx=goal.x-hip.x-top.x,dz=goal.z-hip.z-top.z;
+      const k=Math.min(1,L*.86/Math.max(1e-6,Math.hypot(dx,dz)));
+      goal.x=hip.x+top.x+dx*k;goal.z=hip.z+top.z+dz*k;
+      height=Math.min(height,goal.y-top.y+Math.sqrt(Math.max(0,L*L-(dx*dx+dz*dz)*k*k-.00003)));
+      goals.push({j,goal,tilt,sign});
+    }
+    if(!goals.length)return;
+    if(active.includes(2))height-=.014;
+    hip.y=height-Math.min(length*.56*drop,Math.max(0,height-length*.52));
+    translate(hip.sub(at(0)));
+    for(const {j,goal,tilt,sign} of goals){
+      const pole=vec(sign*(.035+s.spread*.075+drop*.29),0,1);
+      set(j,tilt);solve(j-2,goal,pole);
+      // Some footwear blends weights across the shin and shoe.
+      for(let n=0;n<6;n++){
+        const dy=floor-surface(j);
+        if(!Number.isFinite(dy)||Math.abs(dy)<.00015||active[feet.indexOf(j)]===5)break;
+        goal.y+=dy;solve(j-2,goal,pole.clone());
+      }
+    }
+  }
+  function build(s,seed,prev){
+    const p=blank.slice();
+    p[79]=prev?.[79]??encode({l:0,r:0,swap:hands(seed[79]).swap});
+    if(prev)p.splice(4,44,...prev.slice(4,48));
+    apply(p);
+    if(!prev)for(const i of [6,9]){
+      const d=vec(i===6?-.16:.16,-1,.045);
+      aim(i,d.clone());aim(i+1,d.clone());local(i+2,straight[+(i===9)]);
+    }
+    if(s.kind<3){
+      if(prev){
+        local(0,q().fromArray(prev,0));
+        for(const [i,j] of feet.entries())if(modes(s)[i]===5&&prev.free?.[i])
+          for(let k=j-2;k<=j;k++)local(k,q().fromArray(prev,k*4));
+      }
+      if(s.kind===1&&!prev)set(1,spin(X,18).multiply(world(1)));
+      support(s,prev?.free);
+      p.free=prev?.free?.slice()||[false,false];
+    }else{
+      for(const i of [12,15]){
+        aim(i,vec(0,-1,0));aim(i+1,vec(0,-1,0));set(i+2,rest[i+2]);
+      }
+      set(0,spin(s.kind===3?Z:X,s.kind===3?90*s.side:s.kind===4?-90:90).multiply(rest[0]));
+      if(s.kind===3){
+        for(const j of [6,9]){aim(j,vec(-s.side,.08,1));aim(j+1,vec(-s.side,.1,.32));}
+      }
+      // Balance the head and the feet on the same ground plane.
+      for(let n=0;n<4;n++){
+        const f=surface(14)<surface(17)?14:17,dy=surface(f)-surface(5);
+        const span=at(f).sub(at(5)),lateral=s.kind===3;
+        const width=lateral?span.x:-span.z;
+        if(Math.abs(width)<.1||Math.abs(dy)<.0005)break;
+        set(0,spin(lateral?Z:X,-dy/width/rad).multiply(world(0)));
+      }
+      // A skirt can support the pelvis above the head and heels.
+      // Let each end settle without pushing the torso through the floor.
+      for(let step=0;step<4;step++){
+        const support=minimum();
+        for(const [a,b] of [[1,5],[12,14],[15,17]]){
+          if(s.kind===3&&((a===15&&s.side>0)||(a===12&&s.side<0)))continue;
+          const gap=surface(b)-support;if(gap<.002)continue;
+          const span=at(b).sub(at(a)),width=s.kind===3?span.x:-span.z;
+          if(Math.abs(width)<.1)continue;
+          let axis=s.kind===3?Z:X;
+          set(a,spin(axis,Math.max(-5,Math.min(5,-gap/width/rad))).multiply(world(a)));
+        }
+      }
+      // Centre the lying body over its place on stage.
+      const center=at(5).lerp(at(14),.5);translate(vec(-center.x,0,-center.z));
+      lift(floor-minimum());
+    }
+    if(s.kind<3)clearHands();
+    const low=minimum();if(low<0)lift(floor-low);
+    p[76]=s.kind===2?s.height/100:0;
+    return saveBody(p);
+  }
+  function clampLocal(j,start,degrees){
+    const relative=bones[j].quaternion;
+    if(start.angleTo(relative)>degrees*rad)local(j,start.clone().rotateTowards(relative,degrees*rad));
+  }
+  function elbow(j,target){
+    const a=at(j),b=at(j+1),c=at(j+2),arm=j<12,sign=j===6||j===12?-1:1;
+    const distance=target.distanceTo(a),line=target.clone().sub(a).normalize();
+    if(distance<.0001)return;
+    const min=Math.sqrt(lengths[j]**2+lengths[j+1]**2+2*lengths[j]*lengths[j+1]*Math.cos((arm?148:145)*rad));
+    const pole=b.clone().sub(a),neutral=vec(sign*.24,arm?-.45:0,arm?-1:1).applyQuaternion(world(0).multiply(rest[0].clone().invert()));
+    if(!arm||b.distanceTo(a.clone().lerp(c,lengths[j]/(lengths[j]+lengths[j+1])))<.018)pole.copy(neutral);
+    pole.addScaledVector(line,-pole.dot(line));
+    if(pole.lengthSq()<.00001)pole.copy(X).multiplyScalar(sign);
+    const wrist=bones[j+2].quaternion.clone();
+    solve(j,a.addScaledVector(line,Math.max(min,distance)),pole);
+    if(arm)local(j+2,wrist);
+  }
+  function clearHands(){
+    // A deep squat can bring a relaxed hand below its feet. Bend the arm
+    // before moving the pelvis, so planted legs stay on the ground.
+    for(const k of [8,11])for(let n=0;n<6&&surface(k)<0;n++)
+      elbow(k-2,at(k).addScaledVector(Y,.003-surface(k)).addScaledVector(Z,.012));
+  }
+  function keepFloor(p,s){
+    const low=minimum();
+    if(s.kind>=3)lift(floor-low);
+    else if(low<0){
+      for(const j of [8,11,14,17]){
+        const gap=surface(j);if(gap>=0)continue;
+        for(let n=0;n<3&&surface(j)<0;n++)elbow(j-2,at(j).addScaledVector(Y,floor-surface(j)));
+      }
+      // Reject a gesture that would push the torso or knee through the stage.
+      if(minimum()<-.0003){apply(p);return p;}
+    }
+    return saveBody(Object.assign(p.slice(),{free:p.free?.slice()}));
+  }
+  function move(p,s,j,delta,isolated=false,handle=false){
+    apply(p);
+    const d=vec().fromArray(delta),arm=j<12;
+    if(j>=6){
+      const a=j-(j-6)%3,tip=a+2;
+      if(j===tip||j===a+1){
+        const target=at(tip).add(d);
+        if(handle&&arm){
+          // The virtual lower link ends exactly where the finger touched the hand.
+          // Rotate the forearm with the hand as a unit, preserving wrist flexion.
+          const A=at(a),B=at(a+1),C=at(tip).add(vec().fromArray(handle));
+          const l=A.distanceTo(B),m=B.distanceTo(C),dir=C.clone().add(d).sub(A);
+          const min=Math.sqrt(l*l+m*m+2*l*m*Math.cos(147*rad));
+          const reach=Math.max(min,Math.min(l+m-1e-6,dir.length()));
+          dir.normalize();
+          const pole=B.clone().sub(A);
+          if(B.distanceTo(A.clone().lerp(at(tip),l/(l+lengths[a+1])))<.012)
+            pole.set(a===6?-.3:.3,-.45,-1);
+          pole.addScaledVector(dir,-pole.dot(dir));
+          if(pole.lengthSq()<1e-8)pole.crossVectors(dir,Y);
+          const along=(l*l+reach*reach-m*m)/(2*reach);
+          const elbowDir=dir.clone().multiplyScalar(along).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,l*l-along*along)));
+          const correction=q().setFromUnitVectors(C.sub(B).normalize(),dir.multiplyScalar(reach).sub(elbowDir).normalize());
+          const end=correction.multiply(world(a+1));
+          aim(a,elbowDir);set(a+1,end);
+        }else elbow(a,target);
+      }else{
+        const ray=at(j+1).add(d).sub(at(a));
+        if(ray.lengthSq()<1e-8)return p;
+        aim(a,ray);
+        clampLocal(a,q().fromArray(blank,4*a),arm?172:121);
+      }
+    }else{
+      if(j===0)return build(s,p,p);
+      const a=j===5?4:j;
+      const goal=at(a+1).add(d).sub(at(a));
+      if(goal.lengthSq()>.00001)aim(a,goal);
+      clampLocal(a,q().fromArray(blank,4*a),a===4?46:28);
+      if(isolated&&a<4)set(a+1,q().fromArray(savedWorld(p,a+1)));
+    }
+    return keepFloor(p,s);
+  }
+  function savedWorld(p,i){
+    const now=saveBody(p.slice());apply(p);const r=world(i).toArray();apply(now);return r;
+  }
+  const planes=[[X,Y],[Z,Y],[vec(0,0,-1),Y],[X,vec(0,0,-1)]];
+  function turn(p,s,j,cam,mode,degrees,isolated){
+    apply(p);
+    const [right,vertical]=planes[cam],normal=right.clone().cross(vertical).normalize();
+    const a=j>=6?6+3*Math.floor((j-6)/3):0,segment=j-a;
+    const ref=k=>q().fromArray(blank,k*4),sign=a===6||a===12?-1:1;
+    if(j<6){
+      const child=j===0?1:j+1,old=child<6?world(child):null;
+      const ankles=j===0?feet.map(k=>[at(k),world(k)]):[];
+      const r=mode==='twist'?Y:normal;
+      set(j,spin(r,degrees).multiply(world(j)));
+      clampLocal(j,ref(j),[38,30,32,35,52,65][j]);
+      if(j===0&&s.kind<3){
+        // Rotation is around the pelvis. Keep the original planted ankles.
+        for(const [i,k] of feet.entries())if(modes(s)[i]!==5){
+          const [target,oldFoot]=ankles[i];
+          set(k,oldFoot);solve(k-2,target,vec(i?.15:-.15,0,1));
+        }
+      }
+      if(isolated&&old){
+        set(child,old);clampLocal(child,ref(child),child<4?38:62);
+      }
+      if(j===0&&s.kind<3&&feet.some((k,i)=>modes(s)[i]!==5&&surface(k)>.005)){
+        // Weight transfer takes precedence over an impossible pelvis angle.
+        support(s,p.free);
+      }
+    }else if(mode==='twist'){
+      const axisOf=axis(segment===2?j-1:j);
+      set(j,spin(axisOf,degrees).multiply(world(j)));
+      if(segment===2)clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:58);
+      else if(segment===1)clampLocal(j,ref(j),153);
+      else clampLocal(j,ref(j),a<12?166:123);
+    }else if(segment===0){
+      const d=right.clone().multiplyScalar(Math.sin(degrees*rad)).addScaledVector(vertical,Math.cos(degrees*rad));
+      // Work from a neutral chain to avoid accumulating axial flips on a complete turn.
+      const bend=axis(a).angleTo(axis(a+1));
+      local(a,ref(a));local(a+1,ref(a+1));
+      aim(a,d.clone());aim(a+1,d.clone());
+      clampLocal(a,ref(a),a<12?172:121);
+      const line=axis(a);
+      const pole=normal.clone().multiplyScalar(a<12?1:-1);
+      if(Math.abs(pole.dot(line))>.94)pole.copy(right).multiplyScalar(sign);
+      pole.addScaledVector(line,-pole.dot(line)).normalize();
+      aim(a+1,line.multiplyScalar(Math.cos(bend)).addScaledVector(pole,Math.sin(bend)));
+    }else if(segment===1){
+      const line=axis(a),pole=axis(j);
+      pole.addScaledVector(line,-pole.dot(line));
+      if(pole.length()<.04){
+        pole.copy(Z).multiplyScalar(a<12?1:-1);
+        if(Math.abs(line.dot(Z))>.93)pole.copy(Y).multiplyScalar(a<12?1:-1);
+        pole.addScaledVector(line,-pole.dot(line));
+      }
+      const angle=Math.min(a<12?148:145,Math.max(0,degrees))*rad;
+      aim(j,line.multiplyScalar(Math.cos(angle)).addScaledVector(pole.normalize(),Math.sin(angle)));
+    }else{
+      set(j,spin(normal,degrees).multiply(world(j)));
+      clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:58);
+    }
+    return keepFloor(p,s);
+  }
+  // Older motion frames store the ankle but have no toe joint channel.
+  // Fit the rigid shoe to the same floor before serialising those frames.
+  function portable(p){
+    if(!p.toes)return p;
+    apply(p);
+    const ground=feet.map(j=>surface(j));
+    delete p.toes;apply(p);
+    for(const [i,j] of feet.entries()){
+      const target=at(j),pole=at(j-1).sub(at(j-2));
+      for(let k=0;k<4;k++){
+        const dy=ground[i]-surface(j);
+        if(!Number.isFinite(dy)||Math.abs(dy)<.00015)break;
+        target.y+=dy;
+        solve(j-2,target,pole.clone());
+      }
+    }
+    const gap=minimum();if(gap<0)lift(floor-gap);
+    return save(p);
+  }
+  function mirrorPlane(p,j,cam){
+    if(cam!==1&&cam!==2)return p;
+    apply(p);
+    // In profile the horizontal axis is depth. Mirror it in the view plane.
+    const other=j+(j===6||j===12?3:-3);
+    for(let n=0;n<2;n++){
+      const d=axis(j+n);d.z*=-1;aim(other+n,d);
+    }
+    return saveBody(p);
+  }
+  function floorAfterMix(p,snap){
+    apply(p);
+    const gap=minimum();
+    if(Number.isFinite(gap)&&(snap||gap<0))lift(floor-gap);
+    return save(p);
+  }
+  function probe(p){
+    apply(p);
+    return feet.map(j=>{
+      const point=vec(),gap=surface(j,point);
+      return {gap,point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
+    });
+  }
+  return {build,move,turn,probe,portable,mirrorPlane,floorAfterMix,planes,length};
+}

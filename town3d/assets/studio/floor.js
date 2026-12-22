@@ -1,3 +1,4 @@
+import {foundation} from './foundation.js';
 import {orientMic} from './performance.js';
 // Stage-local contact rig. Only the 18 animated bones and a small set of
 // surface samples survive calibration. No mesh or texture is held for export.
@@ -24,6 +25,8 @@ export function floorRig(T,model,source,stand){
   const tips=source.map(b=>Object.fromEntries(b.children.filter(o=>o.isBone).map(o=>[o.name,copy(o)])));
   const tip=(j,name)=>Object.entries(tips[j]).find(([n])=>n.includes(name))?.[1];
   root.updateMatrixWorld(true);
+  const toes=[14,17].map(i=>tip(i,'Toe'));
+  const toeRest=toes.map(b=>b?.quaternion.clone());
   const upright=hip.quaternion.clone(),basis=rot(hip.parent);
   const up=v(0,1,0).applyQuaternion(basis.clone().invert());
   up.divideScalar(v().setFromMatrixScale(hip.parent.matrixWorld).y);
@@ -41,7 +44,8 @@ export function floorRig(T,model,source,stand){
     const links=mesh.skeleton.bones.map((b,i)=>{
       const j=owner(b);
       if(j==null)return null;
-      copy(b);return {j,map:new T.Matrix4()};
+      const part=copy(b),toe=toes.includes(part)?part:null;
+      return {j,toe,inv:toe?.matrixWorld.clone().invert(),map:new T.Matrix4()};
     });
     root.updateMatrixWorld(true);
     links.forEach((link,i)=>{
@@ -62,7 +66,7 @@ export function floorRig(T,model,source,stand){
       let tag=id+':'+Math.floor(point.y*15)+':'+Math.floor(point.z*12);
       if(id===14||id===17){
         const z=point.z-bones[id].matrixWorld.elements[14];
-        tag+=':'+(z<.012?'heel':z<.069?'arch':'toe');
+        tag+=':'+(z<.012?'heel':z<.069?'arch':'toe')+':'+Math.floor(z*80);
       }
       let bin=bins.get(tag);
       if(!bin){bin={id,extremes:directions.map(()=>({max:-Infinity}))};bins.set(tag,bin);}
@@ -75,7 +79,7 @@ export function floorRig(T,model,source,stand){
           candidate=[];
           for(let n=0;n<4;n++){
             const w=skinWeight.getComponent(i,n),link=links[skinIndex.getComponent(i,n)];
-            if(w&&link)candidate.push({id:link.j,w:w/total,p:base.clone().applyMatrix4(link.map).applyMatrix4(rel[link.j])});
+            if(w&&link)candidate.push({id:link.j,toe:link.toe,w:w/total,p:base.clone().applyMatrix4(link.map).applyMatrix4(link.inv||rel[link.j])});
           }
         }
         slot.sample=candidate;
@@ -89,13 +93,13 @@ export function floorRig(T,model,source,stand){
     let low=Infinity;
     for(const sample of samples[id]){
       let y=0;
-      for(const {id:j,w,p} of sample){
-        const m=bones[j].matrixWorld.elements;
+      for(const {id:j,w,p,toe} of sample){
+        const m=(toe||bones[j]).matrixWorld.elements;
         y+=w*(m[1]*p.x+m[5]*p.y+m[9]*p.z+m[13]);
       }
       if(y>=low)continue;
       out.set(0,0,0);
-      for(const {id:j,w,p} of sample)out.addScaledVector(tmp.copy(p).applyMatrix4(bones[j].matrixWorld),w);
+      for(const {id:j,w,p,toe} of sample)out.addScaledVector(tmp.copy(p).applyMatrix4((toe||bones[j]).matrixWorld),w);
       low=y;
     }
     return low;
@@ -103,6 +107,7 @@ export function floorRig(T,model,source,stand){
   function apply(p){
     bones.forEach((b,i)=>b.quaternion.fromArray(p,i*4));
     hip.position.fromArray(p,72);
+    toes.forEach((b,i)=>b?.quaternion.fromArray(p.toes?.[i]||toeRest[i].toArray()));
     root.updateMatrixWorld(true);
   }
   function save(p){
@@ -338,5 +343,8 @@ export function floorRig(T,model,source,stand){
     });
     save(p);
   }
-  return {pinParts,guardMic,swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
+  const origin=hip.position.clone();
+  let controller;
+  const body=()=>controller??=foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,aim,solve,tip,surface,up});
+  return {body,pinParts,guardMic,swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
 }

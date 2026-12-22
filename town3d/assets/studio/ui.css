@@ -1183,7 +1183,7 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 .smRail{height:4px;position:relative;background:#101226;border-radius:4px}
 .smRail i{position:absolute;background:#86e7d2;min-width:3px;height:100%}
 #app.studioMix.smDragging .smDock,#app.studioMix.smDragging .smTools{visibility:hidden}
-#app.studioMix.smDragging{grid-template-rows:auto minmax(0,1fr) 0!important}
+#app.studioMix.smDragging .smDock{pointer-events:none}
 @media (max-width:360px){
  #app.studioMix :is(.smNav,.smBar,.smTools,.smRow) :is(button,select){font-size:11px;padding-inline:3px}
  .smHead strong{font-size:12px}
@@ -1215,4 +1215,62 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 .smPanel .smRow:has(input[type=number]) input{min-width:0;width:48px}
 @media(max-height:690px) and (orientation:portrait){
  #app.studioMix:has(.smChoose,.smFilm,.smGrid,.smCurve,.smItems,.smRow input[type=range]){grid-template-rows:auto minmax(0,1fr) min(60dvh,340px)!important}
+}
+
+/* Body editor has a stable canvas during the whole gesture. */
+#app.fbOpen{grid-template-rows:auto minmax(0,1fr) clamp(265px,35dvh,315px)!important}
+.fbOpen :is(.smHead,.smDock,.smTools,.pin,.smToast){display:none!important}
+.fbHead,.fbRow,.fbCamera{display:flex;align-items:center;gap:5px}
+.fbHead{grid-area:1/1;padding:5px 8px;background:#181b34}
+.fbHead strong{flex:1;text-align:center}
+.fbHead button[aria-label]{font-size:21px;line-height:1;padding:4px 10px}
+.fbCamera,.fbHit,.fbNote{position:absolute;z-index:4}
+.fbCamera{top:6px;inset-inline:6px;justify-content:center;z-index:6}
+.fbCamera button{flex:1;max-width:95px;background:#151730e8}
+.fbNote{bottom:4px;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;max-width:99%;background:#161a32ec;color:#e2ebff;padding:4px 10px;border-radius:10px;font-size:11px}
+.fbHit{inset:0;touch-action:none;overflow:hidden}
+.fbGlow{position:absolute;border:2px solid var(--a);background:#5effd42e;border-radius:90px;pointer-events:none;box-shadow:0 0 8px #132744}
+.fbDock{grid-area:3/1;background:#11142a;padding:6px 9px;display:flex;flex-direction:column;gap:7px;min-height:0}
+.fbRow>*{flex:1;min-width:0}
+.fbRow label{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:5px}
+.fbRow label input{width:19px;height:19px;margin:0;padding:0}
+.fbRow :is(output,span,small){flex:none;font-size:12px}
+.fbRow output{width:26px;text-align:right;color:var(--a)}
+.fbPanel{overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;flex:1}
+.fbPanel>*{flex:none}
+.fbDock small,.fbDock span{color:#c4cce1;font-size:11px}
+.fbDock,.fbCamera{font-size:13px}
+.fbDock :is(button,select),.fbCamera button{padding:4px 5px;min-height:34px}
+.fbDock button.on,.fbCamera button.on{background:#123e43;border-color:#46988c}
+.fbGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(59px,1fr));gap:5px;flex:1}
+.fbGrid button{display:flex;align-items:center;justify-content:center;gap:3px;padding:4px!important;min-height:58px!important}
+.fbGrid svg{width:min(48%,56px);height:52px;flex-shrink:1}
+.fbGrid span{font-size:12px;color:#edf5ff}
+.fbPanel .fbGrid{flex:1}
+.fbPanel .fbGrid button{flex-direction:column}
+.fbBase,.fbAdjust,.fbFoot{display:flex;gap:10px;align-items:center;justify-content:center}
+.fbArc{width:35%;text-align:center}
+.fbFan,.fbDial{touch-action:none}
+.fbFan svg,.fbDial svg,.fbSole svg{display:block;width:100%;height:100%}
+.fbWeight,.fbSides{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fbWeight button{font-size:12px}
+.fbDial{width:min(40vw,143px);height:min(40vw,143px)}
+.fbSides strong{font-size:15px;color:var(--a)}
+.fbHands{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.fbHands canvas{position:static;height:auto;pointer-events:none;display:block;width:100%;max-width:76px;margin:auto}
+.fbSole{width:28%;height:131px}
+.fbFeetOpts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.fbFoot{max-width:480px;width:100%;margin-inline:auto}
+@media(max-height:740px){.fbDial{width:122px;height:122px}.fbDock{gap:4px}.fbPanel{gap:4px}.fbHead button{min-height:32px}.fbSole{height:114px}.fbDock :is(button,select){min-height:31px}.fbNote{font-size:10px}}
+@media(max-height:525px) and (orientation:landscape){
+ #app.fbOpen{grid-template-columns:52% 48%!important;grid-template-rows:auto minmax(0,1fr)!important}
+ #app.fbOpen main{grid-area:2/1!important}.fbHead{grid-column:1/3}.fbDock{grid-area:2/2}
+}
+.smTiles button:has(.fbStar){position:relative}
+.fbStar{position:absolute;right:0;top:0;color:#ffdc85;background:#15182ac9;font:normal 20px/30px system-ui;border-radius:0 0 0 9px;width:31px;height:31px}
+@media(max-height:790px) and (orientation:portrait){
+ #app.studioMix:not(.fbOpen):has(.smPanel .fbGrid){grid-template-rows:auto minmax(0,1fr) 338px!important}
+ .smPanel .fbGrid{grid-template-rows:repeat(2,minmax(46px,1fr))}
+ .smPanel .fbGrid button{min-height:44px!important}
+ .smPanel .fbGrid svg{height:39px}
 }

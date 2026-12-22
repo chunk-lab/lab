@@ -430,6 +430,11 @@ export function engine({T,score,stand,festival},binary){
     }
     return applyPerformance(c,t,p,danceMix,interpolate,body,hand);
   }
+  function portableFrame(c,t){
+    const frame=sample(c,t);
+    if(frame.toes)contactRig?.body?.().portable(frame);
+    return frame;
+  }
   function capture(c,a,b){
     const d=round(b-a);
     if(d<.029||a<0||b>c.duration+.001)throw Error('登録する範囲を確認してください');
@@ -437,7 +442,7 @@ export function engine({T,score,stand,festival},binary){
     const frames=[];
     for(let i=0;i<=count;i++){
       // The last sample belongs to the selected interval, never the next placement.
-      const p=relative(sample(local,i===count?b-.00001:a+d*i/count));
+      const p=relative(portableFrame(local,i===count?b-.00001:a+d*i/count));
       frames.push(p);
       if(p.mic)clip.hasMic=true;
     }
@@ -500,7 +505,7 @@ export function engine({T,score,stand,festival},binary){
         const end=Math.min(lengths[k],part.at+part.length);
         for(let i=Math.ceil(part.at*30);i<Math.ceil(end*30);i++){
           if(index[base+i])continue;
-          const frame=sample(timeline,i/30);
+          const frame=portableFrame(timeline,i/30);
           if(frame.length!==80||!frame.every(Number.isFinite))throw Error('保存できないポーズがあります');
           if(extended||equipment)frame.push(...(frame.mic||defaultMic));
           if(equipment)frame.push(equipmentCode(frame.equipment));

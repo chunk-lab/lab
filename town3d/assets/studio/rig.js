@@ -31,7 +31,7 @@ export function makeRig(api,box,callbacks){
     pin.innerHTML='<i></i>';box.append(pin);
     return {pin,j};
   });
-  let yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,earset,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false,displayEquipment=true;
+  let framing=null,yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,earset,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false,displayEquipment=true;
   let moving,pose,wide=false,concert=false,venue,frame={time:0};
   function cue(song,time){
     if(!concert||!api.preview||!score[song])return;
@@ -99,6 +99,15 @@ export function makeRig(api,box,callbacks){
     showPins();
   }
   function camera(){
+    if(framing){
+      const {camIndex:i,lying,jump,scale}=framing;
+      const r=Math.max(2.5+jump,2.18/cam.aspect)*(lying?1.11:1)/scale;
+      const y=lying?.24:.52+jump*.19;
+      cam.up.set(0,i===3?0:1,i===3?-1:0);
+      cam.position.set([0,-r,r,0][i],y+(i===3?r:0),i===0?r:0);
+      cam.lookAt(0,y,0);cam.updateMatrixWorld();draw();return;
+    }
+    cam.up.set(0,1,0);
     const headroom=wide?0:callbacks.headroom?.()||0;
     const r=(wide?Math.max(4.55,7.15/cam.aspect):Math.max(2.29+headroom*1.85,1.98/cam.aspect))/zoom;
     const x=dx+(wide?0:(pose?.[75]||0)*.5),z=dz+(wide?0:(pose?.[77]||0)*.5);
@@ -147,6 +156,9 @@ export function makeRig(api,box,callbacks){
     release(model);model=fresh;bones=list;stage.add(fresh);
     model.scale.multiplyScalar(spec.scale);
     for(const [key,q] of Object.entries(stand[spec.sex]))model.getObjectByName(key)?.quaternion.fromArray(q);
+    toes=['RightToeBase','LeftToeBase'].map(name=>{
+      const b=by(name);return b&&{b,rest:b.quaternion.toArray()};
+    });
     activeProfile=calibrate(spec,fresh,bones);
     fingers=handRig(score,by);
     for(const entry of tips){
@@ -164,13 +176,14 @@ export function makeRig(api,box,callbacks){
     mic=api.microphone(bones[8],score.mount);earset=headset(T,bones[5]);
     return true;
   }
-  let fingers,sex='w';
+  let toes=[],fingers,sex='w';
   function apply(p,m,isMale,defer=false){
     if(!bones||dead)return;
     pose=p;displayEquipment=m;micro=!!m&&(!p.equipment||p.equipment==='hand');sex=isMale?'m':'w';
     if(earset)earset.visible=!!m&&p.equipment==='headset';
     bones.forEach((b,i)=>b.quaternion.fromArray(p,i*4));
     bones[0].position.fromArray(p,72);
+    toes.forEach((t,i)=>{if(t)t.b.quaternion.fromArray(p.toes?.[i]||t.rest);});
     const swap=fingers.apply(p[79],micro,p.mic?.[4]),mount=bones[swap?11:8];
     if(mic.parent!==mount)mount.add(mic);
     if(micro)orientMic(T,mic,score.mount,p.mic);
@@ -367,6 +380,22 @@ export function makeRig(api,box,callbacks){
       .multiply(delta).multiply(frame.clone().invert()).normalize().toArray();
   }
   return {load,apply,reference,profile:()=>activeProfile,
+    frameBody(state){
+      framing=state;
+      if(state)wide=concert=false;
+      resize();
+    },
+    bodyScreen(){
+      const project=a=>{
+        const p=a.clone().project(cam);
+        return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,z:p.z,xyz:a.toArray(),
+          unit:plane(0,0,a).distanceTo(plane(100,0,a))/100};
+      };
+      const coords=bones.map(b=>project(pos(b)));
+      for(const {j,tip} of tips)coords[j+10]=project(pos(tip||bones[j]));
+      toes.forEach((t,i)=>{const j=14+3*i;coords[j+10]=project(pos(t?.b||bones[j]));});
+      return coords;
+    },
     // Directions are in the performer's frame. Aim both links independently
     // so a preset still works after a turn or a change of costume.
     poseLimb(p,j,upper,lower,bend){

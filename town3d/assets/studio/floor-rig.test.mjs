@@ -113,3 +113,69 @@ for(const key of ['paid:idol_hikari','sora'])test(key+' fits idol poses to the f
     assert.deepEqual(Array.from(data.slice(data[1+i],data[1+i]+80)),Array.from(new Float32Array(frame)));
   }
 });
+
+import {defaults,modes} from './foundation.js';
+import {all} from './parts.js';
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' base stance keeps both selected soles in contact over weight, spread and depth',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    for(const kind of [0,1])for(const spread of [0,3,6])for(const shift of [-1,0,1])
+    for(const front of [-1,0,1])for(const mode of [0,1,2,3,4]){
+      const s={...defaults(kind),spread,shift,front,feet:[mode,0]};
+      if(!mode)assert.deepEqual(modes(s),shift<0?[1,4]:shift>0?[4,1]:[1,1]);
+      const a=body.build(s,p),gaps=solver.measure(a);
+      assert.ok(a.every(Number.isFinite));
+      assert.ok(Math.min(...gaps)>=-1e-5,JSON.stringify(s));
+      assert.ok(Math.max(gaps[14],gaps[17])<.006,JSON.stringify(s));
+    }
+  });
+  test(key+' heel, forefoot and toe use different contact points on each shoe',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    for(let i=0;i<2;i++){
+      const points=[2,3,4].map(mode=>{
+        const s=defaults();s.feet[i]=mode;
+        const a=body.build(s,p),contact=body.probe(a)[i];
+        assert.ok(contact.gap>=0&&contact.gap<.006);
+        return contact.local[2];
+      });
+      assert.ok(points[0]<0&&points[1]>0&&points[2]>points[1]+.003,points.join(' '));
+    }
+  });
+  test(key+' pulling a hand keeps wrist flexion, lifting a foot leaves its partner planted',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),s=defaults(),a=body.build(s,p);
+    for(const j of [8,11]){
+      const result=body.move(a,s,j,[j===8?-.1:.1,.115,0],false,[0,-.05,0]);
+      assert.ok(new T.Quaternion().fromArray(a,4*j).angleTo(new T.Quaternion().fromArray(result,4*j))<.001);
+      assert.notDeepEqual(a.slice(j*4-8,j*4),result.slice(j*4-8,j*4));
+    }
+    for(const j of [14,17]){
+      const result=body.move(a,s,j,[j===14?-.065:.065,.08,0]);
+      const gaps=solver.measure(result);
+      assert.ok(gaps[j]>.03&&gaps[31-j]<.006&&Math.min(...gaps)>=0);
+      const down=body.move(a,s,j,[0,-.25,0]);
+      assert.ok(Math.min(...solver.measure(down))>=-.0003);
+    }
+  });
+  test(key+' lying poses, mixed contacts, timeline jump and legacy frame export',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    const anim=engine({T,score:{short:[80,1],long:[80,1]}},new Float32Array(200));
+    anim.cast({idle:[[0],p.slice(72,75)]},json('cast.json')[key].sex,solver);
+    for(const kind of [0,1,2,3,4,5]){
+      const s=defaults(kind);if(kind<2)s.feet=[3,2];
+      const frame=body.build(s,p);
+      const layer={type:'pose',ids:all,base:{...s,toes:frame.toes,legLength:body.length},
+        p:anim.relative(frame.slice()),at:0,length:1,enter:0,leave:0};
+      const studioMix=JSON.parse(JSON.stringify([layer]));
+      const c={...empty('gap',1),still:anim.relative(p.slice()),studioMix};
+      for(const t of [0,.25,.5,.75,.99]){
+        const pose=anim.sample(c,t);
+        assert.ok(Math.abs(pose[76]-(kind===2?1.2*t*(1-t):0))<1e-6);
+        const gap=Math.min(...solver.measure(pose));assert.ok(gap>=0&&gap<.002);
+      }
+      const data=anim.bake({short:[],long:[]},{},{},{short:{routine:{...newRoutine(),blank:true},tracks:{},studioMix}});
+      const baked=Array.from(data.slice(data[16],data[16]+80));
+      assert.ok(Math.abs(baked[76]-(kind===2?.3:0))<1e-6);
+      const gap=Math.min(...solver.measure(baked));assert.ok(gap>=-.00001&&gap<.003);
+    }
+  });
+}
