@@ -1277,3 +1277,26 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 .fbDock .fbRow .fbLand{flex:1.32;min-width:66px;font-size:12px}
 .fbHit{cursor:grab}
 .fbHit:active{cursor:grabbing}
+/* Choreography without a song. Keep the six editing tabs and key poses in thumb reach. */
+#app.studioMix .smHead .smWork{flex:1;color:#82efdf;background:#213843;font-size:13px}
+#app.studioMix .smNav button{padding-inline:2px;font-size:12px;white-space:nowrap}
+.smFree .smTrack i{color:#d0d4ee;font:11px system-ui;padding-left:3px;font-style:normal}
+.smDot{position:absolute;bottom:11px;width:8px;height:8px;background:#fee29c;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.smKeys{position:relative;display:flex;flex:none;gap:5px;overflow:auto;scrollbar-width:none;touch-action:pan-x;padding:2px 0;min-height:72px}
+#app.studioMix .smKeys button{display:grid;flex:none;place-items:center;align-content:center;width:62px;grid-template-rows:48px 16px;padding:2px;background:#20213d;border:1px dashed #666783}
+#app.studioMix .smKeys button.filled{background:#38325c;border:1px solid #8975c4}
+#app.studioMix .smKeys button.on{background:#1d474d;color:#acfff2;border:2px solid #65ead2}
+.smKeys b{color:#bdc3dc;font-size:20px;font-weight:400}
+.smKeys canvas{position:static;width:48px;height:48px}
+.smKeys span{font-size:11px}
+.smPanel .smRow input[placeholder="作品名"]{width:54%}
+#app.studioMix:not(.fbOpen):has(.smKeys){grid-template-rows:auto minmax(0,1fr) clamp(300px,44dvh,415px)!important}
+@media(max-height:725px) and (orientation:portrait){
+ #app.studioMix:not(.fbOpen):has(.smKeys){grid-template-rows:auto minmax(0,1fr) 309px!important}
+ #app.studioMix .smDock:has(.smKeys) :is(button,select){min-height:30px}
+ .smDock:has(.smKeys) .smLine{height:32px}
+}
+@media(max-width:365px){
+ #app.studioMix .smNav button,#app.studioMix .smPanel .smRow button{font-size:11px;padding-inline:2px}
+ #app.studioMix .smHead button{font-size:12px}
+}

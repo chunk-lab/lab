@@ -85,3 +85,47 @@ test('contact relief rotates only upper arm and forearm within limits, keeping l
   assert.deepEqual(p.slice(32),start.slice(32));
   assert.deepEqual(p.slice(0,24),start.slice(0,24));
 });
+
+import {putKey,positions,retime} from './studio-frames.js';
+test('pose keys interpolate only selected channels, replacing or deleting a middle pose rebuilds both joins',()=>{
+  const anim=scene(),clip={...empty('gap',4),still:pose(.1)};
+  let keys=putKey([],0,{p:pose(.2),style:'linear'});
+  keys=putKey(keys,1,{p:pose(1)});
+  const strip={...part,type:'keys',enter:0,leave:0,keys};
+  clip.studioMix=[strip];
+  near(rot(anim.sample(clip,2),6),.6);
+  near(rot(anim.sample(clip,2),9),.1);
+  near(rot(anim.sample(clip,2),13),.1);
+  strip.keys=putKey(keys,.5,{p:pose(.9)});
+  near(rot(anim.sample(clip,1.5),6),.55);
+  strip.keys=putKey(strip.keys,.5,{p:pose(.3)});
+  near(rot(anim.sample(clip,2),6),.3);
+  assert.equal(strip.keys.length,3);
+  strip.keys=putKey(strip.keys,.5,null);
+  near(rot(anim.sample(clip,2),6),.6);
+  near(rot(anim.sample(clip,3),6),.1);
+  assert.deepEqual(positions(strip.keys,2,.5),[0,.25,.5,.75,1]);
+});
+test('retiming a composition preserves cuts, nested source duration and fraction of each pose',()=>{
+  const rows=[{...part,item:empty('gap',2)},{...part,type:'keys',keys:[{p:pose(.2),at:.5}]},
+    {type:'repair',at:1,length:1,cuts:[1.5]},{type:'iso',at:0,length:1,period:.25}];
+  const next=retime(rows,2);
+  assert.equal(next[0].length,4);assert.equal(next[0].item.duration,2);
+  assert.equal(next[1].keys[0].at,.5);assert.equal(next[1].enter,.4);
+  assert.deepEqual(next[2].cuts,[3]);assert.equal(next[3].period,.5);
+  assert.equal(rows[1].length,2);assert.deepEqual(rows[2].cuts,[1.5]);
+});
+test('a hand layer over a new step survives capture, reload and reuse in another interval',()=>{
+  const anim=scene(),base=pose(0),jump=pose(.9);jump[76]=.24;
+  const step={...part,type:'keys',at:0,length:2,enter:0,leave:0,ids:[0,12,13,14,15,16,17,18],
+    keys:[{at:0,p:base},{at:.5,p:jump},{at:1,p:base}]};
+  const arm={...part,at:.5,length:1,enter:0,leave:0};
+  const src={...empty('gap',2),still:base,studioMix:[step,arm]};
+  const out=anim.sample(src,1);
+  near(rot(out,12),.9);near(rot(out,6),1);near(rot(out,9),0);near(out[76],.24);
+  const item=JSON.parse(JSON.stringify({...anim.capture(src,0,2),studioFrame:true}));
+  const dest={...empty('gap',4),still:pose(.15),studioMix:[{...step,type:'move',item,at:1,fit:'fit'}]};
+  const placed=anim.sample(dest,2);
+  near(rot(placed,13),.9);near(rot(placed,6),.15);near(placed[76],.24);
+  near(rot(anim.sample(dest,.5),13),.15);
+});

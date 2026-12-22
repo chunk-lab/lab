@@ -1,4 +1,5 @@
 // Live layers are evaluated in insertion order, never baked into the source.
+import {segment} from './studio-frames.js';
 import {hands,encode,easeHands} from './hands.js';
 import {defaultMic} from './performance.js';
 
@@ -113,7 +114,39 @@ export function trackPlayer(T){
         else delete out.toes;
       }
       let target=v.p?actor(v.p):null;
-      if(v.type==='bridge'){
+      if(v.type==='keys'&&v.keys?.length){
+        const {left,right,t:phase}=segment(v.keys,endOf(v)-t<.000002?1:limit((t-v.at)/v.length));
+        const style=left.style||v.style;
+        const f=style==='hold'?0:ease(phase,style);
+        const body=env.profile?.body?.();
+        const frame=k=>{
+          const a=actor(k.p).slice(),b=k.base;
+          if(!b)return a;
+          a.toes=b.toes;a.free=b.free;
+          if(body&&b.legLength&&Math.abs(b.legLength-body.length)>.00001){
+            const retarget=body.build(b,a,a);
+            retarget[76]=a[76];return retarget;
+          }
+          return a;
+        };
+        const start=frame(left),end=left===right?start:frame(right);
+        target=start.slice();
+        mix(target,end,v.ids,f);
+        if(v.ids.includes(18)){
+          const height=start[76]+(end[76]-start[76])*f;
+          out[76]+=u*(height-out[76]);
+          target.toes=f<.5?start.toes:end.toes;
+          if(start.toes&&end.toes&&f>0&&f<1){
+            target.toes=start.toes.map((a,i)=>a&&end.toes[i]?
+              q().fromArray(a).slerp(q().fromArray(end.toes[i]),f).normalize().toArray():a);
+          }
+          if(body&&[12,13,14,15,16,17].every(j=>v.ids.includes(j))){
+            if(f>0&&f<1)body.connectFeet(target,start,end,f,left.base,right.base);
+            out.toes=target.toes;
+          }
+          stance={kind:2};
+        }
+      }else if(v.type==='bridge'){
         target=actor(v.p).slice();mix(target,actor(v.to),v.ids,ease((t-v.at)/v.length,v.style));
       }else if(v.type==='iso'){
         target=env.iso(out,v,t);
@@ -126,6 +159,10 @@ export function trackPlayer(T){
           if(v.base.feet.includes(3))out.toes=local.toes;
           target=local;
         }
+      }
+      if(v.item?.studioFrame&&v.ids.includes(18)){
+        out[76]+=u*(target[76]-out[76]);
+        stance={kind:2};
       }
       let ref=v.ref?actor(v.ref):null;
       if(v.mirror){target=reflect(target,v.mirror);if(ref)ref=reflect(ref,v.mirror);}

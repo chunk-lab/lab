@@ -571,6 +571,47 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     }
     return saveBody(p);
   }
+  // Preserve the support ankle in stage space. Only a foot that changes
+  // footprint needs a clearance arc between two grounded poses.
+  function connectFeet(p,from,to,u,a,b){
+    if(a?.kind>=2||b?.kind>=2||from[76]>.001||to[76]>.001)return;
+    const anchors=frame=>{
+      apply(frame);
+      return feet.map(j=>({point:at(j),gap:surface(j),tilt:world(j)}));
+    };
+    const first=anchors(from),last=anchors(to);
+    apply(p);
+    const goals=[];
+    let lower=0;
+    for(const [i,j] of feet.entries()){
+      const x=first[i],y=last[i];
+      if(x.gap>.006||y.gap>.006)continue;
+      const point=x.point.clone().lerp(y.point,u);
+      const distance=Math.hypot(x.point.x-y.point.x,x.point.z-y.point.z);
+      const liftBy=distance>.018?Math.min(length*.17,distance*.42)*4*u*(1-u):0;
+      const tilt=x.tilt.clone().slerp(y.tilt,u);
+      set(j,tilt);
+      const offset=surface(j)-at(j).y;
+      point.y=floor+liftBy-offset;
+      const span=at(j-2).sub(point),l=lengths[j-2]+lengths[j-1]-.000001;
+      lower=Math.max(lower,span.y-Math.sqrt(Math.max(0,l*l-span.x**2-span.z**2)));
+      const pole=at(j-1).sub(at(j-2)),axis=at(j).sub(at(j-2)).normalize();
+      pole.addScaledVector(axis,-axis.dot(pole));
+      if(pole.length()<.01)pole.set(i?.12:-.12,0,1);
+      goals.push({j,point,pole,liftBy});
+    }
+    if(lower>0)lift(-lower);
+    for(const {j,point,pole,liftBy} of goals){
+      for(let n=0;n<3;n++){
+        solve(j-2,point,pole.clone());
+        const d=floor+liftBy-surface(j);
+        if(Math.abs(d)<.00015)break;
+        point.y+=d;
+      }
+    }
+    if(minimum()<0)lift(floor-minimum());
+    saveBody(p);
+  }
   function floorAfterMix(p,snap,stance){
     apply(p);
     const gap=minimum();
@@ -596,5 +637,5 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
         point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
     });
   }
-  return {build,move,turn,pointFoot,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
+  return {build,move,turn,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
 }

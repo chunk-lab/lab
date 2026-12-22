@@ -304,3 +304,24 @@ for(const key of ['paid:idol_hikari','sora']){
     }
   });
 }
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' step from standing keeps the planted shoe fixed and lifts the moving shoe',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    const anim=engine({T,score:{short:[80,1],long:[80,1]}},new Float32Array(200));
+    anim.cast({idle:[[0],p.slice(72,75)]},json('cast.json')[key].sex,solver);
+    const start=defaults(),end=defaults();end.x[0]=-.085;
+    const a=body.build(start,p),b=body.build(end,p);
+    const contact=body.probe(a)[1].ankle;
+    const keys=[a,b].map((v,i)=>({at:i,p:anim.relative(v.slice()),base:{...(i?end:start),toes:v.toes,legLength:body.length}}));
+    const row={type:'keys',ids:all,keys,at:0,length:1,enter:0,leave:0};
+    const clip={...empty('gap',1),still:anim.relative(a.slice()),studioMix:[row]};
+    for(let i=0;i<30;i++){
+      const pose=anim.sample(clip,i/30),feet=body.probe(pose);
+      assert.ok(Math.min(...solver.measure(pose))>=-.00001);
+      assert.ok(feet[1].gap<.003);
+      assert.ok(Math.hypot(...[0,2].map(k=>feet[1].ankle[k]-contact[k]))<.002);
+      if(i===15)assert.ok(feet[0].gap>.012);
+    }
+  });
+}

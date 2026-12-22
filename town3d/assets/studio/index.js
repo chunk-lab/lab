@@ -3387,6 +3387,12 @@ export async function open(api){
       male:spec.sex==='m',catalog:api.festival.catalog,cues:nativeScore(),library:s.book.library,
       data:songClip,builtin:i=>i<100?anim.danceMix.pose(i):heartPose(api.T,idols[i-100].p.slice(),idols[i-100].name),
       names:api.festival.catalog.poses.concat(idols.map(v=>v.name)),
+      saveWork:(value,old)=>{
+        const item={...value,id:old?.id||id(),version:id()};
+        if(old)s.book.library.splice(s.book.library.indexOf(old),1,item);
+        else s.book.library.push(item);
+        store();updateStatus();
+      },
       savePose:(name,p)=>addEdgePose(name,anim.relative(p.slice()).fill(0,75,79),'off'),
       drag:fn=>{partDrag=fn;pins();},cancel:()=>finish(),
       save:(layers,time)=>run(()=>{
