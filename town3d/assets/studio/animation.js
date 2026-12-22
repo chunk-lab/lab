@@ -1,3 +1,4 @@
+import {trackPlayer,windowOf} from './studio-track.js';
 import {equipmentAt,equipmentCode} from './equipment.js';
 import {bridgePlayer} from './bridges.js';
 import {edgeYaw} from './ends.js';
@@ -145,7 +146,7 @@ export function engine({T,score,stand,festival},binary){
     if(!walking)p[78]+=shortest(other[78]-p[78])*u;
     else p[76]*=1-u;
   }
-  const perform=player(T),connect=bridgePlayer(T);
+  const mixTrack=trackPlayer(T),perform=player(T),connect=bridgePlayer(T);
   const walk=empty('Standard Walk',1),run=empty('Standard Run',1);
   function sample(c,t,raw=false,mode=equipmentAt(c,t)){
     // Nested clips have their own clocks. Keep the song's equipment for the whole frame.
@@ -221,6 +222,21 @@ export function engine({T,score,stand,festival},binary){
     const result=held?combine(p,held,mask):p;
     if(routine?.regions)result[78]=edgeYaw(routine.regions,t,result[78]);
     result.equipment=mode;
+    if(c.studioMix?.length&&!raw){
+      mixTrack(result,t,c.studioMix,{profile:contactRig,mount:score.mount,
+        actor:p=>{
+          const local=p.slice();
+          for(let i=0;i<3;i++)local[72+i]+=hips.idle[1][i]-origin[i];
+          return local;
+        },
+        clean:(x,studioMix)=>sample({...c,studioMix},x,false,mode),
+        read:(item,x)=>sample(item,x,false,mode),
+        iso:(p,v,x)=>{
+          const region={...v,at:0,length:v.length+.001,enter:0,leave:0,strength:1};
+          const routine={steps:[],poses:[],isolations:[],regions:[region]};
+          return perform({routine,duration:region.length,swing:contactRig?.swing},clamp(x-v.at,0,v.length),p.slice(),read);
+        }});
+    }
     return result;
   }
   // Full poses own every interpolated channel. Sample the two actual endpoints
@@ -438,7 +454,7 @@ export function engine({T,score,stand,festival},binary){
     return clip;
   }
   function bake(shows,routes={},layers={},keys={}){
-    const keyTimes=k=>[...(keys[k]?.equipment||keys[k]?.equipmentKeys?.length?[0]:[]),...Object.keys(keys[k]?.nativeMap||{}),...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
+    const keyTimes=k=>[...(keys[k]?.studioMix||[]).map(v=>v.at),...(keys[k]?.equipment||keys[k]?.equipmentKeys?.length?[0]:[]),...Object.keys(keys[k]?.nativeMap||{}),...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
     if(!keyTimes("short").length&&!keyTimes("long").length&&!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();
     // Keep legacy 80-value frames when a show does not use microphone automation.
@@ -449,7 +465,7 @@ export function engine({T,score,stand,festival},binary){
       const base=k==='short'?1:1861;
       const timeline={...empty(k,lengths[k]),parts:shows[k],revue:true,crossfade:true,route:routes[k],layers:layers[k],...keys[k]};
       const start=leadIn(routes[k]);
-      const spans=[...shows[k],...allEntries(layers[k])];
+      const spans=[...(timeline.studioMix||[]).map(windowOf),...shows[k],...allEntries(layers[k])];
       for(const [i,left] of shows[k].entries()){
         const right=shows[k][i+1];
         if(left.linkStill!=null&&left.item.still&&right?.item.still&&finish(left)<right.at)

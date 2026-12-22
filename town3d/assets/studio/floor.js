@@ -1,3 +1,4 @@
+import {orientMic} from './performance.js';
 // Stage-local contact rig. Only the 18 animated bones and a small set of
 // surface samples survive calibration. No mesh or texture is held for export.
 export function floorRig(T,model,source,stand){
@@ -285,5 +286,57 @@ export function floorRig(T,model,source,stand){
     }
     p[76]=Math.max(0,p[76]);
   }
-  return {swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
+  // Approximate the face with a head-local sphere. Resolve contact by small
+  // rotations of the upper arm and forearm only, never by twisting the wrist.
+  const faceOffset=v(0,.095,.035).applyQuaternion(rot(bones[5]).invert());
+  const prop=new T.Object3D();
+  function guardMic(p,mount,left){
+    if(!mount||p.mic?.[4]>.05)return;
+    apply(p);
+    const j=left?9:6,hand=bones[j+2],head=bones[5];
+    const face=pos(head).add(faceOffset.clone().applyQuaternion(rot(head)));
+    if(prop.parent!==hand)hand.add(prop);
+    const original=[bones[j].quaternion.clone(),bones[j+1].quaternion.clone()];
+    function contactPoint(){
+      orientMic(T,prop,mount,p.mic);
+      prop.updateMatrixWorld(true);
+      const grip=pos(prop),end=v(0,.109,0).applyMatrix4(prop.matrixWorld);
+      const shaft=end.clone().sub(grip),u=Math.min(1,Math.max(-.7,face.clone().sub(grip).dot(shaft)/Math.max(1e-10,shaft.lengthSq())));
+      const diff=grip.addScaledVector(shaft,u).sub(face);
+      return {point:grip,diff,depth:.15+.022*Math.max(0,u)-diff.length()};
+    }
+    let hit=contactPoint();
+    if(hit.depth<=0)return;
+    for(let pass=0;pass<5&&hit.depth>.0005;pass++){
+      let better=false;
+      for(const i of [j,j+1]){
+        const bone=bones[i],before=bone.quaternion.clone(),arm=hit.point.clone().sub(pos(bone));
+        const axis=arm.clone().cross(hit.diff);
+        if(axis.lengthSq()<1e-10)continue;
+        const angle=Math.min(.14,hit.depth/Math.max(.05,arm.length()));
+        put(bone,q().setFromAxisAngle(axis.normalize(),angle).multiply(rot(bone)));
+        bone.quaternion.copy(original[i-j].clone().rotateTowards(bone.quaternion,i===j?.45:.32));
+        bone.updateMatrixWorld(true);
+        const next=contactPoint();
+        if(next.depth<hit.depth){hit=next;better=true;}
+        else{bone.quaternion.copy(before);bone.updateMatrixWorld(true);}
+        if(hit.depth<=0)break;
+      }
+      if(!better)break;
+    }
+    bones[j].quaternion.toArray(p,4*j);bones[j+1].quaternion.toArray(p,4*j+4);
+  }
+  function pinParts(p,base,ids,u){
+    const ends=[8,11,14,17].filter(i=>ids.includes(i));
+    apply(base);
+    const targets=ends.map(i=>pos(bones[i]));
+    apply(p);
+    ends.forEach((i,k)=>{
+      const local=bones[i].quaternion.clone();
+      solve(i-2,pos(bones[i]).lerp(targets[k],u));
+      if(i<12){bones[i].quaternion.copy(local);bones[i].updateMatrixWorld(true);}
+    });
+    save(p);
+  }
+  return {pinParts,guardMic,swing,angles,turn,preset,settle,pivot,contact,measure(p){apply(p);return samples.map((_,i)=>surface(i));}};
 }

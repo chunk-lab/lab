@@ -1129,3 +1129,90 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 }
 .mkTabs button.used:not(.on){box-shadow:inset 0 -3px #53bdaa;color:#a6f5e6}
 #app.making .mkView button{min-width:40px}
+
+/* Separate phone-first choreography workspace. */
+#app nav [data-a=studioMix]{font-size:12px;min-width:max-content;padding-inline:6px}
+#app nav:has([data-a=studioMix]){overflow-x:auto;scrollbar-width:thin}
+#app.studioMix{grid-template-rows:auto minmax(0,1fr) clamp(270px,43dvh,430px)!important;grid-template-columns:100%!important}
+.smHead,.smNav,.smBar,.smRow,.smTools,.smItem{display:flex;align-items:center;gap:4px;min-width:0}
+.smHead{grid-area:1/1;padding:4px 7px}
+.smHead strong{flex:1;text-align:center;font-size:14px;letter-spacing:.04em}
+#app.studioMix :is(.smHead,.smDock,.smTools) :is(button,select,input){font-size:12px;padding:3px 5px;min-height:34px;max-width:100%}
+#app.studioMix .smHead button{min-width:38px;font-size:14px}
+#app.studioMix .smHead button[aria-label]{font-size:21px;padding-block:0}
+.smTools{position:absolute;left:6px;top:7px;right:6px;z-index:7;pointer-events:none}
+#app.studioMix .smTools button{pointer-events:auto;background:#101125c9;padding-inline:7px}
+#app.studioMix .smTools button.on{border-color:#65e8cf;color:#90ffe8}
+.smTools button:nth-child(2){margin-right:auto}
+.smToast{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:#151633ef;z-index:10;padding:6px 12px;font-size:12px;border-radius:10px;pointer-events:none}
+.smDock{grid-area:3/1;display:flex;flex-direction:column;gap:5px;padding:4px 7px;min-height:0;background:#111326}
+.smBar>*,.smNav>*,.smRow>button,.smRow>select,.smRow>input,.smItem>button:first-child{flex:1 1 auto;min-width:0}
+.smBar .smTime{font-variant-numeric:tabular-nums}
+.smStrip{min-width:0}
+.smLine{height:42px;margin:5px 12px 0;position:relative;touch-action:none;background:#242643;border-radius:6px}
+.smTrack{position:absolute;inset:0;overflow:hidden}
+.smTrack span{position:absolute;top:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-inline:5px;font-size:11px;color:#e6e4ff;border-left:2px solid #b4a6ff}
+.smTrack i{position:absolute;top:0;bottom:0;border-left:1px solid #9a9fd448}
+.smTrack b{position:absolute;height:3px;border-radius:3px}
+.smBand{position:absolute;top:0;bottom:0;border-block:2px solid var(--a);background:#35d8bc24}
+.smGrip,.smNeedle{position:absolute;inset-block:0;transform:translateX(-50%);z-index:2}
+.smGrip{width:15px;border-radius:5px;display:grid;place-items:center;background:var(--a);color:#154646;font-size:11px}
+.smGrip:after{content:'';position:absolute;inset:-2px -7px}
+.smNeedle{width:2px;background:#fff49d;pointer-events:none}
+#app.studioMix .smDock .smScrub{display:block;width:100%;height:19px;min-height:19px;margin:0;padding:0;accent-color:#9c95dc}
+.smNav button.on{border-bottom:2px solid var(--a)}
+.smPanel,.smItems{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:5px;flex:1;overscroll-behavior:contain}
+.smPanel{container-type:inline-size}
+.smPanel small{font-size:11px;color:#c1c5e1}
+.smRow{font-size:12px;flex:none}
+.smRow span,.smRow output{white-space:nowrap}
+.smRow strong,.smRow span{overflow:hidden;text-overflow:ellipsis}
+.smRow output{min-width:38px;text-align:right}
+.smRow input[type=number]{width:58px}
+.smRow input[type=range]{width:50%}
+.smRow canvas{position:static;width:42px;height:42px}
+.smRow canvas.smCurve{display:block;width:100%;height:16px}
+.smGrid,.smTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-content:start;position:relative;grid-auto-rows:max-content}
+.smTiles{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.smTiles button{display:grid;justify-items:center;overflow:hidden;background:linear-gradient(155deg,#343558,#232741);border-radius:11px}
+.smTiles canvas{position:static;display:block;width:min(100%,9dvh);height:auto;aspect-ratio:1}
+.smTiles span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.smTiles button.on,.smGrid button.on{border-color:var(--a)}
+.smItem>button:first-child{display:grid;text-align:left;overflow:hidden}
+.smItem strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.smRail{height:4px;position:relative;background:#101226;border-radius:4px}
+.smRail i{position:absolute;background:#86e7d2;min-width:3px;height:100%}
+#app.studioMix.smDragging .smDock,#app.studioMix.smDragging .smTools{visibility:hidden}
+#app.studioMix.smDragging{grid-template-rows:auto minmax(0,1fr) 0!important}
+@media (max-width:360px){
+ #app.studioMix :is(.smNav,.smBar,.smTools,.smRow) :is(button,select){font-size:11px;padding-inline:3px}
+ .smHead strong{font-size:12px}
+}
+@media (min-width:680px) and (orientation:landscape){
+ #app.studioMix{grid-template-columns:1fr min(48%,540px)!important;grid-template-rows:auto minmax(0,1fr)!important}
+ .smHead{grid-column:1/3}
+ .smDock{grid-area:2/2}
+ .smTiles canvas{width:min(100%,16dvh)}
+}
+.smChoose{display:grid;grid-template-columns:25% 1fr;gap:6px;min-height:145px}
+.smChoose .smGrid{grid-template-columns:repeat(4,1fr)}
+.smMap{background:#1e203b;border-radius:12px}
+.smMap svg{width:100%;height:100%;touch-action:manipulation}
+.smMap path{cursor:pointer}
+.smFilm{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.smFilm canvas{position:static;width:100%;height:auto;aspect-ratio:1;cursor:pointer;background:#282b4b;border-radius:8px}
+.smPanel .smRow select{max-width:47%}
+#app.studioMix .smChoose button{padding-inline:1px}
+#app.studioMix .smPanel:has(.smFilm) .smRow :is(select,button){min-height:30px}
+@media (max-width:440px){
+ #app:not(.easy) nav:has([data-a=studioMix]){display:grid;grid-template-columns:1.32fr 1.3fr 1fr 1fr 1.15fr .92fr;gap:2px}
+ #app:not(.easy) nav:has([data-a=studioMix]) :is(button,#song){min-width:0;width:100%;max-width:100%;font-size:clamp(9px,2.65vw,12px);padding-inline:0}
+}
+.smFilm{position:relative;margin:0 9px;touch-action:none}
+.smFilm .smBand{pointer-events:none}
+.smFilm .smGrip{touch-action:none}
+.smPanel .smRow select{max-width:46%}
+.smPanel .smRow:has(input[type=number]) input{min-width:0;width:48px}
+@media(max-height:690px) and (orientation:portrait){
+ #app.studioMix:has(.smChoose,.smFilm,.smGrid,.smCurve,.smItems,.smRow input[type=range]){grid-template-rows:auto minmax(0,1fr) min(60dvh,340px)!important}
+}

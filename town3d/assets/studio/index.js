@@ -1,3 +1,4 @@
+import {studioMix} from './studio-mix.js';
 import {poseMaker} from './pose-maker.js';
 import {partEditor,neckPad} from './part-pad.js';
 import {entriesOf,ownKey,equalPublic,liveData,liveRefs,stateOf} from './publication.js';
@@ -59,7 +60,7 @@ function stageHTML(){
   return `<div id="app">
   <header>${btn('close','×','icon quiet','aria-label="編集を閉じる"')}<strong id="sync" class="grow ellip">端末の下書き</strong>
   ${btn('undo','↶','icon','aria-label="元に戻す"')}${btn('redo','↷','icon','aria-label="やり直し"')}${btn('save','辞書登録','accent')}${btn('publish','公開','violet')}${btn('ezApply','反映','accent easyOnly')}</header>
-  <nav>${btn('easy','かんたん編集','on')}${btn('makePose','ポーズ作成','violet')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
+  <nav>${btn('studioMix','振付スタジオ','accent')}${btn('easy','かんたん編集','on')}${btn('makePose','ポーズ作成','violet')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
@@ -3374,6 +3375,31 @@ export async function open(api){
       catch(err){pen=null;throw err;}
     });
   }
+  function openStudioMix(){
+    stop();
+    const restore=rig.frameView(),app=$('#app');
+    const finish=()=>{
+      studio.dispose();partDrag=null;stopDetail=null;
+      rig.select(jointOpen?axis:-1);restore();pins();draw();
+    };
+    const studio=studioMix({app,rig,anim,clip:current(),song:s.song,t,lo,hi,locks:scope.lock,
+      audio:()=>audible&&!loadingSong?media:null,songTime,clipTime:x=>toClip(binding(),x),
+      male:spec.sex==='m',catalog:api.festival.catalog,cues:nativeScore(),library:s.book.library,
+      data:songClip,builtin:i=>i<100?anim.danceMix.pose(i):heartPose(api.T,idols[i-100].p.slice(),idols[i-100].name),
+      names:api.festival.catalog.poses.concat(idols.map(v=>v.name)),
+      savePose:(name,p)=>addEdgePose(name,anim.relative(p.slice()).fill(0,75,79),'off'),
+      drag:fn=>{partDrag=fn;pins();},cancel:()=>finish(),
+      save:(layers,time)=>run(()=>{
+        finish();
+        if(!layers.length&&!current().studioMix?.length)return;
+        change(()=>{
+          if(layers.length)edits().studioMix=layers;else delete edits().studioMix;
+          t=round(time);revealPoint(t);
+        });
+      })
+    });
+    stopDetail=finish;
+  }
   function openMaker(){
     stop();
     const initial=sample(),restore=rig.frameView();
@@ -3865,7 +3891,7 @@ export async function open(api){
     sheet(title,`<div class="row"><input type="number" id="number" inputmode="decimal" step="0.001" min="${min}" max="${max}" value="${round(value)}">秒${btn('number','決定','accent')}</div>`);
   }
   async function bake(){
-    const needsFloor=Object.values(s.book.keys||{}).some(v=>v.routine)||Object.values(s.book.layers||{}).some(layer=>layer.pose?.some(p=>p.ground&&p.ground!=='off'));
+    const needsFloor=Object.values(s.book.keys||{}).some(v=>v.routine||v.studioMix?.length)||Object.values(s.book.layers||{}).some(layer=>layer.pose?.some(p=>p.ground&&p.ground!=='off'));
     const profile=needsFloor?await rig.reference(cast[idol]):null;
     const e=engine(api,preview);e.setMotions(anim.motions);e.cast(hips,'w',profile);return e.bake(s.book.shows,s.book.routes,s.book.layers,s.book.keys);
   }
@@ -4023,6 +4049,7 @@ export async function open(api){
       return rig.view(cmd);
     }
     stopDetail?.();
+    if(cmd==='studioMix')return openStudioMix();
     if(cmd==='makePose')return openMaker();
     if(cmd==='partPad')return openPartPad();
     if(cmd==='sound'){
@@ -4479,7 +4506,7 @@ export async function open(api){
     if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
-    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,partDrag:()=>partDrag,marked:j=>pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
+    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,partDrag:()=>partDrag,marked:j=>partDrag?.marked?partDrag.marked(j):pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
       select:j=>{
         if(pickRig)return pickRig.select(j);
         axis=j;

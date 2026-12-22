@@ -1,7 +1,9 @@
 import {equipmentAt} from './equipment.js';
 import {hands,encode,easeHands} from './hands.js';
 const smooth=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
-export const defaultMic=[1,0,0,0,0]; // auto, pitch, yaw, roll, grip in both hands
+// Keep the existing five channels. Modes 0/1 are the old wrist mount without/with auto correction.
+export const forearmMic=2;
+export const defaultMic=[1,0,0,0,0]; // mode, pitch, yaw, roll, grip in both hands
 export const latest=(list,t)=>list?.findLast(k=>k.at<=t+.000001);
 export function event(list,key){
   const i=list.findIndex(k=>Math.abs(k.at-key.at)<.0005);
@@ -269,10 +271,10 @@ export function passAt(c,t,length,both,start,mixer){
 }
 // The editor and live show use exactly the same wrist-relative mount and world-up correction.
 export function orientMic(T,mic,mount,settings=defaultMic){
-  const [auto,x,y,z]=settings;
+  const [mode,x,y,z]=settings;
   mic.position.fromArray(mount.p);
   const q=mic.quaternion.fromArray(mount.q),v=()=>new T.Vector3(),Q=()=>new T.Quaternion();
-  if(auto){
+  if(mode===1){
     const wrist=mic.parent.getWorldQuaternion(Q());
     const axis=v().set(0,1,0).applyQuaternion(wrist.clone().multiply(q));
     if(axis.y<.16){
@@ -288,6 +290,15 @@ export function orientMic(T,mic,mount,settings=defaultMic){
     // Keep the grille outside the silhouette of the index and thumb.
     const axis=v().set(s*(grip.half-.95*grip.kyun),-.34*grip.half+.38*grip.kyun,-.83*grip.half+.25*grip.kyun).normalize();
     if(axis.lengthSq())q.slerp(Q().setFromUnitVectors(v().set(0,1,0),axis),amount);
+  }
+  if(mode===forearmMic){
+    // The wrist origin is the elbow-to-wrist vector in the forearm frame.
+    // Cancel wrist rotation on the prop only, keeping both bones untouched.
+    const wrist=mic.parent,along=wrist.position.clone();
+    if(along.lengthSq()>1e-12){
+      q.setFromUnitVectors(v().set(0,1,0),along.normalize());
+      q.premultiply(wrist.quaternion.clone().invert()).normalize();
+    }
   }
   for(const [angle,axis] of [[x,[1,0,0]],[z,[0,0,1]],[y,[0,1,0]]]){
     if(angle)q.multiply(Q().setFromAxisAngle(v().set(...axis),angle*Math.PI/180));

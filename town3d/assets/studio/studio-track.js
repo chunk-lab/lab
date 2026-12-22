@@ -1,0 +1,119 @@
+// Live layers are evaluated in insertion order, never baked into the source.
+import {hands,encode,easeHands} from './hands.js';
+import {defaultMic} from './performance.js';
+
+const limit=x=>Math.max(0,Math.min(1,x));
+export const endOf=v=>v.at+v.length;
+export const overlaps=(v,a,b)=>endOf(v)>a+1e-6&&v.at<b-1e-6;
+export const reflected=[0,1,2,3,4,5,9,10,11,6,7,8,15,16,17,12,13,14,18,20,19];
+export function windowOf(v){
+  const start=v.outside?v.at-v.enter:v.at,end=v.outside?endOf(v)+v.leave:endOf(v);
+  return {at:Math.max(0,start),length:end-Math.max(0,start)};
+}
+export function ease(x,style){
+  x=limit(x);
+  return style==='linear'?x:style==='sharp'?limit((x-.35)*3.33):style==='wait'?limit((x-.5)*2)**2:x*x*(3-2*x);
+}
+export function weight(v,t){
+  const w=windowOf(v);
+  if(t<w.at||t>=endOf(w))return 0;
+  const s=v.outside?1:Math.min(1,v.length/((v.enter+v.leave)||1));
+  const a=v.enter?(t-(v.outside?v.at-v.enter:v.at))/(v.enter*s):1;
+  const b=v.leave?((v.outside?endOf(v)+v.leave:endOf(v))-t)/(v.leave*s):1;
+  return ease(Math.min(a,b),v.style);
+}
+export function sourceTime(v,t){
+  const d=v.item.duration,elapsed=Math.min(v.length,Math.max(0,t-v.at))*(v.speed||1);
+  const x=v.fit==='repeat'?elapsed%d:v.fit==='raw'?Math.min(d,elapsed):Math.min(d,elapsed*d/v.length);
+  return Math.max(0,Math.min(d-.000001,v.reverse?d-x:x));
+}
+// Rebuild only where an actual boundary still exists. No seam samples are saved.
+// Removing a move also removes its auto-generated entry/exit interpolation.
+export function joins(list,rule,channel){
+  const edges=new Set(rule.cuts||[]);
+  for(const v of list){
+    if(v.type==='repair'||!v.ids.includes(channel))continue;
+    edges.add(v.at);edges.add(Math.round(endOf(v)*1000)/1000);
+  }
+  const points=[...edges].filter(x=>x>rule.at+.001&&x<endOf(rule)-.001).sort((x,y)=>x-y);
+  return points.map((x,i)=>{
+    const a=Math.max(rule.at,x-rule.leave,i?(points[i-1]+x)/2:0);
+    const b=Math.min(endOf(rule),x+rule.enter,i+1<points.length?(points[i+1]+x)/2:Infinity);
+    return [a,b];
+  });
+}
+export function trackPlayer(T){
+  const q=()=>new T.Quaternion(),read=(p,j)=>q().fromArray(p,4*j);
+  function reflect(p,{map,transforms,rest}){
+    const out=p.slice();
+    for(let j=0;j<18;j++){
+      const k=map[j],a=q().fromArray(rest[k]).invert().multiply(read(p,k)),f=q().fromArray(transforms[j]);
+      a.set(a.x,-a.y,-a.z,a.w);
+      q().fromArray(rest[j]).multiply(f).multiply(a).multiply(f.invert()).normalize().toArray(out,4*j);
+    }
+    out[73]*=-1;
+    const h=hands(p[79]);out[79]=encode({l:h.r,r:h.l,swap:h.swap});
+    return out;
+  }
+  function mix(out,target,ids,u,ref){
+    if(!target||u<=0)return;
+    for(const j of ids){
+      if(j<18){
+        const a=read(out,j),b=read(target,j);
+        if(ref)b.premultiply(read(ref,j).invert()).premultiply(a);
+        a.slerp(b,u).normalize().toArray(out,j*4);
+      }else if(j===18){
+        // Keep route, jump height and heading on the original song clock.
+        for(let i=72;i<75;i++)out[i]+=u*(target[i]-(ref||out)[i]);
+      }
+    }
+    if(ids.includes(19)||ids.includes(20)){
+      const h=hands(out[79]),other=hands(target[79]);
+      if(ids.includes(19))h.l=other.l;
+      if(ids.includes(20))h.r=other.r;
+      out[79]=easeHands(out[79],encode(h),limit(u));
+    }
+  }
+  return function play(out,t,list,env){
+    let guard=false;
+    const actor=env.actor||(p=>p);
+    for(const v of list){
+      if(v.type==='repair'){
+        if(t<v.at||t>=endOf(v))continue;
+        const sources=list.slice(0,list.indexOf(v)).filter(o=>o.type!=='repair');
+        const sections=new Map();
+        for(const j of v.ids){
+          const pair=joins(sources,v,j).find(([a,b])=>t>=a&&t<b);
+          if(!pair)continue;
+          const key=pair.join(',');
+          if(!sections.has(key))sections.set(key,{pair,ids:[]});
+          sections.get(key).ids.push(j);
+        }
+        for(const {pair:[a,b],ids} of sections.values()){
+          const left=env.clean(a,sources),right=env.clean(b,sources);
+          mix(left,right,ids,ease((t-a)/(b-a),v.style));mix(out,left,ids,1);
+        }
+        continue;
+      }
+      const u=weight(v,t);
+      if(!u)continue;
+      if(v.type==='mic'){
+        const base=out.mic||defaultMic;
+        out.mic=[v.mic[0],...v.mic.slice(1,4).map((x,i)=>base[i+1]+u*(x-base[i+1])),base[4]];
+        guard=v.guard;continue;
+      }
+      if(v.type==='pin'){env.profile?.pinParts(out,actor(v.p),v.ids,u);continue;}
+      let target=v.p?actor(v.p):null;
+      if(v.type==='bridge'){
+        target=actor(v.p).slice();mix(target,actor(v.to),v.ids,ease((t-v.at)/v.length,v.style));
+      }else if(v.type==='iso'){
+        target=env.iso(out,v,t);
+      }else if(v.item)target=env.read(v.item,sourceTime(v,t));
+      let ref=v.ref?actor(v.ref):null;
+      if(v.mirror){target=reflect(target,v.mirror);if(ref)ref=reflect(ref,v.mirror);}
+      mix(out,target,v.ids,u*(v.power??1),ref);
+    }
+    if(guard&&out.equipment==='hand')env.profile?.guardMic(out,env.mount,hands(out[79]).swap);
+    return out;
+  };
+}
