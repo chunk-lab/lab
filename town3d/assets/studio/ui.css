@@ -1319,7 +1319,7 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #app nav [data-a=phrase]{font-size:12px;min-width:max-content;padding-inline:6px}
 #app.phrase:not(.fbOpen){grid-template-rows:auto minmax(0,1fr) clamp(294px,40dvh,364px)!important}
 #app.phrase.phMain:not(.fbOpen){grid-template-rows:auto minmax(0,1fr) 276px!important}
-#app.phrase .smNav,#app.phrase .smBar>button:last-of-type,#app.phrase .smTools button:is(:first-child,:nth-child(4)),#app.phrase .smScrub,#app.phrase .smHead button[hidden],#app.phrase .phNav [hidden]{display:none!important}
+#app.phrase #view .pin,#app.phrase .smNav,#app.phrase .smBar>button:last-of-type,#app.phrase .smTools button:is(:first-child,:nth-child(4)),#app.phrase .smScrub,#app.phrase .smHead button[hidden],#app.phrase .phNav [hidden]{display:none!important}
 .phNav,.phPaths{display:flex;gap:5px;align-items:center}
 .phNav button{flex:1 1 auto;min-width:0;white-space:nowrap}
 .phStamp{min-width:45px;color:#ffe2a0;text-align:center;font-size:12px}
@@ -1338,9 +1338,9 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #app.phrase.phDraft .phNav{display:none}
 #app.phrase.phShelf:not(.fbOpen){grid-template-rows:auto minmax(0,1fr) clamp(337px,48dvh,478px)!important}
 #app.phrase.phShelf .smTiles{grid-auto-rows:calc((100% - 4px)/2);min-height:166px}
-#app.phrase.phShelf .smTiles button{grid-template-rows:minmax(0,1fr) 18px;gap:2px;padding:3px}
+#app.phrase.phShelf .smTiles button{grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:3px}
 #app.phrase.phShelf .smTiles canvas{height:100%;width:auto;max-width:100%;object-fit:contain}
-#app.phrase.phShelf .smTiles span{white-space:nowrap;font-size:11px;line-height:16px}
+#app.phrase.phShelf .smTiles span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:14px}
 #app.phrase .fbHead{gap:4px;padding-inline:5px}
 #app.phrase .fbHead button{font-size:12px;padding-inline:6px;min-width:31px}
 #app.phrase .fbHead button[aria-label]{font-size:19px}
