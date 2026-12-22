@@ -50,7 +50,7 @@ export function makeRig(api,box,callbacks){
   function placeTips(){
     let first;
     for(const {j,pin,tip} of tips){
-      pin.hidden=!visible||!bones||!tip||(!callbacks.tips?.()&&callbacks.marked?.(0)!=null);
+      pin.hidden=!!callbacks.partDrag?.()||!visible||!bones||!tip||(!callbacks.tips?.()&&callbacks.marked?.(0)!=null);
       if(pin.hidden)continue;
       const a=pos(bones[j]).project(cam),b=pos(tip).project(cam);
       const x=(a.x+1)*w/2,y=(1-a.y)*h/2;
@@ -75,7 +75,7 @@ export function makeRig(api,box,callbacks){
   }
   function showPins(){
     for(let i=0;i<pins.length;i++){
-      const pin=pins[i],isMic=i===18,key=isMic?20:i;pin.hidden=!visible||!bones||isMic&&(!micro||callbacks.marked?.(0)!=null);
+      const pin=pins[i],isMic=i===18,key=isMic?20:i;pin.hidden=!visible||!bones||isMic&&(callbacks.partDrag?.()||!micro||callbacks.marked?.(0)!=null);
       if(pin.hidden)continue;
       const point=(isMic?micTip():pos(bones[i])).project(cam);
       pin.px=(point.x+1)*w/2;pin.py=(1-point.y)*h/2;
@@ -203,6 +203,9 @@ export function makeRig(api,box,callbacks){
     const rect=box.getBoundingClientRect();
     return vec().set((x-rect.left)*2/w-1,1-2*(y-rect.top)/h,origin.clone().project(cam).z).unproject(cam);
   }
+  // Opening the joint panel resizes the camera mid-gesture. Project both
+  // endpoints with the same viewport so a layout change never moves a limb.
+  const displacement=(a,x,y,origin)=>plane(x,y,origin).sub(plane(a.x,a.y,origin));
   const points=new Map();
   const gap=()=>{let [a,b]=points.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));};
   const midpoint=()=>{const [a,b]=points.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
@@ -212,7 +215,28 @@ export function makeRig(api,box,callbacks){
     const x=e.clientX,y=e.clientY;
     points.set(e.pointerId,{x,y});
     if(points.size>1){callbacks.commit();moving={pinch:gap(),zoom,dx,dy,dz,...midpoint(),camera:cam.quaternion.clone()};return;}
-    const p=e.target.closest('.pin');
+    let p=e.target.closest('.pin');
+    const direct=callbacks.partDrag?.();
+    // On small screens hit areas overlap. Prefer the nearest projected joint
+    // over the last button in DOM order. Keep the selected joint on ties.
+    if(visible&&(direct||p&&!p.dataset.tip&&p.dataset.j!=='20')){
+      const rect=box.getBoundingClientRect();
+      let best=direct?22:18;
+      for(const pin of pins.slice(0,18)){
+        if(pin.hidden)continue;
+        const d=Math.hypot(x-rect.left-pin.px,y-rect.top-pin.py)-(pin.classList.contains('chosen')?2:0);
+        if(d<best){best=d;p=pin;}
+      }
+    }
+    if(direct&&p){
+      const j=Number(p.dataset.j);
+      const drag=direct(j);
+      if(drag){
+        const org=pos(bones[j]);
+        moving={x,y,partMove:drag,org,inv:rot(stage).invert()};
+      }else moving=null;
+      return;
+    }
     if(!p){moving={view:true,x,y,yaw,pitch};return;}
     selected=Number(p.dataset.tip??p.dataset.j);if(callbacks.select(selected)){showPins();return;}showPins();
     if(p.dataset.tip){
@@ -226,7 +250,7 @@ export function makeRig(api,box,callbacks){
       const projected=tip.clone().project(cam);
       const projectedLength=Math.hypot((projected.x-wrist.x)*w/2,(projected.y-wrist.y)*h/2);
       const scale=Math.min(1,Math.max(projectedLength,from.length()/pixel*.35)/Math.max(1,reach));
-      moving={x,y,j,finger:true,scale,from:from.normalize(),tip,ref:plane(x,y,tip),
+      moving={x,y,j,finger:true,scale,from:from.normalize(),tip,
         initial:rot(b),parentInv:rot(b.parent).invert(),origin};
       return;
     }
@@ -236,12 +260,12 @@ export function makeRig(api,box,callbacks){
       orientMic(T,mic,score.mount,[settings[0],0,0,0]);
       const base=parent.multiply(mic.quaternion).invert();
       orientMic(T,mic,score.mount,settings);
-      moving={x,y,mic:true,origin,tip,before,base,ref:plane(x,y,tip),settings};
+      moving={x,y,mic:true,origin,tip,before,base,settings};
       return;
     }
     const s=ik&&chains[selected]?chainState(selected):null;
     const b=bones[selected],org=pos(b);
-    moving={x,y,s,b,org,q:rot(b),ref:plane(x,y,org),j:selected};
+    moving={x,y,s,b,org,q:rot(b),j:selected};
   };
   box.onpointermove=e=>{
     if(!moving||!points.has(e.pointerId))return;
@@ -252,9 +276,13 @@ export function makeRig(api,box,callbacks){
       dx=clamp(a.dx+pan.x,-2,2);dy=clamp(a.dy+pan.y,-1,1);dz=clamp(a.dz+pan.z,-2,2);camera();}return;}
     if(a.view){if(!a.drag&&Math.hypot(a.x-x,a.y-y)<6)return;a.drag=true;yaw=a.yaw+(a.x-x)*.012;pitch=clamp(a.pitch+(y-a.y)*.011,-1.44,1.44);camera();callbacks.viewChanged?.();return;}
     if(!a.live&&Math.hypot(x-a.x,y-a.y)<3)return;
+    if(a.partMove){
+      if(callbacks.partDrag?.())a.partMove(displacement(a,x,y,a.org).applyQuaternion(a.inv).toArray(),x-a.x,y-a.y);
+      return;
+    }
     if(!a.live){callbacks.begin();a.live=true;}
     if(a.finger){
-      const to=plane(x,y,a.tip).sub(a.ref).multiplyScalar(a.scale).add(a.tip).sub(a.origin);
+      const to=displacement(a,x,y,a.tip).multiplyScalar(a.scale).add(a.tip).sub(a.origin);
       if(to.lengthSq()<1e-9)return;
       const q=quat().setFromUnitVectors(a.from,to.normalize()).multiply(a.initial);
       callbacks.patch({[a.j]:q.premultiply(a.parentInv).normalize().toArray()});
@@ -263,7 +291,7 @@ export function makeRig(api,box,callbacks){
     if(a.mic){
       // Rotate around the grip in the camera plane, then store the wrist-local X-Z-Y angles.
       const from=a.tip.clone().sub(a.origin).normalize();
-      const to=plane(x,y,a.tip).sub(a.ref).add(a.tip).sub(a.origin);
+      const to=displacement(a,x,y,a.tip).add(a.tip).sub(a.origin);
       if(to.lengthSq()<1e-8)return;
       const local=a.base.clone().multiply(quat().setFromUnitVectors(from,to.normalize())).multiply(a.before);
       const X=vec().set(1,0,0).applyQuaternion(local),Y=vec().set(0,1,0).applyQuaternion(local),Z=vec().set(0,0,1).applyQuaternion(local);
@@ -273,7 +301,7 @@ export function makeRig(api,box,callbacks){
     }
     let patch={};
     if(a.s){
-      solve(a.s,plane(x,y,a.org).sub(a.ref).add(a.org));
+      solve(a.s,displacement(a,x,y,a.org).add(a.org));
       for(const i of a.s.indexes)patch[i]=bones[i].quaternion.toArray();
     }else{
       const axis=vec().set(y-a.y,x-a.x,0).applyQuaternion(cam.quaternion);

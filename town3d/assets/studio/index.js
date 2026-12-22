@@ -165,7 +165,7 @@ export async function open(api){
     if(!includeHeight)delete clip.heightKeys;
     return anim.relative(anim.sample(clip,t));
   }
-  function pins(){rig.pins(pickRig?pickRig.active():show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
+  function pins(){rig.pins(partDrag?true:pickRig?pickRig.active():show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   const heightMode=()=>jointOpen&&axis===18;
   const groundAt=()=>current().layers?.pose?.find(p=>contains(p,t))?.ground;
   const floorNames={back:'仰向け',crawl:'四つん這い'};
@@ -837,7 +837,7 @@ export async function open(api){
     const ids=effective();
     return (Object.keys(subsets).find(k=>subsets[k].length===ids.length&&ids.every(i=>subsets[k].includes(i)))||ids.length+'部位')+(scope.lock.length?' 🔒':'');
   }
-  let stopPreview,stopDetail,previewMode='solo',customStep,customLabel,swayAmount=.5;
+  let partDrag,stopPreview,stopDetail,previewMode='solo',customStep,customLabel,swayAmount=.5;
   const stepParts=k=>isSkip(k)?[...lower,6,7,8,9,10,11]:gestureStep(k)?[...lower,...armIds]:lower;
   const swayStep=k=>k===36||k===37;
   function setStep(n){
@@ -3358,11 +3358,13 @@ export async function open(api){
     const preview=(base,j,offset,angles,linked,fixed)=>{
       const p=Object.assign(base.slice(),{mic:initial.mic,equipment:initial.equipment});
       rig.apply(p,s.mic,male,true);
+      rig.select(j);
       const state=rig.partMove(p,j,offset,angles,linked,fixed,scope.lock);
       rig.apply(p,s.mic,male);
       return {...state,p};
     };
     stopDetail=()=>{
+      partDrag=null;rig.select(jointOpen?axis:-1);
       box.replaceChildren();box.className='';box.hidden=true;panel.scrollTop=scroll;
       stopDetail=null;pins();draw();
     };
@@ -3386,7 +3388,7 @@ export async function open(api){
       catch(err){pen=null;throw err;}
     });
     const fit=p=>rig.profile().contact(p,'contact');
-    partEditor(box,{initial,joints,fit,poses:stock('pose').filter(item=>item.category!=='床'),
+    partDrag=partEditor(box,{initial,joints,fit,poses:stock('pose').filter(item=>item.category!=='床'),
       start:jointOpen&&axis<18?axis:3,locks:scope.lock,preview,save,cancel:stopDetail});
   }
   function quickTools(){
@@ -4419,7 +4421,7 @@ export async function open(api){
     host.onkeydown=host.onkeyup=keys;
     root.addEventListener('pointerdown',e=>{
       if($('#detail.partPad')&&e.target.closest('#view')&&(!e.target.closest('button,select')||
-        e.target.closest('[data-a=reset],[data-a=side],[data-a=back],[data-a=focus]')))return;
+        e.target.closest('.pin,[data-a=reset],[data-a=side],[data-a=back],[data-a=focus]')))return;
       if(stopDetail&&!e.target.closest('#quick,#detail'))stopDetail();
     },true);
     root.addEventListener('click',e=>{
@@ -4455,7 +4457,7 @@ export async function open(api){
     if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
-    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,marked:j=>pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
+    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,partDrag:()=>partDrag,marked:j=>pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
       select:j=>{
         if(pickRig)return pickRig.select(j);
         axis=j;

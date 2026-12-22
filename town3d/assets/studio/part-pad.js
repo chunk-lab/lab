@@ -40,6 +40,8 @@ export function adjustParts({T,bones,stage,solve,chainState},j,offset,angles,lin
       for(let pass=0;pass<5;pass++){
         for(const k of links){
           if(locks.includes(k)||fixed.has(k)||k===j)continue;
+          // An automatic end pin must not undo a dragged elbow or knee.
+          if(!fixed.has(n)&&chains[n]?.[1]===j&&chains[n][0]===k)continue;
           const pivot=pos(k),a=pos(n).sub(pivot),b=target.clone().sub(pivot);
           if(a.lengthSq()<1e-10||b.lengthSq()<1e-10)continue;
           put(k,q().setFromUnitVectors(a.normalize(),b.normalize()).multiply(rot(k)));
@@ -126,9 +128,11 @@ export function partEditor(box,{initial,joints,fit,poses,start,locks,preview,sav
     });
     mode.value=m;
   }
+  let step,gridStride;
+  const scale=()=>gridStride||Math.max(1,Math.ceil(Math.max(...offset.map(Math.abs))/5));
   function paint(){
     const state=preview(base,j,offset,angles,linked,fixed);
-    result=state.p;
+    result=state.p;step=state.step;
     position.classList.toggle('on',m<3);rotation.classList.toggle('on',m>=3);
     link.textContent=linked?'連動 ON':'連動 OFF';link.classList.toggle('on',linked);
     pin.classList.toggle('on',locked());pin.disabled=locks.includes(j);
@@ -137,10 +141,10 @@ export function partEditor(box,{initial,joints,fit,poses,start,locks,preview,sav
     svg.style.display=m===6?'none':'block';pad.hidden=m!==6;pad.style.display=m===6?'grid':'none';
     let html='',label='';
     if(m<3){
-      const [a,b]=planes[m],x=offset[a],y=-offset[b];
+      const [a,b]=planes[m],x=offset[a]/scale(),y=-offset[b]/scale();
       for(let k=-5;k<=5;k++)html+='<path d="M'+k+' -5v10M-5 '+k+'h10" stroke="'+(k?'#59617f':'#c2b4ff')+'" stroke-width=".055"/>';
       html+='<path d="M'+x+' -5v10M-5 '+y+'h10" stroke="#64efd8" stroke-width=".09"/><circle cx="'+x+'" cy="'+y+'" r=".35" fill="#64efd8"/>';
-      label=['左右','上下','前後'].map((n,i)=>n+offset[i]).join(' ');
+      label=['左右','上下','前後'].map((n,i)=>n+Number(offset[i].toFixed(1))).join(' ');
       const axis=[['左','右'],['下','上'],['後','前']];
       for(const [x,y,n] of [[-5.6,0,axis[a][0]],[5.6,0,axis[a][1]],[0,5.6,axis[b][0]],[0,-5.6,axis[b][1]]])
         html+='<text x="'+x+'" y="'+y+'" dy=".32em">'+n+'</text>';
@@ -166,12 +170,13 @@ export function partEditor(box,{initial,joints,fit,poses,start,locks,preview,sav
     const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*12-6,y=6-(e.clientY-r.top)/r.height*12;
     if(m<3){
       const [a,b]=planes[m],snap=n=>Math.max(-5,Math.min(5,Math.round(n)));
-      offset[a]=snap(x);offset[b]=snap(y);
+      const stride=scale();offset[a]=snap(x)*stride;offset[b]=snap(y)*stride;
     }else angles[m-3]=Math.hypot(x,y)<1?0:Math.round(Math.atan2(x,y)/rad/22.5)*22.5;
     update();
   }
-  svg.onpointerdown=e=>{if(!locked()){remember();svg.setPointerCapture(e.pointerId);move(e);}};
+  svg.onpointerdown=e=>{if(!locked()){remember();gridStride=scale();svg.setPointerCapture(e.pointerId);move(e);}};
   svg.onpointermove=move;
+  svg.onlostpointercapture=()=>{gridStride=null;paint();};
   pad.addEventListener('pointerdown',()=>{if(!locked())remember();},true);
   neckPad(pad,()=>angles,a=>{if(!locked()){angles=a;update();}});
   part.onchange=()=>{
@@ -205,4 +210,30 @@ export function partEditor(box,{initial,joints,fit,poses,start,locks,preview,sav
   };
   back.onclick=cancel;ok.onclick=()=>save(result);
   choices();paint();
+  // One undo entry per continuous gesture. Use the same preview and the same
+  // draft as the grid, so changing the camera or cancelling never writes a key.
+  return index=>{
+    if(index!==j){part.value=index;part.onchange();}
+    if(locked())return null;
+    const start=snapshot(),unit=step;
+    let started=false;
+    return (delta,dx,dy)=>{
+      if(!started){remember();started=true;}
+      const limit=(n,max)=>Math.max(-max,Math.min(max,n));
+      if(m<3){
+        // Let hands and feet cross the full reachable area in one stroke.
+        // Expand the grid to include the target instead of clipping at its edge.
+        const range=chains[j]?24:[7,10,13,16].includes(j)?16:5;
+        offset=delta.map((d,k)=>limit(start.offset[k]+d/unit,range));
+      }else if(m===6){
+        angles[0]=limit(Math.round(start.angles[0]+dx),55);
+        angles[1]=limit(Math.round(start.angles[1]+dy),32);
+      }else{
+        const ticks=Math.round((m===4?dy:dx)/18);
+        const a=start.angles[m-3]+ticks*22.5;
+        angles[m-3]=a-360*Math.floor((a+180)/360);
+      }
+      update();
+    };
+  };
 }
