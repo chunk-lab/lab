@@ -1,3 +1,4 @@
+import {partEditor,neckPad} from './part-pad.js';
 import {entriesOf,ownKey,equalPublic,liveData,liveRefs,stateOf} from './publication.js';
 import {equipmentAt,equipmentNames} from './equipment.js';
 import {catalogueEditor} from './catalogue-editor.js?v=single1';
@@ -1668,13 +1669,13 @@ export async function open(api){
       angleMeters(['前後','左右','ひねり'])+'</div>';
     return '<div id="detail" hidden></div><div class="jointEditor"><div class="row" style="margin:0">'+
       '<select id="joint" class="grow" aria-label="関節">'+opts(names,axis)+'</select>'+
-      btn('ezSelect','部分')+btn('ezPin','固定')+visualPicker()+btn('closeJoint','完了','accent')+'</div>'+jointTools()+angleMeters()+'</div>';
+      btn('partPad','位置・向き')+btn('ezSelect','部分')+btn('ezPin','固定')+visualPicker()+btn('closeJoint','完了','accent')+'</div>'+jointTools()+angleMeters()+'</div>';
   }
   function easyPanel(){
     if(jointOpen)return easyJointPanel();
-    return '<div id="easyHint" hidden></div>'+
+    return '<div id="detail" hidden></div><div id="easyHint" hidden></div>'+
       '<div class="row mainActions">'+btn('ezGallery','ポーズ','grow')+btn('ezSteps','ステップ','grow')+btn('ezIso','アイソレ','grow')+btn('ezSnap','スナップ','grow')+btn('ezTravel','移動')+btn('ezLibrary','辞書')+'</div>'+
-      '<div class="row easyLinks">'+btn('ezKey','差し込み','grow')+btn('ezTiming','つなぎ','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','部位','grow')+btn('ezJump','ジャンプ')+btn('ezMore','調整')+btn('ezRemove','削除','danger')+'</div>';
+      '<div class="row easyLinks">'+btn('ezKey','差し込み','grow')+btn('partPad','位置・向き','grow')+btn('ezTiming','つなぎ','grow')+btn('ezStyle','ソフト','grow')+btn('ezRange','範囲','grow')+btn('ezParts','部位','grow')+btn('ezJump','ジャンプ')+btn('ezMore','調整')+btn('ezRemove','削除','danger')+'</div>';
   }
   function easyStatus(){
     if(!easy)return;
@@ -3212,7 +3213,7 @@ export async function open(api){
       <div class="jointEditor" ${jointOpen?'':'hidden'}>
       <div class="row"><select id="joint" aria-label="部位" class="grow">${opts(jointList,axis)}</select>
       ${visualPicker()}${axis<18?'':btn('neutral','初期値','on')}${axis===20?btn('switchHand','持ち替え','violet'):''}${btn('closeJoint','完了','accent')}</div>
-      ${axis<18?jointTools():''}
+      ${axis<18?btn('partPad','位置・向き')+jointTools():''}
       ${angleMeters(angles)}
       ${axis===21?'<div class="row">'+btn('floor:back','仰向け','grow')+btn('floor:crawl','四つん這い','grow')+btn('ground','接地 ON','grow on')+'</div>':''}
       ${axis===18?'<div class="row"><select aria-label="ジャンプの長さ" id="jumpDuration" class="grow">'+opts({'0.2':'一瞬 0.2秒','0.35':'短め 0.35秒','0.5':'標準 0.5秒','0.8':'長め 0.8秒','1':'ゆっくり 1秒'},jumpDuration)+'</select>'+btn('jumpHeight','ジャンプ','accent grow')+'</div><div class="row">'+btn('adjustHeight:-1','−1 cm','grow')+btn('adjustHeight:1','＋1 cm','grow')+btn('zeroHeight','0 cm')+btn('deleteHeight','点削除')+'</div>':''}
@@ -3350,10 +3351,48 @@ export async function open(api){
     if(!jointOpen)return;
     jointOpen=false;rig.select(-1);render();$('#panel').scrollTop=0;
   }
+  function openPartPad(){
+    stop();rig.pins(false);
+    const box=$('#detail'),initial=sample(),male=spec.sex==='m';
+    const panel=$('#panel'),scroll=panel.scrollTop;panel.scrollTop=0;
+    const preview=(base,j,offset,angles,linked,fixed)=>{
+      const p=Object.assign(base.slice(),{mic:initial.mic,equipment:initial.equipment});
+      rig.apply(p,s.mic,male,true);
+      const state=rig.partMove(p,j,offset,angles,linked,fixed,scope.lock);
+      rig.apply(p,s.mic,male);
+      return {...state,p};
+    };
+    stopDetail=()=>{
+      box.replaceChildren();box.className='';box.hidden=true;panel.scrollTop=scroll;
+      stopDetail=null;pins();draw();
+    };
+    const save=p=>run(()=>{
+      stopDetail();
+      const changes={};
+      for(let i=0;i<18;i++){
+        const a=portion(p,i),b=portion(initial,i);
+        if(a.some((x,k)=>Math.abs(x-b[k])>1e-6))changes[i]=a;
+      }
+      const delta=p.slice(72,75).map((x,k)=>x-initial[72+k]);
+      const hips=delta.some(x=>Math.abs(x)>1e-6);
+      if(!hips&&!Object.keys(changes).length)return;
+      begin();
+      if(hips){
+        changes[18]=portion(pen.body||pen.start,18);
+        delta.forEach((x,k)=>changes[18][k]+=x);
+      }
+      pen.partPad=true;
+      try{patch(changes);commit();}
+      catch(err){pen=null;throw err;}
+    });
+    const fit=p=>rig.profile().contact(p,'contact');
+    partEditor(box,{initial,joints,fit,poses:stock('pose').filter(item=>item.category!=='床'),
+      start:jointOpen&&axis<18?axis:3,locks:scope.lock,preview,save,cancel:stopDetail});
+  }
   function quickTools(){
     const strip=$('#quick');
     strip.innerHTML='<button data-quick="r">右手</button><button data-quick="l">左手</button><button data-quick="neck">首・頭</button><button id="scopeBtn" data-a="holdTools">'+scopeLabel()+'</button>'+btn('equipment','マイク設定')+btn('micJoint','角度',axis===20?'on':'');
-    strip.insertAdjacentHTML('beforeend',btn('jointList','関節'));
+    strip.insertAdjacentHTML('beforeend',btn('partPad','位置・向き')+btn('jointList','関節'));
     for(const b of strip.querySelectorAll('[data-quick]')){
       b.onclick=()=>{if(!busy&&!pen){stopDetail?.();detail(b.dataset.quick);}};
     }
@@ -3508,17 +3547,8 @@ export async function open(api){
     };
     if(neck){
       const pad=$('#pad');
-      let ring=false;
-      const padMove=e=>{
-        if(!pad.hasPointerCapture(e.pointerId))return;
-        const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
-        if(ring)rot[2]=Math.round(clamp(Math.atan2(x,-y)*180/Math.PI,-40,40));
-        else if(Math.hypot(x,y)<5)rot=[0,0,0];
-        else{rot[0]=Math.round(clamp(x*1.65,-55,55));rot[1]=Math.round(clamp(y,-32,32));}
-        adjust();
-      };
-      pad.onpointerdown=e=>{const r=pad.getBoundingClientRect();ring=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>r.width*.39;pad.setPointerCapture(e.pointerId);padMove(e);};
-      pad.onpointermove=padMove;$('#tilt').oninput=e=>{rot[2]=+e.target.value;adjust();};
+      neckPad(pad,()=>rot,a=>{rot=a;adjust();});
+      $('#tilt').oninput=e=>{rot[2]=+e.target.value;adjust();};
     }
     const initial=Math.max(0,selected);
     $('#value').textContent=neck?'首・頭':which==='r'?'右手':'左手';
@@ -3570,7 +3600,7 @@ export async function open(api){
     const base=pen?(pen.body||pen.start).slice():normalized(false);
     if(pen?.start.mic)base.mic=pen.start.mic.slice();
     let changed=false;
-    if(mirrorArms&&pen){
+    if(mirrorArms&&pen&&!pen.partPad){
       const ids=Object.keys(values).map(Number).filter(i=>i>=6&&i<=11);
       if(ids.length){
         const temp=pen.start.slice();
@@ -3598,7 +3628,7 @@ export async function open(api){
     }
     if(changed){
       const foot=[14,17].find(id=>values[id]&&Object.keys(values).length===1);
-      if(foot&&!moveAtSafe()&&groundAt()!=='off'&&!scope.lock.some(i=>i>=foot-2&&i<=foot)){
+      if(foot&&!pen?.partPad&&!moveAtSafe()&&groundAt()!=='off'&&!scope.lock.some(i=>i>=foot-2&&i<=foot)){
         const local=pen?.native||anim.sample({...current(),route:undefined,heightKeys:undefined},t);
         const corrected=rig.profile().pivot(local,foot,values[foot]);
         for(let k=(foot-2)*4;k<(foot+1)*4;k++)base[k]=corrected[k];
@@ -3606,7 +3636,7 @@ export async function open(api){
       const ids=all.filter(id=>!scope.lock.includes(id));
       const changedIds=Object.keys(values).flatMap(j=>+j===19?fingers:[+j]);
       const upperOnly=changedIds.every(j=>j>0&&j<12||j>=19);
-      if(easy&&pen&&(!routine().blank||regionAt())&&(!nowKey()?.key||regionAt())&&axis<18){
+      if(easy&&pen&&(!routine().blank||regionAt())&&(!nowKey()?.key||regionAt())&&(axis<18||pen.partPad)){
         const r=routine(),regions=r.regions??=[];
         let v=pen.correction;
         if(!v){
@@ -3635,11 +3665,11 @@ export async function open(api){
       }
       if(easy){
         const prev=nowKey()?.key?.ids;
-        const active=prev&&jointOpen?[...new Set([...prev,...changedIds])]:null;
+        const active=prev&&(jointOpen||pen?.partPad)?[...new Set([...prev,...changedIds])]:null;
         // A new upper-body edit must not introduce floor fitting on an untouched pose.
-        const ground=!prev&&upperOnly&&pen&&!moveAt()?(pen.native.ground||'off'):null;
+        const ground=pen?.partPad?'off':!prev&&upperOnly&&pen&&!moveAt()?(pen.native.ground||'off'):null;
         authorPose(base,null,null,ground,active,true);
-      }else applyBody(t,{pose:base,ids,limit:hi,ground:groundAt()||(upperOnly?'off':'contact')});
+      }else applyBody(t,{pose:base,ids,limit:hi,ground:pen?.partPad?'off':groundAt()||(upperOnly?'off':'contact')});
     }
     timeline();draw();
   }
@@ -3966,7 +3996,12 @@ export async function open(api){
     if(cmd==='close'&&easy){stop();return easyChoice('ezBack');}
     if(cmd==='close'){stopDetail?.();if(previewOnClose)api.setTake(await bake());close();return;}
     if(!ready)return;
+    if($('#detail.partPad')&&['reset','side','back','focus'].includes(cmd)){
+      if(wide||concert)cameraMode('trackActor');
+      return rig.view(cmd);
+    }
     stopDetail?.();
+    if(cmd==='partPad')return openPartPad();
     if(cmd==='sound'){
       const resume=playing;stop();audible=!audible;if(audible)prepareSong();if(media)media.muted=!audible;refreshPlay();store();if(resume)return play();return;
     }
@@ -4383,6 +4418,8 @@ export async function open(api){
     host.tabIndex=-1;host.focus({preventScroll:true});
     host.onkeydown=host.onkeyup=keys;
     root.addEventListener('pointerdown',e=>{
+      if($('#detail.partPad')&&e.target.closest('#view')&&(!e.target.closest('button,select')||
+        e.target.closest('[data-a=reset],[data-a=side],[data-a=back],[data-a=focus]')))return;
       if(stopDetail&&!e.target.closest('#quick,#detail'))stopDetail();
     },true);
     root.addEventListener('click',e=>{
@@ -4433,7 +4470,7 @@ export async function open(api){
         }
         openJoint(j);return false;
       },begin:()=>{if(!pickRig)begin();},patch:v=>pickRig?pickRig.patch(v):patch(v),
-      commit:()=>{if(!pickRig)commit();},mic:setMic,background:()=>{if(!pickRig)closeJoint();}});
+      commit:()=>{if(!pickRig)commit();},mic:setMic,background:()=>{if(!pickRig&&!stopDetail)closeJoint();}});
     if(draft?.trial&&cast[draft.trial.actor])s.actor=draft.trial.actor;
     hips=await getHips(idol);if(closed)return;
     await choose(s.actor);if(closed)return;

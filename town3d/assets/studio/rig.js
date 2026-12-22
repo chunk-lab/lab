@@ -1,3 +1,4 @@
+import {adjustParts} from './part-pad.js';
 import {headset} from './equipment.js';
 import {arms} from './gesture-data.js';
 import {floorRig} from './floor.js';
@@ -336,6 +337,12 @@ export function makeRig(api,box,callbacks){
       .multiply(delta).multiply(frame.clone().invert()).normalize().toArray();
   }
   return {load,apply,reference,profile:()=>activeProfile,
+    partMove(p,...args){
+      const result=adjustParts({T,bones,stage,chainState,solve},...args);
+      bones.forEach((b,i)=>b.quaternion.toArray(p,4*i));
+      bones[0].position.toArray(p,72);
+      return result;
+    },
     floorThumb(kind){
       if(!activeProfile||!pose||!w||!h)return '';
       let cache=tiles.get(activeProfile);

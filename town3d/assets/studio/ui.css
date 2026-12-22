@@ -1068,3 +1068,24 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #work.shareList .shareState[data-state="全体公開のみ"]{color:#ffb4bf}
 #app #work .motionCards button{min-height:100px}
 #app #work .motionCards small{line-height:1.35;flex-shrink:0}
+
+/* Part editor stays inside the live timeline's existing panel. */
+#app #panel #detail.partPad:not([hidden]){display:flex;flex-direction:column;padding:5px 8px;gap:4px}
+#app #panel .partPad :is(button,select){min-width:0;min-height:30px;padding:3px 5px;font-size:12px}
+.partBar,.partPair,.partMain{display:flex;align-items:stretch;gap:4px}
+.partBar select,.partPair button{flex:1}
+.partMain{flex:1;min-height:164px;justify-content:center;gap:10px}
+.partFace{display:grid;place-items:center;flex:1;max-width:300px;container-type:size}
+.partFace svg{width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none;user-select:none;background:#151729;border-radius:12px}
+.partFace text{font: .76px sans-serif;text-anchor:middle;fill:#ecf0ff}
+.partSide{width:43%;max-width:220px;display:flex;flex-direction:column;justify-content:space-evenly;gap:2px}
+.partSide output{font-size:11px;text-align:center;color:#74f3da}
+.partSide output.limited{color:#ffcf84}
+#app main:has(#panel #detail.partPad:not([hidden])){grid-template-rows:minmax(94px,1fr) auto clamp(232px,37dvh,350px)}
+#app main:has(#detail.partPad:not([hidden])) #transport>:not(.bar){display:none}
+#app #panel #quick:has([data-a=partPad]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#app #panel [data-a=partPad]{color:#8ff8eb;border-color:#409e89}
+@media(max-width:410px){
+  #app.easy #panel .jointEditor>.row:first-child:has([data-a=partPad]){flex-wrap:wrap}
+  #app.easy #panel .jointEditor>.row:first-child [data-a=partPad]{order:5;flex:auto}
+}
