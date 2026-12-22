@@ -391,6 +391,7 @@ export function render(){
 }
 
 // ---------- sentence bar ----------
+import { groupBar } from './bargroup.js';
 export let prevTexts;
 const FUDA={place:'どこ',time:'いつ',manner:'どう',freq:'ようす',with:'だれと',lead:'前置き'};
 // 熟語・慣用句の中の語をタップしたとき:意味を見せて、熟語は「変えると意味が変わる」ことを確かめる。慣用句は変えさせない
@@ -410,24 +411,23 @@ export function renderBar(){
  const rects={}; bar.querySelectorAll('[data-key]').forEach(el=>rects[el.dataset.key]=el.getBoundingClientRect());
  const parts=sentenceParts(APP.S);
  const actKey = APP.active==='main'?'m':APP.active;
- let html='', fold=[], foldKey=null, firstEn=true; const texts={};
- let idOpen=null; const idClose=()=>{ if(idOpen){ html+='</span>'; idOpen=null; } };   // 熟語・慣用句は、役割のかたまりの外にもう1つ枠(二重)
- const flush=()=>{ idClose(); if(fold.length){ html+=`<button class="fold" data-key="fold-${foldKey}" data-act="${foldKey}">${esc(fold.join(' '))}</button>`; fold=[]; } };
- parts.forEach(p=>{
-  if(p.subStart) return; if(p.subEnd){ if(foldKey===p.subEnd) flush(); return; }
-  const ck=p.clause; let en=p.en||''; if(en && firstEn){ en=cap(en); firstEn=false; }
-  texts[p.key]=p.hole?'':en;
-  if(ck!==actKey){ if(foldKey!==ck) flush(); foldKey=ck; if(en) fold.push(en); return; }
-  flush(); foldKey=null;
-  if(p.idg!==idOpen){ idClose(); if(p.idg){ idOpen=p.idg; html+=`<span class="idmw k${p.idm}"><i class="idmt">${p.idm===2?'慣用句':'熟語'}</i>`; } }
+ let html='';
+ // 並べ方は bargroup.js(画面を触らない)。同じ熟語の続くかたまりは1つの枠＋札1つ(役割のかたまりの外にもう1つ枠＝二重)
+ const { segs, texts } = groupBar(parts, actKey, cap);
+ const chip = (p) => {
+  const ck=p.clause, en=p.en;
   const cls=['ck','pos-'+p.pos]; if(p.hole) cls.push('hole'); if(APP.finished&&APP.diceKey===p.key) cls.push('dice'); if(isNegChunk(p)) cls.push('negc'); if(p.subject) cls.push('subject');
   if(!p.hole && prevTexts[p.key]!==en) cls.push('pop');
   const fu=FUDA[p.cat]&&!p.idg?`<i class="fuda">${FUDA[p.cat]}</i>`:'';   // 副詞句は1色。種類は札で見せる
   const enH=p.idmw&&en.toLowerCase().startsWith(p.idmw.toLowerCase()+' ')?`<u class="idmu">${esc(en.slice(0,p.idmw.length))}</u>${esc(en.slice(p.idmw.length))}`:esc(en);   // 熟語の前置詞(of など)だけ熟語の線
-  const idA=p.idg?` data-idg="${esc(p.idg+'|'+p.idf)}" data-idm="${p.idm}" data-idf="${esc(p.idf)}" data-idj="${esc(p.idj||'')}"`:'';
-  html+=`<button class="${cls.join(' ')}" data-key="${p.key}" data-cat="${p.cat}" data-cl="${ck}"${idA}>${fu}${p.hole?'':`<span class="en">${enH}</span>`}<span class="ja">${esc(p.ja||'')}</span></button>`;
- });
- flush();
+  const idA=p.idm?` data-idg="${esc(p.idg+'|'+p.idf)}" data-idm="${p.idm}" data-idf="${esc(p.idf)}" data-idj="${esc(p.idj||'')}"`:'';   // 熟語の語だけ。枠の中の目的語(idin)は、ふつうに入れかえられる
+  return `<button class="${cls.join(' ')}" data-key="${p.key}" data-cat="${p.cat}" data-cl="${ck}"${idA}>${fu}${p.hole?'':`<span class="en">${enH}</span>`}<span class="ja">${esc(p.ja||'')}</span></button>`;
+ };
+ for(const g of segs){
+  if(g.type==='fold') html+=`<button class="fold" data-key="fold-${g.key}" data-act="${g.key}">${esc(g.text)}</button>`;
+  else if(g.type==='ck') html+=chip(g.part);
+  else html+=`<span class="idmw k${g.idm||1}" data-frame="${esc(g.idg)}"><i class="idmt">${g.idm===2?'慣用句':'熟語'}</i>${g.parts.map(chip).join('')}</span>`;
+ }
  const complete=sentenceComplete(APP.S);
  if(parts.some(p=>p.en||p.hole)) html+=`<span class="punct ${complete?'ok':''}">${parts.punct||'.'}</span>`;
  else html=`<span class="barhint">ここに英語の文ができていきます</span>`;

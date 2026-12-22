@@ -347,7 +347,8 @@ export function genClause(c, ctx){ let agr=null;
    else if(c.obj || c.iobj || (c.oadj && ST(c.oadj))){
     const io = v.dt && c.iobj ? {en:nounObj(c.iobj), ja:N(c.iobj).ja} : null;
     if(io && c.dts!=='pp') push('iobj', io.en, io.ja+'に','iobj','noun');
-    if(c.obj){ let np=objNP(c); if(ctx.kind==='main' && c.subs.rel && c.subs.rel.head==='obj' && !c.subs.rel.inf) np=np; push('obj',(v.prep?v.prep+' ':'')+np, objJa(c)+(v.cl||v.part||'を'),'obj','noun', v.prep&&idmV()?Object.assign({idmw:v.prep},idmV()):null); if(sepMove()) push('tail',v.tail,'','pred','verb',idmV()); relAfter('obj'); if(ctx.kind==='main' && v.caus && c.subs.caus) out.push({key:K+'.sub:caus',sub:'caus',cat:'sub',pos:'conj'}); }
+    // 分離型の句動詞(turn it off)は、間の目的語も熟語の枠に入れる(idin。熟語の語ではないので、ふつうに入れかえられる)
+    if(c.obj){ let np=objNP(c); if(ctx.kind==='main' && c.subs.rel && c.subs.rel.head==='obj' && !c.subs.rel.inf) np=np; push('obj',(v.prep?v.prep+' ':'')+np, objJa(c)+(v.cl||v.part||'を'),'obj','noun', v.prep&&idmV()?Object.assign({idmw:v.prep},idmV()):(sepMove()&&idmV()?{idg:idmV().idg, idin:1}:null)); if(sepMove()) push('tail',v.tail,'','pred','verb',idmV()); relAfter('obj'); if(ctx.kind==='main' && v.caus && c.subs.caus) out.push({key:K+'.sub:caus',sub:'caus',cat:'sub',pos:'conj'}); }
     else if(c.oadj && ST(c.oadj)) push('obj',(v.prep?v.prep+' ':'')+withAdjEn('a …',ST(c.oadj).en), attrJa(ST(c.oadj))+'…'+(v.part||'を'),'obj','noun');
     else push('obj','',(v.prep?v.prep+' … ':'')+'何を？','obj','noun',{hole:1});
     if(io && c.dts==='pp') push('iobj', v.dt+' '+io.en, io.ja+(v.dt==='for'?'のために':'に'),'iobj','noun');
