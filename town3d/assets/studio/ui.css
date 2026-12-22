@@ -1274,3 +1274,6 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
  .smPanel .fbGrid button{min-height:44px!important}
  .smPanel .fbGrid svg{height:39px}
 }
+.fbDock .fbRow .fbLand{flex:1.32;min-width:66px;font-size:12px}
+.fbHit{cursor:grab}
+.fbHit:active{cursor:grabbing}

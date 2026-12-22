@@ -179,3 +179,62 @@ for(const key of ['paid:idol_hikari','sora']){
     }
   });
 }
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' raising the second foot preserves the pose, then lands on the requested soles',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    for(const kind of [0,1])for(const first of [0,1]){
+      const s=defaults(kind);
+      s.last=[{mode:2,roll:0},{mode:3,roll:0}];
+      let a=body.build(s,p);
+      for(const i of [first,1-first]){
+        a=body.move(a,s,i?17:14,[i?.05:-.05,.08,0]);
+        s.feet[i]=5;a.free[i]=true;
+        const before=body.probe(a);
+        a=body.classify(a,s);
+        const after=body.probe(a);
+        if(i===first){
+          assert.equal(s.kind,kind);
+          assert.ok(after[1-i].gap<.006&&after[i].gap>.01);
+        }else{
+          assert.equal(s.kind,2);
+          assert.ok(a[76]>0);
+          for(const k of [0,1])assert.ok(Math.abs(before[k].gap-after[k].gap-a[76]/2)<.003);
+        }
+      }
+      const upper=a.slice(4,48);
+      a=body.land(a,s,[0,1]);
+      assert.equal(s.kind,kind);assert.equal(a[76],0);
+      assert.deepEqual(s.feet,[2,3]);
+      const soles=body.probe(a);
+      assert.ok(soles.every(v=>v.gap>=0&&v.gap<.006));
+      assert.ok(soles[0].local[2]<0&&soles[1].local[2]>0);
+      assert.ok(Math.min(...solver.measure(a))>=-.00001);
+      upper.forEach((n,i)=>assert.ok(Math.abs(n-a[i+4])<1e-6));
+    }
+  });
+  test(key+' airborne menu, one-foot landing and jump playback',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    const anim=engine({T,score:{short:[80,1],long:[80,1]}},new Float32Array(200));
+    anim.cast({idle:[[0],p.slice(72,75)]},json('cast.json')[key].sex,solver);
+    for(const side of [0,1]){
+      const s=defaults();s.feet=[5,5];
+      let a=body.classify(body.build(s,p),s);
+      assert.equal(s.kind,2);
+      const layer={type:'pose',ids:all,base:{...s,toes:a.toes,free:a.free,legLength:body.length},
+        p:anim.relative(a.slice()),at:0,length:1,enter:0,leave:0};
+      const c={...empty('gap',1),still:anim.relative(p.slice()),studioMix:JSON.parse(JSON.stringify([layer]))};
+      for(const t of [0,.25,.5,.75,.99]){
+        const sample=anim.sample(c,t);
+        assert.ok(Math.abs(sample[76]-s.height/100*4*t*(1-t))<1e-6);
+        assert.ok(Math.min(...solver.measure(sample))<.002);
+      }
+      s.feet[side]=4;
+      a=body.land(a,s,[side]);
+      const soles=body.probe(a);
+      assert.equal(s.kind,0);assert.equal(a[76],0);
+      assert.ok(soles[side].gap>=0&&soles[side].gap<.006);
+      assert.ok(soles[1-side].gap>.01);
+    }
+  });
+}

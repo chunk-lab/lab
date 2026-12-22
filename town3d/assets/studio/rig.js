@@ -100,12 +100,16 @@ export function makeRig(api,box,callbacks){
   }
   function camera(){
     if(framing){
-      const {camIndex:i,lying,jump,scale}=framing;
+      const {azimuth,altitude,panX,panY,lying,jump,scale}=framing;
       const r=Math.max(2.5+jump,2.18/cam.aspect)*(lying?1.11:1)/scale;
       const y=lying?.24:.52+jump*.19;
-      cam.up.set(0,i===3?0:1,i===3?-1:0);
-      cam.position.set([0,-r,r,0][i],y+(i===3?r:0),i===0?r:0);
-      cam.lookAt(0,y,0);cam.updateMatrixWorld();draw();return;
+      // Use a continuous camera basis, also at the exact overhead view.
+      const sx=Math.sin(azimuth),cx=Math.cos(azimuth),sy=Math.sin(altitude),cy=Math.cos(altitude);
+      const right=vec().set(cx,0,-sx);
+      cam.up.set(-sx*sy,cy,-cx*sy);
+      const center=vec().set(0,y,0).addScaledVector(right,panX).addScaledVector(cam.up,panY);
+      cam.position.set(r*sx*cy,r*sy,r*cx*cy).add(center);
+      cam.lookAt(center);cam.updateMatrixWorld();draw();return;
     }
     cam.up.set(0,1,0);
     const headroom=wide?0:callbacks.headroom?.()||0;
@@ -384,6 +388,9 @@ export function makeRig(api,box,callbacks){
       framing=state;
       if(state)wide=concert=false;
       resize();
+    },
+    bodyPlane(){
+      return [vec().set(1,0,0),vec().set(0,1,0)].map(a=>a.applyQuaternion(cam.quaternion));
     },
     bodyScreen(){
       const project=a=>{

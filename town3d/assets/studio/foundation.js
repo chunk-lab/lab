@@ -146,7 +146,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
       lift(floor-minimum());
     }
     if(s.kind<3)clearHands();
-    const low=minimum();if(low<0)lift(floor-low);
+    const low=minimum();if(low<0||s.kind===2)lift(floor-low);
     p[76]=s.kind===2?s.height/100:0;
     return saveBody(p);
   }
@@ -234,7 +234,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
   const planes=[[X,Y],[Z,Y],[vec(0,0,-1),Y],[X,vec(0,0,-1)]];
   function turn(p,s,j,cam,mode,degrees,isolated){
     apply(p);
-    const [right,vertical]=planes[cam],normal=right.clone().cross(vertical).normalize();
+    const [right,vertical]=Array.isArray(cam)?cam:planes[cam],normal=right.clone().cross(vertical).normalize();
     const a=j>=6?6+3*Math.floor((j-6)/3):0,segment=j-a;
     const ref=k=>q().fromArray(blank,k*4),sign=a===6||a===12?-1:1;
     if(j<6){
@@ -311,19 +311,118 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     return save(p);
   }
   function mirrorPlane(p,j,cam){
-    if(cam!==1&&cam!==2)return p;
+    const right=Array.isArray(cam)?cam[0]:planes[cam][0];
+    if(Math.abs(right.z)<.00001)return p;
     apply(p);
     // In profile the horizontal axis is depth. Mirror it in the view plane.
     const other=j+(j===6||j===12?3:-3);
     for(let n=0;n<2;n++){
-      const d=axis(j+n);d.z*=-1;aim(other+n,d);
+      const d=axis(j+n);d.addScaledVector(right,-2*d.dot(right));aim(other+n,d);
     }
     return saveBody(p);
   }
-  function floorAfterMix(p,snap){
+  // The height channel is in stage units (twice the rig's world distance).
+  // Keep the apex exactly where the user put the feet. Only the trajectory
+  // goes into the height channel, so the root translation isn't counted twice.
+  function classify(p,s){
+    if(s.kind>=3)return p;
+    apply(p);
+    const gaps=feet.map(j=>surface(j)),lowest=Math.min(...gaps);
+    if(s.kind<2&&lowest>.006){
+      s.landKind=s.kind;s.kind=2;s.autoAir=true;
+      for(let i=0;i<2;i++)if(s.feet[i]!==5)
+        (s.last??=[null,null])[i]={mode:s.feet[i],roll:s.roll[i]};
+      s.feet=[5,5];p.free=[true,true];
+      s.height=Math.max(1,Math.min(180,Math.round((minimum()-floor)*200)));
+    }
+    if(s.kind===2){
+      if(s.autoAir&&p[76]>0)s.height=Math.max(1,Math.min(180,Math.round(s.height+(minimum()-floor)*200)));
+      if(s.autoAir||s.feet.every(k=>k===5))lift(floor-minimum());
+      p[76]=s.height/100;
+    }else{
+      p[76]=0;
+      // With both feet marked free, an actual resting sole still counts.
+      const i=gaps[0]<=gaps[1]?0:1;
+      if(s.feet.every(k=>k===5)){
+        s.feet[i]=s.last?.[i]?.mode??1;
+        if(p.free)p.free[i]=false;
+      }
+      if(lowest>floor+.0001||minimum()<0)lift(floor-minimum());
+    }
+    return saveBody(p);
+  }
+
+  // Explicit landing preserves the upper body and the lifted leg. First try
+  // the current footprint. When unreachable, lower the pelvis or fit the stance.
+  function land(p,s,which){
+    if(s.kind>=3)return floorAfterMix(p,true);
+    const fromJump=s.kind===2;
+    if(fromJump)s.kind=s.landKind===1?1:0;
+    delete s.autoAir;delete s.landKind;
+    const free=p.free?.slice()||[false,false];
+    p[76]=0;
+    for(const i of [0,1]){
+      if(which.includes(i)){
+        if(s.feet[i]===5){
+          s.feet[i]=s.last?.[i]?.mode??1;
+          s.roll[i]=s.last?.[i]?.roll??0;
+        }
+        free[i]=false;
+      }else if(fromJump){
+        if(s.feet[i]!==5)(s.last??=[null,null])[i]={mode:s.feet[i],roll:s.roll[i]};
+        s.feet[i]=5;free[i]=true;
+      }
+    }
+    p.free=free;
+    const active=modes(s);
+    if(active.every(k=>k===5))return classify(p,s);
+    // Reset toe flexion before applying a new shoe contact.
+    p.toes=null;apply(p);
+    const planted=[];
+    for(const [i,j] of feet.entries()){
+      if(active[i]===5)continue;
+      shoe(i,active[i],s.roll[i],0);
+      planted.push(j);
+    }
+    const low=Math.min(...planted.map(k=>surface(k)));
+    // Use the available slack in the knees first.
+    if(low<floor)lift(floor-low);
+    for(let pass=0;pass<5;pass++){
+      for(const k of planted){
+        const dy=floor-surface(k);
+        if(Math.abs(dy)>.00012)elbow(k-2,at(k).addScaledVector(Y,dy));
+      }
+      const gap=Math.max(...planted.map(k=>surface(k)));
+      if(gap<.0008)break;
+      lift(floor-gap);
+    }
+    for(const [i,k] of feet.entries())if(active[i]===5){
+      const gap=surface(k);
+      if(gap<.003)elbow(k-2,at(k).addScaledVector(Y,.025-gap));
+    }
+    clearHands();
+    lift(floor-minimum());
+    if(planted.some(k=>surface(k)>.005)){
+      // Keep free limb rotations when falling back to the two-link solver.
+      return build(s,p,p);
+    }
+    return saveBody(p);
+  }
+  function floorAfterMix(p,snap,stance){
     apply(p);
     const gap=minimum();
     if(Number.isFinite(gap)&&(snap||gap<0))lift(floor-gap);
+    // A later layer can displace the supporting leg. Restore the nearest
+    // sole without mutating the original pose or its saved contact choices.
+    if(stance?.kind<2){
+      const a=surface(14),b=surface(17);
+      if(Math.min(a,b)>.006){
+        const state={...stance,feet:[...stance.feet],roll:[...stance.roll]};
+        const landed=land(save(p),state,[a<b?0:1]);
+        if(landed!==p)Object.assign(p,landed);
+        return p;
+      }
+    }
     return save(p);
   }
   function probe(p){
@@ -333,5 +432,5 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
       return {gap,point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
     });
   }
-  return {build,move,turn,probe,portable,mirrorPlane,floorAfterMix,planes,length};
+  return {build,move,turn,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
 }

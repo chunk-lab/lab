@@ -132,7 +132,7 @@ export function trackPlayer(T){
       mix(out,target,v.ids,u*(v.power??1),ref);
     }
     if(guard&&out.equipment==='hand')env.profile?.guardMic(out,env.mount,hands(out[79]).swap);
-    if(stance)env.profile?.body?.().floorAfterMix(out,stance.kind>=3||!stance.feet.every(x=>x===5));
+    if(stance)env.profile?.body?.().floorAfterMix(out,true,stance);
     return out;
   };
 }
