@@ -241,24 +241,46 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   },(g,x,y)=>steer(g,g.bias+Math.atan2(g.dx+x-g.x,g.dy-y+g.y)*180/Math.PI),()=>{
     axis='direction';draw();
   });
+  function resetJoint(){
+    if(locks.includes(j))return;
+    remember(snap(),j);
+    for(const k of mirror&&j>=6?[j,opposite(j)]:[j]){
+      if(locks.includes(k))continue;
+      p=body.neutral(p,k);
+      if(k===14||k===17){
+        s.ankle??=[null,null];s.ankle[sideOf(k)]=p.slice(k*4,k*4+4);
+      }
+      if(k>=12&&s.nearest)s.nearest[sideOf(k)]=null;
+    }
+    if(j>=12&&s.kind<2){
+      p.free=body.probe(p).map(foot=>foot.gap>.005);
+      for(const [i,free] of p.free.entries())if(free)s.feet[i]=5;
+      p=body.classify(p,s);
+    }
+    draw();
+  }
+  function stretchFoot(){
+    if(locks.includes(j))return;
+    remember(snap(),j);
+    if(s.ankle)for(const i of mirror?[0,1]:[sideOf(j)])s.ankle[i]=null;
+    p=syncLimb(body.pointFoot(copy(p),s,j));freeLeg();draw();
+  }
+  function bendLabel(){
+    const [x,y]=body.jointAngles(p,j);
+    return '曲げ '+Math.round(Math.hypot(x,y))+'°';
+  }
   function directionDial(dial,options){
     const info=node(options,'strong');
     btn(options,'16方向吸着 '+(snapAngle?'ON':'OFF'),()=>{snapAngle=!snapAngle;draw();},snapAngle);
-    if(terminal())btn(options,j<12?'前腕と揃える':'足先を伸ばす',()=>{
-      if(locks.includes(j))return;
-      remember(snap(),j);
-      if(j>=12&&s.ankle)for(const i of mirror?[0,1]:[sideOf(j)])s.ankle[i]=null;
-      p=syncLimb(body.alignTip(copy(p),s,j));
-      if(j>=12)freeLeg();
-      stage();
-    });
-    else node(options,'small','円をなぞって方向を調整');
+    const resets=row(options);
+    btn(resets,'まっすぐ',resetJoint);
+    if(j===14||j===17)btn(resets,'足先を伸ばす',stretchFoot);
     const dots=Array.from({length:16},(_,i)=>'<circle cx="70" cy="14" r="'+(i%2?3:i%4?4:6)+'" transform="rotate('+i*22.5+' 70 70)" fill="#abb6d6"/>').join('');
     dial.innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="56" stroke="#707e9f" fill="#1b2139"/>'+dots+'<path d="M70 70V15 M59 27L70 15 81 27" stroke="#70ffde" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="70" cy="70" r="7" fill="#70ffde"/></svg>';
     refreshDial=()=>{
       const {angle}=projection();
       dial.querySelector('path').setAttribute('transform','rotate('+angle+' 70 70)');
-      info.textContent=names[j]+' '+Math.round(wrap(angle))+'°';
+      info.textContent='画面 '+Math.round(wrap(angle))+'° ／ '+bendLabel();
     };
     refreshDial();
     gesture(dial,()=>({...projection(),tap:true}),(g,x,y)=>{
@@ -471,12 +493,13 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     if(j<4)btn(line,'位置',()=>{axis='move';draw();},axis==='move');
     if(j>=6)btn(line,'方向',()=>{axis='direction';draw();},axis==='direction');
     btn(line,mid?'曲げ':j<6?'傾き':'角度',()=>{axis='angle';draw();},axis==='angle');
-    btn(line,'ひねり',()=>{axis='twist';draw();},axis==='twist');
+    btn(line,j===8||j===11?'前腕回旋':'ひねり',()=>{axis='twist';draw();},axis==='twist');
     if(j>=6&&axis==='direction')return directionDial(dial,options);
     if(j<4&&axis==='move'){
       node(options,'strong','',names[j]+'を移動');
       node(options,'small','','体をドラッグ、または左のパッドで微調整');
       node(options,'small','','奥行きは側面・真上から');
+      btn(options,'まっすぐ',resetJoint);
       const grid=Array.from({length:11},(_,i)=>'<path d="M'+(10+i*12)+' 10v120 M10 '+(10+i*12)+'h120" stroke="'+(i===5?'#b2b9cf':'#454b68')+'"/>').join('');
       dial.innerHTML='<svg viewBox="0 0 140 140"><rect x="5" y="5" width="130" height="130" rx="9" fill="#1e243b"/>'+grid+'<circle cx="70" cy="70" r="7" fill="#7af1dc"/></svg>';
       const dot=dial.querySelector('circle');
@@ -494,17 +517,21 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     }
     const absolute=j>=6&&j===a&&axis==='angle',bend=mid&&axis==='angle';
     const msg=node(options,'small','',absolute?'見ている面で方向を選択':bend?'上から時計回りに曲げる':'上を基準に左右に回す');
-    const readout=node(options,'strong','','22.5° 刻み');
+    const readout=node(options,'strong');
+    const rollHand=axis==='twist'&&(j===8||j===11);
+    const label=()=>axis==='twist'?'回旋 '+Math.round(body.jointAngles(p,rollHand?j-1:j)[2])+'°':bendLabel();
+    readout.textContent=label();
     const ankle=j===14||j===17;
-    btn(options,ankle?'足先を伸ばす':'まっすぐ',()=>{
-      remember(snap(),j);p=copy(p);
-      if(ankle){
-        if(s.ankle)for(const i of mirror?[0,1]:[sideOf(j)])s.ankle[i]=null;
-        p=body.pointFoot(p,s,j);
-      }else if(j>=6&&j===a+1)p=body.turn(p,s,j,rig.bodyPlane(),'angle',0,solo);
-      else if(j===8||j===11)p.splice(4*j,4,...body.build(defaults(),initial).slice(4*j,4*j+4));
-      else p.splice(4*j,4,...body.build(s,initial).slice(4*j,4*j+4));
-      p=syncLimb(p);if(j>=12)freeLeg();body.floorAfterMix(p,s.kind>=3);draw();
+    const resets=row(options);
+    btn(resets,'まっすぐ',resetJoint);
+    if(ankle)btn(resets,'足先を伸ばす',stretchFoot);
+    if(rollHand)btn(resets,'回旋を戻す',()=>{
+      if(locks.includes(j-1))return;
+      remember(snap(),j-1);
+      for(const k of mirror?[j-1,opposite(j)-1]:[j-1]){
+        if(!locks.includes(k))p=body.turn(p,s,k,rig.bodyPlane(),'twist',-body.jointAngles(p,k)[2],false);
+      }
+      draw();
     });
     const max=bend?6:absolute?8:axis==='twist'?3:j<6?2:3;
     function ring(n){
@@ -532,8 +559,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
         }
       }
       freeLeg();stage();
-      ring((k+16)%16);readout.textContent=degrees+'°';
-
+      ring((k+16)%16);readout.textContent=label();
     },()=>{});
   }
   function draw(){

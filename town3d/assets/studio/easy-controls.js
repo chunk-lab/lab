@@ -480,7 +480,7 @@ export function easyControls(api){
       case 'add':return api.chooser('step',{at:a,...(s.ids.length<all.length?{ids:s.ids.slice()}:{}),...(b>a?{length:ms(b-a)}:{}),parts:true,overlay:true});
       case 'step':return api.chooser('step',{at:a,...(b>a?{length:ms(b-a)}:{})});
       case 'clip':return api.register(a,b,s.ids.slice());
-      case 'more':return panel('その他の操作',row(btn('save','ポーズ保存'),btn('clip','区間を辞書に保存'),btn('mic','マイク'))+row(btn('menuMaker','ポーズ作成'),btn('menuStudio','振付スタジオ'),btn('menuPhrase','振付メーカー'))+row(btn('ezKey','姿勢を記録'),btn('ezParts','部位'),btn('ezRange','範囲'),btn('ezTiming','つなぎ'))+
+      case 'more':return panel('その他の操作',row(btn('save','ポーズ保存'),btn('clip','区間を辞書に保存'),btn('mic','マイク'))+row(btn('ezKey','姿勢を記録'),btn('ezParts','部位'),btn('ezRange','範囲'),btn('ezTiming','つなぎ'))+
         row(btn('pad','位置・向き'),btn('ezMore','調整'),btn('ezJump','ジャンプ'),btn('ezRemove','削除')),key=>{close();if(['clip','mic','save'].includes(key))return action(key);api.legacy(key);});
     }
   }

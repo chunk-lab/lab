@@ -439,7 +439,91 @@ for(const key of ['paid:idol_hikari','sora']){
         const neutral=body.alignTip(initial.slice(),s,j);
         const angle=a=>new T.Quaternion().fromArray(a,j*4);
         const turned=body.steer(neutral,s,j,body.planes[0],ray,178);
-        assert.ok(angle(neutral).angleTo(angle(turned))<=68.001*Math.PI/180);
+        assert.ok(angle(neutral).angleTo(angle(turned))<=95.001*Math.PI/180);
+        const [x,y,z]=body.jointAngles(turned,j);
+        assert.ok(Math.abs(z)<.0001);
+        assert.ok(Math.hypot(x/(x>=0?95:75),y/(y>=0?30:60))<=1.00001);
+      }
+    }
+  });
+}
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' reset is parent-local and repeatable for all joints after camera and parent changes',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),s=defaults(2);
+    const initial=body.build(s,p),part=(v,j)=>v.slice(j*4,j*4+4);
+    for(let j=0;j<18;j++){
+      const reference=part(body.neutral(initial,j),j);
+      let current=initial;
+      for(let k=0;k<12;k++){
+        if(j>0)current=body.turn(current,s,j-1,k%4,'angle',k%2?32:-38,false);
+        current=body.turn(current,s,j,k%4,k%3?'angle':'twist',k%2?60:-36,false);
+        const reset=body.neutral(current,j);
+        assert.deepEqual(part(reset,j),reference);
+        assert.ok(Math.hypot(...body.jointAngles(reset,j))<1e-5);
+        for(let i=0;i<18;i++)if(i!==j)assert.deepEqual(part(reset,i),part(current,i));
+        current=reset;
+      }
+    }
+  });
+  test(key+' hand and ankle steering stays inside the original limits after repeated grabs and resets',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),s=defaults(2);
+    for(const j of [8,11,14,17]){
+      let frame=body.build(s,p);
+      for(let i=0;i<32;i++){
+        const sign=i%2?-1:1;
+        frame=body.move(frame,s,j,[.035*sign,.023*sign,.03*Math.cos(i)]);
+        frame=body.steer(frame,s,j,body.planes[i%4],[.06,-.08,.05],sign*165);
+        const angles=body.jointAngles(frame,j);
+        assert.ok(body.jointBounds(frame,j).every((v,k)=>Math.abs(v-angles[k])<1e-5),JSON.stringify({j,i,angles,limits:body.jointBounds(frame,j)}));
+        if(i%5===0)frame=body.neutral(frame,j);
+      }
+      if(j<12)for(const sign of [1,-1,1,-1]){
+        for(let n=0;n<6;n++)frame=body.turn(frame,s,j,0,'twist',sign*60);
+        assert.ok(Math.abs(body.jointAngles(frame,j-1)[2]-sign*95)<1e-5);
+        assert.ok(Math.abs(body.jointAngles(frame,j)[2])<1e-5);
+      }
+    }
+  });
+  test(key+' one-tap landing preserves toe-in, stance width and shoe pitch on repeated landings',async()=>{
+    const {solver,p}=await rig(key),body=solver.body();
+    for(const unequal of [false,true]){
+      const s=defaults(2);
+      let pose=body.build(s,p);
+      for(const [j,sign] of [[14,1],[17,-1]]){
+        pose=body.neutral(pose,j);
+        pose=body.turn(pose,s,j,3,'angle',sign*15);
+      }
+      if(unequal)pose=body.turn(pose,s,14,1,'angle',12);
+      const before=body.probe(pose);
+      for(let n=0;n<5;n++){
+        pose=body.land(pose,s,[0,1],true);
+        for(const [i,f] of body.probe(pose).entries()){
+          const was=before[i];
+          assert.ok((i?-1:1)*(f.toe[0]-f.ankle[0])>.005);
+          assert.ok(f.gap>=0&&f.gap<.001);
+          for(const k of [0,2])assert.ok(Math.abs(was.ankle[k]-f.ankle[k])<.0005);
+          for(const k of [0,1,2])assert.ok(Math.abs(was.toe[k]-was.ankle[k]-f.toe[k]+f.ankle[k])<.00001);
+        }
+      }
+    }
+  });
+}
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' the wrist follows a grab through shoulder rotation, without twisting the hand',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),s=defaults(2),base=body.build(s,p);
+    for(const j of [8,11]){
+      const point=f=>new T.Vector3().fromArray(solver.anchor(f,{ref:-1,ids:[j]}).ends[j]);
+      for(const delta of [[0,.09,.12],[0,.21,.11],[j===8?.16:-.16,.10,0],[0,.2,-.07]]){
+        const moved=body.move(base,s,j,delta,false,[0,0,0]);
+        const error=point(base).add(new T.Vector3(...delta)).distanceTo(point(moved));
+        assert.ok(error<(delta[2]<0?.013:.0001),'wrist target error '+error);
+        assert.deepEqual(moved.slice(j*4,j*4+4),base.slice(j*4,j*4+4));
+        for(const k of [j-1,j-2]){
+          const angles=body.jointAngles(moved,k);
+          assert.ok(body.jointBounds(moved,k).every((v,i)=>Math.abs(v-angles[i])<1e-5));
+        }
       }
     }
   });

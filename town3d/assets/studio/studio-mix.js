@@ -1476,7 +1476,7 @@ export function studioMix({flow=false,app,rig,anim,audio,songTime,clipTime,clip,
   function direct(){return null;}
   direct.marked=j=>ids.length===all.length?undefined:ids.includes(j);
   drag(direct);rig.select(-1);if(flow){rig.pins(false);clock();}render();
-  return {dispose(){
+  return {openPrevious:()=>go(page,'open'),dispose(){
     editing?.();stop();metronome?.close().catch(()=>{});app.classList.remove('smFree','smPreparing','phrase','phMain','phShelf','phDraft');clearTimeout(notice);cancelAnimationFrame(painting);
     view.removeEventListener('pointerdown',beginTouch,true);
     head.remove();dock.remove();tools.remove();toast.remove();app.classList.remove('making','studioMix','smDragging');

@@ -1,3 +1,4 @@
+import {jointFrames} from './joint-frame.js';
 // All distances here are in performer space, independent of camera and stage travel.
 import {hands,encode} from './hands.js';
 export const stances=['立つ','しゃがむ','ジャンプ','横向き','仰向け','うつ伏せ'];
@@ -22,13 +23,6 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
   const lengths=bones.map((_,i)=>i<17?at(i).distanceTo(at(i+1)):0);
   const length=lengths[12]+lengths[13],floor=.00045;
   const toes=feet.map(j=>tip(j,'Toe'));
-  // Calibrate each ankle in the character's own rest frame. Preserve roll
-  // around the shin, including when the leg is pointing behind the body.
-  const pointed=feet.map((j,i)=>{
-    if(!toes[i])return q().fromArray(blank,j*4);
-    const ray=pos(toes[i]).sub(at(j)).normalize();
-    return world(j-1).invert().multiply(q().setFromUnitVectors(ray,axis(j-1))).multiply(world(j)).normalize();
-  });
   const toeRest=toes.map(t=>t?.quaternion.clone());
   const straight=[8,11].map(j=>{
     const middle=tip(j,'Middle');
@@ -37,6 +31,28 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     return world(j-1).invert().multiply(q().setFromUnitVectors(ray,axis(j-1))).multiply(world(j)).normalize();
   });
   const local=(j,r)=>{bones[j].quaternion.copy(r);bones[j].updateMatrixWorld(true);};
+  // Bake the joint frames once in the unedited skeleton, then restore it.
+  const frames=jointFrames({T,bones,world,at,local,aim,set,tip,pos,rest,straight});
+  // Full toe extension is calibrated in the same neutral frame as ankle
+  // edits. Keep the shin's roll even when the default stance turns out.
+  const pointed=feet.map((j,i)=>{
+    if(!toes[i])return frames.zero(j);
+    const ray=pos(toes[i]).sub(at(j)).normalize();
+    return world(j-1).invert().multiply(q().setFromUnitVectors(ray,axis(j-1))).multiply(world(j)).normalize();
+  });
+  apply(blank);
+  function neutral(p,j){
+    apply(p);local(j,frames.zero(j));
+    const low=minimum();
+    if(low<0)lift(floor-low);
+    return saveBody(Object.assign(p.slice(),{free:p.free?.slice()}));
+  }
+  function jointAngles(p,j){
+    return frames.read(j,q().fromArray(p,4*j));
+  }
+  function jointBounds(p,j){
+    return frames.bounded(j,jointAngles(p,j));
+  }
   const translate=d=>{
     root.position.add(d.applyQuaternion(rot(root.parent).invert()).divide(vec().setFromMatrixScale(root.parent.matrixWorld)));
     root.updateMatrixWorld(true);
@@ -179,10 +195,6 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     p[76]=s.kind===2?s.height/100:0;
     return saveBody(p);
   }
-  function clampLocal(j,start,degrees){
-    const relative=bones[j].quaternion;
-    if(start.angleTo(relative)>degrees*rad)local(j,start.clone().rotateTowards(relative,degrees*rad));
-  }
   function elbow(j,target){
     const a=at(j),b=at(j+1),c=at(j+2),arm=j<12,sign=j===6||j===12?-1:1;
     const distance=target.distanceTo(a),line=target.clone().sub(a).normalize();
@@ -286,9 +298,9 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     const turn=q().setFromUnitVectors(span.normalize(),target.normalize());
     const saved=world(k);
     set(1,turn.multiply(world(1)));
-    clampLocal(1,q().fromArray(blank,4),29);
+    frames.limit(1);
     set(k,saved);
-    clampLocal(k,q().fromArray(blank,4*k),34);
+    frames.limit(k);
     return at(k).sub(from).sub(before);
   }
   function position(p,s,j,delta,isolated=false,retry=true){
@@ -404,8 +416,10 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     const d=vec().fromArray(delta),arm=j<12;
     if(j>=6){
       const a=j-(j-6)%3,tip=a+2;
+      let dragLine;
       if(j===tip||j===a+1){
         const target=at(tip).add(d);
+        if(arm)dragLine=target.clone().sub(at(a));
         if(handle&&arm){
           // The virtual lower link ends exactly where the finger touched the hand.
           // Rotate the forearm with the hand as a unit, preserving wrist flexion.
@@ -421,6 +435,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
           if(pole.lengthSq()<1e-8)pole.crossVectors(dir,Y);
           const along=(l*l+reach*reach-m*m)/(2*reach);
           const elbowDir=dir.clone().multiplyScalar(along).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,l*l-along*along)));
+          dragLine=dir.clone();
           const correction=q().setFromUnitVectors(C.sub(B).normalize(),dir.multiplyScalar(reach).sub(elbowDir).normalize());
           const end=correction.multiply(world(a+1));
           aim(a,elbowDir);set(a+1,end);
@@ -431,14 +446,15 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
         if(ray.lengthSq()<1e-8)return p;
         const flat=arm?null:world(a+2);
         aim(a,ray);
-        clampLocal(a,q().fromArray(blank,4*a),arm?172:121);
+        frames.limit(a);
         if(!arm&&s.kind<3)extend(a+2,s,flat);
       }
+      if(j!==a)frames.hinge(a,dragLine);
     }else{
       const a=4;
       const goal=at(a+1).add(d).sub(at(a));
       if(goal.lengthSq()>.00001)aim(a,goal);
-      clampLocal(a,q().fromArray(blank,4*a),46);
+      frames.limit(a);
     }
     return keepFloor(p,s);
   }
@@ -454,7 +470,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
       const ankles=j===0?feet.map(k=>[at(k),world(k)]):[];
       const r=mode==='twist'?Y:normal;
       set(j,spin(r,degrees).multiply(world(j)));
-      clampLocal(j,ref(j),[38,30,32,35,52,65][j]);
+      frames.limit(j);
       if(j===0&&s.kind<3){
         // Rotation is around the pelvis. Keep the original planted ankles.
         for(const [i,k] of feet.entries())if(modes(s)[i]!==5){
@@ -463,43 +479,38 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
         }
       }
       if(isolated&&old){
-        set(child,old);clampLocal(child,ref(child),child<4?38:62);
+        set(child,old);frames.limit(child);
       }
       if(j===0&&s.kind<3&&feet.some((k,i)=>modes(s)[i]!==5&&surface(k)>.005)){
         // Weight transfer takes precedence over an impossible pelvis angle.
         support(s,p.free);
       }
     }else if(mode==='twist'){
-      const axisOf=axis(segment===2?j-1:j);
-      set(j,spin(axisOf,degrees).multiply(world(j)));
-      if(segment===2)clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:72);
-      else if(segment===1)clampLocal(j,ref(j),153);
-      else clampLocal(j,ref(j),a<12?166:123);
+      // Pronation/supination belongs to the forearm, not the wrist.
+      const target=segment===2&&a<12?j-1:j;
+      const angles=jointAngles(p,target);
+      angles[2]+=degrees;
+      local(target,frames.compose(target,frames.bounded(target,angles)));
+      if(target!==j)frames.limit(j);
     }else if(segment===0){
       const d=right.clone().multiplyScalar(Math.sin(degrees*rad)).addScaledVector(vertical,Math.cos(degrees*rad));
       // Work from a neutral chain to avoid accumulating axial flips on a complete turn.
       const bend=axis(a).angleTo(axis(a+1));
       local(a,ref(a));local(a+1,ref(a+1));
       aim(a,d.clone());aim(a+1,d.clone());
-      clampLocal(a,ref(a),a<12?172:121);
+      frames.limit(a);
       const line=axis(a);
       const pole=normal.clone().multiplyScalar(a<12?1:-1);
       if(Math.abs(pole.dot(line))>.94)pole.copy(right).multiplyScalar(sign);
       pole.addScaledVector(line,-pole.dot(line)).normalize();
       aim(a+1,line.multiplyScalar(Math.cos(bend)).addScaledVector(pole,Math.sin(bend)));
+      frames.hinge(a);
     }else if(segment===1){
-      const line=axis(a),pole=axis(j);
-      pole.addScaledVector(line,-pole.dot(line));
-      if(pole.length()<.04){
-        pole.copy(Z).multiplyScalar(a<12?1:-1);
-        if(Math.abs(line.dot(Z))>.93)pole.copy(Y).multiplyScalar(a<12?1:-1);
-        pole.addScaledVector(line,-pole.dot(line));
-      }
-      const angle=Math.min(a<12?148:145,Math.max(0,degrees))*rad;
-      aim(j,line.multiplyScalar(Math.cos(angle)).addScaledVector(pole.normalize(),Math.sin(angle)));
+      const angles=jointAngles(p,j);
+      local(j,frames.compose(j,frames.bounded(j,[degrees,0,angles[2]])));
     }else{
       set(j,spin(normal,degrees).multiply(world(j)));
-      clampLocal(j,a<12?straight[+(a===9)]:ref(j),a<12?68:72);
+      frames.limit(j);
     }
     if(a>=12&&segment<2&&s.kind<3)extend(a+2,s,flat);
     return keepFloor(p,s);
@@ -511,9 +522,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     const normal=right.clone().cross(up).normalize(),segment=(j-6)%3;
     const from=vec().fromArray(ray).normalize();
     if(from.lengthSq()<.9)return p;
-    const start=world(j),base=bones[j].quaternion.clone();
-    const norm=segment===2&&j<12?straight[+(j===11)]:q().fromArray(blank,4*j);
-    const limit=(segment===2?(j<12?68:72):j<12?172:121)*rad;
+    const start=world(j);
     const depth=from.dot(normal),flat=Math.sqrt(Math.max(0,1-depth*depth));
     const heading=Math.atan2(from.dot(right),from.dot(up));
     function direction(u){
@@ -530,28 +539,34 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
       if(oldPole.lengthSq()>.0001&&pole.lengthSq()>.0001){
         const swing=Math.atan2(line.dot(oldPole.clone().cross(pole)),oldPole.dot(pole));
         set(j-1,spin(line,Math.max(-85,Math.min(85,swing/rad))).multiply(world(j-1)));
-        clampLocal(j-1,q().fromArray(blank,(j-1)*4),j<12?172:121);
+        frames.limit(j-1);
       }
       const bend=project(axis(j));
       if(bend.lengthSq()<.0001)bend.copy(pole);
       const theta=Math.min(line.angleTo(target),(j<12?148:145)*rad);
       if(bend.lengthSq()>.000001)aim(j,line.multiplyScalar(Math.cos(theta)).addScaledVector(bend.normalize(),Math.sin(theta)));
-      clampLocal(j,q().fromArray(blank,j*4),153);
+      frames.hinge(j-1);
       if(j>=12&&s.kind<3)extend(j+1,s,q().fromArray(p,4*(j+1)).premultiply(start));
       return keepFloor(p,s);
     }
     // Stop at the first limit, never wrap around to the opposite wrist pose.
-    const maxAngle=Math.max(norm.angleTo(base),limit)+1e-7;
     const low=segment===2?Math.min(0,surface(j)):0;
     const attempt=u=>{
       const target=direction(u);
       const turn=from.dot(target)<-.999999?spin(normal,-degrees*u):q().setFromUnitVectors(from,target);
       set(j,turn.multiply(start));
-      return norm.angleTo(bones[j].quaternion)<=maxAngle&&
-        (segment!==2||s.kind===2||surface(j)>=low-1e-6);
+      frames.limit(j);
+      return segment!==2||s.kind===2||surface(j)>=low-1e-6;
     };
     const steps=Math.max(1,Math.ceil(Math.abs(degrees)/12));
-    for(let n=1;n<=steps;n++)if(!attempt(n/steps)){
+    let previous=bones[j].quaternion.clone();
+    for(let n=1;n<=steps;n++){
+      if(attempt(n/steps)){
+        const next=bones[j].quaternion.clone();
+        if(n>1&&previous.angleTo(next)>45*rad){local(j,previous);break;}
+        previous=next;
+        continue;
+      }
       let lo=(n-1)/steps,hi=n/steps;
       for(let i=0;i<9;i++){const m=(lo+hi)/2;if(attempt(m))lo=m;else hi=m;}
       attempt(lo);break;
@@ -562,9 +577,7 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
   }
   function alignTip(p,s,j){
     if(j>=12)return pointFoot(p,s,j);
-    apply(p);local(j,straight[+(j===11)]);
-    if(surface(j)<0)return p;
-    return saveBody(p);
+    return neutral(p,j);
   }
   function pointFoot(p,s,j){
     apply(p);extend(j,s,world(j));
@@ -631,10 +644,67 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     return saveBody(p);
   }
 
+  // "One tap" keeps the pose. Only if the two shoe heights disagree
+  // solve the difference, using the user's knee plane, never a stance preset.
+  function touchDown(p,s,which){
+    apply(p);
+    const jumping=s.kind===2;
+    const saved=Object.assign(p.slice(),{toes:p.toes?.slice(),free:p.free?.slice()});
+    const active=feet.filter((j,i)=>which.includes(i)||!jumping&&modes(s)[i]!==5);
+    const anchors=active.map(j=>{
+      const hip=at(j-2),ankle=at(j),line=ankle.clone().sub(hip).normalize();
+      const pole=at(j-1).sub(hip);
+      pole.addScaledVector(line,-pole.dot(line));
+      if(pole.length()<.0005){
+        const toe=toes[feet.indexOf(j)];
+        pole.copy(toe?pos(toe).sub(ankle):Z);
+        pole.addScaledVector(line,-pole.dot(line));
+        if(pole.length()<.0001)pole.copy(Z);
+      }
+      return {j,ankle,pole:pole.normalize(),tilt:world(j),gap:surface(j)};
+    });
+    const lowest=Math.min(...anchors.map(a=>a.gap));
+    lift(floor-lowest);
+    if(anchors.some(a=>a.gap-lowest>.00025)){
+      for(let n=0;n<6;n++){
+        for(const {j,pole,tilt,ankle} of anchors){
+          const dy=floor-surface(j);
+          if(Math.abs(dy)<.00008)continue;
+          const goal=ankle.clone();goal.y=at(j).y+dy;
+          solve(j-2,goal,pole.clone());
+          set(j,tilt);
+        }
+        const gap=Math.max(...active.map(j=>surface(j)));
+        if(gap<floor+.00012)break;
+        lift(floor-gap);
+      }
+    }
+    // Impossible contact (e.g. a hand below both shoes): do not splay
+    // the legs, move the unmodified pose to its first surface instead.
+    if(minimum()<-.0002||anchors.some(({j,ankle})=>{
+      const b=at(j);return Math.hypot(b.x-ankle.x,b.z-ankle.z)>.0004;
+    })){
+      apply(saved);
+    }
+    lift(floor-minimum());
+    p[76]=0;p.free=[false,false];
+    s.nearest=[null,null];s.ankle=[null,null];
+    for(const [i,j] of feet.entries()){
+      const grounded=surface(j)<.004;
+      s.feet[i]=grounded?6:5;s.roll[i]=0;p.free[i]=!grounded;
+      s.ankle[i]=bones[j].quaternion.toArray();
+      if(grounded)s.nearest[i]={tilt:world(j).toArray(),toe:toes[i]?.quaternion.toArray()};
+    }
+    s.kind=s.landKind===1||s.kind===1?1:0;
+    delete s.autoAir;delete s.landKind;
+    saveBody(p);
+    return p.free.every(Boolean)?classify(p,s):p;
+  }
   // Explicit landing preserves the upper body and the lifted leg. First try
   // the current footprint. When unreachable, lower the pelvis or fit the stance.
   function land(p,s,which,nearest=false){
     if(s.kind>=3)return floorAfterMix(p,true);
+    if(nearest)return touchDown(p,s,which);
     const fromJump=s.kind===2;
     if(fromJump)s.kind=s.landKind===1?1:0;
     delete s.autoAir;delete s.landKind;
@@ -760,5 +830,5 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
         point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
     });
   }
-  return {build,move,slide,turn,steer,alignTip,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
+  return {build,move,slide,turn,steer,neutral,jointAngles,jointBounds,alignTip,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
 }

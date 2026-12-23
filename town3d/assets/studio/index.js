@@ -63,7 +63,7 @@ function stageHTML(){
   return `<div id="app">
   <header>${btn('close','×','icon quiet','aria-label="編集を閉じる"')}<strong id="sync" class="grow ellip">端末の下書き</strong>
   ${btn('undo','↶','icon','aria-label="元に戻す"')}${btn('redo','↷','icon','aria-label="やり直し"')}${btn('save','辞書登録','accent')}${btn('publish','公開','violet')}${btn('ezApply','反映','accent easyOnly')}</header>
-  <nav>${btn('phrase','振付メーカー','accent')}${btn('studioMix','振付スタジオ','accent')}${btn('easy','かんたん編集','on')}${btn('makePose','ポーズ作成','violet')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
+  <nav>${btn('easy','かんたん編集','on')}<small class="easyOnly" id="trialName"></small>${btn('ezShelf','保存一覧','easyOnly')}${btn('ezPreview','最初から再生','easyOnly')}<select id="song" aria-label="曲">${opts({short:'ショート',long:'ロング'},'short')}</select>${btn('place','辞書を開く','on')}${btn('zoomTop','8秒表示')}</nav>
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
@@ -3456,7 +3456,7 @@ export async function open(api){
       catch(err){pen=null;throw err;}
     });
   }
-  function openStudioMix(flow=false){
+  function openStudioMix(flow=false,projects=false){
     stop();
     const restore=rig.frameView(),app=$('#app');
     const finish=()=>{
@@ -3486,6 +3486,7 @@ export async function open(api){
       })
     });
     stopDetail=finish;
+    if(projects)studio.openPrevious();
   }
   function openMaker(){
     stop();
@@ -4625,7 +4626,7 @@ export async function open(api){
       play:(a,b)=>{locate(a);const prev=[lo,hi];lo=a;hi=b;const result=play();[lo,hi]=prev;return result;},
       add:item=>{remember();s.book.library.push(item);store();button('undo').disabled=false;},
       chooser:openChooser,travel:(v,path,i)=>work.travelEditor(v,path,i),
-      legacy:key=>key==='pad'?openPartPad():key==='menuMaker'?openMaker():key==='menuStudio'?openStudioMix():key==='menuPhrase'?openStudioMix(true):easyChoice(key),equipment:equipmentTools});
+      legacy:key=>key==='pad'?openPartPad():easyChoice(key),equipment:equipmentTools});
     if(draft?.trial&&cast[draft.trial.actor])s.actor=draft.trial.actor;
     hips=await getHips(idol);if(closed)return;
     await choose(s.actor);if(closed)return;
@@ -4635,7 +4636,7 @@ export async function open(api){
     if(prior&&s.recovered?.length)message('以前の下書きは「辞書を開く」から呼び出せます',4500);
     else if(s.book.revision!==book.revision)message('下書きを復元しました。公開版は「公開」で確認できます。',4800);
     const tr=$('#track');
-    work=workshop({$,esc,danceState,dictRows,defaultBridge:()=>easy?null:operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
+    work=workshop({$,esc,previous:projects=>openStudioMix(true,projects),danceState,dictRows,defaultBridge:()=>easy?null:operatorCatalog().defaultBridge,change,run,sheet,hide,ends,clip:current,session:()=>s,db:()=>db,now:()=>t,source:nativeScore,message,live,
       reset:x=>{bands?.reset();easy.anchor=null;easy.blank=!!routine()?.blank;t=x;viewport={a:x,span:Math.min(4,current().duration),song:s.song};},
       mark:()=>{easy.anchor=t;render();message('終点へ移動して「終点」をタップ');},
       overlay:items=>regionClip(current(),[...(routine().regions||[]),...items]),
