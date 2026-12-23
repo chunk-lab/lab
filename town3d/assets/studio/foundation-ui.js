@@ -188,7 +188,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   const terminal=()=>[8,11,14,17].includes(j);
   const wrap=x=>((x+540)%360)-180;
   function projection(){
-    const b=rig.bodyScreen(),a=b[j],end=b[terminal()?j+10:j+1],plane=rig.bodyPlane();
+    const b=rig.bodyScreen(j),a=b[j],end=a.palm||b[terminal()?j+10:j+1],plane=rig.bodyPlane();
     const ray=end.xyz.map((v,k)=>v-a.xyz[k]),d=plane[0].clone().fromArray(ray);
     const angle=Math.atan2(d.dot(plane[0]),d.dot(plane[1]))*180/Math.PI;
     return {a,end,plane,ray,angle,b};

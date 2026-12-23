@@ -167,6 +167,7 @@ export function makeRig(api,box,callbacks){
     fingers=handRig(score,by);
     for(const entry of tips){
       const prefix=entry.j===8?'RightHand':'LeftHand';
+      entry.knuckle=by(prefix+'Middle1');
       entry.tip=by(prefix+'Middle4')||by(prefix+'Middle3')||by(prefix+'Middle1');
       // Build a fixed palm frame from knuckles, independent of finger curls.
       const local=name=>bones[entry.j].worldToLocal(pos(by(prefix+name)));
@@ -392,14 +393,18 @@ export function makeRig(api,box,callbacks){
     bodyPlane(){
       return [vec().set(1,0,0),vec().set(0,1,0)].map(a=>a.applyQuaternion(cam.quaternion));
     },
-    bodyScreen(){
+    bodyScreen(steering=-1){
       const project=a=>{
         const p=a.clone().project(cam);
         return {x:(p.x+1)*w/2,y:(1-p.y)*h/2,z:p.z,xyz:a.toArray(),
           unit:plane(0,0,a).distanceTo(plane(100,0,a))/100};
       };
       const coords=bones.map(b=>project(pos(b)));
-      for(const {j,tip} of tips)coords[j+10]=project(pos(tip||bones[j]));
+      for(const {j,tip,knuckle} of tips){
+        // Keep the fingertip hit target even if the hand is holding a mic.
+        coords[j+10]=project(pos(tip||bones[j]));
+        if(j===steering&&knuckle)coords[j].palm=project(pos(knuckle));
+      }
       toes.forEach((t,i)=>{const j=14+3*i;coords[j+10]=project(pos(t?.b||bones[j]));});
       return coords;
     },
