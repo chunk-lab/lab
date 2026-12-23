@@ -13,7 +13,9 @@ function chestFrame(T,p){
 }
 // Solve on the reference armature in actor space. Keep the bend on the
 // outside of each elbow and preserve the wrist frame during torso motion.
-function reach(T,p,i,chest,target,pole,frame){
+// Neutral hand rotation relative to each forearm in the dance rig.
+const wristRest=[[-.039634,.009494,-.240111,.96989],[-.068368,.060233,.15926,.983023]];
+function reach(T,p,i,chest,target,pole,frame,roll=false){
   const d=arms[i],j=6+3*i;
   const upper=V(T,...d.upper),lower=V(T,...d.lower);
   const root=V(T,...d.offset).applyQuaternion(chest);
@@ -30,7 +32,18 @@ function reach(T,p,i,chest,target,pole,frame){
     parent.invert().multiply(desired).normalize().toArray(p,k*4);
     parent.copy(desired);
   }
-  parent.invert().multiply(frame).normalize().toArray(p,(j+2)*4);
+  const wrist=parent.invert().multiply(frame).normalize();
+  if(roll){
+    // Transfer the axial component to the forearm. Rotating about the
+    // elbow-to-wrist line preserves both the wrist point and palm direction.
+    const axis=V(T,...d.lower).normalize();
+    const rel=wrist.clone().multiply(Q(T).fromArray(wristRest[i]).invert());
+    const a=rel.x*axis.x+rel.y*axis.y+rel.z*axis.z;
+    const turn=Q(T).set(axis.x*a,axis.y*a,axis.z*a,rel.w).normalize();
+    Q(T).fromArray(p,(j+1)*4).multiply(turn).normalize().toArray(p,(j+1)*4);
+    wrist.premultiply(turn.invert());
+  }
+  wrist.toArray(p,(j+2)*4);
 }
 export function heart(T,p,mode='half',x=.057,y=.012,z=.176,pulse=0){
   const chest=chestFrame(T,p),h=hands(p[79]);
@@ -38,7 +51,7 @@ export function heart(T,p,mode='half',x=.057,y=.012,z=.176,pulse=0){
     const side=2*i-1,d=arms[i];
     const point=mode==='half'?V(T,x+side*.083,y-.014+side*.0025,z-side*.002+pulse):
       V(T,side*.164,.025+pulse,.156);
-    reach(T,p,i,chest,point,V(T,side,-1,.08),Q(T).fromArray(d[mode].frame));
+    reach(T,p,i,chest,point,V(T,side,-1,.08),Q(T).fromArray(d[mode].frame),mode==='kyun');
   }
   p[79]=encode({l:mode==='half'?20:19,r:mode==='half'?20:19,swap:h.swap});
   return p;

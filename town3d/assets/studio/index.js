@@ -1,6 +1,6 @@
 import {defaults as foundationDefaults} from './foundation.js';
 import {easyControls} from './easy-controls.js';
-import {blankEdits,put} from './edit-points.js';
+import {blankEdits,cutLinks,planHolds,put} from './edit-points.js';
 import {studioMix} from './studio-mix.js';
 import {poseMaker} from './pose-maker.js';
 import {partEditor,neckPad} from './part-pad.js';
@@ -1485,6 +1485,7 @@ export async function open(api){
     for(const v of current().routine?.regions||[])if(v.snap&&v.outerFade==null){
       v.outerFade=true;v.enter=ms(Math.min(v.at,.16));v.leave=.18;
     }
+    planHolds(current().routine);
     selecting=jointOpen=show=false;ik=compare=zoom=true;magnet=wave=false;
     lane='all';lo=beats=0;hi=null;scope.ids=[...all];scope.lock=[];
     t=resumeTrial?.time??(blank?0:t);
@@ -2227,10 +2228,22 @@ export async function open(api){
       return a;
     }
     let review,editingBody=false,cursor=at,manual=resume?.manual||[],stepsBack=resume?.stepsBack||[];
-    function withPoints(c){
+    function newInstructions(r,d,items){
+      if(!easy||old)return;
+      const order=r.poseOrder=(r.poseOrder||0)+1;
+      function visit(v){
+        if(v.children)return v.children.forEach(visit);
+        if(v.type==='travel'||!v.ids?.length)return;
+        v.poseOrder=order;
+        cutLinks(d,v.at,endOf(v),v.ids);
+      }
+      items.forEach(visit);
+    }
+    function withPoints(c,items=draft){
       if(!easy)return c;
       const d=c.routine.edits=copy(clip.routine.edits||blankEdits());
-      for(const k of manual)put(d,copy(k));
+      newInstructions(c.routine,d,items);
+      for(const k of manual)put(d,{...copy(k),poseOrder:c.routine.poseOrder});
       return ec.prepare(c);
     }
     const adjusted=()=>{
@@ -2770,12 +2783,13 @@ export async function open(api){
         if(!v.bridge&&!old&&!options.overlay&&!parentPath?.length&&!isGroup&&r.blank&&!options.length&&draft.length===1&&v.type==='pose'&&!v.manual&&!options.fixed&&!v.timed&&!v.ends&&!v.mirror&&v.mode!=='delta'&&v.strength===1&&!regionAt()){
           authorPose(v.p,v.name,v.thumb,v.ground,v.ids,false,v);
         }else{
+          newInstructions(r,r.edits??=blankEdits(),draft);
           r.regions=assemble([mixed()]);
           if(v.insert)r.regions=r.regions.filter(o=>o===v||!o.insert||o.at!==v.at);
           if(!old)bands?.clear();
           easy.focusLast=!old&&(v.isolation||v.snap&&v.ids.length<all.length);
         }
-        for(const k of manual)put(r.edits??=blankEdits(),k);
+        for(const k of manual)put(r.edits??=blankEdits(),{...k,poseOrder:r.poseOrder});
         t=manual.at(-1)?.at??(v.finishHold?duration:v.at);revealPoint(t);
       });
     }
@@ -2785,7 +2799,7 @@ export async function open(api){
       if(op==='edge'){
         const preview=value=>{
           const next=draft.slice();next[selected]=value;
-          return withPoints(regionClip(clip,assemble(next.length===1?next:[bundle(next,false,next[0],{mixSet:true})])));
+          return withPoints(regionClip(clip,assemble(next.length===1?next:[bundle(next,false,next[0],{mixSet:true})])),next);
         };
         const back=value=>{
           if(value){rememberDraft();draft[selected]=value;}

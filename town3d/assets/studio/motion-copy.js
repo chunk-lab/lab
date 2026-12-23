@@ -104,8 +104,8 @@ export function pasteMotion(d,source,at,duration,newId,next,moving=false){
     }
   }
   for(const k of points){
-    delete k.edgeId;
-    if(range)k.until=Math.min(k.until??end,end);
+    delete k.edgeId;delete k.stops;delete k.remaining;delete k.poseOrder;
+    if(range){k.until=Math.min(k.until??end,end);k.rangeOnly=true;}
     else{
       trimPoints(d,p=>p.at===k.at,k.ids);
       if(!k.authored&&k.until==null&&next)k.until=next(k.at);

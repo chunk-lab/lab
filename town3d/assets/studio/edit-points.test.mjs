@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {blankEdits,bakeMotion,syncEnds,applyEdits,carry,selection,connect,freeze,movePoint,put,point,affected,seams} from './edit-points.js';
+import {planHolds,blankEdits,bakeMotion,syncEnds,applyEdits,carry,selection,connect,freeze,movePoint,put,point,affected,seams} from './edit-points.js';
 import {changedParts} from './studio-adjust.js';
 const right=[6,7,8,20],left=[9,10,11,19];
 const pose=x=>{
@@ -157,4 +157,23 @@ test('pasted step ends supersede old points and never erase an intermediate join
   const sync=()=>syncEnds(d,bands,(_,s)=>s==='entry'?1:1.75,true);
   sync();sync();armAngle(sample(1),.4);armAngle(sample(1.6),.8);armAngle(sample(1.75),.4);
   key(1.75,.6);sync();armAngle(sample(1.75),.6);assert.equal(d.points.length,3);
+});
+test('new arm movement ends only the overlapping part of a timed pose, even at the same beat',()=>{
+  const {d,sample}=movingStep();
+  const k=point(pose(.3),[...right,...left],{id:1,at:1,until:3,authored:true,poseOrder:1});
+  put(d,k);
+  const v={at:2,ids:right,poseOrder:2};
+  const plan=()=>planHolds({edits:d,regions:[{children:[v]}]});
+  plan();armAngle(sample(1.5),.3);armAngle(sample(2),2);
+  assert.deepEqual(sample(2).slice(36,48),pose(.3).slice(36,48));
+  assert.deepEqual(sample(3).slice(36,48),pose(3).slice(36,48));
+  v.at=1;plan();armAngle(sample(1),1);
+  k.poseOrder=2;plan();armAngle(sample(1),.3);
+  k.poseOrder=1;planHolds({edits:d});armAngle(sample(2),.3);
+});
+test('a temporary range reveals the prior pose, but a replacement cannot leave a stale pose behind',()=>{
+  const {d,sample,key}=movingStep();
+  key(1,.4);key(2,.5,{until:3,rangeOnly:true});key(4,.6,{until:5,rangeOnly:false});
+  planHolds({edits:d});
+  armAngle(sample(2.5),.5);armAngle(sample(3),.4);armAngle(sample(4),.6);armAngle(sample(5),5);
 });

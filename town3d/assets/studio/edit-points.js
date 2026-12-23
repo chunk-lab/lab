@@ -26,7 +26,7 @@ export function put(d,k){
     cutLinks(d,k.at,Math.min(v.end,k.until??Infinity),k.ids);
   d.points=d.points.filter(p=>p.id!==k.id);
   // A shorter overlay must reveal the original key again at the range end.
-  for(const p of d.points)if(p.at===k.at&&!(k.authored&&k.until<(p.until??Infinity)))p.ids=p.ids.filter(i=>!k.ids.includes(i));
+  for(const p of d.points)if(p.at===k.at&&!(k.authored&&k.rangeOnly!==false&&k.until<(p.until??Infinity)))p.ids=p.ids.filter(i=>!k.ids.includes(i));
   d.points=d.points.filter(p=>p.ids.length);
   d.points.push(k);d.points.sort((a,b)=>a.at-b.at);
 }
@@ -112,26 +112,73 @@ export function carry(out,d,t){
     if(!k.authored&&k.until==null)apply(out,k.values,k.channels,k.ids,origin);
   }
 }
+// Resolve competing assignments at edit time. A step starts a new instruction
+// only on the channels it actually drives. A pose added to that step later
+// still wins at the same instant. Keep the points intact for undo / removal.
+export function planHolds(r){
+  const d=r.edits;
+  if(!d?.points.length)return;
+  const starts=[];
+  function visit(items){
+    for(const v of items||[]){
+      if(v.children)visit(v.children);
+      else if(v.type!=='travel'&&v.ids?.length&&v.strength!==0&&v.ratio!==0)starts.push(v);
+    }
+  }
+  visit(r.regions);visit(r.isolations);visit(r.steps);
+  // Points are time-sorted. Track the next instruction separately for each joint.
+  const next=new Map();
+  for(let i=d.points.length-1;i>=0;i--){
+    const k=d.points[i];
+    delete k.remaining;
+    delete k.stops;
+    if(!k.authored)continue;
+    const stop=(v,t)=>{
+      for(const j of v.ids)if(k.ids.includes(j)){
+        const ends=k.stops??={};
+        ends[j]=Math.min(t,ends[j]??Infinity);
+      }
+    };
+    for(const v of starts){
+      if(v.at>=k.until||v.at<k.at)continue;
+      if((v.poseOrder||0)>(k.poseOrder||0)||k.until==null&&v.at>k.at)stop(v,v.at);
+    }
+    for(const j of k.ids){
+      const at=next.get(j);
+      if(k.until==null&&at>k.at){
+        const ends=k.stops??={};
+        ends[j]=Math.min(at,ends[j]??Infinity);
+      }
+      if(!k.rangeOnly)next.set(j,k.at);
+    }
+    // Cache the remaining channels per boundary. No per-frame filtering of
+    // older poses, including points that have entirely expired.
+    if(k.stops)k.remaining=[...new Set(Object.values(k.stops))].sort((a,b)=>a-b)
+      .map(at=>({at,ids:k.ids.filter(j=>!(k.stops[j]<=at))}));
+  }
+}
+export function activePoseIds(k,t){
+  if(t<k.at-eps||t>=k.until-eps&&t>k.at+eps)return [];
+  if(k.remaining)for(let i=k.remaining.length-1;i>=0;i--){
+    if(t>=k.remaining[i].at-eps)return k.remaining[i].ids;
+  }
+  return k.ids;
+}
 export function applyEdits(out,d,t,offset){
   const clips=d.clips;
   if(clips)for(const v of clips)if(t>=v.at-eps&&t<v.end-eps)sampleRow(out,v,t,offset);
   for(const k of d.points){
     if(k.at>t+eps)break;
     if(!k.authored&&k.until==null||t>=k.until-eps&&t>k.at+eps)continue;
-    if(k.authored){
-      // These are absolute local poses above the mixed steps. A later
-      // point writes only its own channels. A bounded point expires.
-      if(k.keep&&k.motion&&t>k.at+eps)sampleRow(out,k.motion,t,offset,k.ids);
-      else apply(out,k.values,k.channels,k.ids,offset);
-      continue;
-    }
-    // A hold which started before a pasted clip may resume after its end.
-    let ids=k.ids;
+    // A range paste temporarily owns only its pasted channels.
+    let ids=activePoseIds(k,t);
+    if(!ids.length)continue;
     if(clips)for(const v of clips)if(k.at<v.at&&t>=v.at-eps&&t<v.end-eps&&intersects(ids,v.ids))
       ids=ids.filter(i=>!v.ids.includes(i));
-    apply(out,k.values,k.channels,ids,offset);
+    if(k.keep&&k.motion&&t>k.at+eps)sampleRow(out,k.motion,t,offset,ids);
+    else apply(out,k.values,k.channels,ids,offset);
   }
-  for(const k of d.points)if(Math.abs(k.at-t)<eps)apply(out,k.values,k.channels,k.ids,offset);
+  for(const k of d.points)if(!k.authored&&Math.abs(k.at-t)<eps)apply(out,k.values,k.channels,k.ids,offset);
   // A point omitted from a multi-selection cannot flash into its middle.
   for(const v of d.links)if(inSpan(v,t)&&t<v.end-eps)sampleRow(out,v,t,offset);
   for(const v of d.mic)if(inSpan(v,t)){
@@ -179,19 +226,19 @@ export function bakeMotion(T,k,end,source,neutral){
 
 // A step's edited ends are ordinary editable points, sharing one clock
 // and one priority with poses added on the beat or by dragging a joint.
-export function syncEnds(d,regions,stamp,commit=false){
+export function syncEnds(d,regions,stamp,commit=false,poseOrder=0){
   const ends=new Map();
   function visit(rows){
     for(const v of rows||[]){
       for(const [slot,e] of Object.entries(v.ends||{})){
-        if(e.poseId&&e.p)ends.set(e.poseId,{slot,e,at:stamp(v,slot)});
+        if(e.poseId&&e.p)ends.set(e.poseId,{slot,e,at:stamp(v,slot),end:ms(v.at+v.length)});
       }
       if(v.children)visit(v.children);
     }
   }
   visit(regions);
   d.points=d.points.filter(k=>!k.edgeId||ends.has(k.edgeId));
-  for(const [id,{slot,e,at}] of ends){
+  for(const [id,{slot,e,at,end}] of ends){
     const old=d.points.find(k=>k.edgeId===id);
     if(!e.pendingPose&&(!old||old.at===at))continue;
     const ids=(e.pendingPose?e.ids:old.ids).filter(j=>!blocked(d,at,[j]));
@@ -202,7 +249,7 @@ export function syncEnds(d,regions,stamp,commit=false){
     if(commit)delete e.pendingPose;
     const p=Object.assign(e.p.slice(),{toes:e.toes});
     const name=slot==='entry'?'入り':slot==='exit'?'抜き':'頂点';
-    put(d,point(p,ids,{id,edgeId:id,at,name,authored:true,keep:e.keep,thumb:e.thumb}));
+    put(d,point(p,ids,{id,edgeId:id,at,name,poseOrder,rangeOnly:false,until:end>at?end:undefined,authored:true,keep:e.keep,thumb:e.thumb}));
   }
 }
 

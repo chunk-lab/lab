@@ -77,3 +77,11 @@ test('new hand shapes use unit rotations and curl the index toward the palm on b
     assert.ok(tip.z<-.25);
   }
 });
+test('one-handed kyun rolls the forearm without twisting the wrist or moving the opposite arm',()=>{
+  const p=idols[15].p.slice(),right=p.slice(24,36);
+  heartPose(T,p,'片手の小さな愛');
+  const wrist=new T.Quaternion().fromArray(p,44).multiply(new T.Quaternion(-.068368,.060233,.15926,.983023).invert());
+  const axis=new T.Vector3(...arms[1].lower).normalize();
+  assert.ok(Math.abs(new T.Vector3(wrist.x,wrist.y,wrist.z).dot(axis))<1e-5);
+  assert.deepEqual(p.slice(24,36),right);
+});

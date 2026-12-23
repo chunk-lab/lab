@@ -482,7 +482,7 @@ export function makeRig(api,box,callbacks){
         const data=fingers.frames[side][['kyun','half','ok'][id-19]];
         q.multiply(quat().fromArray(data.frame).invert());
         const center=id===20?vec().set(-sign*.05,.022,-.016):
-          id===21?vec().set(-sign*.026,.079,-.01):vec().set(-sign*.017,.044,-.032);
+          id===21?vec().set(-sign*.026,.079,-.01):vec().set(-sign*.014,.064,.002);
         a.add(center.applyQuaternion(q));
       }else a.add(vec().set(0,face?.096:.058,0).applyQuaternion(q));
       const lens=new T.PerspectiveCamera(30,1,face?.36:.225,face?1.3:id===21?.50:.45);

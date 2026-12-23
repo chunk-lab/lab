@@ -1472,3 +1472,13 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 .fbMotion button{padding:4px 9px;font-size:12px;min-height:31px;color:var(--a)}
 #view:has(.fbMotion) .fbNote{bottom:40px}
 @media(max-height:680px){#view:has(.fbMotion) .fbNote{bottom:38px;font-size:10px;padding:2px 6px}.fbMotion{bottom:1px}}
+#view .fbMotion{max-width:99%;gap:5px;padding-inline:4px}
+#view .fbMotion button{padding-inline:5px}
+#view .fbMotion .fbLength{color:#fff;background:#50478c}
+#app .ecDuration{z-index:100}
+.ecDuration input{width:7em}
+@media(max-width:360px){#view .fbMotion,#view .fbMotion button{font-size:10px}#view .fbMotion{gap:2px}}
+#ecLane button.ecHold{height:24px;min-height:0;min-width:6px;background:#185055;border:1px solid #5fd4c4;color:#d9fffb;white-space:nowrap;justify-content:center;overflow:hidden;font-size:11px}
+#ecLane .ecHold span{position:absolute;top:0;bottom:0;width:min(41%,22px)}
+#ecLane .ecHold span:first-child{left:0;border-left:4px solid #7fe4d6}
+#ecLane .ecHold span:last-child{right:0;border-right:4px solid #7fe4d6}
