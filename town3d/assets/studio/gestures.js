@@ -36,7 +36,7 @@ export function heart(T,p,mode='half',x=.057,y=.012,z=.176,pulse=0){
   const chest=chestFrame(T,p),h=hands(p[79]);
   for(let i=0;i<2;i++){
     const side=2*i-1,d=arms[i];
-    const point=mode==='half'?V(T,x+side*.068,y+side*.0035,z+side*.004+pulse):
+    const point=mode==='half'?V(T,x+side*.083,y-.014+side*.0025,z-side*.002+pulse):
       V(T,side*.164,.025+pulse,.156);
     reach(T,p,i,chest,point,V(T,side,-1,.08),Q(T).fromArray(d[mode].frame));
   }
@@ -63,7 +63,7 @@ export function gesture(T,p,k,phase,amp){
   const chest=chestFrame(T,p);
   for(let i=0;i<2;i++){
     const side=2*i-1,j=6+3*i;
-    const frame=Q(T).setFromAxisAngle(V(T,0,0,1),side*.46).multiply(Q(T).fromArray(arms[i].kyun.frame));
+    const frame=Q(T).setFromAxisAngle(V(T,0,0,1),side*.46).multiply(Q(T).fromArray(arms[i].wave));
     reach(T,p,i,chest,V(T,.196*side,.136,.095),V(T,side,-1,-.4),frame);
     const pivot=k===41?j:k===42?j+1:j+2;
     const parent=chest.clone().multiply(Q(T).fromArray(arms[i].shoulder));

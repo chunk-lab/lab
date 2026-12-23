@@ -1,16 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {encode,hands,easeHands,validHand} from './hands.js';
+import {arms,wideHands} from './gesture-data.js';
+import {encode,hands,easeHands,validHand,labels} from './hands.js';
 import {gesture,gestureNames,heartPose} from './gestures.js';
 import {order,poseRank} from './dictionary-order.js';
 import {idols} from './idol-poses.js';
 import {isolations} from './routine.js';
 test('new hand shapes survive storage and legacy pairs keep their original codes',()=>{
-  for(let l=0;l<21;l++)for(let r=0;r<21;r++)for(const swap of [true,false]){
+  for(let l=0;l<labels.length;l++)for(let r=0;r<labels.length;r++)for(const swap of [true,false]){
     const a=encode({l,r,swap});
     assert.deepEqual(hands(Math.fround(a)),{l,r,swap});
     if(l<19&&r<19)assert.equal(a,8+2*(l+19*r)+Number(swap));
+    else if(l<=20&&r<=20)assert.equal(a,730+15*730**2+2*(l+21*r)+Number(swap));
     for(let i=1;i<11;i++){
       const code=easeHands(a,encode({l:20,r:20,swap}),i/11);
       assert.ok(validHand(code));assert.equal(Math.fround(code),code);
@@ -51,4 +53,27 @@ test('grouping is a permutation of stable IDs',()=>{
   }
   assert.equal(poseRank('エアハート'),poseRank('胸元ハート'));
   assert.equal(poseRank('スタージャンプ'),poseRank('横へジャンプ'));
+});
+
+test('OK transitions are lossless in Float32, including the largest pair and either mic side',()=>{
+  assert.equal(labels[21],'オッケー');
+  for(const swap of [true,false])for(let l=0;l<22;l++)for(let r=0;r<22;r++){
+    const a=encode({l,r,swap}),b=encode({l:21,r:21,swap});
+    for(const [from,to] of [[a,b],[b,a]])for(const i of [1,5,6,10]){
+      const code=easeHands(from,to,i/11);
+      assert.ok(validHand(code));assert.equal(Math.fround(code),code);
+      assert.deepEqual(hands(code),hands(i<=5?from:to));
+    }
+  }
+});
+test('new hand shapes use unit rotations and curl the index toward the palm on both rigs',()=>{
+  for(const bank of [arms,wideHands])for(const side of bank)for(const mode of ['half','kyun','ok']){
+    const {frame,shape}=side[mode];
+    assert.equal(shape.length,15);
+    for(const v of [frame,...shape])assert.ok(Math.abs(Math.hypot(...v)-1)<.000002);
+    const q=new T.Quaternion();
+    for(const v of shape.slice(0,3))q.multiply(new T.Quaternion(...v));
+    const tip=new T.Vector3(0,1,0).applyQuaternion(q);
+    assert.ok(tip.z<-.25);
+  }
 });

@@ -1,6 +1,5 @@
 import {adjustParts} from './part-pad.js';
 import {headset} from './equipment.js';
-import {arms} from './gesture-data.js';
 import {floorRig} from './floor.js';
 import {orientMic,defaultMic} from './performance.js';
 import {handRig,encode,hands} from './hands.js';
@@ -476,13 +475,17 @@ export function makeRig(api,box,callbacks){
     closeup(canvas,which,tile=false){
       const face=which==='neck',bone=bones[face?5:which==='r'?8:11];
       const a=pos(bone),q=face?rot(stage):rot(bone);
-      const id=!face&&hands(pose[79])[which],special=id===19||id===20;
-      const distance=face?.82:.34;
+      const id=!face&&hands(pose[79])[which],special=id===19||id===20||id===21;
+      const distance=face?.82:id===21?.376:.34;
       if(special){
-        q.multiply(quat().fromArray(arms[which==='l'?1:0][id===20?'half':'kyun'].frame).invert());
-        a.add((id===20?vec().set(which==='l'?-.033:.033,.016,-.022):vec().set(0,.056,0)).applyQuaternion(q));
+        const side=which==='l'?1:0,sign=side?1:-1;
+        const data=fingers.frames[side][['kyun','half','ok'][id-19]];
+        q.multiply(quat().fromArray(data.frame).invert());
+        const center=id===20?vec().set(-sign*.05,.022,-.016):
+          id===21?vec().set(-sign*.026,.079,-.01):vec().set(-sign*.017,.044,-.032);
+        a.add(center.applyQuaternion(q));
       }else a.add(vec().set(0,face?.096:.058,0).applyQuaternion(q));
-      const lens=new T.PerspectiveCamera(30,1,face?.36:.225,face?1.3:.45);
+      const lens=new T.PerspectiveCamera(30,1,face?.36:.225,face?1.3:id===21?.50:.45);
       lens.position.copy(a).add(vec().set(0,0,face||special?distance:-distance).applyQuaternion(q));
       lens.up.set(0,1,0).applyQuaternion(q);lens.lookAt(a);
       const n=Math.min(w,h,canvas.width);
@@ -499,7 +502,13 @@ export function makeRig(api,box,callbacks){
       const before=pose,wasMic=displayEquipment,base=before.slice();
       bones.forEach((b,i)=>base.splice(4*i,4,...stand[sex][b.name]));
       const hand=hands(before[79]);hand[which]=id;
-      base[79]=encode(hand);apply(base,wasMic&&which===(hand.swap?'l':'r'),sex==='m',true);
+      base[79]=encode(hand);apply(base,id<19&&wasMic&&which===(hand.swap?'l':'r'),sex==='m',true);
+      if(id>=19){
+        // Only the thumbnail uses an outstretched arm and an unobstructed hand.
+        const a=which==='l'?9:6,dir=vec().set(a===9?1:-1,0,0);
+        aim(bones[a],bones[a+1],dir);aim(bones[a+1],bones[a+2],dir);
+        put(bones[a+2],quat().setFromUnitVectors(vec().set(0,1,0),dir));
+      }
       this.closeup(canvas,which,true);
       apply(before,wasMic,sex==='m');
     },

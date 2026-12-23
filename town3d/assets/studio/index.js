@@ -3552,7 +3552,7 @@ export async function open(api){
     const box=$('#detail'),lens=document.createElement('canvas');
     lens.width=lens.height=240;lens.id='lens';$('#view').append(lens);
     const angles=[['正面',0,0,0],['左に傾ける',0,0,-15],['右に傾ける',0,0,15],['深く左',0,0,-29],['深く右',0,0,29],['あごを引く',0,13,0],['上向き',0,-21,0],['左向き',46,0,0],['右向き',-46,0,0],['うなずき',0,16,0],['左右に振る',30,0,0]];
-    const items=neck?angles.map((a,i)=>i):held?[19,20,18]:[19,20,...Array.from({length:14},(_,i)=>i+4),0,1,2,3];
+    const items=neck?angles.map((a,i)=>i):held?[19,20,21,18]:[19,20,21,...Array.from({length:14},(_,i)=>i+4),0,1,2,3];
     let selected=neck?-1:items.indexOf(hand[which]),patches,custom=false,raf,thumbJob;
     const title=i=>neck?angles[i][0]:labels[i];
     box.hidden=false;box.scrollTop=0;$('#panel').scrollTop=0;

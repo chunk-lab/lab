@@ -284,11 +284,11 @@ export function orientMic(T,mic,mount,settings=defaultMic){
     }
   }
   const grip=mic.parent.userData?.heartGrip;
-  if(grip&&(grip.half||grip.kyun)){
-    const s=grip.left?1:-1,amount=grip.half+grip.kyun;
-    mic.position.lerp(v().set(-s*(.009+.012*grip.kyun),.051,-.023),amount);
+  if(grip&&(grip.half||grip.kyun||grip.ok)){
+    const s=grip.left?1:-1,ok=grip.ok||0,amount=grip.half+grip.kyun+ok;
+    mic.position.lerp(v().set(-s*(.028-.007*grip.kyun),.051,-.023),amount);
     // Keep the grille outside the silhouette of the index and thumb.
-    const axis=v().set(s*(grip.half-.95*grip.kyun),-.34*grip.half+.38*grip.kyun,-.83*grip.half+.25*grip.kyun).normalize();
+    const axis=v().set(-s*amount,-.26*grip.half+.05*grip.kyun,-.48*grip.half-.31*grip.kyun-.25*ok).normalize();
     if(axis.lengthSq())q.slerp(Q().setFromUnitVectors(v().set(0,1,0),axis),amount);
   }
   if(mode===forearmMic){
