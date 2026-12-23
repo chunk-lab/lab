@@ -7,7 +7,7 @@ import {all,bodyPicker,combine} from './parts.js';
 import {hands} from './hands.js';
 import {id,joints,clamp} from './animation.js';
 import {ms,endOf} from './routine.js';
-import {affected,applyEdits,blankEdits,blocked,connect,freeze,inSpan,intersects,movePoint,point,put,rebuild,selection,seams} from './edit-points.js';
+import {bakeMotion,syncEnds,affected,applyEdits,blankEdits,blocked,connect,freeze,inSpan,intersects,movePoint,point,put,rebuild,selection,seams} from './edit-points.js';
 
 const clone=structuredClone;
 const starKey='town:studio:favoritePoses';
@@ -43,9 +43,40 @@ export function easyControls(api){
     return {T:api.T,profile,mount:api.mount,offset:anim.offset,neutral,body:profile.body(),
       sample:t=>anim.sample(c,t),raw:t=>anim.sample(raw,t)};
   }
-  function prepare(c=current()){
-    const d=c.routine?.edits;
-    if(d&&(d.locks.length||d.mic.some(m=>m.guard)))rebuild(d,env(c));
+  function edgeStamp(v,slot){
+    if(slot==='entry')return v.at;
+    if(slot==='peak')return ms(v.at+v.length/2);
+    const end=endOf(v),a=Math.max(v.at,atBeat(end-.003));
+    return Math.min(end-.001,ms(a+.75*(end-a)));
+  }
+  // Original motion is the mix of steps and pasted clips without authored
+  // holds, links, guards or locks. Never sample a previous playback frame.
+  function sourceOf(c){
+    const edits={...blankEdits(),clips:c.routine?.edits?.clips};
+    const base={...c,routine:{...c.routine,edits}};
+    return t=>anim.sample(base,t);
+  }
+  function prepare(c=current(),commit=false){
+    if(!c.routine)return c;
+    const d=c.routine.edits??=blankEdits();
+    syncEnds(d,c.routine.regions,edgeStamp,commit);
+    let source;
+    for(const k of d.points){
+      if(!k.keep){delete k.motion;continue;}
+      const nextKey=d.points.find(x=>x.at>k.at&&k.ids.every(j=>x.ids.includes(j)));
+      let end=Math.min(k.until??Infinity,nextKey?.at??Infinity,c.duration);
+      if(c.routine.blank){
+        // The silent canvas has no moving backing beyond its last band.
+        let last=k.at;
+        for(const v of c.routine.regions||[])last=Math.max(last,endOf(v));
+        for(const v of d.clips||[])last=Math.max(last,v.end);
+        end=Math.min(end,last);
+      }
+      source??=sourceOf(c);
+      k.motion=bakeMotion(api.T,k,Math.max(end,k.at),source,neutral);
+    }
+    if(d.locks.length||d.mic.some(m=>m.guard))rebuild(d,env(c));
+    if(commit)for(const k of d.points)if(k.edgeId&&!k.thumb)k.thumb=poseThumb(anim.sample(c,k.at));
     return c;
   }
   function clear(){
@@ -117,11 +148,8 @@ export function easyControls(api){
     });
     el.querySelector('input').select();
   }
-  function buildKey(p,ids,base,at,name,thumb,c=current()){
-    const active=c.routine?.regions?.some(v=>v.at<=at&&endOf(v)>at&&v.type!=='travel')||!c.routine?.blank;
-    const clip=c.routine?.edits?.clips?.findLast(v=>at>=v.at&&at<v.end&&intersects(v.ids,ids));
-    const until=clip?Math.min(next(at),clip.end):active?next(at):undefined;
-    return point(neutral(p),ids,{id:id(),at,until,base:clone(base),name,thumb});
+  function buildKey(p,ids,base,at,name,thumb){
+    return point(neutral(p),ids,{id:id(),at,authored:true,base:clone(base),name,thumb});
   }
   function record(k,d=edit()){
     // A deliberate edit takes priority from its instant. Leave earlier samples
@@ -130,6 +158,8 @@ export function easyControls(api){
   }
   function direct({touch,initial,base,kind,mask,at=time(),name,sequence,context,edge}={}){
     stop();close();
+    const range=!context&&!edge&&state().range;
+    if(range&&!sequence){at=range[0];if(touch)initial??=frame(time());else seek(at);}
     const c=context?.clip||current(),d=c.routine?.edits||empty;
     const prior=d.points.findLast(k=>k.at<=at);
     const p=initial||anim.sample(c,at),locks=[...new Set(d.locks.filter(l=>inSpan(l,at)).flatMap(l=>l.ids))];
@@ -144,6 +174,19 @@ export function easyControls(api){
     }
     const nextAt=next(at);
     const opts={camera:sequence,undoLast:!context&&api.canUndo()?()=>{dispose();dispose=null;api.undo();}:null,next:!context&&nextAt>at,save:(v,b)=>save(v,b,name||title(at))};
+    const selected=state().customParts?state().ids:null;
+    const existing=d.points.findLast(k=>same(k.at,at)&&(!selected||intersects(selected,k.ids)));
+    opts.keep=!initial&&!!existing?.keep;
+    opts.target=(j,mirror)=>{
+      const group=zones.findIndex(([,ids])=>ids.includes(j));
+      if(group>=0){
+        if(mirror&&group<4)return [group<2?'両腕':'両脚',zones[group][1].concat(zones[group^1][1])];
+        return zones[group];
+      }
+      const ids=mask||selected||existing?.ids||context?.mask||all;
+      return [ids.length===all.length?'全身':label(ids).includes('・')?'選択部位':label(ids),ids];
+    };
+    opts.snap=(into,ids)=>mergePose(into,{p:sourceOf(c)(at),ids},at);
     if(edgeNames.includes(edge))opts.edge=edgeTools(at,edge);
     if(context){context.pause(true);$('main').prepend(view);}
     dispose=foundationUI({app,view,rig,male:api.male(),initial:p,existing:kind==null?{base:cfg}:null,
@@ -156,10 +199,11 @@ export function easyControls(api){
         const changed=affected(opened,value.p,changedParts,rig.profile().toeDefaults)
           .filter(j=>!value.limbs||value.limbs.includes(j));
         const ids=[...new Set([...(mask||[]),...(value.pasted||[]),...changed])].filter(j=>!locks.includes(j));
-        if(!ids.length)ids.push(...(context?.mask||all).filter(j=>!locks.includes(j)));
+        if(!ids.length)ids.push(...(selected||existing?.ids||context?.mask||all).filter(j=>!locks.includes(j)));
         if(!ids.length)return message('この位置は固定中です');
         const k=buildKey(value.p,ids,value.base,at,edge||name||label(ids),thumb,c);
-        if(context||edge)k.until=next(at);
+        k.keep=value.keep;
+        if(range&&range[1]>at&&range[0]<=at)k.until=range[1];
         if(context){context.accept(k,neutral(value.p));return;}
         change(()=>{record(k);clear();state().keys=[k.id];state().ids=ids;seek(at);});
         if(camera&&nextAt>at){
@@ -200,7 +244,9 @@ export function easyControls(api){
         localStorage.setItem(starKey,JSON.stringify([...stars]));return gallery(tab,edge,accept,back);
       }
       const apply=mask=>{
-        const now=frame(time()),p=(saved?.storedPose?.p||v.p).slice();
+        if(!accept&&!edge&&state().customParts)mask=mask.filter(j=>state().ids.includes(j));
+        if(!mask.length)return message('選択した部位はこのポーズに含まれていません');
+        const now=frame(!accept&&!edge&&state().range?state().range[0]:time()),p=(saved?.storedPose?.p||v.p).slice();
         for(let j=0;j<3;j++)p[72+j]+=anim.offset[j];
         if(accept){
           p.toes=saved?.storedPose?.base?.toes;
@@ -208,7 +254,8 @@ export function easyControls(api){
         }
         const initial=combine(now,p,mask);
         initial[75]=now[75];initial[77]=now[77];initial[78]=now[78];initial.equipment=now.equipment;
-        initial.toes=saved?.storedPose?.base?.toes||now.toes;
+        initial.toes=[14,17].map((j,i)=>mask.includes(j)?saved?.storedPose?.base?.toes?.[i]||null:now.toes?.[i]||null);
+        if(!mask.includes(18))initial[76]=now[76];
         direct({initial,base:saved?.storedPose?.base,mask,name:o.name,edge});
       };
       if(op==='part')return parts(apply,saved?.poseIds||all,()=>gallery(tab,edge,accept,back));
@@ -325,8 +372,15 @@ export function easyControls(api){
       });
     }
     layers(r().regions);
-    for(const type of ['points','links','clips','mic','locks'])(d[type]||[]).forEach((v,i)=>{
-      if(type==='points'?same(v.at,time()):type==='clips'?v.at<=time()&&time()<v.end:inSpan(v,time()))list.push({type,v,i});
+    const t=time(),shown=new Set();
+    for(let i=d.points.length-1;i>=0;i--){
+      const v=d.points[i];
+      if(!same(v.at,t)&&(!v.authored||v.at>t||t>=v.until))continue;
+      if(v.ids.some(j=>!shown.has(j)))list.push({type:'points',v,i});
+      for(const j of v.ids)shown.add(j);
+    }
+    for(const type of ['links','clips','mic','locks'])(d[type]||[]).forEach((v,i)=>{
+      if(type==='clips'?v.at<=t&&t<v.end:inSpan(v,t))list.push({type,v,i});
     });
     const names={clips:'貼り付けた動き',points:'ポーズ',links:'つなぎ',locks:'🔒 固定',mic:'マイク'};
     panel('適用中 ・ '+title(time()),row(btn('add','＋ 混ぜる','accent'),btn('save','ポーズ保存'),btn('clip','区間保存'),btn('mic','マイク'))+
@@ -364,9 +418,18 @@ export function easyControls(api){
     });
   }
   function detail(k){
-    panel(title(k.at)+' ・ '+label(k.ids),row(btn('edit','編集','on'),btn('copy','複製'),btn('save','保存'),btn('lock','固定'),btn('delete','削除','danger'))+
+    panel(title(k.at)+' ・ '+label(k.ids),row(btn('follow',k.keep?'✓ 元の動きを残す':'元の動きを残す',k.keep?'on':''),btn('snapPose','元の姿勢をスナップ'))+row(btn('edit','編集','on'),btn('copy','複製'),btn('save','保存'),btn('lock','固定'),btn('delete','削除','danger'))+
       row('時刻','<input type="number" step=".001" min="0" value="'+k.at+'">',btn('move','移動')),op=>{
         const at=Number(dialog.querySelector('input').value);close();
+        if(op==='follow'||op==='snapPose')return change(()=>{
+          if(blocked(data(),k.at,k.ids))throw Error('先に固定を解除してください');
+          if(op==='follow'){k.keep=!k.keep;k.authored=true;}
+          else{
+            const p=sourceOf(current())(k.at);
+            record(point(neutral(p),k.ids.slice(),{...k,base:undefined,thumb:poseThumb(p),keep:false,authored:true}));
+          }
+          seek(k.at);
+        });
         if(op==='delete')return change(()=>{
           if(blocked(data(),k.at,k.ids))throw Error('先に固定を解除してください');
           const d=edit();d.points=d.points.filter(p=>p!==k);unlink(k);clear();
@@ -376,7 +439,7 @@ export function easyControls(api){
           const to=op==='copy'&&at===k.at?next(at):ms(at);
           if(op==='copy'){
             if(to===k.at||data().points.some(v=>v.at===to&&intersects(k.ids,v.ids)))throw Error('空いている時刻を指定してください');
-            record({...clone(k),id:id(),at:to,until:k.until==null?undefined:next(to)});
+            record({...clone(k),edgeId:undefined,id:id(),at:to,until:k.until==null?undefined:ms(to+k.until-k.at)});
           }else{movePoint(edit(),k,to);unlink({...k,at:time()});}
           clear();seek(to);
         });
@@ -474,7 +537,8 @@ export function easyControls(api){
         const value=src&&mergePose(frame(t),src,t,ids);
         if(!value)return;
         const key=buildKey(value.p,value.ids,value.base,t,edgeNames[i],poseThumb(value.p));
-        key.until=b;
+        const bounds=state().range;
+        if(bounds&&bounds[0]<=t&&t<bounds[1])key.until=bounds[1];
         close();change(()=>{record(key);clear();state().ids=ids;state().customParts=ids.length!==all.length;seek(t);});
         message(edgeNames[i]+'に'+label(value.ids)+'を貼りました');
         edges(a);
@@ -691,7 +755,7 @@ export function easyControls(api){
   }
   mount();
   return {sync,cursor,prepare,controls,action,picked,copySelection,paste,
-    poseTools:{copyPose,hasPose,pasted},hasClip:()=>!!clipboard,clearClip(){clipboard=moving=null;},setPreview:fn=>preview=fn,active:()=>!!dispose,
+    poseTools:{copyPose,hasPose,pasted,stamp:edgeStamp,source:(c,at)=>sourceOf(c)(at),id},hasClip:()=>!!clipboard,clearClip(){clipboard=moving=null;},setPreview:fn=>preview=fn,active:()=>!!dispose,
     direct(){const context=preview?.();if(context)direct({at:context.at,context});},
     reset(){moving=null;close();dispose?.();dispose=null;preview=null;},
     back(){if(!dialog)return false;close();return true;},

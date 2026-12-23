@@ -11,14 +11,14 @@ const moment=(v,k,duration)=>Math.max(0,Math.min(v.length-.00001,
 export function cards(v,attr='data-edge'){
   return '<div class="endCards">'+slots(v).map(k=>'<button '+attr+'="'+(attr==='data-pick'?'edge:':'')+k+'"><canvas width="112" height="112"></canvas><span>'+names[k]+'<small></small></span></button>').join('')+'</div>';
 }
-export function drawCards(box,v,frame,paint,selected,duration=Infinity){
+export function drawCards(box,v,frame,paint,selected,duration=Infinity,stamp=null){
   const buttons=box.querySelectorAll('.endCards button');
   slots(v).forEach((k,i)=>{
     const b=buttons[i];if(!b)return;
     const e=v.ends?.[k];
     b.classList.toggle('on',selected===k);
     b.querySelector('small').textContent=[e?.name||'自動',e?.yaw!=null?e.yaw+'°':k==='exit'&&v.landing!=null?v.landing+'°':''].filter(Boolean).join(' ');
-    paint(b.querySelector('canvas'),frame(moment(v,k,duration)));
+    paint(b.querySelector('canvas'),frame(stamp?stamp(v,k)-v.at:moment(v,k,duration)));
   });
 }
 export function editEnds(api,source,preview,save,cancel,initial){
@@ -30,19 +30,28 @@ export function editEnds(api,source,preview,save,cancel,initial){
   }
   v.ends??={};
   let slot=initial==='direct'?'entry':initial||'entry',page=initial==='direct'?'direct':initial?'gallery':'pose',grid,dirty=true;
-  const key=()=>v.ends[slot]??={ids:(v.type==='travel'||v.type==='step'&&!v.isolation?all:v.ids||all).slice(),style:'soft'};
-  const duration=preview(v).duration;
-  const at=()=>moment(v,slot,duration);
-  const clock=live(v.name+' ・ 入りと終わり',()=>({c:preview(v),at:v.at,length:v.length}),
+  const key=()=>v.ends[slot]??={ids:(v.type==='travel'||v.type==='step'&&!v.isolation&&!(tools&&v.pickedParts)?all:v.ids||all).slice(),style:'soft'};
+  const tools=api.poseTools;
+  let cached;
+  const scene=()=>cached??=preview(v);
+  const duration=scene().duration;
+  const local=k=>tools?tools.stamp(v,k)-v.at:moment(v,k,duration);
+  const at=()=>local(slot);
+  function mark(e){
+    if(!tools||!e.p)return;
+    e.poseId??=tools.id();e.pendingPose=true;
+    cached=null;
+  }
+  const clock=live(v.name+' ・ 入りと終わり',()=>({c:scene(),at:v.at,length:v.length}),
     '<div id="edgeHead">'+cards(v)+'</div><div id="edgeNav"></div><div id="edgePanel"></div><div class="workActions fixedActions"><button data-edge="reset">この指定を解除</button><button class="on" data-edge="save">決定</button></div>',false);
   const box=$('#work'),panel=$('#edgePanel'),stage=$('#liveStage');
-  const frame=x=>sample(preview(v),v.at+x);
-  const seek=()=>clock.seek(at());
+  const frame=x=>sample(scene(),v.at+x);
+  const seek=()=>{cached=null;clock.seek(at());};
   const msg=s=>$('#alert').textContent=s;
   const btn=(op,label,on=false)=>'<button type="button" data-edge="'+op+'" class="'+(on?'on':'')+'">'+label+'</button>';
   const row=html=>'<div class="workActions">'+html+'</div>';
   const input=(k,label,n,max)=>'<label class="miniField">'+label+'<input type="number" min="0" max="'+max+'" step=".01" inputmode="decimal" data-end-field="'+k+'" value="'+ms(n)+'"></label>';
-  function redraw(){drawCards(box,v,frame,paint,slot,duration);dirty=false;}
+  function redraw(){drawCards(box,v,frame,paint,slot,duration,tools?.stamp);dirty=false;}
   let release;
   function clean(){
     release?.();release=null;
@@ -53,7 +62,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
   if(api.editBody)clock.adjust=(k,p)=>{
     const e=key();
     e.name='直接調整';e.ids=[...new Set([...(e.p?e.ids:[]),...k.ids])];
-    e.p=p.slice();delete e.dictId;delete e.dictVersion;
+    e.p=p.slice();e.toes=p.toes;e.keep=k.keep;mark(e);delete e.dictId;delete e.dictVersion;
     page='pose';show();
   };
   if(cancel){
@@ -65,13 +74,13 @@ export function editEnds(api,source,preview,save,cancel,initial){
     if(!e.p){e.p=relative(frame(at()).slice());e.name='現在の姿勢';}
     return e;
   }
-  const tools=api.poseTools;
+
   const other=()=>slot==='entry'?'exit':'entry';
   const editButtons=()=>row(btn('direct','関節を動かす')+btn('register','新規ポーズ保存'))+
     (tools?row(btn('same',other()==='exit'?'終→入り':'入り→'+(slot==='exit'?'終':'頂点'))+btn('copyPose','コピー')+btn('pastePose','貼り付け')+btn('saved','保存から')):'');
   function readSlot(k){
-    const value=v.ends[k],p=frame(moment(v,k,duration));
-    if(!value?.p)return p;
+    const value=v.ends[k],p=frame(local(k));
+    if(!value?.p||value.poseId)return p;
     const base=relative(p.slice());
     const result=combine(base,value.p,value.ids);
     for(let i=72;i<75;i++)result[i]+=p[i]-base[i];
@@ -84,7 +93,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
     // Keep the body and fingers independent of stage travel, jump and direction.
     p.fill(0,75,79);
     e.dictId=api.addEdgePose(name,p,e.ground);e.dictVersion=0;
-    e.p=p.slice();e.name=name;page='pose';show();
+    e.p=p.slice();e.name=name;mark(e);page='pose';show();
     msg('「'+name+'」をポーズの「自作」に保存しました');
   }
   function gallery(){
@@ -98,9 +107,13 @@ export function editEnds(api,source,preview,save,cancel,initial){
     node.onclick=event=>{
       const b=event.target.closest('[data-end-pose]');if(!b)return;
       const item=list[+b.dataset.endPose],e=key(),p=item.make();
-      if(item.poseIds?.length)e.ids=item.poseIds.slice();
-      if(e.fade==null)e.fade=ms(Math.min(v.length/2,transfer(frame(at()),p,e.ids)));
-      e.p=p.slice();e.dictId=item.dictId;e.dictVersion=item.dictVersion;e.name=item.name;e.ground=item.ground;page='pose';show();
+      if(item.poseIds?.length){
+        const ids=tools&&(e.chosenParts||v.pickedParts||v.isolation)?item.poseIds.filter(j=>e.ids.includes(j)):item.poseIds.slice();
+        if(!ids.length)return msg('選択部位を含む姿勢を選んでください');
+        e.ids=ids;
+      }
+      if(!tools&&e.fade==null)e.fade=ms(Math.min(v.length/2,transfer(frame(at()),p,e.ids)));
+      e.p=p.slice();e.toes=item.toes;mark(e);e.dictId=item.dictId;e.dictVersion=item.dictVersion;e.name=item.name;e.ground=item.ground;page='pose';show();
     };
   }
   function direct(){
@@ -143,7 +156,7 @@ export function editEnds(api,source,preview,save,cancel,initial){
     if(page==='parts'){
       const state={ids:e.ids,lock:[]};
       panel.innerHTML='<div id="edgeParts"></div>';
-      bodyPicker($('#edgeParts'),state,()=>{e.ids=state.ids;seek();redraw();});
+      bodyPicker($('#edgeParts'),state,()=>{e.ids=state.ids;e.chosenParts=true;mark(e);seek();redraw();});
     }
     if(page==='face'){
       panel.innerHTML='<div class="directionBox">'+compass(e.yaw)+'<div>↓ 客席　<output id="edgeDegrees">'+(e.yaw==null?'自動':e.yaw+'°')+'</output>'+
@@ -157,6 +170,11 @@ export function editEnds(api,source,preview,save,cancel,initial){
       });
     }
     if(page==='time'){
+      if(tools&&!v.jump&&!travel){
+        panel.innerHTML=row(btn('keep','元の動きを残す',e.keep)+btn('snap','元の姿勢をスナップ'))+
+          '<small>つなぎはタイムラインで編集点を選んで指定します。</small>';
+        return;
+      }
       panel.innerHTML=row(input('hold','静止 秒',e.hold||0,v.length)+input('fade','補間 秒',e.fade??.24,v.length))+
         row(btn('soft','ソフト',e.style!=='sharp')+btn('sharp','キレ',e.style==='sharp'))+
         '<small>持続 '+ms(v.length)+'秒 ・ 静止と補間は帯の中に収めます。</small>';
@@ -194,7 +212,13 @@ export function editEnds(api,source,preview,save,cancel,initial){
     run(()=>{
       const e=key();
       if(action in names){slot=action;page='gallery';}
-      else if(action==='copyPose'){
+      else if(action==='keep'){
+        snapshot();e.keep=!e.keep;mark(e);
+      }else if(action==='snap'){
+        const raw=tools.source(scene(),v.at+at());
+        e.p=relative(raw.slice());e.toes=raw.toes;e.keep=false;e.name='元の姿勢';
+        delete e.dictId;delete e.dictVersion;mark(e);page='pose';
+      }else if(action==='copyPose'){
         tools.copyPose(ms(v.at+at()),{p:readSlot(slot),ids:e.ids});
         seek();return msg(names[slot]+'の姿勢をコピーしました');
       }else if(action==='same'||action==='pastePose'){
@@ -203,7 +227,8 @@ export function editEnds(api,source,preview,save,cancel,initial){
         const ids=e.ids.filter(j=>src.ids.includes(j));
         if(!ids.length)return msg('貼り付ける部位を選んでください');
         const dest=relative(readSlot(slot).slice());
-        e.p=combine(dest,relative(src.p.slice()),ids);
+        if(!e.p)e.ids=ids.slice();
+        e.p=combine(dest,relative(src.p.slice()),ids);e.toes=src.p.toes;mark(e);
         e.name=action==='same'?names[other()]+'と同じ':'貼り付け';
         delete e.dictId;delete e.dictVersion;delete e.ground;page='pose';
       }else if(action==='storePose')return savePose();
@@ -218,8 +243,8 @@ export function editEnds(api,source,preview,save,cancel,initial){
         if(!Object.keys(v.ends).length)delete v.ends;
         return save(v);
       }else if(action==='capture'){
-        e.p=relative(frame(clock.time()).slice());e.name='現在の姿勢';delete e.ground;delete e.dictId;delete e.dictVersion;
-      }else if(action==='autoPose'){delete e.bodyOffset;delete e.p;delete e.dictId;delete e.dictVersion;delete e.name;delete e.ground;e.hold=0;}
+        const raw=frame(clock.time());e.p=relative(raw.slice());e.toes=raw.toes;mark(e);e.name='現在の姿勢';delete e.ground;delete e.dictId;delete e.dictVersion;
+      }else if(action==='autoPose'){delete e.poseId;delete e.pendingPose;delete e.keep;delete e.bodyOffset;delete e.p;delete e.dictId;delete e.dictVersion;delete e.name;delete e.ground;e.hold=0;}
       else if(action==='autoYaw'){delete e.yaw;delete e.after;delete e.same;if(slot==='exit')delete v.landing;}
       else if(action==='front'){e.yaw=0;delete e.same;}
       else if(action==='startYaw'){e.yaw=Math.round((frame(0)[78]*180/Math.PI+3600)%360);e.same=true;}

@@ -156,7 +156,7 @@ export async function open(api){
     const prev=stamp();
     const model=easy?.form?.old;
     const idx=model?(model.kind!=null?routine().isolations:routine().steps).indexOf(model):-1;
-    try{fn();if(easy)stopPreview?.commit?.();if(easy&&current().routine?.edits)ec.prepare();hide();render();}
+    try{fn();if(easy)stopPreview?.commit?.();if(easy&&current().routine)ec.prepare(undefined,true);hide();render();}
     catch(e){({s,t,lo,hi,lane,part,zoom,ids:scope.ids,lock:scope.lock}=prev);if(idx>=0)easy.form.old=(model.kind!=null?routine().isolations:routine().steps)[idx];render();throw e;}
     remember(prev);button('undo').disabled=false;button('redo').disabled=true;store();
   }
@@ -2097,7 +2097,12 @@ export async function open(api){
     },kind,focus);
   }
   function edgeGallery(){
-    return dictRows('pose').map(o=>({name:o.name,dictId:o.id,poseIds:o.id.startsWith('pose/own/')?s.book.library.find(v=>'pose/own/'+v.id===o.id)?.poseIds:null,dictVersion:o.version||0,make:()=>o.make().p,get ground(){return o.make().ground;},still:true}));
+    return dictRows('pose').map(o=>{
+      const item=o.id.startsWith('pose/own/')?s.book.library.find(v=>'pose/own/'+v.id===o.id):null;
+      return {name:o.name,dictId:o.id,poseIds:item?.poseIds,dictVersion:o.version||0,
+        make:()=>item?.storedPose?.p||o.make().p,toes:item?.storedPose?.base?.toes,
+        get ground(){return o.make().ground;},still:true};
+    });
   }
   function paintEdge(canvas,p){
     const body=p.slice();body[75]=body[77]=0;
@@ -2184,7 +2189,7 @@ export async function open(api){
             if(prior)draft[pos]=value;else draft.push(value);
           }
           const i=Math.max(0,draft.indexOf(step));
-          openChooser(tab,{...options,mixStart:false,flight:null,fixed:false,resume:{draft,selected:i}});
+          openChooser(tab,{...options,mixStart:false,flight:null,fixed:false,resume:{draft,selected:i,manual,stepsBack}});
         }});
     }
     let stack=false,replaceLayer=false;
@@ -2221,16 +2226,17 @@ export async function open(api){
       else a.splice(a.indexOf(old),1,...values);
       return a;
     }
-    let review,editingBody=false,cursor=at,manual=[],stepsBack=[];
+    let review,editingBody=false,cursor=at,manual=resume?.manual||[],stepsBack=resume?.stepsBack||[];
+    function withPoints(c){
+      if(!easy)return c;
+      const d=c.routine.edits=copy(clip.routine.edits||blankEdits());
+      for(const k of manual)put(d,copy(k));
+      return ec.prepare(c);
+    }
     const adjusted=()=>{
       if(review)return review;
       const c=regionClip(clip,assemble(draft.length>1?[mixed()]:draft));
-      if(manual.length||clip.routine.edits){
-        const d=c.routine.edits=copy(clip.routine.edits||blankEdits());
-        for(const k of manual)put(d,copy(k));
-        ec.prepare(c);
-      }
-      return review=c;
+      return review=withPoints(c);
     };
     const poseDefault=()=>options.length??(clip.routine.blank?1:span);
     function entry(type,name,d,length,ids){
@@ -2439,7 +2445,7 @@ export async function open(api){
 
     pickRig={active:()=>page==='parts',marked:j=>scopeIds.includes(j),select:selectBody,patch:()=>{}};
     function autoTransition(v){
-      if(easy&&!old&&!options.admin&&v&&v.type!=='link'&&!v.insert){v.autoEase=false;return;}
+      if(easy&&!options.admin&&v&&v.type!=='link'&&!v.insert){v.autoEase=false;return;}
       if(!v||v.autoEase===false||old&&v.autoEase==null||v.insert||v.snap||v.jump||v.manual||v.shapeSide||v.children||v.type==='link'||v.type==='iso')return;
       if(!v.p&&!v.item||!v.ids.length)return;
       const from=regionSample(clean,v.at),to=regionSample(clean,endOf(v));
@@ -2620,7 +2626,7 @@ export async function open(api){
         '<div class="row">'+buttonHTML('toNext','次の動きまで','class="grow"')+buttonHTML('toEnd','曲の最後まで','class="grow '+(v.finishHold?'on':'')+'"')+'</div>'+fields+slider('length',v.length,Math.min(duration,Math.max(5,Math.ceil(v.length))),'静止 秒',.001,.001)):v.children?fields+slider('length',v.length,Math.min(duration-v.at,Math.max(5,Math.ceil(v.length))),'持続 秒',.01):page==='finish'?finish:time);
       if(page==='time'&&!member&&!options.extra){
         form.insertAdjacentHTML('afterbegin',cards(v,'data-pick'));
-        drawCards(form,v,x=>anim.sample(adjusted(),v.at+x),paintEdge,null,duration);
+        drawCards(form,v,x=>anim.sample(adjusted(),v.at+x),paintEdge,null,duration,easy?ec.poseTools.stamp:null);
       }
       if(v.jump)bindCompass(form,(d,done)=>{
         if(d!=null){
@@ -2779,11 +2785,11 @@ export async function open(api){
       if(op==='edge'){
         const preview=value=>{
           const next=draft.slice();next[selected]=value;
-          return regionClip(clip,assemble(next.length===1?next:[bundle(next,false,next[0],{mixSet:true})]));
+          return withPoints(regionClip(clip,assemble(next.length===1?next:[bundle(next,false,next[0],{mixSet:true})])));
         };
         const back=value=>{
-          if(value)draft[selected]=value;
-          openChooser(tab,{...options,flight:null,fixed:false,mixStart:false,resume:{draft,selected,group:isGroup}});
+          if(value){rememberDraft();draft[selected]=value;}
+          openChooser(tab,{...options,flight:null,fixed:false,mixStart:false,resume:{draft,selected,group:isGroup,manual,stepsBack}});
         };
         return ends(v,preview,back,()=>back(null),n);
       }

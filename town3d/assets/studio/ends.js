@@ -50,7 +50,7 @@ export function edgePose(out,v,t,blend,duration){
   if(!v.ends||t<v.at||t>v.at+v.length+.00001)return out;
   for(const slot of ['entry','exit','peak']){
     const key=v.ends[slot];if(!key)continue;
-    if(!key.p||!key.ids?.length||slot==='peak'&&!v.jump)continue;
+    if(key.poseId||!key.p||!key.ids?.length||slot==='peak'&&!v.jump)continue;
     const weight=edgeAmount(v,slot,t-v.at,key,posePad(v,slot,duration));
     if(!(weight>0))continue;
     const target=key.p.slice(),ground=out.ground;

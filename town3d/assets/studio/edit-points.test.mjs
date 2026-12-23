@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {blankEdits,applyEdits,carry,selection,connect,freeze,movePoint,put,point,affected,seams} from './edit-points.js';
+import {blankEdits,bakeMotion,syncEnds,applyEdits,carry,selection,connect,freeze,movePoint,put,point,affected,seams} from './edit-points.js';
 import {changedParts} from './studio-adjust.js';
 const right=[6,7,8,20],left=[9,10,11,19];
 const pose=x=>{
@@ -118,4 +118,43 @@ test('copy, repeat and erase an arm range over a moving destination without taki
   removeMotion({edits:d},collect(d,{range:[2,3],ids:right},env));
   assert.deepEqual(sample(2.3),pose(2.3));
   assert.deepEqual(sample(3.4).slice(24,36),pose(1.1).slice(24,36));
+});
+
+function movingStep(){
+  const d=blankEdits();
+  const sample=t=>{const p=pose(t);carry(p,d,t);applyEdits(p,d,t,[0,0,0]);return p;};
+  const key=(at,x,props={})=>put(d,point(pose(x),right,{id:at,at,authored:true,...props}));
+  return {d,sample,key};
+}
+const armAngle=(p,x)=>assert.ok(Math.abs(p[26]-pose(x)[26])<1e-6);
+test('a pose takes over only the selected limb until an explicit connection',()=>{
+  const {d,sample,key}=movingStep();
+  key(1,.3);key(3,1.5);
+  armAngle(sample(.9),.9);armAngle(sample(1),.3);armAngle(sample(2.99),.3);
+  assert.deepEqual(sample(2).slice(36),pose(2).slice(36));
+  connect(d,[1,3],right,{T,neutral:p=>p,sample},{style:'linear'});
+  armAngle(sample(1),.3);armAngle(sample(2),.9);armAngle(sample(3),1.5);
+  key(2,.2);armAngle(sample(1.5),.6);armAngle(sample(2.7),.2);
+});
+test('range ends reveal the same-start pose or the original step',()=>{
+  const {sample,key}=movingStep();
+  key(1,.4,{until:2});armAngle(sample(1.9),.4);armAngle(sample(2),2);
+  key(3,.2);key(3,.5,{until:4,id:'range'});
+  armAngle(sample(3.5),.5);armAngle(sample(4),.2);
+});
+test('preserving motion applies the source delta starting from the exact requested pose',()=>{
+  const {d,sample,key}=movingStep();
+  key(1,.2,{keep:true});const k=d.points[0];
+  k.motion=bakeMotion(T,k,2,pose,p=>p.slice());
+  armAngle(sample(1),.2);armAngle(sample(1.5),.7);armAngle(sample(2),1.2);
+  assert.deepEqual(sample(1.5).slice(36),pose(1.5).slice(36));
+});
+test('pasted step ends supersede old points and never erase an intermediate joint edit',()=>{
+  const {d,sample,key}=movingStep();
+  key(1,1);key(1.5,.8);key(1.75,2);
+  const end=poseId=>({poseId,pendingPose:true,p:pose(.4),ids:right});
+  const bands=[{ends:{entry:end('a'),exit:end('b')}}];
+  const sync=()=>syncEnds(d,bands,(_,s)=>s==='entry'?1:1.75,true);
+  sync();sync();armAngle(sample(1),.4);armAngle(sample(1.6),.8);armAngle(sample(1.75),.4);
+  key(1.75,.6);sync();armAngle(sample(1.75),.6);assert.equal(d.points.length,3);
 });

@@ -23,9 +23,10 @@ export function put(d,k){
   // A new key replaces only the remaining part of a previously generated
   // transition. Its left side and any protected prefix remain untouched.
   for(const v of d.links.slice())if(v.at<=k.at&&v.end>k.at&&intersects(v.ids,k.ids))
-    cutLinks(d,k.at,v.end,k.ids);
+    cutLinks(d,k.at,Math.min(v.end,k.until??Infinity),k.ids);
   d.points=d.points.filter(p=>p.id!==k.id);
-  for(const p of d.points)if(p.at===k.at)p.ids=p.ids.filter(i=>!k.ids.includes(i));
+  // A shorter overlay must reveal the original key again at the range end.
+  for(const p of d.points)if(p.at===k.at&&!(k.authored&&k.until<(p.until??Infinity)))p.ids=p.ids.filter(i=>!k.ids.includes(i));
   d.points=d.points.filter(p=>p.ids.length);
   d.points.push(k);d.points.sort((a,b)=>a.at-b.at);
 }
@@ -33,6 +34,7 @@ export function movePoint(d,k,at){
   if(blocked(d,k.at,k.ids)||blocked(d,at,k.ids))throw Error('固定された点は移動できません');
   if(d.points.some(p=>p!==k&&p.at===at&&intersects(k.ids,p.ids)))throw Error('同じ部位の点があります');
   if(d.locks.some(l=>intersects(l.ids,k.ids)&&l.at<Math.max(k.at,at)&&l.end>Math.min(k.at,at)))throw Error('固定を越えて移動できません');
+  delete k.edgeId;
   if(k.until!=null)k.until=ms(k.until+at-k.at);
   k.at=at;d.points.sort((a,b)=>a.at-b.at);
 }
@@ -98,16 +100,16 @@ function apply(out,f,channels,ids,offset){
     }
   }
 }
-function sampleRow(out,v,t,offset){
+function sampleRow(out,v,t,offset,ids=v.ids){
   const {start,stop,frames,channels}=v;
   const i=stop===start?0:Math.round((t-start)*(frames.length-1)/(stop-start));
-  apply(out,frames[Math.max(0,Math.min(frames.length-1,i))],channels,v.ids,offset);
+  apply(out,frames[Math.max(0,Math.min(frames.length-1,i))],channels,ids,offset);
 }
 const origin=[0,0,0];
 export function carry(out,d,t){
   for(const k of d.points){
     if(k.at>t+eps)break;
-    if(k.until==null)apply(out,k.values,k.channels,k.ids,origin);
+    if(!k.authored&&k.until==null)apply(out,k.values,k.channels,k.ids,origin);
   }
 }
 export function applyEdits(out,d,t,offset){
@@ -115,7 +117,14 @@ export function applyEdits(out,d,t,offset){
   if(clips)for(const v of clips)if(t>=v.at-eps&&t<v.end-eps)sampleRow(out,v,t,offset);
   for(const k of d.points){
     if(k.at>t+eps)break;
-    if(k.until==null||t>=k.until&&t>k.at+eps)continue;
+    if(!k.authored&&k.until==null||t>=k.until-eps&&t>k.at+eps)continue;
+    if(k.authored){
+      // These are absolute local poses above the mixed steps. A later
+      // point writes only its own channels. A bounded point expires.
+      if(k.keep&&k.motion&&t>k.at+eps)sampleRow(out,k.motion,t,offset,k.ids);
+      else apply(out,k.values,k.channels,k.ids,offset);
+      continue;
+    }
     // A hold which started before a pasted clip may resume after its end.
     let ids=k.ids;
     if(clips)for(const v of clips)if(k.at<v.at&&t>=v.at-eps&&t<v.end-eps&&intersects(ids,v.ids))
@@ -149,6 +158,54 @@ export function bake(span,get,neutral){
   }
   return {...span,start,stop,channels:[...ids],frames};
 }
+// Sample the underlying mix once during editing. The delta is local to the
+// parent, so a change in the torso does not get applied twice to the arm.
+export function bakeMotion(T,k,end,source,neutral){
+  const first=source(k.at),start=neutral(first);
+  apply(start,k.values,k.channels,k.ids,origin);
+  const q=()=>new T.Quaternion();
+  const rotations=k.ids.filter(j=>j<18).map(j=>[4*j,q().fromArray(start,4*j)
+    .multiply(q().fromArray(first,4*j).invert())]);
+  const root=k.ids.includes(18),delta=q();
+  return bake({at:k.at,end,ids:k.ids.slice()},(t,u)=>{
+    if(!u)return start;
+    const base=source(t),p=start.slice();
+    p.toes=start.toes;
+    for(const [n,left] of rotations)delta.fromArray(base,n).premultiply(left).normalize().toArray(p,n);
+    if(root)for(const j of [72,73,74,76])p[j]+=base[j]-first[j];
+    return p;
+  },p=>p);
+}
+
+// A step's edited ends are ordinary editable points, sharing one clock
+// and one priority with poses added on the beat or by dragging a joint.
+export function syncEnds(d,regions,stamp,commit=false){
+  const ends=new Map();
+  function visit(rows){
+    for(const v of rows||[]){
+      for(const [slot,e] of Object.entries(v.ends||{})){
+        if(e.poseId&&e.p)ends.set(e.poseId,{slot,e,at:stamp(v,slot)});
+      }
+      if(v.children)visit(v.children);
+    }
+  }
+  visit(regions);
+  d.points=d.points.filter(k=>!k.edgeId||ends.has(k.edgeId));
+  for(const [id,{slot,e,at}] of ends){
+    const old=d.points.find(k=>k.edgeId===id);
+    if(!e.pendingPose&&(!old||old.at===at))continue;
+    const ids=(e.pendingPose?e.ids:old.ids).filter(j=>!blocked(d,at,[j]));
+    if(!ids.length){
+      if(commit&&e.pendingPose)throw Error('この部位は固定中です。先に固定を解除してください');
+      continue;
+    }
+    if(commit)delete e.pendingPose;
+    const p=Object.assign(e.p.slice(),{toes:e.toes});
+    const name=slot==='entry'?'入り':slot==='exit'?'抜き':'頂点';
+    put(d,point(p,ids,{id,edgeId:id,at,name,authored:true,keep:e.keep,thumb:e.thumb}));
+  }
+}
+
 // Cross a step boundary without replacing the rest of the dance by a
 // single interpolation. Each joint keeps the clock of its own source.
 export function seams(regions,a,b,ids){
