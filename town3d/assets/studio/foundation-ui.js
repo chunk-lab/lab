@@ -114,6 +114,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       const glow=node(hit,'i','fbGlow');
       glow.style.cssText='left:'+a.x+'px;top:'+a.y+'px;width:'+width+'px;height:'+(Math.hypot(end.y-a.y,end.x-a.x)+width)+'px;transform:translate(-50%,-'+width/2+'px) rotate('+(180+heading(a,end))+'deg);transform-origin:50% '+width/2+'px';
     }
+    showArrow();
     note.textContent=names[j]+'　'+(s.kind<2?'右 '+contacts[modes(s)[0]]+'　左 '+contacts[modes(s)[1]]:s.kind===2?'ジャンプ　'+s.height+' cm':stances[s.kind]);
   }
   function cameraTools(){
@@ -179,6 +180,91 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       e.stopPropagation();if(!drag||drag.id!==e.pointerId)return;
       const g=drag;drag=null;end(g);
     };
+  }
+  // A separate hit target outside the finger/toe. The character's own
+  // pointer handlers (including the first drag from the timeline) stay intact.
+  const arrow=node(view,'div','fbArrow'),grip=node(arrow,'button','','↑');
+  let snapAngle=true,refreshDial;
+  const terminal=()=>[8,11,14,17].includes(j);
+  const wrap=x=>((x+540)%360)-180;
+  function projection(){
+    const b=rig.bodyScreen(),a=b[j],end=b[terminal()?j+10:j+1],plane=rig.bodyPlane();
+    const ray=end.xyz.map((v,k)=>v-a.xyz[k]),d=plane[0].clone().fromArray(ray);
+    const angle=Math.atan2(d.dot(plane[0]),d.dot(plane[1]))*180/Math.PI;
+    return {a,end,plane,ray,angle,b};
+  }
+  function showArrow(){
+    const visible=page==='部位'&&terminal()&&!locks.includes(j);
+    arrow.hidden=!visible;
+    if(visible){
+      const {a,end,angle,b}=projection(),r=angle*Math.PI/180;
+      const dx=Math.sin(r),dy=-Math.cos(r);
+      const len=Math.max(62,Math.hypot(end.x-a.x,end.y-a.y)+34);
+      const w=hit.clientWidth,h=hit.clientHeight;
+      const x=clamp(a.x+dx*len,24,w-24),y=clamp(a.y+dy*len,68,h-52);
+      let bx=x,by=y;
+      // Never cover a wrist, fingertip, ankle or toe with the grab handle.
+      const clear=(u,v)=>[8,11,14,17,18,21,24,27].every(i=>Math.hypot(u-b[i].x,v-b[i].y)>=31);
+      if(!clear(x,y)){
+        for(const k of [1,-1,2,-2,3,-3,4]){
+          const t=r+k*Math.PI/4,u=clamp(a.x+Math.sin(t)*len,24,w-24),v=clamp(a.y-Math.cos(t)*len,64,h-44);
+          if(clear(u,v)){bx=u;by=v;break;}
+        }
+      }
+      arrow.style.cssText='left:'+a.x+'px;top:'+a.y+'px;--direction:'+angle+'deg;--reach:'+Math.max(12,Math.min(len-18,Math.hypot(x-a.x,y-a.y)))+'px';
+      grip.style.left=bx-a.x+'px';grip.style.top=by-a.y+'px';
+      grip.setAttribute('aria-label',names[j]+'の向き');
+    }
+    refreshDial?.();
+  }
+  function steer(g,angle){
+    if(!Number.isFinite(angle)||locks.includes(j))return;
+    const target=snapAngle?Math.round(angle/22.5)*22.5:angle;
+    const diff=wrap(target-g.angle);
+    const delta=g.last==null?diff:clamp(g.last+wrap(diff-g.last),-179.9,179.9);
+    if(g.last===delta)return;
+    g.last=delta;s=structuredClone(g.old.s);
+    p=syncLimb(body.steer(g.old.p,s,j,g.plane,g.ray,delta));
+    if(j===14||j===17){
+      s.ankle??=[null,null];
+      for(const i of mirror?[0,1]:[sideOf(j)]){
+        const k=4*(14+i*3);s.ankle[i]=p.slice(k,k+4);
+      }
+    }
+    if(j>=12)freeLeg();
+    stage();
+  }
+  gesture(grip,(x,y,r)=>{
+    const box=hit.getBoundingClientRect(),g=projection();
+    const dx=r.left+x-box.left-g.a.x,dy=box.top+g.a.y-r.top-y;
+    return {...g,dx,dy,bias:g.angle-Math.atan2(dx,dy)*180/Math.PI};
+  },(g,x,y)=>steer(g,g.bias+Math.atan2(g.dx+x-g.x,g.dy-y+g.y)*180/Math.PI),()=>{
+    axis='direction';draw();
+  });
+  function directionDial(dial,options){
+    const info=node(options,'strong');
+    btn(options,'16方向吸着 '+(snapAngle?'ON':'OFF'),()=>{snapAngle=!snapAngle;draw();},snapAngle);
+    if(terminal())btn(options,j<12?'前腕と揃える':'足先を伸ばす',()=>{
+      if(locks.includes(j))return;
+      remember(snap(),j);
+      if(j>=12&&s.ankle)for(const i of mirror?[0,1]:[sideOf(j)])s.ankle[i]=null;
+      p=syncLimb(body.alignTip(copy(p),s,j));
+      if(j>=12)freeLeg();
+      stage();
+    });
+    else node(options,'small','円をなぞって方向を調整');
+    const dots=Array.from({length:16},(_,i)=>'<circle cx="70" cy="14" r="'+(i%2?3:i%4?4:6)+'" transform="rotate('+i*22.5+' 70 70)" fill="#abb6d6"/>').join('');
+    dial.innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="56" stroke="#707e9f" fill="#1b2139"/>'+dots+'<path d="M70 70V15 M59 27L70 15 81 27" stroke="#70ffde" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="70" cy="70" r="7" fill="#70ffde"/></svg>';
+    refreshDial=()=>{
+      const {angle}=projection();
+      dial.querySelector('path').setAttribute('transform','rotate('+angle+' 70 70)');
+      info.textContent=names[j]+' '+Math.round(wrap(angle))+'°';
+    };
+    refreshDial();
+    gesture(dial,()=>({...projection(),tap:true}),(g,x,y)=>{
+      const dx=x-g.r.width/2,dy=g.r.height/2-y;
+      if(Math.hypot(dx,dy)>8)steer(g,Math.atan2(dx,dy)*180/Math.PI);
+    },()=>{});
   }
   function dragPart(g,x,y){
     j=g.i;const base=g.old.p;s=structuredClone(g.old.s);
@@ -383,8 +469,10 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
     const group=node(box,'div','fbAdjust'),dial=node(group,'div','fbDial'),options=node(group,'div','fbSides');
     const line=row(options);
     if(j<4)btn(line,'位置',()=>{axis='move';draw();},axis==='move');
+    if(j>=6)btn(line,'方向',()=>{axis='direction';draw();},axis==='direction');
     btn(line,mid?'曲げ':j<6?'傾き':'角度',()=>{axis='angle';draw();},axis==='angle');
     btn(line,'ひねり',()=>{axis='twist';draw();},axis==='twist');
+    if(j>=6&&axis==='direction')return directionDial(dial,options);
     if(j<4&&axis==='move'){
       node(options,'strong','',names[j]+'を移動');
       node(options,'small','','体をドラッグ、または左のパッドで微調整');
@@ -450,7 +538,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   }
   function draw(){
     if(dead)return;
-    cameraTools();dock.replaceChildren();const bar=row(dock);
+    refreshDial=null;cameraTools();dock.replaceChildren();const bar=row(dock);
     for(const label of ['姿勢','土台','接地','部位'])btn(bar,label,()=>{
       if(label==='接地'&&page!=='接地'){
         bothFeet=j<12||mirror;
@@ -484,7 +572,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   }
   return ()=>{
     dead=true;observer.disconnect();
-    for(const el of [head,dock,hit,camera,note])el.remove();
+    for(const el of [head,dock,hit,camera,note,arrow])el.remove();
     app.classList.remove('fbOpen');rig.frameBody(null);restore();
   };
 }

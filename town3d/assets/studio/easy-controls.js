@@ -1,3 +1,4 @@
+import {collect,pasteMotion,removeMotion} from './motion-copy.js';
 import {partAt,foundationUI,stanceGrid} from './foundation-ui.js';
 import {placeKnots} from './timeline.js';
 import {defaults} from './foundation.js';
@@ -48,12 +49,16 @@ export function easyControls(api){
     return c;
   }
   function clear(){
-    Object.assign(state(),{keys:[],range:null,multi:false,start:null});
+    Object.assign(state(),{keys:[],range:null,multi:false,start:null,customParts:false,clipOnly:false});
   }
   function select(k){
     const s=state();
     if(s.multi){
       s.keys=s.keys.includes(k.id)?s.keys.filter(x=>x!==k.id):s.keys.concat(k.id);
+      if(!s.customParts){
+        const union=[...new Set(data().points.filter(v=>s.keys.includes(v.id)).flatMap(v=>v.ids))];
+        s.ids=union.length?union:all.slice();
+      }
     }else if(s.start==null){clear();s.keys=[k.id];s.ids=k.ids.slice();}
     seek(k.at);sync();
   }
@@ -96,7 +101,7 @@ export function easyControls(api){
     },true);
     bodyPicker(box,s,()=>{});
   }
-  function target(done,back){parts(ids=>{state().ids=ids;sync();done?.();},state().ids,back);}
+  function target(done,back){parts(ids=>{state().ids=ids;state().customParts=true;sync();done?.();},state().ids,back);}
   function save(p,base,name,ids=all){
     const el=panel('ポーズを保存','<input id="ecName" maxlength="60" placeholder="ポーズ名" value="'+esc(name||'')+'">'+
       row(btn('whole','全身',ids.length===all.length?'on':''),btn('part',ids.length===all.length?'部位を選ぶ':label(ids),ids.length===all.length?'':'on'))+row(btn('save','自作に保存','accent')),(key)=>{
@@ -114,7 +119,8 @@ export function easyControls(api){
   }
   function buildKey(p,ids,base,at,name,thumb,c=current()){
     const active=c.routine?.regions?.some(v=>v.at<=at&&endOf(v)>at&&v.type!=='travel')||!c.routine?.blank;
-    const until=active?next(at):undefined;
+    const clip=c.routine?.edits?.clips?.findLast(v=>at>=v.at&&at<v.end&&intersects(v.ids,ids));
+    const until=clip?Math.min(next(at),clip.end):active?next(at):undefined;
     return point(neutral(p),ids,{id:id(),at,until,base:clone(base),name,thumb});
   }
   function record(k,d=edit()){
@@ -217,7 +223,7 @@ export function easyControls(api){
     const a=list[0],b=list.at(-1);
     const cuts=s.range?seams(r().regions||[],a,b,s.ids):[];
     const onlySteps=!data().points.some(k=>inSpan({at:a,end:b},k.at)&&intersects(k.ids,s.ids));
-    const el=panel('つなぎ ・ '+fmt(a)+' 〜 '+fmt(b),row(btn('part',label(s.ids)+' ▾','on'),
+    const el=panel((s.range?'範囲':s.keys.length+'点')+' ・ '+fmt(a)+' 〜 '+fmt(b),row(btn('part',label(s.ids)+' ▾','on'),
       '<select aria-label="つなぎ方"><option value="soft">ソフト</option><option value="sharp">キレ</option><option value="linear">一定</option><option value="wait">タメ</option></select>')+
       (cuts.length?row('<label><input type="checkbox" '+(onlySteps?'checked':'')+'> ステップの境目だけつなぐ</label>'):'')+
       ['始めの静止','終わりの静止'].map(n=>row(n,'<input type="range" min="0" max="80" value="0" aria-label="'+n+'"><output>0%</output>')).join('')+
@@ -225,7 +231,7 @@ export function easyControls(api){
       if(op==='part')return target(join,join);
       const [start,stopAt]=el.querySelectorAll('input[type=range]');
       const edges=el.querySelector('input[type=checkbox]')?.checked;
-      const options={style:el.querySelector('select').value,wait:start.value/100,rest:stopAt.value/100,remove:op==='remove'};
+      const options={keys:s.range?null:s.keys.slice(),style:el.querySelector('select').value,wait:start.value/100,rest:stopAt.value/100,remove:op==='remove'};
       if(options.wait+options.rest>=1)return message('動く時間を残してください');
       const apply=(d,c)=>{
         if(edges)connect(d,list,s.ids,env(c),{...options,cuts});
@@ -310,10 +316,10 @@ export function easyControls(api){
       });
     }
     layers(r().regions);
-    for(const type of ['points','links','mic','locks'])d[type].forEach((v,i)=>{
-      if(type==='points'?same(v.at,time()):inSpan(v,time()))list.push({type,v,i});
+    for(const type of ['points','links','clips','mic','locks'])(d[type]||[]).forEach((v,i)=>{
+      if(type==='points'?same(v.at,time()):type==='clips'?v.at<=time()&&time()<v.end:inSpan(v,time()))list.push({type,v,i});
     });
-    const names={points:'ポーズ',links:'つなぎ',locks:'🔒 固定',mic:'マイク'};
+    const names={clips:'貼り付けた動き',points:'ポーズ',links:'つなぎ',locks:'🔒 固定',mic:'マイク'};
     panel('適用中 ・ '+title(time()),row(btn('add','＋ 混ぜる','accent'),btn('save','ポーズ保存'),btn('clip','区間保存'),btn('mic','マイク'))+
       list.map(({type,v},k)=>row('<span>'+esc(v.name||names[type]||v.type)+'<small>'+label(v.ids||all)+'</small></span>',
         btn('edit:'+k,'編集'),!type?btn('pick:'+k,'変更'):'',btn('del:'+k,type==='locks'?'解除':'削除','danger'))).join('')+
@@ -322,7 +328,7 @@ export function easyControls(api){
         if(n==null)return action(op);
         const {type,v,i,path,items}=list[+n];
         if(op==='del'){
-          if(type==='points'&&blocked(d,v.at,v.ids))return message('固定を解除してください');
+          if((type==='points'||type==='clips')&&blocked(d,v.at,v.ids))return message('固定を解除してください');
           change(()=>{
             if(type){edit()[type].splice(i,1);if(type==='points')unlink(v);return;}
             items.splice(i,1);
@@ -333,7 +339,7 @@ export function easyControls(api){
             }
           });return;
         }
-        if(type==='points')return direct();
+        if(type==='points'||type==='clips')return direct();
         if(type==='locks')return lock();
         if(type==='mic')return microphone();
         if(type==='links'){clear();state().range=[v.at,v.end];state().ids=v.ids;return join();}
@@ -384,10 +390,78 @@ export function easyControls(api){
       },edges);
     });
   }
+  let clipboard,moving;
+  const picked=()=>!!state().range||data().points.some(k=>state().keys.includes(k.id));
+  function capture(){
+    const c=current(),d=data();
+    return collect(d,state(),{neutral,backing:exclude=>{
+      const edits={...d,links:[],points:d.points.filter(k=>!exclude.includes(k.id))};
+      const clean={...c,routine:{...c.routine,edits}};
+      return t=>anim.sample(clean,t);
+    }});
+  }
+  function copySelection(move=false){
+    stop();
+    const source=capture();
+    if(move)moving=source;
+    else{moving=null;clipboard=source;api.clearLegacy();}
+    clear();sync();
+    message(label(source.ids)+' ・ '+(source.range?fmt(source.b-source.a):source.points.length+'点')+
+      (move?'　移動先を選んで「ここへ」':'　貼り付け先を選んでください'));
+  }
+  function paste(source=clipboard,at=time(),move=false){
+    if(!source)return;
+    stop();
+    if(move&&at===source.a)return message('移動先を選んでください');
+    let nextAt;
+    change(()=>{
+      const d=edit();
+      if(move)removeMotion(r(),source);
+      const until=t=>!r().blank||r().regions?.some(v=>v.at<=t&&endOf(v)>t)||d.clips?.some(v=>inSpan(v,t))?next(t):undefined;
+      const result=pasteMotion(d,source,at,current().duration,id,until,move);
+      nextAt=result.end===at?next(at):result.end;
+      clear();
+      if(move)moving=null;
+      seek(move?at:nextAt);
+    });
+    message(label(source.ids)+(move?'を移動しました':'を貼り付けました'));
+  }
+  function removeSelection(){
+    const source=capture();
+    panel('選択を削除',row('<span>'+esc(label(source.ids))+'　'+(source.range?fmt(source.a)+' 〜 '+fmt(source.b):source.points.length+'点')+'</span>',btn('yes','削除','danger')),()=>{
+      close();change(()=>{edit();removeMotion(r(),source);clear();});
+    });
+  }
+  function selectionTools(){
+    const box=$('#nudge'),bar=$('#ecTools');
+    if(!bar)return;
+    const active=picked();
+    box.classList.toggle('ecPicked',active||!!moving);
+    const mode=moving?'move':active?'selection':'';
+    if(bar.dataset.mode!==mode){
+      bar.dataset.mode=mode;
+      bar.innerHTML=moving?btn('abort','取消')+btn('drop','ここへ','accent'):
+        active?btn('clone','複製')+btn('move','移動')+btn('join','つなぐ','accent')+btn('lock','固定')+btn('delete','削除','danger'):'';
+    }
+    const put=$('[data-a=ezPaste]');
+    put.disabled=!clipboard&&!api.hasLegacy();
+    put.textContent=active?'貼付':clipboard?'貼付 '+(clipboard.range?fmt(ms(clipboard.b-clipboard.a)):clipboard.points.length+'点'):'貼り付け';
+    box.classList.toggle('ecMoving',!!moving);
+    box.classList.toggle('ecCanPaste',!put.disabled);
+    if(moving)bar.querySelector('[data-ec=drop]').textContent=fmt(time())+' へ移動';
+  }
   function action(op){
     stop();
     const s=state(),[a,b]=span();
     switch(op){
+      case 'clone':{
+        const source=capture();
+        return paste(source,source.a===source.b?next(source.b):source.b);
+      }
+      case 'move':return copySelection(true);
+      case 'abort':moving=null;clear();sync();return;
+      case 'drop':return paste(moving,time(),true);
+      case 'delete':return removeSelection();
       case 'pose':return gallery();
       case 'edit':return direct();
       case 'save':return save(frame(time()),pointHere()?.base||defaults(),pointHere()?.name||title(time()));
@@ -398,7 +472,7 @@ export function easyControls(api){
       case 'join':return join();
       case 'applied':return applied();
       case 'range':return range();
-      case 'multi':{const enabled=!s.multi;clear();s.multi=enabled;sync();return;}
+      case 'multi':{const enabled=!s.multi,custom=s.customParts;clear();s.multi=enabled;s.customParts=custom;sync();return;}
       case 'clear':clear();sync();return;
       case 'snap':s.snap=!s.snap;sync();return;
       case 'prev':if(!s.multi&&s.start==null)clear();seek(prev());return;
@@ -415,12 +489,25 @@ export function easyControls(api){
     const s=state(),d=data(),lane=$('#ecLane'),track=$('#track');
     const x=+track.dataset.a,len=+track.dataset.span;
     if(!len)return;
+    s.keys=s.keys.filter(k=>d.points.some(v=>v.id===k&&(s.multi||same(time(),v.at))));
+    selectionTools();
     const pos=u=>(u-x)/len;
     const marker=(v,cls)=>v.end<x||v.at>x+len?'':'<i class="'+cls+'" style="left:'+pct(pos(v.at))+';width:'+pct((v.end-v.at)/len)+'"></i>';
     const visible=d.points.filter(k=>k.at>=x&&k.at<=x+len);
     const width=lane.clientWidth||320;
     const knots=placeKnots(visible.map(k=>({k,x:pos(k.at)*width})),width);
-    lane.innerHTML=(s.range?marker({at:s.range[0],end:s.range[1]},'ecSelected'):'')+d.links.map(v=>marker(v,'ecLink')).join('')+
+    const strips=[],rows=[];
+    for(const [i,v] of (d.clips||[]).entries()){
+      if(v.end<=x||v.at>=x+len)continue;
+      const a=Math.max(0,pos(v.at)),b=Math.min(1,pos(v.end));
+      const name=label(v.ids);
+      let row=rows.findIndex(end=>end<=a);
+      if(row<0)row=rows.length;
+      rows[row]=b;
+      strips.push('<button class="ecRibbon" data-ribbon="'+i+'" style="top:'+(35+row*25)+'px;left:'+pct(a)+';width:'+pct(b-a)+'" aria-label="貼付 '+esc(name)+' '+title(v.at)+'">'+esc(name)+'</button>');
+    }
+    lane.style.height=39+rows.length*25+'px';
+    lane.innerHTML=(s.range?marker({at:s.range[0],end:s.range[1]},'ecSelected'):'')+strips.join('')+d.links.map(v=>marker(v,'ecLink')).join('')+
       d.locks.map(v=>marker(v,'ecLocked')).join('')+
       beats().map((t,i)=>t<x||t>x+len?'':'<small style="left:'+pct(pos(t))+'">'+(i+1)+'</small>').join('')+
       knots.map(({k,left})=>{
@@ -448,6 +535,7 @@ export function easyControls(api){
   function mount(){
     const lane=document.createElement('div');lane.id='ecLane';lane.className='easyOnly';
     $('#track').before(lane);
+    const tools=document.createElement('div');tools.id='ecTools';$('#nudge').append(tools);
     let g;
     const x=e=>{
       const box=lane.getBoundingClientRect(),tr=$('#track'),len=+tr.dataset.span;
@@ -457,7 +545,15 @@ export function easyControls(api){
     };
     lane.onpointerdown=e=>{
       if(!e.isPrimary)return;
-      e.preventDefault();stop();const k=data().points.find(k=>k.id===e.target.closest('button')?.dataset.k);
+      e.preventDefault();stop();
+      const ribbon=e.target.closest('[data-ribbon]');
+      if(ribbon){
+        const v=data().clips[+ribbon.dataset.ribbon];
+        if(state().start!=null||moving)return seek(x(e));
+        clear();Object.assign(state(),{range:[v.at,v.end],clipOnly:true,ids:v.ids.slice()});
+        seek(v.at);sync();return;
+      }
+      const k=data().points.find(k=>k.id===e.target.closest('button')?.dataset.k);
       g={id:e.pointerId,k,x:e.clientX,start:performance.now(),at:k?.at};lane.setPointerCapture(g.id);
     };
     lane.onpointermove=e=>{
@@ -491,9 +587,10 @@ export function easyControls(api){
       row(btn('parts','全身'),btn('range','範囲'),btn('multi','複数'),btn('join','つなぎ'),btn('lock','固定'),btn('snap','吸着'),btn('clear','解除'))+'</div>';
   }
   mount();
-  return {sync,cursor,prepare,controls,action,setPreview:fn=>preview=fn,active:()=>!!dispose,
+  return {sync,cursor,prepare,controls,action,picked,copySelection,paste,
+    hasClip:()=>!!clipboard,clearClip(){clipboard=moving=null;},setPreview:fn=>preview=fn,active:()=>!!dispose,
     direct(){const context=preview?.();if(context)direct({at:context.at,context});},
-    reset(){close();dispose?.();dispose=null;preview=null;},
+    reset(){moving=null;close();dispose?.();dispose=null;preview=null;},
     back(){if(!dialog)return false;close();return true;},
     clear,range:span};
 }

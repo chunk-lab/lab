@@ -1731,7 +1731,7 @@ export async function open(api){
     button('ezStyle').textContent=k?.style==='sharp'?'キレ':'ソフト';
     button('ezParts').textContent=k?scopeName(k.ids):'部位指定';
     button('ezJump').textContent=s?.jump?'高さ・時間':'ジャンプ';
-    button('ezPaste').disabled=!poseCopy&&!regionCopy;
+    button('ezPaste').disabled=!poseCopy&&!regionCopy&&!ec?.hasClip();
     $('#track [aria-current]')?.removeAttribute('aria-current');
     $('#track [data-point=pose][data-at="'+t+'"]')?.setAttribute('aria-current','true');
   }
@@ -3065,6 +3065,7 @@ export async function open(api){
     cmd('次の動きへのつなぎ',()=>openChooser('link',{at:v.at,length:v.length}));
     cmd('この範囲を部分編集',()=>openChooser('iso',{at:v.at,length:v.length}));
     cmd('コピー',()=>{
+      ec.clearClip();poseCopy=null;
       regionCopy=native?{type:'motion',name:v.name||v.label||'区間',item:anim.capture(current(),v.at,endOf(v)),at:v.at,length:v.length,period:v.length,strength:1,ids:all.slice()}:copy(v);
       hide();render();message('貼り付け先の時刻を選んでください');
     });
@@ -3114,8 +3115,10 @@ export async function open(api){
     if(cmd==='ezTime')return action('seek');
     if(cmd==='ezNudge')return locate(t+i/10);
     if(cmd==='ezPreview'){stop();closeJoint();lo=0;hi=null;if(!concert)cameraMode('wide');locate(0);return play();}
+    if(cmd==='ezPaste'&&ec.hasClip())return ec.paste();
     if(cmd==='ezCopy'){
-      regionCopy=null;
+      if(ec.picked())return ec.copySelection();
+      ec.clearClip();regionCopy=null;
       poseCopy={p:storedBody()||normalized(),thumb:rig.snapshot(true),name:nowKey()?.key?.name||'コピー',ground:nowKey()?.key?.ground};
       clipBoard=poseCopy.p.slice();button('ezPaste').disabled=false;message(secs(t)+' の全身をコピーしました',1200);return;
     }
@@ -4611,6 +4614,7 @@ export async function open(api){
       commit:()=>{if(!pickRig)commit();},mic:setMic,background:()=>{if(!pickRig&&!stopDetail)closeJoint();}});
     ec=easyControls({app:$('#app'),view:$('#view'),rig,anim,T:api.T,mount:api.score.mount,
       stop,render,run,change,current,asset,esc,message,poseOf,book:()=>s.book,now:()=>t,playing:()=>playing,
+      clearLegacy:()=>{poseCopy=regionCopy=null;},hasLegacy:()=>!!(poseCopy||regionCopy),
       canUndo:()=>!!undo.length,undo:()=>history(undo,redo),register:(a,b,ids)=>{
         if(b<=a)return message('保存したい範囲か複数の点を選んでください');
         registerInterval(a,ms(b-a));registration.ids=ids;

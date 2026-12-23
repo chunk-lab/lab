@@ -418,3 +418,29 @@ for(const key of ['paid:idol_hikari','sora']){
     }
   });
 }
+
+for(const key of ['paid:idol_hikari','sora']){
+  test(key+' steering the hand or shoe keeps the wrist or ankle fixed in all camera views',async()=>{
+    const {solver,p}=await rig(key),body=solver.body(),s=defaults(2);
+    const initial=body.build(s,p);
+    for(const j of [8,11,14,17]){
+      const before=solver.anchor(initial,{ref:-1,ids:[j]}).ends[j];
+      const ray=[.05,-.1,.03];
+      let pose=initial;
+      for(const plane of body.planes){
+        pose=body.steer(pose,s,j,plane,ray,12);
+        const after=solver.anchor(pose,{ref:-1,ids:[j]}).ends[j];
+        assert.ok(after.every((x,i)=>Math.abs(before[i]-x)<1e-7));
+        assert.deepEqual(pose.slice(0,4*j),initial.slice(0,4*j));
+        assert.ok(pose.every(Number.isFinite));
+      }
+      assert.notDeepEqual(pose.slice(4*j,4*j+4),initial.slice(4*j,4*j+4));
+      if(j<12){
+        const neutral=body.alignTip(initial.slice(),s,j);
+        const angle=a=>new T.Quaternion().fromArray(a,j*4);
+        const turned=body.steer(neutral,s,j,body.planes[0],ray,178);
+        assert.ok(angle(neutral).angleTo(angle(turned))<=68.001*Math.PI/180);
+      }
+    }
+  });
+}

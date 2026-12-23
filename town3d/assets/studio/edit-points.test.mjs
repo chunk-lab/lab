@@ -68,3 +68,54 @@ test('boundary repair replaces stale joins but preserves step interiors and othe
   assert.notDeepEqual(sample(1.99),before);
   assert.deepEqual(sample(1.99).slice(36,48),before.slice(36,48));
 });
+
+import {collect,pasteMotion,removeMotion} from './motion-copy.js';
+test('a selected join reads its own key values, skips intervening keys and preserves another part at the same time',()=>{
+  const {d,sample,env}=setup();
+  put(d,point(pose(-.7),left,{at:2,id:8}));
+  put(d,point(pose(2),left,{at:4,id:9}));
+  const keys=[0,2,4];
+  connect(d,[0,2,4],right.concat(left),{...env,sample:()=>pose(.18)},{keys,style:'linear'});
+  assert.deepEqual(d.links.map(x=>x.ids),[right,right]);
+  assert.deepEqual(sample(2),pose(1).map((x,i)=>i>=36&&i<48?pose(-.7)[i]:x));
+  const before=sample(.5);
+  connect(d,[0,2,4],right,env,{keys,style:'sharp'});
+  assert.equal(d.links.length,2);
+  assert.notDeepEqual(sample(.5),before);
+  assert.deepEqual(sample(1).slice(36,48),pose(.5).slice(36,48));
+  assert.throws(()=>connect(d,[0,2],left,env,{keys:[0,2]}));
+});
+test('copy just the selected point IDs with their connections and timing, then edit independently',()=>{
+  const {d,sample,env}=setup(),keys=[0,2,4];
+  connect(d,[0,2,4],right,env,{keys,style:'sharp'});
+  const source=collect(d,{keys,ids:right},env);
+  let n=20;pasteMotion(d,source,5,12,()=>++n);
+  assert.deepEqual(d.points.slice(-3).map(p=>[p.at,p.id]),[[5,21],[7,22],[9,23]]);
+  for(let i=0;i<=120;i++){
+    assert.deepEqual(sample(5+i/30).slice(24,36),sample(i/30).slice(24,36));
+    assert.deepEqual(sample(5+i/30).slice(36,48),pose(2).slice(36,48));
+  }
+  const unchanged=sample(.5);
+  connect(d,[5,7,9],right,env,{keys:[21,22,23],style:'linear'});
+  assert.deepEqual(sample(.5),unchanged);assert.notDeepEqual(sample(5.5).slice(24,36),unchanged.slice(24,36));
+});
+test('copy, repeat and erase an arm range over a moving destination without taking its legs or crossing a lock',()=>{
+  const d=blankEdits(),sample=t=>{const p=pose(t);applyEdits(p,d,t,[0,0,0]);return p;};
+  const env={T,neutral:p=>p,backing:()=>pose,sample,profile:{anchor:()=>({})}};
+  put(d,point(pose(1.1),right,{id:1,at:.3,until:.6}));
+  const part=collect(d,{range:[0,1],ids:right},env);
+  let n=1;
+  for(const at of [2,3])pasteMotion(d,part,at,8,()=>++n);
+  for(const t of [2,3])for(let i=0;i<30;i++){
+    const u=i/30;
+    assert.deepEqual(sample(t+u).slice(24,36),sample(u).slice(24,36));
+    assert.deepEqual(sample(t+u).slice(36),pose(t+u).slice(36));
+  }
+  assert.deepEqual(sample(4),pose(4));
+  freeze(d,{at:5,end:5,ids:right},env);
+  assert.throws(()=>pasteMotion(d,part,4.5,8,()=>++n));
+  assert.throws(()=>pasteMotion(d,part,7.8,8,()=>++n));
+  removeMotion({edits:d},collect(d,{range:[2,3],ids:right},env));
+  assert.deepEqual(sample(2.3),pose(2.3));
+  assert.deepEqual(sample(3.4).slice(24,36),pose(1.1).slice(24,36));
+});

@@ -504,6 +504,68 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
     if(a>=12&&segment<2&&s.kind<3)extend(a+2,s,flat);
     return keepFloor(p,s);
   }
+  // A direction edit starts from the held pose. Rotate its projection in the
+  // camera plane, retaining the depth component and the previous axial roll.
+  function steer(p,s,j,[right,up],ray,degrees){
+    apply(p);
+    const normal=right.clone().cross(up).normalize(),segment=(j-6)%3;
+    const from=vec().fromArray(ray).normalize();
+    if(from.lengthSq()<.9)return p;
+    const start=world(j),base=bones[j].quaternion.clone();
+    const norm=segment===2&&j<12?straight[+(j===11)]:q().fromArray(blank,4*j);
+    const limit=(segment===2?(j<12?68:72):j<12?172:121)*rad;
+    const depth=from.dot(normal),flat=Math.sqrt(Math.max(0,1-depth*depth));
+    const heading=Math.atan2(from.dot(right),from.dot(up));
+    function direction(u){
+      const a=heading+degrees*rad*u;
+      // When looking end-on, bring the tip into view instead of spinning it.
+      const r=flat<.08?flat+(.6-flat)*u:flat;
+      return right.clone().multiplyScalar(Math.sin(a)*r).addScaledVector(up,Math.cos(a)*r)
+        .addScaledVector(normal,Math.sign(depth)*Math.sqrt(Math.max(0,1-r*r))).normalize();
+    }
+    if(segment===1){
+      // Set the bend plane with the upper limb. The elbow/knee remains a hinge.
+      const line=axis(j-1),target=direction(1),project=d=>d.addScaledVector(line,-d.dot(line));
+      const oldPole=project(axis(j)),pole=project(target.clone());
+      if(oldPole.lengthSq()>.0001&&pole.lengthSq()>.0001){
+        const swing=Math.atan2(line.dot(oldPole.clone().cross(pole)),oldPole.dot(pole));
+        set(j-1,spin(line,Math.max(-85,Math.min(85,swing/rad))).multiply(world(j-1)));
+        clampLocal(j-1,q().fromArray(blank,(j-1)*4),j<12?172:121);
+      }
+      const bend=project(axis(j));
+      if(bend.lengthSq()<.0001)bend.copy(pole);
+      const theta=Math.min(line.angleTo(target),(j<12?148:145)*rad);
+      if(bend.lengthSq()>.000001)aim(j,line.multiplyScalar(Math.cos(theta)).addScaledVector(bend.normalize(),Math.sin(theta)));
+      clampLocal(j,q().fromArray(blank,j*4),153);
+      if(j>=12&&s.kind<3)extend(j+1,s,q().fromArray(p,4*(j+1)).premultiply(start));
+      return keepFloor(p,s);
+    }
+    // Stop at the first limit, never wrap around to the opposite wrist pose.
+    const maxAngle=Math.max(norm.angleTo(base),limit)+1e-7;
+    const low=segment===2?Math.min(0,surface(j)):0;
+    const attempt=u=>{
+      const target=direction(u);
+      const turn=from.dot(target)<-.999999?spin(normal,-degrees*u):q().setFromUnitVectors(from,target);
+      set(j,turn.multiply(start));
+      return norm.angleTo(bones[j].quaternion)<=maxAngle&&
+        (segment!==2||s.kind===2||surface(j)>=low-1e-6);
+    };
+    const steps=Math.max(1,Math.ceil(Math.abs(degrees)/12));
+    for(let n=1;n<=steps;n++)if(!attempt(n/steps)){
+      let lo=(n-1)/steps,hi=n/steps;
+      for(let i=0;i<9;i++){const m=(lo+hi)/2;if(attempt(m))lo=m;else hi=m;}
+      attempt(lo);break;
+    }
+    if(segment===2)return saveBody(Object.assign(p.slice(),{free:p.free?.slice()}));
+    if(j>=12&&s.kind<3)extend(j+2,s,rot(bones[j+2]));
+    return keepFloor(p,s);
+  }
+  function alignTip(p,s,j){
+    if(j>=12)return pointFoot(p,s,j);
+    apply(p);local(j,straight[+(j===11)]);
+    if(surface(j)<0)return p;
+    return saveBody(p);
+  }
   function pointFoot(p,s,j){
     apply(p);extend(j,s,world(j));
     return keepFloor(p,s);
@@ -698,5 +760,5 @@ export function foundation({T,bones,origin,stand,names,pos,rot,put,apply,save,ai
         point:point.toArray(),ankle:at(j).toArray(),local:point.clone().sub(at(j)).applyQuaternion(world(j).invert()).applyQuaternion(rest[j]).toArray()};
     });
   }
-  return {build,move,slide,turn,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
+  return {build,move,slide,turn,steer,alignTip,pointFoot,connectFeet,probe,portable,mirrorPlane,land,classify,floorAfterMix,planes,length};
 }

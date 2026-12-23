@@ -1376,7 +1376,7 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 .ecControls #ecBeat{flex:1.5;white-space:nowrap}
 #ecLane{position:relative;overflow:hidden;height:39px;background:#222744;touch-action:none;user-select:none}
 #ecLane small,#ecLane i,#ecLane b,#ecLane button{position:absolute}
-#ecLane small{top:0;border-left:1px solid #ffffff33;padding-left:2px;height:100%;font-size:10px;color:#c9cbe6}
+#ecLane small{pointer-events:none;top:0;border-left:1px solid #ffffff33;padding-left:2px;height:100%;font-size:10px;color:#c9cbe6}
 #ecLane b{top:0;bottom:0;width:2px;background:#7fffe4;pointer-events:none}
 #ecLane button{padding:0;background:#373655;overflow:hidden;width:30px;height:32px;top:2px;min-height:0;border:1px solid #958acf;border-radius:6px;display:flex;align-items:end;justify-content:flex-end;color:white;font-size:11px;text-shadow:0 0 3px black;isolation:isolate}
 #ecLane button.on{border:2px solid #68ffe2;z-index:1}
@@ -1443,3 +1443,18 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
  #app.easy #panel:has(.ecControls) .ecControls button,#app.easy #panel:has(.ecControls) .mainActions button{min-height:29px!important;font-size:10px}
  #app.easy #panel:has(.ecControls) .ecRow button{padding-inline:1px}
 }
+.fbArrow{position:absolute;z-index:7;pointer-events:none;width:0;height:0}
+.fbArrow::before{content:"";position:absolute;left:-1.5px;bottom:0;height:var(--reach);width:3px;border-radius:2px;background:#ffdb79;box-shadow:0 0 3px #221932;transform-origin:50% bottom;transform:rotate(var(--direction))}
+#app .fbArrow button{pointer-events:auto;position:absolute;width:40px;height:40px;min-height:0;touch-action:none;transform:translate(-50%,-50%) rotate(var(--direction));padding:0;border-radius:50%;background:#ffdc83;color:#262039;font-size:27px;line-height:1;font-weight:bold;border:2px solid #ffefc6;box-shadow:0 2px 8px #0008}
+#ecTools{display:none}
+#app.easy #nudge.ecPicked>button:not([data-a=ezCopy]),#app.easy #nudge.ecPicked #bandTools,#app.easy #nudge.ecMoving>button{display:none}
+#app.easy #nudge.ecPicked:not(.ecMoving)>[data-a=ezCopy]{display:block}
+#app.easy #nudge.ecPicked #ecTools{display:flex;gap:4px;flex:5;min-width:0}
+#app.easy #nudge.ecPicked button{font-size:clamp(10px,3vw,12px);padding:3px 0;white-space:nowrap;min-width:0;flex:1}
+#app.easy #nudge.ecPicked button.accent{color:#112333}
+#app.easy #nudge.ecPicked button.danger{color:#ffaab7}
+#app.easy #nudge.ecPicked.ecCanPaste:not(.ecMoving)>[data-a=ezPaste]{display:block}
+#app.easy #nudge [data-a=ezPaste]{flex:1.35;white-space:nowrap;padding-inline:1px}
+#ecLane{max-height:114px;overflow-y:auto}
+#ecLane button.ecRibbon{top:35px;height:24px;justify-content:center;align-items:center;background:#493570;border:1px solid #c2a2ff;color:#f5efff;white-space:nowrap;overflow:hidden}
+#ecLane .ecSelected{pointer-events:none}

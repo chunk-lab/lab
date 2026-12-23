@@ -111,10 +111,16 @@ export function carry(out,d,t){
   }
 }
 export function applyEdits(out,d,t,offset){
+  const clips=d.clips;
+  if(clips)for(const v of clips)if(t>=v.at-eps&&t<v.end-eps)sampleRow(out,v,t,offset);
   for(const k of d.points){
     if(k.at>t+eps)break;
     if(k.until==null||t>=k.until&&t>k.at+eps)continue;
-    apply(out,k.values,k.channels,k.ids,offset);
+    // A hold which started before a pasted clip may resume after its end.
+    let ids=k.ids;
+    if(clips)for(const v of clips)if(k.at<v.at&&t>=v.at-eps&&t<v.end-eps&&intersects(ids,v.ids))
+      ids=ids.filter(i=>!v.ids.includes(i));
+    apply(out,k.values,k.channels,ids,offset);
   }
   for(const k of d.points)if(Math.abs(k.at-t)<eps)apply(out,k.values,k.channels,k.ids,offset);
   // A point omitted from a multi-selection cannot flash into its middle.
@@ -135,7 +141,7 @@ export function applyEdits(out,d,t,offset){
 export function point(p,ids,props){
   return {...props,ids,channels:[...ids],values:pack(p,ids)};
 }
-function bake(span,get,neutral){
+export function bake(span,get,neutral){
   const {at:start,end:stop,ids}=span,count=Math.ceil((stop-start)*30),frames=[];
   for(let n=0;n<=count;n++){
     const u=count?n/count:0;
@@ -167,10 +173,35 @@ export function seams(regions,a,b,ids){
   }
   return result;
 }
+// Resolve each channel against the point identities. For example an arm
+// key between two leg keys is not an intermediate knee pose.
+export function keyWindows(d,keys,ids){
+  const picked=d.points.filter(k=>keys.includes(k.id));
+  const groups=new Map();
+  for(const i of ids){
+    const times=[...new Set(picked.filter(k=>k.ids.includes(i)).map(k=>k.at))].sort((a,b)=>a-b);
+    if(times.length<2)continue;
+    const key=times.join('/');
+    if(!groups.has(key))groups.set(key,{times,ids:[]});
+    groups.get(key).ids.push(i);
+  }
+  if(!groups.size)throw Error('同じ部位の編集点を2つ以上選んでください');
+  return [...groups.values()].flatMap(g=>windows(d,g.times,g.ids));
+}
+function endpoint(d,keys,w,t,env){
+  if(!keys)return env.sample(t);
+  const p=env.sample(t);
+  for(const k of d.points){
+    if(k.at!==t||!keys.includes(k.id))continue;
+    const ids=k.ids.filter(i=>w.ids.includes(i)&&!blocked(d,t,[i]));
+    if(ids.length)apply(p,k.values,k.channels,ids,env.offset||origin);
+  }
+  return p;
+}
 export function connect(d,times,ids,env,options={}){
   options={style:'soft',wait:0,rest:0,...options};
-  const {cuts,...settings}=options;
-  const ranges=windows(d,cuts?[times[0],times.at(-1)]:times,ids);
+  const {cuts,keys,...settings}=options;
+  const ranges=keys?keyWindows(d,keys,ids):windows(d,cuts?[times[0],times.at(-1)]:times,ids);
   if(cuts&&!options.remove){
     const trimmed=ranges.flatMap(v=>cuts.map(c=>({
       at:Math.max(v.at,c.at),end:Math.min(v.end,c.end),ids:v.ids.filter(i=>c.ids.includes(i))
@@ -184,7 +215,7 @@ export function connect(d,times,ids,env,options={}){
   if(options.remove)return;
   const q=()=>new env.T.Quaternion();
   for(const w of ranges){
-    const a=env.sample(w.at),b=env.sample(w.end);
+    const a=endpoint(d,keys,w,w.at,env),b=endpoint(d,keys,w,w.end,env);
     const value=bake(w,(_,u)=>{
       const p=a.slice(),f=ease((u-options.wait)/(1-options.wait-options.rest),options.style);
       for(const i of w.ids)if(i<18)q().fromArray(a,4*i).slerp(q().fromArray(b,4*i),f).toArray(p,4*i);
