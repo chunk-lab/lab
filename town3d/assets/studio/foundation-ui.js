@@ -66,8 +66,8 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   function preset(i){cam=i;orbit=resetView(i);scale=1;}
   // The floor solver may correct an unrelated foot in a moving source.
   // Only author the limb the user touched, including its mirrored side.
-  let limbs=[];
-  const snap=()=>({s:structuredClone(s),p:copy(p),j,page,axis,limbs});
+  let limbs=[],pasted=[];
+  const snap=()=>({s:structuredClone(s),p:copy(p),j,page,axis,limbs,pasted});
   function remember(state=snap(),part=-1){
     undo.push(state);if(undo.length>120)undo.shift();redo.length=0;
     if(part<4)limbs=null;
@@ -78,7 +78,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   }
   function back(a,b){
     if(!a.length)return;
-    b.push(snap());({s,p,j,page,axis,limbs}=a.pop());draw();
+    b.push(snap());({s,p,j,page,axis,limbs,pasted}=a.pop());draw();
   }
   const prev=btn(head,'↶',()=>undo.length?back(undo,redo):sequence?.undoLast?.()),next=btn(head,'↷',()=>back(redo,undo));
   prev.setAttribute('aria-label','一手戻す');next.setAttribute('aria-label','やり直す');
@@ -86,7 +86,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   const title=node(head,'strong','','基本姿勢');
   function commit(advance){
     if(s.kind<2)p=body.classify(p,s);
-    finish({p:copy(p),limbs:limbs?.length?limbs:null,base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened,advance?{cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}:null);
+    finish({p:copy(p),pasted,limbs:limbs?.length?limbs:null,base:{...s,toes:p.toes,free:p.free,legLength:body.length},name:stances[s.kind]},opened,advance?{cam,scale,orbit,page,j,axis,mirror,solo,bothFeet}:null);
   }
   if(sequence?.save)btn(head,'保存',()=>sequence.save(copy(p),structuredClone(s)));
   btn(head,'決定',()=>commit(false)).className='accent';
@@ -328,7 +328,7 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
   }
   function restoreGesture(g){
     if(!g?.old||!g.moved)return;
-    ({s,p,j,page,axis,limbs}=g.old);stage();
+    ({s,p,j,page,axis,limbs,pasted}=g.old);stage();
   }
   hit.onpointerdown=e=>{
     e.stopPropagation();e.preventDefault();
@@ -574,6 +574,24 @@ export function foundationUI({app,view,rig,male,initial,range,existing,kind,lock
       page=label;draw();
     },page===label);
     if(s.kind<3)btn(bar,'一発接地',quickLand).className='accent fbLand';
+    if(sequence?.edge){
+      const line=row(dock),tools=sequence.edge;
+      line.classList.add('fbEdge');
+      const take=op=>tools.take(op,p,value=>{
+        remember();
+        pasted=[...new Set([...pasted,...value.ids])];
+        p=copy(value.p);
+        if(value.base)s=structuredClone(value.base);
+        if(p[76]>.001){s.kind=2;s.height=p[76]*100;}
+        else if(s.kind===2)s.kind=0;
+        s.toes=p.toes;
+        draw();
+      });
+      btn(line,tools.same,()=>take('same'));
+      btn(line,'コピー',()=>{tools.copy(copy(p),structuredClone(s));draw();});
+      btn(line,'貼り付け',()=>take('paste')).disabled=!tools.ready();
+      btn(line,'保存から',()=>take('saved'));
+    }
     const box=node(dock,'div','fbPanel');
     if(page==='姿勢')stanceGrid(box,k=>change(()=>{s=defaults(k);j=0;axis='move';page='土台';preset(k>=3?3:0);},true));
     if(page==='土台')basePanel(box);

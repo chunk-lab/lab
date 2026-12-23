@@ -1458,3 +1458,11 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #ecLane{max-height:114px;overflow-y:auto}
 #ecLane button.ecRibbon{top:35px;height:24px;justify-content:center;align-items:center;background:#493570;border:1px solid #c2a2ff;color:#f5efff;white-space:nowrap;overflow:hidden}
 #ecLane .ecSelected{pointer-events:none}
+.ecEnds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ecEnds>div{display:grid;gap:5px;min-width:0}
+.ecEnds button,.fbEdge button{font-size:12px;padding:3px;min-height:34px}
+.ecEnds .ecEdgePic{display:grid;justify-items:center;gap:2px;background:#242944}
+.ecEdgePic canvas{position:static;display:block;pointer-events:none;height:clamp(62px,11dvh,106px);width:auto;aspect-ratio:1}
+.ecEdgePic small{color:#b5cbe6}
+.fbDock .fbEdge button{padding:2px;font-size:clamp(10px,3vw,12px);white-space:nowrap}
+@media(min-height:526px),(orientation:portrait){#app.fbOpen:has(.fbEdge){grid-template-rows:auto minmax(0,1fr) clamp(300px,40dvh,350px)!important}}

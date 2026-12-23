@@ -2097,7 +2097,7 @@ export async function open(api){
     },kind,focus);
   }
   function edgeGallery(){
-    return dictRows('pose').map(o=>({name:o.name,dictId:o.id,dictVersion:o.version||0,make:()=>o.make().p,get ground(){return o.make().ground;},still:true}));
+    return dictRows('pose').map(o=>({name:o.name,dictId:o.id,poseIds:o.id.startsWith('pose/own/')?s.book.library.find(v=>'pose/own/'+v.id===o.id)?.poseIds:null,dictVersion:o.version||0,make:()=>o.make().p,get ground(){return o.make().ground;},still:true}));
   }
   function paintEdge(canvas,p){
     const body=p.slice();body[75]=body[77]=0;
@@ -2124,7 +2124,7 @@ export async function open(api){
     store();updateStatus();return "pose/own/"+item.id;
   }
   function ends(v,preview,save,cancel,slot){
-    return editEnds({$,esc,run,live,rig,poseControls,editBody:easy?()=>ec.direct():null,paint:paintEdge,poses:edgeGallery,addEdgePose,
+    return editEnds({$,esc,run,live,rig,poseControls,poseTools:easy?ec.poseTools:null,editBody:easy?()=>ec.direct():null,paint:paintEdge,poses:edgeGallery,addEdgePose,
       sample:(c,x)=>anim.sample(c,Math.min(c.duration,x)),relative:p=>anim.relative(p),
       control:handler=>{pickRig=handler;rig.setIK(handler?ik&&handler.marked(6)&&handler.marked(9):ik);}
     },v,preview,save,cancel,slot);
@@ -4615,7 +4615,7 @@ export async function open(api){
       commit:()=>{if(!pickRig)commit();},mic:setMic,background:()=>{if(!pickRig&&!stopDetail)closeJoint();}});
     ec=easyControls({app:$('#app'),view:$('#view'),rig,anim,T:api.T,mount:api.score.mount,
       stop,render,run,change,current,asset,esc,message,poseOf,book:()=>s.book,now:()=>t,playing:()=>playing,
-      clearLegacy:()=>{poseCopy=regionCopy=null;},hasLegacy:()=>!!(poseCopy||regionCopy),
+      clearLegacy:()=>{poseCopy=regionCopy=null;},hasLegacy:()=>!!(poseCopy||regionCopy),legacyPose:()=>poseCopy?.p,
       canUndo:()=>!!undo.length,undo:()=>history(undo,redo),register:(a,b,ids)=>{
         if(b<=a)return message('保存したい範囲か複数の点を選んでください');
         registerInterval(a,ms(b-a));registration.ids=ids;

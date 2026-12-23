@@ -138,8 +138,13 @@ export function easyControls(api){
     if(p[76]>.001){cfg.kind=2;cfg.height=p[76]*100;}
     else if(cfg.kind===2)cfg.kind=0;
     if(touch&&locks.includes(touch.i))return message('この部位は固定中です。鍵から解除できます');
+    if(!context&&!edge&&!initial&&kind==null){
+      const existing=d.points.findLast(k=>same(k.at,at)&&edgeNames.includes(k.name));
+      if(existing)edge=existing.name;
+    }
     const nextAt=next(at);
     const opts={camera:sequence,undoLast:!context&&api.canUndo()?()=>{dispose();dispose=null;api.undo();}:null,next:!context&&nextAt>at,save:(v,b)=>save(v,b,name||title(at))};
+    if(edgeNames.includes(edge))opts.edge=edgeTools(at,edge);
     if(context){context.pause(true);$('main').prepend(view);}
     dispose=foundationUI({app,view,rig,male:api.male(),initial:p,existing:kind==null?{base:cfg}:null,
       kind,range:edge||title(at),touch,locks,sequence:opts,adjusting:true,
@@ -150,7 +155,7 @@ export function easyControls(api){
         if(!value){if(!context)render();return;}
         const changed=affected(opened,value.p,changedParts,rig.profile().toeDefaults)
           .filter(j=>!value.limbs||value.limbs.includes(j));
-        const ids=[...new Set([...(mask||[]),...changed])].filter(j=>!locks.includes(j));
+        const ids=[...new Set([...(mask||[]),...(value.pasted||[]),...changed])].filter(j=>!locks.includes(j));
         if(!ids.length)ids.push(...(context?.mask||all).filter(j=>!locks.includes(j)));
         if(!ids.length)return message('この位置は固定中です');
         const k=buildKey(value.p,ids,value.base,at,edge||name||label(ids),thumb,c);
@@ -179,32 +184,36 @@ export function easyControls(api){
     direct({touch:{...hit,event:e,left:rect.left,top:rect.top,plane:rig.bodyPlane()},context,at:context?.at});
   }
   view.addEventListener('pointerdown',touch,true);
-  function gallery(tab=0,edge){
-    const nav=row(...['基本姿勢','既存ポーズ','自作・★'].map((n,i)=>btn('tab:'+i,n,tab===i?'on':'')),btn('more','詳細'));
+  function gallery(tab=0,edge,accept,back){
+    const nav=row(...['基本姿勢','既存ポーズ','自作・★'].map((n,i)=>accept&&!i?'':btn('tab:'+i,n,tab===i?'on':'')),accept?'':btn('more','詳細'));
     let stars=new Set();
     try{stars=new Set(JSON.parse(localStorage.getItem(starKey)||'[]'));}catch{}
     const cards=api.catalog().filter(o=>o.group!==-3).filter(o=>tab===2?o.id.includes('/own/')||stars.has('builtin:'+o.id.split('/')[1]):!o.id.includes('/own/'));
     const own=o=>book().library.find(i=>'pose/own/'+i.id===o.id);
-    const pane=panel(edge||'ポーズ',nav+'<div class="ecCards"></div>',(op,n)=>{
-      if(op==='tab')return gallery(+n,edge);
+    const pane=panel(accept?edge+'に貼る':edge||'ポーズ',nav+'<div class="ecCards"></div>',(op,n)=>{
+      if(op==='tab')return gallery(+n,edge,accept,back);
       if(op==='more'){close();return api.chooser('pose');}
       const o=cards[+n],v=o.make(),saved=own(o);
       if(op==='star'){
         const key='builtin:'+o.id.split('/')[1];
         if(stars.has(key))stars.delete(key);else stars.add(key);
-        localStorage.setItem(starKey,JSON.stringify([...stars]));return gallery(tab,edge);
+        localStorage.setItem(starKey,JSON.stringify([...stars]));return gallery(tab,edge,accept,back);
       }
       const apply=mask=>{
         const now=frame(time()),p=(saved?.storedPose?.p||v.p).slice();
         for(let j=0;j<3;j++)p[72+j]+=anim.offset[j];
+        if(accept){
+          p.toes=saved?.storedPose?.base?.toes;
+          close();return accept({p,ids:mask,base:saved?.storedPose?.base});
+        }
         const initial=combine(now,p,mask);
         initial[75]=now[75];initial[77]=now[77];initial[78]=now[78];initial.equipment=now.equipment;
         initial.toes=saved?.storedPose?.base?.toes||now.toes;
         direct({initial,base:saved?.storedPose?.base,mask,name:o.name,edge});
       };
-      if(op==='part')return parts(apply,saved?.poseIds||all,()=>gallery(tab,edge));
+      if(op==='part')return parts(apply,saved?.poseIds||all,()=>gallery(tab,edge,accept,back));
       apply(saved?.poseIds||all);
-    });
+    },back);
     const box=pane.querySelector('.ecCards');
     if(!tab)return stanceGrid(box,kind=>direct({kind,mask:all,edge}));
     box.classList.add('ecList');
@@ -374,21 +383,115 @@ export function easyControls(api){
         action(op);
       });
   }
-  function edges(){
-    panel('入り・抜き',row(btn('in','入り ・ 拍の頭','on'),btn('out','抜き ・ 次の拍の手前'))+
-      row(btn('here','今の位置で編集'),btn('pick','ポーズから選択')),op=>{
-      close();
-      if(op==='pick')return gallery();
+  // Both the beat cards and the open joint editor share a single-pose
+  // clipboard. Never import the source clock, travel or locks.
+  const edgeNames=['入り','抜き'];
+  function edgeTimes(t){
+    const a=atBeat(t),b=next(a);
+    return [a,ms(a+(b-a)*.75),b];
+  }
+  function edgeSource(at,ids=all){
+    const k=data().points.findLast(v=>same(at,v.at));
+    return {p:frame(at),ids,base:k?.base};
+  }
+  function poseThumb(p){
+    if(dispose)return rig.snapshot(true);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=112;
+    rig.card(canvas,p,true,api.male());
+    api.show(frame(time()));
+    return canvas.toDataURL('image/webp',.78);
+  }
+  function copyPose(at,{p,ids,base}){
+    const k=buildKey(p,ids.slice(),base,at,'コピー',poseThumb(p));
+    delete k.until;
+    clipboard=collect({...blankEdits(),points:[k]},{keys:[k.id],ids});
+    moving=null;api.clearLegacy();sync();message(label(ids)+'の姿勢をコピーしました');
+  }
+  const hasPose=()=>clipboard?!clipboard.range&&clipboard.a===clipboard.b:!!api.legacyPose?.();
+  function pasted(){
+    if(!hasPose())return;
+    if(!clipboard){
+      const p=api.legacyPose().slice();
+      for(let j=0;j<3;j++)p[72+j]+=anim.offset[j];
+      return {p,ids:all};
+    }
+    const p=frame(time());
+    applyEdits(p,{...blankEdits(),points:clipboard.points},clipboard.a,anim.offset);
+    return {p,ids:clipboard.ids,base:clipboard.points.at(-1)?.base};
+  }
+  function mergePose(into,src,at,scope=all){
+    const ids=src.ids.filter(i=>scope.includes(i)&&!blocked(data(),at,[i]));
+    if(!ids.length){message('貼れる部位がありません。固定と部位の選択を確認してください');return;}
+    const p=combine(into,src.p,ids);
+    for(const i of [75,77,78])p[i]=into[i];
+    p.toes=[14,17].map((j,i)=>(ids.includes(j)?src.p:into).toes?.[i]||null);
+    p.equipment=into.equipment;
+    return {p,ids,base:ids.length===all.length?src.base:null};
+  }
+  function edgeTools(at,edge){
+    const i=edgeNames.indexOf(edge),other=edgeTimes(at)[1-i];
+    return {same:edgeNames[1-i]+'と同じ',ready:hasPose,
+      copy:(p,base)=>copyPose(at,{p,base,ids:all}),
+      take:(op,into,done)=>{
+        const apply=src=>{
+          const value=src&&mergePose(into,src,at);
+          if(value)done(value);
+        };
+        if(op==='saved')return gallery(2,edge,apply);
+        apply(op==='same'?edgeSource(other):pasted());
+      }};
+  }
+  function edges(at=time()){
+    const times=edgeTimes(at),[a,out,b]=times;
+    if(b<=a||out>=b)return message('編集する拍を選んでください');
+    const ids=state().customParts?state().ids.slice():all.slice();
+    const column=i=>'<div>'+btn(i?'out':'in','<canvas width="144" height="144"></canvas><b>'+edgeNames[i]+' ・ 編集</b><small>'+fmt(times[i])+'</small>','ecEdgePic')+
+      row(btn('saved:'+i,'保存を貼る','on'),btn('record:'+i,'姿勢を記録'))+row(btn('take:'+i,'コピー'),btn('put:'+i,'貼り付け'))+'</div>';
+    const pane=panel(title(a)+'　入り・抜き',row(btn('prev','‹ 前の拍'),btn('part',esc(label(ids))+' ▾','on'),btn('next','次の拍 ›'))+
+      '<div class="ecEnds">'+column(0)+column(1)+'</div>'+
+      row(btn('same:1','入り → 抜き','accent'),btn('same:0','抜き → 入り','accent'))+
+      row(btn('here','今の位置で編集'),btn('pick','ポーズから選択'))+
+      (b<current().duration?row(btn('join','抜きから次の入りまでつなぐ')):''),(op,n)=>{
+      const i=+n,t=times[i];
+      if(op==='prev'||op==='next'){
+        const to=op==='prev'?prev(a):b;
+        seek(to);return edges(to);
+      }
+      if(op==='part')return target(()=>edges(a),()=>edges(a));
+      if(op==='take'){copyPose(t,edgeSource(t,ids));return edges(a);}
+      if(op==='join'){
+        close();clear();state().range=[out,b];state().ids=ids;
+        seek(out);sync();return join();
+      }
       if(op==='here')return direct();
-      const a=atBeat(),b=next(a),t=op==='in'?a:ms(a+(b-a)*.75);
-      clear();seek(t);const name=op==='in'?'入り':'抜き';
-      panel(name+' ・ '+fmt(t),row(btn('edit','直接編集','accent'),btn('pick','ポーズから選択'),btn('record','今の姿勢を置く')),k=>{
-        close();
-        if(k==='edit')return direct({edge:name});
-        if(k==='pick')return gallery(0,name);
-        change(()=>record(buildKey(frame(t),state().ids,defaults(),t,name,rig.snapshot(true))));
-      },edges);
+      if(op==='pick')return gallery();
+      if(op==='in'||op==='out'){
+        const k=+(op==='out');
+        seek(times[k]);return direct({edge:edgeNames[k],at:times[k]});
+      }
+      const place=src=>{
+        const value=src&&mergePose(frame(t),src,t,ids);
+        if(!value)return;
+        const key=buildKey(value.p,value.ids,value.base,t,edgeNames[i],poseThumb(value.p));
+        key.until=b;
+        close();change(()=>{record(key);clear();state().ids=ids;state().customParts=ids.length!==all.length;seek(t);});
+        message(edgeNames[i]+'に'+label(value.ids)+'を貼りました');
+        edges(a);
+      };
+      if(op==='saved')return gallery(2,edgeNames[i],place,()=>edges(a));
+      if(op==='record')return place(edgeSource(t));
+      if(op==='same')return place(edgeSource(times[1-i]));
+      if(op==='put')return place(pasted());
     });
+    pane.querySelector('[data-ec=cancel]').textContent='閉じる';
+    pane.querySelectorAll('canvas').forEach((canvas,i)=>{
+      const p=frame(times[i]);rig.card(canvas,p,true,api.male());
+    });
+    api.show(frame(time()));
+    for(const el of pane.querySelectorAll('[data-ec^="put:"]'))el.disabled=!hasPose();
+    pane.querySelector('[data-ec=prev]').disabled=a<=0;
+    pane.querySelector('[data-ec=next]').disabled=b>=current().duration;
   }
   let clipboard,moving;
   const picked=()=>!!state().range||data().points.some(k=>state().keys.includes(k.id));
@@ -588,7 +691,7 @@ export function easyControls(api){
   }
   mount();
   return {sync,cursor,prepare,controls,action,picked,copySelection,paste,
-    hasClip:()=>!!clipboard,clearClip(){clipboard=moving=null;},setPreview:fn=>preview=fn,active:()=>!!dispose,
+    poseTools:{copyPose,hasPose,pasted},hasClip:()=>!!clipboard,clearClip(){clipboard=moving=null;},setPreview:fn=>preview=fn,active:()=>!!dispose,
     direct(){const context=preview?.();if(context)direct({at:context.at,context});},
     reset(){moving=null;close();dispose?.();dispose=null;preview=null;},
     back(){if(!dialog)return false;close();return true;},
