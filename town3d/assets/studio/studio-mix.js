@@ -59,7 +59,7 @@ export function studioMix({flow=false,app,rig,anim,audio,songTime,clipTime,clip,
   const songClip=()=>({...clip,studioMix:compare?prior||original:staged()});
   const sample=(x=time,c=songClip())=>anim.sample(c,clamp(x,0,c.duration));
   const clone=p=>Object.assign(p.slice(),{equipment:p.equipment,mic:p.mic});
-  const show=p=>rig.apply(p,true,male);
+  const show=p=>{rig.cue(song,time);rig.apply(p,true,male);};
   // Store root positions in the same neutral frame as reusable live clips.
   const neutral=p=>anim.relative(p.slice());
   const mid=()=>a+(b-a)*.5;

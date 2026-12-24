@@ -1,3 +1,4 @@
+import {bakeFaces} from './face-track.js';
 import {applyEdits} from './edit-points.js';
 import {trackPlayer,windowOf} from './studio-track.js';
 import {equipmentAt,equipmentCode} from './equipment.js';
@@ -462,6 +463,9 @@ export function engine({T,score,stand,festival},binary){
     return clip;
   }
   function bake(shows,routes={},layers={},keys={}){
+    return bakeFaces(bakeBody(shows,routes,layers,keys),keys);
+  }
+  function bakeBody(shows,routes,layers,keys){
     const keyTimes=k=>[...(keys[k]?.studioMix||[]).map(v=>v.at),...(keys[k]?.equipment||keys[k]?.equipmentKeys?.length?[0]:[]),...Object.keys(keys[k]?.nativeMap||{}),...times({tracks:{},...keys[k]}),...(keys[k]?.routine?rangeTimes(keys[k].routine):[])];
     if(!keyTimes("short").length&&!keyTimes("long").length&&!allEntries(layers.short).length&&!allEntries(layers.long).length&&!shows.short.length&&!shows.long.length&&!routes.short?.length&&!routes.long?.length)return new Float32Array(1);
     const index=new Float32Array(8911),frames=[],shared=new Map();

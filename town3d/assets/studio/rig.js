@@ -32,7 +32,9 @@ export function makeRig(api,box,callbacks){
   });
   let framing=null,yaw=-.13,pitch=.078,zoom=1,dx=0,dy=0,dz=0,w=1,h=1,model,bones,mic,earset,selected=-1,visible=true,ik=true,dead=false,serial=0,micro=false,displayEquipment=true;
   let moving,pose,wide=false,concert=false,venue,frame={time:0};
+  let actor,faceZoom=false,faceStatus='';
   function cue(song,time){
+    actor?.facePose?.(callbacks.expression?.(song,time)||0);
     if(!concert||!api.preview||!score[song])return;
     const [start,n]=score[song],data=api.preview;
     const tick=data[start+Math.min(n-1,Math.max(0,Math.floor(time*60)))],light=score.lightOffset+tick*8;
@@ -98,6 +100,13 @@ export function makeRig(api,box,callbacks){
     showPins();
   }
   function camera(){
+    if(faceZoom&&bones){
+      const target=pos(bones[5]);
+      target.y+=.096;
+      const r=Math.max(.98,.95/cam.aspect)/zoom;
+      cam.position.set(r*Math.sin(yaw)*Math.cos(pitch),r*Math.sin(pitch),r*Math.cos(yaw)*Math.cos(pitch)).add(target);
+      cam.up.set(0,1,0);cam.lookAt(target);cam.updateMatrixWorld();draw();return;
+    }
     if(framing){
       const {azimuth,altitude,panX,panY,lying,jump,scale}=framing;
       const r=Math.max(2.5+jump,2.18/cam.aspect)*(lying?1.11:1)/scale;
@@ -156,8 +165,20 @@ export function makeRig(api,box,callbacks){
     const by=name=>fresh.getObjectByName('mixamorig'+name);
     const list=score.bones.map(by);
     if(list.some(b=>!b)){release(fresh);throw Error('この衣装は骨の構成が異なります');}
+    actor?.releaseFace?.();
     release(model);model=fresh;bones=list;stage.add(fresh);
     model.scale.multiplyScalar(spec.scale);
+    actor={root:model};
+    const key=spec.path.split('/').pop().split('.')[0];
+    api.bindFace?.(actor,model,key,p=>new URL('../'+p,base).href,{
+      playing:()=>callbacks.playing?.(),
+      ready(ok){
+        faceStatus=ok?'':'表情の読み込みに失敗しました';
+        callbacks.faceStatus?.(faceStatus);draw();
+      }
+    });
+    faceStatus=actor.facePose?'表情を読み込み中…':'表情未対応の衣装です。通常キャラかアイドルのヒカリで確認できます';
+    callbacks.faceStatus?.(faceStatus);
     for(const [key,q] of Object.entries(stand[spec.sex]))model.getObjectByName(key)?.quaternion.fromArray(q);
     toes=['RightToeBase','LeftToeBase'].map(name=>{
       const b=by(name);return b&&{b,rest:b.quaternion.toArray()};
@@ -384,6 +405,8 @@ export function makeRig(api,box,callbacks){
       .multiply(delta).multiply(frame.clone().invert()).normalize().toArray();
   }
   return {load,apply,reference,profile:()=>activeProfile,
+    faceStatus:()=>faceStatus,
+    faceZoom(on){faceZoom=on;zoom=1;yaw=pitch=dx=dy=dz=0;camera();},
     frameBody(state){
       framing=state;
       if(state)wide=concert=false;
@@ -598,6 +621,6 @@ export function makeRig(api,box,callbacks){
       c.getContext('2d').drawImage(renderer.domElement,(108-w*z)/2,(120-h*z)/2,w*z,h*z);
       return c.toDataURL('image/webp',.78);
     },
-    dispose(){dead=true;serial++;ro.disconnect();venue?.dispose();release(venue?.root);release(model);release(deck);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
+    dispose(){dead=true;serial++;ro.disconnect();venue?.dispose();release(venue?.root);actor?.releaseFace?.();release(model);release(deck);mat.dispose();floor.geometry.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
   };
 }

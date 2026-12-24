@@ -44,16 +44,18 @@ export function shaderParts(mask) {
       ${names.map(n=>'attribute vec3 '+n+';').join('\n')}
       varying vec4 vFace;
       uniform vec4 faceFrame, faceLayout;
+      uniform float faceSide;
     `,
     begin: `
       vec2 fLocal = faceLayout.w < .5 ? position.yz : position.xy;
       vFace = vec4(vec2(150.,faceLayout.w > 1.5 ? 798. : 298.) + fLocal * vec2(1000.,-1000.) + faceArea.zw * .125, faceArea.x,faceArea.y/16.);
-      transformed += faceRest * .000125 + faceBlink * (.00005*faceFrame.x);
+      transformed += faceRest * .000125 + faceBlink * (faceSide*(vFace.x-150.)<0. ? 0. : .00005*faceFrame.x);
       ${names.map((n,i)=>'if(faceFrame.y=='+i+'.) transformed += '+n+' * (.0001*faceFrame.z);').join('\n')}
     `,
     fragment: `
       varying vec4 vFace;
       uniform vec4 faceFrame, faceLayout;
+      uniform float faceSide;
       uniform sampler2D faceSheet;
       vec3 drawFace(vec3 c) {
         float x=vFace.x-150., y=vFace.y;
@@ -68,7 +70,8 @@ export function shaderParts(mask) {
         if((vFace.z<=.5 && !hood && !temple) || vFace.w<=-2.8 || vFace.w>=(temple?3.8:1.)) return c;
         if(faceFrame.w==1. && c.b>c.r+.015 && c.b>c.g+.042 && c.b>.222 && (ax>86.||ax<32.||(y-faceLayout.x<34.&&ax<48.)) && !(ax>92.&&ax<105.&&abs(y-79.)<16.))return c;
         if(vFace.x>0. && vFace.x<300. && y>faceLayout.x && y<faceLayout.x+140.) {
-          vec2 uv = vec2(vFace.x/300.,((y-faceLayout.x)/140.+faceFrame.x)*180./SHEET_HEIGHT);
+          float row=faceSide*x<0. ? 0. : faceFrame.x;
+          vec2 uv = vec2(vFace.x/300.,((y-faceLayout.x)/140.+row)*180./SHEET_HEIGHT);
           vec4 eyeInk = texture2D(faceSheet,uv);
           c=mix(c,eyeInk.rgb,eyeInk.a);
         }
@@ -86,12 +89,13 @@ export function shaderParts(mask) {
   };
 }
 
-function decorate(original, pack, frame, mask) {
+function decorate(original, pack, frame, mask, side) {
   const mat = original.clone(), {texture,h} = pack;
   mat.customProgramCacheKey = () => mask?'town-face-mask-1':'town-face-1';
   mat.onBeforeCompile = shader => {
     const src = shaderParts(mask);
     shader.uniforms.faceSheet = {value:texture};
+    shader.uniforms.faceSide = side;
     shader.uniforms.faceFrame = {value:frame};
     shader.uniforms.faceLayout = {value:new THREE.Vector4(h.top,h.ox,h.oy,h.u)};
     shader.vertexShader = src.vertex + shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+src.begin);
@@ -102,7 +106,7 @@ function decorate(original, pack, frame, mask) {
   return mat;
 }
 
-export function bindFace(ch, model, key, urlOf) {
+export function bindFace(ch, model, key, urlOf, studio) {
   if (!cast.has(key) || typeof DecompressionStream==='undefined' || typeof createImageBitmap==='undefined') return;
   let mesh;
   model.traverse(m=>{ if(!mesh && m.isSkinnedMesh && m.material?.map)mesh=m; });
@@ -110,20 +114,31 @@ export function bindFace(ch, model, key, urlOf) {
   const mask=key==='luna', original=mesh.material, geo=mesh.geometry;
   const frame=new THREE.Vector4(0,-1,0,mask?2:key==='hikari'?1:key==='sora'?3:0);
   let next=performance.now()+1300+Math.random()*4200, pending=false, disposed=false, material, voice, retry=0;
-  const old=mesh.onBeforeRender;
+  const old=mesh.onBeforeRender,side={value:0};
+  let code=0,sheet;
+  function releaseSheet(texture){
+    if(!studio)return;
+    cache.delete(geo);
+    texture?.dispose();texture?.image?.close?.();
+  }
   function prepare() {
     if (pending || disposed || performance.now()<retry) return;
     pending=true;
     if(!cache.has(geo))cache.set(geo,loadFace(urlOf('faces/'+key+'.bin?v=1'),geo,mask));
     const task=cache.get(geo);
     task.then(data=>{
-      if(!disposed)mesh.material=material=decorate(original,data,frame,mask);
+      if(disposed){releaseSheet(data.texture);return;}
+      sheet=data.texture;
+      mesh.material=material=decorate(original,data,frame,mask,side);
+      studio?.ready(true);
     }).catch(()=>{
       // 通信が切れたときは元の顔で続け、近くにいるときだけ再試行。
       if(cache.get(geo)===task)cache.delete(geo);
       pending=false;retry=performance.now()+30000;
+      if(!disposed)studio?.ready(false);
     });
   }
+  ch.facePose = value => {code=value; if(code&&!pending)prepare()};
   ch.faceVoice = sample => {voice=sample; if(sample)prepare()};
   mesh.onBeforeRender=function(renderer,scene,camera) {
     old.apply(this,arguments);
@@ -133,10 +148,19 @@ export function bindFace(ch, model, key, urlOf) {
     }
     if (!material) return;
     const time=performance.now();
-    if (!voice && time<next && frame.y===-1 && !frame.x) return;
+    if (!code && !voice && time<next && frame.y===-1 && !frame.x) return;
     const step=Math.floor((time-next)/16);
     frame.x=step>=0 ? blinkFrames[step]||0 : 0;
     if (step>=blinkFrames.length)next=time+2700+Math.random()*4100;
+    const eye=code&15,lip=code>>4;
+    side.value=eye>9?1:eye>5?-1:0;
+    if(eye)frame.x=eye===1?0:1+((eye-2)%4);
+    else if(studio&&!studio.playing())frame.x=0;
+    if(lip){
+      frame.y=Math.floor((lip-1)/3);
+      frame.z=(1+(lip-1)%3)/(mask?3:1);
+      return;
+    }
     const mouth=voice?.(time)||quiet;
     frame.y=mouth.opening>.1?mouth.vowel:-1;
     frame.z=mask?mouth.opening:Math.max(1,Math.round(mouth.opening*3));
@@ -144,6 +168,6 @@ export function bindFace(ch, model, key, urlOf) {
   ch.releaseFace=()=>{
     disposed=true;
     mesh.onBeforeRender=old;mesh.material=original;
-    material?.dispose();voice=null;ch.faceVoice=null;
+    material?.dispose();releaseSheet(sheet);voice=null;ch.faceVoice=ch.facePose=null;
   };
 }

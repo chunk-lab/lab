@@ -1482,3 +1482,50 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #ecLane .ecHold span{position:absolute;top:0;bottom:0;width:min(41%,22px)}
 #ecLane .ecHold span:first-child{left:0;border-left:4px solid #7fe4d6}
 #ecLane .ecHold span:last-child{right:0;border-right:4px solid #7fe4d6}
+
+/* 表情は全身と同じ再生位置・同じモデルで編集する。 */
+.faceButton{display:none}
+#app:not(.making,.fbOpen) main>#view:not(.watching)>.faceButton{display:block;position:absolute;top:48px;left:10px;z-index:2;font-size:12px;padding:4px 9px;min-height:32px;background:#191a30df;border:1px solid #a99afd69;color:#e1d8ff}
+#faceDesk{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto minmax(125px,1fr) auto minmax(95px,min(35dvh,300px)) auto;background:#101121;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-size:13px}
+#app:has(#faceDesk) #status{z-index:52}
+#faceDesk>*{min-width:0}
+#faceDesk .fdImage{position:relative;min-height:0}
+#faceDesk #view{position:absolute;inset:0}
+#app #faceDesk #view :is(.tools,.hud,.pin){display:none!important}
+#fdStatus{position:absolute;left:5%;right:5%;bottom:5px;background:#231e41e6;padding:6px;border-radius:10px;text-align:center;pointer-events:none}
+#faceDesk :is(button,input,select){font-size:13px;min-height:35px;padding:5px 8px}
+#faceDesk .row{gap:5px}
+#faceDesk .fdTop,.fdClock,.fdFoot,.fdForm{padding:7px 10px;background:#191a30}
+#faceDesk .fdTop strong{font-size:15px}
+.fdForm{overflow:auto;overscroll-behavior:contain;background:#101121;padding-block:10px}
+.fdForm .row{margin-bottom:7px}
+.fdForm small{color:#bdc0dc;line-height:1.6}
+.fdClock output{flex:1;text-align:right;font-variant-numeric:tabular-nums;color:var(--a)}
+.fdClock{border-block:1px solid var(--border)}
+.fdRail{position:relative;padding:1px 0}
+#faceDesk #fdSeek{position:relative;display:block;padding:0;margin:0;min-height:32px}
+#fdMarks{position:absolute;inset:1px 8px;display:grid;gap:9px;pointer-events:none}
+#fdMarks div{position:relative}
+#fdMarks i{position:absolute;inset-block:1px;min-width:2px;border-radius:3px;background:#c0a3ff}
+#fdMarks div+div i{background:#67d8c6}
+.fdTimes label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--t)}
+.fdTimes input{width:100%;color:#fff;font-variant-numeric:tabular-nums}
+.fdVowels button{flex:1}
+.fdVowels button:nth-child(6){flex:2}
+.fdChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+#fdWarning{color:#ffd7a2;font-size:12px;text-align:center}
+#fdWarning:not(:empty){padding-bottom:6px}
+@media(max-width:370px){#faceDesk :is(button,input,select){font-size:12px;padding:4px}#faceDesk .row{gap:3px}.fdForm,.fdClock{padding-inline:6px}}
+@media(min-width:720px),(orientation:landscape) and (min-width:510px){
+ #faceDesk{grid-template-columns:1fr min(55%,450px);grid-template-rows:auto auto minmax(60px,1fr) auto}
+ #faceDesk .fdImage{grid-area:1/1/-1/2}
+ #faceDesk :is(.fdTop,.fdClock,.fdForm,.fdFoot){grid-column:2}
+}
+@media(max-height:520px){
+ #faceDesk :is(button,input,select){font-size:12px;min-height:29px;padding:3px 4px}
+ #faceDesk :is(.fdTop,.fdClock,.fdFoot,.fdForm){padding:4px 6px}
+}
+#fdHold{width:74px}
+#fdAutoRow #fdAuto{color:#d9ceff;border-color:#7c6aae}
+#faceDesk .fdForm:has(#fdList:disabled){opacity:.8}
+#faceDesk .fdForm:has(#fdAuto:disabled) .fdTimes{display:none}

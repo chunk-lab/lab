@@ -1,3 +1,4 @@
+import {scanVoice} from './singing.js';
 import {defaults as foundationDefaults} from './foundation.js';
 import {easyControls} from './easy-controls.js';
 import {blankEdits,cutLinks,planHolds,put} from './edit-points.js';
@@ -39,6 +40,8 @@ import {board,mapView} from './board.js';
 import {putCue,stagePose,location as locationAt} from './stage.js';
 import {songs,slots,uses,linkLegacy,neutralChain,refOf,interval} from './locations.js';
 import {stillPair,joints,dances,daily,lengths,clamp,copy,id,round,empty,trim,insert,addKey,times,portion,engine,landingEnd} from './animation.js';
+import {faceEditor} from './face-editor.js';
+import {compileFaces} from './face-track.js';
 import {makeRig} from './rig.js';
 import {drafts,publish} from './store.js?v=single1';
 
@@ -67,6 +70,7 @@ function stageHTML(){
   <button id="context" data-a="details"><strong id="sourceName" class="ellip"></strong><small id="where" class="ellip"></small><span>詳細 〉</span></button>
   <main><div id="view">
   <select id="cast" aria-label="キャラ"></select>
+  ${btn('face','表情・口パク','faceButton')}
   <div class="tools">${btn('ik','IK ON','on')}${btn('pins','操作点','on')}${btn('focus','拡大')}${btn('ezMic','マイク','easyOnly')+btn('equipment','🎤 マイク')}${btn('help','？')}</div>
   <div class="hud"><small>視点のみ</small>${btn('reset','正面')}${btn('side','横')}${btn('back','後ろ')}${btn('wide','全景')}${btn('concert','本番')}${btn('trackActor','追従')}</div>
   </div>
@@ -95,6 +99,7 @@ export async function open(api){
   function close(){if(closed)return;closed=true;resolve();}
   api.signal.addEventListener('abort',close,{once:true});
   function keys(e){
+    if(e.key==='Escape'&&faceDesk){e.preventDefault();if(e.type==='keydown'&&!busy)faceDesk.exit();return;}
     if(e.key==='Escape'&&e.type==='keydown'&&watch?.escape()){e.preventDefault();return;}
     if(e.key==='Escape'&&stopDetail){e.preventDefault();stopDetail(true);return;}
     if(e.key==='Escape'&&$('#trial')){$('#trial').click();return;}
@@ -103,7 +108,7 @@ export async function open(api){
   }
   let jointOpen=false,easy=null,pickRig=null;
   let s,t=0,axis=11,ik=true,show=true,loop=false,playing=false,lo=0,hi=null,pen,clipBoard,pose,anim,spec,cast,hips,src,preview,baseTime,started,zoom=false;
-  let ec;
+  let ec,faceDesk;
   let strip,magnet=true,space='joint',wide=false,readPoint,pendingInsert;
   const undo=[],redo=[],hipCache={};
   let published='',lastShows='',lastContext='',previewOnClose=false;
@@ -171,7 +176,7 @@ export async function open(api){
     if(!includeHeight)delete clip.heightKeys;
     return anim.relative(anim.sample(clip,t));
   }
-  function pins(){rig.pins(partDrag?true:pickRig?pickRig.active():show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
+  function pins(){rig.pins(faceDesk?false:partDrag?true:pickRig?pickRig.active():show&&!playing&&!busy&&!stopDetail&&!stopPreview);}
   const heightMode=()=>jointOpen&&axis===18;
   const groundAt=()=>current().layers?.pose?.find(p=>contains(p,t))?.ground;
   const floorNames={back:'仰向け',crawl:'四つん這い'};
@@ -212,7 +217,56 @@ export async function open(api){
     event(row,{...old,at:t,value:cm/100,end:hi>t?hi:old?.end});
     revealPoint(t);frameHeight();timeline();draw();
   }
+  const faceCache=new WeakMap();
+  function expression(song,time){
+    const track=s.book.keys?.[song]?.faces;
+    const tick=Math.floor(time*30);
+    if(faceDesk&&song===s.song)return faceDesk.at(tick);
+    if(!track)return 0;
+    if(!faceCache.has(track))faceCache.set(track,compileFaces(song,track));
+    return faceCache.get(track)?.[tick]||0;
+  }
+  const vocalCache=new Map();
+  async function detectSinging(progress){
+    const song=binding()?.song;
+    if(!song)throw Error('曲のある振り付けで使えます');
+    if(vocalCache.has(song))return vocalCache.get(song);
+    if(loadingSong)await loadingSong;
+    if(!sourceBlob||src!==song)throw Error('「消音」を押して曲を読み込んでからお試しください');
+    const result=await scanVoice(sourceBlob,current().duration,progress,()=>closed);
+    if(!closed)vocalCache.set(song,result);
+    return result;
+  }
+  function editFace(){
+    stop();closeJoint();
+    const reset=rig.frameView(),priorLoop=loop;
+    loop=false;
+    faceDesk=faceEditor({
+      app:$('#app'),view:$('#view'),rig,song:s.song,duration:current().duration,
+      now:()=>t,track:()=>s.book.keys?.[s.song]?.faces||{},selection:hi!=null||lo?[lo,rangeEnd()]:null,
+      stop,locate,run,detectSinging,setRepeat:on=>{loop=on;},redraw:()=>draw(),running:()=>playing,
+      audio:()=>({enabled:audible,loading:button('play').disabled,available:!!binding()}),
+      sound(){stop();audible=!audible;if(audible)prepareSong();if(media)media.muted=!audible;refreshPlay();store();},
+      play(a,b,repeat){
+        loop=repeat;locate(a);
+        return play(false,a,b);
+      },
+      save(faces){
+        change(()=>{
+          const c=edits();
+          if(faces.mouth?.length||faces.eyes?.length)c.faces=faces;
+          else delete c.faces;
+        });
+      },
+      close(){
+        stop();faceDesk=null;loop=priorLoop;
+        rig.faceZoom(false);reset();pins();render();store();
+      }
+    });
+    pins();draw();
+  }
   function draw(followCursor=false){
+    faceDesk?.cursor(t);
     pose=sample();if(button('equipment'))button('equipment').textContent=({hand:'🎤 マイク',headset:'イヤモニ',none:'マイクなし'})[pose.equipment||'hand'];rig.cue(s.song,t);rig.apply(pose,s.mic,spec.sex==='m');
     if(heightMode()){
       const el=$('.jointEditor [data-axis="1"]'),cm=Math.round(pose[76]*100);
@@ -269,7 +323,7 @@ export async function open(api){
   };
   function stop(){
     session++;cancelAnimationFrame(frame);media?.pause();playing=false;playingWindow=null;
-    watch?.stop();button('play').textContent='▶ 再生';pins();
+    watch?.stop();faceDesk?.cursor(t);button('play').textContent='▶ 再生';pins();
   }
   function locate(time){t=round(clamp(time,0,current().duration));draw(true);}
   function tick(){
@@ -285,7 +339,7 @@ export async function open(api){
       const local=toClip(w,x);
       if(local<0||local>current().duration){
         // Context outside an extracted passage comes from the unchanged live arrangement.
-        rig.apply(anim.sample(songClip(w.song),x),true,spec.sex==='m');
+        rig.cue(w.song,x);rig.apply(anim.sample(songClip(w.song),x),true,spec.sex==='m');
         $('#clock').textContent=x.toFixed(2);
       }else{t=local;draw();}
     }
@@ -341,13 +395,14 @@ export async function open(api){
     button('sound').hidden=!sync;
     button('sound').textContent=audible?'♫':'消音';
     button('sound').classList.toggle('on',audible);
+    faceDesk?.cursor(t);
   }
-  async function play(context=false){
+  async function play(context=false,from=lo,to=rangeEnd()){
     if(playing){stop();locate(t);return;}
     const w=audible?binding():null,n=++session;
-    let a=toSong(w,lo),b=toSong(w,rangeEnd());
+    let a=toSong(w,from),b=toSong(w,to);
     if(context&&w){a=Math.max(0,a-1);b=Math.min(lengths[w.song],b+1);}
-    if(t<lo||t>=rangeEnd()-.003)t=lo;
+    if(t<from||t>=to-.003)t=from;
     const start=context?a:toSong(w,t);
     if(w){
       if(!media||src!==w.song||loadingSong){prepareSong();refreshPlay();return;}
@@ -355,7 +410,7 @@ export async function open(api){
       try{await media.play();}catch{if(n===session)throw Error('楽曲を再生できませんでした');return;}
       if(closed||n!==session){if(!playing)media?.pause();return;}
     }
-    playingWindow={w,a,b};baseTime=start;started=performance.now();playing=true;watch.start(()=>{stop();locate(t);});pins();refreshPlay();tick();
+    playingWindow={w,a,b};baseTime=start;started=performance.now();playing=true;if(!faceDesk)watch.start(()=>{stop();locate(t);});pins();refreshPlay();tick();
   }
   let lane='all',part='右腕',beats=0;
   const rowKey=()=>lane==='part'?part:lane;
@@ -4158,6 +4213,7 @@ export async function open(api){
       return rig.view(cmd);
     }
     stopDetail?.();
+    if(cmd==='face')return editFace();
     if(cmd==='phrase')return openStudioMix(true);
     if(cmd==='studioMix')return openStudioMix();
     if(cmd==='makePose')return openMaker();
@@ -4552,6 +4608,7 @@ export async function open(api){
     <h4>動きを止める</h4><p>始点と終点を選び「静止」から完全静止、ビート待機、元の振付を選べます。範囲を選ばない場合は現在のブロックが対象です。</p>
     <h4>時間軸の操作</h4><p>修正した時刻に四角い印が出ます。印を左右にドラッグして時刻を変更できます。紫の枠は姿勢、青い数字は高さ、黄色はジャンプ中の脚です。</p><p>2本指で左右に開くと時間軸だけ拡大、閉じると縮小。1本指で横にスクロール。目盛りをなぞると再生位置を移動。空白をダブルタップで全体表示。</p>
     <h4>ポーズとステップ</h4><p>上段にポーズを置くと、前後の編集点まで全身の姿勢をつなぎ直します。下段のステップは1回で終了します。始点と終点を決めると、その範囲だけ連続にできます。再生バーの反復は確認用です。</p>
+    <h4>表情・口パク</h4><p>キャラ選択の下から「表情・口パク」を開き、「歌声から自動で口パク」で曲全体の候補を確認します。伴奏を拾った場合は感度を「少なめ」に。反映後、各区間の母音や伸ばす秒数を修正できます。目は別の段で指定します。曲ごとに保存され、対応キャラに共通で使われます。</p>
     <h4>全キャラ共通の辞書</h4><p>今の姿勢や選んだ区間を「辞書登録」で残せます。区間を指定しなければ、動きは現在のブロックが対象です。左上でキャラを替えて同じ動きを確認できます。</p>
     <p>「辞書を開く」で現在位置に呼び出せます。登録済みの動きは、配置後に直して同じ名前で再登録できます。公開は「公開」から行います。</p>`);
     render();store();
@@ -4617,7 +4674,7 @@ export async function open(api){
     if(prior){resetTime(origin+t);zoom=compare;lane='all';beats=0;}
     cast=people;preview=new Float32Array(data);anim=engine(api,preview);anim.setMotions(motions);
     $('#cast').innerHTML=opts(Object.fromEntries([idol,...Object.keys(cast).filter(k=>k!==idol)].map(k=>[k,label(k)])),s.actor);
-    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,partDrag:()=>partDrag,marked:j=>partDrag?.marked?partDrag.marked(j):pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
+    rig=makeRig({...api,preview,bars:anim.bars},$('#view'),{expression,playing:()=>playing,faceStatus:m=>faceDesk?.status(m),stop:()=>{if(!pickRig)stop();},viewChanged:()=>pickRig?.sync?pickRig.sync():syncMeters(),tips:()=>pickRig?.tips,headroom:()=>headroom,partDrag:()=>partDrag,marked:j=>partDrag?.marked?partDrag.marked(j):pickRig?pickRig.marked(j):selecting?scope.ids.includes(j):undefined,
       select:j=>{
         if(pickRig)return pickRig.select(j);
         axis=j;

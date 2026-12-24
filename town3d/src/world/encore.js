@@ -6,13 +6,14 @@ import {prepareRevue} from '../../assets/studio/gestures.js';
 import {orientMic} from '../../assets/studio/performance.js';
 import {handRig,validHand} from '../../assets/studio/hands.js';
 import score from './encore.json';
+import {readTake,shortFrames,frameCount} from '../../assets/studio/face-take.js';
 import {headset,equipmentMode,takeStride} from '../../assets/studio/equipment.js';
 import { microphone } from './live-mic.js';
 
 const url=new URL('paid/encore.bin',document.currentScript?.src || document.baseURI).href;
 let frames,loading,takes,draft;
 // 30fps の索引と書き出し済みの80要素。編集コード・下書きは読み込まない。
-export function setTake(data){ draft=data; }
+export function setTake(data){ draft=readTake(data); }
 let takeLoad,revue,revueLoad;
 export function loadEncore(){
   if(!loading)loading=fetch(url).then(async r=>{
@@ -24,7 +25,7 @@ export function loadEncore(){
   if(!takeLoad)takeLoad=fetch(new URL('take.bin',url),{cache:'no-cache'}).then(async r=>{
     if(!r.ok)return;
     const d=new Float32Array(await r.arrayBuffer());
-    if((d[0]===1||d[0]===2||d[0]===3)&&d.length>=8911&&(d.length-8911)%takeStride(d[0])===0)takes=d;
+    takes=readTake(d);
   }).catch(()=>{takeLoad=null;});
   // 事前に書き出した振付。先頭は曲時刻からフレームへの索引（60Hz）。
   if(!revueLoad)revueLoad=fetch(new URL('revue.bin',url),{cache:'no-cache'}).then(async r=>{
@@ -60,7 +61,9 @@ function costume(ch){
       joints.forEach((b,i)=>{if(b)saved[i].copy(b.quaternion);});
       mic.visible=true;
     },
+    face:code=>ch.facePose?.(code),
     hold(){
+      ch.facePose?.(0);
       earset.visible=false;mic.visible=true;
       delete bones[8].userData.heartGrip;
       if(mic.parent!==bones[8])bones[8].add(mic);
@@ -81,6 +84,7 @@ function costume(ch){
     },
     stop(){
       if(!active)return;
+      ch.facePose?.(0);
       active=mic.visible=earset.visible=false;
       joints.forEach((b,i)=>b?.quaternion.copy(saved[i]));
       bones[0].position.copy(hips);
@@ -90,11 +94,14 @@ function costume(ch){
 
 // 同じ時刻に、ライブと広場で同じ骨・手・機材を再生する。
 function performFrame(solo,live,frame,at,track){
-    const p=track?.[1+(live.kind==='long'?1860:0)+Math.floor(live.t*30)];
-    const custom=p>=8911&&p+takeStride(track[0])<=track.length&&validHand(track[p+79]);
-    const source=custom?track:revue||frames;
+    const tick=Math.floor(live.t*30),valid=tick>=0&&tick<frameCount(live.kind);
+    const i=(live.kind==='long'?shortFrames:0)+tick;
+    const p=valid?track?.body[1+i]:0;
+    const custom=p>=8911&&p+takeStride(track.version)<=track.body.length&&validHand(track.body[p+79]);
+    const source=custom?track.body:revue||frames;
+    solo.face(valid?track?.faces?.[i]||0:0);
     const offset=custom?p:revue?17820+revue[(live.kind==='long'?3720:0)+frame]*80:at;
-    solo.perform(offset,source,custom&&track[0]>=2?track.subarray(p+80,p+85):undefined,custom&&track[0]===3?equipmentMode(track[p+85]):'hand');
+    solo.perform(offset,source,custom&&track.version>=2?source.subarray(p+80,p+85):undefined,custom&&track.version===3?equipmentMode(source[p+85]):'hand');
     return {source,offset};
 }
 

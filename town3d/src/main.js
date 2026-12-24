@@ -58,6 +58,7 @@ import { createMergeApp } from './apps/merge/app.js';
 import { setEasy } from './apps/gamebox/en_data.js';
 import { createEncounter, ENC } from './game/encounter.js';
 import { VOICE } from './game/voice.js';
+import { bindFace } from './world/face.js';
 import { createDialogueVoice } from './game/faceSpeech.js';
 import { createCutscene } from './game/cutscene.js';
 import { models } from './game/model_rooms.js';
@@ -1944,7 +1945,7 @@ export function mount(container, opt = {}) {
       const entry=new URL('index.js',base);entry.searchParams.set('v',__BUILD__);
       const { open }=await import(entry.href);
       if(session.signal.aborted)return;
-      await open({base,signal:session.signal,score,stand,ghToken,setTake,microphone,GLTFLoader,
+      await open({base,signal:session.signal,score,stand,ghToken,setTake,bindFace,microphone,GLTFLoader,
         admin:()=>!!opt.openAdmin||social.admin(),
         player:()=>({actor:settings.look==='ren'?'self:ren':'self:mio',ch:me.ch,renderTown:cam=>renderer.render(scene,cam||camera)}),
         studioStage,T:studioThree});
