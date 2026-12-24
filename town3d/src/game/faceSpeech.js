@@ -49,18 +49,15 @@ export function timeline(text){
  return {frames,duration}
 }
 const closed={vowel:-1,opening:0};
-function mouthAt(f,t,plan){
-  if(!f){
-   if(!plan.frames.length)return closed;
-   const n=(t-plan.duration)/166;
-   return {vowel:[3,0,2,1][Math.floor(n)%4],opening:.48*Math.sin(Math.PI*(n%1))}
-  }
-  if(f.vowel<0)return closed;
+// Only scale the animation. Text reveal speed and speech playback stay unchanged.
+const speechFraction=.75, textMultiplier=10;
+function mouthAt(f,t){
+  if(!f||f.vowel<0)return closed;
   const progress=Math.max(0,(t-f.at)/f.ms);
   return {vowel:f.vowel,opening:f.strength*(.32+.68*Math.sin(Math.PI*progress)**.7)}
 }
 export function createReader(env,update,now=()=>performance.now()){
- let current=null,playing=false,plan,origin,offset,prevIndex,cursor,rate,watchdog,parts;
+ let current=null,playing=false,plan,origin,deadline,offset,prevIndex,cursor,rate,watchdog,parts;
  function finish(message='',cancel=false){
   const previous=current;
   current=null;playing=false;clearTimeout(watchdog);
@@ -79,6 +76,7 @@ export function createReader(env,update,now=()=>performance.now()){
    const start=()=>{
     if(current!==u||playing)return;
     clearTimeout(watchdog);playing=true;origin=now();
+    deadline=origin+plan.duration*speechFraction/rate;
     watchdog=setTimeout(()=>{if(current===u)finish('読み上げが止まりました。もう一度お試しください。',true)},Math.max(20000,part.length*1200/rate+8000));
     update(lang==='ja-JP'?'日本語で読み上げ中':'英語で読み上げ中')
    };
@@ -118,9 +116,12 @@ export function createReader(env,update,now=()=>performance.now()){
  }
  function sample(){
   if(!playing)return closed;
-  const t=offset+(now()-origin)*rate;
+  const time=now();
+  // Boundary events can resync a word but must not extend the sentence.
+  if(time>=deadline)return closed;
+  const t=offset+(time-origin)*rate/speechFraction;
   while(cursor<plan.frames.length && t>=plan.frames[cursor].at+plan.frames[cursor].ms)cursor++;
-  return mouthAt(plan.frames[cursor],t,plan)
+  return mouthAt(plan.frames[cursor],t)
  }
  return {play,stop,sample,get active(){return !!current},get playing(){return playing}}
 }
@@ -130,43 +131,39 @@ export function createDialogueVoice(residents, opt, notify, env=window) {
  let active=null,typing=null;
  const resident=who=>residents.list.find(r=>r.def.id===who||r.def.name===who);
  const stop=()=>{typing?.stop();active?.stop()};
- // The HUD's existing 32 ms text ticks drive the mouth. Sample one shape
- // per three glyphs, including a smaller opening between syllables.
- function typewriter(who,chars){
+ // Prepare the silent mouth poses once. Finishing the printed line does
+ // not interrupt them. Use the character renderer's existing clock.
+ function typewriter(who,chars,tickMs){
   typing?.stop();
   const actor=resident(who),speaker=actor?.ch;
   if(!speaker||!chars.length||(!speaker.faceVoice&&!speaker.glbReady))return;
-  const plan=timeline(chars.join('')).frames;
-  let pos=0,offset=0,shape=closed;
-  const frames=chars.map((c,i)=>{
-   const at=offset;offset+=c.length;
-   if(!/[\p{L}\p{N}]/u.test(c)||/[っッんン]/.test(c))return shape=closed;
-   if(i%3===0||shape===closed){
-    while(pos<plan.length&&plan[pos].index<at)pos++;
-    let k=pos;
-    while(k<plan.length&&plan[k].vowel<0)k++;
-    shape={vowel:plan[k]?.vowel??0,opening:1};
-   }
-   return i%3===2?{vowel:shape.vowel,opening:.32}:shape;
-  });
-  let current=frames[0],bound=false;
-  const sample=()=>current;
+  const plan=timeline(chars.join(''));
+  const last=plan.frames.findLast(f=>f.vowel>=0);
+  if(!last)return;
+  // Do not stretch sentence-final punctuation into a long silent tail.
+  const span=last.at+last.ms;
+  const count=chars.length*textMultiplier,frames=[];
+  let cursor=0;
+  for(let i=0;i<count;i++){
+   const t=(i+.5)*span/count;
+   while(cursor<plan.frames.length&&t>=plan.frames[cursor].at+plan.frames[cursor].ms)cursor++;
+   frames.push(mouthAt(plan.frames[cursor],t));
+  }
+  const start=performance.now();
+  let bound=false,timer;
+  const sample=(time=performance.now())=>frames[Math.floor((time-start)/tickMs)]||closed;
   const session=typing={
    bind(){
     if(typing!==session||active||actor.ch!==speaker||!speaker.faceVoice)return;
     speaker.faceVoice(sample);bound=true;
    },
-   advance(count){
-    if(typing!==session)return;
-    if(count>=chars.length)session.stop();
-    else current=frames[count-1]||closed;
-   },
    stop(){
     if(typing!==session)return;
-    typing=null;current=closed;
+    typing=null;clearTimeout(timer);
     if(bound&&!active)speaker.faceVoice?.(null);
    }
   };
+  timer=setTimeout(session.stop,count*tickMs);
   if(speaker.faceVoice)session.bind();
   else speaker.glbReady.then(session.bind,()=>{});
   return session;
@@ -188,7 +185,7 @@ export function createDialogueVoice(residents, opt, notify, env=window) {
   const reader=createReader(env,msg=>{
    label(reader.active);
    if(!reader.active){
-    if(active===reader){active=null;speaker?.faceVoice?.(null);typing?.bind()}
+    if(active===reader){active=null;speaker?.faceVoice?.(null)}
     if(msg)notify(msg)
    }
   });
@@ -196,7 +193,7 @@ export function createDialogueVoice(residents, opt, notify, env=window) {
   btn.onclick=e=>{
    e.stopPropagation();
    if(reader.active){reader.stop();return}
-   active?.stop();
+   stop();
    // Stop pending Android retries from the learning player before speaking.
    opt.speakStop?.();
    speaker=actor.ch;
@@ -233,9 +230,9 @@ export function questionVoice(opt, actor) {
      const plan=timeline(text),origin=performance.now();
      let i=0;
      actor.faceVoice?.(now=>{
-      const t=now-origin;
+      const t=(now-origin)/speechFraction;
       while(i<plan.frames.length && t>=plan.frames[i].at+plan.frames[i].ms)i++;
-      return mouthAt(plan.frames[i],t,plan);
+      return mouthAt(plan.frames[i],t);
      });
     },
     onend:end, onerror:end
