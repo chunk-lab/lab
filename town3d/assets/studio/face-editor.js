@@ -1,9 +1,10 @@
+import {splitCue,joinCues} from './face-intervals.js';
 import {suggest} from './singing.js';
 import {eyes,vowels,phonemes,replaceCue,compileFaces,noteLengths,sustain} from './face-track.js';
 
 const sec=x=>Number(x.toFixed(3));
 const shapes=notes=>notes.map(([v])=>vowels[v]||'・').join('');
-const label=item=>item.notes?shapes(item.notes).slice(0,14)+(item.notes.length>14?'…':''):eyes[item.mode];
+const label=item=>item.notes?shapes(item.notes).slice(0,14)+(item.notes.length>14?'…':''):eyes[item.mode]||'歌わない';
 const options=list=>list.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');
 
 export function faceEditor(api){
@@ -20,13 +21,15 @@ export function faceEditor(api){
       <div class="row"><button id="fdBack">−0.1秒</button><button id="fdStart" class="grow">ここを開始</button><button id="fdEnd" class="grow">ここを終了</button><button id="fdNext">＋0.1秒</button></div>
     </div>
     <div class="fdForm">
-      <div class="row"><button id="fdMouth" class="grow">口パク</button><button id="fdEyes" class="grow">目・ウインク</button>
+      <div class="row fdTabs"><button id="fdMouth" class="grow">口パク</button><button id="fdMute" class="grow">歌わない</button><button id="fdEyes" class="grow">目・ウインク</button>
         <button id="fdNew">＋ 新規</button></div>
       <div class="row" id="fdAutoRow"><button id="fdAuto" class="violet grow">歌声から自動で口パク</button>
         <select id="fdSense" aria-label="歌声の検出感度"><option value="0">少なめ</option><option value="1" selected>標準</option><option value="2">多め</option></select></div>
       <div class="row"><select id="fdList" class="grow" aria-label="登録した区間"></select><button id="fdCopy">複製</button><button id="fdDelete" class="danger">削除</button></div>
       <div class="row fdTimes"><label>開始<input id="fdA" type="number" step=".01" min="0" inputmode="decimal"></label>
         <label>終了<input id="fdB" type="number" step=".01" min="0" inputmode="decimal"></label><span>秒</span></div>
+      <div class="row" id="fdCuts"><button id="fdSplit" class="grow">ここで分割</button><button id="fdJoin" class="grow">次と結合</button><button id="fdExclude">歌わない区間に</button></div>
+      <small id="fdMuteHint">指定した時間だけ口を閉じ、自動解析の対象から外します。目の動きはそのままです。</small>
       <div id="fdEye">
         <div class="fdChoices">${eyes.map((v,i)=>'<button data-eye="'+i+'">'+v+'</button>').join('')}</div>
         <small>左右は本人から見た向き。指定のない区間は自然にまばたきします。</small>
@@ -51,7 +54,7 @@ export function faceEditor(api){
   desk.querySelector('.fdImage').prepend(view);
   const slider=$('Seek'),stamp=$('Time'),play=$('Play'),sound=$('Sound'),warning=$('Warning');
   const a=$('A'),b=$('B'),text=$('Text'),notes=$('Notes'),list=$('List'),level=$('Level');
-  let detection,proposal,scanBusy=false;
+  let detection,proposal,original,scanBusy=false;
   let lane='mouth',index=-1,mode=3,reference=[],codes,dirty=false,repeat=false,zoom=true;
   const rows=()=>track()[lane]||[];
   function status(msg){$('Status').hidden=!msg;$('Status').textContent=msg;}
@@ -67,14 +70,14 @@ export function faceEditor(api){
     sound.hidden=!audio.available;sound.textContent=audio.enabled?'音あり':'消音';
   }
   function mark(data){
-    $('Marks').innerHTML=['eyes','mouth'].map(k=>'<div>'+(data[k]||[]).map(v=>
+    $('Marks').innerHTML=['eyes','mouth','mute'].map(k=>'<div>'+(data[k]||[]).map(v=>
       '<i style="left:'+v.at/duration*100+'%;width:'+(v.end-v.at)/duration*100+'%"></i>').join('')+'</div>').join('');
   }
   function candidate(unchecked=false){
     if(!a.value||!b.value)throw Error('開始と終了を入力してください');
     const item={at:sec(+a.value),end:sec(+b.value)};
     if(lane==='eyes')item.mode=mode;
-    else{
+    else if(lane==='mouth'){
       const value=notes.value.replace(/\s/g,'');
       if(!/^[あいうえお・]+$/.test(value))throw Error('母音に変換するか、あいうえお・で入力してください');
       item.level=+level.value;
@@ -85,6 +88,12 @@ export function faceEditor(api){
       item.fixed=item.notes.length===1;
     }
     if(unchecked)return item;
+    if(lane==='mouth'&&original?.curve&&item.level===original.level&&item.at===original.at&&item.end===original.end&&
+       item.notes.length===original.notes.length&&item.notes.every((v,i)=>v===original.notes[i])){
+      item.curve=original.curve;
+      item.fixed=!!original.fixed;
+      if(original.continues)item.continues=true;
+    }
     return {...track(),[lane]:replaceCue(rows(),index,item,duration)};
   }
   function paint(data){
@@ -128,17 +137,25 @@ export function faceEditor(api){
     stop();index=i;
     proposal=null;autoMode(false);
     const old=rows()[i],item=seed||old,lip=lane==='mouth';
+    original=item;
     dirty=!!seed;warning.textContent='';
-    list.innerHTML='<option value="-1">新しい区間</option>'+options(rows().map(v=>v.at.toFixed(2)+' 〜 '+v.end.toFixed(2)+'秒　'+label(v)));
+    const count=rows().length;
+    list.innerHTML='<option value="-1">新しい区間'+(count?'（登録 '+count+'件）':'')+'</option>'+options(rows().map(v=>v.at.toFixed(2)+' 〜 '+v.end.toFixed(2)+'秒　'+label(v)));
     list.value=String(i);
-    $('Mouth').classList.toggle('on',lip);$('Eyes').classList.toggle('on',!lip);
+    $('Mouth').classList.toggle('on',lip);$('Eyes').classList.toggle('on',lane==='eyes');
+    $('Mute').classList.toggle('on',lane==='mute');
+    $('MuteHint').hidden=lane!=='mute';
+    $('Cuts').hidden=lane==='eyes'||!old;
+    $('Exclude').hidden=!lip;
+    $('Join').disabled=!rows()[i+1];
+    $('Join').textContent=lane==='mute'&&old&&old.end<rows()[i+1]?.at?'間も含めて結合':'次と結合';
     $('AutoRow').hidden=!lip;
-    $('Eye').hidden=lip;$('Lip').hidden=!lip;
+    $('Eye').hidden=lane!=='eyes';$('Lip').hidden=!lip;
     $('Copy').disabled=$('Delete').disabled=!old;
-    $('Save').textContent=old?'区間を更新':'区間を追加';
+    $('Save').textContent=old?'区間を更新':lane==='mute'?'歌わない区間を追加':'区間を追加';
     $('Save').disabled=false;
     a.value=sec(item?.at??Math.min(at,duration-.04));
-    b.value=sec(item?.end??Math.min(duration,+a.value+(lip?2:.55)));
+    b.value=sec(item?.end??Math.min(duration,+a.value+(lane==='eyes'?.55:2)));
     text.value='';reference=item?.notes||[];notes.value=shapes(reference);
     level.value=String(item?.level||3);mode=item?.mode??3;
     holds();paint(track());
@@ -146,8 +163,12 @@ export function faceEditor(api){
     if(seed)preview();
   }
   function switchTo(next){
+    const t=now();
     lane=next;
-    select(rows().findIndex(v=>v.at<=now()&&now()<v.end));
+    const hit=rows().findIndex(v=>v.at<=t&&t<v.end);
+    select(hit);
+    if(hit>=0)locate(t);
+    else if(api.selection)[a.value,b.value]=api.selection;
   }
   function safe(fn){
     if(!dirty)return fn();
@@ -156,7 +177,8 @@ export function faceEditor(api){
     button.onclick=()=>api.run(()=>{dirty=false;return fn();});warning.append(button);
   }
   function autoMode(on){
-    for(const key of ['New','Copy','Delete','Start','End','Eyes','Mouth','A','B','Auto'])$(key).disabled=on;
+    for(const key of ['New','Copy','Delete','Start','End','Eyes','Mute','Mouth','A','B','Auto'])$(key).disabled=on;
+    $('Cuts').hidden=on||lane==='eyes'||index<0;
     $('Auto').textContent=on?'自動提案を確認中':'歌声から自動で口パク';
     $('Lip').hidden=on||lane!=='mouth';
     $('Sense').disabled=scanBusy;
@@ -169,7 +191,7 @@ export function faceEditor(api){
   }
   function review(){
     const manual=rows().filter(v=>!v.auto);
-    proposal=suggest(detection,manual,+$('Sense').value);
+    proposal=suggest(detection,manual.concat(track().mute||[]),+$('Sense').value);
     dirty=true;autoMode(true);
     const mouth=[...manual,...proposal].sort((a,b)=>a.at-b.at);
     paint({...track(),mouth});
@@ -229,6 +251,27 @@ export function faceEditor(api){
   click('Back',()=>{stop();locate(now()-.1);});click('Next',()=>{stop();locate(now()+.1);});
   click('Start',()=>{const len=+b.value - +a.value;a.value=sec(now());if(+b.value<=+a.value)b.value=sec(Math.min(duration,now()+Math.max(.1,len)));preview();});
   click('End',()=>{b.value=sec(now());preview();});
+  function cut(split){
+    stop();
+    if(dirty){warning.textContent='先に区間を更新するか、編集を取り消してください';return;}
+    try{
+      const t=sec(now()),data=rows();
+      const result=split?splitCue(data,index,t):joinCues(data,index);
+      api.save({...track(),[lane]:result});
+      select(index);
+      if(split)locate(t);
+      warning.textContent=split?'分割しました。前半を選択中です。':'次の区間と結合しました';
+    }catch(e){warning.textContent=e.message;}
+  }
+  click('Split',()=>cut(true));
+  click('Join',()=>cut(false));
+  click('Mute',()=>safe(()=>switchTo('mute')));
+  click('Exclude',()=>safe(()=>{
+    const {at,end}=rows()[index];
+    lane='mute';
+    select(-1,at,{at,end});
+    if(!warning.textContent)warning.textContent='時間を確認し、「歌わない区間を追加」で確定してください';
+  }));
   click('New',()=>safe(()=>select(-1)));
   click('Cancel',()=>select(index));
   click('Copy',()=>safe(()=>{
@@ -250,9 +293,7 @@ export function faceEditor(api){
     preview(true);
   };
   status(rig.faceStatus());rig.faceZoom(true);
-  const hit=rows().findIndex(v=>v.at<=now()&&now()<v.end);
-  select(hit);
-  if(hit<0&&api.selection)[a.value,b.value]=api.selection;
+  switchTo('mouth');
   cursor(now());
   return {at:i=>codes?.[i]||0,cursor,status,exit};
 }

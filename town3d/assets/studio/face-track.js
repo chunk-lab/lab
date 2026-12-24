@@ -26,7 +26,17 @@ function lid(mode,i,n){
   const amount=Math.min(depth,Math.ceil((i+1)*depth/2),Math.ceil((n-i)*depth/3));
   return 1+amount+(mode===3?4:mode===4?8:0);
 }
+export function mouthFrames(item){
+  const n=Math.round(item.end*30)-Math.round(item.at*30);
+  const codes=new Uint8Array(n);
+  lips(codes,0,n,item);
+  return Array.from(codes,x=>(x>>4).toString(16)).join('');
+}
 function lips(codes,start,n,item){
+  if(item.curve?.length===n){
+    for(let j=0;j<n;j++)codes[start+j]|=parseInt(item.curve[j],16)<<4;
+    return;
+  }
   const {notes,level}=item,total=notes.reduce((s,v)=>s+v[1],0);
   let elapsed=0,from=0;
   for(const [v,weight,strength,hold] of notes){
@@ -50,6 +60,12 @@ export function compileFaces(song,track){
     if(lane==='eyes'){
       for(let i=start;i<end;i++)codes[i]=lid(item.mode,i-start,end-start);
     }else lips(codes,start,end-start,item);
+  }
+  // A non-singing interval suppresses the mouth only. Keep the original
+  // notes underneath so that removing the interval restores manual work.
+  for(const v of track.mute||[]){
+    const end=Math.min(codes.length,Math.round(v.end*30));
+    for(let i=Math.max(0,Math.round(v.at*30));i<end;i++)codes[i]&=15;
   }
   return codes;
 }
@@ -76,5 +92,6 @@ export function sustain(item,index,seconds){
   ms[index]=Math.round(seconds*1000);
   const notes=item.notes.map((n,i)=>[n[0],Math.max(1,ms[i]),n[2],i===index?1:n[3]||0]);
   const end=(Math.round(item.at*1000)+notes.reduce((s,n)=>s+n[1],0))/1000;
-  return {...item,notes,end};
+  const {curve,...rest}=item;
+  return {...rest,notes,end};
 }

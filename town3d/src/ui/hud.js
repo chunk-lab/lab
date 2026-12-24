@@ -277,8 +277,10 @@ export function createHud(root, bus, dialogueVoice) {
       const pic = portrait(face || name); if (pic) { const im = document.createElement('img'); im.className = 'tw-dpic'; im.src = pic; im.alt = ''; dialog.appendChild(im); }   // 顔絵
       root.appendChild(dialog); document.body.classList.add('tw-talking');   // 会話中は画面の下の「今日なにする?」を隠す
       let i = 0; const chars = [...text];
+      const typing = dialogueVoice?.typewriter?.(name, chars);
       const tick = setInterval(() => {
         i++; tx.textContent = chars.slice(0, i).join('');
+        typing?.advance(i);
         if (i % 2 && !dialogueVoice?.playing) bus.emit('sfx', 'blip');
         if (i >= chars.length) {
           clearInterval(tick); ch.style.visibility = ''; fitCh();
@@ -297,8 +299,8 @@ export function createHud(root, bus, dialogueVoice) {
           }
         }
       }, 32);
-      dialog.onclick = () => { if (i < chars.length) { i = chars.length - 1; } };
-      dialog._stop = () => { clearInterval(tick); stopVoice?.(); };
+      dialog.onclick = () => { if (i < chars.length) { typing?.stop(); i = chars.length - 1; } };
+      dialog._stop = () => { clearInterval(tick); typing?.stop(); stopVoice?.(); };
     },
     // 会話は閉じないまま、「ひろいもの」を受け取った直後だけ、枠の外をタップして閉じられるようにする
     closeOnOutside(after) {

@@ -127,13 +127,55 @@ export function createReader(env,update,now=()=>performance.now()){
 
 // 住人の発話だけを扱う。学習音声やナレーションからは呼ばない。
 export function createDialogueVoice(residents, opt, notify, env=window) {
- let active=null;
- const stop=()=>active?.stop();
+ let active=null,typing=null;
+ const resident=who=>residents.list.find(r=>r.def.id===who||r.def.name===who);
+ const stop=()=>{typing?.stop();active?.stop()};
+ // The HUD's existing 32 ms text ticks drive the mouth. Sample one shape
+ // per three glyphs, including a smaller opening between syllables.
+ function typewriter(who,chars){
+  typing?.stop();
+  const actor=resident(who),speaker=actor?.ch;
+  if(!speaker||!chars.length||(!speaker.faceVoice&&!speaker.glbReady))return;
+  const plan=timeline(chars.join('')).frames;
+  let pos=0,offset=0,shape=closed;
+  const frames=chars.map((c,i)=>{
+   const at=offset;offset+=c.length;
+   if(!/[\p{L}\p{N}]/u.test(c)||/[っッんン]/.test(c))return shape=closed;
+   if(i%3===0||shape===closed){
+    while(pos<plan.length&&plan[pos].index<at)pos++;
+    let k=pos;
+    while(k<plan.length&&plan[k].vowel<0)k++;
+    shape={vowel:plan[k]?.vowel??0,opening:1};
+   }
+   return i%3===2?{vowel:shape.vowel,opening:.32}:shape;
+  });
+  let current=frames[0],bound=false;
+  const sample=()=>current;
+  const session=typing={
+   bind(){
+    if(typing!==session||active||actor.ch!==speaker||!speaker.faceVoice)return;
+    speaker.faceVoice(sample);bound=true;
+   },
+   advance(count){
+    if(typing!==session)return;
+    if(count>=chars.length)session.stop();
+    else current=frames[count-1]||closed;
+   },
+   stop(){
+    if(typing!==session)return;
+    typing=null;current=closed;
+    if(bound&&!active)speaker.faceVoice?.(null);
+   }
+  };
+  if(speaker.faceVoice)session.bind();
+  else speaker.glbReady.then(session.bind,()=>{});
+  return session;
+ }
  const hide=()=>{if(env.document.hidden)stop()};
  env.document.addEventListener('visibilitychange',hide);
  env.addEventListener('pagehide',stop);
  function button(host,who,text,lang=''){
-  const actor=residents.list.find(r=>r.def.id===who||r.def.name===who);
+  const actor=resident(who);
   if(!actor||!text?.trim())return;
   const btn=env.document.createElement('button');
   btn.type='button';btn.className='tw-voice';
@@ -146,7 +188,7 @@ export function createDialogueVoice(residents, opt, notify, env=window) {
   const reader=createReader(env,msg=>{
    label(reader.active);
    if(!reader.active){
-    if(active===reader){active=null;speaker?.faceVoice?.(null)}
+    if(active===reader){active=null;speaker?.faceVoice?.(null);typing?.bind()}
     if(msg)notify(msg)
    }
   });
@@ -154,7 +196,7 @@ export function createDialogueVoice(residents, opt, notify, env=window) {
   btn.onclick=e=>{
    e.stopPropagation();
    if(reader.active){reader.stop();return}
-   stop();
+   active?.stop();
    // Stop pending Android retries from the learning player before speaking.
    opt.speakStop?.();
    speaker=actor.ch;
@@ -166,7 +208,7 @@ export function createDialogueVoice(residents, opt, notify, env=window) {
   };
   return ()=>{reader.stop();btn.remove()};
  }
- return {button,stop,get playing(){return !!active},dispose(){
+ return {button,typewriter,stop,get playing(){return !!active},dispose(){
   stop();env.document.removeEventListener('visibilitychange',hide);
   env.removeEventListener('pagehide',stop)
  }};

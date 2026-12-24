@@ -1529,3 +1529,9 @@ nav:has([data-a=easy]) #song{width:24%;min-width:80px;padding-inline:4px;font-si
 #fdAutoRow #fdAuto{color:#d9ceff;border-color:#7c6aae}
 #faceDesk .fdForm:has(#fdList:disabled){opacity:.8}
 #faceDesk .fdForm:has(#fdAuto:disabled) .fdTimes{display:none}
+
+#faceDesk .fdTabs button,#faceDesk #fdCuts button{flex:auto;padding-inline:4px}
+#faceDesk #fdMute.on,#faceDesk #fdExclude{background:#493040;color:#ffbdc8}
+#fdMarks div:nth-child(3){position:absolute;inset:50% 0 0}
+#fdMarks div:nth-child(3) i{top:auto;height:36%;background:#ff93aa}
+#faceDesk #fdMuteHint{display:block;padding:4px 2px}

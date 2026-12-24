@@ -104,3 +104,41 @@ test('vocal proposals skip rests, preserve sustained shapes, and protect manual 
   assert.ok(checked.every(cue=>cue.end<=1.9||cue.at>=2.35));
   assert.deepEqual(suggest([]),[]);
 });
+
+import {joinCues,splitCue} from './face-intervals.js';
+
+test('mute survives save and reanalysis, closes only the mouth and is reversible',()=>{
+  const mute=[{at:1.2,end:1.8}],track={...faces,mute};
+  const saved=JSON.parse(JSON.stringify({short:{tracks:{},faces:track}}));
+  const f=readTake(bakeFaces(new Float32Array(1),saved)).faces;
+  assert.equal(f[35],14<<4|9);
+  assert.equal(f[36],9);assert.equal(f[53],9);assert.equal(f[54],14<<4|9);
+  assert.equal(compileFaces('short',faces)[40],14<<4|9);
+  const proposals=suggest(Array.from({length:120},()=>[.9,32,30,1]),mute);
+  assert.equal(proposals.length,2);
+  assert.ok(proposals.every(v=>v.end<=1.2||v.at>=1.8));
+  assert.deepEqual(joinCues(splitCue(mute,0,1.5),0),mute);
+});
+test('split and rejoin preserve every frame inside a vowel and a long tone',()=>{
+  const original=[{at:.059,end:3.02,auto:true,level:3,notes:[[4,220,3],[0,2360,3,1],[1,381,3]]}];
+  const animation=mouth=>compileFaces('short',{mouth});
+  for(const cut of [.133,.279,1.215,2.946]){
+    const parts=splitCue(original,0,cut);
+    assert.equal(parts[0].end,cut);assert.equal(parts[1].at,cut);
+    assert.ok(parts.every(v=>!v.auto));assert.equal(original[0].auto,true);
+    assert.deepEqual(animation(parts),animation(original));
+    const merged=joinCues(JSON.parse(JSON.stringify(parts)),0);
+    assert.deepEqual(animation(merged),animation(original));
+    assert.deepEqual(noteLengths(merged[0]),[220,2360,381]);
+  }
+  for(const t of [0,.06,3.02,4,NaN])assert.throws(()=>splitCue(original,0,t));
+  assert.throws(()=>joinCues(original,0));
+});
+test('merge preserves the gap, opening levels and edits after a cut',()=>{
+  const source=[mouth,{...mouth,level:1,at:2.55,end:4}];
+  const merged=joinCues(source,0);
+  assert.deepEqual(compileFaces('short',{mouth:merged}),compileFaces('short',{mouth:source}));
+  assert.equal(merged[0].notes[1][0],-1);
+  const changed=sustain(merged[0],0,2.4);
+  assert.equal(changed.end,4.4);assert.ok(!changed.curve);
+});

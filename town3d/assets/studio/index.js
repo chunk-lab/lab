@@ -254,7 +254,7 @@ export async function open(api){
       save(faces){
         change(()=>{
           const c=edits();
-          if(faces.mouth?.length||faces.eyes?.length)c.faces=faces;
+          if(faces.mouth?.length||faces.eyes?.length||faces.mute?.length)c.faces=faces;
           else delete c.faces;
         });
       },
