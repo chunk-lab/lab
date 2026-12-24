@@ -78,7 +78,9 @@ export function openChat({ hud, name, role, first, ask, onClose, bus, getEn, set
   let idx = 0, words = [], curText = '', sel = null, busy = false;
   const clearSel = () => { sel = null; words.forEach(w => w.classList.remove('sel')); tools.hidden = true; };
   const langOf = it => { const en = getEn().on; let l = en && it.en ? 'en' : !en && it.ja ? 'ja' : it.en ? 'en' : 'ja'; if (it.flip) l = l === 'en' ? 'ja' : 'en'; return l; };
+  let clearVoice;
   function draw() {
+    clearVoice?.(); clearVoice = null;
     const it = items[idx], last = idx === items.length - 1, me = it.who === 'me';
     clearSel(); words = [];
     win.classList.toggle('me', me); win.classList.toggle('npc', !me); win.classList.toggle('wait', !!it.wait); win.classList.toggle('err', !!it.err);
@@ -94,6 +96,7 @@ export function openChat({ hud, name, role, first, ask, onClose, bus, getEn, set
       if (l === 'en') curText.split(/([A-Za-z][A-Za-z'’-]*)/).forEach(tok => { if (!tok) return; if (/^[A-Za-z]/.test(tok)) { const w = document.createElement('span'); w.className = 'tw-w'; w.dataset.i = words.length; w.textContent = tok; textEl.appendChild(w); words.push(w); } else textEl.appendChild(document.createTextNode(tok)); });
       else textEl.textContent = t || '…';
     }
+    if (!me && curText) clearVoice = hud.dialogueVoice?.button(nameEl, name, curText, langOf(it)==='en'?'en-US':'ja-JP');
     trB.hidden = me || !!it.wait || !!it.err || !(it.en || (it.ja && it.flip));
     trB.textContent = !me && !it.wait && !it.err && langOf(it) === 'en' ? '訳' : '英';
     posEl.textContent = ` ${idx + 1} / ${items.length} `;
@@ -159,7 +162,7 @@ export function openChat({ hud, name, role, first, ask, onClose, bus, getEn, set
   });
   // 英日の切りかえ(上のボタンからも)が来たら、いまの窓も切りかえる。パネルを閉じたら受け取りをやめる
   const offLang = bus.on('lang', () => { items.forEach(i => { i.flip = false; }); showEn(); draw(); });
-  const offClose = bus.on('ui:panelClosed', () => { offLang(); offClose(); setTimeout(() => showResult(hud, name, [...learned], [...used], [...met].filter(x => !learned.has(x)), bond), 120); window.removeEventListener('resize', onRs); });
+  const offClose = bus.on('ui:panelClosed', () => { clearVoice?.(); offLang(); offClose(); setTimeout(() => showResult(hud, name, [...learned], [...used], [...met].filter(x => !learned.has(x)), bond), 120); window.removeEventListener('resize', onRs); });
   // キーボードが出ても窓は動かさない: 高さを開いた時の画面の高さに固定して、キーボードは上から被せる。入力欄は画面の上寄り(キーボードに隠れない位置)
   const tc = q('.tc'); let fh = window.innerHeight; tc.style.setProperty('--fh', fh + 'px');
   const onRs = () => { if (window.innerHeight > fh) { fh = window.innerHeight; tc.style.setProperty('--fh', fh + 'px'); } };

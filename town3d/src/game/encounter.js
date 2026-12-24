@@ -3,6 +3,7 @@
    問題は opt.battleQs(n)(本体側:単語テストと同じ4択づくり。その人のレベル帯の単語。例文があれば q.ex={en,ja})から取る。
    例文がない単語は、単語そのものを唱える。例文は core/dict/ex.js に足せば、そのまま使われる。
    戦闘中は町(3D)を止める(enc.active を main の frame が見る)。曲は戦闘が始まってから、終わったら街の曲にもどす。 */
+import { questionVoice } from './faceSpeech.js';
 import { social } from './social.js';
 import { LINES } from '../apps/merge/data.js';
 const MG_TOOLS = [['cut', '✂️', 'ハサミ'], ['up', '⬆️', 'アップグレード'], ['swap', '🔄', 'しゅるい変換'], ['sup', '🌟', '特別な星']];   // マージのお助けアイテム
@@ -94,6 +95,7 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
     document.body.appendChild(ov); document.body.classList.add('tw-talking', 'eb-on'); active = true;
     try { env.hud.closeDialog(); } catch (e) { }
     const d3 = !!(env.stage && env.stage.begin(r));   // 相手だけ3Dで(だめなら顔絵)
+    const voice = questionVoice(env.opt, d3 ? r.ch : null);
     if (d3) { ov.classList.add('eb3'); const im = ov.querySelector('.eb-pic'); if (im) im.remove(); }
     const act = k => { if (d3) try { env.stage.act(k); } catch (e) { } };
     env.music(true);   // 曲は、戦闘が始まってから
@@ -115,7 +117,7 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
       try { env.opt.speak ? env.opt.speak(text, { onend: fin }) : fin(); } catch (e) { fin(); }
     });
     const close = () => {
-      alive = false; clearInterval(typeT); try { env.opt.speakStop && env.opt.speakStop(); } catch (e) { }
+      voice.release(); alive = false; clearInterval(typeT); try { env.opt.speakStop && env.opt.speakStop(); } catch (e) { }
       ov.remove(); document.body.classList.remove('tw-talking', 'eb-on'); if (d3) try { env.stage.end(); } catch (e) { } active = false; env.music(false); env.release(r);
     };
     const finish = async (win, nOk, bonus = 0, goMerge = false) => {
@@ -141,17 +143,18 @@ export function createEncounter(env) {   // env: { hud, opt, name(自分の名�
         const q = () => say(`🎧 ${i + 1}/${qs.length}  ${i ? 'つづき…' : `${r.def.name}が 話しかけてきた!`}\n${txt ? `「${Q.w.en}」\n` : ''}<small>なんて言った?</small>`, true);
         tl.className = 'eb-tl'; tl.innerHTML = `<button data-t="re">🔁 もう一回</button><button data-t="tx" class="${txt ? 'on' : ''}">📝 文字で見る</button>`;
         chEl.before(tl); tl.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-          if (b.dataset.t === 're') { try { env.opt.speak && env.opt.speak(Q.w.en); } catch (er) { } }
+          if (b.dataset.t === 're') { try { voice.read(Q.w.en); } catch (er) { } }
           else { txt = !txt; listenText.set(txt); b.classList.toggle('on', txt); q(); } };
         await q();
       } else await say(`Q${i + 1}/${qs.length}\n「${Q.w.en}」の いみは?`, true);
-      try { env.opt.speak && env.opt.speak(Q.w.en); } catch (e) { }
+      try { voice.read(Q.w.en); } catch (e) { }
       const tQ = Date.now();   // 答えるまでの時間(10秒以上なやんだ言葉は、あとでもう一度出す)
       const k = await new Promise(res => {
         chEl.innerHTML = Q.ch.map((c, j) => `<button data-k="${j}">${esc(c)}</button>`).join('');
         chEl.querySelectorAll('button').forEach(b => b.onclick = () => res(+b.dataset.k));
       });
       if (!alive) return;
+      voice.release();
       const ok = Q.ch[k] === Q.ans; chEl.querySelectorAll('button').forEach(b => { b.disabled = true; if (Q.ch[+b.dataset.k] === Q.ans) b.classList.add('ok'); else if (+b.dataset.k === k) b.classList.add('ng'); });
       if (tl) tl.remove();
       if (!L) try { env.opt.battleRecord && env.opt.battleRecord(Q, ok, (Date.now() - tQ) / 1000 > 10); } catch (e) { }

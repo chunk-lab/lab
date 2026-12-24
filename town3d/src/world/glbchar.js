@@ -1,3 +1,4 @@
+import { bindFace } from './face.js';
 // Mixamoリグ入りのGLB(ちびキャラ)を、makeCharacter と同じ使い方(root/height/update/wave)で動かす。
 // 読み込み中・失敗時は、元のコード製キャラのまま動く(落ちない)。
 import * as THREE from 'three';
@@ -434,7 +435,8 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     (window.__glbBones = window.__glbBones || {})[id] = bn; (window.__glbChar = window.__glbChar || {})[id] = ch;   // 点検用
     ch.root.add(wrap);
     ch.setHeight = h => { wrap.scale.setScalar(h); ch.height = h; };
-    const entry = { id, player, ch }; glbChars.add(entry); ch.glbOff = () => glbChars.delete(entry);
+    bindFace(ch, model, nm(spec.url), urlOf);
+    const entry = { id, player, ch }; glbChars.add(entry); ch.glbOff = () => { ch.releaseFace?.(); glbChars.delete(entry); };
     // 点検用: いまの足元の高さ(地面=0 からのずれ)を測れるようにしておく
     // (高さを切りかえる途中ではなく、いまの動きで落ちついたときの高さで測る)
     (window.__glbFeet = window.__glbFeet || {})[id] = () => { if (ch.pose === 'sit' || ch.pose === 'piano' || ch.pose === 'lie' || ch.pose === 'ride' || fadeT > 0 || cur === act.walk || cur === act.run) return { foot: 0, top: 0 }; const y = holder.position.y, ty = fixY(cur); if (ty !== undefined) holder.position.y = ty; ch.root.updateMatrixWorld(true); const b = posedBox(holder, ch.root); holder.position.y = y; return { foot: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3) }; };;

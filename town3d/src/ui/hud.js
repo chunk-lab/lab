@@ -168,6 +168,8 @@ body:has(.tc) #twToday{display:none!important}
 /* 会話の窓: ストーリーモードと同じ形(紺の窓・白いふち・名前札・選択肢は窓の上に大きいボタン) */
 .tw-dialog{left:10px;right:10px;bottom:calc(12px + var(--tw-bot));background:#141a36fa;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 3px #141a36,0 8px 24px #0006;color:#fff;padding:18px 18px 14px;min-height:clamp(120px,22vh,180px);box-sizing:border-box}
 .tw-dname{top:-17px;left:14px;background:#141a36;border:3px solid #fff;border-radius:8px;padding:3px 14px;font-weight:900;font-size:15px;letter-spacing:.04em}
+.tw-voice{pointer-events:auto;touch-action:manipulation;font-weight:700;font-family:inherit;font-size:13px;line-height:1;color:white;background:#3d507d;border:1px solid #879cc9;border-radius:9px;min-height:34px;padding:0 9px;margin:-6px -9px -6px 9px;vertical-align:middle;cursor:pointer;white-space:nowrap}
+.tw-voice[aria-pressed=true]{background:#993a59;border-color:#ffb8c8}
 .tw-dname small{display:none}.tw-dname{white-space:nowrap}
 .tw-dtext{color:#fff;font-weight:700;max-height:min(38vh,300px)}
 .tw-dpic{right:8px;bottom:calc(100% + 2px);height:auto;width:min(26vw,108px);max-width:none;filter:drop-shadow(0 4px 10px #0006)}
@@ -190,7 +192,7 @@ body:has(.tc) #twToday{display:none!important}
 @media (prefers-reduced-motion:reduce){.tw-root *{animation:none!important;transition:none!important}}
 `;
 
-export function createHud(root, bus) {
+export function createHud(root, bus, dialogueVoice) {
   const h = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
   const top = h(`<div class="tw-top"><span class="tw-chip tw-area" hidden>ほし広場</span><span class="tw-chip tw-clock">10:00</span><span class="tw-sp"></span><span class="tw-chip tw-coins">🪙 0</span><button class="tw-btn tw-find" aria-label="町をさがす">探す</button><button class="tw-btn tw-lang" aria-label="ノートをひらく">📒</button></div>`);
   const corner = h(`<div class="tw-corner"><button class="tw-btn tw-icon tw-appsbtn" aria-label="ぜんぶの入口">🎮</button><button class="tw-btn tw-icon tw-homebtn" aria-label="自宅にもどる">🏠</button><button class="tw-btn tw-icon tw-cambtn" aria-label="カメラ" hidden style="display:none">🎥</button><button class="tw-btn tw-icon tw-photo" aria-label="写真をとる">📷</button><button class="tw-btn tw-icon tw-daily" aria-label="今日はここまで">🌙</button><button class="tw-btn tw-icon tw-menu" aria-label="せってい">⚙</button></div>`);
@@ -238,7 +240,7 @@ export function createHud(root, bus) {
 
   const tags = new Map(); // id → {el, bubble, until}
   return {
-    camBar,
+    camBar, dialogueVoice,
     setArea(t) { if (area.textContent !== t) area.textContent = t; },
     setLite(on) { grade.style.display = vig.style.display = on ? 'none' : ''; },
     setSnow(on, label, man, manOff) { const b = snowB; if (b.hidden === on) b.hidden = !on; if (label && b.textContent !== label) b.textContent = label; if (manB.hidden === on) manB.hidden = !on; if (man && manB.textContent !== man) manB.textContent = man; manB.disabled = !!manOff; },
@@ -260,6 +262,7 @@ export function createHud(root, bus) {
       this.closeDialog();
       dialog = h(`<div class="tw-dialog${bare ? ' tw-bare' : ''}"><div class="tw-dname"></div><div class="tw-dtext"></div><div class="tw-choices"></div></div>`);
       dialog.querySelector('.tw-dname').innerHTML = `${esc(name)}${role ? `<small>${esc(role)}</small>` : ''}`;
+      const stopVoice = dialogueVoice?.button(dialog.querySelector('.tw-dname'), name, text);
       const tx = dialog.querySelector('.tw-dtext'), ch = dialog.querySelector('.tw-choices');
       const all = bare ? choices : [...choices, { label: 'とじる', fn: null }];
       all.forEach((c, i) => { const b = h(`<button class="tw-btn${i === 0 && choices.length ? ' main' : ''}"></button>`); b.textContent = c.label; b.onclick = ev => { ev.stopPropagation(); this.closeDialog(); c.fn?.(); }; ch.appendChild(b); });
@@ -276,7 +279,7 @@ export function createHud(root, bus) {
       let i = 0; const chars = [...text];
       const tick = setInterval(() => {
         i++; tx.textContent = chars.slice(0, i).join('');
-        if (i % 2) bus.emit('sfx', 'blip');
+        if (i % 2 && !dialogueVoice?.playing) bus.emit('sfx', 'blip');
         if (i >= chars.length) {
           clearInterval(tick); ch.style.visibility = ''; fitCh();
           if (!ch.querySelector('.tw-dexp') && (chars.length > 45 || tx.scrollHeight > tx.clientHeight + 2)) {   // 長いときは、全画面で大きく読めるボタン
@@ -295,7 +298,7 @@ export function createHud(root, bus) {
         }
       }, 32);
       dialog.onclick = () => { if (i < chars.length) { i = chars.length - 1; } };
-      dialog._stop = () => clearInterval(tick);
+      dialog._stop = () => { clearInterval(tick); stopVoice?.(); };
     },
     // 会話は閉じないまま、「ひろいもの」を受け取った直後だけ、枠の外をタップして閉じられるようにする
     closeOnOutside(after) {

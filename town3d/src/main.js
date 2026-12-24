@@ -58,6 +58,7 @@ import { createMergeApp } from './apps/merge/app.js';
 import { setEasy } from './apps/gamebox/en_data.js';
 import { createEncounter, ENC } from './game/encounter.js';
 import { VOICE } from './game/voice.js';
+import { createDialogueVoice } from './game/faceSpeech.js';
 import { createCutscene } from './game/cutscene.js';
 import { models } from './game/model_rooms.js';
 import { spec as fishSpec, growNeed as fishGrowNeed } from './game/specimen.js';
@@ -275,7 +276,8 @@ export function mount(container, opt = {}) {
   if (!LOOK_IDS.includes(settings.look)) { const was = settings.look, nw = was === 'sora' ? 'ren' : 'mio'; if (!settings.name || settings.name === (LOOKS[was] || {}).name) settings.name = settings.name ? LOOKS[nw].name : settings.name; settings.look = nw; save(); }
   setLook(settings.look);
 
-  const hud = createHud(root, bus);
+  const dialogueVoice = createDialogueVoice(residents, opt, msg => hud.toast(msg));
+  const hud = createHud(root, bus, dialogueVoice);
   // 町とは別の場所(ゴルフ場・海辺のビーチ)。バス停とアミューズメントセンターから行く
   const places = createPlaces({ scene, hud, wallet, audio, spectator: () => !SPA() && !cut.on && !ride && !seat && !hud.busy && !goTo && !talkingTo ? me : null, warp: (x, z, ry) => warp(x, z, ry), dressing: () => playStory('hikari_dressing') });
   // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
@@ -578,7 +580,7 @@ export function mount(container, opt = {}) {
   // ---- 入力と会話 ----
   let focus = null, talkingTo = null, started = false;
   const input = createInput(root, { onAction: () => doAction() });
-  const cut = createCutscene({ root, scene, residents, me, env, input, names: { me: () => settings.name || 'あなた', chunkkun: 'チャンクくん', mii: 'ミイ', maru: 'マルさん', yuzu: 'ゆず', shiori: 'しおりさん', gon: 'ゴン', suna: '潮見さん', luna: 'ルナ', baron: 'ハッタリ男爵', choco: '大喜利チョコ', tetsu: '哲学者', koharu: 'こはる先生', hana: 'はな', sora: 'そら' }, blockers: city.meshes,
+  const cut = createCutscene({ root, scene, dialogueVoice, residents, me, env, input, names: { me: () => settings.name || 'あなた', chunkkun: 'チャンクくん', mii: 'ミイ', maru: 'マルさん', yuzu: 'ゆず', shiori: 'しおりさん', gon: 'ゴン', suna: '潮見さん', luna: 'ルナ', baron: 'ハッタリ男爵', choco: '大喜利チョコ', tetsu: '哲学者', koharu: 'こはる先生', hana: 'はな', sora: 'そら' }, blockers: city.meshes,
     openApp: (id, p) => openApp(id, p), bus, openReader: opt.openReader || null, interiors: createInteriors(scene), warm: () => { try { renderer.compile(scene, camera); } catch (e) { } }, openGame: opt.openGame || null,
     giftFish: (id, n = 1, grown = false) => {   // 物語: 魚を水槽に入れる(grown=育ちきった魚)
       const t = fishSpec.tank(); for (let i = 0; i < n; i++) { const f = { uid: 'gf' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), id, size: 16 + Math.floor(Math.random() * 8), g: 0, day: '', n: 0, at: Date.now(), rk: 0 }; if (grown) f.g = fishGrowNeed(f); t.push(f); }
@@ -2931,7 +2933,7 @@ export function mount(container, opt = {}) {
     action: doAction, catAt: () => { const c = ambient.catPos; return c && { x: +c.x.toFixed(2), y: +c.y.toFixed(3), z: +c.z.toFixed(2), shown: ambient.catShown }; }, catSet: (x, z) => { const c = ambient.catPos; c && c.set(x, 0, z); }, petCatNow: () => bus.emit("ui:emote", "petCat"),   // 確認用
     // 組み込み先がゲームを開いている間は止める(描画も音も)
     audioState: () => audio.state(),
-    pause() { held = true; input.clear(); audio.suspend(); },
+    pause() { dialogueVoice.stop(); held = true; input.clear(); audio.suspend(); },
     // 「今日なにする?」ボタンを出してよいか(外の画面が見る): 何もしていない・止まっている
     idleWhy: () => JSON.stringify({ started, held, paused, busy: hud.busy, app: !!appHost.current, seat: !!seat, bat: battle.active, spa: SPA(), place: places.cur, plc: placer.isOpen, cut: cut.on, enc: enc.active, ride: !!ride, guide: !!guide, goTo: !!goTo, snow: snow.holding, cam: camMode, sp: me.speed }),   // テスト用
     sinceAct: () => performance.now() - lastAct,   // 最後にさわってからの時間(ms)
@@ -2939,6 +2941,7 @@ export function mount(container, opt = {}) {
     resume() { held = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); input.clear(); if(!studio)audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
       disposed = true;
+      dialogueVoice.dispose();
       studio?.abort();
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };

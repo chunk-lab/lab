@@ -42,7 +42,7 @@ function puffTex() {
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function createCutscene({ root, scene, residents, me, env, input, names = {}, blockers = [], openApp = null, bus = null, openReader = null, reward = null, openGame = null, tune = null, giftFish = null, warm = null, interiors = null }) {
+export function createCutscene({ root, scene, dialogueVoice, residents, me, env, input, names = {}, blockers = [], openApp = null, bus = null, openReader = null, reward = null, openGame = null, tune = null, giftFish = null, warm = null, interiors = null }) {
   if (!document.getElementById('tw-cut-css')) { const st = document.createElement('style'); st.id = 'tw-cut-css'; st.textContent = CSS; document.head.appendChild(st); }
   let camDirty = 3, camFix = null;
   let on = false, el = null, skipped = false, meAct = null, camT = null, camP = new THREE.Vector3(), camL = new THREE.Vector3(), camSnap = false, follow = null, camInit = false, offY = 0, riding = false, alt = 0;
@@ -62,7 +62,7 @@ export function createCutscene({ root, scene, residents, me, env, input, names =
     root.appendChild(el);
     el.querySelector('.cs-skip').onclick = e => { e.stopPropagation(); skipped = true; tapFn && tapFn(); chFn && chFn(-1); };
   }
-  let tapFn = null, chFn = null;
+  let tapFn = null, chFn = null, clearVoice;
   const q = s => el.querySelector(s);
 
   // ---- 1文字ずつ出す。1回目のタップで全部出し、2回目で次へ ----
@@ -71,26 +71,30 @@ export function createCutscene({ root, scene, residents, me, env, input, names =
     if (REC()) return sleep(0.15).then(guard);
     return new Promise(res => {
       const box = q('.cs-box'), tx = q('.cs-text'); box.classList.add('on'); box.classList.remove('done'); box.classList.toggle('auto', !!o.auto); box.classList.toggle('narr', id === 'narr');
+      clearVoice?.();
       q('.cs-name').textContent = NAME(id);
+      clearVoice = dialogueVoice?.button(q('.cs-name'), id, text);
       const pic = q('.cs-pic'), src = id !== 'narr' && id !== 'me' ? portrait(o.face || id) : null; if (src) pic.src = src; else pic.removeAttribute('src');
       const chars = [...text]; let i = 0, done = false; tx.textContent = '';
       const tick = setInterval(() => { i += 1; tx.textContent = chars.slice(0, i).join(''); if (i >= chars.length) finish(); }, 38);
       function finish() { clearInterval(tick); tx.textContent = text; done = true; box.classList.add('done'); if (o.auto) setTimeout(() => { if (tapFn) { tapFn = null; res(); } }, o.auto * 1000); }   // auto: 押さなくても、出しきってから o.auto 秒で次へ(▼なし)
       tapFn = () => { if (skipped) { clearInterval(tick); tapFn = null; res(); return; } if (o.auto) return; if (!done) { finish(); return; } tapFn = null; res(); };
-    }).then(guard);
+    }).then(() => { clearVoice?.(); guard(); });
   }
   function choose(id, text, opts) {
     guard();
     if (REC()) return sleep(0.15).then(() => Math.min(window.__storyRecK || 0, opts.length - 1));
     return new Promise(res => {
       const box = q('.cs-box'); box.classList.add('on', 'done'); box.classList.toggle('narr', id === 'narr');
-      q('.cs-name').textContent = NAME(id); q('.cs-pic').removeAttribute('src'); q('.cs-text').textContent = text;
+      clearVoice?.();
+      q('.cs-name').textContent = NAME(id);
+      clearVoice = dialogueVoice?.button(q('.cs-name'), id, text); q('.cs-pic').removeAttribute('src'); q('.cs-text').textContent = text;
       const ch = q('.cs-ch'); ch.innerHTML = ''; ch.classList.add('on');
       opts.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = e => { e.stopPropagation(); chFn(i); }; ch.appendChild(b); });
       chFn = i => { chFn = null; ch.classList.remove('on'); ch.innerHTML = ''; res(i); };
-    }).then(v => { guard(); return v; });
+    }).then(v => { clearVoice?.(); guard(); return v; });
   }
-  const hideBox = () => { q('.cs-box').classList.remove('on'); };
+  const hideBox = () => { clearVoice?.(); q('.cs-box').classList.remove('on'); };
   async function fade(out, sec = 0.6) { const f = q('.cs-fade'); f.style.transition = `opacity ${sec}s`; f.style.opacity = out ? 1 : 0; await sleep(sec); }
   async function title(small, big, sec = 2.4) { const t = q('.cs-title'); t.querySelector('small').textContent = small; t.querySelector('b').textContent = big; t.classList.add('on'); await sleep(sec); if (pre || preA) { try { for (const k of preRooms) interiors && interiors.use(k); } catch (e) { } await Promise.race([Promise.all([pre, preA]), sleep(10)]); pre = null; preA = null; try { warm && warm(); } catch (e) { } } t.classList.remove('on'); await sleep(0.8); }
   function note(text, head = '') { const c = q('.cs-note'); if (!text) { c.classList.remove('on'); return; } c.innerHTML = (head ? '<small></small>' : '') + '<span></span>'; if (head) c.querySelector('small').textContent = head; c.querySelector('span').textContent = text; c.classList.add('on'); }   // 画面の上に、ずっと出しておく文(掲示板の英文など)
@@ -235,7 +239,7 @@ export function createCutscene({ root, scene, residents, me, env, input, names =
     camTab = cams || null; preA = preApps || null; preRooms = rooms || [];
     on = true; skipped = false; camInit = false; build(); document.body.classList.add('tw-cuton');
     input.clear && input.clear(); const inputWas = input.enabled; input.enabled = false;
-    const tap = e => { if (e.target.closest('.cs-skip, .cs-ch button')) return; tapFn && tapFn(); };
+    const tap = e => { if (e.target.closest('.cs-skip, .cs-ch button, .tw-voice')) return; tapFn && tapFn(); };
     el.addEventListener('pointerup', tap);
     const castIds = new Set();
     const realAct = act; // 誰を動かしたか覚えておき、最後に放す
@@ -246,6 +250,7 @@ export function createCutscene({ root, scene, residents, me, env, input, names =
     for (const r of extras) r.act = null; extras = [];
     for (const id of castIds) { const r = who(id); if (r) { r.act = null; r.ch.rideScale = 1; r.ch.snapScale = true; r.ch.root.position.y = 0; } }
     riding = false; alt = 0; paxId = null; wxK = null; wxFast = false; meAct = null; follow = null; camT = null; offY = 0; try { cameraRef && cameraRef.clearViewOffset(); } catch (e) { } puffs.splice(0).forEach(p => { scene.remove(p.s); p.s.material.dispose(); });
+    clearVoice?.(); clearVoice = null;
     el.removeEventListener('pointerup', tap); el.remove(); el = null; document.body.classList.remove('tw-cuton'); input.enabled = inputWas !== false; on = false;
     void realAct;
     return ok && !skipped;
