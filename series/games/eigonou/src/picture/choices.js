@@ -1,0 +1,175 @@
+// Resolve the small, stable shelves against today's native vocabulary (including user sets).
+// Never use the example corpus as a whitelist. Opening a shelf does not edit APP.S.
+import {LEX, MD, N, V, predV, needsObj} from '../engine.js';
+import {APP} from '../play.js';
+import {SB,sbM,sbField,sbDo,sbVerbList,sbSetIobj,SB_FRAMES} from '../slot.js';
+import {routeChoices} from '../loc.js';
+import {reelSet} from '../reel.js';
+
+export const persons={I:'わたし',you:'あなた',he:'彼',she:'彼女',we:'自分を含む',they:'自分以外'};
+const groups={
+  who:[
+    ['👪','家族','mother father brother sister grandmother grandfather family parents child baby'],
+    ['🎓','人・仕事','teacher student friend doctor nurse boy girl man woman player'],
+    ['🐕','生き物','dog cat bird rabbit fish horse elephant bear lion duck cow'],
+    ['🌳','自然','tree flower sky sun moon mountain river star water sea'],
+    ['🏙️','街・乗り物','school shop park car bus bike train boat plane building house'],
+    ['🎒','身の回り','book bag phone pen ball box key chair desk watch pencil camera']
+  ],
+  move:[
+    ['👟','動く','walk run kick jump go come swim dance fly climb stop ride sit sleep stand'],
+    ['🖐️','手を使う','hold give take put throw open close make get use bring send play catch buy carry'],
+    ['👀','見る・聞く','see look watch hear listen find notice read search show'],
+    ['💬','伝える','say talk speak tell ask call answer write teach sing'],
+    ['💭','気持ち・考え','like love want know remember hope understand feel forget learn need hate believe'],
+    ['🍽️','暮らす','eat drink cook sleep wash study live work clean help enjoy have']
+  ],
+  obj:[
+    ['🍎','食べ物','apple bread sandwich cake pizza egg banana orange rice dinner lunch breakfast meat fish cookie'],
+    ['🥤','飲み物','water juice coffee tea milk soda bottle cup glass'],
+    ['⚽','遊び・運動','ball football stone can pebble box basketball soccer music guitar piano tennis toy'],
+    ['🎒','身の回り','book flower box bag notebook pen pencil key letter phone gift card camera umbrella'],
+    ['🏠','家・街','chair bed table door window car bike train house city park shop school'],
+    ['🤝','人・生き物','friend teacher mother father boy girl baby dog cat flower bird fish']
+  ]
+};
+const popular={
+  kick:'ball stone can pebble football box',give:'flower book ball gift apple letter',
+  hold:'book ball flower box apple bag',eat:'apple bread sandwich cake pizza banana',
+  drink:'water milk tea juice coffee soda',read:'book letter newspaper magazine story message',
+  play:'soccer baseball tennis piano guitar basketball',write:'letter book story name message word',
+  throw:'ball stone box apple paper bag',open:'door box window book bag bottle',
+  see:'dog cat bird friend doctor flower',ride:'bike horse bus train bicycle car',
+  default:'book apple ball flower bag water'
+};
+const short=s=>String(s||'').trim().toLowerCase().replace(/^(?:the|a|an|my|our|his|her|their) /,'');
+export const roleName={S:'だれ・なに？',V:'どうする？',O:'なにを？',R:'だれに？',C:'どんな感じ？',P:'どこで・どこへ？',T:'いつ？',M:'どんなふうに？',L:'はじめに'};
+export const slotKey={S:'subj',V:'verb',O:'obj',R:'iobj',P:'place',T:'time',M:'manner',C:'state',L:'lead'};
+export const slotRole={subj:'S',verb:'V',obj:'O',iobj:'R',place:'P',time:'T',manner:'M',state:'C',lead:'L',aux:'V',neg:'V',qaux:'V',by:'S',freq:'M'};
+const field={S:['S','noun'],V:['V','verb'],O:['O','noun'],C:['O','noun'],R:['O','iobj'],P:['T','place'],T:['T','time'],M:['V','vpost'],L:['L','lead']};
+export function verb(){return predV(sbM())?.en?.toLowerCase()||''}
+export function nextRole(){
+ const m=sbM();
+ if(!m.subj)return 'S';
+ if(!m.pred||SB.pend)return 'V';
+ if(SB.beDef)return 'C';
+ if(verb()==='give'&&!m.iobj&&!m.obj)return 'R';
+ if(!m.obj&&predV(m)&&(needsObj(m)||popular[verb()]||predV(m).fr==='both'))return 'O';
+ return 'more';
+}
+export function choose(role,row){
+ const m=sbM(),[r,k]=field[role];
+ SB.r=r;SB.sub=k;SB.nxt=null;
+ if(role==='S'&&row.person){
+   SB.np.S=null;
+   sbDo(()=>{
+     const ref='p:'+row.person;
+     if(m.keep)m.subj=ref;else reelSet('subj',m,ref);
+     for(const s of Object.values(m.subs||{}))if(s.c?.share)s.c.subj=ref;
+     if((ref===m.iobj&&['p:i','p:you'].includes(ref))||(ref==='p:we'&&m.iobj==='p:i'))m.iobj=null;
+   });
+ }else if(role==='R')sbSetIobj(row.data[2]);
+ else if(row.ref&&(role==='S'||role==='O')){
+   const np=SB.np[role];
+   if(np&&(np.adj?.length||np.post||np.det&&np.det!=='auto')){
+     sbField(r,k).pick(row.data);return;
+   }
+   SB.np[role]=null;
+   sbDo(()=>{
+     if(role==='S')reelSet('subj',m,row.ref);
+     else {m.useObj=true;m.freeObj=true;reelSet('obj',m,row.ref)}
+   });
+ }
+ else {
+   if(role==='V'){
+     const v=predV(m);
+     if(row.data[3]==='v'&&v?.id===row.data[2]&&!SB.pend&&!SB.beDef)return;
+     if(row.data[3]==='v'){
+       APP.reelObjMemo=null;SB.beDef=false;
+       if(v?.id!==row.data[2]&&!V(row.data[2])?.dt)m.iobj=null;
+     }
+   }
+   sbField(r,k).pick(row.data);
+   if(role==='V'&&!m.obj)SB.np.O=null;
+ }
+}
+export function options(role){
+ const m=sbM(), word=verb(), frame=SB.pend;
+ const rows=[], seen=new Set(), labels=new Map(), shelves=[];
+ function add(data,raw,person){
+   const [en,ja]=data;
+   if(!en)return;
+   const key=en.trim().toLowerCase(), id=key+'|'+(data[3]||'');
+   if(seen.has(id))return;
+   seen.add(id);
+   const item={en,ja:ja||'',key,data,raw,person,terms:key.split(/[ -]/).filter(Boolean)};
+   rows.push(item);
+   if(!labels.has(key))labels.set(key,item);
+   const simple=short(key);
+   if(!labels.has(simple))labels.set(simple,item);
+   return item;
+ }
+ function getWords(names){return names.split(' ').map(n=>labels.get(n)).filter(Boolean)}
+ let first=[];
+ if(role==='S'||role==='O'||role==='C'){
+   if(role==='S')for(const [en,ja] of Object.entries(persons))add([en,ja],N('p:'+en.toLowerCase()),en.toLowerCase());
+   const f=sbField(...field[role]);
+   const refs=new Map();
+   for(const [pool,tag] of [[LEX.people,'p:'],[LEX.things,'t:']]) for(const o of pool){
+     const k=o.en.toLowerCase().replace(/^(the|a|an) /,'');
+     if(!refs.has(k)||/^an? /.test(o.en))refs.set(k,{o,ref:tag+o.id});
+   }
+   for(const pair of f.all()){
+     const entry=refs.get(pair[0].toLowerCase());
+     const it=add(pair,entry?.o);
+     if(it&&role!=='C')it.ref=entry?.ref;
+   }
+   const names=role==='S'?'i you he she we they':role==='C'?'happy sad tired busy hungry fine':popular[word]||popular.default;
+   first=getWords(names);
+ }else if(role==='V'){
+   const base={...m,subj:m.subj||'p:i'};
+   for(const x of sbVerbList(base,'')){
+     const v=V(x[2]);
+     add([...x,'v'],v);
+   }
+   if(!frame){
+     add(['be','ようす・状態','__be','b']);
+     for(const id of SB_FRAMES){const x=MD(id);if(x?.en)add([x.en,x.ja,id,'f'])}
+     for(const x of LEX.states)if(!x.noun&&x.en)add(['be '+x.en,x.ja,x.id,'s'],x);
+   }
+   first=getWords(frame?'walk run kick hold give eat':'walk run kick hold give be');
+ }else{
+   const f=sbField(...field[role]);
+   if(role==='P'){
+     for(const p of [...(['kick','throw'].includes(word)?routeChoices:[]), ...LEX.places])if(!p.hidden)add([p.en,p.ja,p.id],p);
+
+     const targets=word==='kick'||word==='throw'?['across the field','toward the goal','into the goal','over the wall','in the park','at school']:['in the park','at school','at home','by the river','in the room','in the garden'];
+     first=targets.map(k=>labels.get(k)).filter(Boolean);
+   }else{
+     for(const x of f.all())if(role!=='R'||!['p:we','p:they'].includes(x[2])||x[2]!==m.subj)add(x,role==='R'?N(x[2]):null);
+     if(role==='R')first=getWords('me you him her us them').filter(x=>!(m.subj==='p:we'&&x.key==='me'));
+     if(role==='T')first=getWords('today yesterday tomorrow now tonight recently');
+     if(role==='M')first=getWords('slowly quickly fast hard together carefully');
+   }
+ }
+ const group=role==='S'?'who':role==='V'?'move':role==='O'?'obj':'';
+ for(const [icon,title,list] of groups[group]||[]){
+   const members=getWords(list);
+   if(members.length)shelves.push({icon,title,members});
+ }
+ for(const row of rows){if(first.length>=6)break;if(!first.includes(row))first.push(row)}
+ return {rows,first:first.slice(0,6),shelves};
+}
+// Keep exact spellings first, including a separate word inside a longer chunk.
+export function search(rows,input){
+ const exact=[],front=[],inside=[],letters=new Set();
+ for(const row of rows){
+   let match=false;
+   for(const part of row.terms)if(part.startsWith(input)){
+     match=true;const c=part[input.length];if(c&&/[a-z]/.test(c))letters.add(c);
+   }
+   if(!match)continue;
+   if(row.key===input)exact.push(row);else if(row.key.startsWith(input))front.push(row);else inside.push(row);
+ }
+ return {hits:exact.concat(front,inside),letters};
+}

@@ -108,3 +108,11 @@ export async function renderWords() {
   R.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { DB.memo.splice(+b.dataset.dm, 1); save(); renderWords(); });
 }
 VIEWS.words = renderWords;
+
+// Share the normal unlock rules with the visual editor. Only the private QA build
+// compiles in the complete index. No URL or runtime switch can unlock the store builds.
+export async function exampleHeads(){
+  const idx=await loadIdx();
+  if(process.env.NODE_ENV==='lab-preview')return idx;
+  return idx.map((items,s)=>sets(items).filter((_,k)=>isOpen(idx,s,k)).flat());
+}

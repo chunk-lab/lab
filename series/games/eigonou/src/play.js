@@ -1181,7 +1181,7 @@ export function tenseNodes(add,c,kind){
  list.forEach(t=>{ const ok=al.includes(t); const lab=st?(TENSES[t].st||TENSES[t].lab):TENSES[t].lab; add('t-'+t,`<div class="tn ${c.tense===t?'on':''} ${ok?'':'off'}">${esc(lab)}</div>`, st?{past:14,perf:34,pres:58,fut:86}[t]:X[t], st?26:Y[t], {cls:'ui fb', tap: ok?()=>pick('tense',t):()=>toast(c.time?'「'+TM(c.time).ja+'」とは合わない形です':'この文では使えない形です')}); });
 }
 export function manageSideTimer(st){
- const want = st==='split' && !APP.open && APP.sideAuto && !AC().pred;
+ const want = !ENV.root?.classList.contains('slbuild') && st==='split' && !APP.open && APP.sideAuto && !AC().pred;
  if(want && !sideTimer){ sideTimer=setInterval(()=>{ if(!(APP.sideAuto && stageOf()==='split' && !APP.open)){ clearInterval(sideTimer); sideTimer=null; return; } APP.side = APP.side==='self'?'other':'self'; renderScene(); },2400); }
  if(!want && sideTimer){ clearInterval(sideTimer); sideTimer=null; }
 }
@@ -1432,7 +1432,7 @@ export function initGestures(){
 // ---------- idle hint: after 10 s, the areas + what to think about next ----------
 export let idleTimer, promptKey;
 // the prompt always comes first: at every new decision point show it; 10 s with no choice → open the options; 10 s idle → prompt again
-export function promptAreas(){ if(APP.view!=='play' || APP.search || APP.finished || APP.open || APP.beat) return []; return areasOf(AC(),APP.active,stageOf()); }
+export function promptAreas(){ if(ENV.root?.classList.contains("slbuild") || APP.view!=='play' || APP.search || APP.finished || APP.open || APP.beat) return []; return areasOf(AC(),APP.active,stageOf()); }
 export function dismissPrompt(){ clearTimeout(idleTimer); idleTimer=null; if(APP.idle){ APP.idle=false; renderIdle(); } }
 export function showPrompt(){ clearTimeout(idleTimer); APP.idle=true; renderIdle(); idleTimer=setTimeout(autoOpen,10000); }
 export function armIdle(){ clearTimeout(idleTimer); idleTimer=setTimeout(()=>{ idleTimer=null; if(APP.tlBusy){ armIdle(); return; } if(promptAreas().length) showPrompt(); },10000); }

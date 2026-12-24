@@ -55,12 +55,12 @@ export function sbPickOpt(text){ const L=qbRes(text).filter(x=>!/^fr_/.test(x.id
 export function sbFeed(text){ const w=String(text).trim().split(/\s+/);
  if(w.length===2&&/^(these|those|this|that|my|your|his|her|our|their)$/i.test(w[0])){ const d=qbRes(w[0]).find(x=>/^fwdet_/.test(x.id)); if(d){ qbPick(d,true); const L=qbRes(w[1]).filter(x=>!/^fr_/.test(x.id)); if(L[0]){ qbPick(L[0],true); return true; } } }
  const o=sbPickOpt(text); if(o){ qbPick(o,true); return true; } return false; }
-export function sbRef(role,text){ const old=APP.S.main; let ref=null; SB.busy=true; window.SB_ANYOBJ=true;
+export function sbRef(role,text){ const old=APP.S.main, memo=APP.reelObjMemo; if(role==='O') APP.reelObjMemo=null; let ref=null; SB.busy=true; window.SB_ANYOBJ=true;
  try{ const tmp=newClause(); APP.S.main=tmp;
   if(role==='S'){ if(sbFeed(text)) ref=APP.S.main.subj; }
   else if(role==='O'){ const pv=(old.pred&&old.pred.k==='v')?old.pred.id:null; const vs=[pv,'see','eat','do','read','play'].filter((x,i,a)=>x&&a.indexOf(x)===i); for(const vid of vs){ try{ const t2=newClause(); APP.S.main=t2; reelSet('subj',t2,'p:i'); reelSet('verb',t2,vid); if(sbFeed(text)&&APP.S.main.obj){ ref=APP.S.main.obj; break; } }catch(e){} } }
   else { reelSet('subj',tmp,'p:he'); const bl=qbRes('is'); const b=bl.find(x=>x.en==='is'&&/^fw_is_/.test(x.id)&&!/ing/.test(x.id))||bl.find(x=>x.id==='qb_be'); if(b){ qbPick(b,true); if(sbFeed(text)){ const p=APP.S.main.pred; if(p&&p.k==='s') ref=p; } } }
- }catch(e){ ref=null; } finally{ APP.S.main=old; SB.busy=false; window.SB_ANYOBJ=false; }
+ }catch(e){ ref=null; } finally{ APP.S.main=old; APP.reelObjMemo=memo; SB.busy=false; window.SB_ANYOBJ=false; }
  return ref; }
 export function sbApply(role){ const np=sbNPd(role); const m=sbM(); if(!np.noun) return true; const txt=sbText(role,np); const ref=sbRef(role,txt);
  if(!ref){ toast('「'+txt+'」は読めませんでした（辞書にない語は「ことば登録」から）'); return false; }
@@ -261,6 +261,9 @@ export function sbGuide(){ const t=sbNextTab(); const m=sbM();
  if(t==='V') return SB.r==='V'?'動きを選ぼう！<small>be・慣用句・入力のどれか</small>':'次は ②動き（どうする）を選ぼう！';
  if(t==='O'){ const st=m.pred&&m.pred.k==='s'; return SB.r==='O'?'つづきを選ぼう！<small>'+(st?'どんな？ または だれ／なに？':'だれを／なにを')+'</small>':(st?'次は ③つづき（どう？）を選ぼう！':'次は ③つづき（なにを）を選ぼう！'); }
  if(sbSkelDone()) return '骨組みができた！<small>前提・文末や ＋ で足したり、「完成」で絵を見よう</small>'; return ''; }
+// Optional visual picker. Keep the native editor available even if its renderer fails.
+let pictureSlot;
+export function setPictureSlot(view){ pictureSlot=view; }
 export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) return; const fin=APP.finished; ENV.root.classList.toggle('slbuild',!fin); el.hidden=!!fin;
  let bk=document.getElementById('slback');
  if(fin){ if(!bk){ bk=document.createElement('div'); bk.id='slback'; bk.innerHTML='<button id="slbb">◀ 骨組みに戻る</button><button id="slbr">🔄 ランダム</button><button id="slbd">✅ 決定</button>'; el.parentNode.appendChild(bk);
@@ -270,6 +273,7 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
     if(APP.finStage==='ja'){ APP.finStage=(typeof LV==='function'&&LV()>=3)?'bar':'word'; try{ render(); }catch(e){} sbDraw(); return; }
     sbReset(); }; }
   bk.querySelector('#slbb').classList.toggle('blink',!!SB.blinkBack); bk.querySelector('#slbd').textContent=(APP.finStage==='ja')?'✅ 決定':'↺ 最初から'; sbLabel(); return; } if(bk) bk.hidden=true; sbCtl(false);
+ if(pictureSlot?.draw(el)) return;
  SB.acts=[]; if(SB.r&&!sbShown(SB.r)) SB.r=null;
  let can=false; try{ can=sentenceComplete(APP.S)&&!SB.beDef; }catch(e){}
  SB.anyEars=['S','V','O'].some(x=>sbEars(x)); SB.skDone=sbSkelDone(); const g=sbGroups(); let ja=''; try{ if(can) ja=sentenceJa(APP.S); }catch(e){}
@@ -292,7 +296,7 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
  el.querySelectorAll('.slx').forEach(b=>b.onclick=()=>{ const role=sbRoleOf(SB.r); const np=sbNPd(role); np.adj=np.adj.filter(a=>a!==b.dataset.x); if(np.noun) sbApply(role); try{ render(); }catch(e){} sbDraw(); });
  el.querySelector('#slrand').onclick=sbRandom; el.querySelector('#slmode').onclick=()=>{ SET().rmode=sbFun()?'normal':'fun'; try{ save(); }catch(e){} sbDraw(); toast(sbFun()?'おもしろモード：なんでも組み合わせ':'ふつうモード：自然な文だけ'); }; el.querySelector('#slclr').onclick=sbClear;
  el.querySelector('#sldone').onclick=()=>{ try{ if(sentenceComplete(APP.S)) sbOpen(); }catch(e){} sbDraw(); };
- el.scrollTop=sc; }
+ el.scrollTop=sc; pictureSlot?.offer(el); }
 export function sbReset(){ const snap=JSON.stringify(APP.S), np=JSON.stringify(SB.np); APP.finished=false; sbClear(); try{ render(); }catch(e){}
  let u=document.getElementById('slundo'); if(u) u.remove(); u=document.createElement('div'); u.id='slundo'; u.innerHTML='消しました <button>↩ もどす</button>'; ENV.root.appendChild(u);
  u.querySelector('button').onclick=()=>{ u.remove(); try{ Object.keys(APP.S).forEach(k=>delete APP.S[k]); Object.assign(APP.S,JSON.parse(snap)); SB.np=JSON.parse(np); }catch(e){} try{ sbOpen(); }catch(e){} try{ render(); }catch(e){} sbDraw(); };

@@ -1,0 +1,233 @@
+import {APP} from '../play.js';
+import {rig} from './rig.js';
+import {labParts,conceptForDraft} from './meaning.js';
+import {labPaint} from './paint.js';
+// One controller for draft, completed and replay. A new commit invalidates timed cues.
+function resolveDrawing(draft=false){
+ if((!draft&&!APP.finished)||APP.view!=='play')return null;
+ return conceptForDraft(labParts.read());
+}
+export function createScene(root,failed,hit){
+ const host=root.querySelector('#scene'),layer=document.createElement('div'),canvas=document.createElement('canvas');
+ const g=canvas.getContext('2d',{alpha:false});
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
+ // Reduce automatic motion only. An explicit play request must still advance the clock.
+ const hits=[];
+ let requested=false;
+ const playButton=document.createElement('button');
+ playButton.type='button';playButton.className='lab-run';
+ playButton.setAttribute('aria-label','動きを再生');
+ playButton.innerHTML='<span aria-hidden="true">▶</span> 再生';
+ layer.className='elab-rig-scene';layer.hidden=true;layer.append(canvas,playButton);host.append(layer);
+ canvas.setAttribute('role','img');
+ let data=null,s=null,mount=null,focus='',clock=0,flash=0,frame=0,last=0,w=0,h=0,dpr=1,scroll=null;
+ let sequence=null,step=0,lastKey='',revision=0,scaleId=0,lit=null;
+ function highlight(key){
+   if(lit?.dataset.labKey===key&&lit?.isConnected)return;
+   lit?.classList.remove('lab-lit');lit=null;
+   if(!key)return;
+   const query=mount===host?'.finscroll [data-lab-key]':'.pic-line [data-lab-key]';
+   lit=Array.from(root.querySelectorAll(query)).find(node=>node.dataset.labKey===key);
+   if(!lit)return;
+   lit.classList.add('lab-lit');
+   const row=lit.closest('.pic-line');
+   if(row&&row.scrollWidth>row.clientWidth){
+     const a=lit.getBoundingClientRect(),b=row.getBoundingClientRect();
+     if(a.left<b.left||a.right>b.right)row.scrollLeft+=a.left+a.width/2-b.left-b.width/2;
+   }
+ }
+ function allowMotion(){return requested||!reduced.matches}
+ function resetFrame(){
+   cancelAnimationFrame(frame);frame=0;last=0;
+ }
+ const observer=window.ResizeObserver?new ResizeObserver(resize):null;
+ observer?.observe(host);
+ function switchMount(next){
+   if(next===mount&&layer.parentNode===next)return;
+   if(mount&&mount!==host)observer?.unobserve(mount);
+   mount=next;next.append(layer);if(next!==host)observer?.observe(next);
+   layer.classList.toggle('is-edit',next!==host);
+ }
+ function render(){
+   if(!s||layer.hidden||w<=0||h<=0)return;
+   const focusToken=sequence?.[step];
+   // One continuous action spanning the verb, its arguments and the last modifier.
+   const from=focusToken?.from??0,to=focusToken?.to??1;
+   const moving=allowMotion();
+   const phase=from+(to-from)*(moving?clock:1);
+   const hasAction=s.verb!=='idle';
+   if(playButton.hidden===hasAction)playButton.hidden=!hasAction;
+   const show=focusToken?focusToken.role:focus;
+   if(focusToken||lit)highlight(focusToken?.key);
+   let hidden;
+   if(sequence){
+     hidden=new Set(s.tokens.filter(t=>!sequence.slice(0,step+1).some(a=>t.key===a.key)).map(t=>t.role));
+   }
+   g.setTransform(dpr,0,0,dpr,0,0);
+   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,sequence,step,count:sequence?.length,playWidth:hasAction?67:0});
+   const progress=sequence?(step+clock)/sequence.length:clock;
+   const playing=hasAction&&moving&&progress<1;
+   playButton.classList.toggle('playing',playing);
+   playButton.style.setProperty('--elapsed',(playing?progress*100:0).toFixed(1)+'%');
+   if(layer.dataset.role!==show)layer.dataset.role=show;
+   layer.dataset.phase=!moving||clock===1?'end':clock===0?'start':clock<.5?'approach':'release';
+ }
+ function measure(){
+   if(!s||!mount||!mount.isConnected||APP.view!=='play')return;
+   let H=mount.clientHeight;
+   if(mount===host){
+     let rect=host.getBoundingClientRect(),panel=host.querySelector('.finscroll');
+     if(scroll!==panel){if(scroll)observer?.unobserve(scroll);scroll=panel;if(scroll)observer?.observe(scroll)}
+     let top=Math.max(rect.top,panel?.getBoundingClientRect().bottom||0,host.querySelector('.swguide')?.getBoundingClientRect().bottom||0);
+     let end=rect.bottom;
+     for(let el of [root.querySelector('#dkstrip'),root.querySelector('#dkpanel')])if(el?.offsetHeight)end=Math.min(end,el.getBoundingClientRect().top);
+     H=Math.floor(end-top)-3;
+     layer.style.top=Math.round(top-rect.top)+'px';layer.style.height=Math.max(0,H)+'px';
+   }else{layer.style.top='0px';layer.style.height='100%'}
+   layer.hidden=H<68;
+   if(layer.hidden)return;
+   w=layer.clientWidth;h=layer.clientHeight;
+   dpr=Math.min(2.5,window.devicePixelRatio||1,1250/Math.max(w,h));
+   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+   }
+   render();schedule();
+ }
+ function resize(){cancelAnimationFrame(scaleId);scaleId=requestAnimationFrame(()=>{try{measure()}catch(e){failed(e)}})}
+ function seconds(){
+   if(s.verb==='kick'&&s.rig&&s.cast.length>1&&!s.future&&!s.neg&&!s.pending)return 3.95/s.rate;
+   return (s.rig?rig.seconds[s.verb]||1.1:1.5)/s.rate;
+ }
+ function schedule(){
+   if(!frame&&s&&!layer.hidden&&!document.hidden&&layer.isConnected&&APP.view==='play'&&allowMotion()&&(sequence||clock<1||flash<1))frame=requestAnimationFrame(tick);
+ }
+ function tick(ts){try{advance(ts)}catch(err){failed(err)}}
+ function advance(ts){
+   frame=0;
+   if(!s||!layer.isConnected||layer.hidden||document.hidden||APP.view!=='play')return;
+   if(last&&ts-last<1000/42){schedule();return}
+   const dt=last?Math.min(.095,(ts-last)/1000):0;last=ts;
+   const duration=sequence?sequence[step].duration:seconds();
+   clock=Math.min(1,clock+dt/duration);flash=Math.min(1,flash+dt/.47);
+   render();
+   if(sequence&&clock===1){
+     if(step===sequence.length-1){sequence=null;focus='verb';render()}
+     else{step++;const ev=sequence[step];s=data.model.scenes[ev.cl];clock=flash=0;render()}
+   }
+   schedule();
+ }
+ function focusPart(role,key,intent=false){
+   if(!data)return;
+   sequence=null;step=0;
+   let next=data.model.scenes[key]||data.model.scenes.m;
+   if(next!==s||role==='verb'){clock=0;requested=intent;resetFrame()}
+   s=next;focus=role||'verb';flash=0;last=0;
+   render();schedule();
+ }
+ function replay(order=false){
+   if(!data)return;
+   revision++;sequence=null;step=0;requested=true;resetFrame();
+   s=data.model.scenes[data.model.key]||data.model.scenes.m;
+   if(order&&data.model.parts.length>1){
+     sequence=data.model.parts.filter(p=>data.model.scenes[p.cl]).map((p,i,parts)=>{
+       const m=data.model.scenes[p.cl];
+       const final=!parts.slice(i+1).some(n=>n.cl===p.cl);
+       return {...p,duration:final?(m.rig?rig.seconds[m.verb]||1.25:1.6)/m.rate:p.role==='verb'?1.12:.88};
+     });
+     for(const cl of Object.keys(data.model.scenes)){
+       const group=sequence.filter(ev=>ev.cl===cl);
+       let idx=group.findIndex(ev=>ev.role==='verb');
+       if(idx<0)idx=0;
+       const span=group.length-idx;
+       const m=data.model.scenes[cl],duration=(m.rig?rig.seconds[m.verb]||1.6:1.7)/m.rate;
+       let last=0;
+       group.forEach((ev,i)=>{
+         ev.from=last;
+         const f=i<idx?0:(i-idx+1)/span;
+         const pair=m.cast.length>1&&m.item==='ball'&&!m.neg&&!m.future;
+         // Wait for the object chunk before the first foot makes contact.
+         const ready=m.verb==='kick'?(pair ? .215 : .49):m.verb==='give'?.42:0;
+         ev.to=last=i<idx?0:f===1?1:ready?ready+(1-ready)*(i-idx)/(span-1):f;
+         ev.duration=Math.max(.79,(ev.to-ev.from)*duration);
+       });
+     }
+     s=data.model.scenes[sequence[0].cl];
+   }
+   clock=flash=last=0;focus='verb';measure();
+ }
+ function show(next,target){
+   if(!next){hide();return}
+   const old=data,previous=old?.model.scenes.m,cur=next.model.scenes.m;
+   const changed=old?.identity!==next.identity;
+   const input=target!==host;
+   const movingHost=target!==mount;
+   const key=input?'':APP.reelKey||'';
+   const newFocus=next.focus||'verb';
+   const clause=next.model.scenes[next.model.key]||cur;
+   if(changed||!s||!sequence&&!movingHost&&old?.model.key!==next.model.key){
+     revision++;sequence=null;step=0;requested=false;resetFrame();
+     const onlyCast=previous&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
+     const timeChanged=previous&&previous.tense!==cur.tense;
+     if(!onlyCast||clock>=1||previous?.cast.length!==cur.cast.length)clock=0;
+     focus=onlyCast?'subj':timeChanged?'aux':!input?'verb':newFocus;
+     last=flash=0;s=clause;
+   }else if(movingHost&&!input&&!sequence&&clock>=1){
+     // An action that finished before the user confirmed the sentence should be seen on completion.
+     requested=false;clock=flash=last=0;focus='verb';s=clause;
+   }else if(!movingHost&&(input&&old.focus!==newFocus||!input&&key&&key!==lastKey)){
+     data=next;focusPart(input?newFocus:key.split('.').at(-1),input?'m':key.split('.')[0]);
+   }
+   data=next;lastKey=key;switchMount(target);
+   if(target===host)host.dataset.drawing='meaning';else host.removeAttribute('data-drawing');
+   canvas.setAttribute('aria-label',next.model.signature+'　'+cur.title+'　'+(cur.gloss||cur.type.cue));
+   layer.dataset.tense=cur.tense;layer.dataset.verb=cur.verb;layer.dataset.who=cur.who||cur.subj;
+   layer.dataset.style=cur.rig?'cast':'concept';
+   measure();if(!observer)resize();
+ }
+ function hide(){
+   cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
+   highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=null;
+   if(mount&&mount!==host)observer?.unobserve(mount);
+   mount=null;
+ }
+ function update(){
+   if(APP.view!=='play'){hide();return}
+   if(APP.finished)show(resolveDrawing(),host);
+ }
+ const events=new AbortController(), signal=events.signal;
+ root.addEventListener('click',ev=>{
+   if(APP.view!=='play'||!data)return;
+   if(ev.target.closest('.lab-run')){
+     ev.preventDefault();ev.stopPropagation();replay();return;
+   }
+   const chip=ev.target.closest('.fc2,#chunks .ck,.slsk .ck');
+   const order=ev.target.closest('.lab-order');
+   if(order){ev.preventDefault();ev.stopPropagation();replay(true);return}
+   if(!chip){
+     if(layer.hidden||!s||Date.now()-(APP.swipeAt||0)<400)return;
+     if(!ev.target.closest('.fwspace,.pic-stage'))return;
+     const rect=canvas.getBoundingClientRect();
+     const x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+     if(x<0||x>w||y<0||y>h)return;
+     for(let i=hits.length-1;i>=0;i--){
+       const p=hits[i];
+       if(Math.abs(x-p.x)<=p.a&&Math.abs(y-p.y)<=p.b){
+         ev.preventDefault();ev.stopPropagation();hit(p.role);return;
+       }
+     }
+     replay();
+     return;
+   }
+   const slot=chip.dataset.r,part=ev.target.closest('[data-lab-key]')?.dataset.labKey||chip.dataset.key||'';
+   const parts=data.model.parts;
+   const sel=parts.find(p=>p.key===part)||parts.find(p=>p.cat===chip.dataset.cat);
+   const name=sel?.role||({S:'subj',V:'verb',O:'obj',T:'place',L:'lead'})[slot];
+   const id=revision;
+   if(name)requestAnimationFrame(()=>{if(id===revision&&data&&APP.view==='play'){focusPart(name,sel?.cl||'m',true)}});
+ },{capture:true,signal});
+ window.addEventListener('resize',resize,{signal});
+ document.addEventListener('visibilitychange',()=>{resetFrame();if(!document.hidden)measure()},{signal});
+ reduced.addEventListener?.('change',()=>{resetFrame();requested=false;sequence=null;measure()},{signal});
+ window.addEventListener('pageshow',()=>{resetFrame();resize()},{signal});
+ return {preview:show,replay,hide,update,dispose(){hide();observer?.disconnect();events.abort();layer.remove()}};
+}

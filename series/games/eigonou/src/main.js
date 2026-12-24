@@ -1,5 +1,6 @@
 /* 英語脳アプリの入口。ファイルの順番どおりに init_◯◯() を動かす（もとの1つのスクリプトと同じ順番） */
 import './eigo.css';
+import { mountPicture, unmountPicture } from './picture/index.js';
 import { ENV, attach, detach } from './env.js';
 import { PR } from './prac.js';
 import { esc, go } from './play.js';
@@ -75,6 +76,7 @@ window.__EIGONOU = {
       started = true; let t = performance.now();
       for (const f of INITS.slice(firstUI)) { f(); if (performance.now() - t > 12) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
     }
+    mountPicture(root);
     try { cleanDB(); } catch (e) { }
     try {
       const top = root.querySelector('.top');
@@ -98,10 +100,10 @@ window.__EIGONOU = {
       }
     } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
-    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } else if (!opened) { opened = true; go('words'); } } catch (e) { }   // 開いたら、まず「ことば」
+    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } else if (o.view === 'make') { opened = true; go('make'); } else if (!opened) { opened = true; go('words'); } } catch (e) { }   // 開いたら、まず「ことば」
     requestAnimationFrame(() => {
       if (ENV.mounted && ENV.ctx === ctx) drainInbox().catch(e => console.error('英ラボ受信', e));
     });   // 受信分を学習リストへ
   },
-  stop() { try { if (pracSess && (PR.sessN || 0) >= 5) ENV.ctx.report('done', { play: pracSess.play, min: Math.round((Date.now() - pracSess.t0) / 6e3) / 10, words: PR.sessN, finished: true }); } catch (e) { } pracSess = null; closeStudy(); detach(); }
+  stop() { unmountPicture(); try { if (pracSess && (PR.sessN || 0) >= 5) ENV.ctx.report('done', { play: pracSess.play, min: Math.round((Date.now() - pracSess.t0) / 6e3) / 10, words: PR.sessN, finished: true }); } catch (e) { } pracSess = null; closeStudy(); detach(); }
 };
