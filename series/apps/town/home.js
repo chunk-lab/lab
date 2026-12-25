@@ -23,19 +23,25 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
     voice?.pause();
     const layer = document.createElement('div');
     layer.className = 'town-op';
-    layer.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#79ceff;overflow:hidden;touch-action:none';
+    layer.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#65c3fd;overflow:hidden;touch-action:none';
     const button = 'position:absolute;border:0;border-radius:24px;background:#163858df;color:white;padding:12px 20px;font:bold 15px system-ui;cursor:pointer';
     layer.innerHTML = `<video playsinline preload="auto" style="position:absolute;width:100%;height:100%;object-fit:contain"></video>
-      <img hidden alt="かまってチャンクTOWN" style="position:absolute;width:min(92vw,540px);height:auto">
       <button hidden style="${button}">タップして再生（音あり）</button>
       <button style="${button};top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:#16385899">スキップ</button>
       <small hidden style="position:absolute;bottom:15%;color:#143963;font-weight:bold">街を準備しています…</small>`;
-    const video = layer.querySelector('video'), logo = layer.querySelector('img');
+    const video = layer.querySelector('video');
     const [start, skip] = layer.querySelectorAll('button');
     const status = layer.querySelector('small');
-    logo.src = LOGO.town;
     document.body.append(layer);
-    const reveal = () => { video.style.opacity = '0'; logo.hidden = false; };
+    let skipped = false, scenery;
+    const prepareScenery = () => {
+      if (returnToTown || scenery) return;
+      scenery = Promise.allSettled(['t_top', 't_bot'].map(name => {
+        const img = new Image();
+        img.src = core.base + 'img/' + name + '.webp';
+        return img.decode();
+      }));
+    };
     let watchdog, ended = false;
     try {
       const ok = await new Promise(resolve => {
@@ -51,46 +57,72 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
           try { await video.play(); }
           catch (e) { if (!ended) e.name === 'NotAllowedError' ? prompt() : finish(false); }
         };
-        start.onclick = play; skip.onclick = () => finish(true);
+        start.onclick = play; skip.onclick = () => { skipped = true; finish(true); };
         video.onerror = () => finish(false);
         video.onended = () => finish(true);
         video.onpause = () => { if (!ended && !video.ended) prompt(); };
-        video.onplaying = () => { if (!ended) { start.hidden = true; watch(); } };
-        video.ontimeupdate = () => { if (!ended && !video.paused) watch(); };
+        video.onplaying = () => { if (!ended) { start.hidden = true; watch(); prepareScenery(); } };
+        video.ontimeupdate = () => {
+          if (ended || video.paused) return;
+          watch();
+          if (!returnToTown && video.duration - video.currentTime < 2.5) skip.hidden = true;
+        };
         video.src = core.base + movie;
         play();
       });
       if (!ok || returnToTown) return ok;
-      reveal(); video.pause(); video.removeAttribute('src'); video.load(); start.remove(); skip.remove();
+      // 最終フレームはタイトルの描画が整うまで残す。
+      video.pause(); start.remove(); skip.remove();
+      if (skipped) video.hidden = true;
       const wait = setTimeout(() => { status.hidden = false; }, 350);
       await ready;
       clearTimeout(wait); status.remove();
       voiced = true;
       show();
       const target = el.querySelector('.hm-logo');
-      await Promise.allSettled([target.decode(), logo.decode()]);
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !logo.animate) return true;
-      const a = logo.getBoundingClientRect(), b = target.getBoundingClientRect();
-      const dx = b.left + b.width/2 - a.left - a.width/2, dy = b.top + b.height/2 - a.top - a.height/2;
-      const scale = Math.min(b.width/a.width, b.height/a.height);
-      const settings = { duration: 700, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'both' };
+      if (skipped || matchMedia('(prefers-reduced-motion: reduce)').matches || !target.animate) return true;
+      await Promise.allSettled([target.decode(), Promise.race([scenery, new Promise(r => setTimeout(r, 450))])]);
+
+      // 720×1280 の末尾ロゴの実測範囲 (120,50)〜(606,235)。
+      // object-fit:contain の上下・左右の余白を含め、同じ場所から始める。
+      const v = video.getBoundingClientRect(), b = target.getBoundingClientRect();
+      const fit = Math.min(v.width / 720, v.height / 1280);
+      if (!fit || !b.width || !b.height) return true;
+      const dx = v.left + v.width / 2 + 3 * fit - (b.left + b.width / 2);
+      const dy = v.top + v.height / 2 + (142.5 - 640) * fit - (b.top + b.height / 2);
+      const scale = 486 * fit / Math.min(b.width, b.height * 560 / 212);
+      const startLogo = `translate(${dx}px,${dy}px) scale(${scale})`;
+      const width = Math.min(el.clientWidth, 560);
+      const top = Math.ceil(width * 345 / 841), bottom = Math.ceil(width * 290 / 841);
       const animations = [];
-      const animate = (node, frames, opts) => { if (node) animations.push(node.animate(frames, opts)); };
+      const animate = (node, frames, delay, duration) => {
+        if (node) animations.push(node.animate(frames, {
+          delay, duration, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'both'
+        }));
+      };
       try {
-        target.style.visibility = 'hidden';
-        animate(logo, [{ transform:'none' }, { transform:`translate(${dx}px,${dy}px) scale(${scale})`, filter:getComputedStyle(target).filter }], settings);
-        animate(layer, [{backgroundColor:'#79ceff'}, {backgroundColor:'transparent'}], {...settings, delay:180, duration:600});
+        // 映像から同じ空色とロゴへ。透明になったレイヤーで演出中の誤タップも防ぐ。
+        animate(layer, [{opacity:1}, {opacity:0}], 0, 140);
+        animate(target, [
+          {transform:startLogo, filter:'drop-shadow(0 0 0 transparent)'},
+          {transform:'none', filter:getComputedStyle(target).filter}
+        ], 140, 620);
         animate(el, [
-          {backgroundPosition:'center top -32px, center bottom -32px, center'},
-          {backgroundPosition:'center top 0px, center bottom 0px, center'}
-        ], {...settings,delay:180,duration:600});
-        for (const node of el.querySelectorAll('.hm-box > :not(.hm-head)')) {
-          animate(node, [{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}], {...settings,delay:550,duration:400});
+          {backgroundColor:'#65c3fd', backgroundPosition:`50% -${top}px, 50% calc(100% + ${bottom}px), 50% 50%`},
+          {backgroundColor:'#fefefe', backgroundPosition:'50% 0%, 50% 100%, 50% 50%'}
+        ], 140, 650);
+        let delay = 790;
+        for (const node of el.querySelectorAll('.hm-box > :not(.hm-head):not([data-settings])')) {
+          animate(node, [{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}], delay, 310);
+          delay += 55;
         }
-        animate(document.querySelector('.tw-dock'), [{opacity:0},{opacity:1}], {...settings,delay:550,duration:400});
+        for (const node of [document.querySelector('.tw-dock'), el.querySelector('[data-settings]')]) {
+          animate(node, [{opacity:0},{opacity:1}], delay, 270);
+        }
         await Promise.allSettled(animations.map(x => x.finished));
       } finally {
-        target.style.visibility = '';
+        // 最後のフレームを再表示せず、通常のタイトルのスタイルに引き渡す。
+        layer.style.opacity = '0';
         animations.forEach(x => x.cancel());
       }
       return true;
