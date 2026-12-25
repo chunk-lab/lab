@@ -27,6 +27,29 @@ export function drawMark(g,name,x,y,size,t=1){
      path('M-12 -2C-16 -24 20 -27 15 -4C13 5 7 4 6 11C5 21 -8 22 -10 11',peach,orange,3.6);
      path('M-5 -5C-5 -15 13 -13 7 -2C1 3 -3 3 -1 8',null,'#af5327',3);
      break;
+   // The same point is enclosed by a person's reach or by the boundary
+   // of a thing. No guesses about an object that has not appeared yet.
+   case 'have':case 'include':{
+     const owns=name==='have',cx=owns?1:0,cy=owns?-5:0;
+     const reach=Math.min(1,t*1.35);
+     oval(0,0,19.8,19.8,'#e5f4e9');
+     g.beginPath();g.arc(0,0,19.8,-1.57,-1.57+Math.PI*2*(.3+.7*reach));
+     g.strokeStyle=teal;g.lineWidth=1.7;g.stroke();
+     if(owns){
+       g.save();g.translate(0,3.7+3*(1-reach));g.scale(.78,.78);
+       path('M-16 4L-8 0Q-5 -1 2 0Q6 0 4 3L1 4L13 -1Q20 -3 15 3L6 10Q3 12 -13 12Z',peach);
+       path('M-6 4H1L4 3',null,'#d48c55',1.4);
+       path('M-20 1L-12 0L-10 13L-18 15Z',blue);
+       g.restore();
+     }else{
+       path('M-9 9L-14 15M9 -9L14 -15',null,teal,1.8);
+       oval(0,0,12.4,12.4,cream);
+     }
+     const r=(owns?7:8)*(.65+.35*reach),y=cy-(1-reach)*3;
+     oval(cx,y,r,r,'#e78226');oval(cx-.4,y-.6,r*.9,r*.88,yellow);
+     oval(cx-2,y-2,r*.31,r*.25,cream);
+     break;
+   }
    case 'hand':
      path('M-18 4L-6 -3Q-2 -7 4 -5L11 -8Q18 -10 14 -5L8 -2L18 -4Q24 -4 13 4L0 12H-15Z',peach);
      path('M-21 2L-13 0L-10 14L-18 16Z',blue);

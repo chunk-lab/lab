@@ -137,7 +137,17 @@ body:has(.ct-eigo #app:not(.lab-wide) .view[data-view=play]:not([hidden]) #slot:
 .ct-eigo #slot .orb.story .orb-controls:has(.orb-do) [data-orb=part-hands]{top:54%!important}
 .ct-eigo #slot .orb.story .orb-controls:has(.orb-do) [data-orb=part-feet]{top:61%!important}
 .ct-eigo #slot .story-peek.stuff-peek{top:4%;height:34%;bottom:auto;left:9%;width:82%}
-.ct-eigo #slot .orb.story .expanded .orb-choice[data-orb=i-do]{font-size:17px}
+.ct-eigo #slot .orb.story .picture-first .orb-controls.subject-dial .orb-choice:is(.orb-petal,.pressed-hub){
+ width:var(--subject-size);height:var(--subject-size);font-size:clamp(11px,calc(var(--subject-size) * .23),17px)
+}
+/* Keep a second tap on the original face or label inside the be target.
+   The horizontal areas for have / do and the separate head stay clear. */
+.ct-eigo #slot .orb.story .orb-choice.gate.subject-anchor:before{
+ top:50%;bottom:auto;height:min(54cqw,37cqh);transform:translateY(-50%)
+}
+.ct-eigo #slot .orb.story .orb-viewpoint{color:#07665e}
+.ct-eigo #slot .orb.story .orb-viewpoint:disabled{opacity:.4}
+.ct-eigo #slot .orb.story .subject-dial .story-peek:not(.stuff-peek){width:78%;left:11%;height:46%;bottom:3%}
 @media(prefers-reduced-motion:no-preference){
  .ct-eigo #slot .orb.story.opening .orb-start[data-orb=it]:not(.pressed-hub) canvas{animation:story-bounce .86s both}
  @keyframes story-bounce{

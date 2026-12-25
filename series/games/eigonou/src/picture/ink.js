@@ -1,3 +1,4 @@
+import {speedPicker} from './playback.js';
 import './ink.css';
 import {APP,hlTrack,hlJaStr,hlJa,modalCls,modalClsOwn,trSource,isNegChunk} from '../play.js';
 import {sentenceJa} from '../engine.js';
@@ -69,6 +70,7 @@ export function picturePlayer(panel,play){
    b.onclick=()=>play(order);player.append(b);
  }
  control('lab-order','語順再生',true);
+ player.append(speedPicker());
  const tr=document.createElement('div');
  tr.className='player-translation';player.append(tr);inkTranslation(tr);
  control('replay-one','▶ 再生',false);

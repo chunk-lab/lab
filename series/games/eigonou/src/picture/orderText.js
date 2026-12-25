@@ -17,7 +17,7 @@ const gloss={
 export function spokenPair(token,scene,index){
  const key=token.en.trim().toLowerCase(),role=token.role;
  const en=index?token.en:token.en.replace(/[a-z]/i,s=>s.toUpperCase());
- const name=key==='several meters'?'距離':role==='aux'&&token.cat==='tense'?'時制':roles[role]||'つづき';
+ const name=role==='to'?(token.cl==='purpose'?'目的':'次の動き'):key==='several meters'?'距離':role==='aux'&&token.cat==='tense'?'時制':roles[role]||'つづき';
  let ja=String(token.ja||'').trim();
  // Keep the short question cue meaningful when it is shown in isolation.
  if(role==='qaux'){
@@ -26,6 +26,17 @@ export function spokenPair(token,scene,index){
    else if(/^(was|were)$/.test(key)&&ja==='？')ja='〜でしたか？';
    else if(key==='will'&&ja==='？')ja='これから〜しますか？';
    else ja=ja.replace(/・？$/,'？');
+ }
+ if(role==='qaux'||role==='aux'){
+   if(/^(?:had|have|has) to$/.test(key))ja=key==='had to'?'〜しなければならなかった':'〜しなければならない';
+   if(scene.perfect&&/^(?:have|had|has)(?:n['’]t| not)?$/.test(key)){
+     const when=(scene.freq+' '+scene.time).trim();
+     const past=key.startsWith('had'),neg=scene.neg||/n.t| not/.test(key);
+     if(/\b(ever|never|before)\b/.test(when))ja=neg?'〜したことがない':'〜したことがある';
+     else if(/\b(for|since|over)\b/.test(when)||scene.progressive)ja=neg?'ずっと〜していない':'ずっと〜している';
+     else ja=neg?'まだ〜していない':past?'その時にはすでに〜していた':'すでに〜した';
+     if(role==='qaux')ja+='？';
+   }
  }
  if(key==='her colleagues'&&ja==='同僚を')ja='かのじょの同僚を';
  if(!ja||ja==='？'){
@@ -101,7 +112,7 @@ export function createOrderText(){
    en.textContent=pair.en;ja.textContent=pair.ja;
    if(footer){
      footer.style.setProperty('--order-color',pair.color);
-     footer.dataset.orderStep=pair.name+'　'+(index+1)+' / '+count;
+     footer.dataset.orderStep=pair.name+'\n'+(index+1)+' / '+count;
    }
    fit();return true;
  }

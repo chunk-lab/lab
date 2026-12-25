@@ -1,0 +1,39 @@
+/* Keep the speed control beside its player, even while a sentence is
+   being edited. Both players stay on their original outside anchors. */
+.ct-eigo #slot .pic-home .picture-player{grid-template-columns:67px 54px minmax(0,1fr) 61px}
+.ct-eigo #app :is(.picture-player,.elab-rig-scene) select.lab-speed{
+ display:block;flex-shrink:0;box-sizing:border-box;appearance:none;-webkit-appearance:none;
+ width:54px;min-width:0;height:36px;margin:0;padding:0 12px 0 2px;
+ font:750 13px system-ui,sans-serif;text-align:center;text-align-last:center;
+ border:1px solid #91c8bc;color:#065d54;border-radius:10px;pointer-events:auto;
+ background:linear-gradient(45deg,transparent 49%,#197468 51%) right 8px center/4px 4px no-repeat,
+            linear-gradient(135deg,#197468 49%,transparent 51%) right 4px center/4px 4px no-repeat,#f3fffb;
+ touch-action:manipulation;cursor:pointer
+}
+.ct-eigo #app #scene[data-drawing]>.elab-rig-scene select.lab-speed{
+ position:absolute;bottom:3px;left:80px;height:38px;z-index:2
+}
+.ct-eigo #app #scene[data-drawing]>.elab-rig-scene .finished-order{width:72px}
+.ct-eigo #app #scene[data-drawing]>.elab-rig-scene .lab-run{width:69px}
+.ct-eigo #app #scene[data-drawing]>.elab-rig-scene .lab-meaning{left:137px;right:77px}
+.ct-eigo #app :is(.lab-meaning,.player-translation)[data-order-step]{
+ overflow:hidden;position:relative;min-height:32px;pointer-events:none
+}
+.ct-eigo #app #scene[data-drawing]>.elab-rig-scene .lab-meaning[data-order-step]{position:absolute}
+.ct-eigo #app :is(.lab-meaning,.player-translation)[data-order-step]::after{
+ white-space:pre;font-size:clamp(12px,3.8vw,15px);line-height:1.16;font-variant-numeric:tabular-nums
+}
+.ct-eigo #app .reading-through [data-lab-key]{transition:opacity .1s ease}
+.ct-eigo #app .reading-through .read-next{opacity:.44!important}
+.ct-eigo #app .reading-through .read-now{opacity:1!important;animation:none!important}
+.ct-eigo #app .reading-through .read-now b{
+ background:#ffe379!important;box-shadow:0 0 0 2px #ffe379;border-radius:5px;
+ color:#142644!important
+}
+.ct-eigo #app .reading-through .finJa2{opacity:.72}
+@media(max-width:330px){
+ .ct-eigo #app #scene[data-drawing]>.elab-rig-scene .lab-meaning{font-size:14px}
+}
+
+.ct-eigo #slot .orb:has(.order-covered) .routed .orb-controls{visibility:hidden}
+.ct-eigo #slot .orb:has(.order-covered) .routed .pic-stage{inset:29px 0 0}

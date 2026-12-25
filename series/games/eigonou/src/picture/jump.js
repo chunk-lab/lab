@@ -1,3 +1,4 @@
+import {locationPin} from './links.js';
 // The launch, flight and contact times are shared by the pose, shadow,
 // moving scenery and water. Use the same clock for a held playback frame.
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -179,6 +180,12 @@ export function jumpAction(g,s,scene){
    for(let i of [0,1,2,7,8,9])icon('🌼',w*(i+.47)/10,base-22*scale-(i%2)*14*scale,43*scale);
  }else if(!place||leap){
    line([[Math.max(0,cx-(116+117*(count-1))*scale),base],[Math.min(w,cx+(116+117*(count-1))*scale),base]],'#946c432a',2);
+ }else if(/^(here|there)$/i.test(place)){
+   const near=place.toLowerCase()==='here',x=near?cx:w*.852;
+   const r=Math.min(w*.058,scale*(near?27:19));
+   disk(x,base+2,2.34*r,'#62af8050',r*.53);
+   if(!near)line([[cx,base],[x,base]],'#568d69',2,[2,5]);
+   locationPin(g,near?cx+scale*75:x,base,r);
  }else if(place)icon(s.art?.place||scene.art(s.place,s.location),w*.88,base-41*scale,88*scale);
  if(place)mark('place',w*.806,pool?level:base,w*.18,area*.105);
  placeInTime(cx);

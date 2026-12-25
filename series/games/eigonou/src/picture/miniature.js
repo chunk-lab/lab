@@ -7,13 +7,13 @@ import {labParts} from './meaning.js';
 import {labSenses} from './senses.js';
 const cache=new Map();
 const actors={i:'i',me:'i',you:'you',him:'he',her:'she',he:'he',she:'she',we:'we',us:'we',they:'they',them:'they'};
-const symbols={meet:'hand',help:'hand',study:'book',read:'book',talk:'chat',speak:'chat',work:'tool',go:'arrow',play:'play',live:'anchor',run:'fast',look:'eye',watch:'eye',see:'eye',listen:'ear',hear:'ear',write:'pen',like:'heart',walk:'steps',ask:'ask',think:'thought',show:'show',tell:'chat',send:'parcel',make:'blocks'};
+const symbols={have:'have',meet:'hand',help:'hand',study:'book',read:'book',talk:'chat',speak:'chat',work:'tool',go:'arrow',play:'play',live:'anchor',run:'fast',look:'eye',watch:'eye',see:'eye',listen:'ear',hear:'ear',write:'pen',like:'heart',walk:'steps',ask:'ask',think:'thought',show:'show',tell:'chat',send:'parcel',make:'blocks'};
 const feelings=/^(happy|sad|kind|angry|tired|hungry|shy|relaxed|excited|afraid|sleepy|nervous|surprised|busy|hot|cold)$/;
 export function illustrateChoice(button,word,base='',raw){
  const w=word.toLowerCase(),k=String(base||w).toLowerCase();
  const actor=Object.prototype.hasOwnProperty.call(actors,w)&&actors[w],mood=feelings.test(w);
  const detail=nounDetail(w);
- const glyph=!detail&&!base&&!actor&&!mood&&art(w,raw);
+ const glyph=k!=='have'&&!detail&&!base&&!actor&&!mood&&art(w,raw);
  const item=shapes.has(glyph)?glyph:'';
  const mark=detail||symbols[k]||labSenses.get(k)?.icon;
  if(!(actor||mood||glyph||mark))return;

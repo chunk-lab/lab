@@ -17,10 +17,10 @@ import {picturePlayer} from './ink.js';
 import {continuations} from './follow.js';
 import {phrases,phraseCue} from './phrases.js';
 import {compass as pathsFor} from './directions.js';
-import {objectPrompt,subjectTraits} from './choices.js';
+import {objectPrompt,subjectTraits,applyPlace} from './choices.js';
 import {ribbon} from './ribbon.js';
 import {drawProperty} from './property.js';
-import {SB,sbM,sbBeSet,sbNPd} from '../slot.js';
+import {SB,sbM,sbBeSet,sbNPd,sbFr} from '../slot.js';
 import {APP,passOk,setBarModal} from '../play.js';
 import {allowedTenses,predV} from '../engine.js';
 import {vcForms} from '../vcomp.js';
@@ -78,9 +78,42 @@ function introduce(parent){
  }
  requestAnimationFrame(greet);
 }
+// Same foreground speaker and distant hill in the small target and its preview.
+function viewpoint(parent,key,full=false){
+ const far=key==='there';
+ const c=picture(parent,'orb-face',260,170),g=c.getContext('2d');
+ const x=far?196:61,y=far?58:141;
+ g.fillStyle='#87ba78';g.fill(new Path2D('M5 120Q150 43 211 51Q247 52 258 86L258 137L9 137Z'));
+ g.fillStyle='#bbd875';g.fill(new Path2D('M0 138Q10 68 175 117L255 141Q92 185 0 151Z'));
+ g.lineWidth=full?5:7;g.strokeStyle='#fffef8';
+ g.beginPath();g.ellipse(x,y,far?31:48,far?8:14,0,0,Math.PI*2);g.stroke();
+ if(full)actor(g,'i',61,143,.36,rig.pose('idle',0));
+ g.save();g.translate(x+(full&&!far?39:0),y);const z=far?.58:full?.62:.88;g.scale(z,z);
+ g.fillStyle='#d84d30';g.fill(new Path2D('M0 0Q-36 -32 -36 -53A36 36 0 1 1 36 -53Q36 -32 0 0'));
+ g.fillStyle='#fffcdb';g.beginPath();g.arc(0,-53,14,0,Math.PI*2);g.fill();g.restore();
+}
+// Articles use the same objects at both scales: one, a particular one,
+// a set to pick from, or several of a kind.
+function nounView(g,key){
+ function prop(k,x,y,size,opacity=1){
+   g.save();g.translate(x,y);g.globalAlpha=opacity;rig.symbol(g,k,size);g.restore();
+ }
+ if(key==='a')prop('apple',110,78,103);
+ else if(key==='the'){
+   for(const x of [39,181])prop('ball',x,72,74,.42);
+   g.beginPath();g.arc(110,67,58,0,Math.PI*2);g.fillStyle='#fff8d3';g.fill();
+   g.lineWidth=9;g.strokeStyle='#218f75';g.stroke();prop('ball',110,67,83);
+ }else if(key==='物'){
+   prop('box',84,57,113);prop('book',161,95,95);
+ }else if(key==='複数'){
+   prop('apple',110,44,67);prop('apple',53,91,71);prop('apple',167,91,71);
+ }else return false;
+ return true;
+}
 function pointAt(parent,key){
  const c=picture(parent,'orb-face',220,132),g=c.getContext('2d');
- const far=key==='that'||key==='those',many=key==='these'||key==='those'||key==='複数';
+ if(nounView(g,key))return;
+ const far=key==='that'||key==='those',many=key==='these'||key==='those';
  const r=far?42:60,n=many?2:1;
  for(let i=0;i<n;i++){
    const x=110+(i-(n-1)/2)*r*1.7,y=far?42:70;
@@ -194,8 +227,11 @@ export function createOrbit(){
  }
  function draw(ui){
    measureHeads?.disconnect();measureHeads=null;
-   const {panel,role,m,ready,d,stage,scene,guard,art,dataFor,select,commit,edit,redraw}=ui;
+   const {panel,role,m,ready:complete,d,stage,scene,guard,art,dataFor,select,commit,edit,redraw}=ui;
    const fresh=!m.subj&&!m.pred,who=d?.who||'i',human=!!d?.cast?.length||m.q?.wh==='subj';
+   // A leading location can be saved as a fragment in the native editor.
+   // Here the next choice is still a subject, without a premature full stop.
+   const ready=complete&&!(fresh&&role==='S'&&m.place&&m.front);
    const mood=(d?.cast?.[0]||d?.who||'i').replace('Peer','');
    const {key:clause,target}=scope(m);
    APP.pictureOwner=m;APP.pictureClause=clause;
@@ -326,7 +362,7 @@ export function createOrbit(){
      if(d){
        field.insertBefore(stage,canvas);
        if(role==='R'||role==='O'){
-         const again=btn(field,'orb-again','▶',()=>{scene.replay();scene.speak('play',d)});
+         const again=btn(field,'orb-again','▶',()=>{scene.replay(false)});
          again.setAttribute('aria-label','動きを再生');
        }
      }
@@ -393,6 +429,15 @@ export function createOrbit(){
    const people=(role==='R'||role==='O'?recipients:pronouns).map(k=>(x,y)=>{
      if(!k)return;
      if(k==='plural')return spot(x,y,k,'複数',()=>sub('plural'),'orb-mini',b=>figure(b,'we','',true));
+     if(k==='here'||k==='there'){
+       // These introduce a place, never a pretend pronoun or a verb.
+       const b=spot(x,y,k,k,()=>edit(()=>{
+         applyPlace(m,{data:[k,null,k]});sbFr('place',true);
+       },'P',k,true),'orb-mini orb-viewpoint',n=>viewpoint(n,k));
+       b.setAttribute('aria-label',k+(k==='here'?' ここで':' あそこで')+'・場所から始める');
+       b.disabled=!!(prefix||ask||m.q||!fresh||m.place||m.phrases?.place||m.type!=='normal');
+       return b;
+     }
      const row=keys.get(k);if(!row)return;
      return artBtn(row,x,y,'orb-mini',null,b=>figure(b,({him:'he',her:'she',us:'we',them:'they',me:'i'})[k]||k,'',true));
    });
@@ -426,7 +471,7 @@ export function createOrbit(){
      if(page==='things'){
        message('物を主役にする');
        const band=el(canvas,'div','orb-det');
-       for(const [k,t] of [['auto','a / an'],['the','the'],['this','this'],['that','that'],...(['these','those'].includes(det)?[[det,det]]:[])])
+       for(const [k,t] of [['a','a / an'],['the','the'],['this','this'],['that','that'],...(['these','those'].includes(det)?[[det,det]]:[])])
          btn(band,'',t,()=>{det=k;redraw()},det===k);
        ['ball','box','flower','apple','book','bag'].forEach((k,i)=>{
          const row=keys.get(k);if(row)artBtn(row,21+29*(i%3),34+40*Math.floor(i/3),'item',k);
@@ -469,7 +514,7 @@ export function createOrbit(){
      if(fresh)launch(12,77,true);
 
      const defaults=[...canvas.children];
-     let dial,showing,origin,peek;
+     let dial,showing,origin,peek,flickRadius=0;
      tab.preview=b=>{
        if(!peek)return;
        if(showing===stuff){
@@ -484,7 +529,10 @@ export function createOrbit(){
            g.fillStyle='#fbe9b1';g.fill(new Path2D('M179 75Q247 95 187 122Q161 141 281 206H208Q118 141 173 117Q237 95 179 75'));
            const q=rig.motion({move:'wave'},.54);q.mood='';
            actor(g,'i',49,198,.5,q);
-           const far=key==='that'||key==='those',n=['複数','these','those'].includes(key)?2:1;
+           g.save();g.translate(91,64);
+           const group=nounView(g,key);g.restore();
+           if(group)return;
+           const far=key==='that'||key==='those',n=['these','those'].includes(key)?2:1;
            for(let i=0;i<n;i++){
              const x=(far?208:134)+i*(far?52:79),y=far?63:158;
              g.fillStyle='#56954354';g.beginPath();g.ellipse(x,y+(far?20:32),far?25:39,5,0,0,Math.PI*2);g.fill();
@@ -494,14 +542,11 @@ export function createOrbit(){
          return;
        }
        if(showing!==person)return;
-       const key=b?.dataset.orb||'i',name=key==='plural'?'we':key.replace(/^i-/,'');
+       const key=b?.dataset.orb||'i',name=key==='plural'?'we':key;
        if(peek.dataset.name===name)return;
        peek.dataset.name=name;peek.replaceChildren();
        if(['i','we','they','he','she','you'].includes(name))figure(peek,name);
-       else if(name==='do'||name==='be'){
-         const c=picture(peek,'orb-face',300,360);
-         actor(c.getContext('2d'),'i',148,344,.96,name==='do'?rig.pose('run',.24):rig.mood('happy',.78));
-       }
+       else if(name==='there'||name==='here')viewpoint(peek,name,true);
      };
      // Open around the pressed circle. Never move the control under the finger.
      function open(b){
@@ -510,26 +555,25 @@ export function createOrbit(){
        if(b===person||b===stuff)peek=el(canvas,'div','story-peek'+(b===stuff?' stuff-peek':''));
        for(const n of defaults)n.toggleAttribute('hidden',n!==b);
        canvas.classList.add('expanded');b.classList.add('pressed-hub');
-       const pts=b===person?[[50,10],[80,13],[85,33],[80,54],[50,56],[20,54],[15,33],[20,13]]:
-         b===stuff?[[50,50],[75,54],[81,77],[75,90],[50,92],[25,89],[17,69],[25,48]]:
-         [[24,16],[46,26],[53,50],[46,74],[24,84],[10,70],[7.5,50],[10,30]];
-       const thingsMenu=['that','','物','','this','these','複数','those'].map(k=>k?(x,y)=>spot(x,y,k,k,()=>{
+       // A circle in physical pixels, centred on the original I/It target.
+       // Using the same percentage on a tall board turns a 45° flick into a
+       // near-vertical path and places the lower choices under the thumb.
+       let pts=[[24,16],[46,26],[53,50],[46,74],[24,84],[10,70],[7.5,50],[10,30]];
+       if(b!==q){
+         const w=canvas.clientWidth,h=canvas.clientHeight,y=parseFloat(b.style.top);
+         const r=(Math.min(w/2,h*Math.min(y,100-y)/100)-5)/1.35;
+         flickRadius=r*.76;
+         const size=Math.round(Math.min(Math.max(44,r*.69),r*.75));
+         canvas.style.setProperty('--subject-size',size+'px');
+         canvas.classList.add('subject-dial');
+         pts=arrows.map((_,i)=>[50+100*r*Math.sin(i*Math.PI/4)/w,y-100*r*Math.cos(i*Math.PI/4)/h]);
+       }
+       const thingsMenu=['that','the','物','a','this','these','複数','those'].map(k=>(x,y)=>spot(x,y,k,k==='a'?'a / an':k,()=>{
          if(k==='複数'){sub('multiples');return}
          if(k==='物'){sub('things');return}
-         if(keys.get(k))pick(k);else{det=k;sub('things')}
-       },'orb-mini',b=>pointAt(b,k)):null);
-       const options=b===person?[...people]:b===q?whItems:thingsMenu;
-       if(b===person&&!stem){
-         // Direct paths from I to be/do complement the independent pronoun flicks.
-         for(const i of [3,4])if(!keys.has(pronouns[i])){
-           const word=i===4?'be':'do';
-           options[i]=(x,y)=>spot(x,y,'i-'+word,word,()=>{
-             pick('i');ui.next(word);
-           },i===4?'small-be':'aux red');
-         }
-       }
-
-       dial=petals(options,pts);
+         if(!['a','the'].includes(k)&&keys.get(k))pick(k);else{det=k;sub('things')}
+       },'orb-mini',b=>pointAt(b,k)));
+       dial=petals(b===person?people:b===q?whItems:thingsMenu,pts);
        origin=spokes(parseFloat(b.style.left),parseFloat(b.style.top),dial);
        message(b===q?'疑問詞を選ぶ　そのまま離すと have':b===person?'そのままで I　上は you　左は複数':'そのままで It　下は this　上は that');
      }
@@ -542,17 +586,16 @@ export function createOrbit(){
        for(const n of defaults)n.removeAttribute('hidden');
        showing.classList.remove('pressed-hub');
 
-       canvas.classList.remove('expanded');
+       canvas.classList.remove('expanded','subject-dial');canvas.style.removeProperty('--subject-size');
        for(const n of dial)if(n){tab.buttons.delete(n);n.remove()}
        peek?.remove();peek=null;origin.remove();showing=null;dial=null;message(intro);
      };
      tab.flick=(base,dx,dy,hit,p,up)=>{
        if(showing){
-         if(hit&&dial.includes(hit))return hit;
-         const i=dir(dx,dy);
-         if(base===person&&dx<-54&&Math.abs(dy)>25)return dial[dy<0?7:5];
-         if(base===person&&(i===3||i===4)&&Math.hypot(dx,dy)<38)return person;
-         return dial[i]||null;
+         // A short flick starts wherever the finger touched the large
+         // character. Only a longer drag aims directly at a visible target.
+         if(hit&&dial.includes(hit)&&(base===q||Math.hypot(dx,dy)>=flickRadius))return hit;
+         return dial[dir(dx,dy)]||null;
        }
        if((base===be||base===action)&&Math.hypot(dx,dy)>22){
          if(hit===person||hit===stuff)return hit;
@@ -679,6 +722,7 @@ export function createOrbit(){
      const have=m.modal?null:spot(19,y,'have','have',()=>pick('have'),'aux gate');
      if(have)label(have,'持つ');
      const be=spot(50,y,'be','be',()=>pick('be'),'small-be gate');
+     if(y===23||y===77)be.classList.add('subject-anchor');
      const act=spot(81,y,'do','do',()=>sub('verbs'),'aux gate');
      label(act,'動き');act.dataset.lead='1';
      spokes(50,y,[have,act]);
@@ -1027,7 +1071,6 @@ export function createOrbit(){
      picturePlayer(panel,order=>{
        if(!stage.isConnected||sheet)select('more');
        scene.replay(order);
-       if(!order)scene.speak('play',d);
      });
    }
    const controls=el(panel,'div','orb-bar');

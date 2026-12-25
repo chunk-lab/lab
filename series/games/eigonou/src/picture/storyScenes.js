@@ -1,3 +1,4 @@
+import {objectSetting} from './qualified.js';
 import {paintPerson} from './identity.js';
 // Portrait composition. Keep the compact semantic diagram when editing on a
 // very short screen. Each object retains its own hit area on the main stage.
@@ -50,10 +51,11 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
  const ground=y+2;
  function showObject(cx,cy,d){
    const n=quantity(o)||(/^(some|many|several) |^(?:birds|apples|bubbles|mountains|signs|stars|flowers|students)$/.test(o)?3:1);
+   mark('obj',cx,cy,d*.51,d*.53);
+   if(!s.attached?.post&&objectSetting(g,o,cx,cy,d,icon,p))return;
    if(n>=2&&n<=4&&!s.nominal?.obj){
      for(let j=0;j<n;j++)icon(target,cx+d*(j===2&&n===3?0:j%2?.245:-.245),cy+d*(n===2?0:j>1?.229:-.229),d*.495);
    }else icon(target,cx,cy,target==='flower'?d*.63:d);
-   mark('obj',cx,cy,d*.51,d*.53);
  }
  if(k==='sleep'){
    const tent=s.place&&visible('place'),cx=w*atTime(.45,.5,.55);
@@ -167,7 +169,7 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
        mark('place',b,mid+area*.18,size*.3,size*.3);
      }
    }else if(k==='observe'){
-     const bird=/\bbirds?\b/.test(o),rise=/rocket|balloon/.test(o),sun=/sunset|sky/.test(o);
+     const bird=/\bbirds?\b/.test(o)&&!o.endsWith(' window'),rise=/rocket|balloon/.test(o),sun=/sunset|sky/.test(o);
      const cx=b+(bird?-.045*w*pulse:0),cy=mid-area*(rise?.48*p-.22:bird?.159+.054*peak:.081);
      if(sun){
        const sunset=mid+area*.03;

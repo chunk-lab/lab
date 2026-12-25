@@ -199,6 +199,7 @@ function makeView(root){
      if(/\b(?:table|desk|fence|beak)s?$/.test(key)){
        illustrateChoice(box,key,'',row.raw);if(box.firstChild)return;
      }
+     if(role==='V'&&key==='have'){illustrateChoice(box,key,'have');return}
      const sense=role==='V'?labSenses.get(key.split(' ')[0]):null;
      if(role==='V'&&['watch','show','see','make','live','find'].includes(key)){
        const c=document.createElement('canvas');c.width=192;c.height=136;
@@ -423,7 +424,6 @@ function makeView(root){
        if(lookup)picturePlayer(panel,order=>{
          field.scrollTop=0;
          scene.replay(order);
-         if(!order)scene.speak('play',d);
        });
        const tools=element(panel,'div',lookup?'orb-bar':'pic-tools');
        if(m.pred){

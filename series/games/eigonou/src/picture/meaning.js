@@ -172,7 +172,11 @@ export const labParts = (()=>{
       const sid=head||(purposeActor?main.obj:null)||(key==='caus'?main.obj:cl.share||implicit?main.subj:cl.subj)||((implicit?main:cl).type==='imp'?'p:you':null);
       const subj=N(sid),target=state&&st?st:N(cl.type==='exist'?cl.thing:cl.useObj?cl.obj:null),rec=N(cl.iobj);
       const receiver=cast(cl.iobj,rec),cast1=cl.q?.wh==='subj'?[]:cast(sid,subj,receiver);
-      const agent=cl.passive?(txt('by').replace(/^by /i,'')||subj?.en):txt('subj')||subj?.en;
+      // Implicit subjects keep the possessive already inflected in the
+      // parent clause (her friend), never a raw dictionary template.
+      const owner=sid===main.obj?'obj':'subj';
+      const displayName=subj?.en?.includes('{poss}')&&key!=='m'?parts.find(p=>p.key==='m.'+owner)?.en||subj.en:subj?.en;
+      const agent=cl.passive?(txt('by').replace(/^by /i,'')||displayName):txt('subj')||displayName;
       const person=sid?.slice(2),who=group[person]?person:cast1[0]||'';
       const thing=(cl.passive?txt('subj'):txt('obj'))||txt('thing')||txt('state')||target?.en||st?.en||'';
       const gloss=v?.ja||st?.ja||'',context=thing.toLowerCase()+' '+(v?.tail||'');

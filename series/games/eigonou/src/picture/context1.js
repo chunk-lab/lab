@@ -500,7 +500,28 @@ function integrated(a,b){
 }
 
 const radius=panel(({oval,line,put,t})=>{oval(0,0,27,27,blue);oval(0,0,24,24,white);line(red,3,0,0,25*t,0);oval(0,0,2,2,red);if(t>.5)put('5 cm',0,-9,11)});
+// The object of 'have' is its own picture. A question about a word is
+// a speech bubble over a highlighted word, not the meaning of 'have'.
+const wordQuestion=panel(({line,rect,oval,put,peak})=>{
+ rect(-29,-14,52,37,blue,4);rect(-27,-16,49,35,cream,3);
+ for(const y of [-8,0,8])line('#9db5c6',2,-21,y,14,y);
+ rect(-15,-4,18,8,'#ffce5d',2);line(ink,2,-12,0,0,0);
+ oval(4,-5,2,2,green);oval(8,-9,3,3,green);
+ oval(16,-17,14,12,green);put('?',16,-16,16+2*peak,white);
+});
+const missedDates=panel(({rect,line,oval,t})=>{
+ rect(-27,-21,49,46,blue,5);rect(-25,-11,45,34,cream,3);
+ for(const x of [-13,9])line(ink,4,x,-24,x,-18);
+ for(let j=0;j<3;j++)for(let i=0;i<4;i++){
+   const x=-18+10*i,y=-4+10*j;
+   if(i+j===2&&t>.17*j){
+     line(red,2.6,x-3,y-3,x+3,y+3);line(red,2.6,x+3,y-3,x-3,y+3);
+   }else oval(x,y,2.4,2.4,'#99b5ca');
+ }
+ oval(17,-14,12,12,gold);oval(17,-14,9,9,white);line(ink,2,17,-20,17,-14,22,-11);
+});
 const haveObj=[
+ [/\bquestion about (?:this|the) word/,wordQuestion],[/forget.*appointments?/,missedDates],
  [/long black hair/,portrait(true)],[/gray beard/,portrait(false)],[/conservative views/,duo('💬','🔒')],[/liberal views/,duo('💬','🔓')],[/library system/,duo('📚','💻')],[/good effect|good influence/,'😊'],[/\bclocks?\b/,'🕒'],[/strange form/,cloudShape],[/green monster/,greenMonster],[/hood/,switchOutfit(true)],[/stove/,panel(({oval,rect})=>{rect(-28,-21,56,41,ink);for(let i of [-13,13]){oval(i,-3,10,10,blue);oval(i,-3,7,7,ink);oval(i,13,3,3,white)}})],
  [/fresh vegetables/,duo('🥦','🥕')],[/roles? in this game/,duo('🧑','🎲')],[/choices for lunch/,duo('🍱','🍝')],[/separate sections/,duo('🧒','🧸')],[/stars and planets/,duo('🌟','🪐')],[/plenty of flowers/,duo('🌷','🌻')],[/variety of cakes/,duo('🍰','🧁')],[/paths/,panel(({rect,line})=>{rect(-29,-24,58,48,'#9cca74');line(cream,7,-3,24,0,0,-21,-24);line(cream,6,0,0,21,-23)})],
  [/open rooms/,duo('🪟','🛋️')],[/beard/,panel(({oval,line})=>{oval(0,-2,21,22,'#ffc88f');for(let x of [-8,8])oval(x,-6,2,3,ink);oval(0,13,16,12,'#7b8593');oval(0,10,9,5,'#ffc88f');line(brown,2,-3,10,3,10)})],
@@ -558,16 +579,15 @@ function have(s,a,b){
  // A detail grows out of the subject. Never suggest a transfer or a hand
  // holding a parcel for a property, an attribute or an abstract possession.
  const partOf=/core|wheel|nose|tail|teeth|shape|beak|complexion|hair|eyes|fin|feathers|button|arches|face|trunk|arms|horn|roots?|window|jade|clock|beard|pocket|fleece|fur/.test(b);
+ if(!partOf){
+   // Keep object detail in the object slot; never copy it to the verb.
+   s.type.possession=true;
+   return;
+ }
  const thing=icon||k;
- event(panel(({put,t,peak,line,oval,rect})=>{
-   if(partOf){
-     line(green,2.5,-30,0,-12,0);oval(-29,0,3,3,green);
-     const r=14+10*t;oval(4,0,r+2,r+2,green);oval(4,0,r,r,cream);put(thing,4,0,r*1.55);
-   }else{
-     rect(-28,-24,56,48,'#72bea7',10);rect(-25,-21,50,42,cream,8);
-     if(thing)put(thing,0,0,25+11*t+3*peak);
-     else if(t<.3)line(green,4,-12,0,-12+8*t/.3,9*t/.3);else{const f=(t-.3)/.7;line(green,4,-12,0,-4,9,-4+18*f,9-19*f)}
-   }
+ event(panel(({put,t,line,oval})=>{
+   line(green,2.5,-30,0,-12,0);oval(-29,0,3,3,green);
+   const r=14+10*t;oval(4,0,r+2,r+2,green);oval(4,0,r,r,cream);put(thing,4,0,r*1.55);
  }));
 }
 

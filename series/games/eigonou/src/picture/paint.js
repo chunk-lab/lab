@@ -1,3 +1,5 @@
+import {goal,target,locationPin,application} from './links.js';
+import {regionalSpeech,peopleSetting,actorSetting,objectSetting,pirateHat} from './qualified.js';
 import {reaction} from './reaction.js';
 import {embrace,lesson} from './kinship.js';
 import {paintPerson} from './identity.js';
@@ -28,7 +30,7 @@ export const labPaint=(()=>{
    if(w<4||h<4||!s)return;
    const mark=(role,x,y,a,b)=>{if(opts.hits)opts.hits.push({role,x,y,a:Math.max(18,a),b:Math.max(18,b)})};
    const g=ctx,ratio=Math.min(1.35,Math.max(.83,w/350)),u=Math.min(ratio,h/165),r=clamp(t),flow=ease((r-.07)/.82);
-   const focus=s.focus||'verb',isVerb=focus==='verb',part=s.tokens.find(i=>i.role===focus),inkT=s.theme;
+   const focus=s.focus||'verb',isVerb=focus==='verb',part=opts.sequence?.[opts.step]||s.tokens.find(i=>i.role===focus),inkT=s.theme;
    const hidden=opts.hidden||new Set(),visible=k=>!hidden.has(k),blocked=s.neg||s.question||s.modal&&!['will','prob'].includes(s.modal);
    const future=s.future&&!s.perfect, forecast=future||s.question||!!s.modal,neg=s.neg;
    const position=opts.position??(s.past?-1:s.future?1:0);
@@ -491,11 +493,13 @@ export const labPaint=(()=>{
      // Use the same joint rig for both sides of a meaning diagram. The
      // receiving character faces the action instead of looking offscreen.
      function figures(names,x,y,v,toRight,acting,slot){
+       const setting=peopleSetting(g,s[slot],x,y,v);
+       if(setting){y+=v*.224;v*=.75}
        const n=names.length,k=Math.min(area*.92,v*(n>1?1.8:2.09))/332;
        const gesture=acting&&hasVerb&&!neg&&!s.state&&s.type.move;
        for(let i=n-1;i>=0;i--){
          const name=names[i],cx=x+(i-(n-1)/2)*k*147;
-         const outfit=s.wardrobe?.[slot]?.[i];
+         const outfit=actorSetting(setting,i,s.wardrobe?.[slot]?.[i]);
          const sizeRatio=outfit?.size||1;
          const pose=gesture?rig.motion(s.type,p,s.expression):rig.pose('idle',p,'book');
          const resting=gesture&&/^(?:lie|sleep|faint)$/.test(s.type.move);
@@ -516,6 +520,7 @@ export const labPaint=(()=>{
            for(const x of [-36,26])box(x,-72,10,72,'#a86138');
          }
          for(const layer of ['back','front'])paintPerson(g,name,pose,layer,outfit);
+         if(/\bpirates?\b/i.test(s[slot]))pirateHat(g,pose,outfit);
          g.restore();
          if(n>1&&name==='i')pill('I',cx-27*k,y+75*k,people.i,20,true,10);
        }
@@ -535,7 +540,10 @@ export const labPaint=(()=>{
                     :size*scale*Math.max(1,Math.min(boost,area/(size*2.5)));
        mark(role,x,y,v*.81,v*(cast?.length?1.07:.81));
        const actor=role==='by'||!flip&&role==='subj';
-       if(cast?.length){
+       if(cast?.length&&s.art?.[slot]&&/^(?:nobody|no one) in /i.test(text)){
+         peopleSetting(g,text,x,y,v);
+         icon(s.art[slot],x,y+v*.2,v);
+       }else if(cast?.length){
          if(active||cast.length>1)box(x-v*.82,y-v*1.02,v*1.64,v*2.02,'#ffffff60',13,color+(active?'bc':'55'),active?2.2:1.35);
          figures(cast,x,y,v,actor?!flip:flip,actor,slot);
        }else{
@@ -547,7 +555,8 @@ export const labPaint=(()=>{
            ?text.slice(0,-s.attached.en.length).trim():text;
          const key=/^(it|this|that|these|those)$/i.test(text)?'':role==='state'?stateArt(head,entity):art(head,entity);
          const amount=quantity(text);
-         if(amount&&!custom&&key&&amount<=4&&amount>=2&&!nounDetail(head)){
+         if(!s.attached?.post&&role!=='state'&&objectSetting(g,head,x,y,v,icon,p)){}
+         else if(amount&&!custom&&key&&amount<=4&&amount>=2&&!nounDetail(head)){
            for(let i=0;i<amount;i++){
              const half=v*(amount===2?.32:.27),row=i>>1;
              icon(key,x+((i%2?1:-1)*(amount===3&&i===2?0:half)),y+(amount===2?0:row?half:-half),half*1.8);
@@ -622,13 +631,56 @@ export const labPaint=(()=>{
        node(x,s.who==='we'?'We · 自分も':s.who==='they'?'They · 自分以外':s.subj,s.actors[0],s.cast,focusS,people[s.who]||blue,y,1,'subj');
        if(hasVerb){
          const target=obj&&s.obj||'?';
-         const emoji=obj&&(s.art?.obj||stateArt(target,s.actors[1]))||{sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
+         const emoji=/^(who|what|whose)$/i.test(target)?'❓':obj&&(s.art?.obj||stateArt(target,s.actors[1]))||{sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
          const tx=fit(x+(position>.1?-1:1)*size*1.58,w*.15,w*.85),ty=cy-size*(.15+.3*p);
          mark(s.state?'state':'verb',tx,ty,size*.8,size*.7);
          if(!neg)pulse(x,y,size*(.75+.3*p),teal);
          if(emoji)icon(emoji,tx,ty,size*.89);
          else pill(target,tx,ty,teal,w*.3,true);
          if(emoji&&s.state)pill(target,tx,floor+8,teal,w*.29,focusO);
+       }
+       return;
+     }
+     // Only reveal the pets at the object step, and the roof at the
+     // location step. They belong with the owner, not in a second box.
+     if(s.word==='have'&&s.type.possession&&subj&&hasVerb&&obj&&!neg&&!flip&&s.cast.length===1&&
+        /^(?:(?:a|one|two|my|his|her|their|friendly|little|small|pet) )*(?:dogs?|cats?)$/i.test(s.obj)){
+       const home=visible('place')&&/\b(?:house|home)$/i.test(s.place);
+       const count=quantity(s.obj)||(/s$/.test(s.obj)?2:1);
+       const x=w*atTime(.217,.266,.318), z=Math.min(w*.00187,area*.00194);
+       const y=top+area*.86, step=Math.min(area*.37,w*(count===1?.33:.245));
+       const phase=opts.sequence&&focus==='obj'?ease(effect):opts.sequence?1:p;
+       const mat=w*.666;
+       placeInTime(x);
+       if(home){
+         const k=opts.sequence&&focus==='place'?ease(effect):opts.sequence?1:p;
+         g.save();g.globalAlpha*=k;
+         box(w*.08,top+area*.297,w*.84,area*.61,'#feedcf',6);
+         box(w*.715,top+area*.075,w*.07,area*.154,'#c6764e',3);
+         line([[w*.06,top+area*.31],[w*.5,top+area*.05],[w*.94,top+area*.31]],'#be5b37',Math.max(5,z*26));
+         const d=Math.min(w*.138,area*.18);
+         box(w*.642-d/2,top+area*.338,d,d,'#98ccdf',3,'#b47a42',2);
+         line([[w*.642,top+area*.338],[w*.642,top+area*.338+d]],white,2);
+         line([[w*.642-d/2,top+area*.338+d/2],[w*.642+d/2,top+area*.338+d/2]],white,2);
+         g.restore();mark('place',w*.5,top+area*.15,w*.37,area*.17);
+       }
+       disk(w*.5,y,w*.44,'#bedfc4',area*.08);
+       figures(s.cast,x,y-z*154,z*332/2.09,true,true,'subj');
+       mark('subj',x,y-z*150,z*96,z*146);
+       const animal=art(/dogs?$/i.test(s.obj)?'dog':'cat');
+       for(let i=0;i<count;i++){
+         const u=clamp((phase-.15*i)*1.22),dy=step*.088*Math.abs(Math.sin(u*PI*2));
+         const cx=mat+(i-(count-1)/2)*step*.91+step*.27*(1-u),cy=y-step*.455-dy;
+         disk(cx,y,step*.38,'#417e693e',step*.056);
+         g.save();g.translate(cx,cy);g.scale(-1,1);icon(animal,0,0,step);g.restore();
+         mark('obj',cx,cy,step*.46,step*.48);
+       }
+       const hx=(x+mat)*.5,hy=y-z*212;
+       drawMark(g,'heart',hx,hy,Math.min(w*.078,area*.128)*(.55+.45*phase),phase);
+       mark('verb',hx,hy,w*.067,area*.1);
+       if(!opts.bilingual){
+         pill(s.subj,x,floor+8,blue,w*.32,focusS);
+         pill(s.obj,mat,floor+8,teal,w*.45,focusO);
        }
        return;
      }
@@ -656,7 +708,10 @@ export const labPaint=(()=>{
        const core=(x,y,size)=>drawMark(g,sign,x,y,size,p)||(symbol?icon(symbol,x,y,size):false);
        const early=opts.sequence&&((s.obj&&!obj)||(s.place&&!visible('place'))||(s.iobj&&!visible('iobj')));
        const event=early&&s.type.scene?{...s.type,scene:null}:s.type;
-       const drawn=path!=='space'&&(!s.state||event.scene)&&drawEvent(g,event,eventX,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
+       const hold=s.word==='have'&&((early&&/^(?:have|contain)$/.test(event.move))||(event.possession&&!event.scene));
+       const apply=s.word==='apply'&&/\bfor\b/i.test(s.displayVerb);
+       const drawn=apply?(application(g,eventX,cy,eventSize,p),true):hold?drawMark(g,s.cast.length?'have':'include',eventX,cy+(middlePin?8:0),eventSize*.83,p)
+         :path!=='space'&&(!s.state||event.scene)&&drawEvent(g,event,eventX,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
        if(!drawn&&!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path))core(m,y1,sz);
        if(!drawn)switch(path){
         case 'space':space(m,cy,d,focus==='sobj'?s.sobjPrep:s.preposition,opts.sequence?flow:effect);break;
@@ -761,7 +816,8 @@ export const labPaint=(()=>{
    }
    function describe(){
      const place=s.place,spoken=part?.en;
-     const ja=part?.ja;
+     const ja=part?.pair?.ja||part?.ja;
+     if(part?.pair&&/^(to|aux|qaux)$/.test(focus))return [spoken,ja];
      if(s.neg&&isVerb)return [s.displayVerb,'しない・成り立たない'];
      if(s.state&&isVerb&&!visible('state'))return [s.displayVerb,'どんな？'];
      if(s.question&&focus==='qaux')return [spoken,ja&&ja!=='？'?ja:'本当かな？'];
@@ -786,6 +842,20 @@ export const labPaint=(()=>{
      const prev=rel&&opts.previous;
      const progress=ease(effect),x=prev?w*.75:w*.5;
      const v=Math.min(area*.76,w*(prev ? .226 : .31));
+     if(key==='to'&&prev&&area>w*.77&&area>215){
+       // Use both halves of a portrait screen for the link itself.
+       const height=area*.46,offset=top+area*.005;
+       g.save();g.translate(w*.054,offset);
+       g.beginPath();g.rect(0,0,w*.892,height);g.clip();
+       paint(g,w*.892,height,prev,1,1,{choosing:true,full:true,hasTimeBar:true});
+       g.restore();
+       const goalY=top+area*.791,sz=Math.min(w*.37,area*.363);
+       const start=offset+height+2,end=goalY-sz*.57;
+       arrow(w*.5,start,w*.5,start+Math.max(6,(end-start)*progress),inkT,4);
+       pill('to',w*.5+28,(start+end)*.5,inkT,52,true,15);
+       target(g,w*.5,goalY,sz,Math.max(0,(progress-.43)/.57));
+       mark(focus,w*.5,goalY,sz*.59,sz*.55);return;
+     }
      if(prev){
        g.save();
        const scale=Math.min(w*.425/320,area/158);
@@ -811,14 +881,16 @@ export const labPaint=(()=>{
        to:'🎯',that:'💬',whether:'⚖️',if:'🔀',unless:'🔀',or:'🔀',wherever:'📍',because:'🔍',since:'🔍',
        but:'↪',although:'↪',though:'↪',therefore:'⇒',so:'⇒',otherwise:'↪',similarly:'＝',and:'＋',besides:'＋',moreover:'＋',nor:'×',
        what:'📦',which:'⚖️',where:'📍',who:'👤',whose:'👤',whom:'👤',how:'⚙️',why:'🔍',
-       can:'💪',could:'💪',will:'→',did:'←',were:'←',was:'←',have:'✓',please:'🙏',
+       can:'💪',could:'💪',will:'→',did:'←',were:'←',was:'←',please:'🙏',
        goodbye:'👋',bye:'👋',hi:'👋',hello:'👋',wow:'😮',oh:'😮',unfortunately:'😟',yes:'✓',no:'×',at:'🕒',however:'↪',excuse:'🙋',pardon:'👂'
      }[first];
      const question=focus==='wh'||focus==='qaux',cross=/don['’]t/.test(key);
      const c=cross?red:inkT;
      disk(x,mid,v*.49,white);
      const sym=cross?'×':picture||(question?'?':rel?'⇢':'💬');
-     icon(sym,x,mid+(1-progress)*v*.085,v*(.43+progress*.16));
+     if(first==='to')target(g,x,mid,v*.94,progress);
+     else if(first==='here'||first==='there')locationPin(g,x,mid+v*.38,v*(first==='here'?.25:.16));
+     else icon(sym,x,mid+(1-progress)*v*.085,v*(.43+progress*.16));
      if(first==='whose')icon('🏷️',x-v*.29,mid+v*.2,v*.33);
      if(question&&sym!=='?'){
        disk(x+v*.34,mid-v*.29,v*.18,c);
@@ -827,12 +899,78 @@ export const labPaint=(()=>{
      pill(part.en,x,floor+7,c,w*.44,true,captionSize);
      mark(focus,x,mid,v/2,v/2);
    }
+   // A perfect auxiliary retains the earlier event up to a reference
+   // time. Use the same gold point as lexical 'have', without showing
+   // the next action or hiding a person that has already been selected.
+   function auxiliaryHave(){
+     const t=ease(effect),must=/\bto\b/i.test(part.en);
+     const owner=visible('subj')&&s.subj&&s.subj!=='?';
+     const stack=tall&&area>w*.56;
+     const room=Math.min(w*(owner&&!stack?.67:.88),area*(owner&&stack?.98:1.55));
+     const x=w*(owner&&!stack?.62:.5),y=mid+(owner&&stack?area*.192:0);
+     if(owner){
+       const ax=stack?w*.5:w*.16,ay=stack?top+area*.243:mid;
+       const radius=Math.min(w*(stack?.172:.108),area*(stack?.18:.33));
+       const obj=s.art?.subj||art(s.subj,s.actors[0]);
+       if(s.cast.length){
+         const z=radius/(s.cast.length>1?170:148);
+         s.cast.forEach((n,i)=>{
+           g.save();g.translate(ax+(i-(s.cast.length-1)*.5)*z*137,ay+z*151);
+           g.scale(z,z);const pose=rig.pose('idle',t);
+           for(const layer of ['back','front'])paintPerson(g,n,pose,layer,s.wardrobe?.subj[i]);
+           g.restore();
+         });
+       }else if(obj)icon(obj,ax,ay,radius*2);
+       else pill(s.subj,ax,ay,blue,w*(stack?.66:.29),false);
+       mark('subj',ax,ay,radius,radius);
+     }
+     if(must){
+       // have to is an obligation, distinct from perfect have.
+       const d=room*.43;
+       box(x-d*.87,y-d*.54,d*.78,d*1.04,'#bb7639',d*.07);
+       box(x-d*.8,y-d*.45,d*.64,d*.87,white,d*.06);
+       box(x-d*.66,y-d*.59,d*.37,d*.17,ink,d*.04);
+       for(let i=0;i<3;i++)line([[x-d*.67,y+d*(.17*i-.19)],[x-d*.28,y+d*(.17*i-.19)]],'#94afbf',d*.055);
+       disk(x-d*.14,y+d*.19,d*.24,red);label('!',x-d*.14,y+d*.18,d*.4,white,d*.35);
+       arrow(x+d*.13,y,x+d*(.48+.49*t),y,teal,Math.max(2,d*.05));
+     }else{
+       const begin=x-room*.39,end=x+room*(s.past?.157:.34),base=y+room*.097;
+       const size=room*.335,from=begin+(end-begin)*t;
+       const now=s.past?x+room*.442:s.future?x-room*.07:end;
+       line([[x-room*.465,base],[x+room*.466,base]],'#b4c7cf',Math.max(2,room*.014));
+       line([[begin,base],[from,base]],inkT,Math.max(3,room*.025));
+       for(const at of [begin,end]){disk(at,base,room*.037,inkT);disk(at,base,room*.018,white)}
+       disk(from,base,room*.025,'#f0a52e');
+       if(s.past||s.future)line([[now,base-room*.04],[now,base+room*.04]],ink,2);
+       drawMark(g,'have',end,y-room*.115,size,t);
+       if(/(?:n['’]t|never|\bnot\b)/i.test(part.en)){
+         const dx=size*.38;
+         line([[end-dx,y-room*.115+dx],[end+dx,y-room*.115-dx]],red,size*.071);
+       }
+       const d=room*.094,yy=y-room*.096;
+       disk(begin,yy,d,ink);disk(begin,yy,d*.85,white);
+       line([[begin,yy-d*.53],[begin,yy],[begin+d*.53,yy+d*.14]],ink,d*.17);
+       arrow(begin+d*1.32,yy,end-size*.59,yy,inkT,Math.max(2,d*.14),true);
+       const fs=Math.max(9,Math.min(17,room*.085));
+       const baseline=base+room*.041+fs*.68;
+       label('前',begin,baseline,fs,ink,room*.21);
+       label('今',now,baseline,fs,ink,room*.18);
+       if(s.past||s.future)label('その時',end,baseline,fs,inkT,room*.295);
+     }
+     mark(focus,x,y,room*.48,room*.28);
+   }
    backdrop();
    const subject=(s.refSubject||s.subj).toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
    let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
-   if(opts.sequence&&part&&['cj','that','to','if','qaux','wh','lead','aux'].includes(focus)&&
+   if(opts.sequence&&part&&((focus==='qaux'||focus==='aux')&&/^(?:have|has|had)(?:n['’]t)?\b/i.test(part.en)||
+      s.perfect&&focus==='freq'&&/^(?:ever|never|already)$/i.test(part.en)))auxiliaryHave();
+   else if(opts.sequence&&part&&focus==='aux'&&/\bto$/i.test(part.en)){
+     goal(g,s,part,{w,top,area,mid,floor,effect,icon,avatar,arrow,mark,pill,art});
+   }
+   else if(opts.sequence&&part&&focus==='place'&&!visible('subj')&&/^(here|there),?$/i.test(part.en))opening();
+   else if(opts.sequence&&part&&['cj','that','to','if','qaux','wh','lead','aux'].includes(focus)&&
       (!visible('verb')||!s.tokens.some(t=>t.role==='verb'))&&
       (!visible('subj')||!s.tokens.some(t=>t.role==='subj')))opening();
    else if(s.content&&tall&&!opts.choosing){
@@ -850,6 +988,7 @@ export const labPaint=(()=>{
      mark('subj',w*.28,mid,w*.22,area*.3);
      pill(s.content.signature,w*.5,floor+8,teal,w*.86,true,captionSize);
    }
+   else if(regionalSpeech(g,s,{w,top,area,visible,mark,atTime,placeInTime,phase:r,effect,focus,ordered:!!opts.sequence})){}
    else if(reaction(g,s,{w,top,area,floor,visible,mark,pill,icon,atTime,placeInTime,art,phase:r,effect,ordered:!!opts.sequence,focus})){}
    else if(moodScene){
      const actors=s.cast, count=actors.length;
@@ -860,13 +999,14 @@ export const labPaint=(()=>{
      const scale=Math.min(area/354,w/(count*325),w*(full&&!s.stimulus&&!s.degree?.428:.333)/Math.max(leftReach,rightReach));
      const middle=fit(anchor,leftReach*scale+6,w-rightReach*scale-6);
      placeInTime(middle);
+     const setting=visible('subj')&&peopleSetting(g,s.subj,middle,floor-235*scale,Math.min(w*.56,area*.49,245*scale));
      if(visible('subj'))actors.forEach((name,i)=>{
        const x=middle+(i-(count-1)/2)*scale*290;
        const mood=visible('state')&&!neg?feeling:'idle';
        const p=rig.mood(mood,future?.22*r:r);
        disk(x,floor+2,scale*59,'#69351020',scale*7);
        g.save();g.translate(x,floor);g.scale(scale,scale);
-       for(const layer of ['back','front'])paintPerson(g,name,p,layer,s.wardrobe?.subj[i]);
+       for(const layer of ['back','front'])paintPerson(g,name,p,layer,actorSetting(setting,i,s.wardrobe?.subj[i]));
        g.restore();
        mark('subj',x,floor-245*scale,70*scale,65*scale);
        mark('state',x,floor-130*scale,90*scale,62*scale);
@@ -992,7 +1132,8 @@ export const labPaint=(()=>{
      box(x,4,locW,headHeight-6,active?teal:'#f7fffc',9,active?null:'#a9cfc3',1);
      const c=active?white:teal,py=y-2-Math.sin(effect*PI)*2;
      const placeIcon=s.art?.place||art(s.place,s.location);
-     if(placeIcon)icon(placeIcon,x+10,y,Math.min(16,headHeight-8));
+     if(/^(here|there)$/i.test(s.place))locationPin(g,x+10,y+6,4);
+     else if(placeIcon)icon(placeIcon,x+10,y,Math.min(16,headHeight-8));
      else{
      disk(x+9,py,4,c);
      g.beginPath();g.moveTo(x+5.3,py+1.5);g.lineTo(x+9,py+7);g.lineTo(x+12.7,py+1.5);g.fillStyle=c;g.fill();

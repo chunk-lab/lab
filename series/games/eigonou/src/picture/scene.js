@@ -1,4 +1,5 @@
-import {createOrderText,spokenPair} from './orderText.js';
+import {planPlayback,closingScenes,overview,createTrail,orderSpeed,speedPicker} from './playback.js';
+import {createOrderText} from './orderText.js';
 import {ENV} from '../env.js';
 import {createPictureVoice} from './voice.js';
 import {APP} from '../play.js';
@@ -33,7 +34,12 @@ export function createScene(root,failed,hit){
  // Reduce automatic motion only. An explicit play request must still advance the clock.
  const hits=[];
  const voice=createPictureVoice();
- const captions=createOrderText();
+ const captions=createOrderText(),trail=createTrail(),picker=speedPicker();
+ let quick=false,speed=1,closing=null;
+ function stopTrail(){
+   trail.clear();captions.reset();highlight(null);
+   quick=false;closing=null;sequence=null;step=0;
+ }
  let refreshSound;
  const unsubscribe=ENV.core.settings?.onChange?.((key,value)=>{
    if(key==='voice'){
@@ -44,7 +50,7 @@ export function createScene(root,failed,hit){
  let requested=false;
  const playButton=document.createElement('button');
  playButton.type='button';playButton.className='lab-run';
- playButton.setAttribute('aria-label','動きを再生');
+ playButton.setAttribute('aria-label','全文と動きを続けて再生');
  playButton.innerHTML='<span aria-hidden="true">▶</span> 再生';
  const meaning=document.createElement('span');
  meaning.className='lab-meaning';
@@ -95,12 +101,14 @@ export function createScene(root,failed,hit){
    if(mount&&mount!==host)observer?.unobserve(mount);
    mount=next;next.append(layer);if(next!==host)observer?.observe(next);
    layer.classList.toggle('is-edit',next!==host);
-   if(next===host)layer.append(orderButton,meaning);else {orderButton.remove();meaning.remove();layer.querySelector('.swguide')?.remove()}
+   if(next===host){picker.value=String(orderSpeed());layer.append(orderButton,picker,meaning)}else {picker.remove();orderButton.remove();meaning.remove();layer.querySelector('.swguide')?.remove()}
  }
  function render(){
    if(!s||layer.hidden||w<=0||h<=0)return;
    const focusToken=sequence?.[step];
-   const bilingual=captions.show(mount===host?host:mount.closest('.pic-home'),mount===host,focusToken,step,sequence?.length);
+   const where=mount===host?host:mount.closest('.pic-home');
+   const bilingual=captions.show(where,mount===host,quick?null:focusToken,step,sequence?.length);
+   trail.show(where,mount===host,quick?focusToken:null,step,sequence?.length);
    // The selected clause may change without remounting the scene (a ribbon
    // tap, adding an infinitive, or stepping through the spoken sentence).
    if(shown!==s){
@@ -118,15 +126,12 @@ export function createScene(root,failed,hit){
    const show=focusToken?focusToken.role:focus;
    if(mount===host){
      const token=focusToken||s.tokens.find(t=>t.role===show);
-     const text=bilingual?'':(!sequence&&show==='verb'&&s.gloss)||token?.ja||s.gloss||s.type.cue||'';
+     const text=bilingual||quick?'':closing?closing.map(r=>data.model.scenes[r.cl].gloss).filter(Boolean).join('・'):(!sequence&&show==='verb'&&s.gloss)||token?.ja||s.gloss||s.type.cue||'';
      if(meaning.textContent!==text){meaning.textContent=text;meaning.scrollTop=0}
    }
    if(!bilingual&&focusToken)highlight(focusToken.key);
    else if(lit)highlight(null);
-   let hidden;
-   if(sequence){
-     hidden=new Set(s.tokens.filter(t=>!sequence.slice(0,step+1).some(a=>t.key===a.key)).map(t=>t.role));
-   }
+   const hidden=focusToken?.hidden;
    g.setTransform(dpr,0,0,dpr,0,0);
    const choosing=mount?.parentElement?.matches?.('.picking,.receiving');
    if(!moving||move>=1)position=period(s);
@@ -139,8 +144,12 @@ export function createScene(root,failed,hit){
    const content=!sequence&&s.key==='m'&&!s.obj&&!s.neg&&!s.passive&&
      /^(like|love|enjoy|want|hope|plan|decide|need|try|start|begin|learn|prefer)$/.test(s.word)
        ?data.model.scenes.comp:null;
-   hits.length=0;labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   hits.length=0;
+   if(closing)overview(g,w,h,closing,data.model,hits,labPaint,hasTimeBar);
+   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
+   if(sequence){const mode=quick?'through':'order';if(layer.dataset.playback!==mode)layer.dataset.playback=mode}
+   else if(layer.dataset.playback)delete layer.dataset.playback;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
    playButton.style.setProperty('--elapsed',(playing?progress*100:0).toFixed(1)+'%');
@@ -232,67 +241,68 @@ export function createScene(root,failed,hit){
    if(!s||!layer.isConnected||layer.hidden||document.hidden||APP.view!=='play')return;
    if(last&&ts-last<1000/42){schedule();return}
    const dt=last?Math.min(.095,(ts-last)/1000):0;last=ts;
-   const duration=sequence?sequence[step].duration:seconds();
+   const duration=sequence?sequence[step].duration/speed:seconds();
    move=Math.min(1,move+dt/.26);
-   clock=Math.min(1,clock+dt/duration);flash=Math.min(1,flash+dt/.47);
+   // A short step still gets the end pose. Wait for initial audio startup
+   // without skipping the first picture when a device has to load a voice.
+   const hold=sequence&&voice.starting()&&clock>=.25;
+   if(!hold){
+     clock=Math.min(1,clock+dt/duration);
+     const pulse=sequence?Math.min(duration*.78,.47/speed):.47;
+     flash=Math.min(1,flash+dt/pulse);
+   }
    render();
    if(sequence&&clock===1){
      // Keep the active word lit until the shared speaker finishes. Its callback
      // schedules the next frame, so slow voices need no busy frame loop.
-     if(voice.waiting())return;
-     if(step===sequence.length-1){sequence=null;focus='verb';render()}
-     else{step++;const ev=sequence[step];s=data.model.scenes[ev.cl];clock=flash=0;render();voice.order(ev,schedule,false)}
+     const final=step===sequence.length-1;
+     if((!quick||final)&&voice.waiting())return;
+     if(final){
+       const together=closingScenes(sequence);
+       stopTrail();closing=together;focus='verb';clock=flash=1;
+       if(closing)s=data.model.scenes[data.model.key]||data.model.scenes.m;
+       render();
+     }else{
+       const ev=sequence[++step];s=data.model.scenes[ev.cl];clock=flash=0;
+       render();
+       if(!quick)voice.order(ev,schedule,false,speed);
+     }
    }
    schedule();
  }
  function stopVoice(){
    voice.stop();
-   if(sequence){sequence=null;step=0;highlight(null);captions.reset();focus='verb';render()}
+   if(sequence){stopTrail();focus='verb';render()}
  }
  function speak(role,d,label){
-   if(sequence){stopVoice();render();schedule()}
+   if(sequence){stopVoice();schedule()}
    voice.speak(role,d,label);
  }
  function focusPart(role,key,intent=false){
    if(!data)return;
-   voice.stopOrder();sequence=null;step=0;
+   voice.stopOrder();stopTrail();
    let next=data.model.scenes[key]||data.model.scenes.m;
    if(next!==s||role==='verb'){clock=0;requested=intent;resetFrame()}
    s=next;focus=role||'verb';flash=0;last=0;
    render();schedule();
  }
- function replay(order=false){
+ // No argument replays an individual selection without disturbing its
+ // spoken cue. Both explicit buttons use the complete ordered scene list.
+ function replay(order){
    if(!data)return;
-   move=1;voice.stopOrder();revision++;sequence=null;step=0;requested=true;resetFrame();
+   move=1;voice.stopOrder();revision++;stopTrail();requested=true;resetFrame();
    s=data.model.scenes[data.model.key]||data.model.scenes.m;
-   const parts=order&&data.model.parts.filter(p=>data.model.scenes[p.cl]);
-   if(parts?.length){
-     sequence=parts.map((p,i)=>{
-       const m=data.model.scenes[p.cl];
-       return {...p,pair:spokenPair(p,m,i)};
-     });
-     for(const cl of Object.keys(data.model.scenes)){
-       const group=sequence.filter(ev=>ev.cl===cl);
-       let idx=group.findIndex(ev=>ev.role==='verb');
-       if(idx<0)idx=0;
-       const span=group.length-idx;
-       const m=data.model.scenes[cl],duration=(m.rig?rig.seconds[m.verb]||1.6:1.7)/m.rate;
-       let last=0;
-       group.forEach((ev,i)=>{
-         ev.from=last;
-         const f=i<idx?0:(i-idx+1)/span;
-         const pair=m.cast.length>1&&m.item==='ball'&&!m.neg&&!m.future;
-         // Wait for the object chunk before the first foot makes contact.
-         const ready=m.verb==='kick'?(pair ? .215 : .49):m.verb==='give'?.42:0;
-         ev.to=last=i<idx?0:f===1?1:ready?ready+(1-ready)*(i-idx)/(span-1):f;
-         ev.duration=Math.max(ev.pair.seconds,(ev.to-ev.from)*duration);
-       });
+   speed=order?orderSpeed():1;
+   if(order!==undefined){
+     const steps=planPlayback(data.model,!order,Number(ENV.core.settings?.get?.('rate'))||1);
+     if(steps.length){
+       quick=!order;sequence=steps;s=data.model.scenes[steps[0].cl];
      }
-     s=data.model.scenes[sequence[0].cl];
    }
    clock=flash=last=0;focus='verb';measure();
-   if(sequence)voice.order(sequence[0],schedule,true);
-   else if(order)speak('play',data);
+   if(quick)voice.speak('play',data,'',schedule);
+   else if(sequence)voice.order(sequence[0],schedule,true,speed);
+   else if(order!==undefined)speak('play',data);
  }
  function show(next,target){
    if(!next){hide();return}
@@ -305,7 +315,7 @@ export function createScene(root,failed,hit){
    const clause=next.model.scenes[next.model.key]||main;
    const previous=old?.model.scenes[clause.key],cur=clause;
    if(changed||!s||!sequence&&old?.model.key!==next.model.key){
-     voice.stopOrder();revision++;sequence=null;step=0;requested=false;resetFrame();
+     voice.stopOrder();revision++;stopTrail();requested=false;resetFrame();
      const onlyCast=previous&&previous.place===cur.place&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
      const timeChanged=previous&&previous.tense!==cur.tense;
      origin=position;
@@ -316,7 +326,7 @@ export function createScene(root,failed,hit){
      last=flash=0;s=clause;
    }else if(movingHost&&!input&&!sequence&&clock>=1){
      // An action that finished before the user confirmed the sentence should be seen on completion.
-     requested=false;clock=flash=last=0;focus='verb';s=clause;
+     closing=null;requested=false;clock=flash=last=0;focus='verb';s=clause;
    }else if(!movingHost&&(input&&old.focus!==newFocus||!input&&key&&key!==lastKey)){
      data=next;focusPart(input?newFocus:key.split('.').at(-1),input?clause.key:key.split('.')[0]);
    }
@@ -326,7 +336,7 @@ export function createScene(root,failed,hit){
    measure();if(!observer)resize();
  }
  function hide(){
-   captions.reset();
+   stopTrail();
    if(APP.view!=='play')voice.stop();else voice.stopOrder();
    cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
    root.querySelector('.top .lab-swipe-tip')?.remove();
@@ -339,14 +349,22 @@ export function createScene(root,failed,hit){
    if(APP.finished)show(resolveDrawing(),host);
  }
  const events=new AbortController(), signal=events.signal;
+ root.addEventListener('change',ev=>{
+   if(!ev.target.matches?.('.lab-speed')||!sequence||quick)return;
+   // Mobile TTS has no live rate control. Restart just this chunk so the
+   // drawing, its label and the spoken phrase change speed together.
+   speed=Number(ev.target.value)||1;resetFrame();clock=flash=0;
+   voice.order(sequence[step],schedule,true,speed);
+   render();schedule();
+ },{signal});
  root.addEventListener('click',ev=>{
    if(APP.view!=='play'||!data)return;
    if(ev.target.closest('.lab-run')){
-     ev.preventDefault();ev.stopPropagation();replay();speak('play',data);return;
+     ev.preventDefault();ev.stopPropagation();replay(false);return;
    }
    const chip=ev.target.closest('.fc2,#chunks .ck,.slsk .ck');
    const order=ev.target.closest('.lab-order');
-   if(order){ev.preventDefault();ev.stopPropagation();replay(true);return}
+   if(order){if(!order.onclick){ev.preventDefault();ev.stopPropagation();replay(true)}return}
    if(!chip){
      if(layer.hidden||!s||Date.now()-(APP.swipeAt||0)<400)return;
      if(!ev.target.closest('.fwspace,.pic-stage')||ev.target.closest('.orb-controls'))return;
@@ -356,7 +374,7 @@ export function createScene(root,failed,hit){
      for(let i=hits.length-1;i>=0;i--){
        const p=hits[i];
        if(Math.abs(x-p.x)<=p.a&&Math.abs(y-p.y)<=p.b){
-         ev.preventDefault();ev.stopPropagation();hit(p.role,s.key);return;
+         ev.preventDefault();ev.stopPropagation();hit(p.role,p.cl||s.key);return;
        }
      }
      replay();
@@ -373,7 +391,7 @@ export function createScene(root,failed,hit){
  host.addEventListener('lab-resize',resize,{signal});
  window.addEventListener('resize',resize,{signal});
  document.addEventListener('visibilitychange',()=>{resetFrame();if(document.hidden)stopVoice();else measure()},{signal});
- reduced.addEventListener?.('change',()=>{resetFrame();voice.stopOrder();requested=false;sequence=null;measure()},{signal});
+ reduced.addEventListener?.('change',()=>{resetFrame();voice.stopOrder();requested=false;stopTrail();measure()},{signal});
  window.addEventListener('pageshow',()=>{resetFrame();resize()},{signal});
  window.addEventListener('pagehide',stopVoice,{signal});
  return {preview:show,replay,hide,update,speak,stopVoice,touch:voice.touch,

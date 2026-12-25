@@ -78,7 +78,7 @@ export function createPictureVoice(){
      if(reason&&!interrupted&&!job.started&&clips&&job.speech!==clips&&clips.has(text)){
        job.speech=clips;
        try{
-         clips.speak(text,{rate:ENV.core.settings?.get?.('rate')||1,
+         clips.speak(text,{rate:(job.speed||1)*(ENV.core.settings?.get?.('rate')||1),
            onstart:()=>{job.started=true},onend:()=>finish(),onerror:e=>finish(e||reason)});
        }catch{finish(reason)}
        return;
@@ -95,12 +95,12 @@ export function createPictureVoice(){
    // Unlike say(), order playback also needs start / completion / cancellation events.
    try{
      speech.speak(/^I[.!?]?$/i.test(text)?'eye':text,{
-       rate:.9,manual:!!manual,onstart:()=>{job.started=true},
+       rate:.9*(job.speed||1),manual:!!manual,onstart:()=>{job.started=true},
        onend:()=>finish(),onerror:reason=>finish(reason||'failed')
      });
    }catch{finish('failed')}
  }
- function speak(role,d,label=''){
+ function speak(role,d,label='',wake){
    const manual=role==='manual'||role==='test',mode=SET()?.speak;
    if(!enabled(manual)){stop();return}
    if(role==='test'){cueWord='';play({text:label,manual,mode,role});return}
@@ -115,10 +115,10 @@ export function createPictureVoice(){
    }
    cueWord=cue?text.toLowerCase():'';
    if(!/[a-z]/i.test(text))return;
-   const next={text,manual,mode,phrase:cue?'':phrase,role};
+   const next={text,manual,mode,phrase:cue?'':phrase,role,order:!!wake,wake};
    // Keep one tail, not a backlog of old sentences. A replacement or changed word
    // order supersedes the old draft. Append-only taps can finish their first word.
-   if(active?.role==='cue'&&!manual&&!cue&&(role==='P'||role==='S')&&mode==='chunk'&&active.mode===mode){
+   if(!wake&&active?.role==='cue'&&!manual&&!cue&&(role==='P'||role==='S')&&mode==='chunk'&&active.mode===mode){
      pending=next;return;
    }
    if(active&&!active.order&&!active.manual&&active.mode===mode&&!manual&&!cue&&
@@ -129,11 +129,11 @@ export function createPictureVoice(){
    }
    play(next);
  }
- function order(part,wake,first){
+ function order(part,wake,first,speed=1){
    if(first){stop();mutedOrder=false}
    const text=clean(part.en);
-   if(!mutedOrder&&/[a-z]/i.test(text))play({order:true,text,wake});
+   if(!mutedOrder&&/[a-z]/i.test(text))play({order:true,text,wake,speed});
  }
- return {speak,touch,stop(){cueWord='';stop()},order,waiting:()=>active?.order&&active.started,
+ return {speak,touch,stop(){cueWord='';stop()},order,starting:()=>active?.order&&!active.started,waiting:()=>!!active?.order,
    stopOrder(){if(active?.order)stop()}};
 }
