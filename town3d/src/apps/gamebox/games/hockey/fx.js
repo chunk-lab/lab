@@ -106,9 +106,16 @@ function sound(sfx, type, power, muted) {
 export function effects(m, S, host, reduced) {
   const g=S.g, pics=host.players.map(a=>{const img=new Image();if(a.art)img.src=a.art;return img;});
   let pulses=[], sparks=[];
-  const lastSound={}, lastEvent=[null,null];
+  const lastSound={}, lastEvent=[null,null], contact=new WeakMap();
   const particles = reduced ? .22 : 1;
   function event(type,p,side) {
+    // A pinned puck can touch the same cushion on every physics tick.
+    // Limit only the flash and audio, independently for each disk in a rush.
+    if(type==='wall' || type==='bumper') {
+      const recent=contact.get(p)||{};
+      if(m.time-(recent[type]??-1)<.084) return;
+      recent[type]=m.time; contact.set(p,recent);
+    }
     const goal=type==='goal', smash=type==='smash';
     const hue = {hit:TEAM[side],smash:'#ff813b',goal:TEAM[side],bank:GOLD,enter:'#ce77ff',exit:'#5afad9',bumper:VIOLET,split:GOLD}[type]||'#ccefff';
     const speed=Math.hypot(p.vx,p.vy);
@@ -120,7 +127,7 @@ export function effects(m, S, host, reduced) {
     if(status && who>=0) lastEvent[who]={text:status,end:m.time+.62};
     if(type==='hit' && m.mallets[side].charge===2) host.sfx.play('pick');
     const x=goal?p.x:p.x-clamp(p.vx*.008,-.3,.3), y=goal?p.y:p.y-clamp(p.vy*.008,-.3,.3);
-    const life=goal ? .8 : smash ? .37 : .26;
+    const life=goal ? .8 : smash ? .37 : type==='wall' ? .17 : .26;
     pulses.push({x,y,hue,start:m.time,life,r:goal?5:smash?2.35:type==='wall'?.78:1.4});
     const count=Math.ceil(particles*(goal?56:smash?24:type==='wall'?5:13));
     for(let i=0;i<count;i++) {
