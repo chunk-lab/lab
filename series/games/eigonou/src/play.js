@@ -1497,7 +1497,7 @@ export function tlDraw(c){
 }
 export function updateTimeline(){
  const el=$('#tline'); if(!tlVisible()){ el.classList.remove('show'); return; } el.classList.add('show');
- const c=AC(), kind=APP.active; const al=allowedTenses(c,{kind}); const stops=isFree()?tlStops(c):tlStops(c).filter(t=>al.includes(t)||c.tense===t); const moreAv=false;
+ const c=AC(), kind=APP.active; el.dataset.period=c.tense?.startsWith('past')?'past':c.tense?.startsWith('fut')?'fut':'pres'; const al=allowedTenses(c,{kind}); const stops=isFree()?tlStops(c):tlStops(c).filter(t=>al.includes(t)||c.tense===t); const moreAv=false;
  el.querySelector('.tvis').innerHTML=tlDraw(c);
  el.style.height='90px'; el.querySelector('.tstops').style.height='46px';
  const NMJ={pastperf:'過去完了形',past:'過去形',pastperfprog:'過去完了進行形',pastprog:'過去進行形',perf:'現在完了形',perfprog:'現在完了進行形',pres:'現在形',prog:'現在進行形',futperf:'未来完了形',futperfprog:'未来完了進行形',fut:'未来形',futprog:'未来進行形'};

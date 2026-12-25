@@ -1,4 +1,5 @@
 import './picture.css';
+import {timeBar} from './tenses.js';
 import {createOrbit} from './orbit.js';
 import {exampleHeads} from '../words.js';
 import {playExc, loadPlay} from '../playsent.js';
@@ -6,7 +7,7 @@ import {labExamples} from './examples.js';
 import {ENV} from '../env.js';
 import {APP, snapshot, undo, renderScene, set_renderScene} from '../play.js';
 import {SB, sbM, sbDraw, sbDo, sbOpen, sbReset, setPictureSlot} from '../slot.js';
-import {LEX, sentenceComplete, sentenceJa, allowedTenses, MD} from '../engine.js';
+import {LEX, sentenceComplete, sentenceJa, MD} from '../engine.js';
 import {toast} from '../common.js';
 import {labParts, conceptForDraft, draftFocus} from './meaning.js';
 import {rig} from './rig.js';
@@ -339,14 +340,7 @@ function makeView(root){
        panel.append(stage);
        const tools=element(panel,'div','pic-tools');
        if(m.pred){
-         const times=element(tools,'div','pic-times');
-         const available=allowedTenses(m,{kind:'main'});
-         for(const k of ['past','pres','fut','prog','perf','pastprog','futprog','pastperf','futperf','perfprog','pastperfprog','futperfprog'].filter(k=>available.includes(k))){
-           button(times,'',labParts.timeLabels[k],guard(()=>{if(m.tense===k)scene.replay();else sbDo(()=>{m.tense=k})}),k===m.tense);
-         }
-         button(tools,'lab-order','語順で見る',guard(()=>scene.replay(true)));
-         const active=times.querySelector('[aria-pressed=true]');
-         if(active&&active.offsetLeft+active.offsetWidth>times.clientWidth)times.scrollLeft=active.offsetLeft-12;
+         timeBar(tools,m,guard(k=>{if(m.tense===k)scene.replay();else sbDo(()=>{m.tense=k})}));
        }
      }else{scene.hide();panel.classList.add('is-start');strip.textContent='主役を選ぼう'}
      previous=d;
@@ -354,6 +348,7 @@ function makeView(root){
      const host=element(panel,'div','pic-options');
      candidates(host);
      const end=element(panel,'div','pic-footer');
+     if(d&&m.pred)button(end,'lab-order','語順で見る',guard(()=>scene.replay(true)));
      if(role!=='S'&&!m.subj)button(end,'','‹ 主役へ',()=>select('S'));
      else if(ready&&role!=='more')button(end,'','＋ つづき',()=>select('more'));
      else if(role==='more')button(end,'','文のはじめ',()=>select('L'));

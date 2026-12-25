@@ -379,7 +379,7 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  let pn=document.getElementById('dkpanel'); if(!pn){ pn=document.createElement('div'); pn.id='dkpanel'; pn.hidden=true; pn.innerHTML='<div id="dkbars"></div><div id="dkmenu">＋ メニューを開く</div>'; app.appendChild(pn); pn.querySelector('#dkmenu').onclick=e=>{ e.stopPropagation(); sbFinHide(); }; }
  let st=document.getElementById('dkstrip'); if(!st){ st=document.createElement('div'); st.id='dkstrip'; st.textContent='＋ 文を変化させてあそぶ'; cv.appendChild(st); st.onclick=e=>{ e.stopPropagation(); const f=APP.reelFA&&APP.reelFA.jaok; if(f) f(); }; st.addEventListener('pointerdown',e=>e.stopPropagation()); }
  const tl=document.getElementById('tline'), bars=pn.querySelector('#dkbars');
- if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb); if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,pn.querySelector('#dkmenu')); }
+ if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb); if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,bars); }
  else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。
  const batch=app.querySelector('.eg-btpill'), dock=open?pn:cv.parentElement;

@@ -1,4 +1,5 @@
 import './orbit.css';
+import {timeBar} from './tenses.js';
 import {ENV} from '../env.js';
 import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
@@ -20,7 +21,6 @@ const pronouns=['you','she','he','there','here','we','plural','they'];
 const recipients=['you','her','him','','','us','plural','them'];
 const questions=['Who','Which','What','When','Where','How','Why','Whose'];
 const whs=['subj','obj','obj','time','place','manner','why','obj'];
-const tenses=['past','pres','fut','prog','pastprog','futprog','perf','pastperf','futperf','perfprog','pastperfprog','futperfprog'];
 const groups={S:'blue',V:'red',C:'green',O:'green',R:'green'};
 const capitalize=s=>s.replace(/^./,v=>v.toUpperCase());
 function el(parent,tag,cls,text){
@@ -227,7 +227,7 @@ export function createOrbit(){
    function message(s){help.textContent=s}
    function showNative(){
      if(d){
-       field.insertBefore(stage,canvas);scene.preview(d,stage);
+       field.insertBefore(stage,canvas);
        if(role==='R'||role==='O'){
          const again=btn(field,'orb-again','▶',()=>{scene.replay();scene.speak('play',d)});
          again.setAttribute('aria-label','動きを再生');
@@ -624,6 +624,8 @@ export function createOrbit(){
    }
    const methods={S:start,V:verbs,C:feelings,O:objects,R:recipient,P:places,more:done};
    methods[role]();
+   const controls=el(panel,'div','orb-bar');
+   timeBar(controls,m,guard(k=>edit(()=>{m.tense=k})));
    const foot=el(panel,'div','pic-footer');
    const prev=()=>{
      if(route){route='';redraw();return}
@@ -651,7 +653,6 @@ export function createOrbit(){
      }
      if(role==='S'&&prefix)btn(foot,'','物を選ぶ',()=>sub('things'));
    }
-   const controls=el(panel,'div','orb-bar');
    const tools=el(controls,'div','orb-tools');
    for(const [name,key] of [['× 否定','neg'],['? 疑問','q'],['受身','passive']]){
      const b=btn(tools,'',name,()=>edit(()=>{m[key]=key==='q'?(m.q?null:{wh:null}):!m[key]}),m[key]);
@@ -664,14 +665,9 @@ export function createOrbit(){
    mods.onchange=guard(()=>edit(()=>{setModal(m,mods.value||null);const ok=allowedTenses(m,{kind:'main'});if(!ok.includes(m.tense))m.tense=ok.includes('pres')?'pres':ok[0]}));
    if(parts.length)btn(tools,'','読上げ',()=>scene.speak('manual',d));
    else btn(tools,'','試聴',()=>scene.speak('test',null,'I am happy.'));
-   const time=el(controls,'div','pic-times');
-   const avail=allowedTenses(m,{kind:'main'});
-   for(const k of tenses)if(avail.includes(k)){
-     const b=btn(time,'',labParts.timeLabels[k],()=>edit(()=>{m.tense=k}),m.tense===k);
-     b.disabled=!m.pred&&!['past','pres','fut'].includes(k);
-   }
-   const active=time.querySelector('[aria-pressed=true]');
-   if(active&&active.offsetLeft+active.offsetWidth>time.clientWidth)time.scrollLeft=active.offsetLeft-12;
+   // Measure after the footer is mounted. Reusing the same stage may leave
+   // ResizeObserver silent when the final box is the same size as before.
+   if(d&&stage.parentNode===field)scene.preview(d,stage);
 
  }
  return {draw,reset,afterPick,

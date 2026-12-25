@@ -31,6 +31,10 @@ export function createScene(root,failed,hit){
  layer.className='elab-rig-scene';layer.hidden=true;layer.append(canvas,playButton);host.append(layer);
  canvas.setAttribute('role','img');
  let data=null,s=null,mount=null,focus='',clock=0,flash=0,frame=0,last=0,w=0,h=0,dpr=1,scroll=null;
+ // Interpolate only the time reference. Poses, hit regions and props use
+ // the same anchor on every frame, including quick reversals on the slider.
+ const period=scene=>scene?.past?-1:scene?.future?1:0;
+ let position=0,origin=0,move=1,hasTimeBar=false;
  let sequence=null,step=0,lastKey='',revision=0,scaleId=0,lit=null;
  function highlight(key){
    if(lit?.dataset.labKey===key&&lit?.isConnected)return;
@@ -75,7 +79,9 @@ export function createScene(root,failed,hit){
    }
    g.setTransform(dpr,0,0,dpr,0,0);
    const choosing=mount?.parentElement?.matches?.('.picking,.receiving');
-   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,sequence,step,count:sequence?.length,playWidth:hasAction?67:0});
+   if(!moving||move>=1)position=period(s);
+   else position=origin+(period(s)-origin)*(move*move*(3-2*move));
+   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,sequence,step,count:sequence?.length,playWidth:hasAction?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
@@ -86,6 +92,8 @@ export function createScene(root,failed,hit){
  function measure(){
    if(!s||!mount||!mount.isConnected||APP.view!=='play')return;
    let H=mount.clientHeight;
+   hasTimeBar=mount!==host?!!(mount.closest?.('.orb')||mount.closest?.('.pic-home')?.querySelector('.lab-timebar')):
+     !!root.querySelector?.('#dkpanel:not([hidden]) #tline.show');
    if(mount===host){
      let rect=host.getBoundingClientRect(),panel=host.querySelector('.finscroll');
      if(scroll!==panel){if(scroll)observer?.unobserve(scroll);scroll=panel;if(scroll)observer?.observe(scroll)}
@@ -119,6 +127,7 @@ export function createScene(root,failed,hit){
    if(last&&ts-last<1000/42){schedule();return}
    const dt=last?Math.min(.095,(ts-last)/1000):0;last=ts;
    const duration=sequence?sequence[step].duration:seconds();
+   move=Math.min(1,move+dt/.26);
    clock=Math.min(1,clock+dt/duration);flash=Math.min(1,flash+dt/.47);
    render();
    if(sequence&&clock===1){
@@ -148,7 +157,7 @@ export function createScene(root,failed,hit){
  }
  function replay(order=false){
    if(!data)return;
-   voice.stopOrder();revision++;sequence=null;step=0;requested=true;resetFrame();
+   move=1;voice.stopOrder();revision++;sequence=null;step=0;requested=true;resetFrame();
    s=data.model.scenes[data.model.key]||data.model.scenes.m;
    if(order&&data.model.parts.length>1){
      sequence=data.model.parts.filter(p=>data.model.scenes[p.cl]).map((p,i,parts)=>{
@@ -192,6 +201,8 @@ export function createScene(root,failed,hit){
      voice.stopOrder();revision++;sequence=null;step=0;requested=false;resetFrame();
      const onlyCast=previous&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
      const timeChanged=previous&&previous.tense!==cur.tense;
+     origin=position;
+     move=timeChanged&&previous.sid===cur.sid&&position!==period(clause)&&!reduced.matches?0:1;
      if(!onlyCast||clock>=1||previous?.cast.length!==cur.cast.length)clock=0;
      focus=onlyCast?'subj':timeChanged?'aux':!input?'verb':newFocus;
      last=flash=0;s=clause;

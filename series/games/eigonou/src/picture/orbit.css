@@ -46,12 +46,10 @@
 .ct-eigo .orb :is(.orb-targets,.orb-ways) button{min-width:83px;flex-shrink:0;flex-direction:column;gap:4px;height:94%;font-size:17px}
 .ct-eigo .orb :is(.orb-targets,.orb-ways) small{font-size:11px}
 .ct-eigo .orb .orb-targets canvas{height:58%;width:65px;object-fit:contain}
-.ct-eigo .orb .orb-tools{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.ct-eigo .orb .orb-tools{display:flex;align-items:center;gap:4px;margin-top:4px}
 .ct-eigo .orb .orb-tools :is(select,button){border:1px solid #d4dbe2;background:white;font:700 12px system-ui,sans-serif;border-radius:10px;flex:1 0 auto;color:var(--pic-ink);min-height:35px;min-width:0;padding:2px 4px}
 .ct-eigo .orb .orb-tools select{max-width:25%;flex:1 1 68px}
 .ct-eigo .orb .orb-tools button[aria-pressed=true]{background:#213d61;color:white}
-.ct-eigo .orb .pic-times{display:flex;align-items:center;overflow:auto;gap:4px;scrollbar-width:none;padding:1px 0;background:linear-gradient(#b9bfc4,#b9bfc4) center/100% 2px no-repeat}
-.ct-eigo .orb .pic-times button{min-width:21%;width:auto;flex:0 0 auto;border-radius:17px}
 .ct-eigo .orb .pic-footer button{font-size:13px;padding:3px}
 .ct-eigo .pic-type{width:46%;height:31px;font:16px system-ui;border:1px solid #b0c6dd;border-radius:7px;padding:1px 8px}
 @container orb (max-height:330px){

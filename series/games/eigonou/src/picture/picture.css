@@ -61,9 +61,6 @@
 .ct-eigo .pic-stage .elab-rig-scene{inset:0;border:1px solid #d2deeb}
 .ct-eigo .pic-tools .pic-times{min-width:0;flex:1;overflow:auto;scrollbar-width:none;position:relative}
 .ct-eigo .pic-home .pic-times button,.ct-eigo .pic-home button.lab-order{font-size:12px;min-height:34px;padding:4px 8px;flex:0 0 auto}
-.ct-eigo .pic-home .pic-times [aria-pressed=true]{background:#137864;color:#fff;border-color:#137864}
-.ct-eigo .pic-home .pic-times [aria-pressed=true]:first-child{background:#98531d;border-color:#98531d}
-.ct-eigo .pic-home .pic-times [aria-pressed=true]:nth-child(3){background:#694ab1;border-color:#694ab1}
 .ct-eigo .pic-home button.lab-order{background:#193d61;color:white}
 .ct-eigo .pic-tabs{background:#dfe7f2;border-radius:12px;padding:3px}
 .ct-eigo .pic-home .pic-tabs button{flex:1;background:none;border:none;color:#496580;box-shadow:none}
@@ -129,7 +126,7 @@
 .ct-eigo .pic-home .pic-art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ct-eigo .pic-home .pic-tile .long{white-space:normal;font-size:12px;line-height:1.1;overflow-wrap:anywhere;max-height:2.2em}
 .ct-eigo .pic-home .pic-translate{overflow-y:auto;scrollbar-width:none}
-.ct-eigo .pic-home .pic-tools{padding-right:21px}
+.ct-eigo .pic-home .pic-tools{padding-right:0}
 .ct-eigo .pic-caption strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container picker (height < 500px){
  .ct-eigo .pic-home:not(.is-start){min-height:439px;gap:3px}
@@ -167,3 +164,26 @@
 .ct-eigo [data-pick="into the goal"] .pic-arrow{left:calc(50% - .45em)}
 .ct-eigo [data-pick="over the wall"] .pic-arrow{top:1px;left:calc(50% - .3em)}
 .ct-eigo [data-pick="across the field"] .pic-arrow{left:calc(50% - .22em);transform:scaleX(1.65)}
+
+/* One time control next to the picture. The three anchors don't change
+   columns when switching from a simple form to a perfect or continuous one. */
+.ct-eigo .lab-timebar{position:relative;width:100%;min-width:0}
+.ct-eigo #slot .lab-timebar .pic-times{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.ct-eigo .lab-stops{display:grid;flex:0 0 100%;grid-template-columns:repeat(3,1fr);padding:1px 5%;scroll-snap-align:start;scroll-snap-stop:always;background:linear-gradient(#c9d2d6,#c9d2d6) center/62% 2px no-repeat}
+.ct-eigo #slot .lab-stops button{min-width:0;width:calc(100% - 8px);justify-self:center;max-width:140px;min-height:35px;padding:2px;border-radius:20px;font-size:clamp(11px,3.3vw,14px);touch-action:pan-x pan-y}
+.ct-eigo #slot .lab-stops button[aria-pressed=true]{background:var(--period);border-color:var(--period);color:white}
+.ct-eigo .lab-stops button:nth-child(1),.ct-eigo #dkpanel #tline[data-period=past]{--period:#995423}
+.ct-eigo .lab-stops button:nth-child(2),.ct-eigo #dkpanel #tline[data-period=pres]{--period:#04796c}
+.ct-eigo .lab-stops button:nth-child(3),.ct-eigo #dkpanel #tline[data-period=fut]{--period:#6745b7}
+.ct-eigo #slot .lab-timebar>button{position:absolute;top:0;bottom:0;left:0;width:calc(5% + 4px);padding:0;background:transparent;border:0;color:#435777;font-size:22px;box-shadow:none}
+.ct-eigo #slot .lab-timebar>button:last-child{left:auto;right:0}
+.ct-eigo #slot .lab-timebar>button:disabled{opacity:0;pointer-events:none}
+.ct-eigo #dkpanel #tline{--verb:var(--period);margin:20px 0 5px;height:68px!important}
+.ct-eigo #dkpanel #tline .tstops{margin-top:-17px}
+.ct-eigo #dkpanel #tline .rail{background:transparent}
+.ct-eigo #dkpanel #tline .tanc span{min-width:26%;text-align:center;padding:2px 0;top:-21px;line-height:16px;font-size:12px}
+.ct-eigo #dkpanel #tline .tanc span.on{background:var(--period);color:white;border-color:var(--period)}
+.ct-eigo #dkpanel #tline .tvis .fc{top:1px}
+.ct-eigo #dkpanel #tline .rs{width:5px;height:5px}
+.ct-eigo #dkpanel #tline .rs.base{opacity:0}
+.ct-eigo #dkpanel #tline .tnm{top:22px}
