@@ -43,6 +43,18 @@ for(const p of phrases){
  assert.equal(r.log[0].mistake,wrong.bad);
 }
 {
+ // A chosen answer is stable even when another kart blocks the requested lane.
+ for(let lane=0;lane<3;lane++){
+  const r=createRace({level:2}),c=r.cars[0];
+  cross(r,c,'I can');const item=c.choices[lane];
+  c.s=nextGate(r,c)-.04;c.x=lane===2?-5:5;c.v=15;c.magnet=1;
+  const events=stepRace(r,[{pick:true,lane}]).filter(q=>q.i===0);
+  if(item.id===-1)assert(events.some(e=>e.type==='wrong'&&e.bad===item.token));
+  else assert(events.some(e=>e.type==='word'&&e.id===item.id));
+  assert.equal(c.intent,-1);
+ }
+}
+{
  const r=createRace({humans:[0,1]}),[a,b]=r.cars;
  a.s=70;b.s=62;a.x=b.x=0;
  a.node=phrases.find(n=>n.phrase==='I can fly higher').id;

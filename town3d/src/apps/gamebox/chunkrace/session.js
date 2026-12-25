@@ -154,7 +154,7 @@ export function raceSession(host,makeAudio){
     const aim=LANES[a.aim];
     turn=clamp((aim-c.x-c.dx*.115)*.67,-1,1);
    }
-   const cmds=[{turn,pick:a.aim!=null,drift:a.pressed.has('drift'),fire,copy}];
+   const cmds=[{turn,pick:a.aim!=null,lane:a.aim,drift:a.pressed.has('drift'),fire,copy}];
    fire=copy=false;
    const gate=c.gate;
    for(const e of stepRace(r,cmds))event(e);

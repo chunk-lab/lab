@@ -32,7 +32,7 @@ export function choose(r,c){
 export const nextGate=(r,c)=>r.stepGate*(c.gate+1);
 function newOptions(r,c){
  c.choices=choose(r,c);
- c.aim=-1;
+ c.aim=-1;c.intent=-1;
 }
 function setNode(r,c,id){c.node=id;c.ready=0;newOptions(r,c);}
 export function createRace({course=0,level=0,driver=0,seed=1107,laps=2,humans=[0],order}={}){
@@ -57,6 +57,9 @@ function ranking(r){
 function emit(r,c,type,data={}){r.events.push({type,i:c.i,at:r.tick,...data});}
 function grant(c,n){c.boost=Math.min(4.8,Math.max(c.boost,n)+Math.min(n,c.boost)*.3);}
 export function targetLane(c){
+ // Tapping calls that token to the kart. Contact cannot swap a language answer.
+ const called=c.choices[c.intent];
+ if(called)return called;
  let best=null,dist=99;
  for(const e of c.choices)if(e){
   const dx=Math.abs(c.x-LANES[e.lane]);if(dx<dist){best=e;dist=dx;}
@@ -178,6 +181,7 @@ function drive(r,c,input){
  for(const key of timers)if(c[key]>0)c[key]=Math.max(0,c[key]-STEP);
  c.ready+=STEP;
  if(c.copy&&(c.copy.t-=STEP)<=0)c.copy=null;
+ c.intent=input.pick&&Number.isInteger(input.lane)&&c.choices[input.lane]?input.lane:-1;
  if(input.copy&&c.copy)fire(r,c,true);else if(input.fire)fire(r,c,false);
  if(input.turn||input.pick||input.fire||input.copy)c.lastInput=r.tick;
  const turn=clamp(Number(input.turn)||0,-1,1),steer=turn*(input.drift?1.17:1);
@@ -232,7 +236,7 @@ function drive(r,c,input){
  }
 }
 // No wall clock, RNG state, presentation or network calls in the simulation.
-// Record commands as {tick, slot, turn, pick, drift, fire, copy}; missing human input is neutral.
+// Record commands as {tick, slot, turn, pick, lane, drift, fire, copy}; missing human input is neutral.
 export function stepRace(r,inputs=[]){
  r.events.length=0;r.tick++;r.t=r.tick*STEP;
  r.ice=Math.max(0,r.ice-STEP);r.rain=Math.max(0,r.rain-STEP);

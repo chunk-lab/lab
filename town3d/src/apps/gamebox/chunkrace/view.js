@@ -107,7 +107,9 @@ export function scene(api){
   }
   const gates=[];
   if(!menu&&nextGate(r,me)<r.finish-8)for(const e of me.choices)if(e){
-   const p=track.point(nextGate(r,me),LANES[e.lane],.04);
+   const ds=nextGate(r,me)-s;
+   const pull=me.intent===e.lane?clamp(1-ds/13,0,1):0;
+   const p=track.point(nextGate(r,me),mix(LANES[e.lane],me.x,pull*pull*(3-2*pull)),.04+Math.sin(Math.PI*pull)*.4);
    draw(dot,matrix(p.x,p.y,p.z,p.yaw,1.04));
    gates.push({...e,...proj(p)});
   }
