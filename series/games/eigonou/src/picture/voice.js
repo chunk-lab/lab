@@ -14,6 +14,8 @@ function selected(role,parts,label){
  if(role==='S'&&main.some(p=>p.role==='qaux'||p.role==='wh')){
    return words(main.filter(p=>['wh','qaux','subj'].includes(p.role)));
  }
+ if(role==='modal')return words(main.filter(p=>p.role==='aux'||p.role==='qaux'))||label;
+ if(role==='predicate')return words(main.filter(p=>['verb','tail','state'].includes(p.role)))||label;
  if(role==='ing')return words(main.filter(p=>p.role==='verb'))||label;
  if(role==='V'){
    if(SB.pend)return label;

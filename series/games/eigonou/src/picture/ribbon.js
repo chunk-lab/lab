@@ -11,12 +11,12 @@ const capital=s=>s.replace(/^./,v=>v.toUpperCase());
 
 // Keep the actual word order, including questions. A button's editing target
 // and the part it represents can differ (e.g. "Does" and the main verb).
-export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix='',route='',onVerb}){
+export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix='',route='',openModal,onVerb}){
  const line=document.createElement('div');
  line.className='pic-line';line.setAttribute('role','group');
  line.setAttribute('aria-label','英文とことばの役割');panel.append(line);
  const parts=d?.model.parts||[],main=parts.filter(p=>p.cl==='m');
- const current=page==='aux'?'aux':page==='question'?'question':role;
+ const current=page==='modal'?'modal':page==='aux'?'aux':page==='question'?'question':role;
  panel.dataset.step=current;
  const ing=role==='V'&&prefix==='ing';
  const key=m.passive&&role==='O'?'subj':m.passive&&role==='S'?'by':slotKey[role];
@@ -44,12 +44,17 @@ export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix=
    let en=i?p.en:capital(p.en);
    if(!route&&ready&&i===parts.length-1&&!/[.!?]$/.test(en))en+=m.q?'?':'.';
    const name=extras[p.role]||(id==='more'?labParts.roles[p.role] || labels.more:labels[id]);
-   const b=chip(id,name,en,p.key,p===target&&!route&&!ing&&current===role&&!SB.pend);
+   const aux=!!m.modal&&(p.role==='aux'||p.role==='qaux')&&p.cl==='m';
+   const b=chip(id,aux?'助動詞':name,en,p.key,
+     current==='modal'?aux:p===target&&!route&&!ing&&current===role&&!SB.pend,
+     aux&&role==='V'?openModal:null);
    if(p.role==='verb'&&p.cl==='m')onVerb?.(line,b);
  });
  if(SB.pend)chip('V','助動詞',MD(SB.pend).en);
  if(route)chip('P','経路',route);
- if(current==='aux')chip('V','問いかけ','have / be / do',null,true,()=>{});
+ if(current==='modal'){
+   if(!active)chip('V','助動詞','どんな気持ち？',null,true,openModal);
+ }else if(current==='aux')chip('V','問いかけ','have / be / do',null,true,()=>{});
  else if(current==='question')chip('S','疑問詞','何を聞く？',null,true,()=>{});
  else if(ing)chip('V','進行中の動き','…ing',null,true);
  else if(role!=='more'&&!active)

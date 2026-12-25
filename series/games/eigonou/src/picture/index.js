@@ -1,5 +1,5 @@
 import './picture.css';
-import {timeBar} from './tenses.js';
+import {createTimeline} from './tenses.js';
 import {createOrbit} from './orbit.js';
 import {exampleHeads} from '../words.js';
 import {playExc, loadPlay} from '../playsent.js';
@@ -67,6 +67,12 @@ function makeView(root){
  // A direct link into the picture builder must work even after using the classic editor.
  if(ENV.ctx?.opts?.picture!==true)try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
  const orbit=createOrbit();
+ const timeline=createTimeline(root,()=>draw(slot,true),edit);
+ function edit(fn,spoken='edit',text=''){
+   const step=remember();inCommit=true;
+   try{sbDo(fn)}finally{inCommit=false}
+   rememberDone(step);cache=null;draw(slot,true);scene?.speak(spoken,previous,text);
+ }
  // Keep a little UI context alongside the native undo stack. A shortcut
  // that makes two slot mutations is still one choice for the learner.
  const steps=[];
@@ -198,7 +204,8 @@ function makeView(root){
    if(selected==='V'&&SB.pend)reset('V');
    if(selected==='V'&&row.key==='give'&&!sbM().iobj&&!sbM().q?.wh)reset('R');
    draw(slot,true);
-   scene?.speak(selected==='V'&&step.menu.prefix==='ing'?'ing':selected,previous,row.en);
+   const afterModal=selected==='V'&&old?.modal&&!old?.word;
+   scene?.speak(selected==='V'&&step.menu.prefix==='ing'?'ing':afterModal?'predicate':selected,previous,row.en);
    if(selected==='V'&&old?.identity===previous?.identity)scene?.replay();
  }
  function nav(parent,active){
@@ -285,7 +292,7 @@ function makeView(root){
  function draw(el,explicit=false){
    slot=el;
    if(!enabled||APP.view!=='play'||APP.active!=='main'){
-     el.classList.remove('picture-mode');scene?.hide();return false;
+     timeline.dispose();el.classList.remove('picture-mode');scene?.hide();return false;
    }
    if(inCommit)return true;
    try{
@@ -307,8 +314,8 @@ function makeView(root){
      const ready=!!(sentenceComplete(APP.S)&&!SB.beDef&&!SB.pend);
      if(!scene)scene=createScene(root,failed,hit);
      const already=el.querySelector('.pic-home');
-     if(already&&(already.classList.contains('orb')||!d||stage.querySelector('.elab-rig-scene:not([hidden])'))&&d?.identity===previous?.identity&&!explicit&&el.classList.contains('picture-mode')&&already.dataset.position===role&&already.dataset.frame===(SB.pend||''))return true;
-     el.classList.add('picture-mode');el.replaceChildren();el.scrollTop=0;
+     if(already&&!already.querySelector('.lab-timebar:empty')&&(already.classList.contains('orb')||!d||stage.querySelector('.elab-rig-scene:not([hidden])'))&&d?.identity===previous?.identity&&!explicit&&el.classList.contains('picture-mode')&&already.dataset.position===role&&already.dataset.frame===(SB.pend||''))return true;
+     timeline.park();el.classList.add('picture-mode');el.replaceChildren();el.scrollTop=0;
      const panel=element(el,'div','pic-home');
      panel.classList.toggle('unfinished',!ready);panel.dataset.position=role;panel.dataset.frame=SB.pend||'';
      if(mode==='first'&&orbit.supports(role,m)){
@@ -318,7 +325,7 @@ function makeView(root){
        takeBack:canUndo()?takeBack:null,
        next:k=>el.querySelector('.orb-choice[data-orb="'+k+'"]:not([hidden])')?.click(),
        select,commit,redraw:()=>draw(slot,true),list:()=>select(role,'list'),
-       edit:fn=>{const step=remember();inCommit=true;try{sbDo(fn)}finally{inCommit=false}rememberDone(step);cache=null;draw(slot,true);scene?.speak("edit",previous)},
+       edit,timeBar:timeline.mount,
        classic:()=>prefers(false),examples:()=>labExamples(examples,root),
        clear:()=>{steps.length=0;scene?.stopVoice();reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset();draw(slot,true)},
        finish:()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}
@@ -340,7 +347,7 @@ function makeView(root){
        panel.append(stage);
        const tools=element(panel,'div','pic-tools');
        if(m.pred){
-         timeBar(tools,m,guard(k=>{if(m.tense===k)scene.replay();else sbDo(()=>{m.tense=k})}));
+         timeline.mount(tools,m);
        }
      }else{scene.hide();panel.classList.add('is-start');strip.textContent='主役を選ぼう'}
      previous=d;
@@ -371,7 +378,7 @@ function makeView(root){
  }
  function sync(){
    if(disposed)return;
-   if(!enabled||APP.view!=='play'){orbit.cancel();scene?.hide();return}
+   if(!enabled||APP.view!=='play'){orbit.cancel();timeline.dispose();scene?.hide();return}
    if(APP.finished){if(!scene)scene=createScene(root,failed,hit);scene.update()}
  }
  return {draw, sync:guard(sync),offer(el){
@@ -379,5 +386,5 @@ function makeView(root){
      const bar=el.querySelector('.slact');if(!bar)return;
      button(bar,'pic-reopen','絵でつくる',()=>prefers(true));
    }
- },dispose(){orbit.dispose();disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
+ },dispose(){timeline.dispose();orbit.dispose();disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
 }

@@ -174,3 +174,16 @@
 .ct-eigo #slot .orb .orb-controls button.orb-part.aim b{background:#ad372a;color:white}
 .ct-eigo #slot .orb .orb-controls:has(.orb-do.aim,.orb-petal.aim) .orb-part b{opacity:0}
 .ct-eigo #slot .orb .orb-controls .orb-choice.gate b{font-size:clamp(16px,5.3cqw,23px)}
+.ct-eigo #slot .orb .orb-controls .orb-choice.orb-head{background:transparent;z-index:4;box-shadow:none;border:0}
+.ct-eigo #slot .orb .orb-controls .orb-choice.orb-head.aim{outline:3px solid var(--aux)}
+.ct-eigo #slot .orb[data-step=modal]{--role:var(--aux)}
+.ct-eigo #slot .orb .orb-modal{position:absolute;transform:translate(-50%,-50%);z-index:5;width:100%;border-radius:999px;background:white;box-shadow:0 2px 8px #25375623}
+.ct-eigo #slot .orb .orb-modal .dkmb{height:46px;gap:0;user-select:none;touch-action:none}
+.ct-eigo #slot .orb .orb-modal .dkmb .dkd{min-height:39px;justify-content:center;flex:auto;padding:0 2px;font-size:clamp(11px,3.55cqw,16px);cursor:pointer}
+.ct-eigo #slot .orb .orb-modal .dkmb .dkd.aim:not(.off){background:var(--aux);color:white}
+.ct-eigo #slot .orb .orb-modal .dkmb .dkd.off{cursor:default}
+.ct-eigo #slot .orb[data-step=modal] .pic-line .pic-word[aria-current]{background:var(--aux);border-color:var(--aux)}
+@container picker (height < 545px){
+ .ct-eigo #slot .orb{gap:2px;padding-bottom:0}
+ .ct-eigo #slot .orb .orb-tools :is(button,select){min-height:32px}
+}

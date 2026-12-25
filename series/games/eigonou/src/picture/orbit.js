@@ -1,5 +1,4 @@
 import './orbit.css';
-import {timeBar} from './tenses.js';
 import {ENV} from '../env.js';
 import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
@@ -8,7 +7,7 @@ import {labParts} from './meaning.js';
 import {verb,subjectTraits} from './choices.js';
 import {ribbon} from './ribbon.js';
 import {drawProperty} from './property.js';
-import {SB,sbM,sbBeSet,sbNPd,DK_MB} from '../slot.js';
+import {SB,sbM,sbBeSet,sbNPd,DK_MB,dkModalRail} from '../slot.js';
 import {APP,passOk,openVc} from '../play.js';
 import {allowedModals,allowedTenses,predV,sentenceJa,setModal} from '../engine.js';
 import {vcForms} from '../vcomp.js';
@@ -80,11 +79,11 @@ function gesture(surface,target,guard,{start,move,end,cancel}){
 }
 export function createOrbit(){
  const stroke=createStroke();
- let subjectY=23,page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
+ let measureHeads,preWill='',subjectY=23,page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
  function reset(next){
    if(next!=='V')lastWord=0;
    page=next==='V'&&prefix?'verbs':'';preview='';route='';
-   if(next==='S'||!next){subjectY=23;prefix='';ask='';det='the'}
+   if(next==='S'||!next){subjectY=23;preWill='';prefix='';ask='';det='the'}
  }
    function question(){
      if(!ask)return {wh:null};
@@ -114,6 +113,7 @@ export function createOrbit(){
    }
  }
  function draw(ui){
+   measureHeads?.disconnect();measureHeads=null;
    const {panel,role,m,ready,d,stage,scene,guard,art,dataFor,select,commit,edit,redraw}=ui;
    const fresh=!m.subj&&!m.pred,who=d?.who||'i',human=!!d?.cast?.length||m.q?.wh==='subj';
    const mood=(d?.cast?.[0]||d?.who||'i').replace('Peer','');
@@ -182,7 +182,7 @@ export function createOrbit(){
    if(fresh&&!prefix&&!ask&&!page)btn(top,'pic-example','例文',ui.examples);
    else btn(top,'pic-reset','↺ 最初から',()=>{reset('S');ui.clear()});
    const parts=d?.model.parts||[];
-   ribbon(panel,{role,d,m,ready,select,guard,page,ask,prefix,route,onVerb(line,b){
+   ribbon(panel,{role,d,m,ready,select,guard,page,ask,prefix,route,openModal:()=>sub('modal'),onVerb(line,b){
        if(!v)return;
        b.onclick=guard(()=>{
          const t=performance.now();
@@ -424,6 +424,78 @@ export function createOrbit(){
      const c=picture(where,'orb-face',230,190);
      drawProperty(c.getContext('2d'),c.width,c.height,name,word);
    }
+   function applyModal(id){
+     const old=m.modal||null;
+     if(old===id){sub('');return}
+     page='';
+     edit(()=>{
+       if(old==='will'&&m.tense==='fut'&&preWill)m.tense=preWill;
+       preWill=id==='will'?m.tense:'';
+       setModal(m,id);
+       const ok=allowedTenses(m,{kind:'main'});
+       if(!ok.includes(m.tense))m.tense=ok.includes('pres')?'pres':ok.includes('fut')?'fut':ok[0];
+     },id&&!m.pred?'modal':'edit',id||'');
+   }
+   function modalBar(y){
+     const wrap=at(el(canvas,'div','orb-modal'),50,y);
+     const view=el(wrap,'div','dk2');
+     view.innerHTML=dkModalRail(m);
+     const rail=view.querySelector('.dkmb'),items=Array.from(rail.querySelectorAll('.dkd'));
+     rail.setAttribute('role','group');rail.setAttribute('aria-label','助動詞');
+     const hint='助動詞を選ぶ　ー で助動詞なし';
+     message(hint);
+     function preview(e){
+       const r=rail.getBoundingClientRect();
+       let at=-1,dist=Infinity;
+       if(e.clientX>=r.left-10&&e.clientX<=r.right+10&&e.clientY>=r.top-28&&e.clientY<=r.bottom+28)
+         items.forEach((b,i)=>{
+           const q=b.getBoundingClientRect(),n=Math.abs(e.clientX-(q.left+q.right)/2);
+           if(n<dist){at=i;dist=n}
+         });
+       items.forEach((b,i)=>b.classList.toggle('aim',i===at));
+       if(at<0){message(hint);return -1}
+       const [key,ja]=DK_MB[at];
+       message((key||'ー')+'　'+ja+(items[at].classList.contains('off')?'（今は選べません）':''));
+       return at;
+     }
+     function use(i){
+       if(i>=0&&!items[i].classList.contains('off'))applyModal(DK_MB[i][0]);
+       else items.forEach(b=>b.classList.remove('aim'));
+     }
+     items.forEach((b,i)=>{
+       const disabled=b.classList.contains('off');
+       b.setAttribute('role','button');b.tabIndex=disabled?-1:0;
+       b.setAttribute('aria-disabled',String(disabled));
+       b.setAttribute('aria-pressed',String(b.classList.contains('on')));
+       b.setAttribute('aria-label',(DK_MB[i][0]||'助動詞なし')+' '+DK_MB[i][1]);
+       b.onclick=guard(e=>{if(!e.detail)use(i)});
+       b.onkeydown=guard(e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();use(i)}});
+     });
+     gesture(canvas,rail,guard,{start:preview,move:(x,y,e)=>preview(e),end:(x,y,e)=>use(preview(e)),cancel:redraw});
+   }
+   function headTarget(person,bodyY){
+     if(m.q?.wh==='subj')return;
+     const icon=person.querySelector('canvas');
+     if(!icon)return;
+     const head=spot(50,bodyY,'head',null,()=>sub(page==='modal'?'':'modal'),'orb-head');
+     // Tap only: the head must never intercept a drag through a new board.
+     head.dataset.skip='1';
+     head.setAttribute('aria-label',page==='modal'?'助動詞を閉じる':'助動詞を選ぶ');
+     head.setAttribute('aria-expanded',String(page==='modal'));
+     function locate(){
+       const group=d?.cast?.length>1;
+       const scale=Math.min(icon.clientWidth/icon.width,icon.clientHeight/icon.height);
+       const y=human?344+(rig.pose('idle',0).neck[1]-44)*(group?.84:.99):icon.height*.31;
+       const shift=(y-icon.height/2)*scale;
+       head.style.top='calc('+bodyY+'% + '+shift+'px)';
+       head.style.width=Math.max(44,(human?(group?248:137):169)*scale)+'px';
+       head.style.height=Math.max(42,(human?126:97)*scale)+'px';
+     }
+     locate();
+     if(typeof ResizeObserver!=='undefined'){
+       measureHeads=new ResizeObserver(locate);measureHeads.observe(icon);
+     }
+   }
    function verbs(){
      if(page==='phrases'){
        message('be を使う表現を選ぶ');
@@ -464,15 +536,17 @@ export function createOrbit(){
        ring(hub,shortcuts.map(k=>(x,y)=>keys.has(k)?artBtn(keys.get(k),x,y,'orb-mini'):null),()=>keys.has('do')?pick('do'):shelf(),previewVerb);
        return;
      }
-     message('be で状態　← 動きを選ぶ　熟語 →');
+     message((human?'頭':'絵の上部')+'で助動詞　← 動き　be で状態　熟語 →');
      const y=subjectY;
      const bodyY=y<=50?y+(100-y)*.54:y*.46;
-     const person=spot(50,bodyY,'body',null,()=>pick('be'),'orb-body orb-lead');
+     const person=spot(50,bodyY,'body',null,()=>page==='modal'?sub(''):pick('be'),'orb-body orb-lead');
      person.style.height=(Math.max(y,100-y)*.73)+'%';
      person.setAttribute('aria-label',(d?.subj||'主役')+' の状態を選ぶ');
      body(person);
-     const have=spot(19,y,'have','have',()=>pick('have'),'aux gate');
-     label(have,'持つ');
+     headTarget(person,bodyY);
+     if(page==='modal'){modalBar(y);return}
+     const have=m.modal?null:spot(19,y,'have','have',()=>pick('have'),'aux gate');
+     if(have)label(have,'持つ');
      const be=spot(50,y,'be','be',()=>pick('be'),'small-be gate');
      const act=spot(81,y,'do','do',()=>sub('verbs'),'aux gate');
      label(act,'動き');act.dataset.lead='1';
@@ -634,7 +708,7 @@ export function createOrbit(){
    const methods={S:start,V:verbs,C:feelings,O:objects,R:recipient,P:places,more:done};
    methods[role]();
    const controls=el(panel,'div','orb-bar');
-   timeBar(controls,m,guard(k=>edit(()=>{m.tense=k})));
+   ui.timeBar(controls,m);
    const foot=el(panel,'div','pic-footer');
    const prev=()=>{
      if(route){route='';redraw();return}
@@ -667,11 +741,13 @@ export function createOrbit(){
      const b=btn(tools,'',name,()=>edit(()=>{m[key]=key==='q'?(m.q?null:{wh:null}):!m[key]}),m[key]);
      b.disabled=key==='passive'?!passOk(m):m.type==='imp'&&key==='q';
    }
-   const mods=el(tools,'select','');mods.setAttribute('aria-label','助動詞');
-   const possible=new Set(allowedModals(m).map(x=>x.id));
-   for(const [id] of DK_MB){const option=new Option(id||'助動詞',id||'');option.disabled=!!id&&!possible.has(id);mods.add(option)}
-   mods.value=m.modal||'';mods.disabled=!m.pred;
-   mods.onchange=guard(()=>edit(()=>{setModal(m,mods.value||null);const ok=allowedTenses(m,{kind:'main'});if(!ok.includes(m.tense))m.tense=ok.includes('pres')?'pres':ok[0]}));
+   if(m.pred){
+     const mods=el(tools,'select','');mods.setAttribute('aria-label','助動詞');
+     const possible=new Set(allowedModals(m).map(x=>x.id));
+     for(const [id] of DK_MB){const option=new Option(id||'助動詞',id||'');option.disabled=!!id&&!possible.has(id);mods.add(option)}
+     mods.value=m.modal||'';
+     mods.onchange=guard(()=>applyModal(mods.value||null));
+   }
    if(parts.length)btn(tools,'','読上げ',()=>scene.speak('manual',d));
    else btn(tools,'','試聴',()=>scene.speak('test',null,'I am happy.'));
    // Measure after the footer is mounted. Reusing the same stage may leave
@@ -680,7 +756,7 @@ export function createOrbit(){
 
  }
  return {draw,reset,afterPick,
-   menu:()=>({page,prefix,ask,route,det,subjectY}),
-   restore:state=>{({page,prefix,ask,route,det,subjectY}=state)},
-   cancel:stroke.cancel,dispose:stroke.dispose,supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
+   menu:()=>({page,prefix,ask,route,det,subjectY,preWill}),
+   restore:state=>{({page,prefix,ask,route,det,subjectY,preWill}=state)},
+   cancel(){measureHeads?.disconnect();stroke.cancel()},dispose(){measureHeads?.disconnect();stroke.dispose()},supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
 }

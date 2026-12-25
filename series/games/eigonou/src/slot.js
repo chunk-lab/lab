@@ -370,15 +370,20 @@ export function dkKind(sel){ const m=sbM(); if(sel==='S') return 'subj'; return 
 export function dkCands(kind){ const m=sbM(); const cur=kind==='subj'?m.subj:kind==='state'?(m.pred&&m.pred.id):m.obj; let L=[]; try{ L=reelCands(kind,m)||[]; }catch(e){} return L.filter(x=>x&&x!==cur); }
 export function dkSugHtml(kind,q){ q=String(q||'').toLowerCase().trim(); let L=dkCands(kind); if(q) L=L.filter(r=>dkWordMatch(reelLabel(kind,r),q)); else L=L.filter(r=>/^t:/.test(r)).concat(L.filter(r=>!/^t:/.test(r))).slice(0,3);
  return L.slice(0,3).map(r=>'<span class="mbstop dksg1" data-ref="'+sbEsc(r)+'"><b>'+sbEsc(reelLabel(kind,r))+'</b></span>').join(''); }
+export function dkModalRail(m){
+ const al=allowedModals(m).map(x=>x.id);
+ const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===(m.modal||null)));
+ return '<div class="dkmb"><i class="dkln"></i>'+DK_MB.map((x,i)=>'<span class="dkd '+(i===ci?'on ':'')+((x[0]===null||al.includes(x[0]))?'':'off')+'" data-i="'+i+'">'+(x[0]||'ー')+'</span>').join('')+'</div>';
+}
 export function sbDockHtml(m){ SB.dk=[]; const mb=(id)=>id?MD(id).en:'ー';
  const cur=String(m.subj||'').replace(/^p:/,''); const SG=[['i','you','he','she','we','they'],['it','this','that','these','those']].find(x=>x.includes(cur))||['i','you','he','she','we','they']; const pv=predV(m), ps=predS(m);
- const al=allowedModals(m).map(x=>x.id); const mc=m.modal||null; const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===mc));
+ const mc=m.modal||null; const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===mc));
  let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(DK_MB[ci][1])+'</small></div>';
  // 1) 主語バー
  h+='<div class="dkr"><span class="dklab n">だれが</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" data-dk="'+dkAct(()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'"><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
  // 2) 助動詞バー（なぞると変わる）＋ 否定・疑問・受身
  const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" data-dk="'+dkAct(()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'">'+lab+'</span>';
- h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+'<div class="dkmb"><i class="dkln"></i>'+DK_MB.map((x,i)=>'<span class="dkd '+(i===ci?'on ':'')+((x[0]===null||al.includes(x[0]))?'':'off')+'" data-i="'+i+'">'+(x[0]||'ー')+'</span>').join('')+'</div></div>';
+ h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+dkModalRail(m)+'</div>';
  return h+'</div>'; }
 
 
@@ -394,7 +399,7 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  let st=document.getElementById('dkstrip'); if(!st){ st=document.createElement('div'); st.id='dkstrip'; st.textContent='＋ 文を変化させてあそぶ'; cv.appendChild(st); st.onclick=e=>{ e.stopPropagation(); const f=APP.reelFA&&APP.reelFA.jaok; if(f) f(); }; st.addEventListener('pointerdown',e=>e.stopPropagation()); }
  const tl=document.getElementById('tline'), bars=pn.querySelector('#dkbars');
  if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb); if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,bars); }
- else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv) cv.appendChild(tl); }
+ else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv&&(fin||!tl.closest('.lab-timebar'))) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。
  const batch=app.querySelector('.eg-btpill'), dock=open?pn:cv.parentElement;
  if(batch && batch.parentElement!==dock) dock.appendChild(batch);
@@ -536,9 +541,9 @@ DK_MB = [[null,'ふつう'],['might','ひょっと'],['may','かも'],['will','�
 onDoc('click',e=>{ const t=e.target.closest&&e.target.closest('[data-dk]'); if(t&&SB.dk[+t.dataset.dk]){ e.stopPropagation(); SB.dk[+t.dataset.dk](); return; } const s=e.target.closest&&e.target.closest('.dksg1'); if(s){ const k=s.parentNode&&s.parentNode.dataset.sg; if(k) dkApply(k,s.dataset.ref); } },true);
 onDoc('input',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('dkinp')){ const b=e.target.parentNode.querySelector('.dksg'); if(b) b.innerHTML=dkSugHtml(e.target.dataset.k,e.target.value); } });
 onDoc('keydown',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('dkinp')&&e.key==='Enter'){ const k=e.target.dataset.k, q=e.target.value.trim(); if(!q) return; const f=e.target.parentNode.querySelector('.dksg1'); if(f){ dkApply(k,f.dataset.ref); return; } if(k==='obj'){ const ref=sbRef('O',sbText('O',{noun:q,det:'auto',adj:[]})); if(ref){ dkApply('obj',ref); return; } } toast('「'+q+'」は読めませんでした（ことば登録へ）'); } });
-(function(){ let on=false, cap=false; const pick=(x)=>{ const ps=[...document.querySelectorAll('.dkmb .dkd')]; if(!ps.length) return -1; let best=-1,bd=1e9; ps.forEach((p,i)=>{ const r=p.getBoundingClientRect(); const c=(r.left+r.right)/2; const d=(x>=r.left&&x<=r.right)?0:Math.abs(x-c); if(d<bd){ bd=d; best=i; } }); return best; };
+(function(){ let on=false, cap=false; const pick=(x)=>{ const ps=[...document.querySelectorAll('.finbar .dkmb .dkd')]; if(!ps.length) return -1; let best=-1,bd=1e9; ps.forEach((p,i)=>{ const r=p.getBoundingClientRect(); const c=(r.left+r.right)/2; const d=(x>=r.left&&x<=r.right)?0:Math.abs(x-c); if(d<bd){ bd=d; best=i; } }); return best; };
  const go=(x)=>{ const i=pick(x); if(i<0) return; const m=sbM(); const al=allowedModals(m).map(y=>y.id); const id=DK_MB[i][0]; if(id!==null&&!al.includes(id)) return; if((m.modal||null)===id) return; finModal(id,true); };
- onDoc('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.dkmb')){ on=true; APP.dkDrag=true; const d=document.querySelector('.dk2'); if(d) d.classList.add('drag'); go(e.clientX); } },true);
+ onDoc('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.finbar .dkmb')){ on=true; APP.dkDrag=true; const d=document.querySelector('.dk2'); if(d) d.classList.add('drag'); go(e.clientX); } },true);
  onDoc('pointermove',e=>{ if(!on) return; if(!cap){ cap=true; try{ document.getElementById('scene').setPointerCapture(e.pointerId); }catch(x){} } go(e.clientX); },true);
  const up=()=>{ if(!on) return; on=false; cap=false; APP.dkDrag=false; const d=document.querySelector('.dk2'); if(d) d.classList.remove('drag'); }; onDoc('pointerup',up,true); onDoc('pointercancel',up,true); })();
 (function(){ const o=renderScene; set_renderScene(function(){ const r=o.apply(this,arguments); try{ dkSync(); }catch(e){} return r; }); })();

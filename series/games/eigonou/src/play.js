@@ -1497,7 +1497,7 @@ export function tlDraw(c){
 }
 export function updateTimeline(){
  const el=$('#tline'); if(!tlVisible()){ el.classList.remove('show'); return; } el.classList.add('show');
- const c=AC(), kind=APP.active; el.dataset.period=c.tense?.startsWith('past')?'past':c.tense?.startsWith('fut')?'fut':'pres'; const al=allowedTenses(c,{kind}); const stops=isFree()?tlStops(c):tlStops(c).filter(t=>al.includes(t)||c.tense===t); const moreAv=false;
+ const c=AC(), kind=APP.active; const al=allowedTenses(c,{kind}); const stops=isFree()?tlStops(c):tlStops(c).filter(t=>al.includes(t)||c.tense===t); const moreAv=false;
  el.querySelector('.tvis').innerHTML=tlDraw(c);
  el.style.height='90px'; el.querySelector('.tstops').style.height='46px';
  const NMJ={pastperf:'過去完了形',past:'過去形',pastperfprog:'過去完了進行形',pastprog:'過去進行形',perf:'現在完了形',perfprog:'現在完了進行形',pres:'現在形',prog:'現在進行形',futperf:'未来完了形',futperfprog:'未来完了進行形',fut:'未来形',futprog:'未来進行形'};
@@ -1508,9 +1508,24 @@ export function updateTimeline(){
  
  el.querySelector('.tlock').textContent = c.time&&al.length<stops.length ? '「'+TM(c.time).ja+'」に合う所だけ動かせます' : '';
 }
+// The builder and completed sentence use the same ordered stops and hit areas.
+export function timelineTarget(el,c,clientX,target){
+ const r=el.querySelector('.track').getBoundingClientRect();
+ const x=(clientX-r.left)/r.width*100;
+ const allowed=allowedTenses(c,{kind:APP.active});
+ const ok=tlStops(c).filter(t=>allowed.includes(t));
+ const anchor=target?.closest?.('.tanc span');
+ if(anchor&&ok.includes(anchor.dataset.t))return anchor.dataset.t;
+ let best=null,distance=Infinity;
+ for(const t of ok){
+   const d=Math.abs(tlPos(c,t)-x);
+   if(d<distance){distance=d;best=t}
+ }
+ return best;
+}
 export function initTimeline(){
  const el=$('#tline'); let drag=false, startT=null;
- const snap=(clientX,clientY,tg)=>{ const r=el.querySelector('.track').getBoundingClientRect(); const x=(clientX-r.left)/r.width*100; const c=AC(); const al=allowedTenses(c,{kind:APP.active}); let best=null,bd=1e9; const ok=tlStops(c).filter(t=>al.includes(t)); const an=tg&&tg.closest?tg.closest('.tanc span'):null; if(an&&ok.includes(an.dataset.t)) best=an.dataset.t; if(!best) ok.forEach(t=>{ const d=Math.abs(tlPos(c,t)-x); if(d<bd){bd=d;best=t;} }); if(best && best!==c.tense){ c.tense=best; APP.tenseSet=true; normalize(); renderBar(); renderScene(); updateTimeline(); renderCanvasSentence(); if(APP.finished) say(sentenceText(APP.S)); if(navigator.vibrate) navigator.vibrate(8); } };
+ const snap=(clientX,clientY,tg)=>{ const c=AC(),best=timelineTarget(el,c,clientX,tg); if(best && best!==c.tense){ c.tense=best; APP.tenseSet=true; normalize(); renderBar(); renderScene(); updateTimeline(); renderCanvasSentence(); if(APP.finished) say(sentenceText(APP.S)); if(navigator.vibrate) navigator.vibrate(8); } };
  el.querySelector('.tmore').addEventListener('pointerdown',e=>e.stopPropagation());
  el.querySelector('.tmore').addEventListener('click',e=>{ e.stopPropagation(); APP.tlMore=true; updateTimeline(); renderBar(); });
  el.addEventListener('pointerdown',e=>{ resetIdle(); APP.tlBusy=true; if(e.target.closest('.tmore')) return; e.stopPropagation(); drag=true; startT=AC().tense; APP.hist.push(snapshot()); el.setPointerCapture(e.pointerId); el.classList.add('drag'); snap(e.clientX,e.clientY,e.target); });
