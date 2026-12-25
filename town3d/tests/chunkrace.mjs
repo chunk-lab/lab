@@ -31,7 +31,13 @@ for(const [id] of DRIVERS){
 }
 import {gasGesture} from '../src/apps/gamebox/chunkrace/gesture.js';
 import {starts,blanks,words,byId,curriculum,tasks,catalogue} from '../src/apps/gamebox/chunkrace/lessons.js';
-assert.equal(starts.length,24);assert.equal(words.length,120);assert.equal(blanks.length,48);
+import {clips} from '../src/apps/gamebox/chunkrace/voice.js';
+assert(starts.length>=338);assert.equal(starts.length,clips.length);
+for(const [pack,start,len] of clips){
+ const bytes=fs.statSync(new URL('../assets/chunkrace/listen'+(pack||'')+'.mp3',import.meta.url)).size;
+ assert(start>=0&&len>.1&&len<3.8&&bytes>4000*(start+len));
+}
+assert.equal(words.length,120);assert.equal(blanks.length,48);
 assert(fs.statSync(new URL('../assets/chunkrace/listen.mp3',import.meta.url)).size>100000);
 assert.equal(new Set(catalogue.map(n=>n.id)).size,catalogue.length);
 assert.equal(new Set(catalogue.map(n=>n.phrase)).size,catalogue.length);
@@ -45,7 +51,7 @@ for(let seed=1;seed<=100;seed++){
  assert.deepEqual(m,curriculum(seed,2,seed%3));
  assert.equal(m.start.options[m.start.answer],starts[m.start.clip].id);
  assert.equal(new Set(m.start.options.map(id=>byId[id].ja)).size,3);
- assert.equal(new Set(m.gates.map(n=>n.id)).size,10);
+ assert.equal(new Set(m.gates.map(n=>n.id)).size,12);
  for(const q of m.gates){
   const n=byId[q.id];assert.equal(new Set(q.options).size,3);
   assert.equal(n.prompt.replace('_',n.choices[0]),n.phrase);
@@ -60,7 +66,7 @@ for(let seed=1;seed<=100;seed++){
    assert(u.options.includes(u.id));fuel.add(u.id);
   }
  }
- assert.equal(fuel.size,20);
+ assert.equal(fuel.size,10);
 }
 const all=[0,1,2,3,4,5], testRace=()=>createRace({humans:all});
 function advance(r,ticks,input=[]){for(let i=0;i<ticks;i++)stepRace(r,input);}
@@ -96,42 +102,62 @@ for(let j=0;j<8;j++){
  const g=testRace(),c=g.cars[0];advance(g,65,[{gas:true}]);assert(c.v>12);
  advance(g,46,[{gas:true,brake:true}]);assert.equal(c.v,0);
 }
-for(let spent=0;spent<=5;spent++){
- const r=testRace(),c=r.cars[0];
- for(let k=0;k<spent;k++){
-  stepRace(r,[k%2?{spill:true}:{attack:4}]);advance(r,90);
+// Two humans can study at different speeds. Positions, power timers and the
+// race clock must be identical while they answer. Each prize is unique per stop.
+for(let spent=0;spent<=TANK;spent++){
+ const r=createRace({humans:[0,1],seed:47}),[c,d]=r.cars;
+ for(let j=0;j<spent;j++){
+  stepRace(r,[{spill:true}]);c.cool=0;
  }
  assert.equal(c.fuel,TANK-spent);
- if(!c.fuel){stepRace(r,[{attack:0}]);assert.equal(c.spike,-1);assert.equal(c.fuel,0);assert.equal(c.spent,5);}
- for(let j=0;j<2;j++){
-  advance(r,1,[{gas:true}]);
-  while(!c.pit&&r.t<180)stepRace(r,[{gas:true}]);
-  const p=c.pit,q=pitLesson(r,c),target=nextPit(r,c);
-  assert(p);assert.equal(p.total,5+(j===0?spent:0));assert.equal(c.s,target);
-  advance(r,60,[{gas:true,attack:4,spill:true}]);assert.equal(c.s,target);
-  stepRace(r,[{chunk:1}]);assert.equal(p.chunk,0);assert.equal(p.errors,1);
-  advance(r,25);
-  while(p.chunk<q.chunks.length){
-   stepRace(r,[{chunk:p.chunk}]);advance(r,19);
-  }
-  const n=q.fuel[0];stepRace(r,[{answer:n.options.find(k=>k!==n.id)}]);assert.equal(p.filled,0);
-  advance(r,30);
-  for(let k=0;k<p.total;k++){
-   assert.equal(c.s,target);assert(c.pit);
-   stepRace(r,[{answer:q.fuel[k].id}]);advance(r,10);
-  }
-  assert.equal(c.pit,null);assert.equal(c.stops,j+1);assert.equal(c.fuel,5);
+ if(!c.fuel){stepRace(r,[{attack:0}]);assert.equal(c.spike,-1);}
+ c.s=nextPit(r,c)-.01;c.v=23;d.s=c.s-7;d.v=21;
+ stepRace(r,[{gas:true},{gas:true}]);
+ const q=pitLesson(r,c),tick=r.tick,pos=()=>r.cars.map(v=>[v.s,v.x,v.v,v.cool,v.place,v.air]);
+ const saved=pos();
+ assert(r.cars.every(v=>v.pit));assert.equal(q.fuel.length,5);
+ stepRace(r,[{chunk:1}]);assert.equal(c.pit.errors,1);advance(r,45);
+ for(let i=0;i<3;i++){stepRace(r,[{chunk:i},{chunk:i}]);advance(r,8);}
+ assert(c.pit.fixed);assert(r.log.some(e=>e.stage==='pit'&&!e.ok));
+ while(r.pit.reveal)stepRace(r);
+ for(let j=0;j<5;j++){
+  const pump=q.fuel[j];
+  assert.equal(r.pit.index,j);advance(r,74);
+  stepRace(r,[{answer:pump.id}]);assert(!r.pit.reveal);
+  advance(r,j===3?360:35);
+  assert.equal(r.tick,tick);assert.deepEqual(pos(),saved);
+  const cmd=[{answer:-1},{answer:j===2?pump.options.find(n=>n!==pump.id):pump.id}];
+  const restored=restore(snapshot(r));stepRace(restored,cmd);stepRace(r,cmd);
+  assert.equal(snapshot(restored),snapshot(r));
+  if(j===0)assert.equal(r.pit.winner,0);
+  if(j===1)assert.equal(r.pit.winner,1);
+  if(j===2)assert(r.log.some(x=>x.stage==='fuel'&&!x.ok));
+  while(r.pit?.reveal)stepRace(r);
  }
- assert.equal(c.refills,10+spent);
- assert(r.log.some(e=>e.stage==='pit'&&!e.ok));assert(r.log.some(e=>e.stage==='fuel'&&!e.ok));
+ assert.equal(r.pit,null);assert.equal(r.tick,tick);assert.deepEqual(pos(),saved);
+ assert.equal(c.refills,5);assert.equal(d.refills,4);assert.equal(c.wins,1);assert.equal(d.wins,1);
+ assert.equal(c.fuel,5);assert(c.prize&&d.prize);assert.notEqual(c.prize,d.prize);
+ stepRace(r,[{use:true}]);assert(!c.prize&&d.prize);
 }
-for(let j=0;j<5;j++)for(const right of [true,false]){
+// Timeout cannot strand a disconnected seat or eat up race time.
+{
+ const r=createRace({humans:[0,1]}),c=r.cars[0];
+ c.s=nextPit(r,c);c.fuel=0;stepRace(r);
+ const at=r.tick;for(let j=0;j<4500&&r.pit;j++)stepRace(r);
+ assert(!r.pit);assert.equal(r.tick,at);assert.equal(c.stops,1);assert.equal(c.fuel,1);assert(!c.prize);
+}
+{
+ const r=testRace(),c=r.cars[0];c.s=205;c.v=29;
+ stepRace(r,[{brake:true}]);assert(c.skid);
+ advance(r,55,[{gas:true}]);assert(c.jet>0&&c.drifts===1);
+}
+for(let j=0;j<6;j++)for(const right of [true,false]){
  const r=testRace(),c=r.cars[0];
  c.gate=j;c.stops=j>=2?1:0;
  const q=gateQuestion(r,c);
  c.s=nextGate(r,c)-.05;c.v=23;c.x=LANES[q.options.findIndex(x=>(x===byId[q.id].choices[0])===right)];
  stepRace(r,[{gas:true}]);assert.equal(c.correct,Number(right));assert.equal(c.wrong,1-Number(right));
- assert.equal(!!c[['boost','shield','grip','armor','boost'][j]],right);
+ assert.equal(!!c.boost,right);
 }
 for(let course=0;course<3;course++){
  const r=createRace({course,level:course,humans:[0,1],seed:91,launch:[true,false]});
@@ -140,12 +166,12 @@ for(let course=0;course<3;course++){
   const cmd=r.cars.slice(0,2).map(c=>{
    if(!c.pit)return t===30?{attack:c.i?4:0,gas:true}:{gas:true};
    const p=c.pit,q=pitLesson(r,c);
-   return p.chunk<q.chunks.length?{chunk:p.chunk}:{answer:q.fuel[p.filled].id};
+   return r.pit.index<0?{chunk:p.chunk}:{answer:q.fuel[r.pit.index].id};
   });
   stepRace(r,cmd);stepRace(copy,cmd);
  }
  assert.equal(snapshot(r),snapshot(copy));assert.deepEqual(r.order.map(i=>r.cars[i].place),[1,2,3,4,5,6]);
- for(const c of r.cars)assert(c.stops===2&&c.gate===10&&c.finish>0&&Number.isFinite(c.finish));
+ for(const c of r.cars)assert(c.stops===2&&c.gate===12&&c.finish>0&&Number.isFinite(c.finish));
 }
 {
  let gate,starts=0,ends=0,learned=0,save;
@@ -154,8 +180,8 @@ for(let course=0;course<3;course++){
  const {a,menu,tick,action}=test;
  menu();action('course');action('start');assert.equal(a.screen,'help');action('helpDone');
  assert.equal(starts,0);gate();gate();assert.equal(starts,1);
- assert.equal(a.screen,'listen');action('choose:'+a.race.lesson.start.answer);assert(a.race.cars[0].launched);
- action('go');for(let i=0;i<240;i++)tick(1/60);
+ assert.equal(a.screen,'count');await Promise.resolve();tick(2);action('choose:'+a.race.lesson.start.answer);assert(a.race.cars[0].launched);
+ for(let i=0;i<240;i++)tick(1/60);
  const pause=()=>{action('pause');const stop=a.race.tick;tick(.1);assert.equal(a.race.tick,stop);action('resume');};
  pause();let pits=0;
  for(let i=0;i<130;i++)tick(1/60);
@@ -172,16 +198,17 @@ for(let course=0;course<3;course++){
     for(let k=0;k<q.chunks.length;k++){action('chunk:'+k);action('chunk:'+k);}
     for(let f=0;f<24;f++)tick(1/30);
     assert.equal(c.pit.chunk,q.chunks.length);assert.equal(c.pit.errors,0);
+    while(a.race.pit.index<0)tick(1/30);
     action('fuel:'+q.fuel[0].id);action('fuel:'+q.fuel[0].id);
     tick(.2);assert.equal(c.pit.filled,1);
    }
    const p=c.pit,q=pitLesson(a.race,c);
-   action(p.chunk<q.chunks.length?'chunk:'+p.chunk:'fuel:'+q.fuel[p.filled].id);
+   action(a.race.pit.index<0?'chunk:'+p.chunk:'fuel:'+q.fuel[a.race.pit.index].id);
   }
   tick(1/30);
  }
- assert.equal(pits,2);assert.equal(a.screen,'result');assert.equal(ends,1);assert(learned>20);
- assert(save.best['pit-0-0']>0);assert(Object.keys(save.seen).length>20);
+ assert.equal(pits,2);assert.equal(a.screen,'result');assert.equal(ends,1);assert.equal(learned,a.race.log.filter(k=>k.ok).length);assert.equal(a.race.log.length,25);
+ assert(save.best['rush-0-0']>0);assert(Object.keys(save.seen).length>=10);
  action('review');assert(a.list.length);action('back');action('again');assert.equal(starts,1);
  test.destroy();gate();assert.equal(starts,1);
 }

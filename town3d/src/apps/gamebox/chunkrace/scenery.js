@@ -1,3 +1,4 @@
+import {PADS} from './tracks.js';
 import {TAU,mix,clamp,randomSource,mod} from './tracks.js';
 import {Mesh,rgb} from './geometry.js';
 const pearl='#fffaf1',pink='#fa5277',ink='#2d4565';
@@ -92,6 +93,7 @@ export function buildTerrain(track){
    ribbon(b,a,d,river?.2:-7,7,0,t.road);
    if(river){ribbon(b,a,d,-7,.2,-.035,t.water);ribbon(water,a,d,-7,.2,.018,s%6?'#a8f3ff':'#d8fcff');}
    for(const side of [-1,1]){
+    b.base(0,0,0);
     const seaSide=k===0&&side===-1&&s<L*.77||k===2&&side===-1&&s>L*.45;
     const tint=seaSide||river?t.water:t.land;
     ribbon(b,a,d,side*7,side*26,-.22,tint,-1.25);
@@ -153,10 +155,10 @@ export function buildTerrain(track){
    }
   }
   b.base(0,0,0);
-  [.194,.404,.826].forEach((f,j)=>{
+  PADS.forEach(([f,x,j])=>{
    const s=f*L;if(s<start||s>=start+40)return;
-   const x=[-3.8,3.8,0][j],h=j===2?.65:.04;
-   ribbon(b,point(s-6),point(s),x-2.18,x+2.18,.04,j===2?'#f65956':'#ff9628');
+   const h=j?.65:.04;
+   ribbon(b,point(s-6),point(s),x-2.18,x+2.18,.04,j?'#f65956':'#ff9628');
    for(let i=0;i<3;i++)for(let v of [-1,1]){
     const o=s-5.85+i*1.84;
     const pts=[[o,x+2*v],[o+1.03,x],[o+1.86,x],[o+.83,x+2*v]].map(([q,w])=>{let p=point(q,w,.071+h*(q-s+6)/6);return [p.x,p.y,p.z];});

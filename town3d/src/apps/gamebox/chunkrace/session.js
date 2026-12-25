@@ -1,6 +1,7 @@
 import {circuit,clamp} from './tracks.js';
 import {byId,catalogue} from './lessons.js';
-import {createRace,stepRace,STEP,bonus,DIRECTIONS} from './engine.js';
+import {actions} from './language.js';
+import {createRace,stepRace,STEP,DIRECTIONS} from './engine.js';
 export function raceSession(host,makeAudio){
  const pref={seen:{},best:{},voice:true,music:true,sfx:true,lite:false,course:0,driver:0,level:0,...(host.read?.()||{})};
  if(!pref.seen||typeof pref.seen!=='object')pref.seen={};
@@ -25,44 +26,53 @@ export function raceSession(host,makeAudio){
   if(fresh)store();call('learn',n);
  }
  function finish(){
-  const r=a.race,c=r.cars[0],key='pit-'+a.course+'-'+a.level;
+  const r=a.race,c=r.cars[0],key='rush-'+a.course+'-'+a.level;
   a.best=!pref.best[key]||pref.best[key]>c.finish;
   if(a.best)pref.best[key]=c.finish;
   const entries=new Map();
   for(const item of r.log)if(item.player===0&&(!entries.has(item.id)||!item.ok))entries.set(item.id,item);
   a.reviewItems=[...entries.values()].sort((u,v)=>Number(u.ok)-Number(v.ok));
   store();audio.stop();audio.effect('win');screen('result');
-  call('finish',{place:c.place,track:a.course,level:a.level,seconds:c.finish,words:c.refills,completed:c.stops+c.correct,
+  call('finish',{place:c.place,track:a.course,level:a.level,seconds:c.finish,words:c.refills,completed:r.log.filter(q=>q.player===0&&q.ok&&q.stage==='pit').length+c.correct,
    misses:a.reviewItems.filter(v=>!v.ok).length,seed:r.seed,attacks:c.spent});
  }
- function replay(){
-  const s=a.race.lesson.start,token=a.race;
-  a.heard=true;a.speechFail=false;
-  Promise.resolve(audio.listen(s.clip,byId[s.options[s.answer]].phrase+'!')).then(ok=>{
-   if(alive&&a.screen==='listen'&&token===a.race&&ok===false){a.speechFail=true;a.dirty=true;}
+ function countdown(listen=true){
+  a.listening=listen;a.count=listen?5:1.7;a.buffering=listen&&a.chosen===null;a.timeout=0;
+  screen('count');
+  if(!a.buffering){audio.effect('count');return;}
+  const s=a.race.lesson.start,token=++serial;
+  Promise.resolve(audio.listen(s.clip,byId[s.options[s.answer]].phrase)).then(ok=>{
+   if(alive&&a.screen==='count'&&token===serial){a.speechFail=!ok;a.buffering=false;a.dirty=true;}
   });
  }
  function start(){
   const before=a.screen,token=++serial;
   function ok(){
    if(!alive||a.screen!==before||token!==serial)return;
-   serial++;gameNo++;pref.pitIntro=true;store();
-   a.race=createRace({driver:a.driver,course:a.course,level:a.level,seed:(host.seed??Date.now())+gameNo});
-   a.toast=null;a.first=false;a.chosen=null;a.heard=false;a.speechFail=false;
-   screen('listen');call('start',{course:a.course,level:a.level});replay();
+   serial++;pref.rushIntro=true;
+   const recent=Array.isArray(pref.recent)?pref.recent.slice(-40):[];
+   const seed=host.seed??Date.now();
+   for(let tries=0;tries<128;tries++){
+    a.race=createRace({driver:a.driver,course:a.course,level:a.level,seed:seed+(++gameNo)});
+    if(host.seed!=null||!recent.includes(a.race.lesson.start.clip))break;
+   }
+   pref.recent=[...recent,a.race.lesson.start.clip];store();
+   a.toast=null;a.burst=null;a.first=false;a.chosen=null;a.heard=false;a.speechFail=false;
+   call('start',{course:a.course,level:a.level});countdown();
   }
   if(host.gate)host.gate(ok);else ok();
  }
  function answer(j){
   if(a.chosen!==null)return;
   const r=a.race,s=r.lesson.start,p=byId[s.options[s.answer]],ok=j===s.answer;
-  a.chosen=j;audio.stopSpeech();
+  a.chosen=j;a.dirty=true;audio.stopSpeech();
+  r.log.push({player:0,id:p.id,ok,stage:'listen'});
   if(j>=0){
-   r.log.push({player:0,id:p.id,ok,stage:'listen'});if(ok)storeLearn(p);
+   if(ok)storeLearn(p);
    audio.effect(ok?'ready':'wrong');
   }
   r.cars[0].launched=ok;
-  if(ok){r.cars[0].v=10;r.cars[0].boost=2.4;}
+  if(ok){r.cars[0].v=18;r.cars[0].boost=1.95;}
  }
  function openBook(review){
   a.review=review;a.page=0;
@@ -70,7 +80,7 @@ export function raceSession(host,makeAudio){
   screen('book');
  }
  function pause(){
-  if(!['run','pit','count','listen'].includes(a.screen))return;
+  if(!['run','pit','count'].includes(a.screen))return;
   a.pauseBack=a.screen;audio.stop();screen('pause');
  }
  function flash(msg,color='#ffe35b',sec=1.15,sub=''){a.toast={msg,color,until:a.race.t+sec,sub};}
@@ -82,35 +92,29 @@ export function raceSession(host,makeAudio){
   if(id==='pause'){pause();return;}
   if(a.screen==='run'){
    if(id.startsWith('attack'))command.attack=Number(id.slice(6));
+   if(id==='use')command.use=true;
    if(id==='spill')command.spill=true;
    return;
   }
   if(a.screen==='pit'){
    const c=a.race.cars[0],p=c.pit,q=a.race.lesson.service[c.stops];
-   if(id.startsWith('chunk:')){
+   if(a.race.pit.reveal||p.at)return;
+   if(id.startsWith('chunk:')&&a.race.pit.index<0){
     // Keep rapid taps on distinct cards in order through the brief correct-answer lock.
     const k=Number(id.slice(6));
     if(k>=p.chunk&&q.chunks.includes(k)&&!pendingChunks.includes(k))pendingChunks.push(k);
    }
-   if(id.startsWith('fuel:')&&p.chunk===q.chunks.length&&pendingWord===null){
+   if(id.startsWith('fuel:')&&a.race.pit.index>=0&&pendingWord===null){
     const answer=Number(id.slice(5));
-    if(q.fuel[p.filled].options.includes(answer))pendingWord={index:p.filled,answer};
+    const index=a.race.pit.index;if(q.fuel[index].options.includes(answer))pendingWord={index,answer};
    }
    if(id==='tip'){a.pitHint=true;a.dirty=true;}
    return;
   }
+  if(a.screen==='count'&&a.listening&&!a.buffering&&id.startsWith('choose:'))answer(Number(id.slice(7)));
   if(['count','load'].includes(a.screen))return;
   if(id!=='hear'&&!id.startsWith('listen:'))audio.effect('click');
   a.dirty=true;
-  if(a.screen==='listen'){
-   if(id==='hear')replay();
-   if(id.startsWith('choose:'))answer(Number(id.slice(7)));
-   if(id==='skip')answer(-1);
-   if(id==='go'&&a.chosen!==null){
-    a.count=3;a.afterCount='run';screen('count');audio.start();audio.effect('count');
-   }
-   return;
-  }
   if(id==='settings'){settingsBack=a.screen;screen('settings');}
   else if(id==='help'){helpBack=a.screen;a.first=false;screen('help');}
   else if(id==='back'){
@@ -122,12 +126,12 @@ export function raceSession(host,makeAudio){
   else if(id==='course')screen('course');
   else if(id==='home')menu();
   else if(id==='resume'){
-   if(a.pauseBack==='listen'){screen('listen');if(a.chosen===null)replay();return;}
+   if(a.pauseBack==='count'){countdown(a.listening);return;}
    if(a.pauseBack==='pit'){screen('pit');audio.start();return;}
-   a.count=a.pauseBack==='count'?3:1.65;screen('count');audio.start();
+   countdown(false);
   }
   else if(id==='quit')a.quit=true;
-  else if(id==='start'&&!pref.pitIntro){helpBack='course';a.first=true;screen('help');}
+  else if(id==='start'&&!pref.rushIntro){helpBack='course';a.first=true;screen('help');}
   else if(id==='helpDone'){if(a.first)start();else screen(helpBack);}
   else if(id==='again'||id==='start')start();
   else if(id==='book'||id==='review')openBook(id==='review');
@@ -150,22 +154,25 @@ export function raceSession(host,makeAudio){
  function event(e){
   if(e.i!==0)return;
   switch(e.type){
-  case 'study':storeLearn(byId[e.id]);break;
+  case 'study':if(e.ok)storeLearn(byId[e.id]);break;
   case 'gate':{
    const n=byId[e.id];audio.effect(e.ok?'power':'wrong');
-   flash(n.phrase,e.ok?'#8bffed':'#ffccd3',2.15,e.ok?'正解！  '+bonus[e.b]:'正解は '+n.choices[0]);audio.say(n.phrase);break;
+   flash(n.phrase,e.ok?'#8bffed':'#ffccd3',2.15,e.ok?'正解！  '+actions[e.power][0]:'正解は '+n.choices[0]);audio.say(n.phrase);break;
   }
-  case 'pit':a.pitHint=false;screen('pit');audio.effect('ready');break;
+  case 'pit':a.pitHint=false;screen('pit');audio.update(a.race.cars[0]);audio.effect('ready');break;
   case 'bolt':case 'fill':a.pitHint=false;audio.effect('word');break;
   case 'fixed':audio.effect('ready');audio.say(byId[e.id].phrase+'!');break;
   case 'wrong':pendingChunks.length=0;audio.effect('wrong');break;
+  case 'prize':audio.effect('ready');break;
+  case 'cast':flash(actions[e.power][0]+'！');audio.effect('power');break;
   case 'release':screen('run');flash('PIT OUT!',undefined,1.2,'アクセルを長押し');audio.effect('go');break;
   case 'spill':case 'attack':audio.effect('power');flash(e.type==='spill'?'燃料を散布！':DIRECTIONS[e.dir]+'にトゲ！','#ffca32',.83);break;
   case 'blocked':flash(e.empty?'攻撃用の燃料が空だよ':'今は発動できないよ','#ffd9dc',.74);break;
-  case 'strike':flash('HIT!',undefined,.93);audio.effect('ready');break;
+  case 'strike':a.burst={text:'HIT!',until:a.race.t+.75};audio.effect('ready');break;
+  case 'slide':audio.effect('slide');break;
   case 'pad':case 'ramp':case 'drift':case 'land':audio.effect('drift');if(e.type==='drift')flash('ドリフトターボ！');break;
   case 'lap':flash('FINAL LAP!',undefined,1.65);audio.effect('go');break;
-  case 'hit':audio.effect('hit');flash(e.kind==='oil'?'スリップ！':'トゲにヒット！','#ffadc3',.86);break;
+  case 'hit':a.burst={text:'OUCH!',until:a.race.t+.54};audio.effect('hit');flash(e.kind==='oil'?'スリップ！':e.kind==='snow'?'雪玉にヒット！':'クラッシュ！','#ffadc3',.86);break;
   case 'block':flash('ブロック！','#65ffff');audio.effect('word');break;
   case 'finish':finish();break;
   }
@@ -174,9 +181,21 @@ export function raceSession(host,makeAudio){
   if(!alive)return;
   a.time+=dt;
   if(a.screen==='count'){
+   if(a.buffering){
+    a.timeout+=dt;
+    if(a.timeout>3){serial++;audio.stopSpeech();a.speechFail=true;a.buffering=false;}
+    return;
+   }
    const old=Math.ceil(a.count);a.count-=dt;
-   if(a.count<=-.38){a.screen='run';a.dirty=true;call('screen','run');return;}
-   if(Math.ceil(a.count)<old)audio.effect(old===1?'go':'count');
+   if(a.count<=0){
+    if(a.listening&&a.chosen===null)answer(-1);
+    audio.stopSpeech();audio.start();audio.effect('go');
+    a.screen='run';a.dirty=true;call('screen','run');elapsed=0;
+    const c=a.race.cars[0];c.gasGrace=.86;
+    if(a.listening)flash(c.launched?'ROCKET START!':'GO!',undefined,1.05,'アクセル長押し');
+    return;
+   }
+   if(old<=4&&Math.ceil(a.count)<old)audio.effect('count');
    return;
   }
   if(!['run','pit'].includes(a.screen))return;
@@ -186,10 +205,10 @@ export function raceSession(host,makeAudio){
    elapsed-=STEP;
    const turn=Number(a.pressed.has('right'))-Number(a.pressed.has('left'))||a.steer;
    if(a.pressed.has('gas'))grace=.22;else grace=Math.max(0,grace-STEP);
-   if(c.pit&&r.tick+1>=c.pit.unlock){
+   if(c.pit&&!r.pit.reveal&&r.pit.age+1>=c.pit.unlock){
     if(pendingChunks.length)command.chunk=pendingChunks.shift();
     else if(pendingWord){
-     if(pendingWord.index===c.pit.filled)command.answer=pendingWord.answer;
+     if(pendingWord.index===r.pit.index)command.answer=pendingWord.answer;
      pendingWord=null;
     }
    }

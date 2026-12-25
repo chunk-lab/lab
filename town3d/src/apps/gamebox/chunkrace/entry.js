@@ -156,19 +156,28 @@ export function mountRace(el,host={}){
   e.preventDefault();e.stopPropagation();sess.unlock();
   try{hud.setPointerCapture(e.pointerId);}catch{}
   const p=coords(e),id=area(p);
-  ptr.set(e.pointerId,{...p,id,scr:a.screen});
+  ptr.set(e.pointerId,{...p,id,scr:a.screen,quiz:a.race?.pit?.index});
   if((a.screen==='run'||a.screen==='count')&&id==='gas')flick.down(e.pointerId,e.clientX,e.clientY,e.timeStamp);
   refresh();
   if(a.screen==='run'||id==='pause')sess.action(id);
  }
  function tryFlick(e){
   const dir=flick.move(e.pointerId,e.clientX,e.clientY,e.timeStamp);
-  if(dir!=null){sess.action('attack'+dir);a.armed=false;}
+  if(dir!=null){ptr.get(e.pointerId).fired=true;sess.action('attack'+dir);a.armed=false;}
  }
  function move(e){
   const p=ptr.get(e.pointerId);if(!p||a.screen!=='run')return;
   const q=coords(e);
-  if(p.id==='gas'){tryFlick(e);return;}
+  if(p.id==='gas'){
+   tryFlick(e);
+   if(!p.fired&&!flick.armed&&area(q)==='brake'){
+    flick.up(e.pointerId,e.timeStamp,true);p.id='brake';refresh();
+   }
+   return;
+  }
+  if(p.id==='brake'&&area(q)==='gas'){
+   p.id='gas';flick.reset();flick.down(e.pointerId,e.clientX,e.clientY,e.timeStamp);refresh();return;
+  }
   if(!p.id&&p.x<a.w*.58){
    const d=q.x-p.x;if(Math.abs(d)>4||p.dragging){p.dragging=true;sess.drag(clamp(d/59,-1,1));}
   }
@@ -184,9 +193,9 @@ export function mountRace(el,host={}){
   }
   ptr.delete(e.pointerId);refresh();e.preventDefault();
   if(p.dragging)sess.drag(0);
-  if(e.type==='pointerup'&&p.scr===a.screen&&a.screen!=='run'&&p.id&&p.id===area(coords(e)))sess.action(p.id);
+  if(e.type==='pointerup'&&p.scr===a.screen&&p.quiz===a.race?.pit?.index&&a.screen!=='run'&&p.id&&p.id===area(coords(e)))sess.action(p.id);
  }
- const map={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'drift',Space:'spill'};
+ const map={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'drift',Space:'spill',KeyE:'use'};
  const dirs=['Numpad8','Numpad9','Numpad6','Numpad3','Numpad2','Numpad1','Numpad4','Numpad7'];
  function key(e){
   if(dead||host.blocked?.()||!root.isConnected||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -195,18 +204,18 @@ export function mountRace(el,host={}){
   e.preventDefault();e.stopPropagation();if(e.repeat)return;
   if(!down){keys.delete(id);refresh();return;}
   if(code==='Escape'||code==='KeyP'){
-   if(['run','count','pit','listen'].includes(a.screen))sess.pause();
+   if(['run','count','pit'].includes(a.screen))sess.pause();
    else if(a.screen==='pause')sess.action('resume');
    else if(a.screen==='menu'&&a.exit)sess.action('exit');
    else sess.action('back');
   }else if(['run','count'].includes(a.screen)){
+   if(a.screen==='count'&&digit>=0&&digit<3)sess.action('choose:'+digit);
    if(id){keys.add(id);refresh();sess.action(id);}
    if(dirs.includes(code))sess.action('attack'+dirs.indexOf(code));
   }else if(a.screen==='pit'&&digit>=0){
    const list=a.areas.filter(b=>/^(chunk|fuel):/.test(b.id));sess.action(list[digit]?.id);
-  }else if(a.screen==='listen'&&digit>=0&&digit<3)sess.action('choose:'+digit);
-  else if(a.screen==='listen'&&code==='KeyR')sess.action('hear');
-  else if(code==='Enter'){const next={menu:'course',course:'start',help:'helpDone',pause:'resume',result:'again',book:'back',settings:'back',listen:'go'}[a.screen];if(next)sess.action(next);}
+  }
+  else if(code==='Enter'){const next={menu:'course',course:'start',help:'helpDone',pause:'resume',result:'again',book:'back',settings:'back'}[a.screen];if(next)sess.action(next);}
   else if((id==='left'||id==='right')&&a.screen==='menu')sess.action(id==='left'?'prev':'next');
   else if((id==='left'||id==='right')&&a.screen==='course')sess.action('track'+((a.course+(id==='left'?2:1))%3));
  }

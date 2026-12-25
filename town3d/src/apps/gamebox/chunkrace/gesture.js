@@ -13,7 +13,8 @@ export function gasGesture(){
    if(hold?.id!==id)return;
    const dx=x-hold.x,dy=y-hold.y,d=Math.hypot(dx,dy);
    if(d>15)hold.moved=true;
-   if(!hold.armed||hold.fired||d<26||now-hold.at>420)return;
+   if(now-hold.at>420)hold.armed=false;
+   if(!hold.armed||hold.fired||d<26)return;
    hold.fired=true;hold.armed=false;return direction(dx,dy);
   },
   up(id,now,cancel=false){

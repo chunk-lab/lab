@@ -2,7 +2,7 @@
 const script=document.currentScript?.src || document.baseURI;
 let base='chunkrace/',rev=window.__APP__?.build;
 try{base=new URL(base,script).href;rev=rev||new URL(script).searchParams.get('v');}catch{}
-rev=rev||'race2';
+rev=rev||'race3';
 let flight;
 function load(){
  if(window.ChunkRace3D)return Promise.resolve(window.ChunkRace3D);
@@ -16,7 +16,7 @@ function load(){
 }
 export default {
  id:'race',en:1,no2p:true,title:'チャンクレース',icon:'🏎️',desc:'英語で加速！ 6台の3Dレース',
- rule:'正しい単語の列を走ろう。毎周ピットで英文を組み立て、英単語で給油！',
+ rule:'合図でブレーキを短く押して加速！ 正しい単語の列を走り、毎周ピットで早押し対決！',
  start({host,ctx,gate,exit,start,finish,blocked}){
   let active=true,game;
   const key='race:progress-v1';

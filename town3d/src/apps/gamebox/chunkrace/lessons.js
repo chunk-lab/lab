@@ -65,9 +65,41 @@ export const blanks=road.split('\n').map((line,i)=>{
  const [prompt,opts,ja]=line.split('|'),choices=opts.split(' ');
  return {id:2000+i,prompt,choices,ja,phrase:prompt.replace('_',choices[0])};
 });
-export const starts=['I can jump','I can fly','I can drive','I can hide','I can speed up','I can disappear','I can jump high','I can jump twice','I can grow bigger',"I'm hungry","I'm ready","I'm flying","I'm late","I'm in a hurry","I'm a ghost","I'm catching up","I'll freeze the river","I'll use a shield","I'll use a rocket","I'll throw a snowball","I'll make a wave","I'll drop a trap","I'll summon a storm","I'll eat everything"].map(q=>phrases.find(p=>p.phrase===q));
-export const tasks=phrases.filter(n=>n.parts.length>=3||!starts.includes(n));
-export const catalogue=[...phrases,...blanks,...words];
+// Short lines from the town and Chunk Chunk lessons, in the same catalogue for review.
+const listening=[["This chocolate cake is very sweet.","このチョコレートケーキはとても甘い"],["Ken studies English at home every night.","ケンは毎晩家で英語を勉強する"],["I know the girl with long hair.","私は長い髪の女の子を知っている"],["I usually go to school by bus.","私はふだんバスで学校へ行く"],["My mother was cooking curry at six.","母は6時にカレーを作っていた"],["My best friend can swim very fast.","親友はとても速く泳げる"],["You must finish your homework before dinner.","夕食の前に宿題を終えなければならない"],["Ken gets along with his classmates.","ケンはクラスメートと仲がいい"],["My father gave up smoking last year.","父は去年たばこをやめた"],["My sister is good at drawing pictures.","姉は絵を描くのが得意だ"],["I am interested in Japanese history.","私は日本の歴史に興味がある"],["At first, my brother didn't like natto.","最初は、兄は納豆が好きではなかった"],["The book on the desk is mine.","机の上の本は私のものだ"],["Playing soccer is a lot of fun.","サッカーをするのはとても楽しい"],["I like cats.","私は猫が好きだ"],["She plays tennis on Sundays.","彼女は日曜日にテニスをする"],["We walk to school every day.","私たちは毎日歩いて学校へ行く"],["My dog sleeps on the sofa.","私の犬はソファーの上で眠る"],["He drinks milk in the morning.","彼は朝に牛乳を飲む"],["They live in a small town.","彼らは小さな町に住んでいる"],["The cat is under the table.","その猫はテーブルの下にいる"],["My mother cooks dinner every evening.","母は毎晩夕食を作る"],["You can swim very fast.","あなたはとても速く泳げる"],["The sun rises in the east.","太陽は東からのぼる"],["I watched a movie last night.","私は昨夜映画を見た"],["Ken ate three apples.","ケンはりんごを3つ食べた"],["My friend gave me a nice present.","友だちは私にすてきなプレゼントをくれた"],["I want to visit Kyoto next spring.","私は来年の春に京都を訪れたい"],["She is looking for her glasses.","彼女は眼鏡を探している"],["My father goes to work by bike.","父は自転車で仕事に行く"],["This book is very interesting.","この本はとてもおもしろい"],["I have never seen snow.","私は雪を見たことがない"],["He called me late at night.","彼は夜おそくに私に電話した"],["Please open the window.","どうか窓を開けて"],["My sister made a cake for me.","姉は私のためにケーキを作った"],["I usually get up at seven.","私はたいてい7時に起きる"],["The shop opens at ten on weekdays.","その店は平日は10時に開く"],["Tom can speak three languages.","トムは3つの言語を話せる"],["I will tell you the answer tomorrow.","明日あなたに答えを伝えるつもりだ"],["If it rains we will stay inside.","もし雨が降ったら私たちは室内にいるだろう"],["Everyone was surprised at the news.","みんながその知らせにおどろいた"],["I forgot to bring my umbrella today.","私は今日傘を持ってくるのを忘れた"]].map(([phrase,ja],i)=>({id:4000+i,phrase,ja}));
+const stunts=`I can _ high.|jump jumps jumped|高く跳べる|jump
+I can _ like a bird.|fly flies flew|鳥のように飛べる|fly
+Let's _ together!|fly flying flew|一緒に飛ぼう|fly
+I'll _ the river.|freeze froze freezes|川を凍らせるよ|ice
+I can _ on ice.|drive drove driving|氷の上を走れる|ice
+I'll _ a shield.|use used uses|シールドを使うよ|guard
+_ me safe!|Keep Kept Keeps|僕を守って|guard
+I'm _ giant!|a an to|僕は巨人だ|giant
+I can _ bigger.|grow grew grows|大きくなれる|giant
+I'll _ a snowball.|throw threw throws|雪玉を投げるよ|chase
+_ the target!|Hit Hits Hitting|的に当てて|chase
+Let's _ a rocket!|ride rides rode|ロケットに乗ろう|jet
+Time to _ up!|speed sped speeds|加速する時間だ|jet
+The wings _ mine.|are is am|この翼は僕のだ|fly
+I _ on fire!|am is are|燃えてるぞ|fire
+I can _ fast.|go went goes|速く進める|fire
+Let's _ higher!|jump jumped jumps|もっと高く跳ぼう|jump
+I'm _ ghost!|a an at|僕はおばけだ|ghost
+I can _ through.|pass passes passed|すり抜けられる|ghost
+_ them away!|Blow Blew Blows|みんなを吹き飛ばせ|shock
+I'll _ a wave.|make made makes|波を起こすよ|shock`;
+export const tricks=stunts.split('\n').map((line,i)=>{
+ const [prompt,opts,ja,power]=line.split('|'),choices=opts.split(' ');
+ return {id:3000+i,prompt,choices,ja,power,phrase:prompt.replace('_',choices[0])};
+});
+export const tasks=phrases.filter(n=>n.parts.length===3&&new Set(n.parts).size===3);
+export const catalogue=[...phrases,...blanks,...words,...tricks,...listening];
+const keys=new Set();
+export const starts=catalogue.filter(n=>{
+ const k=n.phrase.toLowerCase().replace(/[^a-z]/g,'');
+ if(keys.has(k))return false;
+ keys.add(k);return true;
+});
 export const byId=Object.fromEntries(catalogue.map(n=>[n.id,n]));
 export function shuffle(list,rand){
  const out=list.slice();
@@ -75,15 +107,27 @@ export function shuffle(list,rand){
  return out;
 }
 export function curriculum(seed,laps,level){
- const rand=randomSource(seed^871024), start=shuffle(starts,rand).slice(0,3),answer=Math.floor(rand()*3);
- const pitList=shuffle(tasks.filter(n=>level===0?n.parts.length<=3:n.parts.length>=3),rand);
- const fuelList=shuffle(words,rand);
- const gates=shuffle(blanks,rand).slice(0,laps*5).map(n=>({id:n.id,options:shuffle(n.choices,rand)}));
+ const rand=randomSource(seed^871024), pick=arr=>arr[Math.floor(rand()*arr.length)];
+ const bag=rand()<.23?words:starts.filter(n=>!n.word);
+ const first=pick(bag), group=bag.filter(n=>n!==first&&n.ja!==first.ja);
+ const wrong=shuffle(group,rand),other=wrong.find(n=>n!==wrong[0]&&n.ja!==wrong[0].ja);
+ const start=shuffle([first,wrong[0],other],rand),answer=start.indexOf(first);
+ const pitList=shuffle(tasks.filter(n=>n.phrase.length<=(level?34:26)),rand);
+ const fuelList=shuffle(words,rand), normal=shuffle(blanks,rand),magic=shuffle(tricks,rand);
+ const gates=[];
+ for(let i=0;i<laps;i++){
+  const draw=names=>{
+   const k=magic.findIndex(n=>names.includes(n.power));
+   return k<0?pick(tricks.filter(n=>names.includes(n.power))):magic.splice(k,1)[0];
+  };
+  const seq=[draw(['jump','jet','giant','fire']),normal.pop(),draw(['fly','ice']),draw(['chase','shock','giant','ghost']),normal.pop(),draw(['fire','jet','fly','jump'])];
+  for(const n of seq)gates.push({id:n.id,options:shuffle(n.choices,rand),power:n.power||pick(['guard','boost','jet'])});
+ }
  const service=Array.from({length:laps},(_,j)=>{
   const task=pitList[j%pitList.length],keys=task.parts.map((_,i)=>i);
   const chunks=shuffle(keys,rand);if(chunks.every((k,i)=>k===i))chunks.push(chunks.shift());
-  const fuel=Array.from({length:10},(_,i)=>{
-   const n=fuelList[j*10+i],k=Math.floor((n.id-1000)/12)*12;
+  const fuel=Array.from({length:5},(_,i)=>{
+   const n=fuelList[j*5+i],k=Math.floor((n.id-1000)/12)*12;
    const wrong=shuffle(words.slice(k,k+12).filter(v=>v.id!==n.id),rand).slice(0,3);
    return {id:n.id,options:shuffle([n,...wrong],rand).map(q=>q.id)};
   });

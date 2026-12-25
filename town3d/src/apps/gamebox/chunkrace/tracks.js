@@ -12,6 +12,7 @@ export const TRACKS = [
  {name:'ネオンハイウェイ',en:'NEON EXPRESS',subtitle:'光のトンネルを抜ける夜の湾岸',accent:'#8a6cff',len:1280,sky:['#100e39','#433181','#f179b3'],water:'#182b69',land:'#363162',road:'#313057',mark:'#3efcff',
  path:[[0,0],[0,134],[83,185],[149,122],[222,202],[317,186],[333,97],[274,34],[175,29],[185,-49],[267,-112],[206,-170],[55,-162],[-25,-96]]}
 ];
+export const PADS=[[.062,2.7],[.205,-3.8],[.372,3.8],[.57,3.3],[.721,-3.6,1],[.864,1.8,1]];
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const mod=(v,n)=>((v%n)+n)%n;
 export const mix=(a,b,k)=>a+(b-a)*k;
