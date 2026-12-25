@@ -1,3 +1,4 @@
+import {isWheelModal} from './modalWheel.js';
 import {slotRole,slotKey,roleName} from './choices.js';
 import {labParts} from './meaning.js';
 import {SB,FRAME_SET} from '../slot.js';
@@ -40,7 +41,10 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
    return b;
  }
  if(ask&&!m.subj)chip('S','疑問詞',ask,'question');
- if(prefix&&!m.subj&&!m.pred)chip('V','問いかけ',ask?prefix:capital(prefix),'question-aux',false,()=>select('S'));
+ if(prefix&&!m.subj&&!m.pred){
+   const slot=chip('V',isWheelModal(prefix)?'助動詞':'問いかけ',ask?prefix:capital(prefix),'question-aux',false,()=>select('S'));
+   if(isWheelModal(prefix))openModal?.(slot);
+ }
  parts.forEach((p,i)=>{
    const id=p.role==='wh'?'S':p.role==='subj'&&m.passive?'O':slotRole[p.role]||'more';
    let en=i?p.en:capital(p.en);
@@ -48,9 +52,10 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
    const label=continuations[p.role];
    const name=p.role==='to'&&p.cl==='comp'?'これからの動き':label||extras[p.role]||(id==='more'?labParts.roles[p.role] || labels.more:labels[id]);
    const aux=!!m.modal&&(p.role==='aux'||p.role==='qaux')&&p.cl==='m';
-   const b=chip(id,aux?(FRAME_SET.has(m.modal)?'慣用句':'助動詞'):name,en,p.key,
+   const b=chip(id,aux?(FRAME_SET.has(m.modal)&&!isWheelModal(m.modal)?'慣用句':'助動詞'):name,en,p.key,
      current==='modal'?aux:p===target&&!route&&!ing&&current===role&&!SB.pend,
-     onPart&&(p.cl!=='m'||label||aux&&FRAME_SET.has(m.modal))?()=>onPart(p):aux&&role==='V'?openModal:null);
+     onPart&&(p.cl!=='m'||label||aux&&FRAME_SET.has(m.modal))?()=>onPart(p):null);
+   if(aux&&isWheelModal(m.modal))openModal?.(b);
    if(p.cl===clause)b.dataset.inClause='1';
    const hit=changed?.has(i);
    inkWord(b,p,hit);
@@ -65,7 +70,7 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
  if(route)chip('P','経路',route);
  if(current==='modal'){
    if(!active)chip('V','助動詞','どんな気持ち？',null,true,openModal);
- }else if(current==='aux')chip('V','問いかけ','have / be / do',null,true,()=>{});
+ }else if(current==='aux')chip('V','問いかけ','何から聞く？',null,true,()=>{});
  else if(current==='question')chip('S','疑問詞','何を聞く？',null,true,()=>{});
  else if(ing)chip('V','進行中の動き','…ing',null,true);
  else if(role!=='more'&&!active)

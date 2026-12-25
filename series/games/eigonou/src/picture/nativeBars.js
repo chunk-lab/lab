@@ -1,6 +1,7 @@
+import {bindModalWheel} from './modalWheel.js';
 import './nativeBars.css';
-import {DK_MB, SB, sbDockHtml, sbReflSync, sbM} from '../slot.js';
-import {setBarModal,toggleBar} from '../play.js';
+import {SB, sbDockHtml, sbReflSync, sbM} from '../slot.js';
+import {toggleBar} from '../play.js';
 import {predV} from '../engine.js';
 import {isVc,vcForms} from '../vcomp.js';
 
@@ -12,7 +13,8 @@ export function mountNativeBars(parent,{m,edit,guard,applyModal,redraw}){
  host.className='lab-native';
  host.innerHTML=sbDockHtml(m,true);
  parent.append(host);
- const subjects=host.querySelector('.subjbar'),modals=host.querySelector('.dkmb');
+ const subjects=host.querySelector('.subjbar');
+ bindModalWheel(host.querySelector('.mw-trigger'),m,guard(applyModal));
  if(isVc(m)&&vcForms(predV(m)).length>1){
    const label=host.querySelector('.dklab'),form=m.subs.comp.c.vform;
    label.className='vcswap';label.dataset.control='vc';
@@ -24,31 +26,18 @@ export function mountNativeBars(parent,{m,edit,guard,applyModal,redraw}){
    if(key.startsWith('p:')){
      if(m.q?.wh==='subj')m.q=null;
      m.subj=key;sbReflSync(m);
-   }else if(key.startsWith('modal:'))setBarModal(m,key.slice(6)||null);
-   else toggleBar(m,key);
+   }else toggleBar(m,key);
  }
  function pick(key){
-   if(key.startsWith('modal:')){
-     const id=key.slice(6)||null;
-     if((m.modal||null)===id)return;
-     if(applyModal)return applyModal(id);
-   }
    if(key===m.subj&&m.q?.wh!=='subj')return;
    edit(()=>{
      if(key.startsWith('p:'))SB.np.S=null;
      change(key);
    },'edit','',key==='q'&&!!m.q?.wh);
  }
- for(const [row,title] of [[subjects,'主語'],[modals,'助動詞']]){
-   row.setAttribute('role','group');row.setAttribute('aria-label',title);
- }
- for(const button of host.querySelectorAll('[data-control],.dkd')){
+ subjects.setAttribute('role','group');subjects.setAttribute('aria-label','主語');
+ for(const button of host.querySelectorAll('[data-control]')){
    const disabled=button.classList.contains('off');
-   if(button.matches('.dkd')){
-     const [id,ja]=DK_MB[button.dataset.i];
-     button.dataset.control='modal:'+(id||'');
-     button.setAttribute('aria-label',id?id+'　'+ja:'助動詞なし');
-   }
    button.setAttribute('role','button');
    button.setAttribute('aria-disabled',String(disabled));
    button.setAttribute('aria-pressed',String(button.classList.contains('on')));
@@ -64,7 +53,7 @@ export function mountNativeBars(parent,{m,edit,guard,applyModal,redraw}){
  function start(ev){
    if(!ev.isPrimary||ev.button!==0)return;
    ev.preventDefault();ev.stopPropagation();
-   const slot=host.closest('#slot'),id=ev.pointerId,modal=ev.currentTarget===modals;
+   const slot=host.closest('#slot'),id=ev.pointerId;
    const abort=new AbortController(),options={signal:abort.signal};
    const initial={subj:m.subj,obj:m.obj,q:m.q,modal:m.modal,semi:m.semi,tense:m.tense};
    const points=Array.from(ev.currentTarget.querySelectorAll('[data-control]'),item=>{
@@ -80,7 +69,6 @@ export function mountNativeBars(parent,{m,edit,guard,applyModal,redraw}){
      key=p.key;
      Object.assign(m,initial);
      change(key);redraw();
-     if(modal)slot.querySelector('.lab-native .dk2')?.classList.add('drag');
    }
    function end(e){
      if(e.pointerId!==id)return;
@@ -98,5 +86,5 @@ export function mountNativeBars(parent,{m,edit,guard,applyModal,redraw}){
    for(const event of ['pointerup','pointercancel','lostpointercapture'])slot.addEventListener(event,guard(end),options);
    move(ev);
  }
- for(const row of [subjects,modals])row.addEventListener('pointerdown',guard(start));
+ subjects.addEventListener('pointerdown',guard(start));
 }

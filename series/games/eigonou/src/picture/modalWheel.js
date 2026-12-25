@@ -1,0 +1,191 @@
+import {setBarModal} from '../play.js';
+import {allowedModals,allowedTenses,sentenceText,setModal} from '../engine.js';
+import './modalWheel.css';
+
+// Clockwise, starting at twelve. Pairs share a height. Never reorder these
+// directions when the available grammar, subject or viewport changes.
+const compass=[
+ ['must','必要・確信','そうする必要がある／そうに違いない'],
+ ['may','かも','そうなるかもしれない'],
+ ['will','この先','これからそうする・そうなる'],
+ ['can','できる','そうする力や可能性がある'],
+ ['should','お勧め','そうしたほうがいい／そうなるはず'],
+ ['could','できそう','できるかもしれない'],
+ ['would','もしも','もしそうなら、そうするだろう'],
+ ['might','ひょっと','ひょっとすると、そうなるかも']
+];
+export const isWheelModal=id=>compass.some(item=>item[0]===id);
+const words=Object.fromEntries(compass.map(([k,v])=>[k,v]));
+export const modalLabel=id=>words[id]||'';
+const questionHints={can:'できる？／してくれる？',could:'していただけますか？',may:'してもいいですか？',would:'してくれますか？',must:'する必要がある？',will:'する？／してくれる？',should:'したほうがいい？',might:'ひょっとして…？'};
+const pos=[[50,13],[76,23],[87,50],[76,77],[50,87],[24,77],[13,50],[24,23]];
+function node(parent,tag,cls,caption){
+ const b=document.createElement(tag);b.className=cls;
+ if(tag==='button')b.type='button';
+ if(caption!=null)b.textContent=caption;
+ parent.append(b);return b;
+}
+// A path to the same flag. Show an opening, a projected route, a fork,
+// a narrow passage or a suggested path before the verb has been picked.
+function vignette(parent,id){
+ const c=node(parent,'canvas','');c.setAttribute('aria-hidden','true');c.width=148;c.height=78;
+ const g=c.getContext('2d');g.scale(2,2);g.lineCap=g.lineJoin='round';
+ const ink='#284e73',sun='#ffad36',green='#167968',blue='#2478ca',coral='#de503a';
+ const line=(color,d,w=3,dash=[])=>{g.strokeStyle=color;g.lineWidth=w;g.setLineDash(dash);g.stroke(new Path2D(d));g.setLineDash([])};
+ const solid=(color,d)=>{g.fillStyle=color;g.fill(new Path2D(d))};
+ const dot=(x,y,r,color)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=color;g.fill()};
+ const soft=['would','might','could'].includes(id),dash=soft?[3,5]:[];
+ const flag=(x,y)=>{
+   line(ink,'M'+x+' '+y+'v-15',2.4);
+   g.save();g.translate(x,y-15);solid(coral,'M0 0L12 4L0 8Z');g.restore();
+ };
+ const tone=soft?'#7460b5':blue;
+ if(id==='can'||id==='could'){
+   solid('#85bb7d','M1 28H22V38H1ZM51 24H73V38H51Z');
+   line(tone,'M10 25Q32 -9 55 21',3.2,dash);
+   flag(59,23);dot(10,22,5,sun);
+ }else if(id==='may'||id==='might'){
+   line('#abbdc4','M11 30H31Q38 30 41 32H62',3,[3,5]);
+   line(tone,'M11 30H22Q33 30 37 21T56 16',3,dash);
+   dot(10,30,5,sun);flag(60,18);dot(61,32,3,'#aebbc2');
+ }else if(id==='will'||id==='would'){
+   if(soft){line('#b89fdb','M12 29Q-1 20 12 16Q14 2 29 9Q39 -2 51 9Q69 3 71 20Q73 34 59 33H24',2)}
+   line(tone,'M10 24H49M41 17L49 24L41 30',3.8,dash);
+   dot(10,24,5,sun);flag(57,26);
+ }else{
+   if(id==='must'){
+     solid('#d15b46','M3 4H25L37 14H3ZM3 36H25L37 26H3Z');
+     line(coral,'M9 20H51M45 15L51 20L45 25',3.4);
+   }else{
+     line('#9ac495','M7 27Q23 32 43 33',2,[3,5]);
+     line(green,'M8 26Q25 11 49 20M43 13L49 20L41 24',3.5);
+   }
+   dot(10,id==='must'?20:25,4.6,sun);flag(57,24);
+ }
+}
+
+let current;
+export function closeModalWheel(){current?.()}
+export function bindModalWheel(trigger,m,accept,opts={}){
+ if(!trigger||trigger.dataset.wheelBound)return;
+ trigger.dataset.wheelBound='1';trigger.setAttribute('aria-haspopup','dialog');
+ trigger.setAttribute('aria-expanded','false');
+ const show=ev=>openWheel(trigger,m,accept,opts,ev);
+ trigger.onpointerdown=ev=>{
+   if(!ev.isPrimary||ev.button!==0)return;
+   ev.preventDefault();ev.stopPropagation();show(ev);
+ };
+ trigger.onclick=ev=>{ev.stopPropagation();if(!ev.detail)show()};
+}
+function openWheel(trigger,m,accept,opts,ev){
+ closeModalWheel();
+ const root=trigger.closest('#app')||document.body;
+ const dialog=node(root,'dialog','lab-modal-wheel');dialog.setAttribute('aria-label','助動詞を選ぶ');
+ const sheet=node(dialog,'div','mw-paper');
+ const top=node(sheet,'div','mw-title');
+ node(top,'strong','',opts.before?'助動詞から質問する':'助動詞');
+ const close=node(top,'button','mw-close','×');close.setAttribute('aria-label','閉じる');
+ const board=node(sheet,'div','mw-board');
+ const caption=node(sheet,'div','mw-caption');
+ caption.setAttribute('aria-live','polite');
+ const line=node(caption,'b','mw-en'),gloss=node(caption,'span','');
+ const initial=opts.value===undefined?m.modal:opts.value;
+ const isQ=opts.before||m.q;
+ // An explicit lookup uses the same grammar as a typed word. The course
+ // level still controls suggested words, automatic lessons and tenses.
+ const candidates=new Set(allowedModals({...m,qfree:true}).map(x=>x.id));
+ const options=compass.map(([id,txt,hint],i)=>{
+   const b=node(board,'button','mw-choice');
+   b.dataset.modalChoice=id;b.setAttribute('aria-label',id+'　'+hint);
+   b.style.left=pos[i][0]+'%';b.style.top=pos[i][1]+'%';
+   b.setAttribute('aria-pressed',String(id===initial));
+   const sample={...m};setModal(sample,id);
+   b.disabled=!candidates.has(id)||!allowedTenses(sample,{kind:'main'}).length;
+   vignette(b,id);node(b,'b','',id);node(b,'small','',txt);
+   return b;
+ });
+ const erase=node(board,'button','mw-none','なし');
+ erase.dataset.modalChoice='';erase.setAttribute('aria-label','助動詞なし');
+ const stop=new AbortController(),optsEvent={capture:true,signal:stop.signal};
+ let active=null,tracking=null;
+ function dismiss(){
+   if(current!==dismiss)return;
+   current=null;stop.abort();watch.disconnect();
+   trigger.setAttribute('aria-expanded','false');dialog.close();dialog.remove();
+   if(trigger.isConnected)trigger.focus({preventScroll:true});
+ }
+ current=dismiss;
+ function commit(b){
+   if(!b||b.disabled||!trigger.isConnected)return;
+   const id=b.dataset.modalChoice||null;
+   dismiss();
+   if(!id&&!isWheelModal(initial))return;
+   accept(id);
+ }
+ function aim(b){
+   if(active===b&&line.textContent)return;
+   active?.classList.remove('aim');active=b;b?.classList.add('aim');
+   const id=b?.dataset.modalChoice;
+   if(!id){
+     line.textContent=b?'助動詞なし':initial&&words[initial]?initial:isQ?'どう聞く？':'どんな気持ち？';
+     gloss.textContent=b?(isWheelModal(initial)?'助動詞を外す':'選ばずに戻る'):'タップ または フリック';return;
+   }
+   if(b.disabled){line.textContent=id;gloss.textContent='この文では使えません';return}
+   const hint=compass.find(a=>a[0]===id);
+   if(opts.before)line.textContent=(opts.ask?opts.ask+' '+id:id[0].toUpperCase()+id.slice(1))+' … ?';
+   else if(m.subj&&m.pred?.id){
+     const c={...m};setBarModal(c,id);
+     line.textContent=sentenceText({main:c});
+   }else line.textContent=id;
+   gloss.textContent=isQ&&!opts.ask&&!m.q?.wh?questionHints[id]:hint[2];
+ }
+ function drag(e,first,b){
+   if(tracking||!e.isPrimary||e.button!==0)return;
+   tracking={id:e.pointerId,x:e.clientX,y:e.clientY,first,b,moved:false};
+   if(!first){e.stopPropagation();e.preventDefault();aim(b)}
+   try{dialog.setPointerCapture(e.pointerId)}catch{}
+ }
+ function move(e){
+   const t=tracking;if(!t||t.id!==e.pointerId)return;
+   const x=e.clientX-t.x,y=e.clientY-t.y;
+   if(Math.hypot(x,y)<18){aim(t.moved?null:t.b);return}
+   t.moved=true;
+   // A local flick is measured at the finger. For a long drag across
+   // the screen, the visible target under the finger wins.
+   const near=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-modal-choice]');
+   if(t.first&&Math.hypot(x,y)>74&&near&&board.contains(near)){aim(near);return}
+   if(t.first||t.b===erase){
+     const i=(Math.round(Math.atan2(x,-y)*4/Math.PI)+8)%8;
+     aim(options[i]);
+   }else{
+     aim(board.contains(near)?near:null);
+   }
+ }
+ function up(e){
+   if(tracking?.id!==e.pointerId)return;
+   move(e);e.stopPropagation();e.preventDefault();
+   const t=tracking;tracking=null;
+   if(t.first&&!t.moved)return;
+   if(active&&!active.disabled)commit(active);else if(t.first&&t.moved)dismiss();
+ }
+ dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+ close.onclick=dismiss;
+ dialog.addEventListener('pointerdown',e=>{
+   if(e.target===dialog){e.preventDefault();dismiss();return}
+   const b=e.target.closest('[data-modal-choice]');if(b)drag(e,false,b);
+ });
+ for(const b of [...options,erase]){
+   b.onclick=e=>{if(!e.detail)commit(b)};
+   b.onfocus=()=>{if(!tracking)aim(b)};
+ }
+ window.addEventListener('pointermove',move,optsEvent);
+ window.addEventListener('pointerup',up,optsEvent);
+ window.addEventListener('pointercancel',dismiss,optsEvent);
+ window.addEventListener('blur',dismiss,optsEvent);
+ document.addEventListener('visibilitychange',dismiss,optsEvent);
+ const watch=new MutationObserver(()=>{if(!trigger.isConnected)dismiss()});
+ watch.observe(root,{childList:true,subtree:true});
+ trigger.setAttribute('aria-expanded','true');
+ dialog.showModal();aim(null);
+ if(ev)drag(ev,true,null);
+}

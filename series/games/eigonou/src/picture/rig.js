@@ -1,3 +1,4 @@
+import {jumpPose} from './jump.js';
 const rig = (() => {
   let t = Math.PI, e = 2 * t, { sin: n, cos: a, min: i, max: o, sqrt: r, abs: s, hypot: l, atan2: d, acos: p } = Math, u = (C, E = 0, W = 1) => o(E, i(W, C)), f = (C, E, W) => C + (E - C) * W;
   function A(C, E, W) {
@@ -195,9 +196,7 @@ const rig = (() => {
       lean=.2*peak;hand=[35,63];other=[48,60];
       if(v==='sit'||v==='stand')q.chair=true;
     }else if(icon==='jump'||v==='exercise'||v==='dance'){
-      const air=u((time-.21)/.58),hop=4*air*(1-air);
-      lift=hop*30;dip=15*A(0,.16,time)*(1-A(.16,.24,time))+9*A(.72,.81,time)*(1-A(.81,1,time));
-      hand=[-70,-32*hop];other=[72,-36*hop];head=-.12*hop;
+      return jumpPose(q,v,time,{L,H,m,k,w,sole:_});
     }else if(v==='sleep'||v==='lie'||v==='faint'){
       lean=.34*up;head=.52*up;dip=29*up;hand=[44,-12];other=[44,-8];q.mood='tired';
     }else if(v==='wake'||v==='stretch'||v==='cheer'){
@@ -344,6 +343,7 @@ const rig = (() => {
     }), Et(C, E, W);
   }
   function Yt(C, E) {
+    if(E.outfit&&!E.shirt)return Z(...E.hip,E.lean,()=>E.coatArt(h,E.outfit));
     let [W, M, rt, pt] = O[C];
     if(E.shirt){
       Z(...E.hip,E.lean,()=>{
@@ -422,7 +422,7 @@ const rig = (() => {
     for (let [M, rt] of W) z(M, rt, 5.3, 5.3, "#0e3150"), z(M, rt, 3.2, 3.2, "#fff7a6");
   }
   function mn(C, E) {
-    Zt(C, E.legs[0], true), Zt(C, E.legs[1], false), Ie(C, E.arms[0], true), Yt(C, E), Z(...E.neck, E.head, () => ie(C, E.t, E.gaze, true, E.lean, E.mood,E.elder));
+    Zt(C, E.legs[0], true), Zt(C, E.legs[1], false), Ie(C, E.arms[0], true), Yt(C, E), Z(...E.neck, E.head, () => E.outfit&&!E.outfit.ownFace?E.headArt(h,E.outfit,E.t||0,E.gaze||0,E.mood,expression):ie(C, E.t, E.gaze, true, E.lean, E.mood,E.elder));
   }
   function Je(C, E, W) {
     h.fillStyle = "#e0f2f4", h.fillRect(-C / 2, -E, C, E + E * 0.28);
@@ -534,12 +534,14 @@ const rig = (() => {
     if (peer && who === "he") who = "i";
     const color = O[who];
     if (peer) O[who] = ["#448f96", "#246b72", "#263956", "#233c60", "#68aebe", "#384b69"];
+    if(pose?.outfit)O[who]=pose.outfit.palette;
     if(pose?.shirt)O[who]=[...pose.shirt,...O[who].slice(2)];
     h.save();
     h.lineJoin = "round";
     h.lineCap = "round";
     try {
-      if (layer === "head") ie(who, 0, 0, true, 0, pose?.mood);
+      if (layer==="head"&&pose?.outfit&&!pose.outfit.ownFace)pose.headArt(h,pose.outfit,pose.t||0,pose.gaze||0,pose.mood,expression);
+      else if (layer === "head") ie(who, 0, 0, true, 0, pose?.mood);
       else if (layer === "front") Ie(who, pose.arms[1], false);
       else mn(who, pose);
       if(pose?.elder&&layer==='back')Z(...pose.neck,pose.head,()=>{
@@ -559,7 +561,7 @@ const rig = (() => {
       }
     } finally {
       h.restore();
-      if (peer||pose?.shirt) O[who] = color;
+      if (peer||pose?.shirt||pose?.outfit) O[who] = color;
     }
   }
   function labSymbol(ctx, kind, size, tint) {

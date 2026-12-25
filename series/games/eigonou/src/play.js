@@ -1203,6 +1203,13 @@ export function manageSideTimer(st){
 export function finSubj(id){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if(m.subj===id) return; APP.hist.push(snapshot()); m.subj=id; try{ if(typeof sbReflSync==='function') sbReflSync(m); }catch(e){} normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
 // Shared mutations for the native finished panel and the inline picture controls.
 export function setBarModal(m,id){
+ // Only undo a move to the future that was caused by picking will.
+ // Keep an independently chosen tense, including a future time phrase.
+ if(m.modal==='will'&&id!=='will'){
+   if(m.tense==='fut')m.tense=m._beforeWill||'pres';
+   delete m._beforeWill;
+ }
+ if(id==='will'&&m.modal!=='will')m._beforeWill=m.tense;
  setModal(m,id);
  const al=allowedTenses(m,{kind:'main'});
  if(!al.includes(m.tense)) m.tense=al.includes('pres')?'pres':al.includes('fut')?'fut':al[0];

@@ -1,0 +1,69 @@
+.ct-eigo dialog.lab-modal-wheel{
+ border:none;max-height:none;max-width:none;position:fixed;inset:0;margin:auto;
+ width:100vw;height:100vh;height:100dvh;background:none;padding:0;overflow:hidden;
+ color:#26335c;touch-action:none;user-select:none;-webkit-user-select:none;
+ font-family:inherit;-webkit-tap-highlight-color:transparent;
+}
+.ct-eigo dialog.lab-modal-wheel[open]{display:grid;place-items:center}
+.ct-eigo dialog.lab-modal-wheel::backdrop{background:#14254669}
+.ct-eigo .mw-paper{
+ width:min(96vw,465px,calc(100dvh - 124px));padding:8px 9px;border-radius:29px;
+ background:linear-gradient(170deg,#fcfbff,#eeebff 55%,#fdfaff);
+ box-sizing:border-box;box-shadow:0 6px 28px #14245842;
+ border:2px solid #ffffffe0;container-type:inline-size
+}
+.ct-eigo .mw-title{display:flex;align-items:center;justify-content:center;position:relative;height:40px;color:#56368e;font-size:18px}
+.ct-eigo .mw-title .mw-close{min-width:42px;min-height:42px;width:42px;height:42px;position:absolute;right:0;background:transparent;color:#51426e;font-weight:600;font-size:26px;padding:0;border:0;box-shadow:none}
+.ct-eigo .mw-board{position:relative;width:100%;aspect-ratio:1}
+.ct-eigo .mw-board::before{
+ content:"";position:absolute;inset:13%;border:2px solid #bdb3dc;border-radius:50%;
+ background:radial-gradient(circle,#fff 0 23%,transparent 24%),
+ repeating-conic-gradient(from -.45deg,#d7ccec 0deg .9deg,transparent 1deg 45deg)
+}
+.ct-eigo .mw-board button{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+ height:26cqw;width:26cqw;min-height:0;min-width:0;padding:2px 0;
+ border:1.5px solid #cecaeb;border-radius:100%;background:#fffefa;
+ color:#272454;box-shadow:0 3px #c3b8db87;font-size:clamp(16px,5.6cqw,23px);
+ font-weight:800;line-height:1.05;touch-action:none
+}
+.ct-eigo .mw-choice canvas{display:block;width:68%;height:37%;object-fit:contain}
+.ct-eigo .mw-board button small{font-weight:650;font-size:clamp(11px,3.85cqw,15px);margin-top:3px;color:#645a7b}
+.ct-eigo .mw-board button[aria-pressed=true]{background:#e1f5ff;border:2px solid #3583ab}
+.ct-eigo .mw-board button:disabled{opacity:.42;filter:grayscale(1)}
+.ct-eigo .mw-board button.mw-none{background:#6447a4;border:2px solid white;color:#fff;width:23cqw;height:23cqw;box-shadow:0 3px #432d76}
+.ct-eigo .mw-board button.aim:not(:disabled){transform:translate(-50%,-50%) scale(1.08);z-index:1;border:3px solid #efa039;background:#fff0bb;color:#543419}
+.ct-eigo .mw-caption{display:flex;flex-direction:column;align-items:center;font-size:clamp(14px,4.6cqw,18px);color:#494270;margin-top:6px;height:58px;line-height:1.45;justify-content:center}
+.ct-eigo .mw-caption .mw-en{font-size:clamp(17px,5.3cqw,22px);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#3f2a7c}
+.ct-eigo .mw-caption span{white-space:nowrap}
+.ct-eigo :is(#dkpanel,.lab-native) .dk2 .dkr .mw-trigger,
+.ct-eigo #slot .orb.story .orb-tools .mw-trigger{
+ display:flex;align-items:center;justify-content:center;min-width:0;gap:6px;
+ flex:1 1 auto;height:100%;min-height:0;width:auto;background:#f1eaff;color:#573792;
+ border:1px solid #beabdf;font-size:15px;font-weight:750;box-shadow:none;border-radius:14px;padding:1px 5px;touch-action:none
+}
+.ct-eigo .mw-trigger::before,.ct-eigo #slot .orb.story button.mw-bubble::before{
+ content:"";display:block;flex:none;width:20px;height:16px;background:currentColor;
+ clip-path:polygon(2% 30%,15% 8%,41% 5%,68% 0,93% 17%,100% 44%,93% 66%,78% 79%,46% 80%,19% 100%,25% 76%,6% 65%)
+}
+.ct-eigo .mw-trigger[data-chosen] b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-eigo #slot .orb.story button.mw-bubble{
+ display:flex;align-items:center;justify-content:center;gap:3px;position:absolute;z-index:5;
+ transform:translate(-50%,-50%);width:auto;min-width:67px;height:46px;min-height:44px;
+ background:#f4eaff;color:#553184;border-radius:24px 24px 24px 8px;
+ border:1.5px solid #baa0df;box-shadow:0 3px #7963a127;
+ font-size:14px;font-weight:750;line-height:1;touch-action:none;padding:0 7px;white-space:nowrap
+}
+.ct-eigo #slot .orb.story button.mw-bubble::before{width:14px;height:12px}
+.ct-eigo #slot .orb.story .expanded .mw-bubble,.ct-eigo #slot .orb.story .mw-bubble[hidden]{display:none}
+@media(max-height:414px){
+ .ct-eigo .mw-paper{width:min(96vw,calc(100dvh - 102px));padding:2px 6px}
+ .ct-eigo .mw-board button small{display:none}
+ .ct-eigo .mw-title{height:32px;font-size:15px}
+ .ct-eigo .mw-caption{height:43px;margin-top:2px;font-size:12px}
+}
+.ct-eigo :is(#dkpanel,.lab-native) .dk2 .dkr .dkt{
+ flex:1 1 0;min-width:46px;font-size:14px
+}
+.ct-eigo :is(#dkpanel,.lab-native) .dk2 .dkr .mw-trigger{flex:1.65 1 0;min-width:97px}

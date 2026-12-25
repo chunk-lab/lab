@@ -150,3 +150,8 @@ body:has(.ct-eigo #app:not(.lab-wide) .view[data-view=play]:not([hidden]) #slot:
 }
 .ct-eigo #slot .story-peek.stuff-peek{border-radius:50% 50% 21px 21px;overflow:hidden}
 .ct-eigo #slot .story-peek.stuff-peek canvas{object-fit:contain;object-position:50% 100%}
+.ct-eigo #slot .orb.story .orb-controls .orb-body.orb-offset.orb-thing{
+ left:32%!important;width:17%;height:21%
+}
+.ct-eigo #slot .orb.story .orb-controls:has(.orb-do) button[data-orb=part-hands]{top:50%!important;height:11%}
+.ct-eigo #slot .orb.story .orb-controls:has(.orb-do) button[data-orb=part-feet]{top:61%!important;height:11%}

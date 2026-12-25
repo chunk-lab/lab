@@ -7,6 +7,7 @@ export function composeStage({panel,foot,top,field,controls,btn,ready,role,page,
  if(!app?.querySelector('.top'))return;
  panel.classList.add('story');
  const opening=fresh&&!prefix&&!ask&&!page&&!sheet;
+ const choosing=fresh&&!page&&!sheet&&!!field.querySelector('[data-orb=it]');
  panel.classList.toggle('opening',opening);
  top.querySelectorAll('button').forEach(b=>{if(b.textContent==='辞書')b.classList.add('quick-target')});
  const hide=b=>b.classList.add('in-menu');
@@ -19,11 +20,11 @@ export function composeStage({panel,foot,top,field,controls,btn,ready,role,page,
  }
  if(!sheet&&['S','V','C','O','R'].includes(role)&&!panel.querySelector('.scope-list,.orb-follow')){
    field.classList.add('picture-first');
-   if(opening||role==='V'&&!page||role==='C'&&!page)scenery(field);
+   if(opening||choosing||role==='V'&&!page||role==='C'&&!page)scenery(field);
  }
  // The current step is already in the ribbon. A hint appears only while
  // a choice is being explored, without changing the input coordinates.
- if(!sheet&&!page&&role==='S'&&opening){
+ if(!sheet&&!page&&role==='S'&&(opening||choosing)){
    for(const [id,label] of [['people','人 ›'],['things','物 ›'],['wh','疑問詞']]){
      const button=panel.querySelector('[data-orb="'+id+'"]');
      if(!button)continue;

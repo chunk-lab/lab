@@ -9,7 +9,7 @@ export function world(k,p,t=1){
  const dot=(x,y,d,c)=>o(x,y,d,d,c);
  const at=(x,y,scale,ang,paint)=>{g.save();g.translate(x,y);g.scale(scale,scale);if(ang)g.rotate(ang);paint();g.restore()};
  const around=(x,y,n,fn)=>{for(let i=0;i<n;i++)at(x,y,1,tau*i/n,fn)};
- const shade=(y=91,w=39)=>o(50,y,w,4,'#87563325');
+ const shade=(y=91,w=39)=>!(has('🐈🐦🐸')&&p.scene?.type?.icon==='jump')&&o(50,y,w,4,'#87563325');
  const pane=(x,y,w,h,c=lake)=>{r(x,y,w,h,c,2);f('#fff8',x+1,y+h*.66,x+w*.55,y+1,x+w*.91,y+1,x+w*.28,y+h-1,x+1,y+h-1)};
  const flag=(x,y,c=red)=>{l(brown,2.6,x,y,x,y+19);f(c,x,y,x+17,y+5+2*wave,x,y+11)};
  function wheel(x,y,d){dot(x,y,d,ink);dot(x,y,d*.57,snow);dot(x,y,d*.31,lake);dot(x+d*.42*Math.cos(t*tau),y+d*.42*wave,d*.102,ink)}

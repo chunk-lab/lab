@@ -639,13 +639,13 @@ export function jaPred(c, ctx, o){
  if(m==='can' && c.q && c.q.req && !c.q.wh && tn==='pres' && c.subj==='p:you' && !c.passive && !aru && !/^(いる|ある)$/.test(vd)) return J.te+(n?'くれない':'くれる'); // Can you ...? はお願い：〜してもいい？
  if(m==='can' && c.canpos && !aru && !c.passive){ const pst=tn==='past'; return J.d+'ことが'+(n?(pst?'なかった':'ない'):(pst?'あった':'ある')); } // 「〜しうる」(可能性)の can は「〜ことがある」
  if(m==='can' && c.subj && c.subj[0]==='t' && !aru && !c.passive && !(N(c.subj)||{}).animal){ const pst=tn==='past'; return J.d+'ことが'+(n?(pst?'できなかった':'できない'):(pst?'できた':'できる')); } // 物が主語の can は「〜ことができる」
- if(m==='can' && /^(fall|fall_down|lose|forget|x_drop|c2_die)$/.test(v.id) && !aru && !c.passive){ const pst=tn==='past'; return (n?J.d+'はずが'+(pst?'なかった':'ない'):J.d+'こともあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 転ぶ・なくす＋can は能力でなく可能性
+ if(m==='can' && (v.weather||/^(fall|fall_down|lose|forget|x_drop|c2_die)$/.test(v.id)) && !aru && !c.passive){ const pst=tn==='past'; return (n?J.d+'はずが'+(pst?'なかった':'ない'):J.d+'こともあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 転ぶ・なくす＋can は能力でなく可能性
  if(m==='can' && vd==='いる' && !aru){ const pst=tn==='past'; return (n?'いるはずが'+(pst?'なかった':'ない'):'いることもあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 友人がいる＋can → いることもある
  if(m==='can' && aru){ const b=J.na; if(tn==='past') return b+(n?'ありえなかった':'ありえた'); return b+(n?'ありえない':'ありうる')+(tn==='fut'?'だろう':''); } // 問題がある＋can → ありうる（あれる は誤り）
  if(m==='can'){ const P=jconj(J.pot,'i'); if(tn==='past') return n?P.na+'なかった':P.ta; if(tn==='fut') return (n?P.na+'ない':P.d)+'だろう'; return n?P.na+'ない':P.d; }
  if(m==='want'){ const me=['p:i','p:we','p:you'].includes(c.subj); if(!me && ctx && ctx.kind!=='rel'){ const b=J.ms+'たがって'; return b+(tn==='past'?(n?'いなかった':'いた'):(n?'いない':'いる')); } const f= tn==='past'?(n?'pastneg':'past'):(n?'neg':'plain'); return iconj(J.ms+'た', f); }
  if(m==='haveto'){ if(n) return J.d+'必要はない'+(tn==='past'?'（なかった）':''); return J.na+'なきゃいけな'+(tn==='past'?'かった':'い')+(tn==='fut'?'だろう':''); }
- if(m==='could' && c.subj && c.subj[0]==='t' && !(N(c.subj)||{}).animal && !aru) return (n?J.na+'ない':J.d)+'可能性がある'; // 物が主語の could は「〜する可能性がある」
+ if(m==='could' && (v.weather||c.subj && c.subj[0]==='t' && !(N(c.subj)||{}).animal) && !aru) return (n?J.na+'ない':J.d)+'可能性がある'; // 物が主語の could は「〜する可能性がある」
  if(m==='could'){ const P=jconj(J.pot,'i'); return (n?P.na+'ない':P.d)+'かもしれない'; }
  if(m==='might'){ let b = tn==='prog'?(J.te+(n?'いない':'いる')): tn==='perf'?(n?J.na+'なかった':J.ta):(n?J.na+'ない':J.d); return b+'かもしれない'; }
  if(m==='should'){ if(tn==='perf') return (n?J.na+'なければよかった':J.ta+'ほうがよかった'); return n?J.na+'ないほうがいい':J.ta+'ほうがいい'; }
@@ -865,6 +865,7 @@ export function mustDuty(c){ const v=predV(c); return c.tense==='pres' && !!v &&
 export function jconjTe(c,ctx,o){ const r=jaPred(Object.assign({},c,{modal:null,tense:'prog',neg:false}),ctx,o); return r.replace(/いる$/,''); }
 export function jconjNa(c,ctx,o){ const r=jaPred(Object.assign({},c,{modal:null,tense:'pres',neg:true}),ctx,o); return r.replace(/ない$/,''); }
 export function modalChunkJa(c){ const m=c.modal, t=c.tense, pst=t==='past', n=!!c.neg, first=c.subj==='p:i'||c.subj==='p:we';
+ if((m==='can'||m==='could')&&predV(c)?.weather)return m==='could'?(n?'〜しない可能性がある':'〜する可能性がある'):(n?'〜するはずがない':'〜することもある');
  const T={
   might: (pst?(n?'ひょっとしたら〜しなかったかも':'ひょっとしたら〜したかも'):(n?'ひょっとしたら〜しないかも':'ひょっとしたら〜かも')),
   may:   (pst?(n?'〜しなかったかもしれない':'〜したかもしれない'):(n?'〜しないかもしれない':'〜かもしれない')),

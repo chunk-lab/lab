@@ -1,3 +1,5 @@
+import {paintPerson} from './identity.js';
+import {bindModalWheel,isWheelModal,closeModalWheel} from './modalWheel.js';
 import {cue} from './cues.js';
 import {relationPreview} from './adjuncts.js';
 import {illustrateChoice} from './miniature.js';
@@ -18,14 +20,14 @@ import {compass as pathsFor} from './directions.js';
 import {objectPrompt,subjectTraits} from './choices.js';
 import {ribbon} from './ribbon.js';
 import {drawProperty} from './property.js';
-import {SB,sbM,sbBeSet,sbNPd,DK_MB,dkModalRail} from '../slot.js';
-import {APP,passOk} from '../play.js';
-import {allowedModals,allowedTenses,predV,setModal} from '../engine.js';
+import {SB,sbM,sbBeSet,sbNPd} from '../slot.js';
+import {APP,passOk,setBarModal} from '../play.js';
+import {allowedTenses,predV} from '../engine.js';
 import {vcForms} from '../vcomp.js';
 import {toast,SET,save} from '../common.js';
 
 const actions=['make','show','give','watch','live','hold','see','find'];
-const legs=['walk','run','kick','jump','sit','stand','go','dance'];
+const legs=['walk','run','kick','jump','sit','stand up','go','dance'];
 const hands=['throw','show','give','push','drop','hold','take','catch'];
 const pronouns=['you','she','he','there','here','we','plural','they'];
 const recipients=['you','her','him','','','us','plural','them'];
@@ -150,14 +152,14 @@ export function createOrbit(){
    if(direct){select(direct);return true}
    show(({aux:'phrases',qaux:'phrases',scope:m.mdeg==='most'?'mdeg':'degree',than:'degree',mthan:'mdeg'})[p.role]||p.role);
  }
- let measureHeads,preWill='',subjectY=23,page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
+ let measureHeads,subjectY=23,page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
  function reset(next){
    sheet=backSheet='';
    if(next!=='V')lastWord=0;
    if(!next||!['more','P','T','M'].includes(next))setScope('m');
    page=next==='V'&&prefix?'verbs':'';preview='';route='';
    if(!next||next==='S'&&!sbM()?.subj)focus='';
-   if(next==='S'||!next){subjectY=23;preWill='';prefix='';ask='';det='the'}
+   if(next==='S'||!next){subjectY=23;prefix='';ask='';det='the'}
  }
    function question(){
      if(!ask)return {wh:null};
@@ -169,7 +171,10 @@ export function createOrbit(){
    const m=sbM();
    if(role==='S'&&prefix){
      m.q=question();
-     if(prefix==='be'){
+     if(isWheelModal(prefix)){
+       setBarModal(m,prefix);
+       ask=prefix='';
+     }else if(prefix==='be'){
        sbBeSet(true);
        if(['state','place'].includes(m.q?.wh)){m.pred={k:'s',id:null};SB.beDef=false}
        prefix=ask='';
@@ -219,7 +224,7 @@ export function createOrbit(){
        if(page==='things'||page==='people'||page==='plural'){
          const button=Array.from(tab.buttons.keys()).find(b=>b.dataset.orb===row.key);
          subjectY=parseFloat(button?.style.top)||50;
-       }else subjectY=prefix?50:row.key==='it'?77:23;
+       }else subjectY=prefix&&!isWheelModal(prefix)?50:row.key==='it'?77:23;
      }
      if(role==='S'&&row.ref&&!row.person&&row.key!=='it'&&page==='things'){
        const np=sbNPd('S');np.det=det;
@@ -262,7 +267,7 @@ export function createOrbit(){
    if(fresh&&!prefix&&!ask&&!page)btn(top,'pic-example','例文',ui.examples);
    else btn(top,'pic-reset','↺ 最初から',()=>{reset('S');ui.clear()});
    const parts=d?.model.parts||[];
-   ribbon(panel,{role,d,m,ready,select,guard,clause,page,ask,prefix,route,onPart:p=>{if(!onPart(p,m,select))redraw()},openModal:()=>sub('modal'),onVerb(line,b){
+   ribbon(panel,{role,d,m,ready,select,guard,clause,page,ask,prefix,route,onPart:p=>{if(!onPart(p,m,select))redraw()},openModal:b=>bindModalWheel(b,m,guard(fresh?pickFirst:applyModal),{before:fresh,value:fresh?prefix:m.modal,ask}),onVerb(line,b){
        if(!v)return;
        b.onclick=guard(()=>{
          const t=performance.now();
@@ -435,6 +440,7 @@ export function createOrbit(){
        return;
      }
      if(page==='aux'){
+       launch(50,76,true);
        message(ask+' に続ける言葉');
        const aux=['have','be','do'].map((k,i)=>spot(19+31*i,50,k,k,()=>choosePrefix(k),'aux '+['violet','small-be','red'][i]));
        aux.forEach(b=>b.dataset.lead='1');
@@ -442,7 +448,7 @@ export function createOrbit(){
        spokes(50,50,aux);
        return;
      }
-     if(prefix)return personMenu();
+     if(prefix&&!isWheelModal(prefix))return personMenu();
      const intro='主役を選ぶ　人は上・物は下';
      message(intro);
      const person=spot(50,23,'i','I',()=>pick('i'),'large orb-start',introduce);
@@ -456,7 +462,12 @@ export function createOrbit(){
      const names=spot(82,23,'people','人の一覧',()=>sub('people'),'orb-link',b=>figure(b,'you','',true));
      const wh=spot(18,23,'wh','疑問詞',()=>sub('question'),'tiny');
      for(const b of [names,things,wh])b.dataset.lead='1';
-     spokes(50,50,[person,stuff,q,action]);
+     const stem=isWheelModal(prefix);
+     if(stem){
+       for(const b of [be,q,action,wh]){tab.buttons.delete(b);b.remove()}
+     }else spokes(50,50,[person,stuff,q,action]);
+     if(fresh)launch(12,77,true);
+
      const defaults=[...canvas.children];
      let dial,showing,origin,peek;
      tab.preview=b=>{
@@ -508,7 +519,7 @@ export function createOrbit(){
          if(keys.get(k))pick(k);else{det=k;sub('things')}
        },'orb-mini',b=>pointAt(b,k)):null);
        const options=b===person?[...people]:b===q?whItems:thingsMenu;
-       if(b===person){
+       if(b===person&&!stem){
          // Direct paths from I to be/do complement the independent pronoun flicks.
          for(const i of [3,4])if(!keys.has(pronouns[i])){
            const word=i===4?'be':'do';
@@ -558,8 +569,24 @@ export function createOrbit(){
    }
    function body(where,pose='idle'){
      where.replaceChildren();
-     if(m.q?.wh==='subj'){el(where,'b','orb-unknown','?');return}
-     if(human)figure(where,who,pose);
+     if(m.q?.wh==='subj'){
+       // Keep the same hands and feet targets without giving Who a face.
+       const silhouette=figure(where,'i'),g=silhouette.getContext('2d');
+       g.globalCompositeOperation='source-in';g.fillStyle='#688aba';g.fillRect(0,0,300,360);
+       g.globalCompositeOperation='source-over';g.fillStyle='#fff';g.font='bold 88px sans-serif';g.textAlign='center';
+       g.fillText('?',150,114);return;
+     }
+     if(human&&d?.wardrobe?.subj.some(Boolean)){
+       const ctx=picture(where,'orb-face',300,360).getContext('2d');
+       const attitude=pose==='idle'?rig.pose('idle',0):rig.mood(pose,1);
+       d.cast.forEach((name,i)=>{
+         const multi=d.cast.length>1,spec=d.wardrobe.subj[i],scale=multi?.8:.98;
+         ctx.save();ctx.translate(multi?(i?215:78):148,344);ctx.scale(scale,scale);
+         for(const part of ['back','front'])paintPerson(ctx,name,attitude,part,spec);
+         ctx.restore();
+       });
+     }else if(human)figure(where,who,pose);
+     else if(m.subj==='p:it'&&pose==='idle')object(where,'ball');
      else property(where,subjectTraits(m.subj).subject,pose==='idle'?'':pose);
    }
    function property(where,name,word){
@@ -568,65 +595,30 @@ export function createOrbit(){
    }
    function applyModal(id){
      const old=m.modal||null;
-     if(old===id){sub('');return}
-     page='';
-     edit(()=>{
-       if(old==='will'&&m.tense==='fut'&&preWill)m.tense=preWill;
-       preWill=id==='will'?m.tense:'';
-       setModal(m,id);
-       const ok=allowedTenses(m,{kind:'main'});
-       if(!ok.includes(m.tense))m.tense=ok.includes('pres')?'pres':ok.includes('fut')?'fut':ok[0];
-     },id&&!m.pred?'modal':'edit',id||'');
+     if(old===id)return;
+     edit(()=>setBarModal(m,id),id&&!m.pred?'modal':'edit',id||'');
    }
-   function modalBar(y){
-     const wrap=at(el(canvas,'div','orb-modal'),50,y);
-     const view=el(wrap,'div','dk2');
-     view.innerHTML=dkModalRail(m);
-     const rail=view.querySelector('.dkmb'),items=Array.from(rail.querySelectorAll('.dkd'));
-     rail.setAttribute('role','group');rail.setAttribute('aria-label','助動詞');
-     const hint='助動詞を選ぶ　ー で助動詞なし';
-     message(hint);
-     function preview(e){
-       const r=rail.getBoundingClientRect();
-       let at=-1,dist=Infinity;
-       if(e.clientX>=r.left-10&&e.clientX<=r.right+10&&e.clientY>=r.top-28&&e.clientY<=r.bottom+28)
-         items.forEach((b,i)=>{
-           const q=b.getBoundingClientRect(),n=Math.abs(e.clientX-(q.left+q.right)/2);
-           if(n<dist){at=i;dist=n}
-         });
-       items.forEach((b,i)=>b.classList.toggle('aim',i===at));
-       if(at<0){message(hint);return -1}
-       const [key,ja]=DK_MB[at];
-       message((key||'ー')+'　'+ja+(items[at].classList.contains('off')?'（今は選べません）':''));
-       return at;
-     }
-     function use(i){
-       if(i>=0&&!items[i].classList.contains('off'))applyModal(DK_MB[i][0]);
-       else items.forEach(b=>b.classList.remove('aim'));
-     }
-     items.forEach((b,i)=>{
-       const disabled=b.classList.contains('off');
-       b.setAttribute('role','button');b.tabIndex=disabled?-1:0;
-       b.setAttribute('aria-disabled',String(disabled));
-       b.setAttribute('aria-pressed',String(b.classList.contains('on')));
-       b.setAttribute('aria-label',(DK_MB[i][0]||'助動詞なし')+' '+DK_MB[i][1]);
-       b.onclick=guard(e=>{if(!e.detail)use(i)});
-       b.onkeydown=guard(e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();use(i)}});
-     });
-     gesture(canvas,rail,guard,{start:preview,move:(x,y,e)=>preview(e),end:(x,y,e)=>use(preview(e)),cancel:redraw});
+   function pickFirst(id){
+     // Until a subject is chosen this is a sentence prefix, not an edit
+     // to a hidden dummy subject. Undo can restore the pending question.
+     prefix=id||'';
+     if(id)scene.speak('cue',null,id);
+     sub(!id&&ask?'aux':'');
+   }
+   function launch(x,y,before=false){
+     const value=before?prefix:m.modal;
+     const b=at(btn(canvas,'mw-bubble',isWheelModal(value)?value:'助動詞'),x,y);
+     b.setAttribute('aria-label',before?'助動詞から質問する':'助動詞を選ぶ');
+     bindModalWheel(b,m,guard(before?pickFirst:applyModal),{before,ask,value});
    }
    function headTarget(person,bodyY){
      if(m.q?.wh==='subj')return;
      const icon=person.querySelector('canvas');
      if(!icon)return;
-     const head=spot(50,bodyY,'head',null,()=>sub(page==='modal'?'':'modal'),'orb-head');
-     // Tap only: the head must never intercept a drag through a new board.
-     head.dataset.skip='1';
-     const call=el(head,'span','orb-callout',page==='modal'?'閉じる':'助動詞');
-     call.setAttribute('aria-hidden','true');
-     head.classList.toggle('on',page==='modal');
-     head.setAttribute('aria-label',page==='modal'?'助動詞を閉じる':'助動詞を選ぶ');
-     head.setAttribute('aria-expanded',String(page==='modal'));
+     const head=at(btn(canvas,'orb-choice orb-head',null),50,bodyY);
+     head.dataset.head='1';head.setAttribute('aria-label','助動詞を選ぶ');
+     bindModalWheel(head,m,guard(applyModal));
+     if(human)el(head,'span','orb-callout','助動詞').setAttribute('aria-hidden','true');
      function locate(){
        const group=d?.cast?.length>1;
        const scale=Math.min(icon.clientWidth/icon.width,icon.clientHeight/icon.height);
@@ -650,7 +642,8 @@ export function createOrbit(){
        const person=spot(29,50,'body',null,()=>sub(''),'orb-body orb-offset');
        person.setAttribute('aria-label','have・be・do に戻る');
        person.dataset.skip='1';body(person);
-       if(human&&m.q?.wh!=='subj'){
+       if(!human)person.classList.add('orb-thing');
+       if(human){
          for(const [key,name,y] of [['hands','手',51],['feet','足',61]]){
            const area=spot(29,y,'part-'+key,name,()=>sub(key),'orb-part');
            area.setAttribute('aria-label',name+'の動き');
@@ -658,7 +651,7 @@ export function createOrbit(){
          }
        }
        const hub=spot(50,50,'do','do',()=>{},'orb-do red');
-       const shortcuts=feet?legs:hand?hands:human?actions:['go','fall','move','stop','drop','roll','come','turn'];
+       const shortcuts=feet?legs:hand?hands:human?actions:m.subj==='p:it'?['fly','arrive','go','work','fall down','rain','come','snow']:['go','arrive','move','stop','fall down','roll','come','turn'];
        function previewVerb(k){
          const row=keys.get(k);
          message(row?k+'　'+row.ja:hint);
@@ -666,7 +659,7 @@ export function createOrbit(){
          if(!Object.prototype.hasOwnProperty.call(ui.previews,k)){body(person);return}
          person.replaceChildren();
          const c=picture(person,'orb-face',300,360),g=c.getContext('2d');
-         ui.previewPic(g,mood,k,ui.previews[k],k==='kick'?101:125,338,.94);
+         ui.previewPic(g,mood,k,ui.previews[k],k==='kick'?101:125,338,.94,d?.wardrobe?.subj[0]);
        }
        ring(hub,shortcuts.map(k=>(x,y)=>keys.has(k)?artBtn(keys.get(k),x,y,'orb-mini'):null),()=>keys.has('do')?pick('do'):shelf(),previewVerb);
        return;
@@ -674,15 +667,15 @@ export function createOrbit(){
      message(m.q?.wh==='subj'?'be で状態　do で動き':(human?'頭をタップで助動詞　体':'絵の上部で助動詞　下部')+'をタップで be');
      const y=subjectY;
      const bodyY=y<=50?y+(100-y)*.54:y*.46;
-     const person=spot(50,bodyY,'body',null,()=>page==='modal'?sub(''):pick('be'),'orb-body orb-lead');
+     const person=spot(50,bodyY,'body',null,()=>pick('be'),'orb-body orb-lead');
      person.style.height=(Math.max(y,100-y)*.73)+'%';
      person.setAttribute('aria-label',(d?.subj||'主役')+' の状態を選ぶ');
      body(person);
      headTarget(person,bodyY);
-     if(page!=='modal'&&m.q?.wh!=='subj'){
+     if(human&&m.q?.wh!=='subj'){
        el(person,'span','orb-callout torso','be・状態').setAttribute('aria-hidden','true');
      }
-     if(page==='modal'){modalBar(y);return}
+     launch(12,Math.abs(y-77)<18?34:87);
      const have=m.modal?null:spot(19,y,'have','have',()=>pick('have'),'aux gate');
      if(have)label(have,'持つ');
      const be=spot(50,y,'be','be',()=>pick('be'),'small-be gate');
@@ -1092,7 +1085,7 @@ export function createOrbit(){
        nextButton();btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else{
        btn(foot,'','絵で探す',()=>select(role,'browse'));
-       if(role==='S'&&prefix)btn(foot,'','物を選ぶ',()=>sub('things'));
+       if(role==='S'&&prefix&&!isWheelModal(prefix))btn(foot,'','物を選ぶ',()=>sub('things'));
      }
    }
    if(ready){
@@ -1105,11 +1098,9 @@ export function createOrbit(){
      b.disabled=key==='passive'?!passOk(m):m.type==='imp'&&key==='q';
    }
    if(m.pred){
-     const mods=el(tools,'select','');mods.setAttribute('aria-label','助動詞');
-     const possible=new Set(allowedModals(m).map(x=>x.id));
-     for(const [id] of DK_MB){const option=new Option(id||'助動詞',id||'');option.disabled=!!id&&!possible.has(id);mods.add(option)}
-     mods.value=m.modal||'';
-     mods.onchange=guard(()=>applyModal(mods.value||null));
+     const mods=btn(tools,'mw-trigger',isWheelModal(m.modal)?m.modal:'助動詞');
+     mods.setAttribute('aria-label','助動詞を選ぶ');
+     bindModalWheel(mods,m,guard(applyModal));
    }
    if(parts.length)btn(tools,'','読上げ',()=>scene.speak('manual',d));
    else btn(tools,'','試聴',()=>scene.speak('test',null,'I am happy.'));
@@ -1124,7 +1115,7 @@ export function createOrbit(){
 
  }
  return {draw,reset,afterPick,show,onPart,scope,setScope,
-   menu:()=>({clause:scope().key,page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}),
-   restore:state=>{setScope(state.clause||'m');({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}=state)},
-   cancel(){measureHeads?.disconnect();stroke.cancel()},dispose(){measureHeads?.disconnect();stroke.dispose()},supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
+   menu:()=>({clause:scope().key,page,prefix,ask,route,det,subjectY,sheet,backSheet,focus}),
+   restore:state=>{setScope(state.clause||'m');({page,prefix,ask,route,det,subjectY,sheet,backSheet,focus}=state)},
+   cancel(){measureHeads?.disconnect();stroke.cancel()},dispose(){closeModalWheel();measureHeads?.disconnect();stroke.dispose()},supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
 }

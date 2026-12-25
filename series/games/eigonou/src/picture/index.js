@@ -5,7 +5,7 @@ import './picture.css';
 import {createTimeline} from './tenses.js';
 import {createOrbit} from './orbit.js';
 import {exampleHeads} from '../words.js';
-import {playExc, loadPlay} from '../playsent.js';
+import {playExc, loadPlay, fillC} from '../playsent.js';
 import {labExamples} from './examples.js';
 import {ENV} from '../env.js';
 import {APP, snapshot, undo, renderScene, set_renderScene} from '../play.js';
@@ -14,6 +14,7 @@ import {LEX, sentenceComplete, predV, predS} from '../engine.js';
 import {toast} from '../common.js';
 import {labParts, conceptForDraft, draftFocus} from './meaning.js';
 import {rig} from './rig.js';
+import {profile,paintPerson} from './identity.js';
 import {illustrateChoice} from './miniature.js';
 import {stateArt} from './stateArt.js';
 import {ribbon} from './ribbon.js';
@@ -29,6 +30,9 @@ import {options, choose, nextRole, roleName, slotRole, slotKey, search, verb} fr
 
 const pref='eigo.build.visual.1';
 let current,installed=false;
+// The app header outlives the editor and the finished sentence. Resolve
+// its example picker on each tap, including after leaving and re-entering town.
+export function openPictureExamples(){current?.openExamples()}
 export function unmountPicture(){
   const view=current;
   current=null;setPictureSlot(null);
@@ -61,17 +65,27 @@ function button(root,cls,label,fn,pressed){
   return b;
 }
 const labels={kick:'蹴る',give:'渡す',hold:'持つ',be:'ようすを選ぶ'};
-const previews={walk:.21,run:.17,kick:.56,hold:.61,give:.47};
-function previewPic(g,who,action,ph,x,y,z){
+const previews={walk:.21,run:.17,kick:.56,hold:.61,give:.47,jump:.49,dance:.235,sit:.83,'stand up':.84};
+function previewPic(g,who,action,ph,x,y,z,spec){
  const item=action==='kick'?'ball':action==='give'?'flower':'book';
- const pose=rig.pose(action,ph,item,false);
- g.save();g.translate(x,y);g.scale(z,z);
- rig.person(g,who,pose,'back');
+ const airborne=action==='jump'||action==='dance',chair=action==='sit'||action==='stand up';
+ const pose=airborne||chair?rig.motion({move:action.split(' ')[0],icon:airborne?'jump':'chair'},ph):rig.pose(action,ph,item,false);
+ g.save();g.translate(x,y);
+ if(airborne)z*=.86;
+ g.scale(z,z);
+ if(airborne){
+   g.fillStyle='#bea27066';g.beginPath();g.ellipse(0,-2,64,9,0,0,7);g.fill();
+   g.strokeStyle='#df8322';g.lineWidth=9;g.lineCap='round';g.stroke(new Path2D('M-65 -30L-77 -64M57 -33L72 -64'));
+ }
+ if(chair){
+   g.fillStyle='#b0713c';g.fillRect(-71,-77,115,16);g.fillRect(-71,-170,15,167);g.fillRect(27,-68,14,65);
+ }
+ paintPerson(g,who,pose,'back',spec);
  if(action==='kick')sketch(g,'⚽',144,-29,83,ph);
  if(action==='give'||action==='hold'){
    const [x,y]=pose.arms[1].p[2];sketch(g,action==='give'?'🌼':'📖',x+14,y-33,89,ph);
  }
- rig.person(g,who,pose,'front');g.restore();
+ paintPerson(g,who,pose,'front',spec);g.restore();
 }
 function makeView(root){
  let enabled=true,scene,previous,mode='first',role=null,offset=0,query='',group=null,
@@ -123,16 +137,30 @@ function makeView(root){
    index:exampleHeads,
    entry:word=>ENV.core.useit.excOf(word),
    useEntry(word,row,replace=false){
-     if(disposed||APP.view!=='play'||APP.finished||!replace&&(sbM().subj||sbM().pred))return;
-     if(replace){steps.length=0;scene.stopVoice();orbit.reset(null)}
+     // Only a deliberate selection may replace a sentence. A late deep
+     // link must leave any edits made while the dictionary loaded alone.
+     if(disposed||APP.view!=='play'||!replace&&(APP.finished||sbM().subj||sbM().pred))return false;
+     if(replace){
+       steps.length=0;scene?.stopVoice();orbit.cancel();reset(null);
+       cache=previous=oldSentence=null;APP.pictureOwner=APP.pictureClause=null;
+     }
      SB.np={S:null,O:null,C:null};SB.r=SB.sub=SB.bd=SB.nxt=SB.pend=null;
      SB.beDef=false;APP.reelKey=APP.reelObjMemo=null;
-     loadPlay(playExc({en:row.en,ja:row.ja,exc:row}));APP.excHead=word;sbDraw();
+     loadPlay(playExc({en:row.en,ja:row.ja,exc:row}));APP.excHead=word;sbDraw();return true;
    }
  };
  if(process.env.NODE_ENV==='lab-preview'){
    const p=new URLSearchParams(location.search),word=p.get('word')||p.get('motion');
-   if(word)exampleHeads().then(rows=>rows.flat().includes(word)&&examples.entry(word))
+   // Reproduce interaction reports with normal editable clauses. These
+   // are not lesson entries. Opening one never marks a headword learned.
+   const sample=p.get('scene');
+   if(['jump','dad','hug'].includes(sample)){
+     const jump=sample==='jump',wish=sample==='dad';
+     const words=jump?[]:[{kind:'people',id:'lab_child',en:'the child',p:3,pl:0,ja:'子ども'}];
+     const clause=fillC(jump?{subj:'p:i',pred:{k:'v',id:'jump'}}:
+       {lead:wish?'d_probably':null,subj:'p:dad',pred:{k:'v',id:'hug'},useObj:true,obj:'p:lab_child',modal:wish?'feellike':null});
+     queueMicrotask(()=>{if(!disposed&&!sbM().subj&&!sbM().pred&&!APP.finished)loadPlay({words,clause})});
+   }else if(word)exampleHeads().then(rows=>rows.flat().includes(word)&&examples.entry(word))
      .then(row=>{if(row)examples.useEntry(word,row)}).catch(()=>{if(!disposed)toast('例文を読み込めませんでした')});
  }
  function prefers(on){
@@ -159,11 +187,12 @@ function makeView(root){
  function art(parent,row){
    const key=row.key, motion=role==='V'&&Object.prototype.hasOwnProperty.call(previews,key);
    const who=row.person||({me:'i',him:'he',her:'she',us:'we',them:'they',you:'you'})[role==='R'?key:''];
+   const identity=!who&&['S','O','R'].includes(role)&&row.ref?.startsWith('p:')&&!row.raw?.animal&&profile(row.en);
    const prop=/^(football|baseball|basketball)$/.test(key)?'':labParts.prop(key);
    const trait=role==='C'?dataFor().traits:null;
    const example=trait?.kind==='thing'&&trait.keys.includes(key);
    const expression=role==='C'&&rig.moods.includes(key)&&trait?.kind!=='thing';
-   const figure=who||motion||example||expression||['ball','box','apple','book','flower'].includes(prop);
+   const figure=identity||who||motion||example||expression||['ball','box','apple','book','flower'].includes(prop);
    const box=element(parent,'span','pic-art');
    box.setAttribute('aria-hidden','true');
    if(!figure){
@@ -191,17 +220,19 @@ function makeView(root){
      return;
    }
    const person=motion||expression?(previous?.cast[0]||'i').replace('Peer',''):'';
-   const id=role+':'+key+':'+person+':'+(example?trait.subject:'');
+   const outfit=previous?.wardrobe?.subj[0];
+   const id=role+':'+key+':'+person+':'+(example?trait.subject:outfit?previous.subj:'');
    let img=thumbnails.get(id);
    if(!img){
      img=document.createElement('canvas');img.width=174;img.height=152;
      const g=img.getContext('2d');
-     if(example)drawProperty(g,174,152,trait.subject,key);
-     else if(expression){g.translate(84,111);g.scale(1.03,1.03);rig.person(g,person,rig.mood(key,1),'head')}
+     if(identity)previewPic(g,'i','idle',0,86,149,.439,identity);
+     else if(example)drawProperty(g,174,152,trait.subject,key);
+     else if(expression){g.translate(84,111);g.scale(1.03,1.03);paintPerson(g,person,rig.mood(key,1),'head',outfit)}
      else if(who){
        const group=labParts.cast('p:'+who);
        group.forEach((p,i)=>previewPic(g,p,'idle',0,group.length===1?87:i?124:50,149,group.length===1?.46:.422));
-     }else if(motion)previewPic(g,person,key,previews[key],key==='kick'?60:key==='give'?70:84,143,.405);
+     }else if(motion)previewPic(g,person,key,previews[key],key==='kick'?60:key==='give'?70:84,143,.405,outfit);
      else rig.icon(g,174,152,prop,true);
      if(thumbnails.size>=40)thumbnails.delete(thumbnails.keys().next().value);
      thumbnails.set(id,img);
@@ -443,7 +474,10 @@ function makeView(root){
    if(!enabled||APP.view!=='play'){orbit.cancel();timeline.dispose();scene?.hide();return}
    if(APP.finished){if(!scene)scene=createScene(root,failed,hit);scene.update()}
  }
- return {draw, sync:guard(sync),offer(el){
+ return {draw, sync:guard(sync),openExamples(){
+   if(disposed||APP.view!=='play')return;
+   labExamples(examples,root);
+ },offer(el){
    if(!enabled&&APP.view==='play'){
      const bar=el.querySelector('.slact');if(!bar)return;
      button(bar,'pic-reopen','絵でつくる',()=>prefers(true));

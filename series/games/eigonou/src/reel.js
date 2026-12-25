@@ -1,6 +1,6 @@
 import { set_pick } from './play.js';
 import { say, toast } from './common.js';
-import { LEX, MD, MN, MODALS, N, P, PL, ST, T, TM, V, allowedModals, allowedTenses, cap, needsObj, predS, predV, sentenceComplete, sentenceParts, sentenceText } from './engine.js';
+import { REALMOD, LEX, MD, MN, MODALS, N, P, PL, ST, T, TM, V, allowedModals, allowedTenses, cap, needsObj, predS, predV, sentenceComplete, sentenceParts, sentenceText } from './engine.js';
 import { ENV, onDoc } from './env.js';
 import { MPAT } from './idioms.js';
 import { FRAME_SET } from './slot.js';
@@ -55,7 +55,9 @@ export function reelModals(m){
  // selected slot frame through later edits without expanding the modal bar.
  const keep=id=>{if(all.includes(id)&&!a.includes(id))a.push(id)};
  FRAME_IDS.forEach(keep);
- if(m.modal&&FRAME_SET?.has(m.modal))keep(m.modal);
+ // As with explicitly picked frames, a manual selection must survive a
+ // change of subject or verb even outside the suggested course vocabulary.
+ if(m.modal&&(FRAME_SET?.has(m.modal)||REALMOD.includes(m.modal)))keep(m.modal);
  return a;
 }
 export function reelVal(kind,m){ return {subj:m.subj,verb:m.pred&&m.pred.k==='v'?m.pred.id:null,obj:m.useObj?m.obj:null,state:m.pred&&m.pred.k==='s'?m.pred.id:null,place:m.place||m.phrases?.place||null,time:m.time,manner:m.manner,aux:m.modal||null,freq:m.freq||null}[kind]; }

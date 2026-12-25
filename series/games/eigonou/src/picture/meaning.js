@@ -1,3 +1,4 @@
+import {wardrobe} from './identity.js';
 import {refine} from './context.js';
 import {largeAction} from './largeActions.js';
 import {sentenceParts,N,predV,predS,predHead} from '../engine.js';
@@ -221,7 +222,12 @@ export const labParts = (()=>{
         title:cl.type==='imp'?'指示':timeLabels[tense]||'現在',rate:/slow/i.test(txt('manner'))?.72:/fast|quick/i.test(txt('manner'))?1.35:1,
         identity,focus:'verb',signature:tokens.map(p=>p.en).join(' ')};
     }
-    for(const s of Object.values(scenes))refine(s,scenes);
+    for(const s of Object.values(scenes)){refine(s,scenes);s.wardrobe=wardrobe(s);
+      if(s.word==='hug'&&s.obj){
+        const members=s.actors[1]?.p?cast('p:'+s.actors[1].id,s.actors[1],s.cast):s.wardrobe.objectPeople;
+        if(members.length===1)s.wardrobe.partner=members[0];
+      }
+    }
     return {scenes,parts,signature:parts.map(p=>p.en).join(' ').replace(/^./,s=>s.toUpperCase()),identity:JSON.stringify(Object.values(scenes).map(s=>s.identity)),key:APP.active==='main'?'m':APP.active};
   }
   return {read,roles,space,timeLabels,cast,prop};

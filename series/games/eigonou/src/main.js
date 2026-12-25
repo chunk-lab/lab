@@ -1,6 +1,6 @@
 /* 英語脳アプリの入口。ファイルの順番どおりに init_◯◯() を動かす（もとの1つのスクリプトと同じ順番） */
 import './eigo.css';
-import { mountPicture, unmountPicture } from './picture/index.js';
+import { mountPicture, openPictureExamples, unmountPicture } from './picture/index.js';
 import { ENV, attach, detach } from './env.js';
 import { PR } from './prac.js';
 import { esc, go } from './play.js';
@@ -90,10 +90,10 @@ window.__EIGONOU = {
         const quick = (cls, text, selector) => {
           const b=document.createElement('button');
           b.type='button';b.className='ib lab-shortcut '+cls;b.textContent=text;
-          b.onclick=()=>root.querySelector('#slot '+selector)?.click();
+          b.onclick=typeof selector==='function'?selector:()=>root.querySelector('#slot '+selector)?.click();
           top.insertBefore(b,more);
         };
-        quick('quick-example','例文','.pic-example');
+        quick('quick-example','例文',openPictureExamples);
         quick('quick-lookup','辞書','.quick-target');
         quick('quick-orbit','絵に戻る','.lookup .quick-target');
         more.onclick = () => {

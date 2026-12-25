@@ -1,3 +1,7 @@
+import {embrace,lesson} from './kinship.js';
+import {paintPerson} from './identity.js';
+import {objectMotion} from './thingMotion.js';
+import {jumpAction} from './jump.js';
 import {storyScene} from './storyScenes.js';
 import {stageAction} from './stagecraft.js';
 import {sketch,inScene,finishPaper} from './paper.js';
@@ -96,9 +100,9 @@ export const labPaint=(()=>{
      }else label(key,x,y,size,ink,size*1.4,600);
    }
    function shared(){return rig}
-   function avatar(name,x,y,radius,mirror=false){
+   function avatar(name,x,y,radius,mirror=false,spec){
      g.save();g.translate(x,y);if(mirror)g.scale(-1,1);const k=name.replace('Peer','');const p=rig.pose('idle',0,'book');
-     const v=radius/56;g.scale(v,v);g.translate(0,50);rig.person(g,k,p,'head',name.endsWith('Peer'));g.restore();
+     const v=radius/56;g.scale(v,v);g.translate(0,50);paintPerson(g,name,p,'head',spec);g.restore();
    }
    function pulse(x,y,d,c){
      const rad=d*(1+Math.sin(effect*PI)*.1);
@@ -227,7 +231,7 @@ export const labPaint=(()=>{
      const rad=radius*(n>1?.72:1);
      names.forEach((who,i)=>{
        let a=x+(i-(n-1)*.5)*rad*1.85;
-       disk(a,y,rad+2,white);avatar(who,a,y,rad*.88);
+       disk(a,y,rad+2,white);avatar(who,a,y,rad*.88,false,s.wardrobe?.[names===s.receivers?'iobj':names===s.locationCast?'place':names===s.relatedCast?'related':'against']?.[i]);
        if(who==='i')pill('I',a,y+rad,people.i,19,true,10);
      });
    }
@@ -310,7 +314,8 @@ export const labPaint=(()=>{
      }
      function pose(name,time,other=false){return rig.pose(name,time,shapes.has(s.item)?s.item:'box',other)}
      function actor(person,where,py,sz,action,ph,dir,second=false){
-       return {person,where,py,sz,dir,pose:pose(action,ph,second)};
+       return {person,where,py,sz,dir,pose:pose(action,ph,second),
+         outfit:second?s.wardrobe?.iobj[0]:s.wardrobe?.subj[s.cast.indexOf(person)]};
      }
      const participants=[];
      if(visible('subj')||s.form==='imp'){
@@ -335,7 +340,7 @@ export const labPaint=(()=>{
      function puppet(p,layer){
        g.save();g.translate(p.where,p.py);g.scale(p.dir*p.sz,p.sz);
        if(forecast&&!s.perfect&&r>0&&r<1)g.globalAlpha=.78;
-       rig.person(g,p.person.replace('Peer',''),p.pose,layer,p.person.endsWith('Peer'));g.restore();
+       paintPerson(g,p.person,p.pose,layer,p.outfit);g.restore();
      }
      for(const p of participants){
        disk(p.where,p.py+1,65*p.sz,'#78512825',7*p.sz);
@@ -481,30 +486,32 @@ export const labPaint=(()=>{
      const focusS=focus===(flip?'by':'subj'),focusO=focus===(flip?'subj':'obj')||focus==='state'||focus==='thing';
      // Use the same joint rig for both sides of a meaning diagram. The
      // receiving character faces the action instead of looking offscreen.
-     function figures(names,x,y,v,toRight,acting){
+     function figures(names,x,y,v,toRight,acting,slot){
        const n=names.length,k=Math.min(area*.92,v*(n>1?1.8:2.09))/332;
        const gesture=acting&&hasVerb&&!neg&&!s.state&&s.type.move;
        for(let i=n-1;i>=0;i--){
          const name=names[i],cx=x+(i-(n-1)/2)*k*147;
+         const outfit=s.wardrobe?.[slot]?.[i];
+         const sizeRatio=outfit?.size||1;
          const pose=gesture?rig.motion(s.type,p,s.expression):rig.pose('idle',p,'book');
          const resting=gesture&&/^(?:lie|sleep|faint)$/.test(s.type.move);
          if(gesture&&/\b(grass|beach|sand|ground|floor|mat|rock|bench|sofa|bed|log|steps?|stairs|rug)\b/.test(s.place))pose.chair=false;
          if(resting){
            const t=s.type.move==='sleep'?1:ease(p*1.45);
-           const z=k*(1-.32*t), angle=-t*1.45;
+           const z=k*sizeRatio*(1-.32*t), angle=-t*1.45;
            g.save();g.translate(cx,y+21*k*t);g.scale(toRight?z:-z,z);
            g.rotate(angle);g.translate(0,148-12*t);
-           for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
+           for(const layer of ['back','front'])paintPerson(g,name,pose,layer,outfit);
            g.restore();continue;
          }
          const base=y+k*154;
          disk(cx,base+1,k*58,'#57341724',k*8);
-         g.save();g.translate(cx,base);g.scale(toRight?k:-k,k);
+         g.save();g.translate(cx,base);g.scale((toRight?k:-k)*sizeRatio,k*sizeRatio);
          if(pose.chair){
            box(-43,-179,13,100,'#a86138');box(-43,-77,79,13,'#cc874a');
            for(const x of [-36,26])box(x,-72,10,72,'#a86138');
          }
-         for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
+         for(const layer of ['back','front'])paintPerson(g,name,pose,layer,outfit);
          g.restore();
          if(n>1&&name==='i')pill('I',cx-27*k,y+75*k,people.i,20,true,10);
        }
@@ -513,7 +520,7 @@ export const labPaint=(()=>{
      function node(x,text,entity,cast,active,color,y=cy,scale=1,role='obj'){
        const slot=role==='by'?'subj':flip&&role==='subj'||role==='thing'||role==='state'?'obj':role;
        const custom=s.art?.[slot];
-       if(custom)cast=null;
+       if(custom&&!s.wardrobe?.[slot]?.[0])cast=null;
        // A tall finished scene has more room than the short swipe preview.
        // Leave space for the ponytail, the other person and the action sign.
        const boost=cast?.length===1?Math.min(1.72,(Math.min(x,w-x)-3)/(size*.9),w*.22/size):1;
@@ -526,7 +533,7 @@ export const labPaint=(()=>{
        const actor=role==='by'||!flip&&role==='subj';
        if(cast?.length){
          if(active||cast.length>1)box(x-v*.82,y-v*1.02,v*1.64,v*2.02,'#ffffff60',13,color+(active?'bc':'55'),active?2.2:1.35);
-         figures(cast,x,y,v,actor?!flip:flip,actor);
+         figures(cast,x,y,v,actor?!flip:flip,actor,slot);
        }else{
          disk(x,y,v*.7,active?'#ffffff':'#ffffffb0');
          if(active)pulse(x,y,v*.72,color);
@@ -733,7 +740,7 @@ export const labPaint=(()=>{
      if(to&&(focus==='iobj'||!s.obj||!obj)){
        node(b,s.iobj,s.actors[2],s.receivers,true,teal,row,1,'iobj');
      }else if(obj&&s.obj){
-       let t=s.actors[1],others=t?.p?labParts.cast('p:'+t.id,t):[];
+       let t=s.actors[1],others=t?.p?labParts.cast('p:'+t.id,t):s.wardrobe?.objectPeople||[];
        node(b,s.obj,t,others,focusO,teal,row,1,s.state?'state':flip?'subj':'obj');
        if(to){
          const tagY=top+9;
@@ -854,7 +861,7 @@ export const labPaint=(()=>{
        const p=rig.mood(mood,future?.22*r:r);
        disk(x,floor+2,scale*59,'#69351020',scale*7);
        g.save();g.translate(x,floor);g.scale(scale,scale);
-       for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),p,layer,name.endsWith('Peer'));
+       for(const layer of ['back','front'])paintPerson(g,name,p,layer,s.wardrobe?.subj[i]);
        g.restore();
        mark('subj',x,floor-245*scale,70*scale,65*scale);
        mark('state',x,floor-130*scale,90*scale,62*scale);
@@ -880,7 +887,8 @@ export const labPaint=(()=>{
        for(let i=0;i<count;i++){
          const cx=x+(i-(count-1)/2)*size;
          g.save();g.translate(cx-size/2,y-size/2);
-         drawProperty(g,size,size,subject,visible('state')&&!neg?feeling:'',phase,s.actors[0]);
+         const freeIt=subject==='it'&&!/^(sunny|rainy|cloudy|snowy|windy|full|empty|open|closed)$/.test(feeling);
+         drawProperty(g,size,size,freeIt?'ball':subject,visible('state')&&!neg?feeling:'',phase,s.actors[0]);
          g.restore();
        }
        mark('subj',x,y,size*count*.44,size*.44);
@@ -889,7 +897,8 @@ export const labPaint=(()=>{
          mark('state',x,floor+10,Math.min(w*.26,9+s.obj.length*4),14);
        }
      }
-   }else if(/^(?:(?:the|a|my|this|that) )?(?:football|ball)$/.test(subject)&&
+   }else if(objectMotion(g,s,{w,top,area,tall,floor,phase:flow,visible,mark,pill,icon,disk,line,arrow,art,atTime,placeInTime,subject,drawMark})){}
+   else if(/^(?:(?:the|a|my|this|that) )?(?:football|ball|it)$/.test(subject)&&
        (s.verb==='idle'||s.verb==='go'||s.word==='be'&&path)&&
        (!path||['into','over','through','to','from','out of','under','toward','across','on','in','onto'].includes(way))){
      if(visible('subj')){
@@ -904,6 +913,9 @@ export const labPaint=(()=>{
        }
      }
    }else if(s.rig)animateActors();
+   else if(jumpAction(g,s,{rig,paintPerson,w,top,area,floor,tall,phase:r,visible,mark,pill,icon,disk,line,box,placeInTime,atTime,focus,art})){}
+   else if(embrace(g,s,{w,top,area,floor,phase:flow,visible,mark,pill,atTime,placeInTime})){}
+   else if(lesson(g,s,{w,top,area,floor,tall,phase:flow,visible,mark,pill,atTime,placeInTime,icon,art})){}
    else if(stageAction(g,s,{w,top,area,floor,tall,visible,mark,pill,icon,disk,placeInTime,atTime,focus,phase:flow,anchor})){}
    else if(storyScene(g,s,{w,area,top,tall,floor,phase:flow,visible,atTime,mark,icon,pill,disk,placeInTime,focus,members})){}
    else if(s.layout||s.type.scene||!nounRoute(g,s,{w,top,h:area,tall,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();

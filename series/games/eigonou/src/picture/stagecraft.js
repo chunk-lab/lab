@@ -1,3 +1,4 @@
+import {paintPerson} from './identity.js';
 // Props in hand use the same joint positions as all other actions. Never
 // change the sentence, and never attach a prop from a neighbouring clause.
 import {rig} from './rig.js';
@@ -83,11 +84,11 @@ export function stageAction(g,s,{w,top,area,floor,tall,visible,mark,pill,icon,di
    }
    pose.elder=/grand(father|mother|ma|pa|parents)|elderly|old (man|woman)/i.test(s.subj);
    if(kind==='read')pose.head=.24+.05*wave;
-   const who=name.replace('Peer',''),peer=name.endsWith('Peer');
+
    const [hx,hy]=pose.arms[1].p[2];
    disk(cx,base+2,65*size,'#63361f24',8*size);
    g.save();g.translate(cx,base);g.scale(size,size);
-   rig.person(g,who,pose,'back',peer);
+   paintPerson(g,name,pose,'back',s.wardrobe?.subj[i]);
    if(i===0&&table&&!board)surface(kind==='watch'?-112:-138);
    if(kind==='read')at(hx+15,hy-10,.06*wave,()=>{
      if(/tablet|internet|phone|computer/.test([visible('place')&&s.place,visible('manner')&&s.manner,visible('sobj')&&s.sobj,o].join(' '))){
@@ -148,7 +149,7 @@ export function stageAction(g,s,{w,top,area,floor,tall,visible,mark,pill,icon,di
        for(let j=0;j<3;j++)icon('🎵',124+j*28,-210-j*19-13*wave,30);
      }
    }
-   rig.person(g,who,pose,'front',peer);
+   paintPerson(g,name,pose,'front',s.wardrobe?.subj[i]);
    if(name==='i'&&n>1)pillLocal();
    function pillLocal(){g.save();g.scale(1/size,1/size);pill('I',0,-89*size,ink,18,true,11);g.restore()}
    g.restore();

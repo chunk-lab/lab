@@ -1,3 +1,4 @@
+import {paintPerson} from './identity.js';
 // Portrait composition. Keep the compact semantic diagram when editing on a
 // very short screen. Each object retains its own hit area on the main stage.
 import {rig} from './rig.js';
@@ -32,7 +33,7 @@ function kindOf(s){
 export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,icon,pill,disk,placeInTime,focus,members}){
  if(!tall||s.state||s.passive||s.neg||s.layout||s.emerge||!s.cast.length||s.art?.subj||
    !visible('subj')||!visible('verb')||!visible('obj')||!visible('iobj')||s.form==='exist')return false;
- const k=kindOf(s);if(!k)return false;
+ const k=kindOf(s);if(!k||s.wardrobe?.objectPeople.length&&k!=='listen')return false;
  const v=s.word,o=s.obj.toLowerCase(),p=phase,peak=Math.sin(Math.PI*p),pulse=Math.sin(tau*p);
  const target=s.art?.obj||art(o,s.actors[1]);
  if(!['swim','mood','sing','listen','sleep','share'].includes(k)&&!target)return false;
@@ -71,7 +72,7 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
      const x=cx+(i-(s.cast.length-1)*.5)*95*u,cy=mid+44*u;
      e(x,cy+12*u,55*u,29*u,'#ffdfaa');
      at(x,cy,.64*u,()=>{
-       g.rotate(i?.31:-.33);rig.person(g,name.replace('Peer',''),{mood:'tired'},'head');
+       g.rotate(i?.31:-.33);paintPerson(g,name,{mood:'tired'},'head',s.wardrobe?.subj[i]);
      });
      const h=(45+4*Math.sin(tau*p+i))*u;
      r(x-u*52,bed-h,104*u,h,i?'#db6b4d':'#4c99cb',19*u);
@@ -84,7 +85,7 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
    for(let j=0;j<2;j++){
      const side=j===0?-1:1,who=s.cast[j].replace('Peer',''),xx=cx+side*145*u;
      at(xx,base,u,()=>{g.scale(-side,1);const pose=rig.pose('hold',p,'book');
-       for(const layer of ['back','front'])rig.person(g,who,pose,layer)});
+       for(const layer of ['back','front'])paintPerson(g,who,pose,layer,s.wardrobe?.subj[j])});
      mark('subj',xx,mid,68*u,128*u);
    }
    const span=66*u,cy=base-147*u;
@@ -112,7 +113,7 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
      g.save();g.beginPath();g.rect(0,0,w,yy+8);g.clip();
      at(xx,yy,u,()=>{
        g.translate(0,-36);g.rotate(1.19);g.translate(0,181);
-       for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
+       for(const layer of ['back','front'])paintPerson(g,name,pose,layer,s.wardrobe?.subj[i]);
      });
      g.restore();
      for(let j=0;j<4;j++)e(xx+(50-j*47)*u,yy+(16+j%2*8)*u,56*u,18*u,j===1?paper:'#4bafce');
@@ -147,7 +148,7 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
      if(k==='study')pose.head+=.08;
      e(cx,ground,52*scale,7*scale,'#74512530');
      at(cx,y,scale,()=>{
-       for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
+       for(const layer of ['back','front'])paintPerson(g,name,pose,layer,s.wardrobe?.subj[i]);
      });
      if(name==='i'&&pair)pill('I',cx,ground+1,'#245698',20,true,10);
      mark('subj',cx,y-237*scale,66*scale,65*scale);
@@ -212,7 +213,7 @@ export function storyScene(g,s,{w,area,top,tall,floor,phase,visible,atTime,mark,
    }else if(listening){
      at(b,y,scale,()=>{
        const q=rig.motion({move:'talk',icon:'chat'},p);
-       g.scale(-1,1);for(const z of ['back','front'])rig.person(g,'he',q,z);
+       g.scale(-1,1);for(const z of ['back','front'])paintPerson(g,'he',q,z,s.wardrobe?.obj[0]);
      });
      for(let j=0;j<3;j++)if(p*4>j)l(green,3,b-scale*(72+j*13),y-260*scale,b-scale*(77+j*13),y-245*scale,b-scale*(72+j*13),y-230*scale);
      mark('obj',b,mid,size*.45,size*.82);
