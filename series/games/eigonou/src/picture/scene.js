@@ -1,3 +1,4 @@
+import {ENV} from '../env.js';
 import {createPictureVoice} from './voice.js';
 import {APP} from '../play.js';
 import {rig} from './rig.js';
@@ -15,6 +16,13 @@ export function createScene(root,failed,hit){
  // Reduce automatic motion only. An explicit play request must still advance the clock.
  const hits=[];
  const voice=createPictureVoice();
+ let refreshSound;
+ const unsubscribe=ENV.core.settings?.onChange?.((key,value)=>{
+   if(key==='voice'){
+     if(value===false)stopVoice();
+     refreshSound?.();
+   }
+ });
  let requested=false;
  const playButton=document.createElement('button');
  playButton.type='button';playButton.className='lab-run';
@@ -247,5 +255,7 @@ export function createScene(root,failed,hit){
  reduced.addEventListener?.('change',()=>{resetFrame();voice.stopOrder();requested=false;sequence=null;measure()},{signal});
  window.addEventListener('pageshow',()=>{resetFrame();resize()},{signal});
  window.addEventListener('pagehide',stopVoice,{signal});
- return {preview:show,replay,hide,update,speak,stopVoice,dispose(){stopVoice();hide();observer?.disconnect();events.abort();layer.remove()}};
+ return {preview:show,replay,hide,update,speak,stopVoice,touch:voice.touch,
+   watchSound(fn){refreshSound=fn},
+   dispose(){unsubscribe?.();refreshSound=null;stopVoice();hide();observer?.disconnect();events.abort();layer.remove()}};
 }

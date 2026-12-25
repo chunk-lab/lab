@@ -1,4 +1,5 @@
 import './orbit.css';
+import {ENV} from '../env.js';
 import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
 import {travel} from './travel.js';
@@ -154,8 +155,23 @@ export function createOrbit(){
    const sound=el(top,'select','orb-sound');
    sound.setAttribute('aria-label','自動読み上げ');
    for(const [key,title] of [['chunk','音声・語句'],['sentence','音声・全文'],['off','音声なし']])sound.add(new Option(title,key));
-   sound.value=SET().speak||'chunk';
-   sound.onchange=guard(()=>{scene.stopVoice();SET().speak=sound.value;save()});
+   function showSound(){
+     const blocked=ENV.core.settings?.get?.('voice')===false;
+     if(blocked&&!sound.querySelector('[value=shared]')){
+       const option=new Option('共通OFF','shared');option.disabled=true;sound.add(option);
+     }
+     if(!blocked)sound.querySelector('[value=shared]')?.remove();
+     sound.value=blocked?'shared':SET().speak||'chunk';
+   }
+   showSound();
+   sound.onchange=guard(()=>{
+     scene.stopVoice();SET().speak=sound.value;save();
+     if(sound.value!=='off'&&ENV.core.settings?.get?.('voice')===false){
+       ENV.core.ui?.settings?.();
+     }
+     showSound();
+   });
+   scene.watchSound(showSound);
    btn(top,'','一覧',()=>shelf(role==='more'?'more':role));
    btn(top,'','辞書',()=>select(role==='more'?'P':role,'dict'));
    if(fresh&&!prefix&&!ask&&!page)btn(top,'pic-example','例文',ui.examples);
@@ -207,6 +223,7 @@ export function createOrbit(){
    const help=el(field,'div','orb-hint');
    const canvas=el(field,'div','orb-controls');
    const tab=stroke.mount(canvas,guard);
+   tab.touch=scene.touch;
    function message(s){help.textContent=s}
    function showNative(){
      if(d){
@@ -645,7 +662,8 @@ export function createOrbit(){
    for(const [id] of DK_MB){const option=new Option(id||'助動詞',id||'');option.disabled=!!id&&!possible.has(id);mods.add(option)}
    mods.value=m.modal||'';mods.disabled=!m.pred;
    mods.onchange=guard(()=>edit(()=>{setModal(m,mods.value||null);const ok=allowedTenses(m,{kind:'main'});if(!ok.includes(m.tense))m.tense=ok.includes('pres')?'pres':ok[0]}));
-   btn(tools,'','読上げ',()=>scene.speak('manual',d)).disabled=!parts.length;
+   if(parts.length)btn(tools,'','読上げ',()=>scene.speak('manual',d));
+   else btn(tools,'','試聴',()=>scene.speak('test',null,'I am happy.'));
    const time=el(controls,'div','pic-times');
    const avail=allowedTenses(m,{kind:'main'});
    for(const k of tenses)if(avail.includes(k)){

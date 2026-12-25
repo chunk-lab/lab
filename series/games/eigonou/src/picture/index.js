@@ -64,7 +64,8 @@ function previewPic(g,who,action,ph,x,y,z){
 function makeView(root){
  let enabled=true,scene,previous,mode='first',role=null,offset=0,query='',group=null,
    cache=null,disposed=false,slot,inCommit=false,err=false,oldSentence=null;
- try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
+ // A direct link into the picture builder must work even after using the classic editor.
+ if(ENV.ctx?.opts?.picture!==true)try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
  const orbit=createOrbit();
  // Keep a little UI context alongside the native undo stack. A shortcut
  // that makes two slot mutations is still one choice for the learner.

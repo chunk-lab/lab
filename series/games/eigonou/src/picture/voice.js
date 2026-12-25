@@ -24,13 +24,32 @@ function selected(role,parts,label){
 }
 
 export function createPictureVoice(){
- let active=null, pending=null, mutedOrder=false, cueWord='';
+ let active=null,pending=null,mutedOrder=false,cueWord='',held=false,retryOnLift=null;
+ // A host can supply offline clips when the browser doesn't provide English TTS.
+ const clips=ENV.ctx?.opts?.spokenClips;
+ let lastNotice=-Infinity;
+ function feedback(reason,force){
+   if(!force&&performance.now()-lastNotice<5000)return;
+   lastNotice=performance.now();
+   const message=reason==='not-allowed'?'音声の再生が止められました。試聴か読上げをタップしてください。'
+     :reason==='unavailable'||reason==='language-unavailable'||reason==='voice-unavailable'?
+       '端末の英語音声が使えません。SafariかChromeで開いてください。'
+     :'音声を再生できません。もう一度タップしてください。';
+   if(ENV.core?.ui?.toast)ENV.core.ui.toast(message);
+   else ttsNotice();
+ }
+ function touch(holding,accept){
+   held=holding;
+   if(holding)return;
+   const job=retryOnLift;retryOnLift=null;
+   if(accept&&job)play(job);
+ }
  function enabled(manual=false){
    return ENV.mounted&&!document.hidden&&APP.view==='play'&&
      (manual||SET()?.speak!=='off'&&ENV.core?.settings?.get?.('voice')!==false);
  }
  function stop(){
-   pending=null;
+   pending=retryOnLift=null;
    const old=active;
    active=null;
    // Only stop work still owned by this view, never a new exercise or a town voice.
@@ -40,16 +59,32 @@ export function createPictureVoice(){
    const {text,manual,order}=job;
    if(!enabled(manual)||!text)return;
    const speech=ENV.core?.speech;
-   if(!speech?.speak)return;
+   if(!speech?.speak){feedback('unavailable',manual);return}
    stop();
    active=job;job.speech=speech;
    function finish(reason){
      if(active!==job)return;
+     const interrupted=reason==='canceled'||reason==='interrupted';
+     // Some mobile browsers first grant audio during pointerup, after a drag
+     // already committed several choices. Retry the current phrase once.
+     if(reason==='not-allowed'&&held&&!order&&!manual&&!job.retried){
+       const latest=pending||job;
+       retryOnLift={...latest,text:latest.phrase||latest.text,retried:true,started:false};
+       active=pending=null;return;
+     }
+     if(reason&&!interrupted&&!job.started&&clips&&job.speech!==clips&&clips.has(text)){
+       job.speech=clips;
+       try{
+         clips.speak(text,{rate:ENV.core.settings?.get?.('rate')||1,
+           onstart:()=>{job.started=true},onend:()=>finish(),onerror:e=>finish(e||reason)});
+       }catch{finish(reason)}
+       return;
+     }
      active=null;
      const next=pending;pending=null;
      if(reason){
        if(order)mutedOrder=true;
-       if(reason!=='canceled'&&reason!=='interrupted')ttsNotice();
+       if(!interrupted)feedback(reason,manual);
      }else if(next&&SET()?.speak===job.mode)play(next);
      job.wake?.();
    }
@@ -63,8 +98,9 @@ export function createPictureVoice(){
    }catch{finish('failed')}
  }
  function speak(role,d,label=''){
-   const manual=role==='manual',mode=SET()?.speak;
+   const manual=role==='manual'||role==='test',mode=SET()?.speak;
    if(!enabled(manual)){stop();return}
+   if(role==='test'){cueWord='';play({text:label,manual,mode,role});return}
    const parts=d?.model?.parts||[];
    const phrase=words(SB.pend?[...parts,{en:MD(SB.pend).en}]:parts);
    const cue=role==='cue';
@@ -95,6 +131,6 @@ export function createPictureVoice(){
    const text=clean(part.en);
    if(!mutedOrder&&/[a-z]/i.test(text))play({order:true,text,wake});
  }
- return {speak,stop(){cueWord='';stop()},order,waiting:()=>active?.order&&active.started,
+ return {speak,touch,stop(){cueWord='';stop()},order,waiting:()=>active?.order&&active.started,
    stopOrder(){if(active?.order)stop()}};
 }

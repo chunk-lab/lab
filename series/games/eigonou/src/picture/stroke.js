@@ -8,6 +8,7 @@ export function createStroke(){
  function cancel(){
    if(!live)return;
    const {off,root,id}=live;
+   live.onTouch?.(false,false);
    live.trace?.remove();live=null;off.abort();
    if(root.hasPointerCapture?.(id))root.releasePointerCapture(id);
    board?.node.classList.remove('continuing');board?.light(null);board?.close?.();
@@ -46,6 +47,7 @@ export function createStroke(){
      e.preventDefault();e.stopPropagation();
      const off=new AbortController(),opt={capture:true,signal:off.signal};
      const t=live={id:e.pointerId,root,off,origin:pos(e),start:b,board:tab,changed:false};
+     t.onTouch=tab.touch;t.onTouch?.(true);
      try{root.setPointerCapture(e.pointerId)}catch{/* Window listeners also cover WebKit's implicit release. */}
      function choose(target,p){
        const old=t.board;
@@ -124,7 +126,12 @@ export function createStroke(){
      }
      function end(ev,ok){
        if(ev.pointerId!==t.id)return;
-       try{if(ok){ev.preventDefault();ev.stopPropagation();track(ev,true)}}finally{cancel()}
+       try{
+         if(ok){
+           ev.preventDefault();ev.stopPropagation();track(ev,true);
+           if(live)t.onTouch?.(false,true);
+         }
+       }finally{cancel()}
      }
      window.addEventListener('pointermove',guard(ev=>{
        const samples=ev.getCoalescedEvents?.();
