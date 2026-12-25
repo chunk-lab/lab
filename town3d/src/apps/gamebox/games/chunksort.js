@@ -1,3 +1,5 @@
+import {badge} from './arcade/badges.js';
+import {launch} from './arcade/launch.js';
 // 文の並べ替え(旧:辞書早押し):日本語として自然な順に浮かんでいるチャンクを、英語の順番の枠へ入れていく。
 //   できると、英文が音声つきで流れる。先に全部入れた方が1点。ヒント=文型の名前 → 色 → 役割の名前(ボタンで少しずつ / 最初から / なし)
 //   枠と文型は「チャンクチャンクの呼び方」と「文法用語」の両方で表示。文のデータは series/data/chunk_sentences.js(ほかのゲームでも使える)
@@ -5,7 +7,8 @@ import { surface, pointers, loop, txt, wrapTxt, banner, rr, clamp, btn, hit, COL
 import { chunkSentences, ROLES, ORDER, buildEn } from '../../../../../series/data/chunk_sentences.js';
 
 export default {
-  id: 'chunksort', en: 1, title: '文の並べ替え', icon: '🧩', desc: '日本語のチャンクを、英語の順番の枠へ!', rule: '最初に英文が音声で流れます。聞いた順に、チャンクを英語の順番の枠に入れていきます(タップで左から順に入る / ドラッグでもOK)。全部正しく入れると、英文が音声つきで流れます。先に入れ終わった方が1点。ヒントは 💡 で、文型の名前 → 色 → 役割の名前の順に少しずつ見られます。',
+  id: 'chunksort', en: 1, title: '文の並べ替え', icon: badge('chunksort'), desc: '語順を組んでロケット発射！',
+  rule: 'タップで左から順に、またはドラッグで枠に入れよう。8枠モードはカードを選んでから枠をタップ。先に完成させてロケットを発射！',
   options: [
     { key: 'lv', label: '文の長さ', choices: [[1, 'かんたん(3つ)'], [2, 'ふつう(4つ)'], [3, 'むずかしい(5つ以上)']], def: 1 },
     { key: 'to', label: '何本先取', choices: [[3, '3本'], [5, '5本'], [7, '7本']], def: 5 },
@@ -16,6 +19,7 @@ export default {
     { key: 'mode', label: '並べるもの', choices: [['ja', '日本語'], ['en', '英文(日本語なし)']], def: 'ja' },
   ],
   start(host) {
+    if (!host.opts.inline) return launch(host);
     const S = surface(host.box), g = S.g, two = host.two, cpu = host.players[1].cpu, sfx = host.sfx, lv = cpu ? cpu.lv : 2, H2 = halves(S, two);
     const O = host.opts, TO = O.trial ? 2 : O.to || 5, LVL = O.lv || 1, ALL = O.board === 'all', HINT = O.hint || 'btn', SAY = O.say !== 0, PRE = O.pre !== 0, EN = O.mode === 'en', INL = !!O.inline, TOP = INL ? 0 : 64;   // inline:釣りの巻き取りなど、ほかの画面に埋めこむとき(上のスコア欄・カウントダウンなし)
     const SLOTS_ALL = ORDER.slice();
