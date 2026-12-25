@@ -136,11 +136,16 @@ export function nounRoute(g,s,opts){
  const t=back?1-p:p;
  const teal='#087969',gold='#cb5a1e',navy='#29436b';
  const lift=rel==='over'?.4:s.word==='jump'||s.word==='hop'?.27:0;
+ // A falling prop settles on the surface. A floor is drawn below the
+ // target centre, a table above it, and "into" must reach the rim.
+ const floor=/\bfloors?$/i.test(dest),table=/\b(table|desk)s?$/i.test(dest);
+ const rest=under?ty+size*.68:floor?ty+h*.08-size*.20:table?ty-size*.39:
+   rel==='into'?ty-size*.06:ty-size*.32;
  const route=u=>{
    if(dropping)return [tx-size*(.2+.34*(1-u)),ty+h*(.09+.54*(1-u)**2)];
    if(around)return [tx-Math.cos(u*Math.PI*2)*w*.29,ty-Math.sin(u*Math.PI*2)*h*.31];
    const x=startX+(endX-startX)*u+(down?Math.sin(3*Math.PI*u)*h*.048:0);
-   if(down)return [x,top+h*(.16+(under?.61:.29)*u*u)];
+   if(down)return [x,top+h*.16+(rest-top-h*.16)*u*u];
    const yy=ty+h*(under?.46:rel==='above'?-.44:onto||rel==='off'?-.34*u:0);
    return [x,yy-4*h*lift*u*(1-u)];
  };
@@ -152,11 +157,11 @@ export function nounRoute(g,s,opts){
      disk(tx,ty,w*.145,h>56?'#9eaf77':'#82926a',h*.405);
      disk(tx,ty+h*.09,w*.098,'#42546a',h*.288);
      line([[tx-w*.14,ty+h*.36],[tx+w*.14,ty+h*.36]],navy,4);
-   }else if(/\bfloors?$/i.test(dest)){
+   }else if(floor){
      const floorY=ty+h*.08;
      line([[tx-w*.22,floorY],[tx+w*.22,floorY]],'#ae6631',5);
      for(const f of [-2,-1,0,1,2])line([[tx+f*size*.45,floorY+4],[tx+f*size*.45-7,floorY+10]],'#cc9351',2);
-   }else if(/\b(table|desk)s?$/i.test(dest))drawMark(g,'table',tx,ty,size);
+   }else if(table)drawMark(g,'table',tx,ty,size);
    else if(target)icon(target,tx,ty,target==='flower'?size*.54:size*.93);
    else if(!through)line([[tx-w*.116,ty],[tx+w*.116,ty]],teal,4);
    else{

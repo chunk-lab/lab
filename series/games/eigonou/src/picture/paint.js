@@ -1,3 +1,6 @@
+import {storyScene} from './storyScenes.js';
+import {stageAction} from './stagecraft.js';
+import {sketch,inScene,finishPaper} from './paper.js';
 import {quantity} from './context.js';
 import {nounDetail,drawNounDetail} from './nounArt.js';
 import {stateArt} from './stateArt.js';
@@ -14,6 +17,9 @@ export const labPaint=(()=>{
  const people={i:'#1352a7',you:'#467636',he:'#bb4e0d',she:'#b52f51',we:'#185a96',they:'#554790'};
  const glyphs={steps:'👣',fast:'💨',wheel:'🛞',plane:'✈️',waves:'🌊',flag:'🚩',door:'🚪',hill:'⛰️',jump:'👟',drop:'💧',rain:'🌧️',turn:'↻',feet:'👟',ball:'⚽',parcel:'🎁',hand:'✋',box:'📦',bag:'🎒',cart:'🛒',coin:'🪙',mouth:'🍎',cup:'🥛',food:'🍳',leaf:'🌱',heat:'🔥',tool:'🔧',cut:'✂️',mix:'🌀',anchor:'⚓',moon:'🌙',eye:'👁️',sun:'☀️',beat:'🎵',note:'♪',sound:'🔊',chat:'💬',ask:'?',pen:'✎',book:'📖',ear:'👂',lens:'🔍',star:'✦',heart:'♥',thought:'💭',smile:'😊',shield:'🛡️',check:'✓',compare:'⚖️',clash:'💥',clean:'🧽',breath:'💨',shirt:'👕',clock:'🕘',talk:'💬',spark:'✦'};
  function paint(ctx,w,h,s,t=1,effect=1,opts={}){
+   return inScene(ctx,opts.hidden?.size?null:s,()=>compose(ctx,w,h,s,t,effect,opts));
+ }
+ function compose(ctx,w,h,s,t,effect,opts){
    if(w<4||h<4||!s)return;
    const mark=(role,x,y,a,b)=>{if(opts.hits)opts.hits.push({role,x,y,a:Math.max(18,a),b:Math.max(18,b)})};
    const g=ctx,ratio=Math.min(1.35,Math.max(.83,w/350)),u=Math.min(ratio,h/165),r=clamp(t),flow=ease((r-.07)/.82);
@@ -37,7 +43,7 @@ export const labPaint=(()=>{
    const moodScene=s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive;
    const margin=full&&(s.rig||moodScene)?Math.max(0,baseFloor-top-w*(s.cast.length>1?.55:.8))*.43:0;
    const floor=baseFloor-margin,area=Math.max(1,floor-top);
-   const tall=full&&area>w*.54;
+   const tall=full&&area>w*(opts.choosing?.41:.54);
    const mid=top+area*.5;
    const captionSize=Math.max(tall?13:10.5,12*u);
    g.save();g.lineJoin='round';g.lineCap='round';
@@ -61,7 +67,7 @@ export const labPaint=(()=>{
      line([-.58,0,.58].map(b=>b===0?[x1,y1]:[x1-d*Math.cos(a+b),y1-d*Math.sin(a+b)]),c,th);
    }
    function label(v,x,y,size,c=ink,limit=w,font=700,align='center'){
-     if(!v)return;
+     if(!v||sketch(g,v,x,y,Math.min(size*1.19,limit),r))return;
      g.font=font+' '+size+'px system-ui, Noto Sans CJK JP, Noto Color Emoji, sans-serif';g.textBaseline='middle';g.textAlign=align;g.fillStyle=c;
      let str=String(v);
      if(g.measureText(str).width>limit*1.08){
@@ -283,6 +289,14 @@ export const labPaint=(()=>{
      if(visible('place')&&s.preposition==='in'){
        const rad=Math.min(w*.485,(w*.38+effect*w*.1));
        box(w*.5-rad,top-1,rad*2,bottom-top-1,'#60bb780a',15,focus==='place'?teal:'#498b6c85',focus==='place'?2.5:1.3,[5,3]);
+     }
+     if(running&&visible('manner')&&s.rate>1&&!neg&&phase>0&&phase<1){
+       const back=actorX-direction*43*zoom;
+       for(let i=0;i<3;i++){
+         const yy=level(actorX)-(115+22*i)*zoom;
+         const trail=fit(back-direction*(26+(i===1?28:12)*Math.sin(phase*PI))*zoom,5,w-5);
+         line([[trail,yy],[back,yy]],'#de9144',1.85);
+       }
      }
      if(running&&(focus==='verb'||forecast)){
        const here=x+direction*65*zoom;
@@ -810,6 +824,21 @@ export const labPaint=(()=>{
    if(opts.sequence&&part&&['cj','that','to','if','qaux','wh','lead','aux'].includes(focus)&&
       (!visible('verb')||!s.tokens.some(t=>t.role==='verb'))&&
       (!visible('subj')||!s.tokens.some(t=>t.role==='subj')))opening();
+   else if(s.content&&tall&&!opts.choosing){
+     const pane=area*.88,offset=top+area*.025;
+     g.save();
+     g.translate(0,offset);
+     paint(g,w,pane,s.content,r,effect,{full:true,hasTimeBar:true,choosing:true,position});
+     g.restore();
+     const desire=/^(like|love|enjoy|prefer)$/.test(s.word);
+     const a=Math.min(39,area*.116);
+     disk(w*.5,offset+a*.81,a*.78,'#fffdf0ed');
+     if(desire)icon('❤️',w*.5,offset+a*.81,a*(1+.11*Math.sin(4*Math.PI*r)));
+     else drawMark(g,s.type.icon,w*.5,offset+a*.81,a,pane?flow:1);
+     mark('verb',w*.5,offset+a*.81,a*.88,a*.88);
+     mark('subj',w*.28,mid,w*.22,area*.3);
+     pill(s.content.signature,w*.5,floor+8,teal,w*.86,true,captionSize);
+   }
    else if(moodScene){
      const actors=s.cast, count=actors.length;
      // Open arms extend well beyond the torso on the happy jump.
@@ -875,6 +904,8 @@ export const labPaint=(()=>{
        }
      }
    }else if(s.rig)animateActors();
+   else if(stageAction(g,s,{w,top,area,floor,tall,visible,mark,pill,icon,disk,placeInTime,atTime,focus,phase:flow,anchor})){}
+   else if(storyScene(g,s,{w,area,top,tall,floor,phase:flow,visible,atTime,mark,icon,pill,disk,placeInTime,focus,members})){}
    else if(s.layout||s.type.scene||!nounRoute(g,s,{w,top,h:area,tall,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();
    // Keep the real subject on the timeline. Compare the property, not
    // the character's size. Reveal the peer only when its word is reached.
@@ -968,6 +999,7 @@ export const labPaint=(()=>{
      const x=w*.06,len=w*.88/opts.count;
      for(let i=0;i<opts.count;i++)line([[x+len*i,h-1],[x+(i+1)*len-2,h-1]],i<=opts.step?inkT:'#bfcfd3',2);
    }
+   if(tall)finishPaper(g,w,h);
    g.restore();
  }
  paint.icon=(name,entity)=>art(name,entity)||glyphs[entity?.icon]||'';

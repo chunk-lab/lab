@@ -1,3 +1,4 @@
+import {inkText} from './paper.js';
 import {nounDetail,drawNounDetail} from './nounArt.js';
 import {rig} from './rig.js';
 import {nounArt} from './nounArt.js';
@@ -56,7 +57,7 @@ export function drawProperty(g,w,h,subject,word='',t=1,entity){
  };
  function text(str,x,y,fs,max=fs*1.3,c=ink){
    g.fillStyle=c;g.font='700 '+fs+'px system-ui, Noto Color Emoji, sans-serif';
-   g.textAlign='center';g.textBaseline='middle';g.fillText(str,x,y,max);
+   g.textAlign='center';g.textBaseline='middle';inkText(g,str,x,y,fs,max,t);
  }
  function shine(x,y,r){
    g.save();g.translate(x,y);g.scale(r,r);

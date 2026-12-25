@@ -1,3 +1,4 @@
+import {inkText} from './paper.js';
 import {nounArt} from './nounArt.js';
 
 // Reuse the predicate clock: the object is what moves, not a generic parcel.
@@ -28,7 +29,7 @@ function art(paint){
   function glyph(k,x=0,y=0,d=39,angle=0,c=ink){
    g.save();g.translate(x,y);g.rotate(angle);
    g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;
-   g.font='bold '+d+'px sans-serif';g.fillText(k,0,0,d*1.18);g.restore();
+   g.font='bold '+d+'px sans-serif';inkText(g,k,0,0,d,d*1.18,t);g.restore();
   }
   function arrow(x,y,X,Y,c=teal){
    const a=Math.atan2(Y-y,X-x);

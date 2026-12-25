@@ -1,3 +1,4 @@
+import {inkText} from './paper.js';
 // Vocabulary in context. Use the same signs for the same relation, but let
 // the words determine what moves, its direction and its result.
 import {art} from './property.js';
@@ -19,7 +20,7 @@ function canvas(draw){
      if(!m||r<=1)return;
      if(typeof m==='function'){g.save();m(g,x,y,r,t,false);g.restore();return}
      g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
-     g.font='bold '+r+'px system-ui,sans-serif';g.fillText(symbol(m),x,y+2,Math.min(96,1.25*r));
+     g.font='bold '+r+'px system-ui,sans-serif';inkText(g,symbol(m),x,y+2,r,Math.min(96,1.25*r),t);
    }
    function arrow(x,y,X,Y,c=teal){
      const a=Math.atan2(Y-y,X-x),j=Math.cos(a)*9,k=Math.sin(a)*9;

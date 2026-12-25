@@ -1,0 +1,152 @@
+/* Full-height drawing table. The original controls remain the only
+   owners of voice, navigation, the tense scale and word changes. */
+.ct-eigo #app .top.tidy .lab-shortcut{display:none}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story) .top.tidy{
+ min-height:45px;padding:3px 9px;flex-wrap:nowrap;gap:5px
+}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story) .top.tidy h1{overflow:hidden;min-width:0}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story) .top.tidy h1 img{
+ max-width:65%;min-width:0;height:36px!important;object-fit:contain
+}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story) .top.tidy :is(.lab-shortcut,.eg-more){
+ width:auto;min-width:40px;height:39px;min-height:36px;font-size:15px;font-weight:760;border-radius:14px
+}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story) .top.tidy .quick-lookup,
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story .pic-example) .top.tidy .quick-example{
+ display:flex;padding:0 10px;align-items:center;justify-content:center;background:#ffffffd6;color:#2f4963
+}
+.ct-eigo #app:not(.lab-wide):has(.view.active #slot:not([hidden]) .story)>.nav,
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .story)>.nav{display:none}
+.ct-eigo .eg-menu label{display:flex;align-items:center;justify-content:space-between;font-size:15px;gap:5px;padding:5px 12px}
+.ct-eigo .eg-menu label select{font-size:15px;min-height:42px;color:#225286;background:#eff5ff;border:1px solid #c9dded;border-radius:10px}
+.ct-eigo #slot .orb.story .pic-top,.ct-eigo #slot .orb.story .in-menu{display:none}
+.ct-eigo #slot .orb.story{
+ min-height:355px;gap:6px;padding-bottom:max(5px,env(safe-area-inset-bottom))
+}
+.ct-eigo #slot .orb.story .pic-line .pic-word{
+ border-radius:13px;font-size:clamp(18px,5.25cqw,24px);padding:2px 6px;
+ height:66px;min-height:0;line-height:1.1;gap:1px
+}
+.ct-eigo #slot .orb.story .pic-line .pic-word.blank:only-child{
+ background:transparent;color:#184a82;box-shadow:none;border:0;flex-direction:row;align-items:center;gap:12px
+}
+.ct-eigo #slot .orb.story .pic-word.blank:only-child small{
+ font-size:14px;background:var(--hue);color:white;border-radius:18px;padding:6px 11px
+}
+.ct-eigo #slot .orb.story .pic-line .pic-word.blank b{font-size:17px}
+.ct-eigo #slot .orb.story .pic-line .pic-word.blank:only-child b{font-size:20px}
+.ct-eigo #slot .orb.story .orb-field{min-height:178px;border-radius:24px}
+.ct-eigo #slot .orb.story .picture-first{background:linear-gradient(#fff3d6,#fff9ed 52%,#feecc9)}
+.ct-eigo #slot .orb.story .picture-first .orb-controls{top:1px;bottom:1px;max-width:min(100%,115cqh)}
+.ct-eigo #slot .orb.story .picture-first .orb-hint:not(.scope-list){
+ position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;pointer-events:none
+}
+.ct-eigo #slot .orb.story .picture-first .orb-controls .orb-choice.orb-mini{
+ width:min(23.5cqw,19.8cqh);height:min(23.5cqw,19.8cqh);
+ border:1px solid #c3d7db;font-size:clamp(13px,4.4cqw,19px);color:#173f67;
+ gap:0;background:#fffefa;box-shadow:0 3px 0 #a06c3030
+}
+.ct-eigo #slot .orb.story .picture-first .orb-choice.orb-mini .orb-face,
+.ct-eigo #slot .orb.story .picture-first .orb-choice.orb-mini .pic-art{
+ width:94%;height:68%;flex-basis:68%;max-height:calc(100% - 17px);margin:0
+}
+.ct-eigo #slot .orb.story .picture-first .orb-arrow{
+ background:transparent;color:var(--role);font-size:17px;left:0;top:0;
+ width:16px;height:16px;text-shadow:0 1px 2px #fff,1px 0 2px #fff
+}
+.ct-eigo #slot .orb.story .picture-first .orb-choice.aim:not(.orb-body,.orb-head){
+ background:#fff1b8;box-shadow:0 0 0 4px #f5a73a;border-color:white
+}
+.ct-eigo #slot .orb.story .orb-choice.aim canvas{scale:1.09}
+.ct-eigo #slot .orb.story .orb-body.middle{height:45%;width:49%}
+.ct-eigo #slot .orb.story .orb-choice.small-be{font-size:21px;width:59px;height:59px}
+.ct-eigo #slot .orb.story .orb-choice.gate{width:min(25cqw,21cqh);height:min(25cqw,21cqh)}
+.ct-eigo #slot .orb.story .orb-choice.gate.small-be{width:min(21cqw,17cqh);height:min(21cqw,17cqh)}
+.ct-eigo #slot .orb.story .orb-choice.orb-start{
+ width:min(54cqw,37cqh);height:min(54cqw,37cqh);border:0;
+ background:radial-gradient(circle at 42% 27%,#fffef3,#fff7df);box-shadow:0 4px 0 #a1632329,0 0 0 5px #fff9;
+ font-size:24px;gap:0;padding:0
+}
+.ct-eigo #slot .orb.story .orb-choice.orb-start canvas{
+ width:95%;height:89%;flex:0 0 89%;margin-top:-5%
+}
+.ct-eigo #slot .orb.story .orb-start small{display:none}
+.ct-eigo #slot .orb.story .orb-start b{
+ position:absolute;bottom:-3%;padding:4px 17px;border-radius:20px;color:white;background:#275da8;font-size:21px
+}
+.ct-eigo #slot .orb.story .orb-start[data-orb=it] b{background:#b5521f}
+.ct-eigo #slot .orb.story .orb-start[data-orb=it] canvas{width:69%;flex-basis:68%;height:68%}
+.ct-eigo #slot .orb.story .expanded .orb-choice.pressed-hub{
+ width:min(22cqw,17cqh);height:min(22cqw,17cqh)
+}
+.ct-eigo #slot .orb.story .expanded .orb-choice.pressed-hub.orb-start b{
+ font-size:14px;padding:1px 8px;bottom:-7%
+}
+.ct-eigo #slot .orb.story .orb-choice.orb-link{
+ width:min(19cqw,80px);height:39px;border-radius:21px;color:#2a5076;
+ background:#ffffffd9;font-size:15px;box-shadow:0 2px 0 #95744725;left:88%!important
+}
+.ct-eigo #slot .orb.story .orb-choice[data-orb=wh]{left:11%!important;font-size:13px;padding:3px 6px}
+.ct-eigo #slot .orb.story .pic-footer{gap:5px;padding:0;min-height:45px}
+.ct-eigo #slot .orb.story .pic-footer button:not(.in-menu){height:44px;flex:1 1 0;min-width:0;font-size:clamp(13px,4cqw,16px);line-height:1.15;padding:3px 2px}
+.ct-eigo #slot .orb.story .pic-footer .story-adjust[aria-expanded=true]{background:#284367;color:white}
+.ct-eigo #slot .orb.story .pic-footer button.pic-finish{background:#116956;color:#fff;box-shadow:0 3px #084a40;border:0}
+.ct-eigo #slot .orb.story .routed .pic-stage{
+ inset:0!important;touch-action:none
+}
+.ct-eigo #slot .orb.story.multi-scope .routed .pic-stage{top:31px!important}
+.ct-eigo #slot .orb.story .routed .orb-controls{top:0;bottom:0;--rim:clamp(41px,15cqh,66px)}
+.ct-eigo #slot .orb.story.multi-scope .routed .orb-controls{top:31px}
+.ct-eigo #slot .orb.story .routed:not(.discover) .orb-controls:not(:focus-within),
+.ct-eigo #slot .orb.story:not(.multi-scope) .routed .orb-hint{visibility:hidden;pointer-events:none}
+.ct-eigo #slot .orb.story .routed .orb-choice.ray{display:flex;flex-direction:column;font-size:14px;gap:1px}
+.ct-eigo #slot .orb.story .routed .orb-choice.ray i{position:absolute;left:3px;top:3px}
+.ct-eigo #slot .orb.story .routed .orb-choice.ray canvas{height:63%;width:76%}
+.ct-eigo #slot .orb.story .routed .orb-choice.ray.flank{height:var(--rim)}
+.ct-eigo #slot .orb.story .routed .orb-choice.ray.flank b{font-size:12px}
+.ct-eigo #slot .orb.story .orb-bar:not([hidden]){position:relative;z-index:4;background:#fffefa;flex:none;padding:2px;border-radius:14px}
+.ct-eigo #slot .orb.story .orb-bar[hidden]{display:none!important}
+.ct-eigo #slot .orb.story .orb-choice[data-orb=ing]{left:86%!important;top:94%!important}
+@media(prefers-reduced-motion:no-preference){
+ .ct-eigo #slot .orb.story .orb-choice canvas{transition:scale .13s ease-out}
+ .ct-eigo #slot .orb.story .orb-start:not(.pressed-hub) canvas{animation:story-wake .32s ease-out}
+ @keyframes story-wake{0%{scale:.8;opacity:.4}65%{scale:1.04}100%{scale:1}}
+}
+body:has(.ct-eigo #app:not(.lab-wide) .view[data-view=play]:not([hidden]) #slot:not([hidden]) .story) button[aria-label="勉強ノート"]{display:none!important}
+.ct-eigo #slot .orb.story .expanded .orb-choice[data-orb=do]{font-size:18px}
+.ct-eigo #slot .story .story-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.48}
+.ct-eigo #slot .story.opening .story-sky{opacity:1}
+.ct-eigo #slot .story.opening .orb-field:has(.expanded) .story-sky{opacity:.72}
+.ct-eigo #slot .orb.story .orb-choice.orb-start{background:#fffef2d9;box-shadow:0 5px 0 #8d5c2540,0 0 0 4px #ffffffd6}
+.ct-eigo #slot .story-peek{position:absolute;left:24%;width:52%;height:32%;bottom:2%;pointer-events:none}
+.ct-eigo #slot .story-peek .orb-face{height:100%;width:100%;object-fit:contain}
+.ct-eigo #slot .orb.story .orb-body.orb-lead{width:56%}
+.ct-eigo #slot .orb.story .orb-choice.orb-start:not(.pressed-hub) canvas{height:95%;flex-basis:95%}
+.ct-eigo #slot .orb.story .orb-choice.orb-start[data-orb=it]:not(.pressed-hub) canvas{height:73%;flex-basis:73%}
+.ct-eigo #slot .orb.story .expanded .orb-choice.pressed-hub.orb-start{height:min(20cqw,13.5cqh);width:min(20cqw,13.5cqh)}
+.ct-eigo #slot .orb.story .expanded .orb-choice.orb-mini{height:min(23cqw,14.5cqh);width:min(23cqw,14.5cqh)}
+.ct-eigo #slot .orb.story:has(.orb-bar:not([hidden])) .orb-field{min-height:122px}
+.ct-eigo #slot .orb.story:has(.orb-bar:not([hidden])) .picture-first{min-height:174px}
+@media(max-height:630px){
+ .ct-eigo #slot .orb.story:has(.orb-bar:not([hidden])){gap:3px}
+ .ct-eigo #slot .orb.story:has(.orb-bar:not([hidden])) .pic-line .pic-word{height:58px}
+}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .lookup.story) .top.tidy .quick-lookup{display:none}
+.ct-eigo #app:not(.lab-wide):has(.view[data-view=play]:not([hidden]) #slot:not([hidden]) .lookup.story) .top.tidy .quick-orbit{display:flex;padding:0 12px;align-items:center;justify-content:center}
+.ct-eigo #slot .orb.story .orb-controls:has(.orb-do) .orb-mini .pic-art{width:100%;height:70%;flex-basis:70%}
+.ct-eigo #slot .orb.story .orb-controls:has(.orb-do) [data-orb=part-hands]{top:54%!important}
+.ct-eigo #slot .orb.story .orb-controls:has(.orb-do) [data-orb=part-feet]{top:61%!important}
+.ct-eigo #slot .story-peek.stuff-peek{top:4%;height:34%;bottom:auto;left:9%;width:82%}
+.ct-eigo #slot .orb.story .expanded .orb-choice[data-orb=i-do]{font-size:17px}
+@media(prefers-reduced-motion:no-preference){
+ .ct-eigo #slot .orb.story.opening .orb-start[data-orb=it]:not(.pressed-hub) canvas{animation:story-bounce .86s both}
+ @keyframes story-bounce{
+  0%{translate:0 -17%;rotate:-19deg;animation-timing-function:ease-in}
+  38%{translate:0 4%;scale:1.04 .94;animation-timing-function:ease-out}
+  65%{translate:0 -6%;scale:1;animation-timing-function:ease-in}
+  86%{translate:0 1%;scale:1.01 .99}
+  100%{translate:0;rotate:0deg}
+ }
+}
+.ct-eigo #slot .story-peek.stuff-peek{border-radius:50% 50% 21px 21px;overflow:hidden}
+.ct-eigo #slot .story-peek.stuff-peek canvas{object-fit:contain;object-position:50% 100%}

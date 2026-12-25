@@ -87,11 +87,38 @@ window.__EIGONOU = {
         // 上はすっきり:Lv・最初から・保存・遊び方などは隠して、「…」1つの中から押す(中身は今のボタンをそのまま押すだけ)
         top.classList.add('tidy');
         const more = document.createElement('button'); more.className = 'ib eg-more'; more.textContent = '…'; more.setAttribute('aria-label', 'メニュー'); top.appendChild(more);
+        const quick = (cls, text, selector) => {
+          const b=document.createElement('button');
+          b.type='button';b.className='ib lab-shortcut '+cls;b.textContent=text;
+          b.onclick=()=>root.querySelector('#slot '+selector)?.click();
+          top.insertBefore(b,more);
+        };
+        quick('quick-example','例文','.pic-example');
+        quick('quick-lookup','辞書','.quick-target');
+        quick('quick-orbit','絵に戻る','.lookup .quick-target');
         more.onclick = () => {
           const L = [['#bUndo', '⟲ 最初から'], ['.eg-memo-b', null], ['.eg-how', '❓ 遊び方'], ['.eg-study-b', null], ['.eg-try-b', null], ['.eg-pl', null]].map(([q, l]) => [top.querySelector(q), l]).filter(([b]) => b);
           // Only the completed-picture view folds these native controls away.
           // Forward taps to the same elements, retaining batch and town behaviour.
           const app = root.querySelector('#app');
+          const draft=app?.querySelector('#slot:not([hidden]) .orb.story');
+          let speech;
+          if (draft && !app.classList.contains('lab-wide')) {
+            const items=[];
+            // Forward to the live controls: the word, clause, and undo history
+            // are preserved even when this panel changes during a gesture.
+            for(const b of draft.querySelectorAll('.pic-top button:not(.quick-target):not(.pic-example),.pic-footer button.in-menu')){
+              if(!b.disabled)items.push([b,b.dataset.menuLabel||b.textContent]);
+            }
+            if(draft.querySelector('.pic-reset'))L.splice(0,1);
+            for(const [q,label] of [['.nav [data-v="words"]','ことば'],['.nav [data-v="make"]','つくる']]){
+              const b=app.querySelector(q);if(b)items.push([b,label]);
+            }
+            const note=document.querySelector('button[aria-label="勉強ノート"]');
+            if(note)items.push([note,'勉強ノート']);
+            L.unshift(...items);
+            speech=draft.querySelector('.orb-sound');
+          }
           if (app?.classList.contains('lab-wide')) {
             const expanded = app.classList.contains('lab-tools');
             const toggle = {click: () => {
@@ -111,6 +138,12 @@ window.__EIGONOU = {
           }
           const d = document.createElement('div'); d.className = 'idmcard';
           d.innerHTML = `<div class="box eg-menu">${L.map(([b, l], i) => `<button data-i="${i}">${esc(l || b.textContent)}</button>`).join('')}<button data-cfg>⚙ 設定(文法のレベルなど)</button><button class="x">とじる</button></div>`;
+          if(speech){
+            const choose=speech.cloneNode(true);choose.value=speech.value;
+            const settings=document.createElement('label');settings.textContent='読み上げ';settings.append(choose);
+            choose.onchange=()=>{d.remove();speech.value=choose.value;speech.dispatchEvent(new Event('change'))};
+            d.querySelector('.eg-menu').prepend(settings);
+          }
           root.appendChild(d);
           d.onclick = e => { if (e.target === d) d.remove(); };
           d.querySelectorAll('[data-i]').forEach(x => x.onclick = () => { d.remove(); L[+x.dataset.i][0].click(); });

@@ -1,3 +1,4 @@
+import {inkText} from './paper.js';
 // Meaning panels share the same clock as the character rig. Geometry is
 // expressed in a 64-unit square to work in the picker as well as playback.
 import {art,shapes} from './property.js';
@@ -14,7 +15,7 @@ const panel=fn=>(g,x,y,d,t=1,reverse)=>{
    if(!k)return;
    if(typeof k==='function'){g.save();k(g,x,y,z,t,reverse);g.restore()}
    else if(shapes.has(k)){g.save();g.translate(x,y+(k==='flower'?z*.35:0));rig.symbol(g,k,k==='flower'?z*.62:z);g.restore()}
-   else {g.fillStyle=c;g.font='bold '+z+'px system-ui,Noto Color Emoji,sans-serif';g.fillText(k,x,y,m)}
+   else {g.fillStyle=c;g.font='bold '+z+'px system-ui,Noto Color Emoji,sans-serif';inkText(g,k,x,y,z,m,t)}
  }
  function arrow(x,y,u,v,c=green){const a=Math.atan2(v-y,u-x);line(c,3,x,y,u,v);line(c,3,u-7*Math.cos(a-.6),v-7*Math.sin(a-.6),u,v,u-7*Math.cos(a+.6),v-7*Math.sin(a+.6))}
  const wave=Math.sin(t*tau),peak=Math.sin(t*Math.PI);

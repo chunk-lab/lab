@@ -1,3 +1,4 @@
+import {inkText} from './paper.js';
 import {nounDetail,drawNounDetail} from './nounArt.js';
 import {art,shapes} from './property.js';
 import {rig} from './rig.js';
@@ -32,7 +33,7 @@ export function illustrateChoice(button,word,base='',raw){
    else if(item)rig.icon(g,92,92,item,true);
    else if(glyph){
      g.font='64px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';
-     g.fillStyle='#184067';g.fillText(glyph,46,49,86);
+     g.fillStyle='#184067';inkText(g,glyph,46,49,74,86,.76);
    }else if(!drawMark(g,mark,46,46,63,.65))return;
    if(cache.size>=44)cache.delete(cache.keys().next().value);
    cache.set(key,master);

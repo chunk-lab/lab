@@ -4,9 +4,11 @@ import {illustrateChoice} from './miniature.js';
 import {related} from './related.js';
 import {mountNativeBars} from './nativeBars.js';
 import './orbit.css';
+import {composeStage} from './storybook.js';
 import {ENV} from '../env.js';
 import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
+import {finishPaper} from './paper.js';
 import {travel} from './travel.js';
 import {labParts} from './meaning.js';
 import {picturePlayer} from './ink.js';
@@ -57,6 +59,32 @@ function figure(parent,who,feeling='',head=false){
    actor(g,n,x,head?178:344,head?(two?1.05:1.87):(two?.84:.99),pose,head);
  });
  return c;
+}
+// The opening gesture belongs to the picture. The tap surface stays put.
+function introduce(parent){
+ const c=figure(parent,'i'),g=c.getContext('2d');
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ let start;
+ function greet(now){
+   if(!c.isConnected||document.hidden||parent.hidden||parent.classList.contains('pressed-hub'))return;
+   if(start===undefined)start=now;
+   const t=Math.min(1,(now-start)/1320);
+   g.clearRect(0,0,300,360);
+   actor(g,'i',146,345,.99,rig.motion({move:'wave'},t));
+   finishPaper(g,300,360);
+   if(t<1)requestAnimationFrame(greet);
+ }
+ requestAnimationFrame(greet);
+}
+function pointAt(parent,key){
+ const c=picture(parent,'orb-face',220,132),g=c.getContext('2d');
+ const far=key==='that'||key==='those',many=key==='these'||key==='those'||key==='複数';
+ const r=far?42:60,n=many?2:1;
+ for(let i=0;i<n;i++){
+   const x=110+(i-(n-1)/2)*r*1.7,y=far?42:70;
+   g.fillStyle='#749a563f';g.beginPath();g.ellipse(x,y+.8*r,r*.9,r*.135,0,0,Math.PI*2);g.fill();
+   g.save();g.translate(x,y);rig.symbol(g,'ball',r*1.7);g.restore();
+ }
 }
 function object(parent,key){
  const c=picture(parent,'orb-face',170,144);
@@ -168,6 +196,7 @@ export function createOrbit(){
    APP.pictureOwner=m;APP.pictureClause=clause;
    const v=predV(m),isMotion=!!predV(target)?.motion;
    panel.classList.add('orb');
+   panel.dataset.page=page;panel.dataset.sheet=sheet;
    function btn(parent,cls,title,fn,on){
      const b=el(parent,'button',cls,title);b.type='button';
      if(on!==undefined)b.setAttribute('aria-pressed',String(!!on));
@@ -416,9 +445,9 @@ export function createOrbit(){
      if(prefix)return personMenu();
      const intro='主役を選ぶ　人は上・物は下';
      message(intro);
-     const person=spot(50,23,'i','I',()=>pick('i'),'large orb-start',b=>figure(b,'i','',true));
+     const person=spot(50,23,'i','I',()=>pick('i'),'large orb-start',introduce);
      person.dataset.pick='I';label(person,'人');
-     const stuff=spot(50,77,'it','It',()=>pick(keys.get('it')||{key:'it',person:'it',data:['it','それ']}),'large orb-start',b=>object(b,'box'));
+     const stuff=spot(50,77,'it','It',()=>pick(keys.get('it')||{key:'it',person:'it',data:['it','それ']}),'large orb-start',b=>object(b,'ball'));
      label(stuff,'物');
      const q=spot(21,50,'have','have',()=>choosePrefix('have'),'aux violet');label(q,'疑問');
      const be=spot(50,50,'be','be',()=>choosePrefix('be'),'small-be');
@@ -429,21 +458,55 @@ export function createOrbit(){
      for(const b of [names,things,wh])b.dataset.lead='1';
      spokes(50,50,[person,stuff,q,action]);
      const defaults=[...canvas.children];
-     let dial,showing,origin;
+     let dial,showing,origin,peek;
+     tab.preview=b=>{
+       if(!peek)return;
+       if(showing===stuff){
+         const key=b?.dataset.orb||'it';
+         if(peek.dataset.name!==key){
+           peek.dataset.name=key;peek.replaceChildren();
+           const c=picture(peek,'orb-face',332,206),g=c.getContext('2d');
+           // The small, distant balls belong on the far hill. Keep a shared
+           // horizon and path so that distance cannot read as height.
+           g.fillStyle='#b5d681';g.fill(new Path2D('M0 146Q39 46 202 60Q299 51 332 112V206H0Z'));
+           g.fillStyle='#9ecd79';g.fill(new Path2D('M0 133Q168 75 332 144V206H0Z'));
+           g.fillStyle='#fbe9b1';g.fill(new Path2D('M179 75Q247 95 187 122Q161 141 281 206H208Q118 141 173 117Q237 95 179 75'));
+           const q=rig.motion({move:'wave'},.54);q.mood='';
+           actor(g,'i',49,198,.5,q);
+           const far=key==='that'||key==='those',n=['複数','these','those'].includes(key)?2:1;
+           for(let i=0;i<n;i++){
+             const x=(far?208:134)+i*(far?52:79),y=far?63:158;
+             g.fillStyle='#56954354';g.beginPath();g.ellipse(x,y+(far?20:32),far?25:39,5,0,0,Math.PI*2);g.fill();
+             g.save();g.translate(x,y);rig.symbol(g,'ball',far?41:67);g.restore();
+           }
+         }
+         return;
+       }
+       if(showing!==person)return;
+       const key=b?.dataset.orb||'i',name=key==='plural'?'we':key.replace(/^i-/,'');
+       if(peek.dataset.name===name)return;
+       peek.dataset.name=name;peek.replaceChildren();
+       if(['i','we','they','he','she','you'].includes(name))figure(peek,name);
+       else if(name==='do'||name==='be'){
+         const c=picture(peek,'orb-face',300,360);
+         actor(c.getContext('2d'),'i',148,344,.96,name==='do'?rig.pose('run',.24):rig.mood('happy',.78));
+       }
+     };
      // Open around the pressed circle. Never move the control under the finger.
      function open(b){
        if(showing||![person,stuff,q].includes(b))return;
        showing=b;
+       if(b===person||b===stuff)peek=el(canvas,'div','story-peek'+(b===stuff?' stuff-peek':''));
        for(const n of defaults)n.toggleAttribute('hidden',n!==b);
        canvas.classList.add('expanded');b.classList.add('pressed-hub');
-       const pts=b===person?[[50,8],[74,11],[82,31],[81,52],[50,51],[24,52],[17,31],[26,11]]:
+       const pts=b===person?[[50,10],[80,13],[85,33],[80,54],[50,56],[20,54],[15,33],[20,13]]:
          b===stuff?[[50,50],[75,54],[81,77],[75,90],[50,92],[25,89],[17,69],[25,48]]:
          [[24,16],[46,26],[53,50],[46,74],[24,84],[10,70],[7.5,50],[10,30]];
        const thingsMenu=['that','','物','','this','these','複数','those'].map(k=>k?(x,y)=>spot(x,y,k,k,()=>{
          if(k==='複数'){sub('multiples');return}
          if(k==='物'){sub('things');return}
          if(keys.get(k))pick(k);else{det=k;sub('things')}
-       },'orb-mini'):null);
+       },'orb-mini',b=>pointAt(b,k)):null);
        const options=b===person?[...people]:b===q?whItems:thingsMenu;
        if(b===person){
          // Direct paths from I to be/do complement the independent pronoun flicks.
@@ -470,7 +533,7 @@ export function createOrbit(){
 
        canvas.classList.remove('expanded');
        for(const n of dial)if(n){tab.buttons.delete(n);n.remove()}
-       origin.remove();showing=null;dial=null;message(intro);
+       peek?.remove();peek=null;origin.remove();showing=null;dial=null;message(intro);
      };
      tab.flick=(base,dx,dy,hit,p,up)=>{
        if(showing){
@@ -849,11 +912,13 @@ export function createOrbit(){
      }
      function bind(node,filter,tap){
        gesture(field,node,guard,{filter,
+         start:()=>field.classList.add('discover'),
          move:(x,y,e)=>tab.light(aim(x,y,e)),
-         cancel:()=>tab.light(null),
+         cancel:()=>{field.classList.remove('discover');tab.light(null)},
          end:(x,y,e)=>{
            if(!field.isConnected)return;
            const target=aim(x,y,e);
+           field.classList.remove('discover');
            tab.light(null);
            if(target)use(primary[targets.indexOf(target)]);
            else if(Math.hypot(x,y)<19)tap(e);
@@ -1049,6 +1114,7 @@ export function createOrbit(){
    if(parts.length)btn(tools,'','読上げ',()=>scene.speak('manual',d));
    else btn(tools,'','試聴',()=>scene.speak('test',null,'I am happy.'));
    }
+   composeStage({panel,foot,top,field,controls,btn,ready,role,page,sheet,fresh,ask,prefix});
    // Measure after the footer is mounted. Reusing the same stage may leave
    // ResizeObserver silent when the final box is the same size as before.
    if(d&&stage.parentNode===field){

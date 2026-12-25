@@ -129,7 +129,13 @@ export function createScene(root,failed,hit){
    else position=origin+(period(s)-origin)*(move*move*(3-2*move));
    const lastClause=step>0&&sequence?.[step-1]?.cl;
    const previous=lastClause&&lastClause!==s.key?data.model.scenes[lastClause]:null;
-   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,full:mount===host,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   // An infinitive/gerund can be the entire content of the first predicate.
+   // Keep it in view outside step-by-step playback, without changing the
+   // active clause or the owner of any edit handles.
+   const content=!sequence&&s.key==='m'&&!s.obj&&!s.neg&&!s.passive&&
+     /^(like|love|enjoy|want|hope|plan|decide|need|try|start|begin|learn|prefer)$/.test(s.word)
+       ?data.model.scenes.comp:null;
+   hits.length=0;labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
@@ -140,7 +146,7 @@ export function createScene(root,failed,hit){
  function measure(){
    if(!s||!mount||!mount.isConnected||APP.view!=='play')return;
    let H=mount.clientHeight;
-   hasTimeBar=mount!==host?!!(mount.closest?.('.orb')||mount.closest?.('.pic-home')?.querySelector('.lab-timebar')):
+   hasTimeBar=mount!==host?!!mount.closest?.('.pic-home')?.querySelector('.lab-timebar')?.offsetHeight:
      !!root.querySelector?.('#dkpanel:not([hidden]) #tline.show');
    if(mount===host){
      let rect=host.getBoundingClientRect(),panel=host.querySelector('.finscroll');
@@ -170,7 +176,7 @@ export function createScene(root,failed,hit){
      const wide=app?.classList.contains('lab-wide')&&!app.classList.contains('lab-tools');
      const editing=!!APP.reelKey;
      const shelf=wide
-       ?Math.max(58,Math.min(editing?176:141,Math.round(space*(editing?.46:.32)),space-136))
+       ?Math.max(58,Math.min(editing?176:119,Math.round(space*(editing?.46:.25)),space-136))
        :Math.max(54,Math.min(150,Math.round(space*.44),space-132));
      if(panel&&panel.style.flexBasis!==shelf+'px')panel.style.flexBasis=shelf+'px';
      // Fit long examples within the same slot. Cache the choice between

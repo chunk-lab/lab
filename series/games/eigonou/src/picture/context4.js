@@ -1,3 +1,4 @@
+import {inkText} from './paper.js';
 // Sense, participant and object-dependent illustrations. The subject, clause
 // roles and tense remain the ones supplied by the sentence builder. The
 // predicate and any illustrated detail share its playback phase and bounds.
@@ -18,7 +19,7 @@ function card(draw){
      if(!ch||z<1)return;
      g.save();g.translate(x,y);if(r)g.rotate(r);
      g.font='bold '+z+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;
-     g.fillText(ch,0,1,z*1.26);g.restore();
+     inkText(g,ch,0,1,z,z*1.26,p);g.restore();
    };
    draw({g,dot,bar,line,stamp,p,flip,wave:Math.sin(p*2*pi),peak:Math.sin(p*pi)});
  };

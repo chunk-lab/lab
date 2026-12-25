@@ -307,8 +307,9 @@ const rig = (() => {
     if(!sad)for(let i=0;i<3;i++)G([-13+4*i,-19],[-11+4*i,-24],'#e56435',1.8);
     for(let i=0;i<2;i++)G([33+i*4,-21],[35+i*4,-25],'#e56435',1.8);
   }
-  function ie(C, E, W = 0, M = true, rt = 0, feeling) {
+  function ie(C, E, W = 0, M = true, rt = 0, feeling, elder) {
     let pt = C === "she", bt = C === "you", St = C === "he", dt = C === "i", ht = pt ? "#663321" : bt ? "#2b211d" : St ? "#b13b15" : "#152d63", qt = "#713a27", Lt = St ? "#c14313" : ht;
+    if(elder)ht=Lt="#aba79c";
     pt && (Z(-26, -80, -0.08 + 0.11 * n(E * e * 2 + 0.4) + 0.56 * rt, () => {
       j("M4 9C-6 -23 -45 -30 -62 -11C-85 16 -70 59 -109 44C-99 73 -64 78 -45 55C-29 33 -40 6 -12 14Z", ht), j("M-44 0C-61 11 -51 41 -74 52C-60 51 -51 36 -49 25Z", "#743d28");
     }), j("M-24 -68C-70 -50 -35 -7 -5 -6C-6 -12 -9 -18 0 -21L10 -47Z", ht)), St && (j("M-20 -7L-44 -12L-40 -23L-66 -30L-54 -40L-71 -53L-54 -57L-62 -70L-40 -71L-45 -87L-27 -82L-18 -100L-7 -88L16 -101L12 -89L38 -93L33 -79L49 -73L41 -62L49 -52L34 -45L9 -19Z", ht), j("M-55 -53L-42 -55L-46 -66L-20 -59L-30 -74L-1 -70L3 -83L29 -82L25 -64L-27 -36Z", "#c54613")), bt && (j("M-63 -3Q-51 -49 -37 -69Q-21 -90 4 -88Q30 -86 42 -60Q51 -33 61 -5Q32 5 3 4Q-30 4 -63 -3Z", ht), j("M-49 -8L-29 -48L-32 -5Z", "#392a22")), dt && j("M-21 -6Q-46 -21 -44 -51Q-43 -84 -7 -88Q24 -93 39 -71Q52 -44 37 -33L3 -41L-13 -12Z", ht), j("M-30 -46C-28 -80 9 -84 31 -65Q48 -51 43 -28Q39 -3 12 -1Q-19 1 -28 -18Q-34 -30 -30 -46Z", N), bt || (z(-24, -24, 11, 10, N, 0.15), j("M-29 -25Q-25 -29 -21 -23", null, at, 1.6)), dt && (j("M-68 -54C-47 -55 -16 -101 19 -85Q36 -81 38 -63L31 -72Q24 -48 -10 -42L-3 -55Q-9 -47 -20 -43L-22 -29Q-30 -40 -36 -30L-43 -44Q-58 -43 -68 -54Z", ht), j("M11 -82C28 -92 26 -99 16 -105C34 -104 39 -88 22 -82Z", ht), j("M-52 -54Q-29 -59 -9 -77Q-32 -53 -52 -54Z", "#213b77")), bt && j("M-31 -37L-28 -64Q-16 -87 14 -80Q40 -77 43 -45L39 -43L35 -57L35 -45L16 -47L13 -63L11 -47L-3 -46L-4 -58L-9 -46L-16 -45L-16 -7L-25 -3Z", ht), St && (j("M-36 -34Q-30 -41 -21 -31L-20 -51L-9 -41L-8 -69Q6 -64 17 -49Q20 -63 14 -69Q31 -66 41 -48L43 -64Q28 -84 5 -81L-43 -68Z", Lt), j("M-41 -66L-31 -58L-33 -69L-17 -62L-25 -78L1 -71L-11 -85Z", "#ac3513")), pt && (j("M-30 -32L-37 -52C-30 -92 30 -99 49 -59Q58 -45 42 -32Q48 -47 30 -64Q17 -42 -1 -43Q15 -55 17 -67Q-2 -46 -20 -42L-21 -29Q-25 -34 -30 -32Z", ht), j("M-31 -71C-55 -93 -38 -113 -27 -99L-16 -85C-4 -99 7 -95 2 -84L-8 -71Z", "#ed3441"), z(-18, -80, 7, 7, "#c72336"), j("M-31 -48Q-28 -60 -19 -65Q-26 -55 -25 -46Z", "#7c3c26"));
@@ -344,6 +345,16 @@ const rig = (() => {
   }
   function Yt(C, E) {
     let [W, M, rt, pt] = O[C];
+    if(E.shirt){
+      Z(...E.hip,E.lean,()=>{
+        j("M-28 -59Q-29 -79 -8 -78L10 -78Q27 -77 26 -57L27 1Q0 6 -27 1Z",W,M,2);
+        j("M-11 -77Q0 -57 11 -77L15 -71L11 -59L0 -65L-12 -59L-16 -71Z",M);
+        if(E.skirt)j("M-27 -26L28 -26L48 58Q0 74 -50 58Z",W,M,2);
+        G([0,-64],[0,-3],M,1.4);
+        for(const y of [-48,-33,-18])z(4,y,1.9,1.9,"#776b64");
+      });
+      return;
+    }
     Z(...E.hip, E.lean, () => {
       if (z(0, -1, 22, 15, rt), C === "he" && (j("M-9 -76Q-33 -92 -41 -75L-26 -45L6 -54Z", "#c94a0b"), j("M-7 -74Q-27 -82 -35 -72L-30 -62L-4 -52Z", "#ed5e06")), j("M-27 -58Q-29 -74 -9 -77L10 -76Q24 -74 25 -61L27 -9Q28 0 22 1L-20 3Q-30 0 -29 -9Z", W), C === "i") {
         j("M-28 -45L26 -46L26 -33L-28 -31Z", "#fff4d6"), j("M-26 -6L25 -8L25 3L-25 5Z", "#14469d");
@@ -411,7 +422,7 @@ const rig = (() => {
     for (let [M, rt] of W) z(M, rt, 5.3, 5.3, "#0e3150"), z(M, rt, 3.2, 3.2, "#fff7a6");
   }
   function mn(C, E) {
-    Zt(C, E.legs[0], true), Zt(C, E.legs[1], false), Ie(C, E.arms[0], true), Yt(C, E), Z(...E.neck, E.head, () => ie(C, E.t, E.gaze, true, E.lean, E.mood));
+    Zt(C, E.legs[0], true), Zt(C, E.legs[1], false), Ie(C, E.arms[0], true), Yt(C, E), Z(...E.neck, E.head, () => ie(C, E.t, E.gaze, true, E.lean, E.mood,E.elder));
   }
   function Je(C, E, W) {
     h.fillStyle = "#e0f2f4", h.fillRect(-C / 2, -E, C, E + E * 0.28);
@@ -523,6 +534,7 @@ const rig = (() => {
     if (peer && who === "he") who = "i";
     const color = O[who];
     if (peer) O[who] = ["#448f96", "#246b72", "#263956", "#233c60", "#68aebe", "#384b69"];
+    if(pose?.shirt)O[who]=[...pose.shirt,...O[who].slice(2)];
     h.save();
     h.lineJoin = "round";
     h.lineCap = "round";
@@ -530,6 +542,12 @@ const rig = (() => {
       if (layer === "head") ie(who, 0, 0, true, 0, pose?.mood);
       else if (layer === "front") Ie(who, pose.arms[1], false);
       else mn(who, pose);
+      if(pose?.elder&&layer==='back')Z(...pose.neck,pose.head,()=>{
+        j("M-51 -41Q-61 -96 -4 -98Q37 -98 45 -60Q23 -78 -5 -60L-22 -51L-18 -65Q-33 -48 -33 -28Z","#b0ac9d");
+        j("M-43 -60Q-36 -88 -8 -89Q-20 -79 -23 -69Z","#f8f4e6");
+        for(let x of [4,32]){h.beginPath();h.ellipse(x,-33,11,10,0,0,2*Math.PI);h.lineWidth=2;h.strokeStyle="#745b44";h.stroke()}
+        G([13,-34],[21,-34],"#745b44",2);
+      });
       if (peer && layer !== "front") {
         const hat = () => {
           j("M-52 -52Q-51 -97 -7 -99Q33 -100 41 -64L63 -58Q66 -54 57 -52L19 -53Q-23 -49 -52 -52Z", "#147575");
@@ -541,7 +559,7 @@ const rig = (() => {
       }
     } finally {
       h.restore();
-      if (peer) O[who] = color;
+      if (peer||pose?.shirt) O[who] = color;
     }
   }
   function labSymbol(ctx, kind, size, tint) {

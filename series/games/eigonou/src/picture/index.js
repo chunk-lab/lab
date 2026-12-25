@@ -1,3 +1,5 @@
+import {swatch,sketch} from './paper.js';
+import {composeStage} from './storybook.js';
 import {mountNativeBars} from './nativeBars.js';
 import './picture.css';
 import {createTimeline} from './tenses.js';
@@ -65,6 +67,10 @@ function previewPic(g,who,action,ph,x,y,z){
  const pose=rig.pose(action,ph,item,false);
  g.save();g.translate(x,y);g.scale(z,z);
  rig.person(g,who,pose,'back');
+ if(action==='kick')sketch(g,'⚽',144,-29,83,ph);
+ if(action==='give'||action==='hold'){
+   const [x,y]=pose.arms[1].p[2];sketch(g,action==='give'?'🌼':'📖',x+14,y-33,89,ph);
+ }
  rig.person(g,who,pose,'front');g.restore();
 }
 function makeView(root){
@@ -165,7 +171,23 @@ function makeView(root){
        illustrateChoice(box,key,'',row.raw);if(box.firstChild)return;
      }
      const sense=role==='V'?labSenses.get(key.split(' ')[0]):null;
-     box.textContent=({tv:'📺',movie:'🎬',video:'📹',show:'🎭',game:'🏟️'})[role==='O'&&verb()==='watch'?key:'']||(['S','O','R'].includes(role)&&row.raw&&labPaint.icon(row.en,row.raw))||(role==='C'&&stateArt(row.en,row.raw))||symbols[key]||labPaint.icon(key,row.raw)||labPaint.icon(key,sense)||({P:'📍',T:'🕒',V:'↗',R:'👤',S:'👤',M:'〰',C:'☺'})[role]||'◆';
+     if(role==='V'&&['watch','show','see','make','live','find'].includes(key)){
+       const c=document.createElement('canvas');c.width=192;c.height=136;
+       const g=c.getContext('2d');
+       const person=(previous?.cast[0]||'i').replace('Peer','');
+       const pose=rig.motion({move:key,icon:key==='watch'?'eye':key==='make'?'tool':key==='find'?'lens':'hand'},.71);
+       g.save();g.translate(49,99);g.scale(.69,.69);
+       rig.person(g,person,pose,'head');g.restore();
+       const prop=({watch:'📺',show:'🖼️',see:'🐦',live:'🏡',make:'🧱',find:'🔎'})[key];
+       sketch(g,prop,143,78,98,.7);
+       if(key==='see'||key==='watch'){
+          g.strokeStyle='#138674';g.lineWidth=4;g.setLineDash([3,5]);
+          g.beginPath();g.moveTo(82,73);g.lineTo(115,63);g.stroke();
+       }
+       box.appendChild(c);return;
+     }
+     const rawArt=({tv:'📺',movie:'🎬',video:'📹',show:'🎭',game:'🏟️'})[role==='O'&&verb()==='watch'?key:'']||(['S','O','R'].includes(role)&&row.raw&&labPaint.icon(row.en,row.raw))||(role==='C'&&stateArt(row.en,row.raw))||symbols[key]||labPaint.icon(key,row.raw)||labPaint.icon(key,sense)||({P:'📍',T:'🕒',V:'↗',R:'👤',S:'👤',M:'〰',C:'☺'})[role]||'◆';
+     swatch(box,rawArt);
      return;
    }
    const person=motion||expression?(previous?.cast[0]||'i').replace('Peer',''):'';
@@ -241,7 +263,7 @@ function makeView(root){
    const title=element(help,'strong','',role==='O'&&verb()==='kick'?'何を蹴る？':roleName[role]);
    function tile(row,fn){
      const b=button(list,'pic-tile',null,guard(fn));
-     if(row.icon)element(b,'span','pic-art',row.icon).setAttribute('aria-hidden','true');else art(b,row);
+     if(row.icon){const tile=element(b,'span','pic-art');tile.setAttribute('aria-hidden','true');swatch(tile,row.icon)}else art(b,row);
      const title=row.en||row.title;
      element(b,'b',title?.length>9||(!row.en&&title?.length>5)?'long':'',title);
      if(row.en)element(b,'small','',role==='V'&&labels[row.key]||row.ja);
@@ -393,7 +415,11 @@ function makeView(root){
      if(ready&&predV(m)?.dt)button(end,'','だれに',()=>select('R'));
      const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}));
      done.disabled=!ready;
-     if(lookup&&mode==='dict')field.scrollTop=field.scrollHeight;
+     if(lookup){
+       const back=bar.querySelector('button');back.classList.add('quick-target');
+       composeStage({panel,foot:end,top:bar,field,controls:panel.querySelector('.orb-bar'),btn:button,ready,role,page:'list'});
+       if(mode==='dict')field.scrollTop=field.scrollHeight;
+     }
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
      return true;
    }catch(e){failed(e);return false}

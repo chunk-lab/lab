@@ -1,3 +1,7 @@
+import {correctD} from './review17d.js';
+import {correctA} from './review17a.js';
+import {correctB} from './review17b.js';
+import {correctC} from './review17c.js';
 // Refinements apply to the current words, including edits and new sentences.
 // No dependence on a dictionary entry ID, the lesson order or the UI mode.
 import {art} from './property.js';
@@ -23,6 +27,7 @@ export function refine(s,scenes){
    }
  }
  references(s,scenes.m);
+ correctA(s,scenes);correctB(s,scenes);correctC(s,scenes);correctD(s);
 }
 
 const quantities={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,twenty:20};
