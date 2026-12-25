@@ -673,7 +673,7 @@ export const labPaint=(()=>{
           if(path==='follow')dot(start+(end-start)*Math.max(0,p-.25),y,.7,teal);
         }
        }
-       const detail=spatial?labParts.space[s.preposition]:isVerb||focus==='aux'||focus==='place'?(s.cue||s.type.cue):part?.en||s.displayVerb;
+       const detail=early&&s.state&&!obj?(part?.ja||"どんな？"):spatial?labParts.space[s.preposition]:isVerb||focus==='aux'||focus==='place'?(s.cue||s.type.cue):part?.en||s.displayVerb;
        if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true,Math.max(10,captionSize-1));
      }
      let left=s.subj.replace(/^./,z=>z.toUpperCase());
@@ -704,7 +704,8 @@ export const labPaint=(()=>{
      const ja=part?.ja;
      if(s.neg&&isVerb)return [s.displayVerb,'しない・成り立たない'];
      if(s.state&&isVerb&&!visible('state'))return [s.displayVerb,'どんな？'];
-     if(s.question&&focus==='qaux')return [spoken,'本当かな？'];
+     if(s.question&&focus==='qaux')return [spoken,ja&&ja!=='？'?ja:'本当かな？'];
+     if(focus==='aux'&&/^(please|don['’]t)/i.test(spoken))return [spoken,ja];
      if(focus==='place'||focus==='sobj')return [focus==='place'?place:s.sobj,labParts.space[focus==='place'?s.preposition:s.sobjPrep]||ja||labParts.roles[focus]];
      if(focus==='aux'||focus==='time')return [spoken||s.displayVerb,focus==='time'?ja:s.modal&&spoken?ja:s.perfect?'基準の時点につながる':s.progressive?'動きの途中':s.future?'これから':s.past?'今より前':'今・ふだん'];
      if(focus==='subj'){
@@ -717,12 +718,64 @@ export const labPaint=(()=>{
      if(!isVerb&&spoken)return [spoken,ja||labParts.roles[focus]];
      return [s.displayVerb||s.subj||s.obj,s.soccer?'サッカーをする':s.gloss||s.type.cue];
    }
+   // Before either participant is visible, give the opening word its own
+   // visual meaning. Never peek at the next subject or complement.
+   function opening(){
+     const key=part.en.toLowerCase().replace(/,$/,'');
+     const rel=['cj','that','to','if'].includes(focus);
+     const prev=rel&&opts.previous;
+     const progress=ease(effect),x=prev?w*.75:w*.5;
+     const v=Math.min(area*.76,w*(prev ? .226 : .31));
+     if(prev){
+       g.save();
+       const scale=Math.min(w*.425/320,area/158);
+       g.translate(w*.245-160*scale,mid-79*scale);
+       g.scale(scale,scale);
+       g.beginPath();
+       if(g.roundRect)g.roundRect(0,0,320,158,18);else g.rect(0,0,320,158);
+       g.clip();
+       paint(g,320,158,prev,1,1,{choosing:true,hasTimeBar:true});
+       g.strokeStyle='#b4cfcf';g.lineWidth=4;g.stroke();
+       g.restore();
+       const a=w*.48,b=w*(.51+.1*progress);
+       if(/^(because|since|after)$/.test(key))arrow(b,mid,a,mid,inkT);
+       else if(/^(but|though|although|unless|nor|otherwise)$/.test(key)){
+         line([[a,mid+9],[(a+b)*.5,mid-7],[b,mid+9]],red,3);
+       }else if(/^(when|while|as|whenever|meanwhile)$/.test(key)){
+         for(const d of [-4,4])line([[a,mid+d],[b,mid+d]],inkT,2);
+       }else arrow(a,mid,b,mid,inkT);
+     }
+     const first=key.split(' ')[0];
+     const picture={
+       when:'🕒',whenever:'🕒',before:'⏳',after:'⏱️',until:'⏳',meanwhile:'🕒',while:'🕒',as:'🕒',
+       to:'🎯',that:'💬',whether:'⚖️',if:'🔀',unless:'🔀',or:'🔀',wherever:'📍',because:'🔍',since:'🔍',
+       but:'↪',although:'↪',though:'↪',therefore:'⇒',so:'⇒',otherwise:'↪',similarly:'＝',and:'＋',besides:'＋',moreover:'＋',nor:'×',
+       what:'📦',which:'⚖️',where:'📍',who:'👤',whose:'👤',whom:'👤',how:'⚙️',why:'🔍',
+       can:'💪',could:'💪',will:'→',did:'←',were:'←',was:'←',have:'✓',please:'🙏',
+       goodbye:'👋',bye:'👋',hi:'👋',hello:'👋',wow:'😮',oh:'😮',unfortunately:'😟',yes:'✓',no:'×',at:'🕒',however:'↪',excuse:'🙋',pardon:'👂'
+     }[first];
+     const question=focus==='wh'||focus==='qaux',cross=/don['’]t/.test(key);
+     const c=cross?red:inkT;
+     disk(x,mid,v*.49,white);
+     const sym=cross?'×':picture||(question?'?':rel?'⇢':'💬');
+     icon(sym,x,mid+(1-progress)*v*.085,v*(.43+progress*.16));
+     if(first==='whose')icon('🏷️',x-v*.29,mid+v*.2,v*.33);
+     if(question&&sym!=='?'){
+       disk(x+v*.34,mid-v*.29,v*.18,c);
+       label('?',x+v*.34,mid-v*.29,v*.29,white,v*.32);
+     }
+     pill(part.en,x,floor+7,c,w*.44,true,captionSize);
+     mark(focus,x,mid,v/2,v/2);
+   }
    backdrop();
    const feeling=s.mood||(s.state&&s.actors[1]?.en||s.obj).toLowerCase(), subject=(s.refSubject||s.subj).toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
    let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
-   if(s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
+   if(opts.sequence&&part&&['cj','that','to','if','qaux','wh','lead','aux'].includes(focus)&&
+      (!visible('verb')||!s.tokens.some(t=>t.role==='verb'))&&
+      (!visible('subj')||!s.tokens.some(t=>t.role==='subj')))opening();
+   else if(s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
      const actors=s.cast, count=actors.length;
      // Open arms extend well beyond the torso on the happy jump.
      const gap=(count-1)*145, reach=feeling==='happy'?137:feeling==='excited'?116:88;

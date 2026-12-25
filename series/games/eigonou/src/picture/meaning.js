@@ -130,6 +130,16 @@ export const labParts = (()=>{
   }
   function read(){
     let parts=sentenceParts(APP.S).filter(p=>p.en&&!p.hole&&!p.subStart&&!p.subEnd).map(p=>({...p,role:p.key.split('.').pop(),cl:p.key.split('.')[0]}));
+    // Only refine the visual cue. The source sentence and its saved translation stay intact.
+    for(const part of parts){
+      if(part.role==='wh'&&part.ja==='どう？'){
+        if(part.en==='what')part.ja='なに？';
+        if(part.en==='who')part.ja='だれ？';
+      }
+      if(part.role==='aux'&&/^please/i.test(part.en)){
+        part.ja=/don['’]t/i.test(part.en)?'〜しないでください':'〜してください';
+      }
+    }
     const main=APP.S.main;
     // Before a complement is chosen the native engine holds its preposition
     // back. Keep it attached to the verb for the draft and spoken cue only.

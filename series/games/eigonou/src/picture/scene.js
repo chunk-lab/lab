@@ -114,7 +114,9 @@ export function createScene(root,failed,hit){
    const choosing=mount?.parentElement?.matches?.('.picking,.receiving');
    if(!moving||move>=1)position=period(s);
    else position=origin+(period(s)-origin)*(move*move*(3-2*move));
-   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,sequence,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   const lastClause=step>0&&sequence?.[step-1]?.cl;
+   const previous=lastClause&&lastClause!==s.key?data.model.scenes[lastClause]:null;
+   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
