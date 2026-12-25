@@ -172,7 +172,7 @@ export function painter(g){
  function settings(){
   header('設定','OPTIONS');
   const w=Math.min(654,cw-50),x=(W-w)/2;
-  [['voice','英文の読み上げ'],['music','レース BGM'],['sfx','効果音'],['lite','軽量モード  •  最大30 fps']].forEach(([k,v],j)=>{
+  [['voice','英文の読み上げ'],['music','レース BGM'],['sfx','効果音'],['lite',A.soft?'軽量モード  •  描画を縮小':'軽量モード  •  最大30 fps']].forEach(([k,v],j)=>{
    let y=y0+90+j*81,on=A.save[k];
    fill(x,y,w,69,panel,17,'#ffffff45');text(v,x+25,y+34,21,white,'left',w-160);
    btn('opt:'+k,on?'ON':'OFF',x+w-126,y+10,110,46,on?aqua:'#3b4d6d',on?navy:white,18);

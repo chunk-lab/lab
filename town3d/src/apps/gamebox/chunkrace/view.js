@@ -113,6 +113,7 @@ export function scene(api){
    draw(dot,matrix(p.x,p.y,p.z,p.yaw,1.04));
    gates.push({...e,...proj(p)});
   }
+  api.end?.();
   return {cam,tags,gates,start:proj(track.point(0,0,7.29))};
  }
  return {install,render,dispose:api.dispose};

@@ -63,7 +63,8 @@ export function mountRace(el,host={}){
   a.scale=Math.min(1.95,Math.max(1,w*dpr/a.w));
   const width=Math.round(a.w*a.scale),height=Math.round(540*a.scale);
   if(hud.width!==width||hud.height!==height){hud.width=width;hud.height=height;}
-  const px=Math.min((a.save.lite?912:1360)*scale3d,w*dpr);
+  const cap=a.soft?(a.save.lite?512:736):(a.save.lite?912:1360);
+  const px=Math.min(cap*scale3d,w*dpr);
   const ww=Math.round(px),hh=Math.round(px*540/a.w);
   if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;}
   a.dirty=true;ptr.clear();keys.clear();sess.reset();
@@ -78,7 +79,7 @@ export function mountRace(el,host={}){
   const id=++gen;
   a.areas=[];a.screen='load';a.loaded=0;a.dirty=true;a.error='';
   try{
-   if(!world)world=scene(backend(canvas,a.save.lite));
+   if(!world){const gpu=backend(canvas,a.save.lite);a.soft=!!gpu.software;resize();world=scene(gpu);}
    async function loadOne(i){
     const data=readKart(await bytes(DRIVERS[i][0]+'.kart'));
     const image=await decodeImage(data.image);
@@ -99,12 +100,12 @@ export function mountRace(el,host={}){
   raf=requestAnimationFrame(loop);
   if(document.hidden)return;
   const running=['run','count'].includes(a.screen),menu=a.screen==='menu';
-  const budget=1000/(running&&!a.save.lite?60:menu?24:30);
+  const budget=1000/(running&&!a.save.lite&&!a.soft?60:menu?(a.soft?16:24):30);
   const since=now-frameAt;
   if((running||!a.dirty)&&since<budget-1.5)return;
   const dt=last?(now-last)/1000:0;last=now;
   frameAt=since>budget*2||since<budget-1.5?now:frameAt+budget;
-  if(dt>.55&&running)sess.pause();
+  // A slow frame is not a lifecycle change. Actual background/blur events pause below.
   if(!running&&!menu&&!a.dirty)return;
   if(running&&dt>0&&dt<.25){
    if(dt>.045)slow++;
@@ -116,7 +117,7 @@ export function mountRace(el,host={}){
   try{
    sess.tick(Math.min(.16,dt));let f;
    if(world&&!['error','load'].includes(a.screen)){
-    f=world.render(a.race,a.w,a.h,!['run','count','result','pause'].includes(a.screen),a.time,a.save.lite);
+    f=world.render(a.race,a.w,a.h,!['run','count','result','pause'].includes(a.screen),a.time,a.save.lite||a.soft);
    }
    a.areas=paint(a,f);a.dirty=false;
   }catch(e){fail(e);}

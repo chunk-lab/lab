@@ -2,11 +2,27 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {nodes,phrases,actions} from '../src/apps/gamebox/chunkrace/language.js';
+import {backend} from '../src/apps/gamebox/chunkrace/gl.js';
+import {scene} from '../src/apps/gamebox/chunkrace/view.js';
 import {DRIVERS} from '../src/apps/gamebox/chunkrace/tracks.js';
 import {readKart} from '../src/apps/gamebox/chunkrace/geometry.js';
 import {createRace,stepRace,snapshot,restore,choose,LANES,nextGate} from '../src/apps/gamebox/chunkrace/engine.js';
 import {raceSession} from '../src/apps/gamebox/chunkrace/session.js';
 
+// No WebGL support: check the same camera and road meshes on a tiny pixel buffer.
+{
+ let frame;
+ const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:f=>{frame=f.data;}};
+ const api=backend({width:256,height:144,getContext:key=>key==='2d'?ctx:null});
+ assert.equal(api.software,true);
+ const view=scene(api);
+ for(let course=0;course<3;course++){
+  const r=createRace({course});view.render(r,960,540,false,0,true);
+  assert(new Set(new Uint32Array(frame.buffer)).size>50);
+  assert(frame.every((n,j)=>j%4!==3||n===255));
+ }
+ view.dispose();
+}
 for(const [id] of DRIVERS){
  const f=fs.readFileSync(new URL('../assets/chunkrace/'+id+'.kart',import.meta.url));
  const m=readKart(f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength));

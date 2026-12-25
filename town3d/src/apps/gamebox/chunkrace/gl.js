@@ -1,3 +1,4 @@
+import {software} from './software.js';
 // One opaque pass, shared shader. No shadow pass or screen-sized effect buffers.
 export const VERT=`#version 300 es
 precision highp float;
@@ -37,7 +38,7 @@ void main(){
 }`;
 export function backend(canvas,lite){
  const g=canvas.getContext('webgl2',{alpha:false,antialias:!lite,stencil:false,depth:true,powerPreference:'default',preserveDrawingBuffer:false});
- if(!g)throw Error('WebGL 2 が使えません。端末のブラウザを更新して開き直してください。');
+ if(!g)return software(canvas);
  const program=g.createProgram();
  for(const [type,src] of [[g.VERTEX_SHADER,VERT],[g.FRAGMENT_SHADER,FRAG]]){
   let sh=g.createShader(type);g.shaderSource(sh,src);g.compileShader(sh);
