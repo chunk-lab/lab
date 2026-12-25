@@ -1,10 +1,10 @@
+import {relation} from './concept.js';
 import {APP} from '../play.js';
 import {applyPlace} from './choices.js';
 // Extend the current sentence. No edited English strings or preview-only
 // state: every committed selection travels with the native clause.
 import './adjuncts.css';
 import {rig} from './rig.js';
-import {travel} from './travel.js';
 import {attrJa,withAdjEn,INTENS,LEX,MN,N,ST,V,clauseComplete,genClause,isPerson,jaClause,jconj,nounObj,pp,predHead,predV} from '../engine.js';
 import {SPREP} from '../idioms.js';
 import {LOCN} from '../loc.js';
@@ -114,7 +114,7 @@ function relationArt(g,p,u){
    }
    face(8*gap,'i');face(62-8*gap,'you');
  }else if(p==='for'){
-   face(61,'you');g.translate(19+28*u,33);rig.symbol(g,'flower',42);
+   face(61,'you');g.translate(19+28*u,40);rig.symbol(g,'flower',34);
  }else{
    g.translate(56,32);g.lineWidth=3;
    g.strokeStyle='#087f72';g.beginPath();g.ellipse(0,0,49,24,0,0,Math.PI*2);g.stroke();
@@ -123,15 +123,14 @@ function relationArt(g,p,u){
  }
 }
 const socialPrep=p=>/^(with|for|about|without)$/.test(p);
-const routePrep=p=>/^(in|into|out of|over|under|through|across|on|to|toward|from|at|inside|on top of)$/.test(p);
 function paintRelation(g,p,u){
  g.save();
  if(socialPrep(p))relationArt(g,p,u);
- else travel(g,{w:112,h:64,phase:u,prep:p==='on top of'?'on':p,target:/^(into|out of|in|on|under|on top of)$/.test(p)?'box':''});
+ else relation(g,p,56,32,112,u);
  g.restore();
 }
 export function relationPreview(button,p){
- if(!socialPrep(p)&&!routePrep(p))return false;
+ if(!Object.hasOwn(relations,p))return false;
  const preview=document.createElement('canvas');
  preview.width=112;preview.height=64;preview.setAttribute('aria-hidden','true');
  paintRelation(preview.getContext('2d'),p,p==='over'?.53:.95);
@@ -151,7 +150,7 @@ function prepPad(box,p,go){
  box.querySelector('.degree-title').after(nav);
  const hub=choices[8];
  hub.setAttribute('aria-label',p+' の後ろの言葉をすべて表示');
- if(socialPrep(p)||routePrep(p)){
+ if(Object.hasOwn(relations,p)){
    const c=document.createElement('canvas');
    c.width=112;c.height=64;
    if(!go[6]&&!go[4]){

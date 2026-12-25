@@ -1,3 +1,4 @@
+import {relation} from './concept.js';
 import {paintPerson} from './identity.js';
 import {bindModalWheel,isWheelModal,closeModalWheel} from './modalWheel.js';
 import {cue} from './cues.js';
@@ -841,7 +842,7 @@ export function createOrbit(){
      const g=area.getContext('2d');
      function renderPath(drag){
        g.clearRect(0,0,720,440);
-       travel(g,{x:0,y:0,w:720,h:440,prep:path,drag,phase:1});
+       if(route&&!drag)relation(g,route,360,220,650,1);else travel(g,{x:0,y:0,w:720,h:440,prep:path,drag,phase:1});
      }
      renderPath();
      if(route){

@@ -1,3 +1,4 @@
+import {concept} from "./concept.js";
 import {inkText} from './paper.js';
 import {nounDetail,drawNounDetail} from './nounArt.js';
 import {art,shapes} from './property.js';
@@ -17,7 +18,7 @@ export function illustrateChoice(button,word,base='',raw){
  const item=shapes.has(glyph)?glyph:'';
  const mark=detail||symbols[k]||labSenses.get(k)?.icon;
  if(!(actor||mood||glyph||mark))return;
- const key=actor?'@'+actor:mood?'!'+w:item||((glyph&&'#'+glyph)||mark);
+ const key=base?'verb:'+k:actor?'@'+actor:mood?'!'+w:item||((glyph&&'#'+glyph)||mark);
  let master=cache.get(key);
  if(!master){
    master=document.createElement('canvas');
@@ -29,7 +30,7 @@ export function illustrateChoice(button,word,base='',raw){
        const z=cast.length===1?.57:.33;g.scale(z,z);
        rig.person(g,name,mood?rig.mood(w,1):rig.pose('idle',0),'head');g.restore();
      });
-   }else if(detail)drawNounDetail(g,detail,46,46,82);
+   }else if(base&&concept(g,k,46,46,90)){}else if(detail)drawNounDetail(g,detail,46,46,82);
    else if(item)rig.icon(g,92,92,item,true);
    else if(glyph){
      g.font='64px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';

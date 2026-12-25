@@ -1,3 +1,4 @@
+import {concept} from "./concept.js";
 import {swatch,sketch} from './paper.js';
 import {composeStage} from './storybook.js';
 import {mountNativeBars} from './nativeBars.js';
@@ -196,6 +197,10 @@ function makeView(root){
    const box=element(parent,'span','pic-art');
    box.setAttribute('aria-hidden','true');
    if(!figure){
+     if(['V','M','C'].includes(role)){
+       const c=document.createElement('canvas');c.width=170;c.height=110;
+       if(concept(c.getContext('2d'),key,85,55,164,.86)){box.appendChild(c);return}
+     }
      if(/\b(?:table|desk|fence|beak)s?$/.test(key)){
        illustrateChoice(box,key,'',row.raw);if(box.firstChild)return;
      }
