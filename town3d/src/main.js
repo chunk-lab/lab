@@ -619,6 +619,10 @@ export function mount(container, opt = {}) {
     if (h && h.pin && h.pin.bench) { h.pin = null; h.ch.pose = null; h.ch.root.position.set(me.x + Math.cos(me.ry) * 0.62, 0, me.z - Math.sin(me.ry) * 0.62); h.hold = false; h.reT = 0.5; }
   }
   const homes = visits({root, residents, env, me, renderer, input, audio, hud, social, storage, settings, dialogueVoice,
+    visitChat:(r,first,context,signal)=>{
+      const start=()=>{if(!signal.aborted)freeChat(r,first,context,true)};
+      if(ai.ready)start();else openAiSetup({hud,ai,onDone:start});
+    },
     urlModels, weather:()=>curWx, known:()=>!!hb.movie, away:hbAway,
     busy:()=>!!(studio || cut.on || appHost.current || places.cur || hbScene || SPA() || battle.active || ride),
     suspended:()=>held || paused || !!appHost.current,

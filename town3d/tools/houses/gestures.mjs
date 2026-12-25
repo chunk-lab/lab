@@ -28,7 +28,14 @@ const rest=[.24,-1,.05,.22,-1,.12],offer=[.32,-.9,.2,-.26,.35,1],high=[.8,.1,.52
 const hold=[.24,-.9,.32,-.52,.56,.9],chest=[.32,-.93,.22,-.52,1,.38];
 const reach=[.12,-.64,.77,-.12,-.1,1],stretch=[.82,.6,.15,.69,.77,.2],low=[.22,-.9,.37,-.22,-.4,1];
 const sweep=[1,-.35,.22,.95,.3,.46],ponder=[.24,-1,.13,-.45,1,.55],point=[.38,.12,1,.36,.57,.86];
+const extend=[.1,-.38,1,-.08,.09,1],touch=[.09,-.7,1,-.06,-.51,1];
+const petal=[.08,-.16,1,-.12,.34,1];
 const cues={
+  flower:[[0,rest,hold,.12],[.78,rest,petal,.04],[1.32,rest,petal,.07,.11,.04,.09],[2.22,rest,hold,.12]],
+  arrange:[[0,rest,hold,.25],[.65,rest,touch,.26,0,.38],[1,rest,touch,.28,0,.38],[1.7,rest,hold,.2],[2.3,rest,hold,.25]],
+  tend:[[0,rest,hold,.1],[.78,rest,extend,.07,0,.07],[1.33,rest,extend,.1,.12,.07,.11],[2.1,rest,hold,.1]],
+  bowl:[[0,rest,hold,.36],[.84,rest,touch,.34,0,.61],[1.48,rest,touch,.26,.08,.61],[2.54,rest,hold,.36]],
+  glass:[[0,rest,hold,.16],[.82,rest,reach,.14,0,.14],[1.84,rest,reach,.28,0,.14],[2.75,rest,hold,.16]],
   // Each loop closes on the first key. Left/right are anatomical.
   controller:[[0,hold,hold,.16],[.28,offer,hold,.08,-.16,0,-.11],[.6,hold,offer,.1,.12,0,.13],[.86,hold,hold,.21,0,.1],[1.6,hold,hold,.16]],
   race:[[0,reach,reach,.2],[.19,reach,low,.19,-.1,.1],[.4,low,reach,.13,.05,.13],[.59,reach,low,.19,-.05,.14],[.79,low,reach,.12],[1.2,reach,reach,.2]],

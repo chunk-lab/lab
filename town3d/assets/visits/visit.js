@@ -1,7 +1,8 @@
 // Loaded only after accepting an invitation. Reuse the town WebGL context and the
 // two already-rigged actors. Do not keep a room scene, shader, or clock on return.
 const css=`
-.tw-root.in-residence > :not(.tw-canvas):not(.tw-visit){visibility:hidden!important}
+.tw-root.in-residence > :not(.tw-canvas):not(.tw-visit):not(.tw-panel):not(.tw-toast){visibility:hidden!important}
+.tw-root.in-residence:has(> .tw-panel) > .tw-visit{visibility:hidden;pointer-events:none}
 .tw-visit{--ink:#302941;--f:#fffdf7;--sea:#135d56;--shadow:0 4px 16px #2713361c,0 2px 0 #40244915;
 font:600 14px/1.5 'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;isolation:isolate;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;container-type:size}
 .tw-visit *{box-sizing:border-box}
@@ -115,7 +116,7 @@ function borrow(ch,scene,at,angle){
  const obj=ch.root, parent=obj.parent, pos=obj.position.clone(),rot=obj.quaternion.clone(),visible=obj.visible;
  const state={};for(const k of ['pose','seatH','lookAt','holdTo','dancing','rideScale','snapScale','_sp'])state[k]=ch[k];
  scene.add(obj);obj.visible=true;obj.position.fromArray(at);obj.rotation.set(0,angle,0);
- ch.pose=ch.lookAt=ch.holdTo=null;ch.dancing=false;
+ ch.pose=ch.lookAt=ch.holdTo=null;ch.dancing=false;ch._sp=0;ch.stopMotion?.();
  return ()=>{obj.removeFromParent();parent?.add(obj);obj.position.copy(pos);obj.quaternion.copy(rot);obj.visible=visible;Object.assign(ch,state)};
 }
 
@@ -176,7 +177,7 @@ export function openRoom(opts){
      bottom.innerHTML='<div class="vh-caption">床をタップで移動　・　ドラッグで見回す</div><div class="vh-tray">'+
        '<div class="vh-row"><span class="vh-event"></span><small>'+[0,1,2].filter(i=>seen&1<<i).length+' / 3</small></div>'+
        row(spots.map((s,i)=>btn('s'+i,(i+1)+' '+s[0],seen&(1<<i)?'seen':'')),true)+
-       row([btn('talk','話す','main'),...(seen===7?[btn('secret',room.secret[0],'special')]:[])],true)+'</div>';
+       row([btn('talk','話す','main'),btn('free','フリートーク','main'),...(seen===7?[btn('secret',room.secret[0],'special')]:[])],true)+'</div>';
      updateCaption();idle=0;
    }
    function updateCaption(){
@@ -189,7 +190,7 @@ export function openRoom(opts){
      stop();speak(text);
    }
    function release(){
-     host.pose=null;host.free?.(.19);effects.prop(null);propPending=false;action='';host.dancing=false;
+     host.pose=null;host._sp=0;host.free?.(.12);effects.prop(null);propPending=false;action='';host.dancing=false;
      if(cloud)host.rideScale=1;
    }
    function perform(key){
@@ -205,19 +206,24 @@ export function openRoom(opts){
    }
    function approach(o,dest,dt,speed){
      const p=o.position,dx=dest.x-p.x,dz=dest.z-p.z,d=Math.hypot(dx,dz);
-     if(d<.035)return false;
-     const f=Math.min(1,dt*speed/d);
+     if(d<.001)return false;
+     // Pivot before stepping. Ease into the first and last footfall.
+     const error=turn(o,Math.atan2(dx,dz),dt);
+     if(error>.35)return 'turn';
+     const f=Math.min(1,dt*Math.min(speed,.28+d*6)/d);
      p.x+=dx*f;p.z+=dz*f;
-     turn(o,Math.atan2(dx,dz),dt);return true;
+     return 'walk';
    }
    function turn(obj,a,dt){
-     const d=a-obj.rotation.y;obj.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*8.3)
+     const d=a-obj.rotation.y;const diff=Math.atan2(Math.sin(d),Math.cos(d));
+     obj.rotation.y+=diff*Math.min(1,dt*11);
+     return Math.abs(diff);
    }
    const person=()=>{
      mode='talk';walking=false;walkDest=null;runToTalk=false;release();host.lookAt=null;
      goal.set(who.position.x,cloud?.571:.947,who.position.z);goalRatio=wide?1.52:2.14;look=0;vertical=.17;
      const q=room.chat;
-     line(talkCount++?room.again:welcome,[btn('q0',q[0]),btn('q2',q[2]),btn('back','戻る','main')]);
+     line(talkCount++?room.again:welcome,[btn('q0',q[0]),btn('q2',q[2]),btn('free','フリートーク','main'),btn('back','戻る')]);
    };
    function inspect(i){
      selected=i;mode='item';idle=0;runToTalk=false;walkDest=null;
@@ -240,6 +246,13 @@ export function openRoom(opts){
      if(cmd==='exit')return exit();
      if(cmd==='in'||cmd==='out'){goalRatio=Math.max(.854,Math.min(2.9,goalRatio*(cmd==='in'?1.24:.807)));return}
      if(cmd==='reset'||cmd==='back'){reset();return}
+     if(cmd==='free'){
+       const first=$('.vh-desc')?.textContent||welcome;
+       if(mode!=='talk')person();
+       stop();
+       opts.chat(first,'いま自分の家「'+room.title+'」に相手を招いて二人で話している。部屋には'+spots.map(s=>s[0]).join('、')+'がある。');
+       return;
+     }
      if(cmd==='secret')return special();
      if(cmd==='talk')return person();
      if(/^s[0-2]$/.test(cmd))return inspect(+cmd[1]);
@@ -265,7 +278,7 @@ export function openRoom(opts){
      }
    }
    function tap(x,y){
-     if(mode==='talk')return;
+     if(mode!=='home')return;
      const px=(x/W-.5)*2,py=(.5-y/H)*2;
      const h=who.position;at.copy(h);at.y+=cloud?.413:.782;at.project(cam);
      const cx=(at.x-px)*W*.5,cy=(at.y-py)*H*.5;
@@ -276,7 +289,6 @@ export function openRoom(opts){
        }else{me.rotation.y=Math.atan2(h.x-me.position.x,h.z-me.position.z);goal.copy(h);goal.y=.905;goalRatio=1.41}
        lastTap=now;return;
      }
-     if(mode!=='home')return;
      at.set(px,py,.5).unproject(cam).sub(cam.position);
      if(at.y>=-.01)return;
      at.multiplyScalar(-cam.position.y/at.y).add(cam.position);
@@ -318,8 +330,10 @@ export function openRoom(opts){
      if(mode==='home'&&!runToTalk&&idle>(phase<0?3.85:8.4))walkActor((phase+1)%3);
      let speed=0;
      if(walking){
-       if(approach(who,target,dt,1.46))speed=1.46;
-       else {
+       const step=approach(who,target,dt,1.18);
+       // The rig plays one walk cycle per second at an input of 2.2.
+       if(step==='walk')speed=2.2;
+       else if(!step&&turn(who,heading,dt)<.08){
          walking=false;
          if(mode==='secret'){perform(room.secret[1]);effects.play(3)}
          else {perform(spots[phase][2]);effects.play(phase)}
@@ -338,11 +352,11 @@ export function openRoom(opts){
      // Close-ups use the visitor's point of view, leaving the host and hands unobstructed.
      me.visible=shadows[1].visible=mode==='home';
      const running=runToTalk;
-     moving=walkDest&&approach(me,walkDest,dt,running?4.6:2.211);
+     moving=walkDest&&approach(me,walkDest,dt,running?1.74:1.26);
      if(!moving){walkDest=null;turn(me,Math.atan2(who.position.x-me.position.x,who.position.z-me.position.z),dt);if(running)person()}
      if(mode==='talk')host.lookAt=heroEye.set(me.position.x,1.19,me.position.z);
      else host.lookAt=null;
-     host.update(dt,speed);player.update(dt,moving?(running?4.6:2.211):0);
+     host.update(dt,speed);player.update(dt,moving==='walk'?(running?3.18:2.34):0);
      shadows[0].position.set(who.position.x,base+.008,who.position.z);shadows[1].position.set(me.position.x,base+.008,me.position.z);
      effects.tick(dt);camera(dt);renderer.render(scene,cam);
    }

@@ -6,7 +6,7 @@ import { Color, BoxGeometry, InstancedMesh, MeshLambertMaterial, TorusGeometry, 
   PlaneGeometry, CanvasTexture, SRGBColorSpace } from 'three';
 
 export function visits({root, residents, env, me, renderer, input, audio, hud, social, known, away,
-  dialogueVoice, urlModels, storage, settings, weather, busy, resume, suspended=()=>false}) {
+  visitChat, dialogueVoice, urlModels, storage, settings, weather, busy, resume, suspended=()=>false}) {
   let active, lastDoor, lastLabel;
   const resident = id => residents.list.find(r => r.def.id === id);
   const state = id => visitState(resident(id), env.hour, id === 'hikari' && away(),
@@ -39,6 +39,10 @@ export function visits({root, residents, env, me, renderer, input, audio, hud, s
     layer.querySelector('p').textContent = s.name + 'を開いています…';
     layer.querySelector('button').onclick = () => controller.abort();
     const key = e => {
+      if(root.querySelector('.tw-panel')){
+        if(e.key==='Escape'){e.stopImmediatePropagation();hud.closePanel()}
+        return;
+      }
       if (e.key === 'Escape') controller.abort();
       if (!e.target.closest?.('button') || !['Enter',' '].includes(e.key)) e.stopImmediatePropagation();
     };
@@ -48,7 +52,7 @@ export function visits({root, residents, env, me, renderer, input, audio, hud, s
     dialogueVoice.stop(); audio.play('open');
     let finish;
     signal.addEventListener('abort',()=>{
-      try { finish?.(); } finally {
+      try { if(root.querySelector('.tw-panel'))hud.closePanel(); finish?.(); } finally {
         window.removeEventListener('keydown',key,true);
         dialogueVoice.stop(); layer.remove(); root.classList.remove('in-residence');
         input.clear(); input.enabled=enabled; active=null; resume();
@@ -73,6 +77,7 @@ export function visits({root, residents, env, me, renderer, input, audio, hud, s
       finish = mod.openRoom({T,layer,room,host:resident(id).ch,player:me.ch,renderer,
         hour:env.hour,weather:weather(),lite:settings.lite,signal,suspended,
         memory:storage.get(storeKey)||{}, save:data=>storage.set(storeKey,data),
+        chat:(first,context)=>visitChat(resident(id),first,context,signal),
         speak:line=>dialogueVoice.typewriter(id,Array.from(line),19),
         stop:()=>dialogueVoice.stop(),sound:key=>audio.play(key),exit:()=>controller.abort()});
     } catch (e) {
