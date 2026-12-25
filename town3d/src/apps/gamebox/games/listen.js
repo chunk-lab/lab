@@ -3,8 +3,8 @@ import {badge} from './arcade/badges.js';
 import {questions, learn} from './arcade/questions.js';
 
 export default {
-  id: 'listen', en: 1, title: '聞き取り早押し', icon: badge('listen'), desc: '音に合わせてレコードを集めよう',
-  rule: '英語を聞いて意味を早押し！ 正解でレコードを1枚獲得。1文でより多く集めた方に1点。聞き直しもできるよ。',
+  id: 'listen', en: 1, title: 'チャンク斬り', icon: badge('listen'), desc: '聞いた意味をスワイプで斬れ！',
+  rule: '聞いた意味を指で斬って攻撃。指を離さず連続斬り！ 文の最後は必殺の一撃。',
   options: [
     { key: 'lv', label: '文のむずかしさ', choices: [[1, 'やさしい'], [2, 'ふつう'], [3, 'むずかしい']], def: 1 },
     { key: 'to', label: '何本先取', choices: [[3, '3本'], [5, '5本'], [7, '7本']], def: 3 },
@@ -14,98 +14,109 @@ export default {
 };
 
 function game(e){
-  const {opt:o,host,two,cpu,sound,box,grad,dot,line,at,label,wrap,star}=e;
-  const set=questions(o.lv||1),goal=o.trial?2:o.to||3;
-  let q,index,discs,items,phase,timer,wait,preview,noAudio=false,lock,wrong,cache,reading,serial=0;
-  function begin(){
-    q=set.next();discs=[0,0];index=0;cache=[];newTrack();
-  }
-  const current=()=>q.chunks[index];
+  const {opt:o,host,two,sound,box,grad,dot,line,at,label,wrap,star,poly,g}=e;
+  const deck=questions(o.lv||1),goal=o.trial?2:o.to||3;
+  const hands=[0,1].map(()=>({trail:[],lock:0,prev:null,combo:0}));
+  let q,index,items,damage,wait,age,reading,serial=0,noVoice=false,hit=0,between=0,flash=0,frags=[],active=false;
   function speak(){
-    const n=++serial;reading=true;preview=0;
-    e.say(current().en,o.sp||.95,ok=>{
-      if(n!==serial)return;
-      reading=false;noAudio=!ok;if(!ok)preview=3;
+    const n=++serial;reading=1.9;
+    e.say(q.chunks[index].en,o.sp||.95,ok=>{
+      if(serial===n){reading=0;noVoice=!ok;}
     });
   }
-  function newTrack(){
-    phase='cue';timer=.34;items=set.choices(q,index,4,'ja');
-    lock=[0,0];wrong=[[],[]];reading=false;preview=0;
+  function next(){
+    age=0;items=deck.choices(q,index,4,'ja');wait=e.cpu(4,2.9,2)*rnd(.8,1.4)+q.chunks[index].en.length*.032;
+    if(active)speak();
   }
-  function take(s,c){
-    if(phase!=='live'||lock[s]||wrong[s].includes(c))return;
-    if(c!==current()){
-      lock[s]=.46;wrong[s].push(c);if(!s||two)sound('ng');return;
+  function begin(){q=deck.next();index=0;damage=[0,0];next();}
+  begin();
+  function rect(i,h){
+    const y=clamp(h*.38,116,280),row=(h-y-48)/2;
+    return [92+i%2*176+Math.sin(age*1.5+i)*6,y+row*(Math.floor(i/2)+.5)+Math.cos(age*2+i)*row*.09,151,Math.min(row*.74,94)];
+  }
+  function cut(s,i){
+    const v=hands[s];if(v.lock||between||flash)return;
+    const c=items[i],r=rect(i,e.h),correct=c===q.chunks[index];
+    if(!correct){v.lock=.29;v.combo=0;if(!s||two){sound('wall');e.burst(s,r[0],r[1],pink,7,'MISS');}return;}
+    hit=s;const final=index===q.chunks.length-1;
+    const power=final?3:v.combo>0?2:1;
+    damage[s]+=power;v.combo++;hands[1-s].combo=0;
+    sound(final?'boom':'whoosh');sound('hit',.7);host.sfx?.vib?.(18);
+    flash=final?.45:.13;
+    for(const d of [-1,1])frags.push({r,d,str:c.ja,t:0,s});
+    e.burst(s,r[0],r[1],gold,22,v.combo+' 連斬！');
+    if(final){
+      between=1.28;learn(host,q,'チャンク斬り');
+      if(damage[0]!==damage[1])e.scores[damage[0]>damage[1]?0:1]++;
+    }else {index++;next();}
+  }
+  function input(s,k,x,y){
+    const v=hands[s],p=v.prev;
+    if(k==='cancel'){v.prev=null;return;}
+    v.prev=k==='up'?null:[x,y];
+    v.trail.push({x,y,t:e.t,new:k==='down'});
+    if(k==='down'){
+      v.origin=[x,y];
+      if(y>e.h-47&&!between)speak();
+      return;
     }
-    discs[s]++;cache.push(s);timer=.92;phase='answer';serial++;sound('pick');
-    if(!s||two)e.burst(s,180,e.h*.51,gold,19,'＋1 DISC');
+    if(!p||v.lock||Math.hypot(x-v.origin[0],y-v.origin[1])<11)return;
+    const dx=x-p[0],dy=y-p[1];
+    for(let i=0;i<items.length;i++){
+      const [a,b,w,h]=rect(i,e.h);
+      const steps=Math.ceil(Math.hypot(dx,dy)/7);
+      for(let t=0;t<=steps&&steps;t++){
+        if(Math.abs(p[0]+dx*t/steps-a)<w/2&&Math.abs(p[1]+dy*t/steps-b)<h/2){cut(s,i);return;}
+      }
+    }
   }
   function tick(dt){
-    timer-=dt;lock=lock.map(x=>Math.max(0,x-dt));
-    if(phase==='cue'&&timer<=0){
-      phase='live';speak();wait=cpu(4.9,3.35,2.35)*rnd(.82,1.25)+current().en.length*.034;
-    }else if(phase==='live'){
-      preview+=dt;
-      if(reading&&preview>3.5){noAudio=true;reading=false;serial++;e.cancel();}
-      if(!two&&(!reading||-timer>3)&&(wait-=dt)<=0){
-        const miss=items.find(c=>c!==current()&&!wrong[1].includes(c));
-        take(1,miss&&Math.random()<cpu(.24,.14,.07)?miss:current());
-        wait=cpu(2.1,1.6,1.1);
-      }
-    }else if(phase==='answer'&&timer<=0){
-      if(index+1<q.chunks.length){index++;newTrack();}
-      else{
-        phase='mix';timer=Math.max(2.6,q.en.length*.075+1.1);
-        if(discs[0]!==discs[1])e.scores[+(discs[1]>discs[0])]++;
-        learn(host,q,'聞き取り早押し');sound('point');e.say(q.en,o.sp||.95);
-      }
-    }else if(phase==='mix'&&timer<=0){
-      if(Math.max(...e.scores)>=goal)e.end(q.en);else begin();
+    age+=dt;flash=Math.max(0,flash-dt);
+    if(reading&&(reading-=dt)<=0){noVoice=true;reading=0;}
+    for(const v of hands){v.lock=Math.max(0,v.lock-dt);v.trail=v.trail.filter(p=>e.t-p.t<.19);}
+    frags=frags.filter(p=>(p.t+=dt)<.43);
+    if(between){
+      if((between-=dt)<=0){between=0;if(Math.max(...e.scores)>=goal)e.end(q.en);else begin();}
+    }else if(!two&&!flash&&(wait-=dt)<=0){
+      wait=rnd(1,2);cut(1,Math.random()<e.cpu(.32,.21,.11)?items.findIndex(c=>c!==q.chunks[index]):items.indexOf(q.chunks[index]));
     }
   }
   function draw(s,h){
-    const compact=h<500,mid=clamp(h*.55,160,419),cy=(mid+13)/2,rad=Math.min((mid-93)/2,108);
-    e.sky(h,'#21103a','#8b277e','#181533',e.t);
-    const accent=phase==='answer'?teams[cache[cache.length-1]]:ice;
-    for(let i=0;i<30;i++){
-      const x=8+i*11.8,k=.52+.43*Math.cos(i*.67+e.t*(reading?12:3));
-      const hh=k*(mid-78)*.73;
-      for(let j=0;j<hh;j+=7)box(x,cy+rad*.84-j,7,4,j>hh*.75?gold:i%2?pink:ice,2);
-    }
-    at(180,cy,rad/100,()=>{
-      dot(0,0,105,'#26153e',accent,4);
-      for(let i=0;i<9;i++)dot(0,0,97-6*i,null,i%2?'#522558':'#30205b',4);
-      e.poly('#ffffff35',0,0,18,-98,54,-84,0,0,-18,98,-54,84);
-      dot(0,0,47,grad(-46,92,'#ffab67','#ff4590'),ink,4);
-      star(0,0,34,gold);dot(0,0,8,ink,'#fff',2);
-    },e.t*1.8);
-    box(180+rad*.88,cy-rad*.89,12,12,'#fff',6);
-    line('#ffdeff',5,180+rad*.94,cy-rad*.8,180+rad*.9,cy,180+rad*.55,cy+rad*.36);
-    e.hud(s,'DJ  /  '+goal+'本先取','レコード   '+discs[s]+'  −  '+discs[1-s]);
-    q.chunks.forEach((c,i)=>{
-      const x=180+(i-(q.chunks.length-1)/2)*33;
-      dot(x,mid-13,10,cache[i]!=null?teams[cache[i]]:'#171333',index===i?gold:'#9775c7',2);
-      dot(x,mid-13,3,cache[i]!=null?ink:'#fff');
+    const y=clamp(h*.38,116,280),c=teams[hit],v=hands[s];
+    e.sky(h,'#311454','#16254a','#090e2a',e.t);
+    const ky=44+(y-44)*.38;
+    at(180+Math.sin(e.t*44)*flash*22,ky,Math.min(1,(y-44)/165),()=>{
+      dot(0,0,58,grad(-60,120,'#fffad2','#ff844a'));
+      for(const d of [-1,1]){
+        poly('#37154c',d*6,5,d*101,-34,d*74,7,d*126,30,d*18,29);
+        poly('#ab60fc',d*18,5,d*89,-22,d*52,14);
+        poly('#622b91',d*27,-12,d*54,-51,d*40,0);
+      }
+      dot(0,0,39,flash?'#fffbcc':'#542086',pink,3);
+      for(const d of [-1,1])line(flash?ink:gold,7,d*9,2,d*23,-6);
+      if(flash)line('#fff',7,-90,43,90,-42);
     });
-    const reveal=phase==='answer'||phase==='live'&&(noAudio||-timer>6);
-    if(reveal){
-      box(13,cy-25,334,50,'#100e32ee',11,accent);
-      wrap(current().en,180,cy,18,'#fff',316);
-    }
-    const y=mid+5,sz=compact?34:46;
-    const note=noAudio?'音声なし・文字で挑戦':phase==='answer'?'正解！':reveal?'ヒント表示中':'聞こえた意味を選ぼう';
-    label(note,14,y+sz/2,compact?12:14,'#fff',183,'left');
-    e.button(s,[201,y,146,sz],'▶  もう一度',()=>{if(phase==='live'&&!reading)speak();},reading?'#563670':gold,14,reading?'#fff':ink);
-    cells(4,2,y+sz+7,h-y-sz-18).forEach((r,i)=>{
-      const c=items[i],yes=phase==='answer'&&c===current(),bad=wrong[s].includes(c);
-      e.button(s,r,c.ja,phase==='live'&&!bad?()=>take(s,c):null,yes?mint:bad?'#713350':i%2?'#efebff':'#fff2df',17,bad?pink:ink,bad||yes);
+    e.hud(s,'斬撃   '+(index+1)+' / '+q.chunks.length,goal+' 本先取');
+    for(const j of [0,1])label(damage[j?1-s:s]+' 撃',j?310:50,ky,19,teams[j?1-s:s]);
+    box(8,y-37,344,35,'#0a0e2ac9',14);
+    label(noVoice||age>3.5?q.chunks[index].en:reading?'◖  LISTEN  ◗':'意味を斬れ！',180,y-19,19,gold,322);
+    items.forEach((a,i)=>{
+      const [x,b,w,r]=rect(i,h),col=['#39e2e6','#ff7aaf','#b8a0ff','#ffb852'][i];
+      box(x-w/2,b-r/2+6,w,r,'#060a21',12);
+      box(x-w/2,b-r/2,w,r,grad(b-r/2,r,col,'#fff'),12,'#fff');
+      line('#fff8',2,x-62,b-r*.4,x+62,b-r*.4);
+      wrap(a.ja,x,b,Math.min(19,r*.48),ink,w-12,r>43?2:1);
     });
-    if(phase==='mix'){
-      const y=h*.51;
-      box(9,y-93,342,186,'#100b2df7',20,gold,2);
-      label(discs[s]===discs[1-s]?'DRAW':discs[s]>discs[1-s]?'MIX CLEAR !  ＋1':'NEXT TRACK',180,y-62,21,gold);
-      wrap(q.en,180,y-11,17,'#fff',312,3);wrap(q.ja,180,y+50,14,ice,310,3);
+    label(v.lock?'空振り！':noVoice?'文字モード  ・  タップで音声を再試行':'▶  もう一度聞く',180,h-24,15,ice);
+    for(const f of frags){
+      const [x,b,w,r]=f.r;
+      at(x+f.d*180*f.t,b+800*f.t*f.t-150*f.t,1,()=>{
+        g.save();g.beginPath();g.rect(f.d<0?-w/2:0,-r/2,w/2,r);g.clip();
+        box(-w/2,-r/2,w,r,'#fff',10);label(f.str,0,0,17,ink,w-12);g.restore();
+      },f.d*f.t*3);
     }
+    v.trail.forEach((p,i)=>{if(!i||p.new)return;const a=v.trail[i-1];for(const [col,r] of [[ice,12],['#fff',5]])line(col,r*(1-(e.t-p.t)/.2),a.x,a.y,p.x,p.y);});
+    if(between)e.toast((hit===s?'奥義！ ':'相手の一撃！ ')+damage[0]+' vs '+damage[1],q.en,c);
   }
-  begin();return {draw,tick,pause(v){if(v){serial++;reading=false;}else if(phase==='live')speak();}};
+  return {title:'チャンク斬り',guide:'英語を聞いて訳をスパッと斬ろう。連続斬りは2撃、最後の一撃は3撃！',instant:true,start(){active=true;speak();},tick,input,draw,pause(p){if(!p&&active&&!between)speak();}};
 }

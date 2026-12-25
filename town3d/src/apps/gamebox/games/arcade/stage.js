@@ -133,6 +133,14 @@ export function mount(host,game) {
     e.mid=(S.H+(two?36:0))/2;e.top=two?e.mid:(S.H-e.h*e.scale)/2;
   }
   resize();const state=game(e);
+  const ready=[false,!two];
+  let count=state.guide?-1:0,go=0;
+  function arm(s){
+    ready[s]=true;sfx?.unlock();e.sound('pick');
+    if(ready.every(Boolean)){
+      if(state.instant){count=0;state.start?.();}else count=1.86;
+    }
+  }
   let paused=false,raf=0,last=0;
   function cancelInput(){press.forEach((v,i)=>{if(v!=null)state.input?.(i,'cancel',0,0);press[i]=null;});}
   function pauseCheck(){
@@ -152,6 +160,7 @@ export function mount(host,game) {
     const s=two&&pt.side===1?1:0;
     const x=(pt.x-e.left)/e.scale,y=(pt.y-e.top)/e.scale;
     const a=s?360-x:x,b=s?-y:y;
+    if(count){if(count<0&&type==='down')arm(s);return;}
     if(type==='down'){
       if(press[s]!=null||b<0||b>e.h||a<0||a>360)return;
       sfx?.unlock();press[s]=pt.id;
@@ -166,13 +175,17 @@ export function mount(host,game) {
   const touch=pointers(cv,{onDown:q=>input('down',q),onMove:q=>input('move',q),onUp:q=>input('up',q)});
   const cancel=ev=>{const i=press.indexOf(ev.pointerId);if(i>=0){press[i]=null;state.input?.(i,'cancel',0,0);}};
   cv.addEventListener('pointercancel',cancel,true);
-  const key=ev=>{if(!paused&&!e.done&&!ev.isComposing&&!ev.ctrlKey&&!ev.metaKey)state.key?.(ev);};
+  const key=ev=>{if(!count&&!paused&&!e.done&&!ev.isComposing&&!ev.ctrlKey&&!ev.metaKey)state.key?.(ev);};
   window.addEventListener('keydown',key);
   function frame(now){
     if(e.dead)return;
     raf=requestAnimationFrame(frame);if(paused)return;
     const dt=last?clamp((now-last)*.001,0,.08):0;last=now;
-    e.t+=dt;if(!e.done)state.tick?.(dt);
+    if(count>0){
+      const old=Math.ceil(count/.62);count=Math.max(0,count-dt);
+      if(!count){go=.38;e.sound('go');state.start?.();}
+      else if(Math.ceil(count/.62)!==old)e.sound('count');
+    }else if(!count){go=Math.max(0,go-dt);e.t+=dt;if(!e.done)state.tick?.(dt);}
     for(let i=FX.length-1;i>=0;i--){const z=FX[i];z.life-=dt;
       if(z.life<=0){FX.splice(i,1);continue;}z.x+=z.vx*dt;z.y+=z.vy*dt;if(!z.text)z.vy+=400*dt;}
     S.begin();box(0,0,S.W,S.H,'#0b1129');
@@ -180,6 +193,18 @@ export function mount(host,game) {
       g.save();g.translate(e.left,e.top);g.scale(e.scale,e.scale);
       if(s){g.translate(360,0);g.rotate(Math.PI);}
       g.beginPath();g.rect(0,0,360,e.h);g.clip();hot[s].length=0;state.draw(s,e.h);
+      if(count){
+        const y=e.h*.51;
+        box(0,0,360,e.h,'#06122a88');
+        if(count<0){
+          box(16,y-103,328,206,'#101932',24,teams[s],2);
+          label(state.title,180,y-68,24,gold,295);
+          wrap(state.guide,180,y-14,16,'#fff',282,3);
+          p.key([36,y+32,288,56],ready[s]?'相手の準備待ち…':'タップでスタート',ready[s]?ice:gold,19);
+        }else{
+          dot(180,y,64,ink,teams[s],5);label(Math.ceil(count/.62),180,y,68,gold);
+        }
+      }else if(go>0){box(104,48,152,46,ink,18,mint);label('GO !',180,71,30,mint);}
       for(const z of FX)if(z.s===s){
         g.globalAlpha=Math.min(1,z.life*4);
         if(z.text){label(z.text,z.x,z.y+2,19,ink,200);label(z.text,z.x,z.y,19,z.c,200);}

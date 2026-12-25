@@ -7,16 +7,13 @@ import { surface, pointers, loop, txt, wrapTxt, banner, rr, clamp, btn, hit, COL
 import { chunkSentences, ROLES, ORDER, buildEn } from '../../../../../series/data/chunk_sentences.js';
 
 export default {
-  id: 'chunksort', en: 1, title: '文の並べ替え', icon: badge('chunksort'), desc: '語順を組んでロケット発射！',
-  rule: 'タップで左から順に、またはドラッグで枠に入れよう。8枠モードはカードを選んでから枠をタップ。先に完成させてロケットを発射！',
-  options: [
-    { key: 'lv', label: '文の長さ', choices: [[1, 'かんたん(3つ)'], [2, 'ふつう(4つ)'], [3, 'むずかしい(5つ以上)']], def: 1 },
-    { key: 'to', label: '何本先取', choices: [[3, '3本'], [5, '5本'], [7, '7本']], def: 5 },
-    { key: 'board', label: '枠', choices: [['few', '必要な枠だけ'], ['all', '8つの枠から自分で選ぶ']], def: 'few' },
-    { key: 'hint', label: 'ヒント(文型の名前・色・役割)', choices: [['btn', 'ボタンで少しずつ'], ['full', '最初から全部'], ['off', 'なし']], def: 'btn' },
-    { key: 'say', label: '読み上げ(できたあと)', choices: [[1, 'あり'], [0, 'なし']], def: 1 },
-    { key: 'pre', label: '最初に英文を聞く', choices: [[1, 'あり'], [0, 'なし']], def: 1 },
-    { key: 'mode', label: '並べるもの', choices: [['ja', '日本語'], ['en', '英文(日本語なし)']], def: 'ja' },
+  id: 'chunksort', en: 1, title: 'チャンク工場', icon: badge('chunksort'), desc: '注文を選んで英文を出荷！',
+  rule:'注文を切り替えながら、ベルトの材料を英語の順番にタップ。長い注文ほど高得点！ 先に目標の売上に届けば勝ち。',
+  options:[
+    {key:'lv',label:'注文の長さ',choices:[[1,'短め'],[2,'ふつう'],[3,'長め']],def:1},
+    {key:'to',label:'目標',choices:[[3,'90円'],[5,'150円'],[7,'210円']],def:5},
+    {key:'say',label:'完成時の読み上げ',choices:[[1,'あり'],[0,'なし']],def:1},
+    {key:'hint',label:'手助け',choices:[['btn','ヒントボタン'],['full','役割を表示'],['off','なし']],def:'btn'},
   ],
   start(host) {
     if (!host.opts.inline) return launch(host);
