@@ -9,9 +9,10 @@ export function raceSession(host,makeAudio){
  const a={screen:'load',tracks:[0,1,2].map(circuit),time:0,driver:clamp(pref.driver|0,0,5),course:clamp(pref.course|0,0,2),level:clamp(pref.level|0,0,2),
   save:pref,pressed:new Set(),exit:!!host.exit,canSave:!!host.note,saved:{},loaded:0,list:[],toast:null,count:0,areas:[],dirty:true,steer:0};
  let alive=true,elapsed=0,settingsBack='menu',gameNo=0,serial=0,helpBack='menu',command={},grace=0;
+ const pendingChunks=[];let pendingWord=null;
  const call=(name,...args)=>{try{return host[name]?.(...args);}catch(e){console.warn('Chunk Race',name,e);}};
  function store(){Object.assign(pref,{driver:a.driver,level:a.level,course:a.course});call('write',pref);}
- function reset(){command={};grace=0;a.steer=0;a.armed=false;a.pressed.clear();}
+ function reset(){pendingChunks.length=0;pendingWord=null;command={};grace=0;a.steer=0;a.armed=false;a.pressed.clear();}
  function screen(next){
   if(!alive)return;
   a.screen=next;reset();elapsed=0;a.dirty=true;a.areas=[];a.quit=false;
@@ -85,8 +86,16 @@ export function raceSession(host,makeAudio){
    return;
   }
   if(a.screen==='pit'){
-   if(id.startsWith('chunk:'))command.chunk=Number(id.slice(6));
-   if(id.startsWith('fuel:'))command.answer=Number(id.slice(5));
+   const c=a.race.cars[0],p=c.pit,q=a.race.lesson.service[c.stops];
+   if(id.startsWith('chunk:')){
+    // Keep rapid taps on distinct cards in order through the brief correct-answer lock.
+    const k=Number(id.slice(6));
+    if(k>=p.chunk&&q.chunks.includes(k)&&!pendingChunks.includes(k))pendingChunks.push(k);
+   }
+   if(id.startsWith('fuel:')&&p.chunk===q.chunks.length&&pendingWord===null){
+    const answer=Number(id.slice(5));
+    if(q.fuel[p.filled].options.includes(answer))pendingWord={index:p.filled,answer};
+   }
    if(id==='tip'){a.pitHint=true;a.dirty=true;}
    return;
   }
@@ -149,7 +158,7 @@ export function raceSession(host,makeAudio){
   case 'pit':a.pitHint=false;screen('pit');audio.effect('ready');break;
   case 'bolt':case 'fill':a.pitHint=false;audio.effect('word');break;
   case 'fixed':audio.effect('ready');audio.say(byId[e.id].phrase+'!');break;
-  case 'wrong':audio.effect('wrong');break;
+  case 'wrong':pendingChunks.length=0;audio.effect('wrong');break;
   case 'release':screen('run');flash('PIT OUT!',undefined,1.2,'アクセルを長押し');audio.effect('go');break;
   case 'spill':case 'attack':audio.effect('power');flash(e.type==='spill'?'燃料を散布！':DIRECTIONS[e.dir]+'にトゲ！','#ffca32',.83);break;
   case 'blocked':flash(e.empty?'攻撃用の燃料が空だよ':'今は発動できないよ','#ffd9dc',.74);break;
@@ -171,12 +180,19 @@ export function raceSession(host,makeAudio){
    return;
   }
   if(!['run','pit'].includes(a.screen))return;
-  elapsed+=Math.min(dt,.16);
+  elapsed+=Math.min(dt,1.25);
   const r=a.race,c=r.cars[0];
   while(elapsed+1e-10>=STEP&&['run','pit'].includes(a.screen)){
    elapsed-=STEP;
    const turn=Number(a.pressed.has('right'))-Number(a.pressed.has('left'))||a.steer;
    if(a.pressed.has('gas'))grace=.22;else grace=Math.max(0,grace-STEP);
+   if(c.pit&&r.tick+1>=c.pit.unlock){
+    if(pendingChunks.length)command.chunk=pendingChunks.shift();
+    else if(pendingWord){
+     if(pendingWord.index===c.pit.filled)command.answer=pendingWord.answer;
+     pendingWord=null;
+    }
+   }
    const cmds=[{turn,gas:grace>0,brake:a.pressed.has('brake'),drift:a.pressed.has('drift'),...command}];
    command={};
    for(const e of stepRace(r,cmds))event(e);

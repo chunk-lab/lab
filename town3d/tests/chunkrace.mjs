@@ -158,11 +158,23 @@ for(let course=0;course<3;course++){
  action('go');for(let i=0;i<240;i++)tick(1/60);
  const pause=()=>{action('pause');const stop=a.race.tick;tick(.1);assert.equal(a.race.tick,stop);action('resume');};
  pause();let pits=0;
+ for(let i=0;i<130;i++)tick(1/60);
+ action('attack4');tick(.55);assert.equal(a.race.cars[0].spike,4);
+ tick(.51);assert.equal(a.race.cars[0].spike,-1);assert.equal(a.race.cars[0].fuel,4);
  for(let i=0;i<5500&&a.screen!=='result';i++){
   const c=a.race.cars[0];
   if(a.screen==='run')a.pressed.add('gas');
   if(a.screen==='pit'){
-   if(c.stops===pits){pause();pits++;}
+   if(c.stops===pits){
+    pause();pits++;
+    const q=pitLesson(a.race,c);
+    // All taps arrive before the next animation frame, during pit entry.
+    for(let k=0;k<q.chunks.length;k++){action('chunk:'+k);action('chunk:'+k);}
+    for(let f=0;f<24;f++)tick(1/30);
+    assert.equal(c.pit.chunk,q.chunks.length);assert.equal(c.pit.errors,0);
+    action('fuel:'+q.fuel[0].id);action('fuel:'+q.fuel[0].id);
+    tick(.2);assert.equal(c.pit.filled,1);
+   }
    const p=c.pit,q=pitLesson(a.race,c);
    action(p.chunk<q.chunks.length?'chunk:'+p.chunk:'fuel:'+q.fuel[p.filled].id);
   }

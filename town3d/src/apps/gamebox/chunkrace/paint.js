@@ -285,7 +285,7 @@ export function painter(g){
    text(n.ja,cx,y,21,white,'center',348,900);
    text(parts.slice(0,p.chunk).join(' ')+(p.chunk?'   ':'')+'____',cx,top+bh*.75,27,aqua,'center',344,900);
   }else{
-   text('英単語の意味を選ぼう',cx,y,16,soft);
+   text(p.filled?'英単語の意味を選ぼう':'完成！  '+n.phrase+'!',cx,y,16,p.filled?soft:aqua,'center',348);
    text(byId[q.fuel[p.filled].id].phrase,cx,top+bh*.74,39,white,'center',354,900);
   }
   const start=b+56,bot=H-123;

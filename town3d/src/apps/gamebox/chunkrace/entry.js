@@ -28,7 +28,7 @@ export function mountRace(el,host={}){
  const store='cs:chunkrace:progress-v1';
  const flick=gasGesture(),ctl=new AbortController(),off=[],ptr=new Map(),keys=new Set();
  const on=(o,e,f,opts)=>{o.addEventListener(e,f,opts);off.push(()=>o.removeEventListener(e,f,opts));};
- let dead=false,world,raf=0,last=0,scale3d=1,frames=0,slow=0,frameAt=0,gen=0,loadBusy=false,interrupted='',pitFrame=null;
+ let dead=false,world,raf=0,last=0,scale3d=1,frames=0,slow=0,frameAt=0,gen=0,loadBusy=false,interrupted='',pitFrame=null,wake=0,lastRAF=0;
  const bytes=async name=>{
   if(host.bytes)return host.bytes(name);
   const uri=base+name+(host.rev?'?v='+encodeURIComponent(host.rev):'');
@@ -41,7 +41,11 @@ export function mountRace(el,host={}){
   read(){try{return JSON.parse(localStorage.getItem(store));}catch{}},
   write(v){try{localStorage.setItem(store,JSON.stringify(v));}catch{}},
   ...host,retry:()=>boot(),quality:()=>resize(true),
-  screen(name){pitFrame=null;if(name!=='run'||a.race?.cars[0].gasGrace>0){ptr.clear();keys.clear();flick.reset();}host.screen?.(name);}
+  screen(name){
+   pitFrame=null;
+   if(name==='count')last=0;
+   if(['run','pit','count'].includes(name))armClock();else stopClock();
+   if(name!=='run'||a.race?.cars[0].gasGrace>0){ptr.clear();keys.clear();flick.reset();}host.screen?.(name);}
  },pref=>raceAudio(host,pref,bytes));
  const a=sess.a;
  function resize(force=false){
@@ -85,17 +89,35 @@ export function mountRace(el,host={}){
    const worker=async()=>{while(ids.length&&id===gen&&!dead)await loadOne(ids.shift());};
    await Promise.all([worker(),worker()]);
    if(!dead&&id===gen){
-    if(interrupted){a.screen=interrupted;interrupted='';a.dirty=true;last=0;}
+    if(interrupted){a.screen=interrupted;interrupted='';a.dirty=true;last=0;armClock();}
     else sess.menu();
    }
   }catch(e){if(id===gen){gen++;fail(e);}}finally{if(id===gen||a.screen==='error')loadBusy=false;}
  }
+ // Some embedded browsers deliver animation frames only once a second. Keep
+ // one outstanding RAF and run the same clock on a timer only during such stalls.
+ function stopClock(){if(wake)window.clearTimeout(wake);wake=0;}
+ function armClock(){
+  if(dead||wake||document.hidden||!window.setTimeout||!['count','run','pit'].includes(a.screen))return;
+  const now=performance.now(),gap=now-lastRAF;
+  const delay=gap>116?Math.max(6,34-(now-last)):Math.max(24,120-gap);
+  wake=window.setTimeout(()=>{
+   wake=0;
+   if(dead||document.hidden||!['count','run','pit'].includes(a.screen))return;
+   const t=performance.now();
+   if(t-lastRAF>116)drawFrame(t,true);
+   armClock();
+  },delay);
+ }
  function loop(now){
   if(dead)return;
   raf=requestAnimationFrame(loop);
-  if(document.hidden)return;
+  lastRAF=now;drawFrame(now,false);
+ }
+ function drawFrame(now,backup){
+  if(document.hidden||now<last)return;
   const running=['run','pit','count'].includes(a.screen),menu=a.screen==='menu';
-  const budget=1000/(running&&a.screen!=='pit'&&!a.save.lite&&!a.soft?60:menu?(a.soft?16:24):30);
+  const budget=1000/(running&&!backup&&a.screen!=='pit'&&!a.save.lite&&!a.soft?60:menu?(a.soft?16:24):30);
   const since=now-frameAt;
   if((running||!a.dirty)&&since<budget-1.5)return;
   const dt=last?(now-last)/1000:0;last=now;
@@ -110,7 +132,7 @@ export function mountRace(el,host={}){
    }
   }
   try{
-   sess.tick(Math.min(.16,dt));let f;
+   sess.tick(Math.min(1.25,dt));let f;
    // The car is parked during service. Keep the last 3D frame and draw only the quiz.
    if(a.screen==='pit'&&pitFrame===a.race.cars[0].pit)f=null;
    else if(world&&!['error','load'].includes(a.screen)){
@@ -201,7 +223,7 @@ export function mountRace(el,host={}){
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(()=>resize()):null;ro?.observe(root);
  resize();raf=requestAnimationFrame(loop);boot();
  const destroy=()=>{
-  if(dead)return;dead=true;gen++;ctl.abort();ro?.disconnect();cancelAnimationFrame(raf);
+  if(dead)return;dead=true;stopClock();gen++;ctl.abort();ro?.disconnect();cancelAnimationFrame(raf);
   for(const f of off)f();sess.destroy();world?.dispose();root.remove();
  };
  return {unmount:destroy,stop:destroy,pause:sess.pause};
