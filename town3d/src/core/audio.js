@@ -4,12 +4,23 @@ const SCRIPT_SRC = (() => { try { return (document.currentScript && document.cur
 export function createAudio() {
   let ac = null, master = null, amb = null;
   const vol = { bgm: 0.5, sfx: 0.7, voice: true };
+  let disposed = false;
+  // アプリの復帰直後に終了すると、保留中の resume が close で取り消される。
+  function changeState(action) {
+    const a = ac;
+    if (!a || disposed) return;
+    a[action]().catch(err => {
+      if (!disposed && a.state !== 'closed') console.warn('AudioContext', action, err);
+    });
+  }
+  function resume() { if (ac?.state === 'suspended') changeState('resume'); }
   function ctx() {
+    if (disposed) return ac;   // 片付け中は音源を止めるだけ。再開・再作成しない。
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       ac = new AC(); master = ac.createGain(); master.connect(ac.destination);
     }
-    if (ac.state === 'suspended') ac.resume();
+    resume();
     return ac;
   }
   function tone(f, dur, { type = 'sine', gain = 0.2, slide = 0, delay = 0 } = {}) {
@@ -213,8 +224,13 @@ export function createAudio() {
     state: () => ({ battle: !!btSrc, bgm: !!bgmSrc, amb: !!amb, rain: !!rainN }),
     get: () => ({ ...vol }),
     set(v) { Object.assign(vol, v); if (amb) amb.g.gain.value = 0.035 * vol.bgm; if (bgmG && !btSrc && !sgSrc) bgmG.gain.value = 0.9 * vol.bgm; if (sgG) sgG.gain.value = 0.9 * vol.bgm; if (btG) btG.gain.value = 0.9 * vol.bgm; },
-    suspend() { ac?.suspend(); },
-    resume() { if (ac && ac.state === 'suspended') ac.resume(); },
-    dispose() { ambience(false); bgm(false); battle(false); rain(0); ac?.close(); ac = null; },
+    suspend() { changeState('suspend'); },
+    resume,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      ambience(false); bgm(false); battle(false); rain(0);
+      ac?.close(); ac = null;
+    },
   };
 }
