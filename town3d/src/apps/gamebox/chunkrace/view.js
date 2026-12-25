@@ -1,7 +1,7 @@
 import {DRIVERS,TRACKS,clamp,mix,mod,TAU,gap} from './tracks.js';
 import {Mesh,rgb,kart,readKart} from './geometry.js';
 import {buildTerrain} from './scenery.js';
-import {nextGate,LANES} from './engine.js';
+import {nextGate,LANES,gateQuestion,nextPit} from './engine.js';
 export const matrix=(x=0,y=0,z=0,a=0,s=1,roll=0,pitch=0)=>{
  const ca=Math.cos(a),sa=Math.sin(a),cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch);
  return [s*(ca*cr-sa*sr*sp),s*sr*cp,s*(-sa*cr-ca*sr*sp),0,
@@ -38,6 +38,21 @@ export function scene(api){
  }
  const token=new Mesh();token.tube(0,.035,0,.96,.065,'#fff1a9',16);token.tube(0,.081,0,.81,.026,'#ffbf06',16);
  const dot=put(token.data());
+ const needles=new Mesh(),slick=new Mesh(),gantry=new Mesh();
+ for(let i=-1;i<=1;i++){
+  needles.lathe(i*.54,.54,0,[[1.03,.30,.30],[1.43,.31,.31],[1.53,.27,.27],[2.42,0,0]],'#ff402b',9,2);
+  needles.lathe(i*.54,.54,0,[[1.56,.265,.265],[1.76,.21,.21],[2.46,0,0]],'#fff2b1',9,2);
+  needles.lathe(i*.54,.54,0,[[1.44,.322,.322],[1.54,.312,.312]],'#ffcc2c',9,2);
+ }
+ slick.oval(0,.063,0,1.58,.05,1.74,'#29213e',17,3);
+ slick.oval(.37,.11,-.18,.86,.012,.33,'#7456bf',14,3);
+ slick.oval(-.6,.11,.43,.47,.013,.2,'#4392b8',10,3);
+ for(let x of [-7,7]){
+  gantry.box(x,3,0,.41,6.2,.48,'#173057');gantry.box(x,2.4,.1,.49,.56,.6,'#fff2a5');
+ }
+ gantry.box(0,6.3,0,14.8,1,.64,'#123969');
+ for(let j=-7;j<=7;j++)gantry.box(j,5.83,-.29,.86,.22,.24,j%2?'#ffcb2b':'#ed4261');
+ parts.needle=put(needles.data());parts.slick=put(slick.data());parts.pit=put(gantry.data());
  function course(t){
   if(t.index===track?.index)return;
   decor.forEach(q=>drop(q.gpu));[sky,back,ice].filter(Boolean).forEach(drop);
@@ -52,12 +67,12 @@ export function scene(api){
   const ang=center.yaw+gap(road.yaw,center.yaw,TAU)*.48;
   let cam;
   if(menu){
-   const yaw=ang-.89+Math.sin(time*.48)*.105,dist=4.54,off=Math.min(2.38,w/h*.835);
+   const yaw=ang-.87+Math.sin(time*.48)*.117,dist=5.18+clamp((817-h)*.003,0,.32),off=.04;
    const a=yaw+Math.PI;
-   cam=camera(center.x+Math.sin(yaw)*dist-Math.cos(a)*off,center.y+1.85,center.z+Math.cos(yaw)*dist+Math.sin(a)*off,a,.181,2.54,w,h,131);
+   cam=camera(center.x+Math.sin(yaw)*dist-Math.cos(a)*off,center.y+1.85,center.z+Math.cos(yaw)*dist+Math.sin(a)*off,a,.193,1.30*w/h*2,w,h,131);
   }else{
-   const eye=track.point(s-6.18,x*.81),yaw=ang-me.dx*.004;
-   cam=camera(eye.x,Math.max(eye.y+2.98,center.y+2.65)+me.air*.44,eye.z,yaw,.231-(center.y-eye.y)*.106,1.67-.125*clamp((me.v-21)/8,0,1),w,h,lite?110:150);
+   const eye=track.point(s-8.18,x*.82),yaw=ang-me.dx*.004;
+   cam=camera(eye.x,Math.max(eye.y+5.62,center.y+5.26)+me.air*.44,eye.z,yaw,.319+clamp((862-h)*.00079,0,.115)-(center.y-eye.y)*.078,(2.59-.18*clamp((me.v-21)/8,0,1))*w/h,w,h,lite?110:150);
   }
   const proj=cam.project;
   api.begin(cam,rgb(track.info.sky[2]));draw(back,IDENTITY,-1);draw(sky,matrix(cam.eye[0],0,cam.eye[2]),2);
@@ -66,15 +81,20 @@ export function scene(api){
    if(menu?Math.abs(ds)>123:(ds< -52||ds>(lite?140:177)))continue;
    draw(q.gpu,IDENTITY);
   }
-  if(r.ice>0)draw(ice,IDENTITY);
+  const pitS=nextPit(r,me),pitD=pitS-s;
+  let pit=null;
+  if(!menu&&pitD<132&&pitD>=-1){
+   const pp=track.point(pitS);draw(parts.pit,matrix(pp.x,pp.y,pp.z,pp.yaw));pit=proj(track.point(pitS,0,6.35));
+  }
   const tags=[],shields=[];
   for(const c of r.cars){
    const ds=gap(c.s,s,track.L);
    if(menu?c.i!==0:((ds< -2.05||ds>(lite?64:89))||c.finish&&c!==me))continue;
+   if(c!==me&&c.pit)continue;
    const o=menu?center:track.point(c.s,c.x);
    let sc=menu?1:c.giant?1.48:1,yy=o.y+(menu?0:c.air)+.064;
    const ySlide=menu?0:Math.sin(r.t*20+c.i)*.012;
-   const yaw=o.yaw+(menu?0:c.turn*(c.skid?.31:.116)+c.slowed*Math.sin(r.t*16)*.3);
+   const yaw=o.yaw+(menu?0:c.turn*(c.skid?.31:.116)+c.spin*Math.sin(r.t*16)*1.6);
    const pitch=menu?0:clamp((track.point(c.s+1).y-track.point(c.s-1).y)*.5+c.vy*.018,-.23,.23);
    const fade=c.ghost?.41:1;
    const projC=proj({x:o.x,y:yy+2.26*sc,z:o.z});
@@ -86,8 +106,9 @@ export function scene(api){
    const lean=menu?-.035:clamp(-c.turn*.147,-.27,.27);
    const dm=matrix(o.x+Math.sin(yaw)*offset,yy+(.688+ySlide)*sc,o.z+Math.cos(yaw)*offset,yaw+(menu?.135:0),sc*(c.driver===2?1.09:1),lean,pitch+.04);
    if(drivers[c.driver])draw(drivers[c.driver],dm,1,fade);
+   if(!menu&&c.spike>=0)draw(parts.needle,matrix(o.x,yy,o.z,o.yaw+c.spike*Math.PI/4,1));
    if(!menu&&c!==me&&ds>2&&ds<32)tags.push({...projC,c});
-   if(!menu&&(c.shield||c.magnet||c.fire))shields.push([c.shield?'guard':c.fire?'spark':'magnet',o,yy,sc,yaw]);
+   if(!menu&&(c.shield||c.armor||c.grip))shields.push([c.armor?'magnet':'guard',o,yy,sc,yaw]);
    if(!menu&&c.boost){
     for(let side of [-1,1]){
      let x=o.x+(Math.cos(yaw)*side*.32-1.32*Math.sin(yaw))*sc,z=o.z-(Math.sin(yaw)*side*.32+1.32*Math.cos(yaw))*sc;
@@ -98,23 +119,24 @@ export function scene(api){
   }
   if(!menu)for(const b of r.items){
    const d=gap(b.s,s,track.L);if(d< -7||d>67)continue;
-   const p=track.point(b.s,b.x,.48+.07*Math.sin(10*time));
-   draw(b.type==='chase'?parts.red:b.type==='bomb'?parts.bomb:parts.ball,matrix(p.x,p.y,p.z,0,.46));
+   const p=track.point(b.s,b.x);
+   draw(parts.slick,matrix(p.x,p.y,p.z,p.yaw,1,0,(track.point(b.s+1).y-track.point(b.s-1).y)*.5));
   }
   for(let [key,o,y,sc,yaw] of shields){
    if(key==='spark')continue;
    draw(parts[key],matrix(o.x,y+.88*sc,o.z,yaw,sc*1.55),0,.17);
   }
   const gates=[];
-  if(!menu&&nextGate(r,me)<r.finish-8)for(const e of me.choices)if(e){
-   const ds=nextGate(r,me)-s;
-   const pull=me.intent===e.lane?clamp(1-ds/13,0,1):0;
-   const p=track.point(nextGate(r,me),mix(LANES[e.lane],me.x,pull*pull*(3-2*pull)),.04+Math.sin(Math.PI*pull)*.4);
-   draw(dot,matrix(p.x,p.y,p.z,p.yaw,1.04));
-   gates.push({...e,...proj(p)});
+  if(!menu&&!me.pit&&nextGate(r,me)-s<93){
+   const q=gateQuestion(r,me);
+   for(const [lane,token] of q.options.entries()){
+    const p=track.point(nextGate(r,me),LANES[lane],.04);
+    draw(dot,matrix(p.x,p.y,p.z,p.yaw,1.12));
+    gates.push({lane,token,...proj(p)});
+   }
   }
   api.end?.();
-  return {cam,tags,gates,start:proj(track.point(0,0,7.29))};
+  return {cam,tags,gates,pit,start:proj(track.point(0,0,7.29))};
  }
  return {install,render,dispose:api.dispose};
 }

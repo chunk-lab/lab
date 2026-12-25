@@ -22,7 +22,7 @@ function add(parts,ja,power,rank=1){
   p=next;
  }
  if(p.power)throw new Error('Duplicate: '+p.phrase);
- Object.assign(p,{ja,power,rank});phrases.push(p);
+ Object.assign(p,{ja,power,rank,parts:[...parts]});phrases.push(p);
 }
 const can='I can',will="I'll",am="I'm";
 for(const [verb,ja,power,extras] of [

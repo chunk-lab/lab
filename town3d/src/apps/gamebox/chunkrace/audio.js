@@ -1,7 +1,10 @@
 // Uses the host’s buses whenever the series shell owns the audio context.
 export function raceAudio(host,pref,bytes){
  let ac,bgm,gain,engine,engineVol,wind,loop,buffer,pending,destroyed=false,playing=false,own=false,sayJob=null,voiceAt=0;
+ let quizSource,quizBuffer,quizJob,quizSerial=0;
  function stopSpeech(){
+  quizSerial++;
+  if(quizSource){try{quizSource.stop();quizSource.disconnect();}catch{}quizSource=null;}
   try{if(host.speech)host.speech.stop();else if(sayJob)window.speechSynthesis?.cancel();}catch{}
   sayJob=null;
  }
@@ -62,11 +65,24 @@ export function raceAudio(host,pref,bytes){
    return true;
   }catch{return false;}
  }
+ async function listen(index,text){
+  stopSpeech();unlock();
+  if(!ac)return say(text,true);
+  const serial=quizSerial;
+  try{
+   if(!quizJob)quizJob=bytes('listen.mp3').then(b=>ac.decodeAudioData(b));
+   if(!quizBuffer)quizBuffer=await quizJob;
+   if(serial!==quizSerial||destroyed)return;
+   quizSource=ac.createBufferSource();quizSource.buffer=quizBuffer;
+   quizSource.connect(ac.destination);quizSource.start(0,index*2.5,2.44);
+   return true;
+  }catch{quizJob=null;if(serial===quizSerial)return say(text,true);}
+ }
  function update(c){
   if(!ac)return;
-  if(engine){engine.frequency.setTargetAtTime(44+c.v*3.6+Math.sin(c.s*.6)*1.5,ac.currentTime,.064);engineVol.gain.setTargetAtTime(c.skid?.055:.029,ac.currentTime,.05);}
+  if(engine){engine.frequency.setTargetAtTime(44+c.v*3.6+Math.sin(c.s*.6)*1.5,ac.currentTime,.064);engineVol.gain.setTargetAtTime(c.pit?.004:c.skid?.055:.029,ac.currentTime,.05);}
   if(voiceAt&&ac.currentTime>=voiceAt){bgm.gain.setTargetAtTime(.33*(host.audio?.bgm??.8),ac.currentTime,.13);voiceAt=0;}
  }
- return {start,stop,unlock,effect,say,stopSpeech,update,dispose(){stop();destroyed=true;gain?.disconnect();bgm?.disconnect();if(own)ac.close()?.catch(()=>{});}};
+ return {start,stop,unlock,effect,say,listen,stopSpeech,update,dispose(){stop();destroyed=true;gain?.disconnect();bgm?.disconnect();if(own)ac.close()?.catch(()=>{});}};
 }
 

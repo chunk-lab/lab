@@ -1,11 +1,11 @@
 import {DRIVERS,TRACKS,mod,clamp,TAU} from './tracks.js';
-import {actions,nodes,phrases,explain} from './language.js';
-import {nextGate,lapAt,targetLane,LANES} from './engine.js';
+import {byId,catalogue} from './lessons.js';
+import {nextGate,lapAt,pitLesson,gateQuestion,nextPit,DIRECTIONS,bonus} from './engine.js';
 const navy='#101f42',dark='#081739',white='#ffffff',aqua='#40edeb',gold='#ffdd35',pink='#ff4671',soft='#b6cee7',panel='#10284df2';
 export const levels=['ガイド','チャレンジ','エキスパート'];
 export function timeText(sec){return Math.floor(sec/60)+':'+(Math.floor(sec)%60+'').padStart(2,'0')+'.'+(Math.floor(sec*100)%100+'').padStart(2,'0');}
 export function painter(g){
- let W,H,T,A,areas,x0,x1,y0,y1,cw,scale;
+ let W,H,T,A,areas,scale;
  const round=(x,y,w,h,r)=>{
   r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
  };
@@ -90,296 +90,375 @@ export function painter(g){
    dot(...p,car.i===0?6.55:3.6,car.i===0?gold:DRIVERS[car.driver][2],car.i===0?white:navy,car.i===0?2.2:1.3);
   }
  }
- function menu(){
-  const l=x0+17,m=Math.min(381,cw*.427),k=m/385;
-  fill(0,0,W,H,grad(0,0,W*.68,H*.24,['#071638fb','#0d2857ee','#0d234cd9','#0a1f4300']));
-  fill(0,H-126,W,126,grad(0,H-126,0,H,['#09193600','#09193677']));
-  const small=H-y0-(H-y1)<494,top=y0+34;
-  if(A.exit)icon('exit',l+8,top,'back');
-  speed(l+(A.exit?47:2),top,8,aqua);
-  text('チャンクレース',l+(A.exit?84:38),top+1,19,white,'left');
-  icon('help',x1-91,top,'?');icon('settings',x1-32,top,'settings');
-  const ly=y0+(small?89:103);
-  logo(l+9,ly,k);stars(l+m*.89,ly+82,gold,6);
-  const cy=ly+175*k;
-  text('英語をつないで、技を出そう！',l+2,cy+14,20,white,'left',m);
-  const by=y1-152;
-  btn('course','',l,by,m,73,gold);text('レースへ',l+m*.48,by+37,32,navy,'center',m*.7,900);
-  chevron(l+m-46,by+36,1,navy,11,5);chevron(l+m-34,by+36,1,navy,11,5);
-  btn('book','',l,by+90,m,51,panel);text('フレーズノート',l+19,by+116,19,white,'left',m*.59);
-  text(Object.keys(A.save.seen).length+' / '+phrases.length,l+m-19,by+116,19,aqua,'right');
-  const cx=W*.74,dy=y1-43;
-  fill(cx-120,dy-27,240,54,panel,27,white+'ac',2);
-  dot(cx-43,dy,10,DRIVERS[A.driver][2],white,2);
-  text(DRIVERS[A.driver][1],cx+15,dy,23);
-  for(const d of [-1,1]){
-   const u=cx+93*d;chevron(u,dy,d,gold);
-   hit(d===1?'next':'prev',u-33,dy-33,66,66);
-  }
-  if(A.error)text(A.error,W/2,H*.53,21,pink);
+ const cx=210;
+ function bar(x,y,w,h,f,c){
+  fill(x,y,w,h,'#06152e',h/2);fill(x+2,y+2,(w-4)*clamp(f,0,1),h-4,c,h/2);
  }
- function header(title,sub){
-  fill(0,0,W,H,'#041632b8');
-  icon('back',x0+30,y0+32,'back');text(title,x0+76,y0+34,27,white,'left');
-  text(sub,x1-12,y0+34,17,aqua,'right',cw*.43,800,true);
+ function shade(){
+  fill(0,0,W,H,grad(0,0,0,H,['#081b43e9','#112956e8','#061330fa']));
+  for(let i=0;i<7;i++)path([i*26-50,H,i*26+131,H-231,i*26+142,H-231,i*26-39,H],'#3265c21a');
+ }
+ function header(title,small){
+  icon('back',42,43,'back');text(title,82,36,23,white,'left',310,900);
+  text(small,83,61,12,aqua,'left',310,900,true);
+ }
+ function menu(){
+  fill(0,0,W,H,grad(0,0,0,H,['#0b1b47d0','#15357061','#15357000','#05173224','#091833f9']));
+  if(A.exit)icon('exit',37,38,'back');
+  const l=A.exit?75:24;
+  speed(l,38,7,aqua);text('チャンクレース',l+31,38,16,white,'left');
+  icon('help',325,38,'?');icon('settings',383,38,'settings');
+  const ly=H*.126,z=clamp((H-714)/110,0,1);
+  logo(71-15*z,ly,.80+.09*z);
+  text('走って選んで、英語でピットアウト！',cx,ly+143+15*z,15,white,'center',365,900,false,navy,4);
+  const bottom=H-184;
+  fill(74,bottom-22,272,46,panel,24,'#ffffff8c',1.6);
+  chevron(101,bottom+1,-1,gold);chevron(319,bottom+1,1,gold);
+  dot(157,bottom,8,DRIVERS[A.driver][2],white,2);
+  text(DRIVERS[A.driver][1],221,bottom+2,21,white,'center',106);
+  hit('prev',68,bottom-28,109,58);hit('next',243,bottom-28,109,58);
+  btn('course','レースへ',24,H-136,372,66,gold,navy,26);
+  flag(49,H-114,7,3,5,navy);
+  btn('book','',24,H-54,372,40,'#122d59');
+  text('学習ノート',51,H-33,16,white,'left');
+  text(Object.keys(A.save.seen).filter(k=>catalogue.some(n=>n.phrase===k)).length+' / '+catalogue.length,365,H-33,15,aqua,'right');
  }
  function course(){
-  header('コースを選ぶ','2 LAPS   /   6 KARTS');
-  const left=x0+7,bw=(cw-42)/3,top=y0+77,bottom=y1-175,ht=bottom-top;
+  header('コースを選ぶ','GRAND PRIX   /   2 LAPS   /   6 KARTS');
+  const dy=(H-354)/3;
   TRACKS.forEach((t,i)=>{
-   const x=left+i*(bw+14),on=i===A.course,md=x+bw/2;
-   fill(x,top,bw,ht,on?'#f9fcff':panel,21,on?gold:'#ffffff5b',on?4:1);
-   fill(x+7,top+7,bw-14,ht-84,grad(x,top,x+bw,top+ht,[t.sky[0],t.accent]),15);
-   text('0'+(i+1),x+21,top+31,25,white,'left',null,900,true);
-   if(on)dot(x+bw-29,top+29,10,gold,navy,2);
-   route(A.tracks[i],md,top+(ht-78)/2+4,bw*.63,ht-118,white,7);
-   text(t.name,md,bottom-53,22,on?navy:white,'center',bw-14);
-   const tm=A.save.best[i+'-'+A.level];
-   text(tm?'BEST  '+timeText(tm):t.subtitle,md,bottom-24,15,on?'#435677':soft,'center',bw-20,700);
-   hit('track'+i,x,top,bw,ht);
+   const y=91+i*dy,sel=A.course===i,bg=grad(24,y,393,y+dy,[t.sky[0],t.sky[1]]);
+   fill(21,y,378,dy-10,sel?white:panel,19,sel?gold:'#ffffff44',sel?3:1);
+   fill(29,y+7,108,dy-24,bg,13);
+   route(A.tracks[i],83,y+(dy-10)/2,71,Math.min(82,dy-43),white,4);
+   text('0'+(i+1)+'   /   '+t.en,153,y+(dy-10)*.23,12,sel?'#215887':aqua,'left',203,900,true);
+   text(t.name,153,y+(dy-10)*.50,21,sel?navy:white,'left',225,900);
+   text(t.subtitle,153,y+(dy-10)*.76,13,sel?'#375472':soft,'left',225);
+   if(sel)dot(379,y+20,7,gold,navy,1.5);
+   hit('track'+i,18,y,384,dy-9);
   });
-  const y=bottom+21;
-  levels.forEach((v,i)=>btn('level'+i,v,left+i*(bw+14),y,bw,44,i===A.level?aqua:panel,i===A.level?navy:white,18));
-  const x=left+2*(bw+14);
-  text(['日本語ヒントあり・技は自動でも発動','文につながらない単語も出現・手動で発動','日本語なし・手ごわいライバル'][A.level],left+3,y+98,18,white,'left',bw*2,700);
-  btn('start','スタート  ▶',x,y+69,bw,68,gold,navy,25);
+  const b=H-245;
+  text('難易度',24,b+16,16,white,'left');const best=A.save.best['pit-'+A.course+'-'+A.level];
+  if(best)text('BEST  '+timeText(best),391,b+16,15,gold,'right');
+  levels.forEach((l,i)=>btn('level'+i,l,22+128*i,b+40,120,49,i===A.level?aqua:'#234570',i===A.level?navy:white,15));
+  text(['ヒントあり。まずは操作に慣れよう','ライバルが積極的に仕掛けてくる','英語のヒントを減らした上級レース'][A.level],cx,b+119,14,white);
+  btn('start','スタート',22,H-94,376,68,gold,navy,24);
  }
  function help(){
-  header('遊び方','HOW TO PLAY');
-  const l=x0+7,y=y0+79,bw=(cw-42)/3,bh=y1-y-97;
-  for(let j=0;j<3;j++){
-   const x=l+(bw+14)*j,m=x+bw/2;
-   fill(x,y,bw,bh,panel,20,'#ffffff4a');text('0'+(j+1),x+17,y+29,22,aqua,'left',0,900,true);
-   text(['運転する','英文をつなぐ','技を使う'][j],m+9,y+29,21,white,'center',bw-74);
-   const cy=y+bh*.41;
-   if(!j){
-    for(let d of [-1,1]){dot(m+d*50,cy,30,'#274e7a',white,2);chevron(m+d*50,cy,d,gold,11,5);}
-    path([m-14,cy,m+14,cy],aqua,4);
-   }else if(j===1){
-    const a=bw*.43;fill(m-a,cy-27,a*2,54,white,16);
-    text('I can  +  fly',m,cy,25,navy,'center',a*2-10);
-   }else{dot(m,cy,38,gold,white,3);text('!',m,cy,46,navy,'center',null,900,true);}
-   const texts=[
-    ['オートアクセルで走るよ。','左右ボタンかドラッグで移動。','カーブで DRIFT を長押し。','離すとターボ！'],
-    ['タップで単語を引き寄せる。','左右に動いて拾ってもOK。','「I can」なら次は動詞。','英文の意味が技に変わる！'],
-    ['文ができたら「！」で発動。','続きを拾うとパワーアップ！','前の車にぴったり続くと','Me too! で技をまねできる。']
-   ][j];
-   texts.forEach((v,i)=>text(v,m,y+bh*.65+i*bh*.086,17,i<2?white:soft,'center',bw-22,700));
-  }
-  text('キーボード   ← →  移動　Shift  ドリフト　Space  発動　M  まね',l,y1-44,16,soft,'left',cw*.66);
-  btn('helpDone',A.first?'レース開始':'わかった',x1-207,y1-75,199,58,gold,navy,21);
+  header('遊び方','PIT  /  ATTACK  /  BOOST');
+  const dy=(H-195)/5;
+  const lines=[
+   ['聞き取りでスタートダッシュ','英語を聞いて日本語を選ぼう。','正解すると出だしで加速！'],
+   ['アクセルを長押し','左の矢印か左側のドラッグでハンドル操作。','カーブでハンドル＋ブレーキ、離すと加速。'],
+   ['走って空欄を埋めよう','正しい単語の列を走るとターボやバリア！','水路は右側を走ると減速しないよ。'],
+   ['アクセルを２回タップ ＋ フリック','２回目の指を滑らせると８方向に１秒トゲ。','上は突進、下は迎撃。散布で後続をスリップ。'],
+   ['毎周ピットで整備と給油','チャンクを並べて、英単語４択に５〜10問正解。','トゲも散布も１回で燃料−１、給油＋１問。']
+  ];
+  lines.forEach(([title,u,v],i)=>{
+   const y=88+dy*i;fill(17,y,386,dy-8,panel,16,'#ffffff33',1.2);
+   text('0'+(i+1),36,y+(dy-8)*.24,17,i===3?gold:aqua,'left',35,900,true);
+   text(title,76,y+(dy-8)*.24,17,white,'left',316,900);
+   text(u,36,y+(dy-8)*.55,14,soft,'left',352);text(v,36,y+(dy-8)*.79,14,soft,'left',352);
+  });
+  btn('helpDone',A.first?'聞き取りへ':'もどる',21,H-83,378,59,gold);
  }
  function settings(){
-  header('設定','OPTIONS');
-  const w=Math.min(654,cw-50),x=(W-w)/2;
-  [['voice','英文の読み上げ'],['music','レース BGM'],['sfx','効果音'],['lite',A.soft?'軽量モード  •  描画を縮小':'軽量モード  •  最大30 fps']].forEach(([k,v],j)=>{
-   let y=y0+90+j*81,on=A.save[k];
-   fill(x,y,w,69,panel,17,'#ffffff45');text(v,x+25,y+34,21,white,'left',w-160);
-   btn('opt:'+k,on?'ON':'OFF',x+w-126,y+10,110,46,on?aqua:'#3b4d6d',on?navy:white,18);
+  header('設定','SOUND  /  GRAPHICS');
+  [['voice','走行中の英文読み上げ'],['music','レース BGM'],['sfx','効果音'],['lite',A.soft?'軽量モード  •  解像度を下げる':'軽量モード  •  最大30 fps']].forEach(([k,v],j)=>{
+   const y=111+j*82,on=A.save[k];fill(18,y,384,70,panel,17,'#ffffff45');
+   text(v,33,y+35,16,white,'left',235);
+   btn('opt:'+k,on?'ON':'OFF',290,y+10,98,49,on?aqua:'#3b4d6d',on?navy:white,16);
   });
-  text('端末に自動保存されます',W/2,y1-46,17,white);
+  text('スタート問題の音声は別に再生されます。',cx,465,14,soft);
+  fill(21,505,378,133,panel,18);
+  text('キーボード操作',40,526,16,aqua,'left');
+  text('↑ アクセル　↓ ブレーキ　← → ハンドル',40,556,14,white,'left');
+  text('テンキー８方向でトゲ　Space で燃料散布',40,584,14,white,'left');
+  text('１〜４で解答　Esc で一時停止',40,610,14,white,'left');
+ }
+ function quiz(){
+  const q=A.race.lesson.start,p=byId[q.options[q.answer]],chosen=A.chosen;
+  const y=H*.13;icon('pause',379,38,'pause');
+  text('START DASH',26,39,18,aqua,'left',264,900,true);flag(179,29,7,3,5);
+  text('英語を聞いて意味を選ぼう',cx,y+16,24,white,'center',371,900);
+  text('正解するとスタートで加速！',cx,y+53,15,soft);
+  const m=y+119;
+  btn('hear','もう一度聞く',103,m-30,214,61,aqua,navy,18);
+  for(let i=0;i<3;i++){fill(121+i*6,m-8-i*3,4,16+6*i,navy,2);}
+  const top=m+64,dy=Math.min(97,(H-top-184)/3);
+  q.options.forEach((id,i)=>{
+   const pick=chosen!==null;
+   btn('choose:'+i,'',25,top+i*dy,370,dy-10,pick&&q.answer===i?aqua:chosen===i?'#ffb4c0':white);
+   const cy=top+i*dy+(dy-10)*.51;
+   dot(55,cy,15,navy);text(i+1,55,cy,15);text(byId[id].ja,83,cy,18,navy,'left',295,900);
+  });
+  if(chosen!==null){
+   text(chosen===q.answer?'正解！ ダッシュ成功':chosen===-1?'通常スタート':'正解を確認しよう',cx,H-155,17,chosen===q.answer?gold:soft);
+   text(p.phrase+'!',cx,H-121,23,white,'center',382,900);
+   btn('go','レース開始',24,H-88,372,62,gold);
+  }else{
+   text(A.speechFail?'音声を再生できません。通常スタートも選べます。':'音が聞こえない時は、聞き直すか通常スタートへ。',cx,H-125,14,soft,'center',379);
+   btn('skip','通常スタートで進む',85,H-90,250,49,'#254676',white,16);
+  }
  }
  function book(){
-  const list=A.list,pg=A.page,pages=Math.max(1,Math.ceil(list.length/4));
-  header(A.review?'レースのふりかえり':'フレーズノート',A.review?'RACE REVIEW':Object.keys(A.save.seen).length+' / '+phrases.length+'  COLLECTED');
-  const left=x0+8,bw=cw-16,hh=(y1-y0-173)/4;
-  if(!list.length)text(A.review?'今回は英文の完成なし。次は I can ＋ fly に挑戦！':'レースで完成した英文がここに集まるよ',W/2,H/2,23,white);
-  list.slice(pg*4,pg*4+4).forEach((a,j)=>{
-   const p=nodes[a.id],y=y0+76+j*hh;
-   fill(left,y,bw,hh-8,panel,15,'#ffffff44');
-   const pad=A.canSave?186:116;
-   text(p.phrase+'!',left+18,y+hh*.31,22,white,'left',bw-pad-40,800);
-   text(a.mistake?('「'+a.stem+'」のあとに '+(a.correct||p.token)+' をつなげよう'):p.ja+'   /   '+actions[p.power][0],left+19,y+hh*.68,16,a.mistake?gold:aqua,'left',bw-pad-40);
-   btn('listen:'+a.id,'聞く',left+bw-pad+8,y+hh*.5-26,85,42,aqua,navy,17);
-   if(A.canSave)btn('note:'+a.id,A.saved[a.id]?'保存済':'＋ノート',left+bw-86,y+hh*.5-26,76,42,'#304a71',white,15);
+  const list=A.list,pg=A.page,pages=Math.max(1,Math.ceil(list.length/5));
+  header(A.review?'レースのふりかえり':'学習ノート',A.review?'RACE REVIEW':list.length+' / '+catalogue.length+'   COLLECTED');
+  const dy=(H-194)/5;
+  if(!list.length)text('レースで出会った英語がここに集まるよ',cx,H*.46,17);
+  list.slice(pg*5,pg*5+5).forEach((it,j)=>{
+   const p=byId[it.id],y=88+j*dy,b=dy-8;
+   fill(16,y,388,b,panel,16,'#ffffff44');
+   const flag=it.ok===false?'もう一度  ':'',extra=p.word||/[.?!]$/.test(p.phrase)?'':'!';
+   text(p.phrase+extra,29,y+b*.29,19,white,'left',350,900);
+   text(flag+p.ja,30,y+b*.68,14,flag?gold:aqua,'left',A.canSave?198:270);
+   btn('listen:'+p.id,'聞く',A.canSave?237:323,y+b*.66-21,68,40,aqua,navy,15);
+   if(A.canSave)btn('note:'+p.id,A.saved[p.id]?'保存済':'＋ノート',316,y+b*.66-21,75,40,'#304a71',white,14);
   });
-  if(A.noVoice)text('端末の読み上げ機能を確認してください',W/2,y1-80,15,gold);
-  if(pg>0)icon('pg-1',W/2-106,y1-47,'back');
-  text(pg+1+' / '+pages,W/2,y1-45,21);
-  if(pg<pages-1)icon('pg1',W/2+106,y1-47,'›',31);
- }
- function result(){
-  const r=A.race,me=r.cars[0],l=x0+11,y=y0+77,bw=cw*.43,bh=y1-y-106;
-  fill(0,0,W,H,'#081738bc');
-  flag(l,y0+16,10,3);text('FINISH!',l+75,y0+34,36,gold,'left',0,900,true);
-  text(TRACKS[A.course].name+'   /   '+levels[A.level],x1-16,y0+32,19,white,'right');
-  fill(l,y,bw,bh,panel,21,'#ffffff60',1.5);
-  text(me.place+' 位',l+bw/2,y+bh*.22,74,gold,'center',bw*.8,900,true);
-  text((A.best?'BEST   ':'TIME   ')+timeText(me.finish),l+bw/2,y+bh*.435,23,white,'center',bw-12,900,true);
-  const rows=[['完成した英文',me.complete+' 文'],['集めた言葉',me.collected+' 個'],['最大コンボ',me.maxStreak+' 連続']];
-  rows.forEach(([a,b],i)=>{text(a,l+24,y+bh*(.625+i*.136),18,soft,'left',bw*.48);text(b,l+bw-25,y+bh*(.625+i*.136),21,aqua,'right');});
-  const x=l+bw+18,w=x1-x-11;
-  r.order.forEach((id,j)=>{
-   const c=r.cars[id],ty=y+j*bh/6,row=bh/6-5;
-   fill(x,ty,w,row,id===0?gold:'#10284df0',10);
-   text(j+1,x+25,ty+row/2,22,id===0?navy:gold);
-   dot(x+58,ty+row/2,8,DRIVERS[c.driver][2],white,1.5);text(DRIVERS[c.driver][1]+(id===0?'  YOU':''),x+79,ty+row/2,18,id===0?navy:white,'left',w*.43);
-   text(c.finish?timeText(c.finish):'残り '+Math.ceil(r.finish-c.s)+' m',x+w-17,ty+row/2,18,id===0?navy:soft,'right');
-  });
-  const b=(cw-48)/3;
-  ['メニュー','英文を復習','もう一度'].forEach((v,i)=>btn(['home','review','again'][i],v,l+i*(b+13),y1-79,b,62,[panel,aqua,gold][i],i?navy:white,21));
- }
- function paused(){
-  fill(0,0,W,H,'#07102dc7');
-  const w=362,x=(W-w)/2;
-  fill(x-23,62,w+46,414,panel,27,'#ffffff50',2);
-  text(A.quit?'レースをやめる？':'PAUSE',W/2,124,A.quit?27:40,white,'center',w,900,!A.quit);
-  if(A.quit){
-   text('タイムは記録されません',W/2,185,18,soft);
-   btn('resume','レースを続ける',x,244,w,66,gold);btn('home','やめる',x,332,w,66,white);
-  }else{
-   btn('resume','レースを続ける',x,180,w,67,gold);
-   btn('settings','音と画質',x,267,w,64,'#214679',white);
-   btn('quit','レースをやめる',x,352,w,62,'#214679',white);
-  }
+  if(A.noVoice)text('端末の英語音声を確認してください',cx,H-93,13,gold);
+  if(pg>0)icon('pg-1',95,H-49,'back');
+  text(pg+1+' / '+pages,cx,H-47,19);
+  if(pg<pages-1)icon('pg1',325,H-49,'›',31);
  }
 
- function hud(f){
-  const r=A.race,c=r.cars[0],p=nodes[c.node],pr=f.cam.project;
-  const sx=x0+12,sy=y0+11,ex=x1-12,ey=y1-14,mid=W/2,blue='#123260ed';
-  if(c.boost>.18&&c.v>23){
-   for(let k=0;k<(A.save.lite?8:20);k++){
-    let a=k*2.4,q=mod(T*2.2+k*.371,1)*.45+.65;
-    const vx=Math.cos(a)*W*.56,vy=Math.sin(a)*H*.55;
-    path([mid+vx*q,H*.4+vy*q,mid+vx*(q+.34),H*.4+vy*(q+.34)],'#fff9c574',1.55);
-   }
-  }
-  if(r.rain){
-   fill(0,0,W,H,'#16367033');for(let i=0;i<40;i++){const x=mod(i*89-T*175,W),y=mod(i*68+T*515,H);path([x,y,x-5,y+13],'#ffffff97',1.56);}
-  }
-  if(c.fog>0){const g1=grad(0,0,W,0,['#303052df','#69739555','#303052df']);fill(0,0,W,H,g1);}
-  if(c.slowed)fill(0,0,W,H,'#d224391f');
-  const dx=nextGate(r,c)-c.s,dist=Math.max(0,dx);
-  // Sign labels fan out in screen space; their stems stay on the physical pickups.
-  const target=targetLane(c),guide=r.level===0;
-  const tw=clamp(cw*.192,126,206),spacing=Math.min(cw*.292,tw+30);
-  const gy=clamp(120+Math.max(0,36-dist)*1.94+y0,102,187+y0);
-  const center=clamp(mid-c.x*9,sx+tw*.5+spacing+18,ex-tw*.5-spacing-18);
-  for(const tag of f.tags){
-   if(tag.y<gy+49||tag.y>H*.73||Math.abs(tag.x-mid)<74)continue;
-   const x=clamp(tag.x,sx+36,ex-36);
-   fill(x-36,tag.y-17,72,24,'#0a163ecb',11);
-   text(DRIVERS[tag.c.driver][1],x,tag.y-4,14,white,'center',62);
-  }
-  if(f.start.d>11&&f.start.d<51&&f.start.y>70)text('CHUNK  RACE',f.start.x,f.start.y,Math.min(26,f.start.scale*1),white,'center',Math.max(32,f.start.scale*6.6),900,true,navy,2);
-  const take=dist<3.2;
-  if(A.screen!=='count')for(const e of f.gates){
-   const x=center+(e.lane-1)*spacing,on=((A.aim!=null?A.aim:target?.lane)===e.lane);
-   const node=nodes[e.id],jp=guide&&node?(node.power?actions[node.power][0]:explain(node)):'';
-   const hh=jp?60:47,y=gy-hh*.5;
-   const color=on?gold:white;
-   if(e.d>2&&e.y<ey+15&&e.y>gy+18){
-    const x2=clamp(e.x,6,W-6),y2=e.y;
-    path([x,gy+hh*.35,x2,y2-3],navy+'75',4.3);path([x,gy+hh*.35,x2,y2-3],on?gold:'#fffde0c9',2.5);
-    dot(x2,y2,Math.min(9,Math.max(3,e.scale*.19)),gold,white,2);
-   }
-   fill(x-tw*.5,y+3,tw,hh,navy,13,navy,3);
-   fill(x-tw*.5,y,tw,hh,color,13,on?'#ff9900':navy,2.4);
-   text(e.token,x,gy-(jp?9:0),25,navy,'center',tw-13,900);
-   if(jp)text(jp,x,gy+17,15,'#265077','center',tw-18);
-   if(on)path([x-11,y+hh+2,x+11,y+hh+2,x,y+hh+14],gold);
-   hit('pick'+e.lane,x-tw*.5-3,y-11,tw+6,hh+24);
-  }
-  if(!c.node&&(!c.gate||r.tick-c.lastInput>210)&&A.screen==='run'){
-   const y=gy+63;fill(mid-125,y-16,250,32,panel,16);text('取りたい言葉をタップ！',mid,y,17);
-  }
-  if(p.power&&!p.edges.length&&r.level>0&&A.screen==='run'){
-   const y=sy+103;fill(mid-141,y-22,282,44,panel,19,gold,2);text('「！」で発動して、次の文へ',mid,y,18,gold);
-  }
-  fill(sx,sy,134,69,blue,18,'#ffffff6f',1.5);
-  text(c.place,sx+31,sy+34,48,gold,'center',46,900,true);
-  text('/6',sx+60,sy+45,17,white,'left');text('LAP',sx+104,sy+19,13,aqua);text(lapAt(r,c)+'/'+r.laps,sx+105,sy+44,21);
-  fill(sx+5,sy+74,123,28,'#0b2148d9',14);text(timeText(r.t),sx+66,sy+88,16);
-  icon('pause',ex-24,sy+23,'pause');route(r.track,ex-53,sy+122,82,83,'#ffffffbd',4,r.cars);
-  const w=Math.min(cw-340,537),jap=r.level!==2&&p.power?p.ja:'';
-  fill(mid-w/2,sy,w,63,panel,17,p.power?gold:'#ffffff88',2.5);
-  const main=p.phrase+(p.power?'!':p.id?' ...':'');
-  text(main||'どれから始める？',mid,sy+22,p.phrase?26:19,p.power?gold:white,'center',w-24,900);
-  let help=jap||(!p.id?'単語を拾って英文を作ろう':p.power?'READY  !':p.phrase==='I can'?'次は「できること」を表す動詞':p.phrase==="I'll"?'次は「すること」を表す動詞':explain(p)||'続きを拾おう');
-  if(r.level===2&&!p.power)help=p.id?'PICK THE NEXT WORD':'BUILD A SENTENCE';
-  text(help,mid,sy+48,15,aqua,'center',w-19);
-  if(c.streak>=2){
-   const x=sx+65,y=sy+125;
-   text(c.streak+' COMBO',x,y,18,gold,'center',124,900,true,navy,4);
-  }
-  const river=r.track.river-mod(c.s,r.track.L);
-  const riverHint=river<85&&river> -49;
-  if(riverHint){
-   let msg=r.ice>0?'氷の道！  左で加速':c.water?'水の中！  右に移動':'左は水路  ／  右は陸地';
-   text(msg,mid,ey-115,20,white,'center',cw*.41,900,false,navy,4);
-  }
-  if(A.toast&&A.toast.until>r.t){
-   const v=A.toast,yy=ey-(riverHint&&v.sub?177:156);
-   const tw=Math.min(cw*.57,Math.max(175,Math.max(v.msg.length,v.sub?.length||0)*16+38));
-   g.save();g.globalAlpha=clamp((v.until-r.t)*4,0,1);
-   fill(mid-tw/2,yy-20,tw,v.sub?62:41,panel,15,v.color,2);
-   text(v.msg,mid,yy+1,21,v.color,'center',tw-19);
-   if(v.sub)text(v.sub,mid,yy+25,15,white,'center',tw-20);
-   g.restore();
-  }
-  if(c.activeT>0&&c.active){
-   const [name,col]=actions[c.active];
-   fill(sx,ey-145,143,35,panel,13,col,2);text(name,sx+71,ey-127,17,col);
-  }
-  if(c.slip>.48&&!c.activeT)text('追い風',sx+65,ey-126,19,white,'center',128,900,false,navy,4);
-  fill(0,H-92,W,92,grad(0,H-92,0,H,['#04173700','#07173888']));
-  for(const d of [-1,1]){
-   const x=sx+(d===-1?52:162),y=ey-50;
-   const active=c.turn*d>.15;
-   dot(x,y,46,active?gold:'#142b51b8',active?white:'#ffffffc9',3.3);
-   chevron(x,y,d,active?navy:white,17,8);
-   hit(d===-1?'left':'right',x-53,y-57,106,114);
-  }
-  text(Math.round(c.v*3.6)+'',mid-13,ey-60,43,white,'right',130,900,true,navy,5);text('km/h',mid,ey-54,18,white,'left',75,800,true,navy,4);
-  const xw=Math.min(118,cw*.125);
-  fill(mid-xw,ey-31,xw*2,13,navy,7);fill(mid-xw+2,ey-29,(xw*2-4)*clamp(c.s/r.finish,0,1),9,gold,4);
-  flag(mid+xw+2,ey-40,6,3,3);
-  const dx1=ex-178,dy=ey-45,fx=ex-56,fy=ey-60;
-  dot(dx1,dy,42,c.skid?aqua:'#112e56d6',white+'db',2.5);
-  text('DRIFT',dx1,dy,17,c.skid?navy:white,'center',75,900,true);
-  if(c.heat>0){
-   g.beginPath();g.arc(dx1,dy,43,-Math.PI/2,-Math.PI/2+TAU*c.heat/1.8);g.strokeStyle=c.heat>.45?gold:aqua;g.lineWidth=6;g.stroke();
-  }
-  hit('drift',dx1-49,dy-56,97,108);
-  const ready=!!p.power;
-  if(ready){dot(fx,fy,55+Math.sin(T*7)*3,'#fff38477');stars(fx,fy,gold,7);}
-  dot(fx,fy+4,51,ready?'#e5771c':'#061734c9');dot(fx,fy,51,ready?gold:'#192c52c9',white,3);
-  text('!',fx-2,fy-11,46,ready?navy:soft,'center',60,900,true);
-  text(ready?actions[p.power][0]:'発動',fx,fy+22,16,ready?navy:white,'center',86);
-  if(ready&&p.rank>1)text('★'.repeat(p.rank),fx,fy-58,17,gold,'center',100,900,false,navy,3);
-  hit('fire',fx-56,fy-56,116,116);
-  if(c.copy){
-   const title=actions[nodes[c.copy.id].power][0];
-   btn('copy','Me too!',ex-137,ey-183,135,50,aqua,navy,21);
-   text(title,ex-68,ey-200,17,white,'center',122,900,false,navy,4);
-   fill(ex-135,ey-137,131*c.copy.t/2.4,4,gold,2);
-  }
-  if(A.screen==='count'){
-   let q=Math.ceil(A.count);
-   dot(mid,H*.48,65,'#102447c9',white,3);
-   text(q>0?q:'GO!',mid,H*.48,75,gold,'center',112,900,true);
+ function paused(){
+  const y=H*.5-224;
+  fill(17,y,386,453,panel,24,'#ffffff47',2);
+  flag(164,y+29,8,2,12,aqua);text('PAUSE',cx,y+85,44,white,'center',300,900,true);
+  if(A.quit){
+   text('レースをやめますか？',cx,y+145,21);
+   text('途中の記録はタイムに残りません。',cx,y+184,15,soft);
+   btn('resume','レースに戻る',41,y+235,338,68,gold);
+   btn('home','やめてタイトルへ',41,y+332,338,62,'#334e74',white,18);
+  }else{
+   text('トゲはアクセル２回 ＋ ８方向フリック',cx,y+133,15,soft);
+   btn('resume','つづける',41,y+173,338,68,gold);
+   btn('settings','設定',41,y+264,338,59,white,navy,18);
+   btn('quit','レースをやめる',41,y+348,338,56,'#334e74',white,16);
   }
  }
- return function paint(state,frame){
+ function result(){
+  const r=A.race,me=r.cars[0],b=H-226,dy=(b-179)/6;
+  if(me.place===1)stars(96,104,gold,14);
+  flag(23,25,7,2,6);text('FINISH',79,34,21,aqua,'left',180,900,true);
+  text(TRACKS[r.course].name,397,35,16,white,'right',206);
+  text(me.place,85,109,83,gold,'center',103,900,true);text('位',120,126,24,gold,'left');
+  text(timeText(me.finish),393,105,36,white,'right',221,900,true);
+  text(A.best?'自己ベスト！':levels[A.level],391,142,16,A.best?gold:soft,'right');
+  r.order.forEach((seat,i)=>{
+   const c=r.cars[seat],d=DRIVERS[c.driver],y=170+dy*i,cy=y+(dy-6)*.5;
+   fill(19,y,382,dy-6,seat===0?gold:panel,13,'#ffffff22');
+   const col=seat===0?navy:white;
+   text(i+1,46,cy,21,col,'center',32,900,true);
+   dot(76,cy,8,d[2],col,1.5);text(d[1]+(seat===0?'   YOU':''),97,cy,17,col,'left',144);
+   text(c.finish?timeText(c.finish):'走行中',383,cy,17,col,'right');
+  });
+  fill(19,b,382,80,'#1e4172',17);
+  [['穴埋め',me.correct+' / '+me.gate],['給油',me.refills+'問'],['命中',me.hits+'回']].forEach(([k,v],i)=>{
+   const x=83+127*i;
+   if(i)fill(x-63,b+16,1,48,'#ffffff45');
+   text(k,x,b+22,14,soft);text(v,x,b+54,22,aqua);
+  });
+  btn('review','英語をふりかえる',19,b+92,382,49,white,navy,17);
+  btn('home','タイトル',19,H-71,126,51,'#254576',white,16);
+  btn('again','もう一度',157,H-71,244,51,gold);
+ }
+ function pit(){
+  const r=A.race,c=r.cars[0],p=c.pit,q=pitLesson(r,c),n=byId[q.id],parts=n.parts,stage=p.chunk<parts.length;
+  const wrong=p.bad>=0,hint=A.pitHint||p.errors>=2;
+  const top=87,b=H*.432,bh=b-top-11;
+  icon('pause',380,39,'pause');flag(20,19,7,3,5,gold);
+  text('PIT IN',68,32,26,white,'left',119,900,true);
+  text(c.place+' 位',323,33,23,gold,'right');
+  text('LAP '+(c.stops+1)+' / '+r.laps,21,63,14,aqua,'left');
+  text('ピット  '+timeText((r.tick-p.at)/60),326,63,14,soft,'right');
+  fill(17,top,386,bh,panel,18,'#5686ac',1.5);
+  const a=top+bh*.15;
+  text('01   整備',43,a,16,stage?gold:aqua,'left');
+  text(stage?p.chunk+' / '+parts.length:'完了',182,a,15,white,'right');
+  text('02   給油',227,a,16,stage?soft:gold,'left');
+  text(p.filled+' / '+p.total,379,a,15,white,'right');
+  bar(42,a+17,140,10,p.chunk/parts.length,stage?gold:aqua);
+  for(let i=0;i<p.total;i++)fill(226+i*154/p.total,a+17,154/p.total-3,10,i<p.filled?aqua:i>=5?'#fa8058':'#537598',3);
+  const y=top+bh*.47;
+  if(stage){
+   text(n.ja,cx,y,21,white,'center',348,900);
+   text(parts.slice(0,p.chunk).join(' ')+(p.chunk?'   ':'')+'____',cx,top+bh*.75,27,aqua,'center',344,900);
+  }else{
+   text('英単語の意味を選ぼう',cx,y,16,soft);
+   text(byId[q.fuel[p.filled].id].phrase,cx,top+bh*.74,39,white,'center',354,900);
+  }
+  const start=b+56,bot=H-123;
+  text(wrong?'もう一度！':stage?'順番にタップして英文を完成':'あと '+(p.total-p.filled)+' 問で出発！',cx,b+22,20,wrong?'#ff9db4':gold);
+  const set=stage?q.chunks:q.fuel[p.filled].options;
+  for(const [i,k] of set.entries()){
+   const row=stage?i:i>>1,col=stage?0:i%2,rows=stage?set.length:2;
+   const h=(bot-start)/rows,w=stage?380:185,x=20+col*195,y=start+row*h;
+   const used=stage&&k<p.chunk,bad=k===p.bad,correct=stage?k===p.chunk:k===q.fuel[p.filled].id;
+   const on=hint&&correct;
+   const bg=used?'#18365b':bad?'#ffa8ba':on?aqua:white,fg=used?aqua:navy;
+   const id=(stage?'chunk:':'fuel:')+k;
+   btn(id,'',x,y,w,h-12,bg);
+   dot(x+24,stage?y+(h-12)/2:y+22,12,used?'#5185a2':navy);
+   text(i+1,x+24,stage?y+(h-12)/2:y+22,14);
+   text(stage?parts[k]:byId[k].ja,x+w*.5,y+(h-12)*.5+(stage?0:8),stage?23:21,fg,'center',stage?w-95:w-14,900);
+   if(used)path([x+w-37,y+h/2-5,x+w-30,y+h/2+2,x+w-19,y+h/2-12],aqua,4);
+  }
+  text('給油  ５問 ＋ 消費した燃料 '+(p.total-5),23,H-82,15,white,'left',240);
+  text(stage?'整備が終わったら給油へ':'全問正解で自動発進',23,H-49,14,soft,'left',230);
+  if(!hint&&(A.level<2||p.errors))btn('tip','ヒント',283,H-94,116,54,'#27507d',white,16);
+  else if(hint)text('水色をタップ',341,H-65,15,aqua);
+ }
+ function pedals(r,c){
+  fill(0,H-225,W,225,grad(0,H-225,0,H,['#06163100','#06163168','#061631df']));
+  const sy=H-150,gy=H-152,gx=337,on=A.pressed.has('gas'),armed=A.armed;
+  const busy=c.cool>r.tick,ready=!busy&&c.fuel>0;
+  const tone=armed?pink:on?aqua:gold;
+  dot(gx,gy+4,62,'#071632a8');dot(gx,gy,62,'#0c1c3fb0',tone,3);
+  dot(gx,gy,on?50:53,on?'#1abfb9ec':'#ffd325ee',white,2.3);
+  text('アクセル',gx,gy+10,19,navy,'center',89,900);speed(gx-16,gy-14,10,navy);
+  for(let j=0;j<8;j++){
+   const a=j*TAU/8,k=c.spike===j,b=armed||k?11:5,R=k||armed?72:61;
+   g.save();g.translate(gx+Math.sin(a)*R,gy-Math.cos(a)*R);g.rotate(a);
+   path([-b,-1,0,-b*1.6,b,-1],k?pink:armed?white:ready?tone:'#8195af');g.restore();
+  }
+  hit('gas',gx-67,gy-66,134,130);
+  btn('brake','ブレーキ',272,H-77,132,56,A.pressed.has('brake')?pink:'#7d284bdf',white,18);
+  for(let i=0;i<2;i++){
+   const x=11+90*i,id=i?'right':'left',d=i?1:-1,active=A.pressed.has(id)||A.steer*d>.2;
+   fill(x,H-113,83,94,active?aqua:'#0a2046cb',24,'#e3f7ffdb',2);
+   chevron(x+41,H-66,d,active?navy:white,17,8);
+   hit(id,x-3,H-121,89,119);
+  }
+  const raised=A.pressed.has('spill');
+  fill(194,H-95,68,75,raised?gold:'#0c244ee5',19,ready?gold:'#8295aa',2);
+  const color=raised?navy:ready?gold:soft;
+  path([228,H-86,218,H-71,238,H-71],color);dot(228,H-70,10,color);
+  text('散布',228,H-41,16,color);hit('spill',191,H-105,74,97);
+  fill(10,sy-40,181,66,'#061836cf',16,'#ffffff49');
+  text(Math.round(c.v*3.6),79,sy-17,31,white,'right',65,900,true);
+  text('km/h',85,sy-13,13,soft,'left',39,900,true);
+  text('燃料 '+c.fuel,179,sy-15,14,gold,'right',51);
+  for(let i=0;i<5;i++)fill(21+32*i,sy+6,29,10,i<c.fuel?gold:'#43536d',3);
+  if(!ready||c.spike>=0){
+   const color=c.spike>=0?pink:!c.fuel?soft:white;
+   fill(195,sy-23,68,36,panel,13);
+   text(c.spike>=0?(Math.ceil((c.until-r.tick)/6)/10).toFixed(1)+'秒':!c.fuel?'空':(Math.ceil((c.cool-r.tick)/6)/10).toFixed(1)+'秒',229,sy-4,15,color);
+  }
+ }
+ function threats(r,c,f){
+  const o=f.cam.project(r.track.point(c.s,c.x,c.air+.77));
+  const red=new Set();
+  for(const other of r.cars)if(other!==c&&!other.finish&&!other.pit){
+   const dx=other.x-c.x,dz=((other.s-c.s+r.track.L*1.5)%r.track.L)-r.track.L/2;
+   const d=Math.hypot(dx,dz);
+   if(d>(dz<0&&other.v>c.v?12:5.6))continue;
+   const j=mod(Math.round(Math.atan2(dx,dz)*4/Math.PI),8);
+   if(red.has(j))continue;
+   red.add(j);
+   const a=j*Math.PI/4;
+   g.save();g.translate(o.x+Math.sin(a)*85,o.y-Math.cos(a)*73);g.rotate(a);
+   path([-13,5,0,-8,13,5],navy,9);path([-13,5,0,-8,13,5],d<=3.7?pink:gold,5);g.restore();
+  }
+  if(c.spike>=0){
+   const a=c.spike*Math.PI/4;
+   g.save();g.translate(o.x,o.y);g.rotate(a);
+   g.beginPath();g.arc(0,0,75,-2.08,-1.06);g.strokeStyle='#ff325a';g.lineWidth=8;g.stroke();
+   for(let i=-1;i<=1;i++){
+    g.save();g.rotate(i*.30);path([-10,-73,0,-101,10,-73],pink);path([-5,-77,0,-94,5,-77],white);g.restore();
+   }
+   g.restore();
+  }
+ }
+ function hud(f){
+  const r=A.race,c=r.cars[0],lap=lapAt(r,c),ds=nextGate(r,c)-c.s,dp=nextPit(r,c)-c.s;
+  const near=ds<110,notice=A.toast&&A.toast.until>r.t;
+  fill(0,0,W,109,grad(0,0,0,109,['#041331d9','#06163700']));
+  fill(10,11,213,69,'#081d43e0',19,'#ffffff6e');
+  text(c.place,41,47,45,gold,'center',42,900,true);text('位',67,54,16,gold);
+  text('LAP   '+lap+' / '+r.laps,97,32,17,white,'left',112,900,true);
+  text(timeText(r.t),97,60,18,aqua,'left',111,900);
+  fill(230,11,121,69,'#081d43c3',17);route(r.track,290,46,94,47,white,3,r.cars);
+  icon('pause',382,37,'pause');
+  if(c.v>26||c.boost||c.spike>=0){
+   for(let j=0;j<13;j++){
+    const a=TAU*j/13,v=mod(j*.618+T*1.6,1);
+    const x=Math.cos(a)*W*.5,y=Math.sin(a)*H*.47,s=.79+.51*v;
+    path([cx+s*x,H*.5+s*y,cx+(s+.26)*x,H*.5+(s+.26)*y],'#dcffff88',1+v*2);
+   }
+  }
+  threats(r,c,f);
+  const sy=clamp(H*.255,189,217);
+  if(near){
+   const q=gateQuestion(r,c),n=byId[q.id],target=clamp(Math.round(c.x/4.45)+1,0,2);
+   for(const e of f.gates)if(e.d>3&&e.y>sy+23&&e.y<H*.73&&e.x>-20&&e.x<440){
+    const l=e.lane,active=target===l,col=active?gold:white;
+    path([75+l*135,sy+20,e.x,e.y-7],'#04153460',active?5:3);
+    path([75+l*135,sy+20,e.x,e.y-7],active?'#ffe145cf':'#ffffff98',active?3:1.5);
+    dot(e.x,e.y-5,active?6:4,col,navy,2);
+   }
+   fill(12,92,396,64,'#0b214af2',17,'#d8f8ff96');
+   text('正解で'+bonus[c.gate%5],28,108,13,aqua,'left',240);
+   text(Math.ceil(ds)+' m',388,108,13,soft,'right');
+   text(n.prompt.replace('_','___'),cx,135,22,white,'center',366,900);
+   for(let i=0;i<3;i++){
+    const x=75+i*135,on=i===target;
+    fill(x-62,sy-21,124,45,on?gold:'#fffffff8',14,on?navy:'#294678',on?3:2);
+    text(q.options[i],x,sy+2,21,navy,'center',111,900);
+    if(on)path([x-11,sy+21,x,sy+33,x+11,sy+21],gold);
+   }
+  }else if(dp<114){
+   fill(19,94,382,58,panel,18);
+   text('PIT IN    '+Math.ceil(dp)+' m',35,123,22,gold,'left',170,900,true);
+   text('整備 ＋ 給油 '+(10-c.fuel)+'問',383,123,16,white,'right',177);
+  }else if(notice){
+   const t=A.toast;
+   fill(26,94,368,t.sub?71:48,panel,16);
+   text(t.msg,cx,t.sub?117:119,21,t.color,'center',345,900);
+   if(t.sub)text(t.sub,cx,147,16,white,'center',337);
+  }else if(c.v<2&&A.screen==='run'){
+   fill(56,99,308,43,panel,17);text('アクセル長押しで発進',cx,121,18,gold);
+  }
+  if(near&&notice&&A.toast.sub&&A.toast.msg!=='PIT OUT!'){
+   const y=sy+54;fill(111,y-15,198,30,panel,15);text(A.toast.sub,cx,y,15,A.toast.color,'center',182);
+  }
+  const s=c.water?'水路は右へ！':c.spin?'スリップ！':c.shield?'バリア':c.armor?'車体強化':c.grip?'グリップ':c.heat>.2?'ドリフト':c.boost?'ターボ':c.slip>.6?'追い風':'';
+  if(s){
+   fill(11,H-226,121,31,panel,14);text(s,71,H-210,14,c.water||c.spin?gold:aqua);
+  }
+  pedals(r,c);
+  if(A.screen==='count'){
+   const v=Math.ceil(A.count);
+   fill(12,H*.288,396,51,panel,19);
+   text(c.launched&&r.tick===0?'ダッシュ成功！  アクセルを長押し':'アクセルを長押し',cx,H*.288+26,18,gold);
+   text(v>0?v:'GO!',cx,H*.46,92,v>0?white:gold,'center',290,900,true,navy,10);
+  }
+ }
+ return function(state,frame){
   A=state;W=A.w;H=A.h;T=A.time;areas=[];scale=A.scale;
-  const {left,right,top,bottom}=A.safe;x0=left+10;x1=W-right-10;y0=top+4;y1=H-bottom-4;cw=x1-x0;
-  g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,W,H);g.lineJoin='round';g.lineCap='round';
+  g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,W+1,H+1);g.lineJoin='round';g.lineCap='round';
+  if(!['menu','run','count'].includes(A.screen))shade();
   switch(A.screen){
    case 'menu':menu();break;
+   case 'run':case 'count':hud(frame);break;
    case 'course':course();break;
    case 'help':help();break;
    case 'settings':settings();break;
+   case 'pause':paused();break;
+   case 'listen':quiz();break;
+   case 'pit':pit();break;
    case 'book':book();break;
    case 'result':result();break;
-   case 'pause':paused();break;
-   case 'count':case 'run':hud(frame);break;
-   case 'load':case 'error':
-    fill(0,0,W,H,navy);logo(W/2-170,118,1);
-    text(A.error||'準備中…',W/2,H*.63,19,white,'center',W-80);
-    if(A.error){btn('retry','再読み込み',W/2-107,390,214,55,gold);if(A.exit)icon('exit',x0+35,y0+35,'back');}
-    else{fill(W/2-145,385,290,10,'#2f466d',6);fill(W/2-145,385,A.loaded*290/6,10,aqua,6);}
+   default:
+    logo(73,H*.22,.8);
+    if(A.screen==='error'){
+     text(A.error,cx,H*.5,16,white,'center',375);
+     btn('retry','再読み込み',59,H*.6,302,61,gold);
+     if(A.exit)btn('exit','もどる',59,H*.73,302,51);
+    }else{
+     text('コースを準備中 …',cx,H*.5,17,soft);bar(51,H*.56,318,15,A.loaded/6,aqua);
+    }
   }
   return areas;
  };
 }
-

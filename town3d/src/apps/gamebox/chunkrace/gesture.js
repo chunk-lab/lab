@@ -1,0 +1,26 @@
+import {direction} from './engine.js';
+// The pedal owns the pointer until up/cancel, even as it crosses another control.
+export function gasGesture(){
+ let last=-Infinity,hold=null;
+ return {
+  get armed(){return !!hold?.armed;},
+  down(id,x,y,now){
+   if(hold)return;
+   hold={id,x,y,at:now,armed:now-last<=330&&now>=last,fired:false,moved:false};
+   last=-Infinity;
+  },
+  move(id,x,y,now){
+   if(hold?.id!==id)return;
+   const dx=x-hold.x,dy=y-hold.y,d=Math.hypot(dx,dy);
+   if(d>15)hold.moved=true;
+   if(!hold.armed||hold.fired||d<26||now-hold.at>420)return;
+   hold.fired=true;hold.armed=false;return direction(dx,dy);
+  },
+  up(id,now,cancel=false){
+   if(hold?.id!==id)return;
+   if(!cancel&&!hold.moved&&!hold.fired)last=now;
+   hold=null;
+  },
+  reset(){last=-Infinity;hold=null;}
+ };
+}

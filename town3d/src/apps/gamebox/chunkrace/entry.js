@@ -1,3 +1,4 @@
+import {gasGesture} from './gesture.js';
 import {backend} from './gl.js';
 import {scene} from './view.js';
 import {readKart} from './geometry.js';
@@ -17,17 +18,17 @@ async function decodeImage(data){
 }
 export function mountRace(el,host={}){
  const root=document.createElement('div'),base=host.base||RACE_BASE;
- root.style.cssText='position:absolute;inset:0;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#101f42;color:white;';
+ root.style.cssText='position:absolute;inset:0;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:radial-gradient(ellipse at top,#19477e,#071633 72%);color:white;';
  const inner=document.createElement('div');inner.style.cssText='position:absolute;transform-origin:0 0;top:0;left:0;overflow:hidden;';
  const canvas=document.createElement('canvas'),hud=document.createElement('canvas'),insets=document.createElement('div');
  insets.style.cssText='position:absolute;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);';
  for(const cv of [canvas,hud])cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;max-width:none;max-height:none;cursor:pointer;';
- hud.setAttribute('role','application');hud.setAttribute('aria-label','チャンクレース。矢印キーで移動、スペースで技を発動、Escで一時停止');hud.tabIndex=0;
+ hud.setAttribute('role','application');hud.setAttribute('aria-label','チャンクレース。上下キーで加減速、左右でハンドル、テンキーでトゲ、スペースで燃料散布。Escで一時停止');hud.tabIndex=0;
  inner.append(canvas,hud);root.append(inner,insets);el.appendChild(root);
  const store='cs:chunkrace:progress-v1';
- const ctl=new AbortController(),off=[],ptr=new Map(),keys=new Set();
+ const flick=gasGesture(),ctl=new AbortController(),off=[],ptr=new Map(),keys=new Set();
  const on=(o,e,f,opts)=>{o.addEventListener(e,f,opts);off.push(()=>o.removeEventListener(e,f,opts));};
- let dead=false,rot=false,world,raf=0,last=0,scale3d=1,frames=0,slow=0,frameAt=0,gen=0,loadBusy=false,interrupted='';
+ let dead=false,world,raf=0,last=0,scale3d=1,frames=0,slow=0,frameAt=0,gen=0,loadBusy=false,interrupted='',pitFrame=null;
  const bytes=async name=>{
   if(host.bytes)return host.bytes(name);
   const uri=base+name+(host.rev?'?v='+encodeURIComponent(host.rev):'');
@@ -40,34 +41,28 @@ export function mountRace(el,host={}){
   read(){try{return JSON.parse(localStorage.getItem(store));}catch{}},
   write(v){try{localStorage.setItem(store,JSON.stringify(v));}catch{}},
   ...host,retry:()=>boot(),quality:()=>resize(true),
-  screen(name){ptr.clear();keys.clear();host.screen?.(name);}
+  screen(name){pitFrame=null;if(name!=='run'||a.race?.cars[0].gasGrace>0){ptr.clear();keys.clear();flick.reset();}host.screen?.(name);}
  },pref=>raceAudio(host,pref,bytes));
  const a=sess.a;
  function resize(force=false){
   if(dead)return;
   const rect=root.getBoundingClientRect(),rw=Math.round(rect.width)||innerWidth,rh=Math.round(rect.height)||innerHeight;
   if(!rw||!rh)return;
-  rot=rh>rw;
-  const w=rot?rh:rw,h=rot?rw:rh;
+  const css=getComputedStyle(insets),safe=['Top','Right','Bottom','Left'].map(k=>parseFloat(css['padding'+k])||0);
+  const top=safe[0],bottom=safe[2],availH=Math.max(1,rh-top-bottom),availW=Math.max(1,rw-safe[1]-safe[3]);
+  const w=Math.min(availW,availH*420/714),h=Math.min(availH,w*2.34);
   inner.style.width=w+'px';inner.style.height=h+'px';
-  inner.style.transform=rot?'translateX('+rw+'px) rotate(90deg)':'none';
-  a.h=540;a.w=Math.max(780,540*w/h);
-  // On tablets and split views letterbox instead of stretching.
-  const actualH=Math.min(h,w*540/780);
-  const y=(h-actualH)/2;inner.style.height=actualH+'px';
-  inner.style.transform=rot?'translateX('+(rw-y)+'px) rotate(90deg)':'translateY('+y+'px)';
-  const css=getComputedStyle(insets),v=['Top','Right','Bottom','Left'].map(k=>Math.min(63,(parseFloat(css['padding'+k])||0)*a.w/w));
-  const [top,right,bottom,left]=rot?[v[1],v[2],v[3],v[0]]:v;
-  a.safe={top:Math.max(0,top-y*a.w/w),right,bottom:Math.max(0,bottom-y*a.w/w),left};
+  inner.style.left=(safe[3]+(availW-w)/2)+'px';inner.style.top=(top+(availH-h)/2)+'px';
+  a.w=420;a.h=h*420/w;a.safe={top:0,bottom:0,left:0,right:0};
   const dpr=window.devicePixelRatio||1;
-  a.scale=Math.min(1.95,Math.max(1,w*dpr/a.w));
-  const width=Math.round(a.w*a.scale),height=Math.round(540*a.scale);
+  a.scale=Math.min(2.25,Math.max(1,w*dpr/a.w));
+  const width=Math.round(a.w*a.scale),height=Math.round(a.h*a.scale);
   if(hud.width!==width||hud.height!==height){hud.width=width;hud.height=height;}
-  const cap=a.soft?(a.save.lite?512:736):(a.save.lite?912:1360);
+  const cap=(a.soft?(a.save.lite?530:754):(a.save.lite?916:1380))*a.w/a.h;
   const px=Math.min(cap*scale3d,w*dpr);
-  const ww=Math.round(px),hh=Math.round(px*540/a.w);
+  const ww=Math.round(px),hh=Math.round(px*a.h/a.w);
   if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;}
-  a.dirty=true;ptr.clear();keys.clear();sess.reset();
+  pitFrame=null;a.dirty=true;ptr.clear();keys.clear();flick.reset();sess.reset();
  }
  function fail(e){
   if(dead)return;
@@ -99,15 +94,15 @@ export function mountRace(el,host={}){
   if(dead)return;
   raf=requestAnimationFrame(loop);
   if(document.hidden)return;
-  const running=['run','count'].includes(a.screen),menu=a.screen==='menu';
-  const budget=1000/(running&&!a.save.lite&&!a.soft?60:menu?(a.soft?16:24):30);
+  const running=['run','pit','count'].includes(a.screen),menu=a.screen==='menu';
+  const budget=1000/(running&&a.screen!=='pit'&&!a.save.lite&&!a.soft?60:menu?(a.soft?16:24):30);
   const since=now-frameAt;
   if((running||!a.dirty)&&since<budget-1.5)return;
   const dt=last?(now-last)/1000:0;last=now;
   frameAt=since>budget*2||since<budget-1.5?now:frameAt+budget;
   // A slow frame is not a lifecycle change. Actual background/blur events pause below.
   if(!running&&!menu&&!a.dirty)return;
-  if(running&&dt>0&&dt<.25){
+  if(running&&a.screen!=='pit'&&dt>0&&dt<.25){
    if(dt>.045)slow++;
    if(++frames===100){
     if(slow>25&&scale3d>.73){scale3d-=.14;canvas.width=Math.round(canvas.width*.86);canvas.height=Math.round(canvas.height*.86);}
@@ -116,60 +111,84 @@ export function mountRace(el,host={}){
   }
   try{
    sess.tick(Math.min(.16,dt));let f;
-   if(world&&!['error','load'].includes(a.screen)){
-    f=world.render(a.race,a.w,a.h,!['run','count','result','pause'].includes(a.screen),a.time,a.save.lite||a.soft);
+   // The car is parked during service. Keep the last 3D frame and draw only the quiz.
+   if(a.screen==='pit'&&pitFrame===a.race.cars[0].pit)f=null;
+   else if(world&&!['error','load'].includes(a.screen)){
+    f=world.render(a.race,a.w,a.h,!['run','count','result','pause','pit'].includes(a.screen),a.time,a.save.lite||a.soft);
+    pitFrame=a.screen==='pit'?a.race.cars[0].pit:null;
    }
    a.areas=paint(a,f);a.dirty=false;
   }catch(e){fail(e);}
  }
  function coords(e){
   const r=hud.getBoundingClientRect();
-  return rot?{x:(e.clientY-r.top)*a.w/r.height,y:(r.right-e.clientX)*a.h/r.width}:{x:(e.clientX-r.left)*a.w/r.width,y:(e.clientY-r.top)*a.h/r.height};
+  return {x:(e.clientX-r.left)*a.w/r.width,y:(e.clientY-r.top)*a.h/r.height};
  }
  function area(p){for(let i=a.areas.length-1;i>=0;i--){const b=a.areas[i];if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)return b.id;}return '';}
  function refresh(){
-  a.pressed.clear();for(const k of keys)a.pressed.add(k);for(const p of ptr.values())a.pressed.add(p.id);a.dirty=true;
+  a.pressed.clear();for(const k of keys)a.pressed.add(k);for(const p of ptr.values())a.pressed.add(p.id);
+  a.armed=flick.armed;a.dirty=true;
  }
  function down(e){
-  if(e.button!=null&&e.button>0)return;
+  if(e.button!=null&&e.button>0||host.blocked?.())return;
   e.preventDefault();e.stopPropagation();sess.unlock();
   try{hud.setPointerCapture(e.pointerId);}catch{}
-  let p=coords(e),id=area(p);
-  ptr.set(e.pointerId,{...p,id,scr:a.screen});refresh();
+  const p=coords(e),id=area(p);
+  ptr.set(e.pointerId,{...p,id,scr:a.screen});
+  if((a.screen==='run'||a.screen==='count')&&id==='gas')flick.down(e.pointerId,e.clientX,e.clientY,e.timeStamp);
+  refresh();
   if(a.screen==='run'||id==='pause')sess.action(id);
+ }
+ function tryFlick(e){
+  const dir=flick.move(e.pointerId,e.clientX,e.clientY,e.timeStamp);
+  if(dir!=null){sess.action('attack'+dir);a.armed=false;}
  }
  function move(e){
   const p=ptr.get(e.pointerId);if(!p||a.screen!=='run')return;
   const q=coords(e);
-  if(!p.id){const d=q.x-p.x;if(Math.abs(d)>5||p.dragging){p.dragging=true;sess.drag(clamp(d/65,-1,1));}}
+  if(p.id==='gas'){tryFlick(e);return;}
+  if(!p.id&&p.x<a.w*.58){
+   const d=q.x-p.x;if(Math.abs(d)>4||p.dragging){p.dragging=true;sess.drag(clamp(d/59,-1,1));}
+  }
   if(p.id==='left'||p.id==='right'){
    const id=area(q);if(id==='left'||id==='right'){p.id=id;refresh();}
   }
  }
  function up(e){
   const p=ptr.get(e.pointerId);if(!p)return;
+  if(p.id==='gas'){
+   if(e.type==='pointerup'&&a.screen==='run')tryFlick(e);
+   flick.up(e.pointerId,e.timeStamp,e.type!=='pointerup');
+  }
   ptr.delete(e.pointerId);refresh();e.preventDefault();
   if(p.dragging)sess.drag(0);
   if(e.type==='pointerup'&&p.scr===a.screen&&a.screen!=='run'&&p.id&&p.id===area(coords(e)))sess.action(p.id);
  }
- const map={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',ShiftLeft:'drift',ShiftRight:'drift',Space:'fire',KeyM:'copy',Digit1:'pick0',Digit2:'pick1',Digit3:'pick2'};
+ const map={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'drift',Space:'spill'};
+ const dirs=['Numpad8','Numpad9','Numpad6','Numpad3','Numpad2','Numpad1','Numpad4','Numpad7'];
  function key(e){
   if(dead||host.blocked?.()||!root.isConnected||e.altKey||e.ctrlKey||e.metaKey)return;
-  const down=e.type==='keydown',code=e.code,id=map[code];
-  if(!id&&!['Escape','Enter','KeyP'].includes(code))return;
+  const down=e.type==='keydown',code=e.code,id=map[code],digit=/^Digit[1-4]$/.test(code)?Number(code.slice(5))-1:-1;
+  if(!id&&!['Escape','Enter','KeyP','KeyR'].includes(code)&&digit<0&&!dirs.includes(code))return;
   e.preventDefault();e.stopPropagation();if(e.repeat)return;
   if(!down){keys.delete(id);refresh();return;}
   if(code==='Escape'||code==='KeyP'){
-   if(a.screen==='run'||a.screen==='count')sess.pause();
+   if(['run','count','pit','listen'].includes(a.screen))sess.pause();
    else if(a.screen==='pause')sess.action('resume');
    else if(a.screen==='menu'&&a.exit)sess.action('exit');
    else sess.action('back');
-  }else if(a.screen==='run'&&id){keys.add(id);refresh();sess.action(id);}
-  else if(code==='Enter'){const next={menu:'course',course:'start',help:'helpDone',pause:'resume',result:'again',book:'back',settings:'back'}[a.screen];if(next)sess.action(next);}
+  }else if(['run','count'].includes(a.screen)){
+   if(id){keys.add(id);refresh();sess.action(id);}
+   if(dirs.includes(code))sess.action('attack'+dirs.indexOf(code));
+  }else if(a.screen==='pit'&&digit>=0){
+   const list=a.areas.filter(b=>/^(chunk|fuel):/.test(b.id));sess.action(list[digit]?.id);
+  }else if(a.screen==='listen'&&digit>=0&&digit<3)sess.action('choose:'+digit);
+  else if(a.screen==='listen'&&code==='KeyR')sess.action('hear');
+  else if(code==='Enter'){const next={menu:'course',course:'start',help:'helpDone',pause:'resume',result:'again',book:'back',settings:'back',listen:'go'}[a.screen];if(next)sess.action(next);}
   else if((id==='left'||id==='right')&&a.screen==='menu')sess.action(id==='left'?'prev':'next');
   else if((id==='left'||id==='right')&&a.screen==='course')sess.action('track'+((a.course+(id==='left'?2:1))%3));
  }
- const idle=()=>{ptr.clear();keys.clear();sess.reset();sess.pause();last=0;a.dirty=true;};
+ const idle=()=>{ptr.clear();keys.clear();flick.reset();sess.reset();sess.pause();last=0;a.dirty=true;};
  on(hud,'pointerdown',down);on(hud,'pointermove',move);
  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(hud,k,up);
  on(hud,'contextmenu',e=>e.preventDefault());

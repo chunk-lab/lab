@@ -2,7 +2,7 @@
 const script=document.currentScript?.src || document.baseURI;
 let base='chunkrace/',rev=window.__APP__?.build;
 try{base=new URL(base,script).href;rev=rev||new URL(script).searchParams.get('v');}catch{}
-rev=rev||'race1';
+rev=rev||'race2';
 let flight;
 function load(){
  if(window.ChunkRace3D)return Promise.resolve(window.ChunkRace3D);
@@ -15,8 +15,8 @@ function load(){
  return flight;
 }
 export default {
- id:'race',en:1,no2p:true,title:'チャンクレース',icon:'🏎️',desc:'6台の3Dレース。英語で技を発動！',
- rule:'走りながら英文を作ろう。続きを拾うと技が強くなるよ。',
+ id:'race',en:1,no2p:true,title:'チャンクレース',icon:'🏎️',desc:'英語で加速！ 6台の3Dレース',
+ rule:'正しい単語の列を走ろう。毎周ピットで英文を組み立て、英単語で給油！',
  start({host,ctx,gate,exit,start,finish,blocked}){
   let active=true,game;
   const key='race:progress-v1';
@@ -25,7 +25,7 @@ export default {
   const info=document.createElement('div');
   info.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:1em;flex-wrap:wrap;color:white';
   host.appendChild(info);
-  const report=(n,save=false)=>ctx.emit('learn',{kind:'sentence',en:n.phrase+'!',ja:n.ja,src:'チャンクレース',save});
+  const report=(n,save=false)=>ctx.emit('learn',{kind:n.word?'word':'sentence',en:n.word||/[.?!]$/.test(n.phrase)?n.phrase:n.phrase+'!',ja:n.ja,src:'チャンクレース',save});
   function open(){
    info.replaceChildren('レースを準備中…',back);
    load().then(lib=>{
