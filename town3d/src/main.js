@@ -1,3 +1,4 @@
+import { visits } from './game/visits.js';
 // ほしみや町:公開 API は mount(要素, 設定) → { unmount, ... } だけ
 import { receipt } from './ui/pay.js';
 import * as THREE from 'three';
@@ -617,12 +618,19 @@ export function mount(container, opt = {}) {
     [me.x, me.z] = collide(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1);
     if (h && h.pin && h.pin.bench) { h.pin = null; h.ch.pose = null; h.ch.root.position.set(me.x + Math.cos(me.ry) * 0.62, 0, me.z - Math.sin(me.ry) * 0.62); h.hold = false; h.reT = 0.5; }
   }
+  const homes = visits({root, residents, env, me, renderer, input, audio, hud, social, storage, settings, dialogueVoice,
+    urlModels, weather:()=>curWx, known:()=>!!hb.movie, away:hbAway,
+    busy:()=>!!(studio || cut.on || appHost.current || places.cur || hbScene || SPA() || battle.active || ride),
+    suspended:()=>held || paused || !!appHost.current,
+    resume:()=>{timer.update();lastAct=performance.now();}});
   function doAction() {
+    if (homes.active) return;
     if (!started || appHost.current || hud.busy || !focus) return;
     audio.unlock();
     if (focus.kind === 'stand') { standFromSeat(); return; }
     if (focus.kind === 'benchtalk') { const r = seat.hana; if (!ai.ready) { openAiSetup({ hud, ai, onDone: () => freeChat(r, 'ねえねえ、なに話す?', benchSit(), true) }); return; } freeChat(r, ['ねえねえ、なに話す?', 'のんびりするの、いいね〜', 'ここ、風が気持ちいいね'][Math.floor(Math.random() * 3)], benchSit(), true); return; }
     if (focus.kind === 'bench') { sitOnBench(focus); return; }
+    if (focus.kind === 'residence') { homes.knock(focus.resident); return; }
     if (focus.kind === 'find') { soc.takeFind(focus.ref); return; }
     if (focus.kind === 'piano') { pianoMenu(); return; }
     if (focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn') && !battle.active && !SPA()) {   // 春・秋は、掲示板からゴルフ/フリスビーに出る
@@ -1851,7 +1859,7 @@ export function mount(container, opt = {}) {
     // 相手の手前(南側)に立つ。建物の中なら押し出す。向きは、壁でなく開けた方へ
     // 入口のある場所は、入口の正面(そのまま入れる距離 1.6。入口の範囲は 2.4)に立って、入口のほうを向く
     const front = e.kind === 'place' && e.fx !== undefined;
-    let [x, z] = front ? [e.x + e.fx * 1.6, e.z + e.fz * 1.6] : e.kind === 'place' || e.kind === 'point' ? [e.x, e.z] : [e.x, e.z + 1.7];
+    let [x, z] = e.id?.startsWith('pl:visit-') ? [e.x,e.z] : front ? [e.x + e.fx * 1.6, e.z + e.fz * 1.6] : e.kind === 'place' || e.kind === 'point' ? [e.x, e.z] : [e.x, e.z + 1.7];
     [x, z] = collide(x, z);
     const ry = front ? Math.atan2(-e.fx, -e.fz) : openHeading(x, z, e.kind === 'place' || e.kind === 'point' ? Math.PI : Math.atan2(e.x - x, e.z - z));
     me.x = x; me.z = z; me.ry = ry; me.speed = 0; cam.yaw = ry + Math.PI; cam.x = x; cam.z = z;
@@ -1908,7 +1916,7 @@ export function mount(container, opt = {}) {
       const off = bus.on('ui:dialogClosed', () => { off(); setTimeout(() => { if (!picked && places.cur === 'beach' && !hud.busy) hud.dialog({ name: '🏖 ビーチ', text: '町にもどりますか?', choices: [home, { label: 'もどらない', fn: () => { } }], bare: true }); }, 0); });
       return;
     }
-    openFinder({ hud, city, areaName: city.areaName, getMe: () => me, getEntities: entities, onJump: jumpTo,
+    openFinder({ hud, city, residence: homes.state, areaName: city.areaName, getMe: () => me, getEntities: entities, onJump: jumpTo,
       onCall: e => {   // 休み中の人: 「呼び出しますか?」→ すぐ目の前にあらわれる
         const r = residents.list.find(x => 'npc:' + x.def.id === e.id); if (!r) return;
         hud.dialog({ name: r.def.name, role: '休み中', text: `${r.def.name}を、ここに呼び出しますか?`, choices: [{ label: '呼び出す', fn: () => {
@@ -2318,7 +2326,7 @@ export function mount(container, opt = {}) {
     raf = requestAnimationFrame(frame);
     timer.update(); let dt = Math.min(0.05, timer.getDelta());
     if (settings.lite) { fpsAcc += dt; if (fpsAcc < 0.031) return; dt = Math.min(0.1, fpsAcc); fpsAcc = 0; }   // 低負荷モードは30fps
-    if (studio) return;
+    if (studio || homes.active) return;
     if (enc.active) { encStage.frame(dt); return; }   // エンカウント戦闘中は、町を止めて、相手1人だけ描く
     if (paused || held || appHost.current) return; // アプリ中は町を止めて電池を節約
     const t = timer.getElapsed();
@@ -2547,7 +2555,7 @@ export function mount(container, opt = {}) {
       if (sportHid) { for (const [o, v] of sportHid) o.visible = v; sportHid = null; }
       if (!editing) {
         if (cut.on) storyFx.restore();
-        residents.update(dt, env.hour, me); stepBoy(dt);
+        residents.update(dt, env.hour, me, settings.timeSpeed); stepBoy(dt);
         if (cut.on) storyFx.render();
       }
     }
@@ -2592,10 +2600,11 @@ export function mount(container, opt = {}) {
         if (r.follow && !r.talking) { ch.lookAt = null; continue; }   // 一緒に行動しているとき(歩く・ついてくる・並んで座る)は、顔を見ない。話しかけたときだけ見る
         ch.lookAt = d < 6 || ((r === lookAtR || r === talkingTo || (approach && approach.r === r)) && d < 30) ? eye : null; } }
     if (focus && focus.kind === 'spot' && focus.id === 'board' && (seasons.season === 'spring' || seasons.season === 'autumn')) focus = { ...focus, label: seasons.season === 'spring' ? '📋⛳ 掲示板(きょうのゴルフ)' : '📋🥏 掲示板(きょうのフリスビー)' };
+    const doorLabel = homes.label(focus?.resident);
     if (focus && focus.kind === 'npc') { const n = nearNpcs().length; if (n >= 2) focus.label = `ちかくの人と話す(${n}人)`; }
     if (seat && seat.piano) focus = { kind: 'piano', label: '🎹 曲をえらぶ' };
     else if (seat) focus = seat.hana && seat.hana.pin ? { kind: 'benchtalk', label: `💬 ${seat.hana.def.name}と話す` } : { kind: 'stand', label: '🧍 立つ' };
-    hud.setAction(focus ? focus.label : null);
+    hud.setAction(doorLabel || (focus ? focus.label : null));
 
     // 名前と吹き出しの位置
     tagPos.clear();
@@ -2938,14 +2947,14 @@ export function mount(container, opt = {}) {
     audioState: () => audio.state(),
     pause() { dialogueVoice.stop(); held = true; input.clear(); audio.suspend(); },
     // 「今日なにする?」ボタンを出してよいか(外の画面が見る): 何もしていない・止まっている
-    idleWhy: () => JSON.stringify({ started, held, paused, busy: hud.busy, app: !!appHost.current, seat: !!seat, bat: battle.active, spa: SPA(), place: places.cur, plc: placer.isOpen, cut: cut.on, enc: enc.active, ride: !!ride, guide: !!guide, goTo: !!goTo, snow: snow.holding, cam: camMode, sp: me.speed }),   // テスト用
+    idleWhy: () => JSON.stringify({ started, held, paused, visiting:homes.active, busy: hud.busy, app: !!appHost.current, seat: !!seat, bat: battle.active, spa: SPA(), place: places.cur, plc: placer.isOpen, cut: cut.on, enc: enc.active, ride: !!ride, guide: !!guide, goTo: !!goTo, snow: snow.holding, cam: camMode, sp: me.speed }),   // テスト用
     sinceAct: () => performance.now() - lastAct,   // 最後にさわってからの時間(ms)
-    idle() { try { return started && !held && !paused && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && !places.cur && !placer.isOpen && !cut.on && !enc.active && !ride && !guide && !goTo && !snow.holding && camMode === 'follow' && Math.abs(me.speed || 0) < 0.05 && !document.body.classList.contains('tw-talking') && !document.body.classList.contains('eb-on'); } catch (e) { return false; } },
+    idle() { try { return started && !held && !paused && !homes.active && !hud.busy && !appHost.current && !seat && !battle.active && !SPA() && !places.cur && !placer.isOpen && !cut.on && !enc.active && !ride && !guide && !goTo && !snow.holding && camMode === 'follow' && Math.abs(me.speed || 0) < 0.05 && !document.body.classList.contains('tw-talking') && !document.body.classList.contains('eb-on'); } catch (e) { return false; } },
     resume() { held = false; setTimeout(studyAskCheck, 600); setTimeout(boostCheck, 900); timer.update(); input.clear(); if(!studio)audio.resume(); hud.setCoins(wallet.get(), gemsNow()); },
     unmount() {
       disposed = true;
+      homes.close(); studio?.abort();
       dialogueVoice.dispose();
-      studio?.abort();
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };
       t(() => audio.dispose());   // 音は、まっさきに止める

@@ -1,3 +1,4 @@
+import {buildHouses} from './tools/houses/build.mjs';
 // node build.mjs  → dist/index.html(これ1つで町が動く)と dist/town.js(組み込み用)
 import { build } from 'esbuild';
 import fs from 'fs';
@@ -30,6 +31,10 @@ fs.cpSync('sdk', 'dist/sdk', { recursive: true });
 // assets/ の中のフォルダ(tarot・bgm・models など)は、全部そのまま dist/ に置く。
 // 素材の種類を増やしても、ここ・統合アプリ・確認ページのどれも直さなくてよい(dist/ をまるごと使う決まり)。
 for (const d of fs.readdirSync('assets', { withFileTypes: true })) if (d.isDirectory()) fs.cpSync('assets/' + d.name, 'dist/' + d.name, { recursive: true });
+buildHouses('dist/visits');
+// Keep the room renderer out of both town.js and the inline build.
+await build({entryPoints:['assets/visits/visit.js'],outfile:'dist/visits/visit.js',
+  bundle:true,format:'esm',target:'es2020',minify:true,legalComments:'none'});
 // The editor is loaded on demand with a build-specific URL. Bundle its local
 // imports too, so mobile caches cannot mix different versions of the player.
 await build({entryPoints:['assets/studio/index.js'],outfile:'dist/studio/index.js',

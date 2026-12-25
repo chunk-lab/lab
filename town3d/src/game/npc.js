@@ -1,3 +1,4 @@
+import { addresses, frontStep, homeRoute } from './addresses.js';
 // 町の住人。時刻ごとの予定(schedule)に合わせて道すじを歩き、話しかけると会話する
 import { makeCharacter, makeChunkkun, LOOKS } from '../world/character.js';
 import { useGlb, GLB_MODELS, useChunkkunGlb } from '../world/glbchar.js';
@@ -72,7 +73,7 @@ export const RESIDENTS = [
   },
   {
     id: 'chunkkun', adultTalk: false, tips: ["もちもち…「soft」は、やわらかい。お餅みたいでしょ〜", "ふわふわは「fluffy」。ぼくにぴったり", "「Nice to meet you.」は、はじめましての魔法のことば", "「See you!」は『またね』。短くて言いやすいよ", "「It's raining cats and dogs.」は『どしゃ降り』……ふしぎだね"], yomi: 'ちゃんくくん', persona: 'おもちのようなイモムシ。語尾が「〜だよ」「もちもち」。無邪気で、文ができると体がのびるのが自慢。', name: 'チャンクくん', role: '町のマスコット', mascot: true,
-    schedule: [[0, 'plaza'], [11, 'gamecenter'], [14, 'plaza2'], [18, 'plaza']],
+    schedule: [[0, 'plaza'], [11, 'gamecenter'], [14, 'plaza2'], [15, 'home', 'in'], [17, 'plaza2'], [18, 'plaza']],
     lines: { morning: ['もちもち〜! おはよう!'], day: ['いっしょにチャンクつくろ!', 'ぼく、文ができると、のびるんだ!'], evening: ['ゲーセン行こうよ〜。'], night: ['ねむねむ……でも、まだ遊べるよ。'] },
   },
   {
@@ -217,12 +218,12 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
     const pool = c.length ? c : nodeIds.filter(id => far(graph.nodes[id]));
     return pool.length ? pool[(Math.random() * pool.length) | 0] : PLACES[place];
   }
-  // 家に帰る場所: いまいる所から少し歩いた先で、プレイヤーから離れた所(みんな同じ家へ ぞろぞろ帰らないように)
-  function doorNode(p, player) {
-    const c = nodeIds.filter(id => { const n = graph.nodes[id], d = Math.hypot(n.x - p.x, n.z - p.z); return d > 6 && d < 22 && (!player || Math.hypot(n.x - player.x, n.z - player.z) > 14); });
-    return c.length ? c[(Math.random() * c.length) | 0] : PLACES.home;
+  function routeTo(r, g, P) {
+    const from = nearestNode(graph, P.x, P.z);
+    if (g.place !== 'home' || !addresses[r.def.id]) return findPath(graph, from, PLACES[g.place]);
+    const [join, ...steps] = homeRoute(r.def.id, false);
+    return [...findPath(graph, from, join), ...steps];
   }
-
   function goalOf(d, h) {
     const sc = (d.outing && outing.has(d.id)) ? d.outing : d.schedule;   // お出かけの日は、別の予定
     let g = sc[sc.length - 1];
@@ -243,7 +244,7 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
     load(id) { const r = list.find(q => q.def.id === id); if (r) loadR(r); return r; },
     ready(id) { const r = list.find(q => q.def.id === id); if (r) loadR(r); return (r && r.ch.glbReady) || Promise.resolve(); },   // 体の読みこみが終わるまで
         get outing() { return outing; }, set outing(v) { outing = v || new Set(); },
-    update(dt, h, player) {
+    update(dt, h, player, timeSpeed = 1) {
       const anyTalking = list.some(q => q.talking);
       if ((loadCk -= dt) <= 0) { loadCk = 6; const o = list.find(q => !q.glb && outAt(q.def, h)); if (o) loadR(o); }
       for (const r of list) {
@@ -276,7 +277,7 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
           if (!r.talking) r.summonT -= dt;
           const P = r.ch.root.position; r.ch.root.rotation.y = angleLerp(r.ch.root.rotation.y, Math.atan2(player.x - P.x, player.z - P.z), Math.min(1, dt * 8));
           r.speed = 0; r.vx = r.vz = 0; r.ch.pose = null; r.ch.update(dt, 0);
-          if (r.summonT <= 0) { r.goal = goalOf(r.def, h); r.strollEnd = 0; r.path = findPath(graph, nearestNode(graph, P.x, P.z), PLACES[r.goal.place]); r.idle = null; }
+          if (r.summonT <= 0) { r.goal = goalOf(r.def, h); r.strollEnd = 0; r.path = routeTo(r, r.goal, P); r.idle = null; }
           continue;
         }
         let g = goalOf(r.def, h);
@@ -294,7 +295,7 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
             }
           }
         } else r.strollEnd = 0;
-        if (r.follow) { r.goal = g; r.path = []; r.idle = null; if (r.hidden) { r.hidden = false; r.ch.root.visible = true; } }   // 一緒に歩いている間は、予定どおりに動かない
+        if (r.follow) { r.goal = g; r.rejoin = true; r.path.length = 0; r.idle = null; if (r.hidden) { r.hidden = false; r.ch.root.visible = true; } }   // 一緒に歩いている間は、予定どおりに動かない
         if (r.follow && r.hold && !r.talking) {   // 手をつないで、プレイヤーの左にならんで歩く(lag:前後のずれ。マイナス=おくれる)
           const P = r.ch.root.position, ry = player.ry || 0, tx = player.x + Math.cos(ry) * 0.62 + Math.sin(ry) * (r.lag || 0), tz = player.z - Math.sin(ry) * 0.62 + Math.cos(ry) * (r.lag || 0);
           r.holdK = Math.min(1, (r.holdK || 0) + dt * 2.5);   // つなぎはじめは、なめらかに横へ来る
@@ -304,20 +305,28 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
           r.ch.root.rotation.y = angleLerp(r.ch.root.rotation.y, ry, Math.min(1, dt * 10));
           r.speed = v < 0.08 ? 0 : v; r.vx = r.vz = 0; r.ch.pose = null; r.ch.update(dt, r.speed); continue;
         }
-        else if (g.place !== r.goal.place) {
+        else if (!r.follow && (r.rejoin || g.place !== r.goal.place)) {
+          r.rejoin = false;
           if (r.hidden && g.inside) r.goal = g;   // 家の中から家の中へ: そのまま
-          else if (r.hidden) {   // 外に出る: 体を読みおわっている人だけ。人ごとに少しずつずらして、行き先の近くの離れた所にあらわれる
+          else if (r.hidden) {   // 外に出る: 読み込みが終わった人から、時間をずらして各自の玄関を出発
             if (r.glb) {
               r.outT = (r.outT ?? Math.random() * 25) - dt;
               if (r.outT <= 0) {
-                r.outT = undefined; r.goal = g; const sid = spawnNode(g.place, player), n = graph.nodes[sid];
-                r.ch.root.position.set(n.x + (Math.random() * 2 - 1) * 1.2, 0, n.z + (Math.random() * 2 - 1) * 1.2); r.node = sid; r.vx = r.vz = 0;
-                r.path = findPath(graph, sid, PLACES[g.place]); r.idle = null; r.hidden = false; r.ch.root.visible = true;
+                const home = r.goal.place === 'home' && addresses[r.def.id];
+                r.outT = undefined; r.goal = g;
+                const sid = home ? home[2] : spawnNode(g.place, player), n = graph.nodes[sid];
+                if (home) {
+                  const [x,z] = frontStep(r.def.id);
+                  r.ch.root.position.set(x, 0, z);
+                } else r.ch.root.position.set(n.x + (Math.random() * 2 - 1) * 1.2, 0, n.z + (Math.random() * 2 - 1) * 1.2);
+                r.node = sid; r.vx = r.vz = 0;
+                r.path = [...(home ? homeRoute(r.def.id, true) : []), ...findPath(graph, sid, PLACES[g.place])];
+                r.idle = null; r.hidden = false; r.ch.root.visible = true;
               }
             }
           } else {
             r.goal = g; const P = r.ch.root.position;
-            r.path = findPath(graph, nearestNode(graph, P.x, P.z), g.inside ? doorNode(P, player) : PLACES[g.place]);
+            r.path = routeTo(r, g, P);
           }
         }
         const p = r.ch.root.position;
@@ -328,7 +337,7 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
         // プレイヤーがほかの住人と話しているあいだは、止まらずすぐ動く
         if (!r.near || r.talking) { r.stopT = 0; r.free = false; r.stopWill = undefined; }
         else {
-          if (r.stopWill === undefined) { r.stopWill = Math.random() < 0.6; r.stopLimit = 1 + Math.random() * 9; }
+          if (r.stopWill === undefined) { r.stopWill = !(r.goal.place === 'home' && r.path.length === 1) && Math.random() < 0.6; r.stopLimit = 1 + Math.random() * 9; }
           if (!r.free) { r.stopT = (r.stopT || 0) + dt; if (!r.stopWill || anyTalking || r.stopT > r.stopLimit) r.free = true; }
         }
         if (r.follow && !r.talking) {   // プレイヤーのななめ後ろについていく。はなれすぎたら、そばに来る
@@ -340,9 +349,9 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
         } else if (r.talking || r.harpT > 0 || (r.near && !r.hidden && !r.free)) {
           r.ch.root.rotation.y = angleLerp(r.ch.root.rotation.y, Math.atan2(player.x - p.x, player.z - p.z), Math.min(1, dt * 8));
         } else if (r.path.length) {
-          const n = graph.nodes[r.path[0]];
-          target = [n.x, n.z];
-          if (Math.hypot(n.x - p.x, n.z - p.z) < 0.4) { r.node = r.path.shift(); if (!r.path.length) r.wait = 1 + Math.random() * 2; }
+          const step = r.path[0], n = Array.isArray(step) ? null : graph.nodes[step];
+          target = n ? [n.x, n.z] : step;
+          if (Math.hypot(target[0] - p.x, target[1] - p.z) < 0.4) { r.path.shift(); if (n) r.node = step; if (!r.path.length) r.wait = 1 + Math.random() * 2; }
         } else if (r.goal.inside) {
           if (!r.hidden) { r.hidden = true; r.ch.root.visible = false; }
         } else if ((r.def.angler && r.goal.place === 'pond') || (r.def.post && r.goal.place === r.def.post.place)) {
@@ -372,7 +381,9 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
         // ---- 動き:行きたい方向(intent)と、よけ・押しのけ(avoid)を、なめらかな速度にまぜて進む ----
         // 以前は「目的地へ進む」と「押し出される」を毎フレーム別々に位置へ足していたので、境目でガクガクしていた。
         // いまは両方を1つの速度にまとめ、よけの強さは距離で少しずつ変える(境目でぱっと切りかわらない)。
-        const sp = r.follow && target ? Math.min(5.2, 1.9 + Math.hypot(target[0] - p.x, target[1] - p.z) * 1.1) : (r.def.mascot ? 1.6 : 1.9) * (r.path.length > 3 ? 1.3 : 1);
+        // 早送りでも、短いおやつ休憩が帰り道だけで終わらないようにする。
+        const hurry = r.def.mascot && r.goal.place === 'home' && timeSpeed > 1 && !r.follow;
+        const sp = hurry ? 5.6 : r.follow && target ? Math.min(5.2, 1.9 + Math.hypot(target[0] - p.x, target[1] - p.z) * 1.1) : (r.def.mascot ? 1.6 : 1.9) * (r.path.length > 3 ? 1.3 : 1);
         let ix = 0, iz = 0, ax = 0, az = 0;
         if (target && !r.hidden) {
           const dx = target[0] - p.x, dz = target[1] - p.z, d = Math.hypot(dx, dz);
@@ -381,7 +392,7 @@ export function createResidents(scene, graph, getHour, collide = null, start = n
         if (!r.hidden) {
           // プレイヤーに近すぎるときは、止まらずに横へよける(立ち止まっているプレイヤーのそばで固まらないように)
           const pd = Math.hypot(player.x - p.x, player.z - p.z);
-          if ((ix || iz) && pd < 1.5 && pd > 0.001) { const w = 1 - pd / 1.5; ax += (p.x - player.x) / pd * w * sp * 1.6; az += (p.z - player.z) / pd * w * sp * 1.6; }
+          if (!(r.goal.place === 'home' && r.path.length === 1) && (ix || iz) && pd < 1.5 && pd > 0.001) { const w = 1 - pd / 1.5; ax += (p.x - player.x) / pd * w * sp * 1.6; az += (p.z - player.z) / pd * w * sp * 1.6; }
           // デートの席など、近よらないでほしい場所(avoid)からは、はなれる
           if (api.avoid && !r.pin && !r.follow) { const z = api.avoid, ox = p.x - z.x, oz = p.z - z.z, od = Math.hypot(ox, oz); if (od < z.r) { const w = 1 - od / z.r; ax += (od > 0.01 ? ox / od : 1) * w * sp * 2.2; az += (od > 0.01 ? oz / od : 0) * w * sp * 2.2; if (r.idle && Math.hypot(r.idle[0] - z.x, r.idle[1] - z.z) < z.r) r.idle = null; } }
           // 住人どうしが重なって団子にならないよう、ゆるく離れる

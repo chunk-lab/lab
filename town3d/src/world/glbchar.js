@@ -573,6 +573,21 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     ch.wave = () => { if (act.wave) { play('wave', 0.2); lock = 3.2; } };
     ch._dbg = () => ({ cur: cur && cur.getClip().name, t: cur && +cur.time.toFixed(3), ts: cur && cur.timeScale, w: cur && +cur.getEffectiveWeight().toFixed(2), lock: +lock.toFixed(2), hy: +holder.position.y.toFixed(4), hb: !!HB, prev: prev && prev.getClip().name, fade: +fadeT.toFixed(2) });   // テスト用
     // ぜんぶの動き(主人公): 足元は立ち姿と同じ決まった値(腰の上下は動きのデータどおり)。その場では測らない
+    // 訪問中だけ。立ち姿の足・腰は既存のトラックをそのまま使う。
+    ch.visitClips = clips => {
+      if (!act.idle) return;
+      const installed = [];
+      for (const [key, {dur, tracks}] of Object.entries(clips)) {
+        const base = act.idle.getClip().tracks.filter(t => !tracks[t.name.split('.')[0]]);
+        const upper = Object.entries(tracks).map(([b, q]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', q.t, q.v));
+        const clip = new THREE.AnimationClip('visit:' + key, dur, [...base, ...upper]);
+        act['visit:' + key] = mixer.clipAction(clip); installed.push(clip);
+      }
+      return () => {
+        lock = 0; play('idle', 0); prev = null;
+        for (const clip of installed) { act[clip.name].stop(); mixer.uncacheClip(clip); delete act[clip.name]; }
+      };
+    };
     ch.addMotions = D => { if (!D || !D.hips || !D.hips[mf]) return 0; let n = 0; for (const key of Object.keys(D.rot)) { const k = 'm:' + key; if (act[k]) { n++; continue; } const c = dataClip(D, key, mf, bset); if (!c) continue; act[k] = mixer.clipAction(c); fixInit(k); actL = Object.values(act); n++; } return n; };
     ch.playMotion = (key, loop = true) => { const k = 'm:' + key, a = act[k]; if (!a) return false; a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; if (cur === a) cur = null; play(k, 0.2); lock = 1e9; return true; };
     ch.stopMotion = () => { lock = 0; };
@@ -628,7 +643,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 const mascotModels = [], MORPH_GAIN = 2.5;
 export function useChunkkunGlb(ch) {
   const old = ch.root.children.slice(); old.forEach(o => { o.visible = false; });
-  load('models/chunkkun.glb', false).then(gltf => {
+  ch.glbReady = load('models/chunkkun.glb', false).then(gltf => {
     const model = cloneSkinned(gltf.scene); toonify(model);
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     model.scale.setScalar(1.25 * SIZE_NOW.mascot); mascotModels.push(model);   // 足元は y=0、顔は +z(ゲームの前向き)

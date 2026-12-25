@@ -9,7 +9,7 @@ const kana = e => (e.yomi || e.name).replace(/[ァ-ヶ]/g, c => String.fromCharC
 const PYOMI = { school: 'まちのがっこう', library: 'としょかん', gamecenter: 'げーむせんたー', shop: 'しょっぷ', cafe: 'かふぇ', home: 'あなたのいえ', plaza: 'ほしひろば', park: 'こもれびこうえん', shrine: 'ほしみやじんじゃ', bus: 'ばすてい' };
 const hex = n => '#' + n.toString(16).padStart(6, '0');
 
-export function openFinder({ onCall = null, hud, city, getMe, getEntities, areaName, onJump, getHints = () => [] }) {
+export function openFinder({ residence, onCall = null, hud, city, getMe, getEntities, areaName, onJump, getHints = () => [] }) {
   const places = [
     ...city.interact.filter(i => i.kind === 'door').map(d => ({ id: 'pl:' + d.id, kind: 'place', name: d.name, role: '建物', yomi: PYOMI[d.id], x: d.x, z: d.z, fx: d.fx, fz: d.fz, face: 0 })),
     { id: 'pl:plaza', yomi: PYOMI.plaza, kind: 'place', name: 'ほし広場(噴水)', role: '広場', x: 0, z: 11, face: 0 },
@@ -18,11 +18,17 @@ export function openFinder({ onCall = null, hud, city, getMe, getEntities, areaN
     { id: 'pl:fortune', yomi: 'うらないのやかた', kind: 'place', name: '占いの館', role: '占い', x: -40.5, z: -20, fx: -1, fz: 0, face: 0 },   // 入口(西)の正面に立つ
     { id: 'pl:bus', yomi: PYOMI.bus, kind: 'place', name: 'バス停', role: 'バス停', x: -58, z: 3.5, face: 0 },
   ];
+  const doors = city.interact.filter(i=>i.kind==='residence');
+  const houses = () => doors.map(d=>{
+    const s=residence(d.resident);
+    return {id:'pl:'+d.id,kind:'place',x:d.x,z:d.z,fx:d.fx,fz:d.fz,name:s.name,
+      role:s.canEnter?'訪問できる':s.hidden?'表札なし':s.locked?'なかよしから':'留守・取り込み中',ready:s.canEnter};
+  });
   let tab = 'people', q = '', sel = null, timer = 0, sort = 'near';
 
   const p = hud.panel(`<h2>町をさがす</h2>
     <canvas class="tw-map" aria-label="町のマップ"></canvas>
-    <div class="tw-ftabs"><button class="tw-btn on" data-t="people">ひと</button><button class="tw-btn" data-t="places">ばしょ</button></div>
+    <div class="tw-ftabs"><button class="tw-btn on" data-t="people">ひと</button><button class="tw-btn" data-t="places">ばしょ</button><button class="tw-btn" data-t="houses">住人の家</button></div>
     <div class="tw-ftabs tw-sort"><button class="tw-btn on" data-s="near">ちかい順</button><button class="tw-btn" data-s="kana">あいうえお順</button></div>
     <input class="tw-fq" type="search" placeholder="名前・場所でさがす" autocomplete="off">
     <div class="tw-flist" role="list"></div>
@@ -62,7 +68,7 @@ export function openFinder({ onCall = null, hud, city, getMe, getEntities, areaN
     g.fillStyle = '#7a9f6e'; g.fillText('公園', sx(41), sz(19)); g.fillStyle = '#9a85c0'; g.fillText('神社', sx(-45), sz(-19)); g.fillStyle = '#d98fa5'; g.fillText('広場', sx(0), sz(-6));
   }
 
-  const all = () => [...(tab === 'people' ? getEntities() : places)];
+  const all = () => [...(tab === 'people' ? getEntities() : tab === 'houses' ? houses() : places)];
   const matches = e => !q || (e.name + ' ' + (e.role || '') + ' ' + (e.area || '')).toLowerCase().includes(q);
 
   function drawMap() {
@@ -71,14 +77,14 @@ export function openFinder({ onCall = null, hud, city, getMe, getEntities, areaN
     const dot = (e, col, r) => {
       ctx.beginPath(); ctx.arc(sx(e.x), sz(e.z), r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     };
-    const ents = getEntities();
+    const ents = tab === 'houses' ? houses() : getEntities();
     for (const e of ents) {
       if (e.away) continue;
       const hit = matches({ ...e, area: areaName(e.x, e.z) });
       ctx.globalAlpha = hit ? 1 : 0.25;
-      dot(e, e.kind === 'npc' ? '#43bf94' : '#9a7fd6', 8.5);
+      dot(e, tab === 'houses' ? (e.ready?'#0a976f':'#916c97') : e.kind === 'npc' ? '#43bf94' : '#9a7fd6', 8.5);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText([...(e.name || '?')][0], sx(e.x), sz(e.z) + 0.5);   // 頭文字だけ
+      ctx.fillText(e.role==='表札なし' ? '?' : [...(e.name || '?')][0], sx(e.x), sz(e.z) + 0.5);   // 頭文字だけ
       ctx.globalAlpha = 1;
     }
     for (const h of getHints()) {   // 占い・ヒントでおしえてもらった「かくれもの」の印(きらきら)
@@ -104,12 +110,12 @@ export function openFinder({ onCall = null, hud, city, getMe, getEntities, areaN
   function render(noScroll) {
     const me = getMe();
     const rows = all().map(e => ({ ...e, area: e.kind === 'place' ? e.role : e.inside || areaName(e.x, e.z), dist: Math.hypot(e.x - me.x, e.z - me.z) })).filter(matches).sort(sort === 'kana' ? (a, b) => COL.compare(kana(a), kana(b)) : (a, b) => a.dist - b.dist);
-    list.innerHTML = rows.length ? rows.map(e => `<div class="tw-frow${e.id === sel ? ' sel' : ''}" role="listitem" data-id="${esc(e.id)}"><i class="tw-fdot ${e.kind}"></i><span class="tw-fname"><b>${esc(e.name)}</b><small>${esc(e.role || '')} ・ ${e.away ? 'おやすみ中' : esc(e.area)} ・ ${e.away ? '—' : Math.round(e.dist) + 'm'}</small></span>${e.away ? `<button class="tw-btn" data-call="${esc(e.id)}" style="opacity:.75">休み中</button>` : `<button class="tw-btn" data-go="${esc(e.id)}">とぶ</button>`}</div>`).join('') : '<p class="tw-note">見つかりませんでした。</p>';
+    list.innerHTML = rows.length ? rows.map(e => `<div class="tw-frow${e.id === sel ? ' sel' : ''}" role="listitem" data-id="${esc(e.id)}"><i class="tw-fdot ${e.kind}"></i><span class="tw-fname"><b>${esc(e.name)}</b><small>${esc(e.role || '')} ・ ${tab==='houses'?'':(e.away ? 'おやすみ中' : esc(e.area))+' ・ '}${e.away ? '—' : Math.round(e.dist) + 'm'}</small></span>${e.away ? `<button class="tw-btn" data-call="${esc(e.id)}" style="opacity:.75">休み中</button>` : `<button class="tw-btn" data-go="${esc(e.id)}">${tab==='houses'?'玄関へ':'とぶ'}</button>`}</div>`).join('') : '<p class="tw-note">見つかりませんでした。</p>';
     if (!noScroll) list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });   // マップをタップしたときは動かさない(ダブルタップがずれるため)
   }
 
   function jump(id) {
-    const e = [...getEntities(), ...places].find(x => x.id === id);
+    const e = (tab === 'houses' ? houses() : [...getEntities(), ...places]).find(x => x.id === id);
     if (!e || e.away) return;
     hud.closePanel(); clearInterval(timer);
     onJump(e);
@@ -140,13 +146,13 @@ export function openFinder({ onCall = null, hud, city, getMe, getEntities, areaN
       if (hitB) {
         const doors = bs.filter(b => b.door).map(b => b.door);
         const d = hitB.door || doors.sort((a, b) => Math.hypot(a.x - wx, a.z - wz) - Math.hypot(b.x - wx, b.z - wz))[0];
-        if (d) { hud.closePanel(); clearInterval(timer); return onJump({ id: 'pl:' + d.id, kind: 'place', name: d.name, x: d.x, z: d.z, fx: d.fx, fz: d.fz }); }
+        if (d) { hud.closePanel(); clearInterval(timer); return onJump({ id: 'pl:' + d.id, kind: 'place', name: d.resident ? residence(d.resident).name : d.name, x: d.x, z: d.z, fx: d.fx, fz: d.fz }); }
       }
       hud.closePanel(); clearInterval(timer); return onJump({ id: 'pt', kind: 'point', name: 'そこ', x: wx, z: wz });
     }
     let best = null, bd = 18;
-    for (const e of [...getEntities().filter(e => !e.away), ...(tab === 'places' ? places : [])]) { const d = Math.hypot(sx(e.x) - x, sz(e.z) - y); if (d < bd) { bd = d; best = e; } }
-    if (best && !(best.kind === 'place' && tab !== 'places')) {
+    for (const e of (tab === 'houses' ? houses() : [...getEntities().filter(e => !e.away), ...(tab === 'places' ? places : [])])) { const d = Math.hypot(sx(e.x) - x, sz(e.z) - y); if (d < bd) { bd = d; best = e; } }
+    if (best && !(best.kind === 'place' && tab === 'people')) {
       last = { id: best.id, at: now, x, y };
       sel = best.id; render(true); drawMap();
     } else last = { id: null, at: now, x, y };

@@ -1,3 +1,4 @@
+import { addressAt, frontStep } from '../game/addresses.js';
 // 町を組み立てる。town_data.js の設計図から、道・建物・小物を作り、当たり判定と調べられる場所を返す
 import POND_WALK from './pondwalk.json';
 import ROAD_MESH from './streets.json';
@@ -396,6 +397,17 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     }
     // 家の前の鉢植え・店先のプランター(古い飾り)は置かない。乱数の順番だけ残す
     if (o.kind === 'shop') r();
+    if (!o.landmark && o.kind === 'house') {
+      const resident = addressAt(o.x, o.z);
+      if (resident) {
+        const [x, z] = frontStep(resident);
+        const door = { kind: 'residence', resident, id: 'visit-' + resident, x, z, fx: nx, fz: nz, r: 2.2, name: '住人の家', label: '玄関をたずねる' };
+        bld.door = door; interact.push(door);
+        // All porches share the town's existing batch. Never make an interior here.
+        B.add(rbox(1.38, .055, .86, .03), mat(0xffce78), 0, .144, front + .50, 0, 1, 1, 1, P4);
+        B.add(rbox(.97, .06, .48, .02), mat(0xfff6dc), 0, .15, front + .50, 0, 1, 1, 1, P4);
+      }
+    }
     if (o.landmark || o.app) {
       const mdx = useModel && NEW_BLDG[o.id].doorX != null ? NEW_BLDG[o.id].doorX * w : doorLX;   // モデルのときは、モデルのドアの位置に入口を合わせる
       const dp = new THREE.Vector3(mdx, 0, d / 2 + 1.1).applyMatrix4(P4);
