@@ -117,18 +117,19 @@ export function nounRoute(g,s,opts){
  const falling=/^(drop|fall)$/.test(s.word);
  if(!falling&&!/^(go|walk|run|drift|jump|hop|fly|pass|cross|swim)$/.test(s.word))return false;
  if(s.obj&&s.place||falling&&s.obj||/asleep|despair|silence/.test(s.signature))return false;
- const mover=art(s.subj,s.actors[0]);
+ const mover=s.art?.subj||art(s.subj,s.actors[0]);
  const dest=s.place||s.obj;
  const rel=s.preposition||(!s.place&&s.particle)||(s.word==='cross'?'across':s.word==='pass'?'past':'');
  if(!mover||!dest||!['onto','upon','off','out of','from','away from','over','through','into','past','above','under','across','toward','to','along','around','behind'].includes(rel))return false;
  const role=s.place?'place':'obj',seen=visible(role),size=Math.min(h*.49,w*.165);
- const target=art(dest,s.place?s.location:s.actors[1]),box=target==='box'&&['into','out of'].includes(rel);
+ const target=s.art?.[role]||art(dest,s.place?s.location:s.actors[1]),box=target==='box'&&['into','out of'].includes(rel);
  const tunnel=/\btunnel\b/i.test(dest)&&rel==='through',back=['from','away from','off','out of'].includes(rel);
+ const dropping=falling&&back;
  const down=falling&&!back,under=rel==='under',through=['through','across','past','behind','above','over','along'].includes(rel);
  const onto=['onto','upon'].includes(rel),around=rel==='around';
  const tx=down?Math.max(.3*w,Math.min(.72*w,anchor)):through||around?w*.52:w*.74;
- const ty=top+h*(under?.31:down||onto||rel==='above'?.74:rel==='over'?.62:.52);
- const startX=down?tx:Math.max(.13*w,Math.min(.32*w,anchor));
+ const ty=top+h*(dropping?.22:under?.31:down||onto||rel==='above'?.74:rel==='over'?.62:.52);
+ const startX=down||dropping?tx:Math.max(.13*w,Math.min(.32*w,anchor));
  const endX=through?w*.89:rel==='toward'?tx-.24*w:rel==='to'?tx-.19*w:tx;
  const speed=s.neg||!visible('verb')?0:s.future?.24:!seen?.18:s.progressive?.75:1;
  const p=Math.min(1,Math.max(0,phase))*speed;
@@ -136,6 +137,7 @@ export function nounRoute(g,s,opts){
  const teal='#087969',gold='#cb5a1e',navy='#29436b';
  const lift=rel==='over'?.4:s.word==='jump'||s.word==='hop'?.27:0;
  const route=u=>{
+   if(dropping)return [tx-size*(.2+.34*(1-u)),ty+h*(.09+.54*(1-u)**2)];
    if(around)return [tx-Math.cos(u*Math.PI*2)*w*.29,ty-Math.sin(u*Math.PI*2)*h*.31];
    const x=startX+(endX-startX)*u+(down?Math.sin(3*Math.PI*u)*h*.048:0);
    if(down)return [x,top+h*(.16+(under?.61:.29)*u*u)];
@@ -150,6 +152,10 @@ export function nounRoute(g,s,opts){
      disk(tx,ty,w*.145,h>56?'#9eaf77':'#82926a',h*.405);
      disk(tx,ty+h*.09,w*.098,'#42546a',h*.288);
      line([[tx-w*.14,ty+h*.36],[tx+w*.14,ty+h*.36]],navy,4);
+   }else if(/\bfloors?$/i.test(dest)){
+     const floorY=ty+h*.08;
+     line([[tx-w*.22,floorY],[tx+w*.22,floorY]],'#ae6631',5);
+     for(const f of [-2,-1,0,1,2])line([[tx+f*size*.45,floorY+4],[tx+f*size*.45-7,floorY+10]],'#cc9351',2);
    }else if(/\b(table|desk)s?$/i.test(dest))drawMark(g,'table',tx,ty,size);
    else if(target)icon(target,tx,ty,target==='flower'?size*.54:size*.93);
    else if(!through)line([[tx-w*.116,ty],[tx+w*.116,ty]],teal,4);

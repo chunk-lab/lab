@@ -173,6 +173,12 @@ const rig = (() => {
   // every character, including a mirrored actor in a passive clause.
   function motion(type, time, expression) {
     const {icon,path,move:v}=type;
+    if(v==='smile'||v==='grin'){
+      const q=I('idle',time);
+      if(time>.12)q.mood='happy';
+      q.head-=.085*n(t*time);q.gaze=.28;
+      return q;
+    }
     const face=({laugh:'happy',giggle:'happy',smile:'happy',cry:'sad',weep:'sad',
       frown:'upset',rest:'relaxed',chill:'relaxed',relax:'relaxed',celebrate:'excited',
       welcome:'kind',greet:'kind',panic:'afraid',regret:'sad',worry:'afraid'})[v];

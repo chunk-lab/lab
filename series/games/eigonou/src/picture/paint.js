@@ -1,3 +1,4 @@
+import {quantity} from './context.js';
 import {nounDetail,drawNounDetail} from './nounArt.js';
 import {stateArt} from './stateArt.js';
 import {drawEvent} from './event.js';
@@ -65,13 +66,17 @@ export const labPaint=(()=>{
    function pill(v,x,y,color,limit=w*.42,active=false,size=captionSize){
      if(!v)return;g.font='700 '+size+'px system-ui, Noto Sans CJK JP, Noto Color Emoji, sans-serif';
      let b=Math.min(limit,g.measureText(v).width+16),a=size+6;
+     y=fit(y,a/2+1,h-a/2-1);
      x=Math.max(b/2+3,Math.min(w-b/2-3,x));
      box(x-b/2,y-a/2,b,a,active?color:'#ffffffef',a/2,active?null:color+'55',1);
      label(v,x,y,size,active?white:color,b-10);
    }
    function icon(key,x,y,size,deg=0){
      if(!key)return;
-     if(shapes.has(key)){
+     if(typeof key==='function'){
+       g.save();
+       try{key(g,x,y,size,neg?0:flow,s.passive)}finally{g.restore()}
+     }else if(shapes.has(key)){
        g.save();g.translate(x,y);g.rotate(deg);
        shared().symbol(g,key,size);g.restore();
      }else label(key,x,y,size,ink,size*1.4,600);
@@ -90,16 +95,23 @@ export const labPaint=(()=>{
      disk(x,y-a*1.34,a*.69,'#7cb88a',a*.9);disk(x-a*.19,y-a*1.57,a*.49,'#a2d692',a*.56);
      line([[x-a*.26,y-a*1.36],[x,y-a*.98],[x+a*.29,y-a*1.22]],'#598f69',1.6);
    }
+   const terrain=visible('place')&&visible('verb')&&s.rig&&/^(walk|run)$/.test(s.verb)?s.place.toLowerCase():'';
+   const slope=/slope|downhill/.test(terrain);
+   const level=x=>slope?floor-(1-x/w)*area*.35:floor;
    function backdrop(){
-     const park=visible('place')&&/\b(park|field|garden|outside|forest)\b/i.test(s.place);
+     const park=!/outside of/i.test(s.place)&&!/\bport\b/i.test(s.place)&&visible('place')&&/\b(park|field|garden|outside|forest)\b/i.test(s.place);
      const school=visible('place')&&/\bschool\b/i.test(s.place);
-     const outdoor=(s.rig&&(/walk|kick|run/.test(s.verb)||visible('place')&&s.place)||park||school)&&visible('verb');
+     const outdoor=(s.rig&&(/walk|kick|run/.test(s.verb)||visible('place')&&s.place)||park||school||visible('place')&&/\bport\b/i.test(s.place))&&visible('verb');
      const base=s.past?'#ffefd9':s.future?'#eeeaff':outdoor?'#def4fc':'#fef4de';
      const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,base);bg.addColorStop(1,s.future?'#fcfaff':outdoor?'#f5fbeb':'#fffaf1');
      g.fillStyle=bg;g.fillRect(0,0,w,h);
      if(outdoor){
        const a=Math.min(w*.066,area*.22),ground=floor-area*.19;
-       disk(w*.86,top+area*.21,a*.67,s.future?'#d9c7fc':'#ffda79');
+       const evening=visible('time')&&/sunset|evening|dusk/.test(s.time);
+       const night=visible('time')&&/night|midnight/.test(s.time);
+       if(evening||night)box(0,0,w,ground,night?'#374870':'#ffcc95',0);
+       if(night)icon('🌙',w*.86,top+area*.21,a*1.2);
+       else disk(w*.86,evening?ground-area*.34:top+area*.21,a*.67,evening?'#fb8d4d':s.future?'#d9c7fc':'#ffda79');
        for(let i=0;i<3;i++)disk(.31*w+15*i,top+area*.22-(i%2)*6,15,'#ffffffb0',8);
        if(park){
          disk(w*.27,ground+area*.35,w*.52,'#bfdfae',area*.52);disk(w*.78,ground+area*.35,w*.46,'#abd6a6',area*.44);
@@ -110,7 +122,31 @@ export const labPaint=(()=>{
          line([[0,ground+3],[w,ground+3]],'#ffffffcf',2);
          line([[w*.78,ground+3],[w*.84,bottom]],'#ffffffcb',2);
        }else if(park)box(0,floor-5,w,18,'#ffedc7',0);
-       if(school)icon('🏫',.9*w,ground-a*.8,2.4*a);
+       if(school&&s.rig)icon('🏫',(terrain?atTime(.67,.86,.91):.91)*w,ground-a*.8,2.4*a);
+       if(/bus$/.test(terrain))icon('🚌',atTime(.69,.865,.912)*w,ground-a*.4,a*2.57);
+       if(/sky/.test(terrain)){
+         box(0,0,w,ground,/dark/.test(terrain)?'#364367':'#92a3b1',0);
+         for(let i=0;i<7;i++)disk(i*w/6,top+3+(i%3)*7,w*.13,'#ffffff46',13);
+       }
+       if(/wall/.test(terrain)){
+         for(let i=0;i<4;i++)for(let j=0;j<=12;j++)box((j-(i%2)*.5)*w/12,ground-area*.1*(i+1),w/12-1,area*.1-1,'#cf8c6b',1);
+       }else if(/stage/.test(terrain)){
+         box(0,0,w,ground,'#fff0cc',0);
+         for(let i=0;i<4;i++)for(let x of [0,w*.91])box(x+w*.022*i,0,w*.023,floor,i%2?'#c84151':'#e76858',3);
+         const edge=w*atTime(.126,.378,.54);box(edge,floor-4,w-edge,h-floor+4,'#a46039',2);
+         line([[edge,floor-2],[w,floor-2]],'#eeac66',4);
+       }else if(/beach|river|sand/.test(terrain)||visible('place')&&/\bport\b/i.test(s.place)){
+         box(0,ground-area*.3,w,area*.32,'#7ccbdd',0);
+         for(let i=0;i<12;i++)disk(w*i/11+Math.sin(r*TAU)*3,ground,20,'#fcfcf5',3);
+         box(0,ground+4,w,h-ground,/river/.test(terrain)?'#bcd78f':'#f6d695',0);
+       }else if(slope){
+         g.beginPath();g.moveTo(0,level(0));g.lineTo(w,floor);g.lineTo(w,h);g.lineTo(0,h);g.fillStyle='#9ccb6d';g.fill();
+         line([[0,level(0)],[w,floor]],'#79af65',4);
+       }else if(/path|grass/.test(terrain)){
+         box(0,ground,w,h-ground,'#aed687',0);
+         if(/path/.test(terrain))box(0,floor-6,w,12,'#eabe84',0);
+         else for(let i=0;i<16;i++)line([[w*i/15-3,ground],[w*i/15,ground+6],[w*i/15+2,ground-2]],'#83ae65',2);
+       }
      }else if(s.rig){
        disk(w*.5,mid,w*.32,'#ffffff69',area*.67);
        box(0,floor-area*.08,w,h-floor+area*.08,s.future?'#e1ddf6':'#f8dfb5',0);
@@ -202,14 +238,14 @@ export const labPaint=(()=>{
      const maxZoom=w/(many?giving?710:kicking?755:running?790:590:giving?516:kicking?614:running?523:435);
      const before=(direction===-1&&running?lead:back)+half;
      const after=(direction===-1&&running?back:lead)+half;
-     const zoom=Math.min((area-3)/329,maxZoom,room/(before+after+(running?112:0)),
+     const zoom=Math.min((area-3)*(slope?.67:1)/329,maxZoom,room/(before+after+(running?112:0)),
        (w-5-w*aim)/after,Math.max(w*.17,w*aim-pad)/before*(many?1.14:1.07));
      if(zoom<=0)return;
      const teamSpace=span*zoom;
      const left=pad+before*zoom,right=w-5-after*zoom;
      // Anchor the END of a walk/run. The future preview only takes the
      // opening stride, so give it a short lead-in on the future side.
-     const stride=running?Math.min(w*.101,(right-left)*.33):0;
+     const stride=running?Math.min(w*.143,(right-left)*.49):0;
      const group=fit(w*aim,left+(direction>0?stride:0),right-(direction<0?stride:0));
      const travel=running?Math.min(w*.246,direction>0?group-left:right-group):0;
      const base=group+teamSpace/2;
@@ -253,9 +289,9 @@ export const labPaint=(()=>{
      if(visible('subj')||s.form==='imp'){
        if(many){
          const act=running||holding||pairKick?verb:'idle';
-         participants.push(actor(s.cast[1],actorX,floor-3*zoom,zoom*(pairKick?1:.92),act,pairKick?passTime:running?(phase*cycles+.23)%1:phase,direction));
+         participants.push(actor(s.cast[1],actorX,level(actorX)-3*zoom,zoom*(pairKick?1:.92),act,pairKick?passTime:running?(phase*cycles+.23)%1:phase,direction));
        }
-       participants.push(actor(s.cast[0],x,floor,zoom,verb,running?phase*cycles:phase,running?direction:1));
+       participants.push(actor(s.cast[0],x,level(x),zoom,verb,running?phase*cycles:phase,running?direction:1));
      }
      const px=center+92*zoom;
      if(giving&&them)participants.push(actor(s.other,px,floor,zoom,verb,phase,-1,true));
@@ -356,7 +392,7 @@ export const labPaint=(()=>{
        if((focus==='obj'||s.soccer)&&openItem)pulse(X,Y-(s.item==='flower'?zoom*24:0),objectSize*.72,teal);
        if(visible('obj')||s.pending)mark('obj',X,Y,objectSize*.67,objectSize*.67);
        if(openItem){
-         const shape=shapes.has(s.item)?s.item:art(s.obj,s.actors[1]);
+         const shape=s.art?.obj||(shapes.has(s.item)?s.item:art(s.obj,s.actors[1]));
          if(shape)icon(shape,X,Y,objectSize,a);
          else {disk(X,Y,objectSize*.55,white);label(s.obj,X,Y,11,ink,objectSize*1.5)}
          if(holding&&many)icon(shape,X-teamSpace-zoom*4,Y+zoom*6,objectSize*.92,a);
@@ -414,6 +450,16 @@ export const labPaint=(()=>{
        for(let i=n-1;i>=0;i--){
          const name=names[i],cx=x+(i-(n-1)/2)*k*147;
          const pose=gesture?rig.motion(s.type,p,s.expression):rig.pose('idle',p,'book');
+         const resting=gesture&&/^(?:lie|sleep|faint)$/.test(s.type.move);
+         if(gesture&&/\b(grass|beach|sand|ground|floor|mat|rock|bench|sofa|bed|log|steps?|stairs|rug)\b/.test(s.place))pose.chair=false;
+         if(resting){
+           const t=s.type.move==='sleep'?1:ease(p*1.45);
+           const z=k*(1-.32*t), angle=-t*1.45;
+           g.save();g.translate(cx,y+21*k*t);g.scale(toRight?z:-z,z);
+           g.rotate(angle);g.translate(0,148-12*t);
+           for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
+           g.restore();continue;
+         }
          const base=y+k*154;
          disk(cx,base+1,k*58,'#57341724',k*8);
          g.save();g.translate(cx,base);g.scale(toRight?k:-k,k);
@@ -428,6 +474,9 @@ export const labPaint=(()=>{
      }
      const compactTag=Math.min(w*.298,Math.abs(b-a)*.48);
      function node(x,text,entity,cast,active,color,y=cy,scale=1,role='obj'){
+       const slot=role==='by'?'subj':flip&&role==='subj'||role==='thing'||role==='state'?'obj':role;
+       const custom=s.art?.[slot];
+       if(custom)cast=null;
        // A tall finished scene has more room than the short swipe preview.
        // Leave space for the ponytail, the other person and the action sign.
        const boost=cast?.length===1?Math.min(1.72,(Math.min(x,w-x)-3)/(size*.9),w*.22/size):1;
@@ -445,10 +494,18 @@ export const labPaint=(()=>{
          const head=s.attached?.post&&s.attached.role===role&&text.endsWith(s.attached.en)
            ?text.slice(0,-s.attached.en.length).trim():text;
          const key=/^(it|this|that|these|those)$/i.test(text)?'':role==='state'?stateArt(head,entity):art(head,entity);
-         if(text==='?'||/^(what|who|where|when|which|whose|how|why)$/i.test(text))drawMark(g,'ask',x,y,v*.9,p);
+         const amount=quantity(text);
+         if(amount&&!custom&&key&&amount<=4&&amount>=2&&!nounDetail(head)){
+           for(let i=0;i<amount;i++){
+             const half=v*(amount===2?.32:.27),row=i>>1;
+             icon(key,x+((i%2?1:-1)*(amount===3&&i===2?0:half)),y+(amount===2?0:row?half:-half),half*1.8);
+           }
+         }
+         else if(custom)icon(custom,x,y,v);
+         else if(text==='?'||/^(what|who|where|when|which|whose|how|why)$/i.test(text))drawMark(g,'ask',x,y,v*.9,p);
          else if(/^(?:here|there)$/i.test(text))drawMark(g,'anchor',x,y,v*(/^here$/i.test(text)?1:.56),p);
          else if(key){
-           if(nounDetail(head)){
+           if(nounDetail(head)&&!s.nominal?.[slot]){
              drawNounDetail(g,nounDetail(head),x,y,v);
            }else if(key==='flower')icon(key,x,y+v*.35,v*.58);
            else icon(key,x,y,v*.94);
@@ -464,7 +521,35 @@ export const labPaint=(()=>{
            label(detail,x,y,captionSize,color,2*lineW-6);
          }
        }
+       const num=quantity(text);
+       if(num&&(custom||cast?.length||num>4||nounDetail(text)))pill(String(num),x+v*.49,y-v*.52,color,32,true,11);
        pill(text,x,floor+8,color,compactTag,active);
+     }
+     // An appearing subject and the event are a single image.
+     if(s.emerge&&subj&&hasVerb&&!neg&&!flip){
+       const setting=visible('place')&&s.place,x=setting?(a+m)/2:w*atTime(.27,.5,.71);
+       const v=Math.min(w*.33,area*.95);
+       placeInTime(x);
+       icon(s.emerge,x,cy,v);
+       mark('subj',x,cy,v*.4,v*.4);
+       mark('subj',a,floor+8,compactTag/2,12);
+       mark('verb',m,floor+8,compactTag/2,12);
+       pill(s.subj,a,floor+8,blue,compactTag,focusS);
+       pill(s.cue||s.type.cue||s.displayVerb,m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true);
+       if(setting)node(b,s.place,s.location,s.locationCast,focus==='place',teal,cy,1,'place');
+       return;
+     }
+     if(s.layout&&subj&&obj&&hasVerb&&!neg&&!flip){
+       const x=w*atTime(.26,.5,.74),v=Math.min(w*.47,area*.98);
+       placeInTime(x);
+       icon(s.layout,x,cy,v);
+       mark('subj',w*.24,floor+8,w*.225,14);
+       mark('subj',x,cy,v*.43,v*.43);
+       mark('verb',x,cy+v*.42,v*.4,10);
+       mark(s.state?'state':'obj',w*.73,floor+8,w*.235,14);
+       pill(s.subj,w*.24,floor+8,blue,w*.46,focusS);
+       pill(s.obj,w*.73,floor+8,teal,w*.47,focusO);
+       return;
      }
      if(s.form==='exist'){
        const m=w*atTime(.33,.5,.67),expand=.64+.36*p;
@@ -472,13 +557,13 @@ export const labPaint=(()=>{
        if(visible('thing'))node(m,s.obj,s.actors[1],labParts.cast(s.actors[1]?.p?'p:'+s.actors[1].id:'',s.actors[1]),true,teal,cy,.65+.35*p,'thing');
        return;
      }
-     if(subj&&s.cast.length&&!flip&&!s.place&&!s.iobj&&s.state){
+     if(subj&&s.cast.length&&!s.art?.subj&&!flip&&!s.place&&!s.iobj&&s.state){
        const x=w*atTime(.2,.5,.69),y=cy;
        placeInTime(x);
        node(x,s.who==='we'?'We · 自分も':s.who==='they'?'They · 自分以外':s.subj,s.actors[0],s.cast,focusS,people[s.who]||blue,y,1,'subj');
        if(hasVerb){
          const target=obj&&s.obj||'?';
-         const emoji=obj&&stateArt(target,s.actors[1])||{sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
+         const emoji=obj&&(s.art?.obj||stateArt(target,s.actors[1]))||{sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
          const tx=fit(x+(position>.1?-1:1)*size*1.58,w*.15,w*.85),ty=cy-size*(.15+.3*p);
          mark(s.state?'state':'verb',tx,ty,size*.8,size*.7);
          if(!neg)pulse(x,y,size*(.75+.3*p),teal);
@@ -509,7 +594,9 @@ export const labPaint=(()=>{
        const symbol=glyphs[iconName];
        const core=(x,y,size)=>drawMark(g,sign,x,y,size,p)||(symbol?icon(symbol,x,y,size):false);
        const eventSize=middlePin?Math.min(d*.93,area-18):d*.93;
-       const drawn=path!=='space'&&!s.state&&drawEvent(g,s.type,m,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
+       const early=opts.sequence&&((s.obj&&!obj)||(s.place&&!visible('place'))||(s.iobj&&!visible('iobj')));
+       const event=early&&s.type.scene?{...s.type,scene:null}:s.type;
+       const drawn=path!=='space'&&(!s.state||event.scene)&&drawEvent(g,event,m,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
        if(!drawn&&!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path))core(m,y1,sz);
        if(!drawn)switch(path){
         case 'space':space(m,cy,d,focus==='sobj'?s.sobjPrep:s.preposition,opts.sequence?flow:effect);break;
@@ -586,11 +673,11 @@ export const labPaint=(()=>{
           if(path==='follow')dot(start+(end-start)*Math.max(0,p-.25),y,.7,teal);
         }
        }
-       const detail=spatial?labParts.space[s.preposition]:isVerb||focus==='aux'||focus==='place'?s.type.cue:part?.en||s.displayVerb;
+       const detail=spatial?labParts.space[s.preposition]:isVerb||focus==='aux'||focus==='place'?(s.cue||s.type.cue):part?.en||s.displayVerb;
        if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true,Math.max(10,captionSize-1));
      }
      let left=s.subj.replace(/^./,z=>z.toUpperCase());
-     if(s.who==='we')left='We · 自分も';if(s.who==='they')left='They · 自分以外';
+     if(s.who==='we'&&/^we$/i.test(s.subj))left='We · 自分も';if(s.who==='they'&&/^they$/i.test(s.subj))left='They · 自分以外';
      if(subj&&left)placeInTime(a);
      if(subj&&left)node(a,left,s.actors[0],s.cast,focusS,people[s.who]||blue,cy,1,flip?'by':'subj');
      const to=s.iobj&&visible('iobj');
@@ -601,7 +688,8 @@ export const labPaint=(()=>{
        node(b,s.obj,t,others,focusO,teal,cy,1,s.state?'state':flip?'subj':'obj');
        if(to){
          const tagY=top+9;
-         if(s.receivers.length)members(s.receivers,b-w*.117,tagY,11);
+         if(s.art?.iobj)icon(s.art.iobj,b-w*.117,tagY,18);
+         else if(s.receivers.length)members(s.receivers,b-w*.117,tagY,11);
          pill(s.iobj,b+w*.027,tagY,teal,w*.24,true,10.5);
          mark('iobj',b,tagY,w*.12,13);
        }
@@ -630,11 +718,11 @@ export const labPaint=(()=>{
      return [s.displayVerb||s.subj||s.obj,s.soccer?'サッカーをする':s.gloss||s.type.cue];
    }
    backdrop();
-   const feeling=(s.state&&s.actors[1]?.en||s.obj).toLowerCase(), subject=s.subj.toLowerCase();
+   const feeling=s.mood||(s.state&&s.actors[1]?.en||s.obj).toLowerCase(), subject=(s.refSubject||s.subj).toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
    let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
-   if(s.state&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
+   if(s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
      const actors=s.cast, count=actors.length;
      // Open arms extend well beyond the torso on the happy jump.
      const gap=(count-1)*145, reach=feeling==='happy'?137:feeling==='excited'?116:88;
@@ -654,9 +742,13 @@ export const labPaint=(()=>{
        mark('subj',x,floor-245*scale,70*scale,65*scale);
        mark('state',x,floor-130*scale,90*scale,62*scale);
      });
+     if(s.stimulus&&visible('state')&&!neg){
+       const sx=middle>w*.55?w*.17:w*.83;
+       icon(s.stimulus,sx,mid,Math.min(w*.16,area*.4));
+     }
      if(visible('state'))pill(s.obj,middle,floor+10,teal,w*.47,true);
    }else if(s.word==='be'&&s.state&&!s.cast.length&&!s.passive&&!s.place&&!s.iobj&&
-            s.form!=='exist'&&subject&&subject!=='?'&&hasProperty(feeling)){
+            s.form!=='exist'&&subject&&subject!=='?'&&!s.layout&&!s.art?.obj&&(!s.art?.subj||s.refSubject)&&hasProperty(feeling)){
      // Replay reveals the neutral subject first, then the selected property.
      // Preserve the same anchors as people, including plural noun phrases.
      const count=s.actors[0]?.pl?2:1;
@@ -695,7 +787,7 @@ export const labPaint=(()=>{
        }
      }
    }else if(s.rig)animateActors();
-   else if(!nounRoute(g,s,{w,top,h:area,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();
+   else if(s.layout||s.type.scene||!nounRoute(g,s,{w,top,h:area,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();
    // Keep the real subject on the timeline. Compare the property, not
    // the character's size. Reveal the peer only when its word is reached.
    if(s.state&&visible('state')&&!neg&&['more','as','most'].includes(s.degree)&&
@@ -763,10 +855,14 @@ export const labPaint=(()=>{
      const active=focus==='place',x=middlePin?fit(middlePin-locW/2,4,w-locW-4):short&&position>0?6:width-locW+12,y=(headHeight+2)*.5;
      box(x,4,locW,headHeight-6,active?teal:'#f7fffc',9,active?null:'#a9cfc3',1);
      const c=active?white:teal,py=y-2-Math.sin(effect*PI)*2;
+     const placeIcon=s.art?.place||art(s.place,s.location);
+     if(placeIcon)icon(placeIcon,x+10,y,Math.min(16,headHeight-8));
+     else{
      disk(x+9,py,4,c);
      g.beginPath();g.moveTo(x+5.3,py+1.5);g.lineTo(x+9,py+7);g.lineTo(x+12.7,py+1.5);g.fillStyle=c;g.fill();
      disk(x+9,py,1.7,active?teal:white);
-     label(s.place,x+16,y,Math.min(12,fs),c,locW-19,700,'left');
+     }
+     label(s.place,x+19,y,Math.min(12,fs),c,locW-22,700,'left');
      mark('place',x+locW*.5,y,locW*.5,12);
    }
    const title=separate&&focus==='place'?s.displayVerb:en;

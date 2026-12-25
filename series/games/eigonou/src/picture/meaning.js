@@ -1,3 +1,4 @@
+import {refine} from './context.js';
 import {largeAction} from './largeActions.js';
 import {sentenceParts,N,predV,predS,predHead} from '../engine.js';
 import {APP} from '../play.js';
@@ -18,7 +19,8 @@ export const labParts = (()=>{
       return members;
     }
     if(!id?.startsWith('p:')||k==='it'||entity?.thing||entity?.animal||/\b(cat|dog|horse|duck|bird|cow|animal|chicken|lion|fox|pig|monkey|frog|sheep|elephant|rabbit|bear|mouse|fish|tiger)s?\b/.test(name))return [];
-    const female=/\b(girl|aunt|sister|woman|daughter|wife|mother|grandmother|lady|mom|mum|grandma)s?\b/.test(name)||entity?.g==='f';
+    if(/^(everybody|everyone|all|(?:the |a |one |a young |the young )?couple)\b/.test(name))return ['he','she'];
+    const female=/\b(girl|aunt|sister|woman|daughter|wife|women|mother|grandmother|lady|mom|mum|grandma)s?\b/.test(name)||entity?.g==='f';
     const male=/\b(boy|uncle|brother|man|men|son|husband|father|grandfather|dad|grandpa)s?\b/.test(name);
     let first=female?'she':male?'he':avoid.includes('he')?'she':'he';
     return entity?.pl?[first,female?'shePeer':male?'hePeer':first==='he'?'she':'he']:[first];
@@ -155,7 +157,8 @@ export const labParts = (()=>{
         ?sub.head==='pred'?predHead(main):sub.head==='thing'?main.thing:
           sub.head==='subj'?(main.passive?main.obj:main.subj):main.obj
         :null;
-      const sid=head||(key==='caus'?main.obj:cl.share||implicit?main.subj:cl.subj)||((implicit?main:cl).type==='imp'?'p:you':null);
+      const purposeActor=key==='purpose'&&!cl.subj&&main.obj&&/^(dispatch|send|appoint|employ|hire|choose|select|assign|order|invite|pay|persuade|train)$/.test(predV(main)?.en||'')&&N(main.obj)?.p;
+      const sid=head||(purposeActor?main.obj:null)||(key==='caus'?main.obj:cl.share||implicit?main.subj:cl.subj)||((implicit?main:cl).type==='imp'?'p:you':null);
       const subj=N(sid),target=state&&st?st:N(cl.type==='exist'?cl.thing:cl.useObj?cl.obj:null),rec=N(cl.iobj);
       const receiver=cast(cl.iobj,rec),cast1=cl.q?.wh==='subj'?[]:cast(sid,subj,receiver);
       const agent=cl.passive?(txt('by').replace(/^by /i,'')||subj?.en):txt('subj')||subj?.en;
@@ -208,6 +211,7 @@ export const labParts = (()=>{
         title:cl.type==='imp'?'指示':timeLabels[tense]||'現在',rate:/slow/i.test(txt('manner'))?.72:/fast|quick/i.test(txt('manner'))?1.35:1,
         identity,focus:'verb',signature:tokens.map(p=>p.en).join(' ')};
     }
+    for(const s of Object.values(scenes))refine(s,scenes);
     return {scenes,parts,signature:parts.map(p=>p.en).join(' ').replace(/^./,s=>s.toUpperCase()),identity:JSON.stringify(Object.values(scenes).map(s=>s.identity)),key:APP.active==='main'?'m':APP.active};
   }
   return {read,roles,space,timeLabels,cast,prop};

@@ -5,7 +5,12 @@ import {drawMark} from './marks.js';
 
 export function drawEvent(g,type,x,y,size,phase,reverse=false) {
  const {icon,path,move:v}=type;
- if(!v||!size)return false;
+ if((!v&&!type.scene)||!size)return false;
+ if(type.scene){
+   g.save();
+   try{type.scene(g,x,y,size,phase,reverse)}finally{g.restore()}
+   return true;
+ }
  const blue='#285cac',ink='#213860',teal='#097c70',leaf='#729b40',red='#cf4245',
    gold='#ffb733',orange='#d16b29',white='#fffdf0',tan='#dc9351',aqua='#54abc8';
  const p=phase,tau=Math.PI*2,peak=Math.sin(Math.PI*p),wave=Math.sin(tau*p),
