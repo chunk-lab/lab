@@ -10,7 +10,8 @@ const modules=new Map();
 function include(file){
  if(modules.has(file))return;
  let src=fs.readFileSync(path.join(dir,file),'utf8');
- src=src.replace(/^import +\{([^}]+)\} +from +'\.\/([\w.-]+)';/gm,(_,names,name)=>{
+ src=src.replace(/^import +\{([^}]+)\} +from +'(\.\.?\/[\w.-]+)';/gm,(_,names,fileName)=>{
+  const name=fileName.replace(/^\.\//,'');
   include(name);return 'const {'+names+'}=units['+JSON.stringify(name)+'];';
  });
  const fields=Array.from(src.matchAll(/^export (?:class|function|const) (\w+)/gm),m=>m[1]);

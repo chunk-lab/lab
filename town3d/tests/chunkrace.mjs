@@ -29,6 +29,8 @@ for(const [id] of DRIVERS){
  assert.equal(new TextDecoder().decode(m.image.slice(8,12)),'WEBP');
  assert.equal(m.i.length%3,0);assert(m.i.every(i=>i<m.v.length/8));
 }
+import {bank,wordProgress,wordPlan,fuelQuestions,remember,notebookWord,posNames} from '../src/apps/gamebox/chunkrace/vocabulary.js';
+import {spikeTarget} from '../src/apps/gamebox/chunkrace/engine.js';
 import {gasGesture} from '../src/apps/gamebox/chunkrace/gesture.js';
 import {starts,blanks,words,byId,curriculum,tasks,catalogue} from '../src/apps/gamebox/chunkrace/lessons.js';
 import {clips} from '../src/apps/gamebox/chunkrace/voice.js';
@@ -212,4 +214,69 @@ for(let course=0;course<3;course++){
  action('review');assert(a.list.length);action('back');action('again');assert.equal(starts,1);
  test.destroy();gate();assert.equal(starts,1);
 }
+// Exercise every town entry in the review slot, including small POS groups.
+assert(bank.length>=4800);
+assert.equal(new Set(bank.map(n=>n.key)).size,bank.length);
+for(const n of bank){
+ const [set]=fuelQuestions(n.id,1,{grade:n.grade,missed:[n.key]});
+ const task=set[3];
+ assert.equal(task.id,n.id);assert(task.review);assert(task.options.includes(n.id));assert.equal(task.options.length,4);
+ const options=task.options.map(id=>byId[id]);
+ assert(options.every(a=>a.pos===n.pos&&a.ja&&posNames[a.pos]));
+ assert.equal(new Set(options.map(a=>a.ja)).size,4);
+ assert.equal(new Set(options.map(a=>a.phrase)).size,4);
+ assert.equal(notebookWord(n,{[n.phrase]:n.key}),n);
+}
+for(let grade=1;grade<=3;grade++){
+ const p=wordProgress(null,grade);
+ const recipe=wordPlan(p),sets=fuelQuestions(316,2,recipe);
+ for(const set of sets)assert.deepEqual(set.map(n=>byId[n.id].grade),[grade,grade,grade,grade,Math.min(3,grade+1)]);
+ for(const item of sets.flat())remember(p,byId[item.id],false);
+ const next=fuelQuestions(317,2,wordPlan(p));
+ assert.equal(new Set(next.flat().map(n=>byId[n.id].phrase)).size,10);
+ for(const set of next){
+  assert(set[3].review);assert(p.missed.includes(byId[set[3].id].key));
+  assert(set.every(n=>n.review||!p.recent.includes(byId[n.id].phrase)));
+  remember(p,byId[set[3].id],true);assert(!p.missed.includes(byId[set[3].id].key));
+ }
+ assert.equal(p.missed.length,8);
+ const a=createRace({vocab:p,seed:317});assert.deepEqual(restore(snapshot(a)).lesson,a.lesson);
+ const b=createRace({humans:[0,1],vocab:p}),other=createRace({humans:[0,1],vocab:{mode:grade}});
+ assert.deepEqual(b.lesson,other.lesson);assert(!b.plan.auto);assert.equal(b.plan.missed.length+b.plan.recent.length,0);
+ p.mode=grade;
+ for(let level=0;level<3;level++){
+  const r=createRace({level,vocab:p});
+  for(const x of r.lesson.service)assert(x.fuel.every(n=>byId[n.id].grade===grade));
+ }
+ const old=structuredClone(p);
+ for(let i=0;i<20;i++)remember(p,byId[sets[0][0].id],true);
+ assert.equal(p.grade,old.grade);assert.deepEqual(p.scores,old.scores);
+}
+for(const [hits,grade] of [[10,1],[11,2],[17,2],[18,3]]){
+ let p=wordProgress();
+ for(let j=0;j<20;j++){assert.equal(p.grade,2);remember(p,bank[j],j<hits);p=wordProgress(p);}
+ assert.equal(p.grade,grade);assert.equal(p.scores.length,0);
+}
+{
+ const g=gasGesture();g.down(1,0,0,0);
+ assert.equal(g.move(1,0,-20,780),undefined);
+ assert.equal(g.move(1,0,-34,822),'quick');assert.equal(g.move(1,0,-55,855),undefined);
+ g.move(1,0,0,955);assert.equal(g.move(1,0,-40,3000),'quick');
+ for(let j=0;j<8;j++){
+  const r=closePair(j),[a,b]=r.cars;
+  assert.equal(spikeTarget(r,a),j);stepRace(r,[{gas:true,quick:true}]);
+  assert.equal(a.spike,j);assert.equal(a.fuel,4);assert.equal(a.hits,1);assert.equal(a.shove,0);
+  assert(a.jet>0&&a.boost>1&&b.slowed>0&&b.spin>0);
+  stepRace(r,[{gas:true,quick:true}]);assert.equal(a.spent,1);
+ }
+ for(const state of [{s:100},{immune:1},{armor:1},{shield:2},{ghost:2},{giant:1},{fire:2},{fly:2,air:1.8}]){
+  const r=closePair(4),[a,b]=r.cars;Object.assign(b,state);
+  assert.equal(spikeTarget(r,a),-1);stepRace(r,[{quick:true}]);advance(r,32);
+  assert.equal(a.spent,0);assert.equal(a.aim,0);assert.equal(a.fuel,TANK);
+ }
+ const r=closePair(4,6),[a,b]=r.cars;b.v=12;
+ stepRace(r,[{quick:true}]);assert.equal(a.spent,0);advance(r,17);
+ assert.equal(a.spent,1);assert.equal(a.spike,4);assert.equal(a.hits,1);
+}
+console.log('PASS',bank.length,'town vocabulary rows, grade and review, shared questions, swipe assist');
 console.log('PASS portrait race: tracks, lessons, gas, brake, 8 spike directions, contact, 60 ticks, fuel, 2 mandatory stops, 2 seats, resume, review');

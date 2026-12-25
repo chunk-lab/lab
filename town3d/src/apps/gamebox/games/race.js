@@ -2,7 +2,7 @@
 const script=document.currentScript?.src || document.baseURI;
 let base='chunkrace/',rev=window.__APP__?.build;
 try{base=new URL(base,script).href;rev=rev||new URL(script).searchParams.get('v');}catch{}
-rev=rev||'race3';
+rev=rev||'race4';
 let flight;
 function load(){
  if(window.ChunkRace3D)return Promise.resolve(window.ChunkRace3D);
@@ -30,7 +30,7 @@ export default {
    info.replaceChildren('レースを準備中…',back);
    load().then(lib=>{
     if(!active||!host.isConnected)return;
-    game=lib.mount(host,{base,rev,gate,exit,start,finish,blocked,read:()=>ctx.storage.get(key),
+    game=lib.mount(host,{base,rev,gate,exit,start,finish,blocked,wordGrade:ctx.storage.get('opt:wordrace')?.lv,read:()=>ctx.storage.get(key),
      write:v=>ctx.storage.set(key,v),audio:ctx.audio,learn:n=>report(n),note:n=>report(n,true)});
     info.remove();
    }).catch(e=>{if(active)info.replaceChildren(String(e.message),retry,back);});

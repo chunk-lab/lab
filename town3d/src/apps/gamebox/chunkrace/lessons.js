@@ -1,3 +1,4 @@
+import {bank,fuelQuestions} from './vocabulary.js';
 import {phrases} from './language.js';
 import {randomSource} from './tracks.js';
 
@@ -93,27 +94,32 @@ export const tricks=stunts.split('\n').map((line,i)=>{
  return {id:3000+i,prompt,choices,ja,power,phrase:prompt.replace('_',choices[0])};
 });
 export const tasks=phrases.filter(n=>n.parts.length===3&&new Set(n.parts).size===3);
-export const catalogue=[...phrases,...blanks,...words,...tricks,...listening];
+const voiced=[...phrases,...blanks,...words,...tricks,...listening];
 const keys=new Set();
-export const starts=catalogue.filter(n=>{
+export const starts=voiced.filter(n=>{
  const k=n.phrase.toLowerCase().replace(/[^a-z]/g,'');
  if(keys.has(k))return false;
  keys.add(k);return true;
 });
-export const byId=Object.fromEntries(catalogue.map(n=>[n.id,n]));
+// Audio cue indices remain tied to the original recorded list. Notebook
+// totals count a spelling once even if it occurs in several parts of speech.
+const collected=new Map(voiced.map(n=>[n.phrase,n]));
+for(const n of bank)if(!collected.has(n.phrase))collected.set(n.phrase,n);
+export const catalogue=[...collected.values()];
+export const byId=Object.fromEntries([...voiced,...bank].map(n=>[n.id,n]));
 export function shuffle(list,rand){
  const out=list.slice();
  for(let j=out.length-1;j>0;j--){const k=Math.floor(rand()*(j+1));[out[j],out[k]]=[out[k],out[j]];}
  return out;
 }
-export function curriculum(seed,laps,level){
+export function curriculum(seed,laps,level,plan){
  const rand=randomSource(seed^871024), pick=arr=>arr[Math.floor(rand()*arr.length)];
  const bag=rand()<.23?words:starts.filter(n=>!n.word);
  const first=pick(bag), group=bag.filter(n=>n!==first&&n.ja!==first.ja);
  const wrong=shuffle(group,rand),other=wrong.find(n=>n!==wrong[0]&&n.ja!==wrong[0].ja);
  const start=shuffle([first,wrong[0],other],rand),answer=start.indexOf(first);
  const pitList=shuffle(tasks.filter(n=>n.phrase.length<=(level?34:26)),rand);
- const fuelList=shuffle(words,rand), normal=shuffle(blanks,rand),magic=shuffle(tricks,rand);
+ const fuelByLap=fuelQuestions(seed,laps,plan),normal=shuffle(blanks,rand),magic=shuffle(tricks,rand);
  const gates=[];
  for(let i=0;i<laps;i++){
   const draw=names=>{
@@ -126,11 +132,7 @@ export function curriculum(seed,laps,level){
  const service=Array.from({length:laps},(_,j)=>{
   const task=pitList[j%pitList.length],keys=task.parts.map((_,i)=>i);
   const chunks=shuffle(keys,rand);if(chunks.every((k,i)=>k===i))chunks.push(chunks.shift());
-  const fuel=Array.from({length:5},(_,i)=>{
-   const n=fuelList[j*5+i],k=Math.floor((n.id-1000)/12)*12;
-   const wrong=shuffle(words.slice(k,k+12).filter(v=>v.id!==n.id),rand).slice(0,3);
-   return {id:n.id,options:shuffle([n,...wrong],rand).map(q=>q.id)};
-  });
+  const fuel=fuelByLap[j];
   return {id:task.id,chunks,fuel};
  });
  return {start:{options:start.map(q=>q.id),answer,clip:starts.indexOf(start[answer])},gates,service};

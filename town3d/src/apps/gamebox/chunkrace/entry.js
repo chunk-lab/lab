@@ -23,7 +23,7 @@ export function mountRace(el,host={}){
  const canvas=document.createElement('canvas'),hud=document.createElement('canvas'),insets=document.createElement('div');
  insets.style.cssText='position:absolute;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);';
  for(const cv of [canvas,hud])cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;max-width:none;max-height:none;cursor:pointer;';
- hud.setAttribute('role','application');hud.setAttribute('aria-label','チャンクレース。上下キーで加減速、左右でハンドル、テンキーでトゲ、スペースで燃料散布。Escで一時停止');hud.tabIndex=0;
+ hud.setAttribute('role','application');hud.setAttribute('aria-label','チャンクレース。上下キーで加減速、左右でハンドル、Fで近くの相手にトゲ、テンキーで方向指定、スペースで燃料散布。Escで一時停止');hud.tabIndex=0;
  inner.append(canvas,hud);root.append(inner,insets);el.appendChild(root);
  const store='cs:chunkrace:progress-v1';
  const flick=gasGesture(),ctl=new AbortController(),off=[],ptr=new Map(),keys=new Set();
@@ -120,6 +120,7 @@ export function mountRace(el,host={}){
   const budget=1000/(running&&!backup&&a.screen!=='pit'&&!a.save.lite&&!a.soft?60:menu?(a.soft?16:24):30);
   const since=now-frameAt;
   if((running||!a.dirty)&&since<budget-1.5)return;
+  if(a.armed){flick.expire(now);a.armed=flick.armed;}
   const dt=last?(now-last)/1000:0;last=now;
   frameAt=since>budget*2||since<budget-1.5?now:frameAt+budget;
   // A slow frame is not a lifecycle change. Actual background/blur events pause below.
@@ -163,6 +164,8 @@ export function mountRace(el,host={}){
  }
  function tryFlick(e){
   const dir=flick.move(e.pointerId,e.clientX,e.clientY,e.timeStamp);
+  a.armed=flick.armed;
+  if(dir==='quick'){sess.action('quick');a.armed=false;return;}
   if(dir!=null){ptr.get(e.pointerId).fired=true;sess.action('attack'+dir);a.armed=false;}
  }
  function move(e){
@@ -195,7 +198,7 @@ export function mountRace(el,host={}){
   if(p.dragging)sess.drag(0);
   if(e.type==='pointerup'&&p.scr===a.screen&&p.quiz===a.race?.pit?.index&&a.screen!=='run'&&p.id&&p.id===area(coords(e)))sess.action(p.id);
  }
- const map={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'drift',Space:'spill',KeyE:'use'};
+ const map={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',ShiftLeft:'drift',Space:'spill',KeyE:'use',KeyF:'quick'};
  const dirs=['Numpad8','Numpad9','Numpad6','Numpad3','Numpad2','Numpad1','Numpad4','Numpad7'];
  function key(e){
   if(dead||host.blocked?.()||!root.isConnected||e.altKey||e.ctrlKey||e.metaKey)return;

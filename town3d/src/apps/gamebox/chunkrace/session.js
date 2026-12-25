@@ -1,4 +1,5 @@
 import {circuit,clamp} from './tracks.js';
+import {wordProgress,remember,notebookWord} from './vocabulary.js';
 import {byId,catalogue} from './lessons.js';
 import {actions} from './language.js';
 import {createRace,stepRace,STEP,DIRECTIONS} from './engine.js';
@@ -6,6 +7,8 @@ export function raceSession(host,makeAudio){
  const pref={seen:{},best:{},voice:true,music:true,sfx:true,lite:false,course:0,driver:0,level:0,...(host.read?.()||{})};
  if(!pref.seen||typeof pref.seen!=='object')pref.seen={};
  if(!pref.best||typeof pref.best!=='object')pref.best={};
+ pref.vocab=wordProgress(pref.vocab,host.wordGrade);
+ if(!pref.forms||typeof pref.forms!=='object')pref.forms={};
  const audio=makeAudio(pref);
  const a={screen:'load',tracks:[0,1,2].map(circuit),time:0,driver:clamp(pref.driver|0,0,5),course:clamp(pref.course|0,0,2),level:clamp(pref.level|0,0,2),
   save:pref,pressed:new Set(),exit:!!host.exit,canSave:!!host.note,saved:{},loaded:0,list:[],toast:null,count:0,areas:[],dirty:true,steer:0};
@@ -20,10 +23,11 @@ export function raceSession(host,makeAudio){
   audio.stopSpeech();call('screen',next);
  }
  function preview(){a.race=createRace({course:a.course,driver:a.driver,level:a.level});}
- function menu(){audio.stop();a.review=false;a.first=false;preview();screen('menu');}
+ function menu(){a.collected=catalogue.reduce((n,v)=>n+Number(Object.prototype.hasOwnProperty.call(pref.seen,v.phrase)),0);audio.stop();a.review=false;a.first=false;preview();screen('menu');}
  function storeLearn(n){
   const fresh=!pref.seen[n.phrase];pref.seen[n.phrase]=Date.now();
-  if(fresh)store();call('learn',n);
+  if(n.grade)pref.forms[n.phrase]=n.key;
+  if(fresh||n.grade)store();call('learn',n);
  }
  function finish(){
   const r=a.race,c=r.cars[0],key='rush-'+a.course+'-'+a.level;
@@ -53,7 +57,7 @@ export function raceSession(host,makeAudio){
    const recent=Array.isArray(pref.recent)?pref.recent.slice(-40):[];
    const seed=host.seed??Date.now();
    for(let tries=0;tries<128;tries++){
-    a.race=createRace({driver:a.driver,course:a.course,level:a.level,seed:seed+(++gameNo)});
+    a.race=createRace({driver:a.driver,course:a.course,level:a.level,seed:seed+(++gameNo),vocab:pref.vocab});
     if(host.seed!=null||!recent.includes(a.race.lesson.start.clip))break;
    }
    pref.recent=[...recent,a.race.lesson.start.clip];store();
@@ -76,7 +80,7 @@ export function raceSession(host,makeAudio){
  }
  function openBook(review){
   a.review=review;a.page=0;
-  a.list=review?a.reviewItems:catalogue.filter(p=>pref.seen[p.phrase]).sort((u,v)=>pref.seen[v.phrase]-pref.seen[u.phrase]);
+  a.list=review?a.reviewItems:catalogue.filter(p=>Object.prototype.hasOwnProperty.call(pref.seen,p.phrase)).map(n=>notebookWord(n,pref.forms)).sort((u,v)=>pref.seen[v.phrase]-pref.seen[u.phrase]);
   screen('book');
  }
  function pause(){
@@ -92,6 +96,7 @@ export function raceSession(host,makeAudio){
   if(id==='pause'){pause();return;}
   if(a.screen==='run'){
    if(id.startsWith('attack'))command.attack=Number(id.slice(6));
+   if(id==='quick')command.quick=true;
    if(id==='use')command.use=true;
    if(id==='spill')command.spill=true;
    return;
@@ -138,6 +143,9 @@ export function raceSession(host,makeAudio){
   else if(id==='next'||id==='prev'){a.driver=(a.driver+(id==='next'?1:5))%6;store();preview();}
   else if(id.startsWith('pg'))a.page=clamp(a.page+Number(id.slice(2)),0,Math.max(0,Math.ceil(a.list.length/5)-1));
   else if(id.startsWith('track')){a.course=Number(id.slice(5));store();preview();}
+  else if(/^vocab[0-3]$/.test(id)){
+   pref.vocab.mode=Number(id.slice(5));store();
+  }
   else if(id.startsWith('level')){a.level=Number(id.slice(5));store();}
   else if(id.startsWith('opt:')){
    const key=id.slice(4);pref[key]=!pref[key];store();
@@ -154,7 +162,11 @@ export function raceSession(host,makeAudio){
  function event(e){
   if(e.i!==0)return;
   switch(e.type){
-  case 'study':if(e.ok)storeLearn(byId[e.id]);break;
+  case 'study':{
+   const n=byId[e.id];
+   if(e.stage==='fuel'){remember(pref.vocab,n,e.ok);if(!e.ok)store();}
+   if(e.ok)storeLearn(n);break;
+  }
   case 'gate':{
    const n=byId[e.id];audio.effect(e.ok?'power':'wrong');
    flash(n.phrase,e.ok?'#8bffed':'#ffccd3',2.15,e.ok?'正解！  '+actions[e.power][0]:'正解は '+n.choices[0]);audio.say(n.phrase);break;
@@ -168,7 +180,7 @@ export function raceSession(host,makeAudio){
   case 'release':screen('run');flash('PIT OUT!',undefined,1.2,'アクセルを長押し');audio.effect('go');break;
   case 'spill':case 'attack':audio.effect('power');flash(e.type==='spill'?'燃料を散布！':DIRECTIONS[e.dir]+'にトゲ！','#ffca32',.83);break;
   case 'blocked':flash(e.empty?'攻撃用の燃料が空だよ':'今は発動できないよ','#ffd9dc',.74);break;
-  case 'strike':a.burst={text:'HIT!',until:a.race.t+.75};audio.effect('ready');break;
+  case 'strike':a.burst={text:'HIT!',spike:e.kind==='spike',until:a.race.t+.82};audio.effect(e.kind==='spike'?'drift':'ready');break;
   case 'slide':audio.effect('slide');break;
   case 'pad':case 'ramp':case 'drift':case 'land':audio.effect('drift');if(e.type==='drift')flash('ドリフトターボ！');break;
   case 'lap':flash('FINAL LAP!',undefined,1.65);audio.effect('go');break;

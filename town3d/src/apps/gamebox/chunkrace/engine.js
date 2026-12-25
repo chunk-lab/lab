@@ -1,4 +1,5 @@
 import {PADS,circuit,DRIVERS,clamp,gap,mix,mod} from './tracks.js';
+import {wordProgress,wordPlan} from './vocabulary.js';
 import {byId,curriculum} from './lessons.js';
 export const STEP=1/60;
 export const LANES=[-4.45,0,4.45];
@@ -26,14 +27,15 @@ function locations(track){
   return pos;
  });
 }
-export function createRace({course=0,level=0,driver=0,seed=1107,laps=2,humans=[0],order,launch=[]}={}){
+export function createRace({course=0,level=0,driver=0,seed=1107,laps=2,humans=[0],order,launch=[],vocab}={}){
  const track=circuit(course),g=locations(track);
- const r={v:4,pit:null,round:0,course,track,level,seed:seed>>>0,tick:0,t:0,laps,finish:track.L*laps,events:[],items:[],humans:[...humans],cars:[],order:[],log:[],
-  gates:Array.from({length:laps},(_,i)=>g.map(v=>i*track.L+v)).flat(),lesson:curriculum(seed,laps,level)};
+ const plan=wordPlan(wordProgress(vocab),humans.length>1);
+ const r={v:5,plan,pit:null,round:0,course,track,level,seed:seed>>>0,tick:0,t:0,laps,finish:track.L*laps,events:[],items:[],humans:[...humans],cars:[],order:[],log:[],
+  gates:Array.from({length:laps},(_,i)=>g.map(v=>i*track.L+v)).flat(),lesson:curriculum(seed,laps,level,plan)};
  const grid=order||[driver,...DRIVERS.map((_,i)=>i).filter(v=>v!==driver).sort((a,b)=>hash(a+seed)-hash(b+seed))];
  r.cars=grid.map((id,i)=>({i,driver:id,s:-Math.floor(i/2)*4-4,x:i%2===0?-2.1:2.1,v:0,dx:0,turn:0,
   gate:0,boost:0,heat:0,slip:0,slowed:0,immune:0,shield:0,grip:0,armor:0,air:0,vy:0,streak:0,maxStreak:0,skid:0,water:false,
-  place:0,finish:0,wall:0,correct:0,wrong:0,hit:0,hits:0,spent:0,fuel:TANK,spike:-1,until:0,cool:0,launched:false,shove:0,spin:0,
+  place:0,finish:0,wall:0,correct:0,wrong:0,hit:0,hits:0,spent:0,fuel:TANK,aim:0,spike:-1,until:0,cool:0,launched:false,shove:0,spin:0,
   stops:0,pit:null,refills:0,gasGrace:0,giant:0,ghost:0,fly:0,fire:0,wave:0,jet:0,burst:0,trail:0,bank:0,driftLock:0,braking:false,drifts:0,prize:'',wins:0,passes:0,pads:0}));
  for(const c of r.cars){
   c.launched=humans.includes(c.i)?!!launch[c.i]:roll(r,c,91)<[.26,.47,.75][level];
@@ -107,7 +109,7 @@ function roundStart(r){
 function pitIn(r){
  r.pit={index:-1};
  for(const c of r.cars){
-  c.pit={chunk:0,errors:0,filled:0,won:'',fixed:false};
+  c.aim=0;c.pit={chunk:0,errors:0,filled:0,won:'',fixed:false};
   emit(r,c,'pit');
  }
  roundStart(r);
@@ -176,10 +178,32 @@ function hit(r,c,source,kind,x){
   if(c.shield)c.shield=0;
   c.immune=.7;emit(r,c,'block');return;
  }
- c.hit++;source.hits++;c.slowed=kind==='oil'?.83:.74;c.immune=2.9;c.boost=0;
+ c.aim=0;c.hit++;source.hits++;c.slowed=kind==='oil'?.83:.74;c.immune=2.9;c.boost=0;
  c.spin=kind==='oil'?.69:.44;c.v*=.58;c.shove=x*8.5;
- if(kind==='spike')boost(source,1.32);
- emit(r,c,'hit',{kind});emit(r,source,'strike',{target:c.driver});
+ if(kind==='spike'){
+  boost(source,1.32);source.jet=Math.max(source.jet,.65);
+ }
+ emit(r,c,'hit',{kind});emit(r,source,'strike',{target:c.driver,kind});
+}
+// A swipe keeps the pedal down. Pick a target only after every kart has
+// moved, with exactly the same geometry as manual contact for this frame.
+function inReach(dir,dx,dz,reach){
+ const x=Math.sin(dir*Math.PI/4),z=Math.cos(dir*Math.PI/4),along=x*dx+z*dz;
+ return along>.42&&along<reach&&Math.abs(dx*z-dz*x)<1.58;
+}
+const spikeReach=3.68;
+export function spikeTarget(r,c){
+ const reach=spikeReach;
+ if(c.finish||c.pit||c.spin||c.air>.4||!c.fuel||r.tick<c.cool)return -1;
+ let best=Infinity,dir=-1;
+ for(const a of r.cars){
+  if(a===c||a.finish||a.pit||a.immune||a.armor||a.shield||a.ghost||a.giant||a.fire||a.air>.55)continue;
+  const dx=a.x-c.x,dz=gap(a.s,c.s,r.track.L),d=dx*dx+dz*dz;
+  if(d>=best||d>reach*reach+2.5)continue;
+  const j=direction(dx,-dz);
+  if(inReach(j,dx,dz,reach)){best=d;dir=j;}
+ }
+ return dir;
 }
 function special(r,c,input){
  if(r.tick>=c.until)c.spike=-1;
@@ -187,16 +211,17 @@ function special(r,c,input){
   invoke(r,c,c.prize,true);emit(r,c,'cast',{power:c.prize});c.prize='';
  }
  const j=input.attack,ram=Number.isInteger(j)&&j>=0&&j<8;
- if(!ram&&!input.spill)return;
+ if(!ram&&!input.spill&&!input.quick)return;
  if(!c.fuel||r.tick<c.cool||c.air>.4||c.spin>0){
   emit(r,c,'blocked',{empty:!c.fuel});return;
  }
- c.fuel--;c.spent++;
+ if(!ram&&!input.spill){c.aim=30;return;}
+ c.aim=0;c.fuel--;c.spent++;
  if(ram){
   c.spike=j;c.until=r.tick+60;c.cool=r.tick+88;
   const f=Math.cos(j*Math.PI/4);
   if(f>.35){c.burst=.36;c.v=Math.max(c.v,Math.min(46,c.v+13*f));}
-  c.shove+=Math.sin(j*Math.PI/4)*8.8;
+  if(!input.quick)c.shove+=Math.sin(j*Math.PI/4)*8.8;
   emit(r,c,'attack',{dir:j});
  }else{
   r.items.push({s:c.s-1.65,x:c.x,life:6.4,owner:c.i});
@@ -205,12 +230,17 @@ function special(r,c,input){
 }
 function contacts(r){
  for(const c of r.cars){
+  if(c.aim>0){
+   c.aim--;
+   const j=spikeTarget(r,c);
+   if(j>=0)special(r,c,{attack:j,quick:true});
+  }
   if(c.finish||c.pit||c.spike<0)continue;
-  const x=Math.sin(c.spike*Math.PI/4),z=Math.cos(c.spike*Math.PI/4);
+  const x=Math.sin(c.spike*Math.PI/4);
   for(const a of r.cars){
    if(a===c||a.pit||a.finish||Math.abs(a.air-c.air)>.7)continue;
-   const dx=a.x-c.x,dz=gap(a.s,c.s,r.track.L),along=x*dx+z*dz;
-   if(along>.42&&along<3.68&&Math.abs(dx*z-dz*x)<1.58)
+   const dx=a.x-c.x,dz=gap(a.s,c.s,r.track.L);
+   if(inReach(c.spike,dx,dz,spikeReach))
     hit(r,a,c,'spike',Math.abs(x)>.3?x:dx<0?-1:1);
   }
  }
@@ -362,6 +392,6 @@ export function stepRace(r,inputs=[]){
 }
 export function snapshot(r){const {track,events,lesson,...state}=r;return JSON.stringify(state);}
 export function restore(s){
- const r=JSON.parse(s);if(r.v!==4)throw Error('Race version');
- return {...r,track:circuit(r.course),lesson:curriculum(r.seed,r.laps,r.level),events:[]};
+ const r=JSON.parse(s);if(r.v!==5)throw Error('Race version');
+ return {...r,track:circuit(r.course),lesson:curriculum(r.seed,r.laps,r.level,r.plan),events:[]};
 }

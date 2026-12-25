@@ -1,7 +1,8 @@
 import {DRIVERS,TRACKS,mod,clamp,TAU} from './tracks.js';
+import {bands,posNames} from './vocabulary.js';
 import {byId,catalogue} from './lessons.js';
 import {actions} from './language.js';
-import {nextGate,lapAt,pitLesson,gateQuestion,nextPit,corner} from './engine.js';
+import {nextGate,lapAt,pitLesson,gateQuestion,nextPit,corner,spikeTarget} from './engine.js';
 const navy='#101f42',dark='#081739',white='#ffffff',aqua='#40edeb',gold='#ffdd35',pink='#ff4671',soft='#b6cee7',panel='#10284df2';
 export const levels=['ガイド','チャレンジ','エキスパート'];
 export function timeText(sec){return Math.floor(sec/60)+':'+(Math.floor(sec)%60+'').padStart(2,'0')+'.'+(Math.floor(sec*100)%100+'').padStart(2,'0');}
@@ -122,11 +123,11 @@ export function painter(g){
   flag(49,H-114,7,3,5,navy);
   btn('book','',24,H-54,372,40,'#122d59');
   text('学習ノート',51,H-33,16,white,'left');
-  text(Object.keys(A.save.seen).filter(k=>catalogue.some(n=>n.phrase===k)).length+' / '+catalogue.length,365,H-33,15,aqua,'right');
+  text(A.collected+' / '+catalogue.length,365,H-33,15,aqua,'right');
  }
  function course(){
   header('コースを選ぶ','GRAND PRIX   /   2 LAPS   /   6 KARTS');
-  const dy=(H-354)/3;
+  const dy=(H-391)/3;
   TRACKS.forEach((t,i)=>{
    const y=91+i*dy,sel=A.course===i,bg=grad(24,y,393,y+dy,[t.sky[0],t.sky[1]]);
    fill(21,y,378,dy-10,sel?white:panel,19,sel?gold:'#ffffff44',sel?3:1);
@@ -138,11 +139,13 @@ export function painter(g){
    if(sel)dot(379,y+20,7,gold,navy,1.5);
    hit('track'+i,18,y,384,dy-9);
   });
-  const b=H-245;
-  text('難易度',24,b+16,16,white,'left');const best=A.save.best['rush-'+A.course+'-'+A.level];
-  if(best)text('BEST  '+timeText(best),391,b+16,15,gold,'right');
-  levels.forEach((l,i)=>btn('level'+i,l,22+128*i,b+40,120,49,i===A.level?aqua:'#234570',i===A.level?navy:white,15));
-  text(['水色が正解のヒント。まずは操作に慣れよう','ライバルが積極的に仕掛けてくる','ライバルもドリフトを使いこなす上級レース'][A.level],cx,b+119,14,white);
+  const b=H-296,v=A.save.vocab,best=A.save.best['rush-'+A.course+'-'+A.level];
+  text('運転',23,b+14,16,white,'left');
+  if(best)text('BEST  '+timeText(best),393,b+14,15,gold,'right');
+  levels.forEach((l,i)=>btn('level'+i,l,22+128*i,b+34,120,45,i===A.level?aqua:'#234570',i===A.level?navy:white,15));
+  text('給油の英単語',23,b+109,16,white,'left');
+  text(v.mode?'レベル固定':'正答率で調整  ·  今は'+bands[v.grade],393,b+109,14,aqua,'right',245);
+  bands.forEach((l,i)=>btn('vocab'+i,l,22+96*i,b+129,88,45,i===v.mode?aqua:'#234570',i===v.mode?navy:white,16));
   btn('start','スタート',22,H-94,376,68,gold,navy,24);
  }
  function help(){
@@ -152,7 +155,7 @@ export function painter(g){
    ['５秒のカウント中に聞き取ろう','聞こえた英語の意味をタップ。正解で加速！','ゼロになったら自動スタート。アクセルは長押し。'],
    ['カーブはブレーキで攻める','左の矢印かドラッグでハンドル操作。','合図でブレーキを一瞬押し、アクセルに戻すと加速！'],
    ['空欄に合う単語の列を走ろう','正解で巨大化や飛行！  黄色は今いる列。','前の車の真後ろにつくと引っ張ってもらえるよ。'],
-   ['アクセルを２回タップ ＋ フリック','２回目に指を滑らせて８方向に１秒トゲ。','上で突進、下で迎撃。トゲも燃料散布も１回で−１。'],
+   ['アクセルを押したまま上にスライド','燃料１でトゲ！  相手は減速、自分はターボ。','２度押し＋フリックなら８方向に手動で狙える。'],
    ['全員でピットイン。車間はそのまま','英文を並べて出発時に加速。４択５問で給油。','早押しの勝者は特技をゲット！  １人１つまで。']
   ];
   lines.forEach(([title,u,v],i)=>{
@@ -174,7 +177,7 @@ export function painter(g){
   fill(21,505,378,133,panel,18);
   text('キーボード操作',40,526,16,aqua,'left');
   text('↑ アクセル　↓ ブレーキ　← → ハンドル',40,556,14,white,'left');
-  text('テンキー８方向でトゲ　Space で燃料散布',40,584,14,white,'left');
+  text('Ｆでトゲ　テンキーで方向指定　Space で散布',40,584,14,white,'left');
   text('１〜４で解答　Ｅで特技　Esc で停止',40,610,14,white,'left');
  }
  function countdown(){
@@ -237,7 +240,7 @@ export function painter(g){
    btn('resume','レースに戻る',41,y+235,338,68,gold);
    btn('home','やめてタイトルへ',41,y+332,338,62,'#334e74',white,18);
   }else{
-   text('トゲはアクセル２回 ＋ ８方向フリック',cx,y+133,15,soft);
+   text('アクセルを上に滑らせてトゲ。命中で加速！',cx,y+133,15,soft);
    btn('resume','つづける',41,y+173,338,68,gold);
    btn('settings','設定',41,y+264,338,59,white,navy,18);
    btn('quit','レースをやめる',41,y+348,338,56,'#334e74',white,16);
@@ -300,7 +303,7 @@ export function painter(g){
   }else{
    text(byId[ask.id].phrase,cx,top+dy,39,white,'center',352,900);
    const winner=b.winner<0?'':b.winner===0?'あなた':DRIVERS[r.cars[b.winner].driver][1];
-   text(show?(winner?winner+' が '+actions[b.reward][0]+' を獲得！':'今回は獲得者なし'):p.at?'解答を受け付けました':'正しい意味を選んで給油',cx,top+dy*1.64,16,aqua,'center',350);
+   text(show?(winner?winner+' が '+actions[b.reward][0]+' を獲得！':'今回は獲得者なし'):p.at?'解答を受け付けました':(ask.review?'復習  ·  ':'')+bands[byId[ask.id].grade]+'  /  '+posNames[byId[ask.id].pos],cx,top+dy*1.64,16,aqua,'center',350);
   }
   let msg=stage?(show?p.fixed?'整備完了！  発進時に加速':'正しい語順を確認しよう':p.bad>=0?'順番が違うよ':'整備成功でダッシュ！'):show?(p.answer===ask.id?'正解！':'正解は「'+byId[ask.id].ja+'」'):(c.fuel===5?'満タン！  正解で発進時の加速アップ':'正解で燃料 ＋１ ＆ 発進時の加速アップ');
   if(show&&b.index===4)msg+='    ▶  発進！';
@@ -312,7 +315,13 @@ export function painter(g){
    const bad=stage?k===p.bad:p.answer===k&&!good;
    const color=used?'#1c3a61':good?aqua:bad?pink:white;
    const label=stage?n.parts[k]:byId[k].ja;
-   if(show||used||p.at||!stage&&b.age<12){
+   if(!stage&&label.length>8){
+    if(show||p.at||b.age<12)fill(x,z,185,81,color,15);
+    else btn('fuel:'+k,'',x,z,185,81,color);
+    const mid=Math.ceil(label.length/2);
+    text(label.slice(0,mid),x+92,z+28,18,navy,'center',170);
+    text(label.slice(mid),x+92,z+54,18,navy,'center',170);
+   }else if(show||used||p.at||!stage&&b.age<12){
     const w=stage?380:185,h=stage?52:81;
     fill(x,z,w,h,color,15);text(label,x+w/2,z+h/2,21,used?soft:navy,'center',w-15);
    }else btn((stage?'chunk:':'fuel:')+k,label,x,z,stage?380:185,stage?52:81,color,navy,stage?21:20);
@@ -326,7 +335,8 @@ export function painter(g){
   fill(0,H-225,W,225,grad(0,H-225,0,H,['#06163100','#06163168','#061631df']));
   const sy=H-150,gy=H-152,gx=337,on=A.pressed.has('gas'),armed=A.armed;
   const busy=c.cool>r.tick,ready=!busy&&c.fuel>0;
-  const tone=armed?pink:on?aqua:gold;
+  const target=!armed&&ready&&A.screen==='run'?spikeTarget(r,c):-1;
+  const tone=armed||target>=0?pink:on?aqua:gold;
   dot(gx,gy+4,62,'#071632a8');dot(gx,gy,62,'#0c1c3fb0',tone,3);
   dot(gx,gy,on?50:53,on?'#1abfb9ec':'#ffd325ee',white,2.3);
   text('アクセル',gx,gy+10,19,navy,'center',89,900);speed(gx-16,gy-14,10,navy);
@@ -336,6 +346,10 @@ export function painter(g){
    path([-b,-1,0,-b*1.6,b,-1],k?pink:armed?white:ready?tone:'#8195af');g.restore();
   }
   hit('gas',gx-67,gy-66,134,130);
+  if(target>=0||c.aim){
+   fill(gx-46,gy-72,92,27,pink,14,white,1.7);
+   text(c.aim?'ねらい中':'↑ トゲ',gx,gy-58,16,white,'center',80);
+  }
   const side=!c.driftLock&&!c.slowed&&!c.air&&c.v>16?corner(r,c):0;
   const braking=A.pressed.has('brake');
   btn('brake',c.skid?'離して加速！':'ブレーキ',272,H-77,132,56,braking||side?pink:'#812340f0',white,18);
@@ -480,7 +494,9 @@ export function painter(g){
    const left=A.burst.until-r.t,good=A.burst.text==='HIT!',x=good?116:203,y=H*.41+left*46;
    g.save();g.translate(x,y);g.rotate(good?-.13:.09);g.globalAlpha=Math.min(1,left*5);
    const col=good?gold:'#ff7d9c';
-   stars(0,0,col,5);text(A.burst.text,0,2,39+left*9,col,'center',142,900,true,navy,7);g.restore();
+   stars(0,0,col,5);text(A.burst.text,0,2,39+left*9,col,'center',142,900,true,navy,7);
+   if(A.burst.spike)text('ターボ！',0,37,21,white,'center',140,900,true,navy,5);
+   g.restore();
   }
   if(s){
    fill(11,H-226,121,31,panel,14);text(s,71,H-210,14,c.water||c.spin?gold:aqua);
