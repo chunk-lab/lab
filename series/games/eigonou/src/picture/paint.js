@@ -1,3 +1,4 @@
+import {art,shapes,drawProperty,hasProperty} from './property.js';
 import {travel} from './travel.js';
 import {rig} from './rig.js';
 import {labParts} from './meaning.js';
@@ -6,24 +7,7 @@ export const labPaint=(()=>{
  const PI=Math.PI,TAU=2*PI,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x));
  const ink='#193753',teal='#007a73',red='#b73735',gold='#d7661b',white='#fffefa',blue='#235aaf';
  const people={i:'#1352a7',you:'#467636',he:'#bb4e0d',she:'#b52f51',we:'#185a96',they:'#554790'};
- const shapes=new Set(['box','flower','apple','book','ball']);
- const symbols=[[/\b(stone|pebble)\b/,'🪨'],[/\bcan\b/,'🥫'],
-  [/sunny|sunshine|\bsun\b/,'☀️'],[/rain|storm/,'🌧️'],[/snow|winter/,'❄️'],[/cloud/,'☁️'],[/wind/,'💨'],[/fire|hot/,'🔥'],[/light|bright|idea/,'💡'],[/happy|smile|glad|happy/,'😊'],[/sad|upset|cry/,'😢'],[/angry/,'😠'],[/tired|sleep/,'😴'],[/cold/,'🧊'],[/sick/,'🤒'],[/heart|kind|love/,'❤️'],
-  [/\bcat(s)?\b/,'🐈'],[/dog|puppy/,'🐕'],[/horse/,'🐎'],[/chick/,'🐤'],[/bird/,'🐦'],[/fish/,'🐟'],[/rabbit/,'🐇'],[/butterfly/,'🦋'],[/lion/,'🦁'],[/cow/,'🐄'],[/duck/,'🦆'],[/bear/,'🐻'],[/rabbit/,'🐰'],[/elephant/,'🐘'],[/frog/,'🐸'],[/tiger/,'🐅'],
-  [/guitar/,'🎸'],[/piano/,'🎹'],[/drum/,'🥁'],[/song|music|sound/,'🎵'],[/violin/,'🎻'],[/pic(ture)?|photo|painting/,'🖼️'],[/camera/,'📷'],[/film|movie/,'🎬'],[/news|paper/,'📰'],[/notebook|diary/,'📓'],[/letter|mail/,'✉️'],[/pencil/,'✏️'],[/\bpen/,'🖊️'],[/scissors/,'✂️'],[/gift|present/,'🎁'],[/ticket/,'🎫'],[/key/,'🔑'],[/clock|minute|hour|time/,'🕓'],[/watch/,'⌚'],[/month|day|year|week/,'📆'],[/telephone|phone/,'📱'],[/computer/,'💻'],[/money|dollar/,'💵'],[/coin/,'🪙'],[/bag/,'🎒'],[/umbrella/,'☂️'],[/hat/,'👒'],[/dress|shirt/,'👕'],[/shoe/,'👟'],[/bed/,'🛏️'],[/table|chair/,'🪑'],[/lamp/,'💡'],[/window/,'🪟'],[/door/,'🚪'],
-  [/cake/,'🍰'],[/orange/,'🍊'],[/banana/,'🍌'],[/bread/,'🍞'],[/cookie/,'🍪'],[/sandwich/,'🥪'],[/rice/,'🍚'],[/food|meal|lunch|dinner/,'🍽️'],[/pizza/,'🍕'],[/milk/,'🥛'],[/bottle/,'🍼'],[/tea/,'🍵'],[/coffee|cup/,'☕'],[/soup/,'🍲'],[/water|rain/,'💧'],[/tree|park|forest/,'🌳'],[/garden|leaf|leaves/,'🌿'],[/grass|plant/,'🌱'],[/star/,'⭐'],[/moon/,'🌙'],[/world|earth/,'🌎'],[/river|ocean|sea|wave/,'🌊'],[/mountain/,'⛰️'],[/beach/,'🏖️'],[/road|street/,'🛣️'],[/city|town/,'🏙️'],[/house|home/,'🏠'],[/school/,'🏫'],[/hospital/,'🏥'],[/store|shop/,'🏬'],[/building/,'🏢'],[/airplane|plane/,'✈️'],[/train/,'🚃'],[/\bbus\b/,'🚌'],[/\bcar/,'🚗'],[/bike|bicycle/,'🚲'],[/boat|ship/,'⛵'],[/soccer|football/,'⚽'],[/baseball/,'⚾'],[/basketball/,'🏀'],[/tennis/,'🎾'],[/game/,'🎮'],[/medal|gold/,'🏅'],[/doll|toy/,'🧸']
- ];
  const glyphs={steps:'👣',fast:'💨',wheel:'🛞',plane:'✈️',waves:'🌊',flag:'🚩',door:'🚪',hill:'⛰️',jump:'👟',drop:'💧',rain:'🌧️',turn:'↻',feet:'👟',ball:'⚽',parcel:'🎁',hand:'✋',box:'📦',bag:'🎒',cart:'🛒',coin:'🪙',mouth:'🍎',cup:'🥛',food:'🍳',leaf:'🌱',heat:'🔥',tool:'🔧',cut:'✂️',mix:'🌀',anchor:'⚓',moon:'🌙',eye:'👁️',sun:'☀️',beat:'🎵',note:'♪',sound:'🔊',chat:'💬',ask:'?',pen:'✎',book:'📖',ear:'👂',lens:'🔍',star:'✦',heart:'♥',thought:'💭',smile:'😊',shield:'🛡️',check:'✓',compare:'⚖️',clash:'💥',clean:'🧽',breath:'💨',shirt:'👕',clock:'🕘',talk:'💬',spark:'✦'};
- const artMemo=new Map();
- function art(v,raw){
-   const text=String(v||'').toLowerCase(),id=text+'|'+(raw?.id||'');
-   if(artMemo.has(id))return artMemo.get(id);
-   let p=labParts.prop(text);
-   let s=shapes.has(p)?p:symbols.find(([rx])=>rx.test(' '+text+' '))?.[1];
-   if(!s&&raw?.e&&!/^data:/.test(raw.e)&&!['📦','📍','🧑','✨','❔','▫️','🙂'].includes(raw.e))s=raw.e;
-   if(artMemo.size>=320)artMemo.delete(artMemo.keys().next().value);
-   artMemo.set(id,s||'');return s||'';
- }
  function paint(ctx,w,h,s,t=1,effect=1,opts={}){
    if(w<4||h<4||!s)return;
    const mark=(role,x,y,a,b)=>{if(opts.hits)opts.hits.push({role,x,y,a:Math.max(18,a),b:Math.max(18,b)})};
@@ -567,6 +551,7 @@ export const labPaint=(()=>{
      const place=s.place,spoken=part?.en;
      const ja=part?.ja;
      if(s.neg&&isVerb)return [s.displayVerb,'しない・成り立たない'];
+     if(s.state&&isVerb&&!visible('state'))return [s.displayVerb,'どんな？'];
      if(s.question&&focus==='qaux')return [spoken,'本当かな？'];
      if(focus==='place')return [place,labParts.space[s.preposition]||ja||'場所'];
      if(focus==='aux'||focus==='time')return [spoken||s.displayVerb,focus==='time'?ja:s.modal&&spoken?ja:s.perfect?'基準の時点につながる':s.progressive?'動きの途中':s.future?'これから':s.past?'今より前':'今・ふだん'];
@@ -583,6 +568,7 @@ export const labPaint=(()=>{
    backdrop();
    const feeling=s.obj.toLowerCase(), subject=s.subj.toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
+   let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
    if(s.word==='be'&&s.state&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
      const actors=s.cast, count=actors.length;
@@ -605,6 +591,31 @@ export const labPaint=(()=>{
        mark('state',x,floor-130*scale,90*scale,62*scale);
      });
      if(visible('state'))pill(s.obj,middle,floor+10,teal,w*.65,true);
+   }else if(s.word==='be'&&s.state&&!s.cast.length&&!s.passive&&!s.place&&!s.iobj&&
+            s.form!=='exist'&&subject&&subject!=='?'&&hasProperty(feeling)){
+     // Replay reveals the neutral subject first, then the selected property.
+     // Preserve the same anchors as people, including plural noun phrases.
+     const count=s.actors[0]?.pl?2:1;
+     const size=Math.min(area*(blocked?.83:.98),w*.58/count);
+     const x=fit(anchor,size*count/2+3,w-size*count/2-3);
+     const y=mid+(blocked?area*.08:0);
+     const phase=opts.sequence?.length&&focus==='state'
+       ?ease((r-opts.sequence[opts.step].from)/(opts.sequence[opts.step].to-opts.sequence[opts.step].from||1))
+       :ease(r*1.7);
+     if(visible('subj')){
+       placeInTime(x);negX=x;
+       for(let i=0;i<count;i++){
+         const cx=x+(i-(count-1)/2)*size;
+         g.save();g.translate(cx-size/2,y-size/2);
+         drawProperty(g,size,size,subject,visible('state')&&!neg?feeling:'',phase,s.actors[0]);
+         g.restore();
+       }
+       mark('subj',x,y,size*count*.44,size*.44);
+       if(visible('state')){
+         pill(s.obj,x,floor+10,teal,w*.62,true);
+         mark('state',x,floor+10,Math.min(w*.26,9+s.obj.length*4),14);
+       }
+     }
    }else if(/^(?:(?:the|a|my|this|that) )?(?:football|ball)$/.test(subject)&&
        (s.verb==='idle'||s.verb==='go'||s.word==='be'&&path)&&
        (!path||['into','over','through','to','from','out of','under','toward','across','on','in','onto'].includes(way))){
@@ -623,7 +634,7 @@ export const labPaint=(()=>{
    if(blocked&&visible('verb')){
      const text=neg?'×　否定':s.question?'?　疑問':s.modalText||s.modal;
      pill(text,w*.83,top+9,neg?red:inkT,w*.31,true,11);
-     if(neg){let x=w*.5,y=mid+area*.22,a=10*u;disk(x,y,a*1.45,white);for(const f of [-1,1])line([[x-a*f,y-a],[x+a*f,y+a]],red,3.7)}
+     if(neg){let x=negX,y=mid+area*.22,a=10*u;disk(x,y,a*1.45,white);for(const f of [-1,1])line([[x-a*f,y-a],[x+a*f,y+a]],red,3.7)}
    }
    if(!opts.hasTimeBar)time();
    if(opts.choosing){g.restore();return}

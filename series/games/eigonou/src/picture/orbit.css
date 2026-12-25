@@ -142,3 +142,35 @@
 .ct-eigo #slot .orb .orb-controls svg[hidden]{display:none!important}
 .ct-eigo #slot .orb .orb-hint{font-size:clamp(11px,3.7cqw,16px)}
 .ct-eigo #slot .orb .orb-controls .orb-choice.orb-do{width:min(19cqw,19cqh);height:min(19cqw,19cqh)}
+
+/* Don't move the tap targets during the hand-off from subject to predicate. */
+.ct-eigo #slot .orb:not([data-step="more"]) .orb-hint{color:var(--role)}
+.ct-eigo #slot .orb .orb-choice.gate{color:var(--role);border:2px solid var(--role);background:#fffbf6}
+.ct-eigo #slot .orb .orb-choice.gate.small-be{background:var(--role);color:#fff;border:2px solid white;box-shadow:0 0 0 4px #bd3b3221}
+.ct-eigo #slot .orb .orb-choice.gate.small-be:before{content:'';position:absolute;inset:-23px;border-radius:50%}
+.ct-eigo #slot .orb .orb-choice.orb-lead .orb-face{margin:0}
+.ct-eigo #slot .orb .orb-unknown{font-size:clamp(46px,25cqh,95px);color:#245bb0}
+.ct-eigo #slot .orb .orb-petal:not(.aim){border-color:color-mix(in srgb,var(--role) 46%,#fff)}
+.ct-eigo #slot .orb .orb-petal .orb-arrow{background:var(--role)}
+.ct-eigo #slot .orb .orb-choice.orb-object{color:var(--role)}
+.ct-eigo #slot .orb .orb-controls .orb-body.orb-offset{z-index:1}
+.ct-eigo #slot .orb .orb-controls.pull-left [data-orb=have],.ct-eigo #slot .orb .orb-controls.pull-right [data-orb=do]{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .ct-eigo #slot .orb .orb-controls .orb-petal:not(.aim) :is(.orb-face,.pic-art){animation:orb-focus .16s ease-out}
+ .ct-eigo #slot .orb [data-board=verbs] .orb-offset .orb-face{animation:orb-left .18s ease-out}
+ .ct-eigo #slot .orb [data-board=verbs] .orb-do b{animation:orb-center .18s ease-out}
+ .ct-eigo #slot .orb .orb-controls .orb-lead{transition:translate .11s}
+ @keyframes orb-focus{from{scale:.62;opacity:.4}to{scale:1;opacity:1}}
+ @keyframes orb-left{from{translate:69% 0}to{translate:0 0}}
+ @keyframes orb-center{from{translate:25cqw 0}to{translate:0 0}}
+}
+.ct-eigo #slot .orb .orb-controls .orb-mini b.orb-long{font-size:clamp(10px,2.9cqw,13px);letter-spacing:-.35px}
+@media(prefers-reduced-motion:no-preference){
+ .ct-eigo #slot .orb [data-board=C] .orb-controls .orb-petal:not(.aim) .orb-face{animation:orb-branch .17s ease-out}
+ @keyframes orb-branch{from{translate:var(--from-x) var(--from-y);opacity:.25}to{translate:0 0;opacity:1}}
+}
+.ct-eigo #slot .orb .orb-controls button.orb-part{height:10%;min-height:22px;width:16%;background:none;box-shadow:none;border:none;border-radius:10px;align-items:flex-end}
+.ct-eigo #slot .orb .orb-controls button.orb-part b{display:grid;place-items:center;height:17px;width:17px;font-size:10px;border-radius:50%;color:#a03a21;background:#fff9ed;border:1px solid #d99b7a}
+.ct-eigo #slot .orb .orb-controls button.orb-part.aim b{background:#ad372a;color:white}
+.ct-eigo #slot .orb .orb-controls:has(.orb-do.aim,.orb-petal.aim) .orb-part b{opacity:0}
+.ct-eigo #slot .orb .orb-controls .orb-choice.gate b{font-size:clamp(16px,5.3cqw,23px)}

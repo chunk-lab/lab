@@ -187,3 +187,14 @@
 .ct-eigo #dkpanel #tline .rs{width:5px;height:5px}
 .ct-eigo #dkpanel #tline .rs.base{opacity:0}
 .ct-eigo #dkpanel #tline .tnm{top:22px}
+
+/* The role that is being filled is the same in the picture and word views. */
+.ct-eigo .pic-home{--role:#685693}
+.ct-eigo .pic-home[data-step="S"],.ct-eigo .pic-home[data-step="question"]{--role:#245bb0}
+.ct-eigo .pic-home:is([data-step="V"],[data-step="aux"]){--role:#bd3b32}
+.ct-eigo .pic-home:is([data-step="C"],[data-step="R"],[data-step="O"]){--role:#137460}
+.ct-eigo #slot .pic-home:not(.orb) .pic-word{flex-direction:column;padding:2px 8px;min-height:42px;gap:1px}
+.ct-eigo #slot .pic-home:not(.orb) .pic-word small{font-size:10px}
+.ct-eigo #slot .pic-home .pic-word[aria-current] small:before{content:'';display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;background:currentColor;border-radius:50%}
+.ct-eigo #slot .pic-home .pic-word[aria-current]{background:var(--role);color:#fff}
+.ct-eigo .pic-home .pic-caption strong{color:var(--role)}

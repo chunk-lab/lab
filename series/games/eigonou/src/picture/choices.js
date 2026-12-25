@@ -2,9 +2,13 @@
 // Never use the example corpus as a whitelist. Opening a shelf does not edit APP.S.
 import {LEX, MD, N, V, predV, needsObj} from '../engine.js';
 import {APP} from '../play.js';
-import {SB,sbM,sbField,sbDo,sbVerbList,sbSetIobj,SB_FRAMES} from '../slot.js';
+import {SB,sbM,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
 import {routeChoices,motionPaths} from '../loc.js';
 import {reelSet} from '../reel.js';
+import {bigAdd,bigMake} from '../bigdict.js';
+import {objRankBig} from '../objrank.js';
+import {subjectTraits} from './traits.js';
+export {subjectTraits};
 
 export const persons={I:'わたし',you:'あなた',he:'彼',she:'彼女',we:'自分を含む',they:'自分以外'};
 const groups={
@@ -13,6 +17,8 @@ const groups={
     ['🎓','人・仕事','teacher student friend doctor nurse boy girl man woman player'],
     ['🐕','生き物','dog cat bird rabbit fish horse elephant bear lion duck cow'],
     ['🌳','自然','tree flower sky sun moon mountain river star water sea'],
+    ['🍎','食べ物・飲み物','apple bread sandwich cake pizza egg banana orange rice water juice coffee tea milk'],
+    ['🌳','場所','park school garden town city classroom shop library beach station house room'],
     ['🏙️','街・乗り物','school shop park car bus bike train boat plane building house'],
     ['🎒','身の回り','book bag phone pen ball box key chair desk watch pencil camera']
   ],
@@ -69,8 +75,10 @@ export function choose(role,row){
      for(const s of Object.values(m.subs||{}))if(s.c?.share)s.c.subj=ref;
      if((ref===m.iobj&&['p:i','p:you'].includes(ref))||(ref==='p:we'&&m.iobj==='p:i'))m.iobj=null;
    });
- }else if(role==='R')sbSetIobj(row.data[2]);
+ }else if(role==='R')sbSetIobj(row.data[2],true);
+ else if(role==='V'&&row.data[3]==='b')sbBeSet(true);
  else if(row.ref&&(role==='S'||role==='O')){
+   if(row.fromDictionary)bigAdd('things',row.raw);
    const np=SB.np[role];
    if(np&&(np.adj?.length||np.post||np.det&&np.det!=='auto')){
      sbField(r,k).pick(row.data);return;
@@ -111,7 +119,7 @@ export function options(role){
    return item;
  }
  function getWords(names){return names.split(' ').map(n=>labels.get(n)).filter(Boolean)}
- let first=[];
+ let first=[], traits;
  if(role==='S'||role==='O'||role==='C'){
    if(role==='S')for(const [en,ja] of Object.entries(persons))add([en,ja],N('p:'+en.toLowerCase()),en.toLowerCase());
    const f=sbField(...field[role]);
@@ -125,8 +133,31 @@ export function options(role){
      const it=add(pair,entry?.o);
      if(it&&role!=='C')it.ref=entry?.ref;
    }
-   const names=role==='S'?'i you he she we they':role==='C'?'happy sad tired busy hungry fine':popular[word]||popular.default;
-   first=getWords(names);
+   if(role==='S'){
+     const it=add(['it','それ'],N('p:it'));if(it)it.ref='p:it';
+     // The full dictionary normally registers these nouns on a verb's
+     // object list. Offer the same IDs for a first-word selection too.
+     if(!predV(m))for(const key of ['flower','park','school','town','city','shop','library','beach','station','room']){
+       if(labels.has(key))continue;
+       const e=objRankBig('n',key);
+       if(!e)continue;
+       const [,raw]=bigMake('n',e,'obj');
+       const item=add([key,raw.ja],raw);
+       if(item){item.ref='t:'+raw.id;item.fromDictionary=true}
+     }
+   }
+   if(role==='C'){
+     traits=subjectTraits(m.subj);
+     const allowed=new Set(LEX.states.filter(x=>!x.noun).map(x=>x.en.toLowerCase()));
+     traits.keys=traits.keys.map(k=>allowed.has(k)&&labels.has(k)?k:'');
+     if(!traits.keys.includes(traits.default))traits.default=traits.keys.find(Boolean);
+     if(traits.keys.includes('full'))labels.get('full').ja='いっぱい';
+     if(traits.keys.includes('thin'))labels.get('thin').ja='薄い';
+     first=getWords([traits.default,...traits.keys.filter(k=>k!==traits.default)].join(' '));
+     // Use the same short list at the front of Browse and Dictionary.
+     const rest=rows.filter(row=>!first.includes(row));
+     rows.splice(0,rows.length,...first,...rest);
+   }else first=getWords(role==='S'?'i you he she we they':popular[word]||popular.default);
  }else if(role==='V'){
    const base={...m,subj:m.subj||'p:i'};
    for(const x of sbVerbList(base,'')){
@@ -159,7 +190,7 @@ export function options(role){
    if(members.length)shelves.push({icon,title,members});
  }
  for(const row of rows){if(first.length>=6)break;if(!first.includes(row))first.push(row)}
- return {rows,first:first.slice(0,6),shelves};
+ return {rows,first:first.slice(0,6),shelves,traits};
 }
 // Keep exact spellings first, including a separate word inside a longer chunk.
 export function search(rows,input){

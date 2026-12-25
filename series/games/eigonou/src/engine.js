@@ -95,7 +95,19 @@ export function predV(c){ return c.pred && c.pred.k==='v' ? V(c.pred.id) : null;
 export let INTENS;
 export function attrJa(a){ return a.jt==='na'? a.ja+'な' : adjJa(a,'plain'); }
 export function withAdjEn(np, adj){ const m=np.match(/^(a|an)\s+(.*)$/i); if(m) return (/^[aeiou]/i.test(adj)?'an ':'a ')+adj+' '+m[2]; const d=np.match(/^(the|some|my|your|his|her|our|their|its)\s+(.*)$/i); if(d) return d[1]+' '+adj+' '+d[2]; return adj+' '+np; }
-export function predS(c){ const s = c.pred && c.pred.k==='s' ? ST(c.pred.id) : null; if(!s) return s;
+export function predS(c){ let s = c.pred && c.pred.k==='s' ? ST(c.pred.id) : null; if(!s) return s;
+ // The same state has a different sense with a container or a tangible subject.
+ // Keep the weather reading of "It is hot/cold" and personal feelings.
+ if(c.subj&&c.subj!=='p:it'&&(s.id==='full'||s.id==='hot'||s.id==='cold'||s.id==='x_thin')){
+  const n=N(c.subj);
+  if(n&&!n.animal&&(c.subj[0]==='t'||n.thing)){
+   if(s.id==='x_thin'){
+    if(/\b(?:book|notebook|textbook|dictionary|novel|magazine|paper|page|sheet)s?$/i.test(n.en))s={...s,ja:'薄い'};
+   }else if(s.id==='full')s={...s,ja:'いっぱい'};
+   else if(!/\b(?:weather|day|morning|night|summer|winter|spring|fall|autumn|room|city|town|outside|classroom|house|park|season)s?$/i.test(n.en))
+    s={...s,ja:s.id==='hot'?'熱い':'冷たい'};
+  }
+ }
  if(s.loc){ const al=typeof locAlive==='function'&&locAlive(c); return Object.assign({},s,{ja:s.jn+'に'+(al?'いる':'ある'),al}); }
  if(s.noun && c.adj && ST(c.adj)){ const a=ST(c.adj); return Object.assign({},s,{en:withAdjEn(s.en,a.en), pl:s.pl? a.en+' '+s.pl : s.pl, ja:attrJa(a)+s.ja}); }
  if(!s.noun && c.intens && !c.degree && INTENS[c.intens]){ const w=INTENS[c.intens]; return Object.assign({},s,{en:w[0]+' '+s.en, ja:w[1]+s.ja}); }

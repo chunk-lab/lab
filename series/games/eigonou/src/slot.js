@@ -131,7 +131,21 @@ export let SB_FRAMES;
 export let FRAME_SET;
 export function sbSetFrame(id){ const m=sbM(); if(!m.pred){ SB.pend=id; SB.nxt=null; sbDraw(); return; } SB.pend=null; APP.hist.push(snapshot()); setModal(m,id); if(m.modal!==id) toast('この動きとは組めません'); try{ normalize(); render(); }catch(e){} SB.nxt=null; sbDraw(); }
 export function sbAfterVerb(){ const m=sbM(); if(SB.pend){ const id=SB.pend; SB.pend=null; setModal(m,id); if(m.modal!==id) toast('この動きとは組めません'); } }
-export function sbBeSet(){ SB.np.O=null; SB.np.C=null; SB.beDef=true; sbDo(()=>{ const m=sbM(); const c=reelCands('state',Object.assign({},m,{subj:m.subj||'p:i',pred:{k:'s',id:(LEX.states.find(x=>!x.noun)||LEX.states[0]).id}})); reelSet('state',m,(c.find(x=>!(ST(x)||{}).noun))||c[0]); sbAfterVerb(); }); SB.beDef=true; SB.nxt='O'; sbDraw(); }
+export function sbBeSet(empty=false){
+ SB.np.O=null; SB.np.C=null; SB.beDef=true;
+ sbDo(()=>{
+  const m=sbM();
+  // The picture builder can display a linking verb with an empty complement.
+  // Classic reels keep their original initial value.
+  let state=null;
+  if(!empty){
+   const c=reelCands('state',Object.assign({},m,{subj:m.subj||'p:i',pred:{k:'s',id:(LEX.states.find(x=>!x.noun)||LEX.states[0]).id}}));
+   state=c.find(x=>!(ST(x)||{}).noun)||c[0];
+  }
+  reelSet('state',m,state); sbAfterVerb();
+ });
+ SB.beDef=true; SB.nxt='O'; sbDraw();
+}
 export function sbPickVerb(e){ const kind=e[3]; if(kind==='f'){ sbSetFrame(e[2]); return; } if(kind==='b'){ sbBeSet(); return; }
  if(kind==='s'){ SB.beDef=false; SB.np.C=null; SB.nxt='T'; sbDo(()=>{ reelSet('state',sbM(),e[2]); sbAfterVerb(); }); return; }
  SB.nxt=null; sbDo(()=>{ reelSet('verb',sbM(),e[2]); sbAfterVerb(); const v=predV(sbM()); SB.nxt=(v&&needsObj(sbM()))?'O':(SB.lv>=3?'T':null); }); }
@@ -211,7 +225,7 @@ export function sbCells0(r){ const m=sbM(), role=sbRoleOf(r); const out=[];
  if(r==='L'){ const f=m.lead&&LEADF(m.lead), t=m.time&&FRT(m)&&TM(m.time); return {cells:[{k:'lead',t:'つなぎ',v:f?f.en:'',cl:''},{k:'ltime',t:'いつ',v:t?t.en:'',cl:''}],main:'lead'}; }
  if(r==='T'){ const p=m.place&&PL(m.place), t=m.time&&!FRT(m)&&TM(m.time); return {cells:[{k:'place',t:'どこで',v:p?p.en:'',cl:''},{k:'time',t:'いつ',v:t?t.en:'',cl:''}],main:'place'}; }
  return {cells:[],main:null}; }
-export function sbSetIobj(ref){ SB.np.O=SB.np.O; sbDo(()=>{ const mm=sbM(); mm.iobj=ref||null; if(ref) mm.dts=mm.obj?'pp':'oo'; }); }
+export function sbSetIobj(ref,keepOrder=false){ sbDo(()=>{ const mm=sbM(); const editing=keepOrder&&!!mm.iobj; mm.iobj=ref||null; if(ref&&!editing) mm.dts=mm.obj?'pp':'oo'; }); }
 export function sbIsDt(){ const m=sbM(), v=predV(m); return !!(v&&v.dt&&sbRole()==='O'); }
 export function sbIobjBar(){ const m=sbM(); const OBJ={i:'me',he:'him',she:'her',we:'us',they:'them'}; const cur=String(m.iobj||'').replace(/^p:/,'');
  let h='<div class="slbar"><div class="auxcap'+(m.iobj?'':' nudge')+'">だれに</div>';

@@ -5,15 +5,15 @@ import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
 import {travel} from './travel.js';
 import {labParts} from './meaning.js';
-import {slotRole,slotKey,roleName,verb} from './choices.js';
+import {verb,subjectTraits} from './choices.js';
+import {ribbon} from './ribbon.js';
+import {drawProperty} from './property.js';
 import {SB,sbM,sbBeSet,sbNPd,DK_MB} from '../slot.js';
 import {APP,passOk,openVc} from '../play.js';
-import {MD,allowedModals,allowedTenses,predV,sentenceJa,setModal} from '../engine.js';
+import {allowedModals,allowedTenses,predV,sentenceJa,setModal} from '../engine.js';
 import {vcForms} from '../vcomp.js';
 import {toast,SET,save} from '../common.js';
 
-const titles={S:'主役',V:'動き・状態',C:'どんな？',O:'何を？',R:'誰に？',P:'場所・経路',T:'いつ？',M:'様子',L:'はじめに',more:'つづき'};
-const faces=['happy','excited','kind','relaxed','sad','tired','shy','afraid'];
 const actions=['make','show','give','watch','live','hold','see','find'];
 const legs=['walk','run','kick','jump','sit','stand','go','dance'];
 const hands=['throw','show','give','push','drop','hold','take','catch'];
@@ -21,8 +21,6 @@ const pronouns=['you','she','he','there','here','we','plural','they'];
 const recipients=['you','her','him','','','us','plural','them'];
 const questions=['Who','Which','What','When','Where','How','Why','Whose'];
 const whs=['subj','obj','obj','time','place','manner','why','obj'];
-const groups={S:'blue',V:'red',C:'green',O:'green',R:'green'};
-const capitalize=s=>s.replace(/^./,v=>v.toUpperCase());
 function el(parent,tag,cls,text){
  const node=document.createElement(tag);node.className=cls;
  if(text!=null)node.textContent=text;
@@ -82,11 +80,11 @@ function gesture(surface,target,guard,{start,move,end,cancel}){
 }
 export function createOrbit(){
  const stroke=createStroke();
- let page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
+ let subjectY=23,page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
  function reset(next){
    if(next!=='V')lastWord=0;
    page=next==='V'&&prefix?'verbs':'';preview='';route='';
-   if(next==='S'||!next){prefix='';ask='';det='the'}
+   if(next==='S'||!next){subjectY=23;prefix='';ask='';det='the'}
  }
    function question(){
      if(!ask)return {wh:null};
@@ -98,7 +96,7 @@ export function createOrbit(){
    if(role==='S'&&prefix){
      m.q=question();
      if(prefix==='be'){
-       sbBeSet();
+       sbBeSet(true);
        if(['state','place'].includes(m.q?.wh)){m.pred={k:'s',id:null};SB.beDef=false}
        prefix=ask='';
      }else if(prefix==='have')m.tense='perf';
@@ -137,6 +135,13 @@ export function createOrbit(){
    function pick(k){
      const row=typeof k==='string'?keys.get(k.toLowerCase()):k;
      if(!row){shelf();return}
+     if(role==='S'){
+       // Keep the vertical anchor of the subject circle, including a flick.
+       if(page==='things'||page==='people'||page==='plural'){
+         const button=Array.from(tab.buttons.keys()).find(b=>b.dataset.orb===row.key);
+         subjectY=parseFloat(button?.style.top)||50;
+       }else subjectY=prefix?50:row.key==='it'?77:23;
+     }
      if(role==='S'&&row.ref&&!row.person&&row.key!=='it'&&page==='things'){
        const np=sbNPd('S');np.det=det;
      }
@@ -176,24 +181,9 @@ export function createOrbit(){
    btn(top,'','辞書',()=>select(role==='more'?'P':role,'dict'));
    if(fresh&&!prefix&&!ask&&!page)btn(top,'pic-example','例文',ui.examples);
    else btn(top,'pic-reset','↺ 最初から',()=>{reset('S');ui.clear()});
-   const line=el(panel,'div','pic-line');
-   function chip(id,en,key,label){
-     const b=btn(line,'pic-word '+(groups[id]||'gold')+(key?'':' blank'),null,()=>select(id),role===id);
-     if(key)b.dataset.labKey=key;
-     el(b,'small','',label||titles[id]);el(b,'b','',en);
-     return b;
-   }
    const parts=d?.model.parts||[];
-   if(ask&&!m.subj)chip('S',ask,'question','疑問詞').setAttribute('aria-pressed','false');
-   if(prefix&&!m.subj&&!m.pred){
-     chip('S',ask?prefix:capitalize(prefix),'question-aux','問いかけ').setAttribute('aria-pressed','false');
-   }
-   parts.forEach((p,i)=>{
-     const id=p.role==='wh'?'S':p.role==='by'?'S':p.role==='subj'&&m.passive?'O':slotRole[p.role]||'more';
-     let en=i?p.en:capitalize(p.en);
-     if(!route&&ready&&i===parts.length-1&&!/[.!?]$/.test(en))en+=m.q?'?':'.';
-     const b=chip(id,en,p.key,({wh:'疑問詞',qaux:'問いかけ',neg:'否定',aux:'助動詞',by:'動かす人',subj:'主役'})[p.role]);
-     if(p.role==='verb'&&v){
+   ribbon(panel,{role,d,m,ready,select,guard,page,ask,prefix,route,onVerb(line,b){
+       if(!v)return;
        b.onclick=guard(()=>{
          const t=performance.now();
          if(lastWord&&t-lastWord<340){lastWord=0;form('prog')}
@@ -210,14 +200,7 @@ export function createOrbit(){
            }
          }
        });
-     }
-   });
-   if(SB.pend)chip('V',MD(SB.pend).en,null,'助動詞');
-   if(route)chip('P',route,null,'経路');
-   if(page==='aux')chip('V','have / be / do',null,'問いかけ').setAttribute('aria-pressed','true');
-   else if(role!=='more'&&(!parts.some(p=>p.role===slotKey[role])||route))chip(role,route?'何の中？':roleName[role],null,titles[role]);
-   if(fresh&&!prefix&&!ask){chip('V','…',null).disabled=true;chip('more','…',null,'つづき').disabled=true}
-   if(line.scrollWidth>line.clientWidth)line.scrollLeft=Math.max(0,(line.querySelector('[aria-pressed=true]')||line.lastChild).offsetLeft-12);
+   }});
    const field=el(panel,'div','orb-field');
    field.dataset.board=page||role;
    const help=el(field,'div','orb-hint');
@@ -225,6 +208,7 @@ export function createOrbit(){
    const tab=stroke.mount(canvas,guard);
    tab.touch=scene.touch;
    function message(s){help.textContent=s}
+   help.setAttribute('role','status');
    function showNative(){
      if(d){
        field.insertBefore(stage,canvas);
@@ -239,7 +223,7 @@ export function createOrbit(){
      const b=at(btn(canvas,'orb-choice '+cls,null,fn),x,y);
      b.dataset.orb=key;tab.add(b,fn);
      if(extra)extra(b);
-     if(text)el(b,'b','',text);
+     if(text)el(b,'b',text.length>=9?'orb-long':'',text);
      return b;
    }
 
@@ -351,7 +335,7 @@ export function createOrbit(){
        return;
      }
      if(prefix)return personMenu();
-     const intro='タップで選ぶ　押したまま次の絵にも進めます';
+     const intro='主役を選ぶ　人は上・物は下';
      message(intro);
      const person=spot(50,23,'i','I',()=>pick('i'),'large orb-start',b=>figure(b,'i','',true));
      person.dataset.pick='I';label(person,'人');
@@ -432,13 +416,17 @@ export function createOrbit(){
    }
    function body(where,pose='idle'){
      where.replaceChildren();
+     if(m.q?.wh==='subj'){el(where,'b','orb-unknown','?');return}
      if(human)figure(where,who,pose);
-     else if(labParts.prop(d?.subj))object(where,labParts.prop(d.subj));
-     else el(where,'b','',d?.subj||'…');
+     else property(where,subjectTraits(m.subj).subject,pose==='idle'?'':pose);
+   }
+   function property(where,name,word){
+     const c=picture(where,'orb-face',230,190);
+     drawProperty(c.getContext('2d'),c.width,c.height,name,word);
    }
    function verbs(){
      if(page==='phrases'){
-       message('be に続く表現');
+       message('be を使う表現を選ぶ');
        const set=entries.filter(row=>row.data[3]==='s'&&row.key.split(' ').length>2);
        const rail=el(canvas,'div','orb-phrases');
        for(const r of set){
@@ -449,16 +437,25 @@ export function createOrbit(){
      }
      if(page==='verbs'||page==='feet'||page==='hands'){
        const feet=page==='feet',hand=page==='hands';
-       const hint=feet?'足の動き　右は kick':hand?'手の動き　右は give':human?'中央からフリック　右は give':'中央から動きを選ぶ';
+       const hint=feet?'足の動き　右は kick':hand?'手の動き　右は give':
+         prefix==='ing'?'進行中の動きを選ぶ':human?'中央からフリック　手や足もタップできます':'中央から動きを選ぶ';
        message(hint);
-       const person=spot(30,51,'body',null,()=>sub(''),'orb-body orb-offset');
+       const person=spot(29,50,'body',null,()=>sub(''),'orb-body orb-offset');
+       person.setAttribute('aria-label','have・be・do に戻る');
        person.dataset.skip='1';body(person);
+       if(human&&m.q?.wh!=='subj'){
+         for(const [key,name,y] of [['hands','手',51],['feet','足',61]]){
+           const area=spot(29,y,'part-'+key,name,()=>sub(key),'orb-part');
+           area.setAttribute('aria-label',name+'の動き');
+           area.dataset.end='1';
+         }
+       }
        const hub=spot(50,50,'do','do',()=>{},'orb-do red');
        const shortcuts=feet?legs:hand?hands:human?actions:['go','fall','move','stop','drop','roll','come','turn'];
        function previewVerb(k){
          const row=keys.get(k);
          message(row?k+'　'+row.ja:hint);
-         if(!human)return;
+         if(!human||m.q?.wh==='subj')return;
          if(!Object.prototype.hasOwnProperty.call(ui.previews,k)){body(person);return}
          person.replaceChildren();
          const c=picture(person,'orb-face',300,360),g=c.getContext('2d');
@@ -467,48 +464,60 @@ export function createOrbit(){
        ring(hub,shortcuts.map(k=>(x,y)=>keys.has(k)?artBtn(keys.get(k),x,y,'orb-mini'):null),()=>keys.has('do')?pick('do'):shelf(),previewVerb);
        return;
      }
-     message(human?'タップで be　左フリックで do　右で熟語':'主役をタップで be　下は go');
-     const person=spot(50,46,'body',null,()=>pick('be'),'orb-body');
+     message('be で状態　← 動きを選ぶ　熟語 →');
+     const y=subjectY;
+     const bodyY=y<=50?y+(100-y)*.54:y*.46;
+     const person=spot(50,bodyY,'body',null,()=>pick('be'),'orb-body orb-lead');
+     person.style.height=(Math.max(y,100-y)*.73)+'%';
+     person.setAttribute('aria-label',(d?.subj||'主役')+' の状態を選ぶ');
      body(person);
-     const be=spot(50,50,'be','be',()=>pick('be'),'small-be');
-     const have=spot(19,50,'have','have',()=>pick('have'),'aux violet');label(have,'持つ');
-     const act=spot(81,50,'do','do',()=>sub('verbs'),'aux red');label(act,'動き');act.dataset.lead='1';
-     const wires=[have,act];
-     if(human){
-       spot(81,23,'state','ようす',()=>pick('be'),'orb-link',b=>figure(b,mood,'happy',true));
-       const foot=spot(50,83,'feet','足',()=>sub('feet'),'tiny body-link');
-       const hand=spot(22,71,'hands','手',()=>sub('hands'),'tiny body-link');
-       foot.dataset.lead=hand.dataset.lead='1';wires.push(foot);
-       if(keys.has('kick'))artBtn(keys.get('kick'),78,76,'orb-mini');
-     }else if(keys.has('go'))wires.push(artBtn(keys.get('go'),50,79,'item'));
-     spokes(50,50,wires);
-     tab.flick=(base,dx,dy,hit,p,up)=>{
+     const have=spot(19,y,'have','have',()=>pick('have'),'aux gate');
+     label(have,'持つ');
+     const be=spot(50,y,'be','be',()=>pick('be'),'small-be gate');
+     const act=spot(81,y,'do','do',()=>sub('verbs'),'aux gate');
+     label(act,'動き');act.dataset.lead='1';
+     spokes(50,y,[have,act]);
+     // Only the three gates are choices. Horizontal gestures from be
+     // move the subject, whereas direct taps select the adjacent gates.
+     tab.flick=(base,dx,dy,hit)=>{
        if(base!==be&&base!==person)return hit;
-       if(Math.abs(dx)>Math.abs(dy)){
-         if(dx<0)return slide;
-         return expressions;
-       }
+       if(Math.abs(dx)>Math.abs(dy))return dx<0?slide:expressions;
        return hit;
      };
-     // These two gestures move the whole view, not the underlying word.
-     const slide=spot(19,50,'slide','do',()=>sub('verbs'),'aux red swipe-tag');
-     const expressions=spot(81,50,'idioms','熟語',()=>sub('phrases'),'aux swipe-tag');
-     slide.dataset.skip=expressions.dataset.skip='1';
+     const slide=spot(19,y,'slide','do',()=>sub('verbs'),'aux red swipe-tag');
+     const expressions=spot(81,y,'idioms','熟語',()=>sub('phrases'),'aux swipe-tag');
+     for(const b of [slide,expressions]){
+       b.dataset.skip='1';b.tabIndex=-1;b.setAttribute('aria-hidden','true');
+     }
      tab.preview=b=>{
        canvas.classList.toggle('pull-left',b===slide);
        canvas.classList.toggle('pull-right',b===expressions);
      };
    }
    function feelings(){
-     const title='表情を選ぶ　上は happy';
+     const traits=dataFor().traits,thing=traits.kind==='thing'&&m.q?.wh!=='subj';
+     const title=traits.title+(traits.keys[0]?'　↑ '+traits.keys[0]:'');
      message(title);
      const hub=spot(50,50,'mood',null,()=>{},'orb-body middle');
-     body(hub,preview);
-     const list=ring(hub,faces.map(k=>(x,y)=>keys.has(k)?artBtn(keys.get(k),x,y,'orb-mini'):null),
-       ()=>keys.has('happy')?pick('happy'):shelf(),k=>{
-         preview=k;body(hub,k);message(k?k+'　'+keys.get(k).ja:title)
+     const center=keys.get(traits.default);
+     hub.setAttribute('aria-label',center?.en||'一覧');
+     function render(k){
+       if(thing){hub.replaceChildren();property(hub,traits.subject,k)}
+       else body(hub,k);
+     }
+     render(preview);
+     const list=ring(hub,traits.keys.map(k=>(x,y)=>keys.has(k)?artBtn(keys.get(k),x,y,'orb-mini',null,
+       thing?b=>property(b,traits.subject,k):null):null),
+       ()=>center?pick(center):shelf(),k=>{
+         if(preview===k)return;
+         preview=k;render(k);message(k?k+'　'+keys.get(k).ja:title)
        });
-     for(const b of list)if(b)b.dataset.end='1';
+     for(const b of list)if(b){
+       b.dataset.end='1';
+       // The art comes from be, but touch regions are ready immediately.
+       b.style.setProperty('--from-x',(50-parseFloat(b.style.left))*.82+'cqw');
+       b.style.setProperty('--from-y',(subjectY-parseFloat(b.style.top))*.82+'cqh');
+     }
      spot(83,92,'ing','動き -ing',()=>{prefix='ing';select('V')},'tiny');
    }
    function objects(){
@@ -640,17 +649,17 @@ export function createOrbit(){
    }
    if(role==='more'&&d)btn(foot,'lab-order','語順再生',()=>scene.replay(true));
    else if(!ui.takeBack||page||role==='P'||ready)btn(foot,'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
-   if(ready){
+   if(role==='V'&&human&&['verbs','feet','hands'].includes(page)){
+     if(!ready)btn(foot,'','絵で探す',()=>select(role,'browse'));
+     btn(foot,'feet','足の動き',()=>sub('feet')).dataset.orb='feet';
+     btn(foot,'hands','手の動き',()=>sub('hands')).dataset.orb='hands';
+   }else if(ready){
      btn(foot,'',role==='P'?'場所一覧':'＋ 経路',()=>role==='P'?shelf('P'):select('P'));
      btn(foot,'','つづき',()=>shelf('more'));
      btn(foot,'pic-finish','完成 ✓',ui.finish);
    }else{
      btn(foot,'','絵で探す',()=>select(role,'browse'));
      if(role==='R')btn(foot,'','物から',()=>select('O'));
-     if(role==='V'&&human&&page){
-       btn(foot,'feet','足の動き',()=>sub('feet')).dataset.orb='feet';
-       btn(foot,'hands','手の動き',()=>sub('hands')).dataset.orb='hands';
-     }
      if(role==='S'&&prefix)btn(foot,'','物を選ぶ',()=>sub('things'));
    }
    const tools=el(controls,'div','orb-tools');
@@ -671,7 +680,7 @@ export function createOrbit(){
 
  }
  return {draw,reset,afterPick,
-   menu:()=>({page,prefix,ask,route,det}),
-   restore:state=>{({page,prefix,ask,route,det}=state)},
+   menu:()=>({page,prefix,ask,route,det,subjectY}),
+   restore:state=>{({page,prefix,ask,route,det,subjectY}=state)},
    cancel:stroke.cancel,dispose:stroke.dispose,supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
 }

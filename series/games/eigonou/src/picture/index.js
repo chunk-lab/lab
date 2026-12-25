@@ -7,10 +7,13 @@ import {labExamples} from './examples.js';
 import {ENV} from '../env.js';
 import {APP, snapshot, undo, renderScene, set_renderScene} from '../play.js';
 import {SB, sbM, sbDraw, sbDo, sbOpen, sbReset, setPictureSlot} from '../slot.js';
-import {LEX, sentenceComplete, sentenceJa, MD} from '../engine.js';
+import {LEX, sentenceComplete, sentenceJa, predS} from '../engine.js';
 import {toast} from '../common.js';
 import {labParts, conceptForDraft, draftFocus} from './meaning.js';
 import {rig} from './rig.js';
+import {ribbon} from './ribbon.js';
+import {subjectTraits} from './traits.js';
+import {drawProperty} from './property.js';
 import {labPaint} from './paint.js';
 import {labSenses} from './senses.js';
 import {createScene} from './scene.js';
@@ -39,7 +42,6 @@ export function mountPicture(root){
   if(APP.view==='play'){sbDraw();current.sync()}
 }
 const symbols={eat:'🍴',drink:'🥤',sleep:'💤',jump:'↟',swim:'🏊',talk:'💬',listen:'👂',say:'💬',look:'👀',want:'💭',hear:'👂',write:'✍️',read:'📖',be:'☺',see:'👀',love:'❤️',think:'💭',give:'🎁',go:'➜',goals:'🥅',stone:'🪨',pebble:'🪨',can:'🥫',play:'🎯',study:'📖',happy:'😊',busy:'⏰',hungry:'🍽️',fine:'😃',friend:'👋',teacher:'🧑‍🏫',mother:'👩',father:'👨',school:'🏫',buy:'🛍️',watch:'👀',cook:'🍳',boy:'👦',girl:'👧',people:'👥'};
-const colors={S:'blue',V:'red',O:'green',C:'green',R:'green',T:'gold',P:'gold',M:'gold',L:'gold'};
 function element(parent,tag,cls,content){
  const node=document.createElement(tag);node.className=cls;
  if(content!=null)node.textContent=content;
@@ -57,9 +59,6 @@ function previewPic(g,who,action,ph,x,y,z){
  const pose=rig.pose(action,ph,item,false);
  g.save();g.translate(x,y);g.scale(z,z);
  rig.person(g,who,pose,'back');
- if(['kick','give','hold'].includes(action)){
-   g.save();g.translate(pose.prop.x,pose.prop.y);rig.symbol(g,item,54);g.restore();
- }
  rig.person(g,who,pose,'front');g.restore();
 }
 function makeView(root){
@@ -131,14 +130,19 @@ function makeView(root){
  function guard(f){return (...args)=>{if(!disposed)try{return f(...args)}catch(e){failed(e)}}}
  function reset(next,sub='first'){orbit.reset(next);role=next;mode=sub;query='';offset=0;group=null}
  function select(next,sub){
+   // A switch between a circle and its word list is not a new sentence.
+   const menu=orbit.menu(),same=next===role&&(sub||'first')!==mode;
    reset(next,sub);
+   if(same)orbit.restore(menu);
    draw(slot,true);
  }
  function art(parent,row){
    const key=row.key, motion=role==='V'&&Object.prototype.hasOwnProperty.call(previews,key);
    const who=row.person||({me:'i',him:'he',her:'she',us:'we',them:'they',you:'you'})[role==='R'?key:''];
    const prop=labParts.prop(key);
-   const figure=who||motion||['ball','box','apple','book','flower'].includes(prop);
+   const trait=role==='C'?dataFor().traits:null;
+   const example=trait?.kind==='thing'&&trait.keys.includes(key);
+   const figure=who||motion||example||['ball','box','apple','book','flower'].includes(prop);
    const box=element(parent,'span','pic-art');
    box.setAttribute('aria-hidden','true');
    if(!figure){
@@ -147,12 +151,13 @@ function makeView(root){
      return;
    }
    const person=motion?(previous?.cast[0]||'i').replace('Peer',''):'';
-   const id=role+':'+key+':'+person;
+   const id=role+':'+key+':'+person+':'+(example?trait.subject:'');
    let img=thumbnails.get(id);
    if(!img){
      img=document.createElement('canvas');img.width=174;img.height=152;
      const g=img.getContext('2d');
-     if(who){
+     if(example)drawProperty(g,174,152,trait.subject,key);
+     else if(who){
        const group=labParts.cast('p:'+who);
        group.forEach((p,i)=>previewPic(g,p,'idle',0,group.length===1?87:i?124:50,149,group.length===1?.46:.422));
      }else if(motion)previewPic(g,person,key,previews[key],key==='kick'?60:key==='give'?70:84,143,.405);
@@ -173,7 +178,19 @@ function makeView(root){
    const selected=role,old=previous,step=remember();
    if(selected==='S')root.querySelector('#slundo')?.remove();
    inCommit=true;
-   try{choose(selected,row);orbit.afterPick(selected,row)}finally{inCommit=false}
+   try{
+     const oldState=selected==='S'&&old?.state&&!SB.beDef&&predS(sbM());
+     choose(selected,row);orbit.afterPick(selected,row);
+     const m=sbM();
+     if(oldState&&!oldState.noun&&old?.sid!==m.subj&&m.pred?.k==='s'&&m.pred.id){
+       const before=subjectTraits(old.sid),after=subjectTraits(m.subj);
+       // Editing the subject keeps a compatible explicit state, but a new
+       // type of subject should not inherit a human expression or vice versa.
+       if((before.kind!==after.kind||before.keys.includes(oldState.en))&&!after.keys.includes(oldState.en)){
+         SB.beDef=true;SB.np.C=null;m.pred={k:'s',id:null};
+       }
+     }
+   }finally{inCommit=false}
    cache=null;
    rememberDone(step);
    const next=nextRole();
@@ -278,7 +295,8 @@ function makeView(root){
        const s=model.scenes.m;
        s.obj='';s.gloss='どんな感じ？';s.actors[1]=null;
        s.tokens=s.tokens.filter(p=>p.role!=='state');
-       model.parts=model.parts.filter(p=>p.role!=='state');
+       s.signature=s.tokens.map(p=>p.en).join(' ');
+       model.parts=model.parts.filter(p=>p.cl!=='m'||p.role!=='state');
        model.identity+='|pending-state';
        model.signature=model.parts.map(p=>p.en).join(' ');
      }
@@ -313,26 +331,8 @@ function makeView(root){
      const clear=button(bar,'pic-reset','↺ 最初から',()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset();draw(slot,true)});if(!d&&!SB.pend){
        clear.remove();button(bar,'pic-example','例文',()=>labExamples(examples,root));
      }
-     const line=element(panel,'div','pic-line');
-     const parts=d?.model.parts||[];
-     const used=new Set();
-     function chip(id,label,key){
-       const b=button(line,'pic-word '+(colors[id]||'gold')+(!key?' blank':''),label,guard(()=>select(id)),role===id);
-       if(key)b.dataset.labKey=key;
-       else b.disabled=(id==='V'&&!m.subj)||(id==='O'&&!m.pred);
-       used.add(id);
-     }
-     for(const part of parts){
-       if(SB.beDef&&part.role==='state')continue;
-       const id=slotRole[part.role]||'more';
-       chip(id,(used.size?part.en:part.en.replace(/^./,s=>s.toUpperCase())),part.key);
-     }
-     if(!used.has('S'))chip('S','だれ？');
-     if(SB.pend)chip('V',MD(SB.pend).en);
-     if(!used.has('V')&&!SB.pend)chip('V','どうする？');
-     if(!m.pred||!used.has('O')&&nextRole()==='O')chip('O','なにを？');
-     if(nextRole()==='R')chip('R','だれに？');
-     if(SB.beDef)chip('C','どんな？');
+     const {ask,prefix}=orbit.menu();
+     ribbon(panel,{role,d,m,ready,select,guard,ask,prefix});
      const strip=element(panel,'div','pic-translate');
      strip.textContent=ready?sentenceJa(APP.S):SB.pend?'つづく動きを選ぼう':role==='V'?'次はどうする？':role==='R'?'渡す相手を選ぼう':role==='O'?'動きの先にあるものを選ぼう':'';
      if(d){
@@ -358,8 +358,6 @@ function makeView(root){
      const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}));
      done.disabled=!ready;
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
-     const target=line.querySelector('[aria-pressed=true]')||line.lastElementChild;
-     if(target&&target.offsetLeft+target.offsetWidth>line.clientWidth)line.scrollLeft=target.offsetLeft+target.offsetWidth-line.clientWidth+5;
      return true;
    }catch(e){failed(e);return false}
  }
