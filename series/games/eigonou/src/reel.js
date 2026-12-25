@@ -3,6 +3,7 @@ import { say, toast } from './common.js';
 import { LEX, MD, MN, MODALS, N, P, PL, ST, T, TM, V, allowedModals, allowedTenses, cap, needsObj, predS, predV, sentenceComplete, sentenceParts, sentenceText } from './engine.js';
 import { ENV, onDoc } from './env.js';
 import { MPAT } from './idioms.js';
+import { FRAME_SET } from './slot.js';
 import { objRankRefs } from './objrank.js';
 import { APP, armFin, entry, esc, finModal, hlJaStr, hlTrack, isNegChunk, mannerFits, mutate, objFits, openFinish, passOk, pick, render, renderScene, resetAll, snapshot, stateFitsSubj, verbFitsSubj } from './play.js';
 import { vcOf } from './vcomp.js';
@@ -37,7 +38,15 @@ export function reelCands(kind, m){
  if(kind==='aux'){ return [null].concat(reelModals(m)); }
  return [];
 }
-export function reelModals(m){ const a=allowedModals(m).map(x=>x.id); const all=(window.allowedModalsAll||allowedModals)(m).map(x=>x.id); FRAME_IDS.forEach(id=>{ if(all.includes(id)&&!a.includes(id)) a.push(id); }); return a; }
+export function reelModals(m){
+ const a=allowedModals(m).map(x=>x.id), all=(window.allowedModalsAll||allowedModals)(m).map(x=>x.id);
+ // Both the reel and the slot editor can supply a frame. Keep an explicitly
+ // selected slot frame through later edits without expanding the modal bar.
+ const keep=id=>{if(all.includes(id)&&!a.includes(id))a.push(id)};
+ FRAME_IDS.forEach(keep);
+ if(m.modal&&FRAME_SET?.has(m.modal))keep(m.modal);
+ return a;
+}
 export function reelVal(kind,m){ return {subj:m.subj,verb:m.pred&&m.pred.k==='v'?m.pred.id:null,obj:m.useObj?m.obj:null,state:m.pred&&m.pred.k==='s'?m.pred.id:null,place:m.place,time:m.time,manner:m.manner,aux:m.modal||null,freq:m.freq||null}[kind]; }
 export function reelLabel(kind,val){ if(val==null) return kind==='aux'?'—':'なし'; if(kind==='freq'){ const f=(FREQADV||[]).find(x=>x.id===val); return f?f.en:val; } try{
  if(kind==='subj'||kind==='obj') return N(val).en.replace(/^(a|an) /,'');

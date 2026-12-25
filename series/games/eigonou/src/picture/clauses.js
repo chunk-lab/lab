@@ -1,0 +1,230 @@
+import './degree.css';
+import {CONJS,LEX,REALMOD,ST,V,N,agrOf,clauseComplete,isPerson,newClause,nounObj,predV,setModal,vform} from '../engine.js';
+import {vcForms} from '../vcomp.js';
+import {reelCands} from '../reel.js';
+import {SB,sbVerbList} from '../slot.js';
+import {relAble,stateFitsSubj,verbLabel} from '../play.js';
+import {subjectTraits} from './traits.js';
+
+const animate=r=>isPerson(r)||N(r)?.animal;
+const pronouns='i you he she we they it'.split(' ');
+const sortTop=(rows,ids)=>{
+ const rank=r=>{const n=ids.indexOf(r[2]);return n===-1?ids.length:n};
+ return rows.sort((a,b)=>rank(a)-rank(b));
+};
+function people(object,skip){
+ const rows=[];
+ for(const p of LEX.people){
+   const ref='p:'+p.id;
+   if(ref===skip||p.hidden||p.typed||object&&p.thing)continue;
+   rows.push([object?nounObj(ref):p.en,p.ja,ref]);
+ }
+ if(!object)for(const t of LEX.things)if(!t.hidden&&!t.typed&&t.en&&!t.en.includes('{'))rows.push([t.en,t.ja,'t:'+t.id]);
+ return sortTop(rows,pronouns.map(x=>'p:'+x));
+}
+function simpleVerb(v){
+ return LEX.verbs.find(x=>x.en===v.en&&!x.caus&&!x.prep&&!x.tail&&x.fr!=='cl');
+}
+// A lexical variant (e.g. caus_watch) still requires its own complement.
+// Revert to the plain sense before clearing or replacing that complement.
+export function cleanClause(m,role){
+ if(role!=='O'||!m.subs.caus||animate(m.obj))return;
+ const v=predV(m),base=v?.caus&&simpleVerb(v);
+ if(base){m.pred={k:'v',id:base.id};delete m.subs.caus}
+}
+
+// Build a complete subordinate clause off-model. Cancelling the panel must
+// leave the sentence, undo history, speech and native slot state untouched.
+function compose(box,edit,m,{kind,form,main,state,head}){
+ const v=predV(m),vc=kind==='comp'&&form,want=vc&&v?.id==='want_o',caus=kind==='caus';
+ const c=newClause(),sub={c},grid=document.createElement('div');
+ grid.className='pic-degrees pic-clauses';box.append(grid);
+ if(vc)c.vform=form;
+ if(head){sub.head=head;sub.gap='s'}
+ let actor=caus||main?.dt?m.obj||m.iobj:null;
+ const inherited=()=>actor||m[head]||(m.passive?m.obj:m.subj)||'p:i';
+ function finish(){
+   edit(()=>{
+     if(want){
+       setModal(m,'want');
+       Object.assign(m,{pred:c.pred,obj:c.obj,useObj:c.useObj,iobj:null,oadj:null,poss:null,freeObj:false});
+       if(c.place)m.place=c.place;
+       delete m.subs.comp;delete m.subs.caus;
+       SB.np.O=null;
+       return;
+     }
+     if(caus||kind==='comp'&&main){
+       m.pred={k:'v',id:main.id};
+       m.obj=caus?actor:null;m.iobj=main.dt?actor:null;
+       m.useObj=true;
+       if(!caus){SB.np.O=null;m.oadj=m.poss=null}
+       delete m.subs.comp;delete m.subs.caus;
+     }
+     m.subs[kind]=sub;
+   });
+ }
+ function btn(text,note,fn,cls){
+   const b=document.createElement('button'),en=document.createElement('b'),ja=document.createElement('small');
+   b.type='button';b.onclick=fn;if(cls)b.className=cls;
+   en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
+ }
+ function step(title,prompt,rows,choose,back){
+   grid.replaceChildren();
+   const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
+   if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
+   const input=document.createElement('input');
+   input.type='search';input.placeholder='英語・日本語で探す';input.setAttribute('aria-label',prompt);
+   if(rows.length>14)grid.append(input);
+   function draw(){
+     const fixed=input.parentNode?input:titleEl;
+     while(grid.lastChild!==fixed)grid.lastChild.remove();
+     const q=input.value.trim().toLowerCase();
+     const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
+     function more(i){
+       for(const [en,ja,id] of hits.slice(i,i+16))btn(en,ja,()=>choose(id,en));
+       if(hits.length>i+16){
+         const next=btn('次の候補','もっと見る',()=>{next.remove();more(i+16)});
+       }
+     }
+     if(hits.length)more(0);
+     else if(q)btn('該当なし','検索をクリア',()=>{input.value='';draw()});
+     else btn('ほかの動き','動詞を選び直す',back);
+   }
+   input.oninput=draw;draw();box.scrollTop=0;
+ }
+ function verbs(title,back){
+   c.pred=null;c.obj=null;c.useObj=false;
+   const subj=c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
+   const finite=kind==='conj'||kind==='rel'||kind==='comp'&&!vc;
+   const shape=finite?c.tense:form==='ing'?'ing':'base';
+   const list=[];
+   for(const [word,ja,id] of sbVerbList(ctx,'')){
+     const x=V(id);
+     if((caus||kind==='purpose')&&x.stative||want&&x.stative&&['like','love','know','see','hope'].includes(id))continue;
+     const inflected=vform(x,shape,agr);
+     list.push([inflected+word.slice(x.en.length),ja,id,word]);
+   }
+   sortTop(list,['run','play','go','walk','swim','eat','read','study','sleep','jump','kick','watch','smile','dance']);
+   if(!caus||main.caus==='to')list.unshift([vform('be',shape,agr),'状態・ようす','be','be']);
+   step(title,'どうする？',list,(id,en)=>{
+     const prefix=title+' '+en;
+     if(id==='be'){states(prefix,()=>verbs(title,back));return}
+     const x=V(id);
+     c.pred={k:'v',id};c.useObj=x.fr==='tr';
+     if(x.fr==='tr'||x.fr==='both'){
+       const rows=reelCands('obj',{...c,subj}).filter(r=>N(r)&&r!==subj).map(r=>[nounObj(r),N(r).ja,r]);
+       if(id==='play')sortTop(rows,['t:soccer','t:baseball','t:tennis','t:piano']);
+       if(x.fr==='both')rows.unshift(['このまま','目的語なし',null]);
+       step(prefix,'何を？',rows,r=>{c.obj=r;c.useObj=!!r;finish()},()=>verbs(title,back));
+     }else if(x.motion){
+       const rows=LEX.places.filter(p=>!p.hidden&&!p.loc&&p.to).map(p=>[p.to,p.jat||p.ja,p.id]);
+       rows.unshift(['このまま','行き先なし',null]);
+       step(prefix,'どこへ？',rows,id=>{c.place=id;finish()},()=>verbs(title,back));
+     }else finish();
+   },back);
+ }
+ function states(title,back){
+   const ctx={...c,subj:c.subj||inherited()};
+   const traits=subjectTraits(ctx.subj);
+   const rows=LEX.states.filter(s=>!s.noun&&!s.loc&&!s.hidden&&stateFitsSubj(ctx,s)).map(s=>[s.en,s.ja,s.id]);
+   const order=[traits.default,...traits.keys];
+   const rank=x=>order.includes(x[0])?order.indexOf(x[0]):order.length;
+   rows.sort((a,b)=>rank(a)-rank(b));
+   step(title,'どんな？',rows,id=>{c.pred={k:'s',id};finish()},back);
+ }
+ function subjects(title,back){
+   step(title,'だれ・なにが？',people(false),(ref,en)=>{c.subj=ref;verbs(title+' '+en,()=>subjects(title,back))},back);
+ }
+ function start(){
+   if(kind==='conj'){
+     // Complex conjunctions requiring inversion, a paired expression or
+     // a missing argument need a different clause template.
+     const rows=CONJS.filter(x=>!x.conc&&!['ifx','butalso','nor','i_nomatterwhat'].includes(x.id))
+       .map(x=>[x.en,x.ja,x.id]);
+     sortTop(rows,['and','but','because','when','if','so','or','before','after','while']);
+     step('＋ 文','どうつなぐ？',rows,(id,en)=>{
+       sub.conj=id;sub.front=false;
+       c.tense=['i_eversince','i_thelasttime','i_lasttime'].includes(id)||m.tense.startsWith('past')?'past':'pres';
+       subjects(en,start);
+     });
+   }else if(kind==='rel'){
+     const ref=m[head];verbs(N(ref).en+(isPerson(ref)?' who':' that'));
+   }else if(kind==='purpose')verbs('to');
+   else if(vc)verbs(verbLabel(v)+(form==='to'?' to':''));
+   else if(caus){
+     const next=(ref,back)=>{
+       actor=ref;
+       const title=main.en+' '+nounObj(actor)+(form==='to'?' to':'');
+       if(state)states(title,back);else verbs(title,back);
+     };
+     if(m.obj||m.iobj)next(m.obj||m.iobj);
+     else step(main.en,'だれを？',people(true,m.subj),ref=>next(ref,start));
+   }else{
+     const next=(ref,back)=>{
+       actor=ref;c.cif=main?.whOnly?1:null;c.that=!c.cif;
+       if(main?.id==='wish')c.tense='past';
+       subjects((actor?nounObj(actor)+' ':'')+(c.cif?'if':'that'),back);
+     };
+     if(main?.dt&&!m.obj&&!m.iobj)step(main.en,'だれに？',people(true,m.subj),ref=>next(ref,start));
+     else next(main?.dt?(m.obj||m.iobj):null);
+   }
+ }
+ start();
+}
+
+export function clauseActions(m){
+ const out=[];
+ if(m.type!=='normal'||!m.pred?.id)return out;
+ const add=(key,label,kind,settings={},example)=>out.push({key,label,example,open:(box,edit)=>compose(box,edit,m,{kind,...settings})});
+ const v=predV(m),s=m.pred.k==='s'&&ST(m.pred.id);
+ if(!m.passive&&!['obj','action','state'].includes(m.q?.wh)){
+   if(v&&!m.obj&&!m.iobj){
+     const want=v.id==='want_o'&&!m.semi&&(!m.modal||REALMOD.includes(m.modal));
+     for(const form of want?['to']:vcForms(v)){
+       const to=form==='to';
+       add('vc-'+form,to?'to ＋ 動詞':'動詞 ＋ ing','comp',{form,main:v},verbLabel(v)+(to?' to run':' running'));
+     }
+   }
+   if(v&&!v.prep&&!v.tail){
+     const who=m.obj||m.iobj,canUse=!who||animate(who);
+     if(canUse&&!(m.obj&&m.iobj)){
+       for(const id of ['caus_'+v.en,'caus_'+v.en+'b']){
+         const main=V(id);if(!main?.caus)continue;
+         const form=main.caus,what=who?nounObj(who):'人';
+         const phrase=v.en+' '+(who?what:m.subj==='p:he'?'her':'him');
+         if(main.id==='caus_make')add('caus-state',what+' ＋ 形容詞','caus',{main,state:true},phrase+' happy');
+         const suffix={to:' to run',ing:' running',bare:' run'}[form];
+         add('caus-'+form,what+' ＋ '+({to:'to 動詞',ing:'動詞のing形',bare:'動詞の原形'})[form],'caus',{main,form},phrase+suffix);
+       }
+     }
+     const main=v.fr==='cl'?v:LEX.verbs.find(x=>x.fr==='cl'&&x.en===v.en);
+     if(main&&(!who||main.dt&&canUse)&&!(m.obj&&m.iobj))add('clause',main.whOnly?'if ＋ 文':'that ＋ 文','comp',{main},main.whOnly?'if she is …':'that she is …');
+   }
+   if(s&&!m.sobj&&!m.degree&&window.CLADJ?.test(s.en))add('clause','that ＋ 文','comp');
+ }
+ if(clauseComplete(m,'main')){
+   if(v&&!v.stative&&!m.passive)add('purpose','目的　to …','purpose',{},'〜するために');
+   add('conj','接続詞 ＋ 文','conj',{},'and / but / because …');
+   const head=relAble(m.obj)&&!m.passive?'obj':relAble(m.subj)&&!m.passive?'subj':'';
+   if(head)add('rel','関係代名詞','rel',{head});
+ }
+ for(const [key,name] of [['rel','関係代名詞の文'],['purpose','目的の to …'],['conj','接続詞の文'],['caus','相手の動き・状態'],['comp','続く文']]){
+   if(!m.subs[key])continue;
+   const change=key==='caus'||key==='comp'&&v?.fr==='cl';
+   const base=change&&v&&simpleVerb(v);
+   // Think and let cannot stand with just a direct object.
+   if(change&&!base)continue;
+   const complement=key==='comp'&&m.subs.comp.c.vform;
+   const label=complement?'動詞の後を名詞に':key==='comp'&&base?'文の代わりに名詞':name+'を外す';
+   out.push({key:'remove-'+key,label,apply:()=>{
+     delete m.subs[key];
+     if(base){
+       m.pred={k:'v',id:base.id};
+       if(!base.dt)m.iobj=null;
+       if(base.id==='make'){m.obj=m.oadj=null;SB.np.O=null}
+     }
+     if(base||complement)m.useObj=true;
+   }});
+ }
+ return out;
+}

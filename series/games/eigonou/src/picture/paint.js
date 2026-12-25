@@ -528,7 +528,7 @@ export const labPaint=(()=>{
         }
        }
        const detail=focus==='place'?s.place:isVerb||focus==='aux'?s.type.cue:part?.en||s.displayVerb;
-       if(detail)pill(detail,m,floor+8,inkT,w*.32,true,Math.max(10,captionSize-1));
+       if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,w*.32,true,Math.max(10,captionSize-1));
      }
      let left=s.subj.replace(/^./,z=>z.toUpperCase());
      if(s.who==='we')left='We · 自分も';if(s.who==='they')left='They · 自分以外';
@@ -566,7 +566,7 @@ export const labPaint=(()=>{
      return [s.displayVerb||s.subj||s.obj,s.soccer?'サッカーをする':s.gloss||s.type.cue];
    }
    backdrop();
-   const feeling=s.obj.toLowerCase(), subject=s.subj.toLowerCase();
+   const feeling=(s.state&&s.actors[1]?.en||s.obj).toLowerCase(), subject=s.subj.toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
    let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
@@ -631,6 +631,28 @@ export const labPaint=(()=>{
        }
      }
    }else if(s.rig)animateActors();else diagram();
+   // Keep the real subject on the timeline. Compare the property, not
+   // the character's size. Reveal the peer only when its word is reached.
+   if(s.state&&visible('state')&&!neg&&['more','as','most'].includes(s.degree)&&
+      (s.degree==='most'||s.comparison&&visible('than'))&&area>85){
+     const most=s.degree==='most',equal=s.degree==='as';
+     const side=position>.1?.2:.776,x=w*side,y=mid+area*.04,size=Math.min(w*.204,area*.58);
+     const row=most?3:2,heights=most?[.37,.6,.95]:[.92,equal?.92:.5];
+     const baseline=y+size*.19;
+     box(x-size*.6,y-size*.54,size*1.2,size*1.07,'#ffffffec',12,'#dccdb6',1);
+     const bar=size*.16,span=size*.27;
+     for(let j=0;j<row;j++){
+       const hi=heights[j]*size*.5*ease(r*2.5);
+       const bx=x+span*(j-(row-1)/2);
+       box(bx-bar/2,baseline-hi,bar,hi,j===(most?2:0)?blue:teal,bar*.18);
+     }
+     if(most)label('★',x+span,y-size*.36,size*.24,gold);
+     else if(s.against?.length)members(s.against,x+span*.5,baseline+size*.14,size*.12);
+     if(!most)label(equal?'＝':'＞',x,baseline-size*.15,size*.15,ink);
+     const note=most?(visible('scope')&&s.comparison||'いちばん'):s.comparison;
+     pill(note,x,y+size*.65,teal,w*.25,true,11);
+     mark(most?'scope':'than',x,y,size*.6,size*.68);
+   }
    if(blocked&&visible('verb')){
      const text=neg?'×　否定':s.question?'?　疑問':s.modalText||s.modal;
      pill(text,w*.83,top+9,neg?red:inkT,w*.31,true,11);

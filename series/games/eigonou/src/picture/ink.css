@@ -1,0 +1,21 @@
+/* Same role variables as the native sentence and completion bars. Color the
+   words as well as the rim. Keep the role visible during a change or replay. */
+.ct-eigo #slot .pic-line .pic-word{--hue:var(--c,var(--rM))}
+.ct-eigo #slot .pic-line [data-role=S]{--c:var(--rS)}
+.ct-eigo #slot .pic-line [data-role=V]{--c:var(--rV)}
+.ct-eigo #slot .pic-line [data-role=O]{--c:var(--rO)}
+.ct-eigo #slot .pic-line [data-role=R]{--c:var(--rI)}
+.ct-eigo #slot .pic-line [data-role=C]{--c:var(--rC)}
+.ct-eigo #slot .pic-line :is([data-cat=place],[data-cat=time],[data-cat=manner],[data-cat=freq],[data-cat=with],[data-cat=lead],[data-cat=mthan],[data-cat=scope]){--c:var(--rM)}
+.ct-eigo #slot .pic-line [data-cat=subj]{--c:var(--rS)}
+.ct-eigo #slot .pic-line [data-cat=pred]{--c:var(--rV)}
+.ct-eigo #slot .pic-line :is(.pos-wh,[data-lab-key=question]){--c:var(--wh)}
+.ct-eigo #slot .pic-home .pic-line .pic-word b{color:inherit}
+.ct-eigo #slot .pic-home .pic-line .pic-word[aria-current]{background:var(--hue)}
+.ct-eigo #slot .pic-home .pic-line .pic-word.hlc b{
+ color:var(--hue);color:color-mix(in srgb,var(--hue) 58%,black);
+ background:#ffe27a;border-radius:5px;box-shadow:0 0 0 2px #ffe27a;
+}
+.ct-eigo #slot .pic-home .pic-line .pic-word.lab-lit{background:#ffe486;color:#172b49}
+/* Retain the hue on the yellow marker, even at 12px on a compact display. */
+.ct-eigo .pic-home :is(.mhl,.thl,.nhl,.qhl) mark.hlw{color:color-mix(in srgb,currentColor 65%,black)}

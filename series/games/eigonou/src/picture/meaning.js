@@ -54,6 +54,14 @@ export const labParts = (()=>{
   function read(){
     let parts=sentenceParts(APP.S).filter(p=>p.en&&!p.hole&&!p.subStart&&!p.subEnd).map(p=>({...p,role:p.key.split('.').pop(),cl:p.key.split('.')[0]}));
     const main=APP.S.main;
+    // Before a complement is chosen the native engine holds its preposition
+    // back. Keep it attached to the verb for the draft and spoken cue only.
+    const waiting=predV(main);
+    if(waiting?.prep&&!main.obj&&!main.subs?.comp&&!['obj','action'].includes(main.q?.wh)&&
+       !parts.some(p=>p.cl==='m'&&p.role==='prep')){
+      const part=parts.find(p=>p.cl==='m'&&p.role==='verb');
+      if(part&&!part.en.endsWith(' '+waiting.prep))part.en+=' '+waiting.prep;
+    }
     if(!parts.length&&!main.subj&&!main.pred&&!main.thing)return null;
     const scenes={};
     for(const key of new Set(['m',...parts.map(p=>p.cl)])){
@@ -89,6 +97,7 @@ export const labParts = (()=>{
       const identity=JSON.stringify([key,sid,cl.iobj,word,thing,place,tense,neg,cl.modal,cl.q,tokens.map(x=>x.en)]);
       const core=word==='be'?(cl.type==='exist'?'そこにある':st?.ja||'状態'):gloss;
       scenes[key]={key,tokens,who,cast:cast1,sid,recipient,receiver:recipient,receivers:receiver,other:recipient,actors:[subj,target,rec],
+        degree:cl.degree,comparison:txt('than')||txt('scope'),against:cl.than?cast(cl.than,N(cl.than)):[],
         word,verb:action,displayVerb:tn,gloss:core,type,rig:canRig,pending,item,soccer,subj:subjectLabel,obj:objLabel,iobj:txt('iobj')||rec?.obj||rec?.en||'',
         passive:!!cl.passive,state,form:cl.type,place,preposition,time:txt('time'),manner:txt('manner'),freq:txt('freq'),modal:cl.modal,modalText:txt('aux'),neg,
         question:!!cl.q,tense,future,past,progressive,perfect,theme:tense.startsWith('past')?'#98521c':future?'#6545bd':'#047c71',

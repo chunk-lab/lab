@@ -1,0 +1,9 @@
+.ct-eigo #slot .pic-degrees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;grid-column:1/-1;width:100%;min-width:0}
+.ct-eigo #slot .pic-degrees button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:46px;padding:5px 4px;border:1px solid #dedad2;border-radius:11px;color:#214467;background:white;white-space:normal;overflow-wrap:anywhere;line-height:1.18}
+.ct-eigo #slot .pic-degrees button[aria-pressed=true]{background:#dcf4ed;color:#12624b;border-color:#479983}
+.ct-eigo #slot .pic-degrees button b{font-size:15px}
+.ct-eigo #slot .pic-degrees button small{font-size:12px;font-weight:600}
+.ct-eigo #slot .pic-degrees .degree-title,.ct-eigo #slot .pic-degrees input{grid-column:1/-1;min-height:39px;flex-direction:row;gap:8px;align-items:center}
+.ct-eigo #slot .pic-degrees .degree-title{background:#e6effe;color:#154e99}
+.ct-eigo #slot .pic-degrees input{min-width:0;width:100%;font-size:16px;padding:6px 9px;border:1px solid #c3d1dd;border-radius:10px;color:#203458;background:#fff}
+.ct-eigo #slot .pic-degrees input{user-select:text;-webkit-user-select:text}

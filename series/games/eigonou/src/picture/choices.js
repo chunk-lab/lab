@@ -1,12 +1,13 @@
 // Resolve the small, stable shelves against today's native vocabulary (including user sets).
 // Never use the example corpus as a whitelist. Opening a shelf does not edit APP.S.
-import {LEX, MD, N, V, predV, needsObj} from '../engine.js';
-import {APP} from '../play.js';
+import {LEX, MD, N, V, predV, needsObj, setModal} from '../engine.js';
+import {APP,objFits,verbFitsSubj} from '../play.js';
 import {SB,sbM,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
 import {routeChoices,motionPaths} from '../loc.js';
-import {reelSet} from '../reel.js';
+import {reelSet,reelFix} from '../reel.js';
 import {bigAdd,bigMake} from '../bigdict.js';
-import {objRankBig} from '../objrank.js';
+import {compatibleFrame} from './phrases.js';
+import {objRankRefs,objRankBig} from '../objrank.js';
 import {subjectTraits} from './traits.js';
 export {subjectTraits};
 
@@ -39,15 +40,26 @@ const groups={
     ['🤝','人・生き物','friend teacher mother father boy girl baby dog cat flower bird fish']
   ]
 };
-const popular={
-  kick:'ball stone can pebble football box',give:'flower book ball gift apple letter',
-  hold:'book ball flower box apple bag',eat:'apple bread sandwich cake pizza banana',
-  drink:'water milk tea juice coffee soda',read:'book letter newspaper magazine story message',
-  play:'soccer baseball tennis piano guitar basketball',write:'letter book story name message word',
-  throw:'ball stone box apple paper bag',open:'door box window book bag bottle',
-  see:'dog cat bird friend doctor flower',ride:'bike horse bus train bicycle car',
-  default:'book apple ball flower bag water'
-};
+// Preserve the original illustrated shortcuts for specific verbs. Other
+// verbs use the learning dictionary in its original ranked order.
+const props={
+  eat:'apple bread sandwich cake pizza banana',drink:'water milk tea juice coffee soda',
+  read:'book letter newspaper magazine story message',play:'soccer baseball tennis piano guitar basketball',
+  write:'letter book story name message word',throw:'ball stone box apple paper bag',
+  open:'door box window book bag bottle',see:'dog cat bird friend doctor flower',ride:'bike horse bus train bicycle car',
+  kick:'ball stone can pebble football box',give:'flower book ball gift apple letter',hold:'book ball flower box apple bag'};
+export function takesObject(m){
+ const v=predV(m);
+ return !!v&&v.fr!=='cl'&&!m.subs?.comp?.c?.vform&&!['obj','action'].includes(m.q?.wh)&&
+   (needsObj(m)||v.fr==='both');
+}
+export function objectPrompt(m){
+ const v=predV(m);
+ if(!v)return '何を？';
+ if(v.prep)return v.prep+' のあとに来る人・物は？';
+ if(v.t?.length&&v.t.every(t=>t==='person'||t==='animal'))return '誰を？';
+ return ({watch:'何を見る？',give:'何を渡す？',kick:'何を蹴る？',hold:'何を持つ？',show:'何を見せる？',read:'何を読む？',eat:'何を食べる？',drink:'何を飲む？'})[v.id]||'何を？';
+}
 const short=s=>String(s||'').trim().toLowerCase().replace(/^(?:the|a|an|my|our|his|her|their) /,'');
 export const roleName={S:'だれ・なに？',V:'どうする？',O:'なにを？',R:'だれに？',C:'どんな感じ？',P:'どこで・どこへ？',T:'いつ？',M:'どんなふうに？',L:'はじめに'};
 export const slotKey={S:'subj',V:'verb',O:'obj',R:'iobj',P:'place',T:'time',M:'manner',C:'state',L:'lead'};
@@ -59,14 +71,19 @@ export function nextRole(){
  if(!m.subj)return 'S';
  if(!m.pred||SB.pend)return 'V';
  if(SB.beDef)return 'C';
- if(m.q?.wh==='obj')return 'more';
- if(verb()==='give'&&!m.iobj&&!m.obj)return 'R';
- if(!m.obj&&predV(m)&&(needsObj(m)||popular[verb()]||predV(m).fr==='both'))return 'O';
+ if(!takesObject(m))return 'more';
+ if(predV(m).id==='give'&&!m.iobj&&!m.obj)return 'R';
+ if(!m.obj)return 'O';
  return 'more';
 }
 export function choose(role,row){
  const m=sbM(),[r,k]=field[role];
  SB.r=r;SB.sub=k;SB.nxt=null;
+ if(role==='V'&&row.data[3]==='v'&&predV(m)?.id!==row.data[2]){
+   // Do not let the subject's last object turn into the next verb's answer.
+   const v=V(row.data[2]);
+   if(m.obj&&!objFits(v,m.obj))SB.np.O=null;
+ }
  if(role==='S'&&row.person){
    SB.np.S=null;
    sbDo(()=>{
@@ -77,6 +94,9 @@ export function choose(role,row){
    });
  }else if(role==='R')sbSetIobj(row.data[2],true);
  else if(role==='V'&&row.data[3]==='b')sbBeSet(true);
+ else if(role==='V'&&row.data[3]==='f'&&!m.pred){
+   sbDo(()=>{SB.pend=null;setModal(m,row.data[2]);reelFix(m)});
+ }
  else if(row.ref&&(role==='S'||role==='O')){
    if(row.fromDictionary)bigAdd('things',row.raw);
    const np=SB.np[role];
@@ -123,12 +143,28 @@ export function options(role){
  if(role==='S'||role==='O'||role==='C'){
    if(role==='S')for(const [en,ja] of Object.entries(persons))add([en,ja],N('p:'+en.toLowerCase()),en.toLowerCase());
    const f=sbField(...field[role]);
+   const v=role==='O'?predV(m):null;
+   const sense=v?.caus?LEX.verbs.find(x=>x.en===v.en&&!x.caus&&!x.prep&&!x.tail&&x.fr!=='cl')||v:v;
+   const ranked=sense?objRankRefs(sense.id)||[]:[];
    const refs=new Map();
    for(const [pool,tag] of [[LEX.people,'p:'],[LEX.things,'t:']]) for(const o of pool){
      const k=o.en.toLowerCase().replace(/^(the|a|an) /,'');
      if(!refs.has(k)||/^an? /.test(o.en))refs.set(k,{o,ref:tag+o.id});
    }
-   for(const pair of f.all()){
+   const pool=f.all();
+   if(v){
+     // Include multi-word and big dictionary entries omitted by sbNounAll.
+     // Resolve homographs by reference, never by whichever label came last.
+     const addRef=ref=>{
+       const n=N(ref);if(!n||ref===m.subj||ref===m.iobj)return;
+       const name=n.pron?n.obj||n.en:n.en.replace(/^(a|an|the) /i,'');
+       const it=add([name,n.ja],n);
+       if(it)it.ref=ref;
+     };
+     for(const ref of ranked)addRef(ref);
+     for(const id of ['you','he','she','i','we','they','it'])if(N('p:'+id)?.pron)addRef('p:'+id);
+   }
+   for(const pair of pool){
      const entry=refs.get(pair[0].toLowerCase());
      const it=add(pair,entry?.o);
      if(it&&role!=='C')it.ref=entry?.ref;
@@ -157,14 +193,24 @@ export function options(role){
      // Use the same short list at the front of Browse and Dictionary.
      const rest=rows.filter(row=>!first.includes(row));
      rows.splice(0,rows.length,...first,...rest);
-   }else first=getWords(role==='S'?'i you he she we they':popular[word]||popular.default);
+   }else if(role==='S')first=getWords('i you he she we they');
+   else if(v){
+     first=getWords(props[sense.id]||'').filter(x=>x.ref&&x.ref!==m.iobj&&x.ref!==m.subj);
+     const rankedSet=new Set(ranked);
+     const relevant=rows.filter(it=>it.ref&&it.ref!==m.iobj&&it.ref!==m.subj&&(rankedSet.has(it.ref)||objFits(sense,it.ref)));
+     for(const it of relevant)if(first.length<6&&!first.includes(it))first.push(it);
+     if(relevant.length)shelves.push({icon:v.e||'↗',title:'この動詞と使う',members:relevant});
+   }
  }else if(role==='V'){
    const base={...m,subj:m.subj||'p:i'};
    for(const x of sbVerbList(base,'')){
      const v=V(x[2]);
+     if(!compatibleFrame(m,v))continue;
      add([...x,'v'],v);
    }
    if(!frame){
+     for(const v of LEX.verbs)if(v.fr==='cl'&&!v.hidden&&!labels.has(v.en.toLowerCase())&&verbFitsSubj(base,v)&&compatibleFrame(m,v))
+       add([v.en,v.ja,v.id,'v'],v);
      add(['be','ようす・状態','__be','b']);
      for(const id of SB_FRAMES){const x=MD(id);if(x?.en)add([x.en,x.ja,id,'f'])}
      for(const x of LEX.states)if(!x.noun&&x.en)add(['be '+x.en,x.ja,x.id,'s'],x);
@@ -189,7 +235,7 @@ export function options(role){
    const members=getWords(list);
    if(members.length)shelves.push({icon,title,members});
  }
- for(const row of rows){if(first.length>=6)break;if(!first.includes(row))first.push(row)}
+ if(role!=='O'||!first.length)for(const row of rows){if(first.length>=6)break;if(!first.includes(row))first.push(row)}
  return {rows,first:first.slice(0,6),shelves,traits};
 }
 // Keep exact spellings first, including a separate word inside a longer chunk.
@@ -200,7 +246,7 @@ export function search(rows,input){
    for(const part of row.terms)if(part.startsWith(input)){
      match=true;const c=part[input.length];if(c&&/[a-z]/.test(c))letters.add(c);
    }
-   if(!match)continue;
+   if(!match&&!row.key.startsWith(input)&&!row.key.includes(' '+input))continue;
    if(row.key===input)exact.push(row);else if(row.key.startsWith(input))front.push(row);else inside.push(row);
  }
  return {hits:exact.concat(front,inside),letters};

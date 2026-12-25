@@ -7,11 +7,14 @@ import {labExamples} from './examples.js';
 import {ENV} from '../env.js';
 import {APP, snapshot, undo, renderScene, set_renderScene} from '../play.js';
 import {SB, sbM, sbDraw, sbDo, sbOpen, sbReset, setPictureSlot} from '../slot.js';
-import {LEX, sentenceComplete, sentenceJa, predS} from '../engine.js';
+import {LEX, sentenceComplete, predV, predS} from '../engine.js';
 import {toast} from '../common.js';
 import {labParts, conceptForDraft, draftFocus} from './meaning.js';
 import {rig} from './rig.js';
 import {ribbon} from './ribbon.js';
+import {inkTranslation} from './ink.js';
+import {cleanDegree} from './degree.js';
+import {cleanClause} from './clauses.js';
 import {subjectTraits} from './traits.js';
 import {drawProperty} from './property.js';
 import {labPaint} from './paint.js';
@@ -68,10 +71,10 @@ function makeView(root){
  if(ENV.ctx?.opts?.picture!==true)try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
  const orbit=createOrbit();
  const timeline=createTimeline(root,()=>draw(slot,true),edit);
- function edit(fn,spoken='edit',text=''){
+ function edit(fn,spoken='edit',text='',advance=false){
    const step=remember();inCommit=true;
    try{sbDo(fn)}finally{inCommit=false}
-   rememberDone(step);cache=null;draw(slot,true);scene?.speak(spoken,previous,text);
+   rememberDone(step);cache=null;if(advance)reset(nextRole());draw(slot,true);scene?.speak(spoken,previous,text);
  }
  // Keep a little UI context alongside the native undo stack. A shortcut
  // that makes two slot mutations is still one choice for the learner.
@@ -102,7 +105,8 @@ function makeView(root){
      undo();
    }finally{inCommit=false}
    if(steps.length)steps[steps.length-1].model=sbM();
-   cache=null;reset(step.role,step.mode);orbit.restore(step.menu);draw(slot,true);
+   cache=null;reset(step.role,step.mode);
+   orbit.restore({...step.menu,sheet:'',backSheet:''});draw(slot,true);
  }
  const thumbnails=new Map();
  const stage=document.createElement('div');stage.className='pic-stage';
@@ -153,7 +157,7 @@ function makeView(root){
    box.setAttribute('aria-hidden','true');
    if(!figure){
      const sense=role==='V'?labSenses.get(key.split(' ')[0]):null;
-     box.textContent=symbols[key]||labPaint.icon(key,row.raw)||labPaint.icon(key,sense)||({P:'📍',T:'🕒',V:'↗',R:'👤',S:'👤',M:'〰',C:'☺'})[role]||'◆';
+     box.textContent=({tv:'📺',movie:'🎬',video:'📹',show:'🎭',game:'🏟️'})[role==='O'&&verb()==='watch'?key:'']||symbols[key]||labPaint.icon(key,row.raw)||labPaint.icon(key,sense)||({P:'📍',T:'🕒',V:'↗',R:'👤',S:'👤',M:'〰',C:'☺'})[role]||'◆';
      return;
    }
    const person=motion?(previous?.cast[0]||'i').replace('Peer',''):'';
@@ -180,8 +184,8 @@ function makeView(root){
    if(!cache||cache.key!==key||cache.lex!==LEX)cache={key,lex:LEX,...options(role)};
    return cache;
  }
- function commit(row){
-   const selected=role,old=previous,step=remember();
+ function commit(row,selected=role){
+   const old=previous,step=remember();
    if(selected==='S')root.querySelector('#slundo')?.remove();
    inCommit=true;
    try{
@@ -196,13 +200,14 @@ function makeView(root){
          SB.beDef=true;SB.np.C=null;m.pred={k:'s',id:null};
        }
      }
+     cleanDegree(m,selected);cleanClause(m,selected);
    }finally{inCommit=false}
    cache=null;
    rememberDone(step);
    const next=nextRole();
-   reset(selected==='R'&& !sbM().obj?'O':next);
-   if(selected==='V'&&SB.pend)reset('V');
-   if(selected==='V'&&row.key==='give'&&!sbM().iobj&&!sbM().q?.wh)reset('R');
+   reset(selected==='R'&&!sbM().obj&&next==='R'?'O':next);
+   if(row.needsSobj)orbit.show('sobj');
+   else if(predV(sbM())?.fr==='cl'&&!sbM().subs.comp)orbit.show('clause');
    draw(slot,true);
    const afterModal=selected==='V'&&old?.modal&&!old?.word;
    scene?.speak(selected==='V'&&step.menu.prefix==='ing'?'ing':afterModal?'predicate':selected,previous,row.en);
@@ -339,9 +344,11 @@ function makeView(root){
        clear.remove();button(bar,'pic-example','例文',()=>labExamples(examples,root));
      }
      const {ask,prefix}=orbit.menu();
-     ribbon(panel,{role,d,m,ready,select,guard,ask,prefix});
+     ribbon(panel,{role,d,m,ready,select,guard,ask,prefix,onPart:p=>{
+       reset(nextRole());orbit.onPart(p,m,select);draw(slot,true);
+     }});
      const strip=element(panel,'div','pic-translate');
-     strip.textContent=ready?sentenceJa(APP.S):SB.pend?'つづく動きを選ぼう':role==='V'?'次はどうする？':role==='R'?'渡す相手を選ぼう':role==='O'?'動きの先にあるものを選ぼう':'';
+     if(ready)inkTranslation(strip);else strip.textContent=SB.pend?'つづく動きを選ぼう':role==='V'?'次はどうする？':role==='R'?'渡す相手を選ぼう':role==='O'?'動きの先にあるものを選ぼう':'';
      if(d){
        d.focus=explicit&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
        panel.append(stage);
@@ -357,11 +364,11 @@ function makeView(root){
      const end=element(panel,'div','pic-footer');
      if(d&&m.pred)button(end,'lab-order','語順で見る',guard(()=>scene.replay(true)));
      if(role!=='S'&&!m.subj)button(end,'','‹ 主役へ',()=>select('S'));
-     else if(ready&&role!=='more')button(end,'','＋ つづき',()=>select('more'));
+     else if(ready&&role!=='more')button(end,'','＋ つづき',()=>{reset(nextRole());orbit.show('next');draw(slot,true)});
      else if(role==='more')button(end,'','文のはじめ',()=>select('L'));
      else if(role==='S')button(end,'','＋ はじめに',()=>select('L'));
      else button(end,'','‹ 前へ',()=>select(role==='V'?'S':role==='O'&&m.iobj?'R':'V'));
-     if(ready&&verb()==='give')button(end,'','だれに',()=>select('R'));
+     if(ready&&predV(m)?.dt)button(end,'','だれに',()=>select('R'));
      const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}));
      done.disabled=!ready;
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
@@ -373,6 +380,8 @@ function makeView(root){
    if(APP.finished){
      const chip=Array.from(root.querySelectorAll('.finscroll [data-lab-key]')).find(b=>b.dataset.labKey==='m.'+part);
      if(chip?.dataset.fa){chip.click();return}
+   }else if(part==='scope'||part==='than'){
+     orbit.show('degree');draw(slot,true);return;
    }else if(slotRole[part]){select(slotRole[part]);return}
    scene?.replay();
  }
