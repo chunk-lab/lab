@@ -10,7 +10,7 @@ const jobs=[
  ['driver',/drivers?|conductors?|taxi drivers?|porters?/],
  ['farmer',/farmers?|gardeners?|beekeeper|ranchers?/],
  ['builder',/builders?|engineers?|mechanics?|carpenters?|workers?|plumbers?|electricians?/],
- ['suit',/managers?|leaders?|directors?|chairm[ea]n|presidents?|ministers?|governors?|politicians?|salesm[ea]n|agents?|business(?:m[ea]n|wom[ea]n|people)|clerks?|staff|editors?|inspectors?|owners?|secretar(?:y|ies)|employees?|reporters?|speakers?/],
+ ['suit',/colleagues?|co-workers?|coworkers?|managers?|leaders?|directors?|chairm[ea]n|presidents?|ministers?|governors?|politicians?|salesm[ea]n|agents?|business(?:m[ea]n|wom[ea]n|people)|clerks?|staff|editors?|inspectors?|owners?|secretar(?:y|ies)|employees?|reporters?|speakers?/],
  ['coach',/coaches|coach|trainers?|referees?/],
  ['player',/players?|pitchers?|champions?|athletes?|cyclists?|skaters?|runners?|boxers?|golfers?/],
  ['waiter',/waiters?|waitress(?:es)?|stewards?|servers?|butlers?|hosts?|cashiers?|clerks?/],
@@ -72,7 +72,7 @@ export function wardrobe(s){
  // A noun typed through the dictionary can be a person despite having
  // no people ID. Restrict that fallback to unambiguous head nouns.
  const n=s.obj?.toLowerCase().replace(/^(?:(?:a|an|the|my|his|her|your|our|their|little|young|old|two|three|some|these|those) )+/,'')||'';
- const human=!b?.p&&!b?.animal&&/^(?:men|women|children|people|babies|(?:baby|kid|child|girl|boy|student|brother|sister|wife|husband|son|daughter|man|woman|aunt|uncle|parent|mom|dad|mother|father|grandpa|grandma|grandfather|grandmother|friend|doctor|nurse|teacher|artist|scientist|chef|farmer|pilot|dancer|singer)s?)$/.test(n);
+ const human=!b?.p&&!b?.animal&&/^(?:men|women|children|people|babies|(?:baby|kid|child|girl|boy|student|brother|sister|wife|husband|son|daughter|man|woman|aunt|uncle|parent|mom|dad|mother|father|grandpa|grandma|grandfather|grandmother|friend|colleague|coworker|doctor|nurse|teacher|artist|scientist|chef|farmer|pilot|dancer|singer)s?)$/.test(n);
  const objectPeople=human&&!s.state?(/(?:s|ren|men|people)$/.test(n)?['he','she']:['he']):[];
  const obj=objectPeople.length?list(s.obj,null,objectPeople.length):list(s.obj,b,b?.p&&!s.state?b.pl?2:1:0);
  const iobj=list(s.iobj,c,s.receivers.length);

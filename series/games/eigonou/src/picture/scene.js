@@ -1,3 +1,4 @@
+import {createOrderText,spokenPair} from './orderText.js';
 import {ENV} from '../env.js';
 import {createPictureVoice} from './voice.js';
 import {APP} from '../play.js';
@@ -32,6 +33,7 @@ export function createScene(root,failed,hit){
  // Reduce automatic motion only. An explicit play request must still advance the clock.
  const hits=[];
  const voice=createPictureVoice();
+ const captions=createOrderText();
  let refreshSound;
  const unsubscribe=ENV.core.settings?.onChange?.((key,value)=>{
    if(key==='voice'){
@@ -98,6 +100,7 @@ export function createScene(root,failed,hit){
  function render(){
    if(!s||layer.hidden||w<=0||h<=0)return;
    const focusToken=sequence?.[step];
+   const bilingual=captions.show(mount===host?host:mount.closest('.pic-home'),mount===host,focusToken,step,sequence?.length);
    // The selected clause may change without remounting the scene (a ribbon
    // tap, adding an infinitive, or stepping through the spoken sentence).
    if(shown!==s){
@@ -115,10 +118,11 @@ export function createScene(root,failed,hit){
    const show=focusToken?focusToken.role:focus;
    if(mount===host){
      const token=focusToken||s.tokens.find(t=>t.role===show);
-     const text=(!sequence&&show==='verb'&&s.gloss)||token?.ja||s.gloss||s.type.cue||'';
+     const text=bilingual?'':(!sequence&&show==='verb'&&s.gloss)||token?.ja||s.gloss||s.type.cue||'';
      if(meaning.textContent!==text){meaning.textContent=text;meaning.scrollTop=0}
    }
-   if(focusToken||lit)highlight(focusToken?.key);
+   if(!bilingual&&focusToken)highlight(focusToken.key);
+   else if(lit)highlight(null);
    let hidden;
    if(sequence){
      hidden=new Set(s.tokens.filter(t=>!sequence.slice(0,step+1).some(a=>t.key===a.key)).map(t=>t.role));
@@ -135,7 +139,7 @@ export function createScene(root,failed,hit){
    const content=!sequence&&s.key==='m'&&!s.obj&&!s.neg&&!s.passive&&
      /^(like|love|enjoy|want|hope|plan|decide|need|try|start|begin|learn|prefer)$/.test(s.word)
        ?data.model.scenes.comp:null;
-   hits.length=0;labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   hits.length=0;labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
@@ -205,7 +209,8 @@ export function createScene(root,failed,hit){
      layer.style.top=Math.round(top-rect.top)+'px';layer.style.height=Math.max(0,H)+'px';
    }else{layer.style.top='0px';layer.style.height='100%'}
    layer.hidden=H<68;
-   if(layer.hidden)return;
+   if(layer.hidden){captions.reset();return}
+   captions.fit();
    w=layer.clientWidth;h=canvas.clientHeight;
    dpr=Math.min(2.5,window.devicePixelRatio||1,1250/Math.max(w,h));
    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
@@ -242,7 +247,7 @@ export function createScene(root,failed,hit){
  }
  function stopVoice(){
    voice.stop();
-   if(sequence){sequence=null;step=0;highlight(null);focus='verb'}
+   if(sequence){sequence=null;step=0;highlight(null);captions.reset();focus='verb';render()}
  }
  function speak(role,d,label){
    if(sequence){stopVoice();render();schedule()}
@@ -260,11 +265,11 @@ export function createScene(root,failed,hit){
    if(!data)return;
    move=1;voice.stopOrder();revision++;sequence=null;step=0;requested=true;resetFrame();
    s=data.model.scenes[data.model.key]||data.model.scenes.m;
-   if(order&&data.model.parts.length>1){
-     sequence=data.model.parts.filter(p=>data.model.scenes[p.cl]).map((p,i,parts)=>{
+   const parts=order&&data.model.parts.filter(p=>data.model.scenes[p.cl]);
+   if(parts?.length){
+     sequence=parts.map((p,i)=>{
        const m=data.model.scenes[p.cl];
-       const final=!parts.slice(i+1).some(n=>n.cl===p.cl);
-       return {...p,duration:final?(m.rig?rig.seconds[m.verb]||1.25:1.6)/m.rate:p.role==='verb'?1.12:.88};
+       return {...p,pair:spokenPair(p,m,i)};
      });
      for(const cl of Object.keys(data.model.scenes)){
        const group=sequence.filter(ev=>ev.cl===cl);
@@ -280,7 +285,7 @@ export function createScene(root,failed,hit){
          // Wait for the object chunk before the first foot makes contact.
          const ready=m.verb==='kick'?(pair ? .215 : .49):m.verb==='give'?.42:0;
          ev.to=last=i<idx?0:f===1?1:ready?ready+(1-ready)*(i-idx)/(span-1):f;
-         ev.duration=Math.max(.79,(ev.to-ev.from)*duration);
+         ev.duration=Math.max(ev.pair.seconds,(ev.to-ev.from)*duration);
        });
      }
      s=data.model.scenes[sequence[0].cl];
@@ -321,6 +326,7 @@ export function createScene(root,failed,hit){
    measure();if(!observer)resize();
  }
  function hide(){
+   captions.reset();
    if(APP.view!=='play')voice.stop();else voice.stopOrder();
    cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
    root.querySelector('.top .lab-swipe-tip')?.remove();

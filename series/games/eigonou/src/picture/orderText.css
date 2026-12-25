@@ -1,0 +1,22 @@
+.ct-eigo .order-covered{visibility:hidden!important;pointer-events:none}
+.ct-eigo .lab-order-text{
+ position:absolute;z-index:32;box-sizing:border-box;pointer-events:none;
+ display:flex;align-items:center;justify-content:center;flex-direction:column;
+ background:#fffefa;border-radius:15px;gap:3px;padding:5px 6px 2px;
+ box-shadow:inset 0 4px var(--order-color),0 2px 4px #67533312;
+ font-family:inherit;text-align:center;-webkit-text-size-adjust:100%
+}
+.ct-eigo .lab-order-text>div{
+ width:100%;margin:0;padding:0;flex:none;white-space:normal;word-break:normal;
+ text-wrap:balance;overflow-wrap:anywhere;font-weight:800;letter-spacing:0
+}
+.ct-eigo .lab-order-text [lang=en]{color:var(--order-color);font-size:var(--english);line-height:1.1}
+.ct-eigo .lab-order-text [lang=ja]{color:#172840;font-size:var(--japanese);line-height:1.22;line-break:strict}
+.ct-eigo :is(.player-translation,.lab-meaning)[data-order-step]{
+ overflow:hidden;position:relative;pointer-events:none;min-height:28px
+}
+.ct-eigo .player-translation[data-order-step]>span{visibility:hidden}
+.ct-eigo :is(.player-translation,.lab-meaning)[data-order-step]::after{
+ content:attr(data-order-step);position:absolute;inset:0;display:grid;place-items:center;
+ color:var(--order-color);font-weight:800;font-size:clamp(13px,3.9vw,17px);line-height:1.2;white-space:nowrap
+}

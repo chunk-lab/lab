@@ -1,3 +1,4 @@
+import {reaction} from './reaction.js';
 import {embrace,lesson} from './kinship.js';
 import {paintPerson} from './identity.js';
 import {objectMotion} from './thingMotion.js';
@@ -38,7 +39,7 @@ export const labPaint=(()=>{
    // the actor in the short mobile preview and retain the role captions.
    const short=h<128&&opts.hasTimeBar;
    const bottom=h-(short?2:opts.hasTimeBar?5:Math.max(16,18*u));
-   const top=short?3:Math.max(25,29*u);
+   const top=Math.max(short?3:Math.max(25,29*u),(opts.captionInset||0)+3);
    // A completed picture can be taller than it is wide. Keep the ground
    // within reach of the actors, and keep the time marker at the very bottom.
    const full=!!opts.full;
@@ -83,7 +84,10 @@ export const labPaint=(()=>{
    }
    function pill(v,x,y,color,limit=w*.42,active=false,size=captionSize){
      if(!v)return;g.font='700 '+size+'px system-ui, Noto Sans CJK JP, Noto Color Emoji, sans-serif';
-     let b=Math.min(limit,g.measureText(v).width+16),a=size+6;
+     // Do not repeat a clipped word from the large bilingual caption.
+     const measured=g.measureText(v).width;
+     if(opts.bilingual&&measured>limit-10&&s.tokens.some(p=>p.en===v||p.ja===v))return;
+     let b=Math.min(limit,measured+16),a=size+6;
      y=fit(y,a/2+1,h-a/2-1);
      x=Math.max(b/2+3,Math.min(w-b/2-3,x));
      box(x-b/2,y-a/2,b,a,active?color:'#ffffffef',a/2,active?null:color+'55',1);
@@ -846,6 +850,7 @@ export const labPaint=(()=>{
      mark('subj',w*.28,mid,w*.22,area*.3);
      pill(s.content.signature,w*.5,floor+8,teal,w*.86,true,captionSize);
    }
+   else if(reaction(g,s,{w,top,area,floor,visible,mark,pill,icon,atTime,placeInTime,art,phase:r,effect,ordered:!!opts.sequence,focus})){}
    else if(moodScene){
      const actors=s.cast, count=actors.length;
      // Open arms extend well beyond the torso on the happy jump.
@@ -982,7 +987,7 @@ export const labPaint=(()=>{
    const locW=separate?Math.min(width*.58,middlePin?w*.32:w,Math.max(54,26+s.place.length*6.2)):0;
    const avail=width-locW;
    const fs=Math.max(11,Math.min(15,13*u));
-   if(separate){
+   if(separate&&!opts.captionInset){
      const active=focus==='place',x=middlePin?fit(middlePin-locW/2,4,w-locW-4):short&&position>0?6:width-locW+12,y=(headHeight+2)*.5;
      box(x,4,locW,headHeight-6,active?teal:'#f7fffc',9,active?null:'#a9cfc3',1);
      const c=active?white:teal,py=y-2-Math.sin(effect*PI)*2;
@@ -998,7 +1003,7 @@ export const labPaint=(()=>{
    }
    const title=separate&&focus==='place'?s.displayVerb:en;
    const show=separate&&(focus==='place'||avail<118)?title:[title,ja].filter(Boolean).join('  ·  ');
-   if(show&&!short){
+   if(show&&!short&&!opts.bilingual){
      g.font='700 '+fs+'px system-ui, Noto Sans CJK JP, Noto Color Emoji, sans-serif';
      let l=g.measureText(show).width+17;
      const badgeW=Math.min(avail,Math.max(62,l));
@@ -1006,7 +1011,7 @@ export const labPaint=(()=>{
      label(show,12,(headHeight+2)*.5,fs,ink,badgeW-11,700,'left');
      if(separate&&focus==='place')mark('verb',6+badgeW/2,(headHeight+2)*.5,badgeW/2,12);
    }
-   if(titleWidth)pill(s.title,w-titleWidth*.5-4-playWidth,(headHeight+2)*.5,inkT,titleWidth,true,Math.max(10.5,11.5*u));
+   if(titleWidth&&!opts.captionInset)pill(s.title,w-titleWidth*.5-4-playWidth,(headHeight+2)*.5,inkT,titleWidth,true,Math.max(10.5,11.5*u));
    if(opts.sequence&&opts.count>1){
      const x=w*.06,len=w*.88/opts.count;
      for(let i=0;i<opts.count;i++)line([[x+len*i,h-1],[x+(i+1)*len-2,h-1]],i<=opts.step?inkT:'#bfcfd3',2);
