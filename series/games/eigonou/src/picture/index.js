@@ -4,7 +4,7 @@ import {exampleHeads} from '../words.js';
 import {playExc, loadPlay} from '../playsent.js';
 import {labExamples} from './examples.js';
 import {ENV} from '../env.js';
-import {APP, renderScene, set_renderScene} from '../play.js';
+import {APP, snapshot, undo, renderScene, set_renderScene} from '../play.js';
 import {SB, sbM, sbDraw, sbDo, sbOpen, sbReset, setPictureSlot} from '../slot.js';
 import {LEX, sentenceComplete, sentenceJa, allowedTenses, MD} from '../engine.js';
 import {toast} from '../common.js';
@@ -66,6 +66,37 @@ function makeView(root){
    cache=null,disposed=false,slot,inCommit=false,err=false,oldSentence=null;
  try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
  const orbit=createOrbit();
+ // Keep a little UI context alongside the native undo stack. A shortcut
+ // that makes two slot mutations is still one choice for the learner.
+ const steps=[];
+ const slotMemory=()=>JSON.stringify({np:SB.np,pend:SB.pend,beDef:SB.beDef,bd:SB.bd,r:SB.r,sub:SB.sub,nxt:SB.nxt});
+ function remember(){
+   return {value:snapshot(),size:APP.hist.length,role,mode,menu:orbit.menu(),
+     slots:slotMemory()};
+ }
+ function rememberDone(step){
+   if(snapshot()===step.value&&step.slots===slotMemory())return;
+   step.top=APP.hist.length;
+   step.model=APP.S.main;
+   steps.push(step);if(steps.length>18)steps.shift();
+ }
+ function canUndo(){
+   const step=steps[steps.length-1];
+   return step&&step.model===sbM()&&step.top===APP.hist.length;
+ }
+ function takeBack(){
+   if(!canUndo())return;
+   const step=steps.pop();
+   scene?.stopVoice();
+   inCommit=true;
+   try{
+     APP.hist.length=step.size;APP.hist.push(step.value);
+     Object.assign(SB,{beDef:false,pend:null,nxt:null,sub:null,bd:null},JSON.parse(step.slots));
+     undo();
+   }finally{inCommit=false}
+   if(steps.length)steps[steps.length-1].model=sbM();
+   cache=null;reset(step.role,step.mode);orbit.restore(step.menu);draw(slot,true);
+ }
  const thumbnails=new Map();
  const stage=document.createElement('div');stage.className='pic-stage';
  const examples={
@@ -84,7 +115,7 @@ function makeView(root){
      .then(row=>{if(row)examples.useEntry(word,row)}).catch(()=>{if(!disposed)toast('例文を読み込めませんでした')});
  }
  function prefers(on){
-   enabled=on;cache=null;previous=null;reset(null);
+   steps.length=0;orbit.cancel();enabled=on;cache=null;previous=null;reset(null);
    try{localStorage.setItem(pref,on?'picture':'classic')}catch{}
    if(!on){scene?.dispose();scene=null;slot?.classList.remove('picture-mode');SB.r=nextRole()==='more'?null:nextRole();if(SB.r==='R'||SB.r==='C')SB.r='O';SB.sub=null}
    sbDraw();
@@ -137,16 +168,18 @@ function makeView(root){
    return cache;
  }
  function commit(row){
-   const selected=role,old=previous;
+   const selected=role,old=previous,step=remember();
    if(selected==='S')root.querySelector('#slundo')?.remove();
    inCommit=true;
    try{choose(selected,row);orbit.afterPick(selected,row)}finally{inCommit=false}
    cache=null;
+   rememberDone(step);
    const next=nextRole();
    reset(selected==='R'&& !sbM().obj?'O':next);
    if(selected==='V'&&SB.pend)reset('V');
-   if(selected==='V'&&row.key==='give'&&!sbM().iobj)reset('R');
-   draw(slot);
+   if(selected==='V'&&row.key==='give'&&!sbM().iobj&&!sbM().q?.wh)reset('R');
+   draw(slot,true);
+   scene?.speak(selected==='V'&&step.menu.prefix==='ing'?'ing':selected,previous,row.en);
    if(selected==='V'&&old?.identity===previous?.identity)scene?.replay();
  }
  function nav(parent,active){
@@ -259,21 +292,23 @@ function makeView(root){
      const panel=element(el,'div','pic-home');
      panel.classList.toggle('unfinished',!ready);panel.dataset.position=role;panel.dataset.frame=SB.pend||'';
      if(mode==='first'&&orbit.supports(role,m)){
-     if(d)d.focus=explicit&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
+     if(d)d.focus=explicit&&previous?.identity===d.identity&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
      previous=d;
      orbit.draw({panel,role,m,ready,d,stage,scene,guard,art,dataFor,previews,previewPic,
+       takeBack:canUndo()?takeBack:null,
+       next:k=>el.querySelector('.orb-choice[data-orb="'+k+'"]:not([hidden])')?.click(),
        select,commit,redraw:()=>draw(slot,true),list:()=>select(role,'list'),
-       edit:fn=>{inCommit=true;try{sbDo(fn)}finally{inCommit=false} cache=null;draw(slot,true)},
+       edit:fn=>{const step=remember();inCommit=true;try{sbDo(fn)}finally{inCommit=false}rememberDone(step);cache=null;draw(slot,true);scene?.speak("edit",previous)},
        classic:()=>prefers(false),examples:()=>labExamples(examples,root),
-       clear:()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset()},
-       finish:()=>{if(ready){sbOpen();sbDraw()}}
+       clear:()=>{steps.length=0;scene?.stopVoice();reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset();draw(slot,true)},
+       finish:()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}
      });
      return true;
    }
    const bar=element(panel,'div','pic-top');
      button(bar,'','‹ 絵で選ぶ',()=>select(role==='T'||role==='M'||role==='L'?'more':role));
      button(bar,'pic-switch','骨組みでつくる',()=>prefers(false));
-     const clear=button(bar,'pic-reset','↺ 最初から',()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset()});if(!d&&!SB.pend){
+     const clear=button(bar,'pic-reset','↺ 最初から',()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset();draw(slot,true)});if(!d&&!SB.pend){
        clear.remove();button(bar,'pic-example','例文',()=>labExamples(examples,root));
      }
      const line=element(panel,'div','pic-line');
@@ -324,7 +359,7 @@ function makeView(root){
      else if(role==='S')button(end,'','＋ はじめに',()=>select('L'));
      else button(end,'','‹ 前へ',()=>select(role==='V'?'S':role==='O'&&m.iobj?'R':'V'));
      if(ready&&verb()==='give')button(end,'','だれに',()=>select('R'));
-     const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){sbOpen();sbDraw()}}));
+     const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}));
      done.disabled=!ready;
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
      const target=line.querySelector('[aria-pressed=true]')||line.lastElementChild;
@@ -342,7 +377,7 @@ function makeView(root){
  }
  function sync(){
    if(disposed)return;
-   if(!enabled||APP.view!=='play'){scene?.hide();return}
+   if(!enabled||APP.view!=='play'){orbit.cancel();scene?.hide();return}
    if(APP.finished){if(!scene)scene=createScene(root,failed,hit);scene.update()}
  }
  return {draw, sync:guard(sync),offer(el){
@@ -350,5 +385,5 @@ function makeView(root){
      const bar=el.querySelector('.slact');if(!bar)return;
      button(bar,'pic-reopen','絵でつくる',()=>prefers(true));
    }
- },dispose(){disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
+ },dispose(){orbit.dispose();disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
 }

@@ -165,7 +165,9 @@ export function normalize(){
  const c=AC(); if(c.pred){ APP.lsub = c.pred.k==='s'?'be':(c.useObj||predV(c).fr!=='intr'&&predV(c).fr!=='both'?APP.lsub:'do'); }
 }
 export function speakAfter(sp){
- if(!sp) return;
+ // sbRef resolves a temporary noun phrase. The picture picker reads the actual
+ // selection once it has been applied to the real clause.
+ if(!sp||SB?.busy&&ENV.root?.querySelector('#slot.picture-mode')) return;
  if(SET().speak==='sentence' || sp==='sentence'){ say(sentenceText(APP.S)); return; }
  const parts=sentenceParts(APP.S).filter(p=>p.en && !p.hole);
  const ck = APP.active==='main'?'m':APP.active;

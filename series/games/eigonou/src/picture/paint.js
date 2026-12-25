@@ -574,6 +574,7 @@ export const labPaint=(()=>{
      if(neg){let x=w*.5,y=mid+area*.22,a=10*u;disk(x,y,a*1.45,white);for(const f of [-1,1])line([[x-a*f,y-a],[x+a*f,y+a]],red,3.7)}
    }
    time();
+   if(opts.choosing){g.restore();return}
    const [en,ja]=describe();
    const titleWidth=Math.min(w*.34,Math.max(60,s.title.length*12+16));
    const playWidth=opts.playWidth||0;

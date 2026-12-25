@@ -30,18 +30,13 @@
 .ct-eigo #slot .orb .orb-choice.red{background:#fff0e9;color:#ab3f21;border:2px solid #f9ac86}
 .ct-eigo #slot .orb .orb-choice.tiny{width:auto;min-width:49px;height:37px;font-size:13px;padding:3px 10px;border-radius:22px}
 .ct-eigo #slot .orb .orb-choice.small-be{font-size:19px;background:#274472;color:white;border:2px solid white;width:49px;height:49px}
-.ct-eigo #slot .orb .orb-choice.centered{top:50%!important;left:50%!important}
 .ct-eigo #slot .orb .orb-choice.orb-body{border:none;box-shadow:none;background:transparent;width:66%;height:71%;z-index:1}
 .ct-eigo #slot .orb .orb-choice.orb-body.orb-offset{width:32%;height:46%}
 .ct-eigo #slot .orb .orb-choice.orb-body.middle{width:49%;height:48%}
 .ct-eigo #slot .orb .orb-body .orb-face{flex:1;height:100%;width:100%}
 .ct-eigo #slot .orb .orb-choice:active,.ct-eigo #slot .orb .orb-controls button.aim{box-shadow:0 0 0 4px #ffa92088;background:#ffefaa;color:#192f55}
 .ct-eigo #slot .orb .orb-choice:active{transform:translate(-50%,-50%)}
-.ct-eigo #slot .orb .orb-petal{animation:orb-bloom .14s ease-out both}
-@keyframes orb-bloom{from{scale:.8;opacity:.6}to{scale:1;opacity:1}}
 .ct-eigo .orb .pic-stage{position:absolute;inset:33px 0 0;height:auto;min-height:0;max-height:none;border-radius:0}
-.ct-eigo .orb .picking .pic-stage{top:37%}
-.ct-eigo .orb .receiving .pic-stage{top:27%}
 .ct-eigo .orb .pic-stage .elab-rig-scene{border:0;border-radius:0}
 .ct-eigo .orb .orb-det,.ct-eigo .orb .orb-ways,.ct-eigo .orb .orb-targets{display:flex;gap:6px;padding:3px 7px;overflow:auto;position:absolute;left:0;right:0;align-items:center;scrollbar-width:thin}
 .ct-eigo .orb .orb-det{top:0;justify-content:center}
@@ -65,14 +60,11 @@
  .ct-eigo #slot .orb .orb-choice.orb-mini{font-size:12px;width:21cqh;height:21cqh}
  .ct-eigo #slot .orb .orb-choice.orb-mini .orb-face{height:51%}
 }
-@media (prefers-reduced-motion:reduce){.ct-eigo #slot .orb .orb-petal{animation:none}}
 .ct-eigo .orb .pic-stage{z-index:0}
 .ct-eigo .orb .orb-controls{right:8px;left:8px}
 .ct-eigo .orb .orb-choice[data-orb="body"].orb-offset{opacity:1;filter:none}
 .ct-eigo .orb .orb-choice .pic-art canvas{inset:0;width:100%;height:100%;object-fit:contain}
 .ct-eigo .orb .orb-hint{color:#294365}
-.ct-eigo .orb .orb-choice[data-orb="recipient"]{top:54%!important}
-.ct-eigo .orb .orb-choice[data-orb="recipient"] .orb-face{flex-basis:66%;height:66%}
 .ct-eigo .orb .orb-choice.orb-petal.aim{outline:3px solid #eca43e}
 .ct-eigo .orb .orb-body .orb-face{animation:orb-arrive .18s ease-out}
 @keyframes orb-arrive{from{transform:translateY(-7px)}to{transform:translateY(0)}}
@@ -82,3 +74,73 @@
 .ct-eigo .orb .orb-phrases button{justify-content:space-between;gap:10px;min-height:49px}
 .ct-eigo:has(#slot .orb) #slundo{bottom:auto;top:6px;white-space:nowrap;font-size:0;gap:0;padding:2px;left:65%}
 .ct-eigo:has(#slot .orb) #slundo button{font-size:12px}
+/* Same cross on the first two beats, same compass on all the following ones. */
+.ct-eigo .orb .pic-top .orb-sound{background:#e7f1ff;color:#204b80;border:1px solid #bfcfe2;font:700 12px system-ui;min-width:0;width:24%;border-radius:10px;padding:2px 4px}
+.ct-eigo #slot .orb .pic-top button{padding:2px;min-width:0;font-size:clamp(10px,3.2cqw,13px)}
+.ct-eigo #slot .orb .pic-top .pic-reset{flex:1.28}
+.ct-eigo #slot .orb .pic-top{gap:3px;align-items:stretch}
+.ct-eigo #slot .orb .orb-controls{touch-action:none;max-width:min(465px,135cqh)}
+.ct-eigo #slot .orb .orb-controls :is(.orb-ways,.orb-targets,.orb-phrases){touch-action:pan-x pan-y}
+.ct-eigo #slot .orb .orb-spokes{pointer-events:none;position:absolute;z-index:0;width:100%;height:100%;opacity:.8}
+.ct-eigo #slot .orb .orb-controls .orb-choice{touch-action:none;-webkit-tap-highlight-color:transparent;overflow:visible}
+.ct-eigo #slot .orb .orb-choice.orb-start{width:min(31cqw,31cqh);height:min(31cqw,31cqh);gap:0;box-shadow:0 4px 0 #865e2020}
+.ct-eigo #slot .orb .orb-choice.pressed-hub{width:min(19cqw,19cqh);height:min(19cqw,19cqh)}
+.ct-eigo #slot .orb .orb-choice.pressed-hub small{display:none}
+.ct-eigo .orb .orb-arrow{display:grid;place-items:center;position:absolute;top:-7px;left:-4px;width:23px;height:23px;border-radius:50%;font:bold 15px/1 system-ui;background:#315885;border:1.5px solid white;color:white}
+.ct-eigo .orb [data-board="C"] .orb-arrow,.ct-eigo .orb :is(.picking,.receiving) .orb-arrow{background:#107562}
+.ct-eigo .orb [data-board="verbs"] .orb-arrow,.ct-eigo .orb [data-board="feet"] .orb-arrow,.ct-eigo .orb [data-board="hands"] .orb-arrow{background:#b24827}
+.ct-eigo #slot .orb .expanded .orb-petal{width:min(19cqw,17cqh);height:min(19cqw,17cqh);font-size:clamp(11px,3.2cqw,14px)}
+.ct-eigo #slot .orb .expanded .orb-petal.ask{width:min(17cqw,19cqh);height:min(15cqw,17cqh);color:#674995;background:#fffaff}
+.ct-eigo #slot .orb .expanded .orb-arrow{top:-4px;left:-3px;height:17px;width:17px;font-size:12px}
+.ct-eigo #slot .orb .expanded .orb-choice.aim,.ct-eigo #slot .orb .orb-choice.aim{background:#ffefb5;border-color:#df9228;color:#182d4b;box-shadow:0 0 0 4px #e9ae4e77;z-index:5}
+.ct-eigo #slot .orb .orb-body.aim{box-shadow:none;background:transparent;z-index:1}
+.ct-eigo #slot .orb .swipe-tag{visibility:hidden}
+.ct-eigo #slot .orb .swipe-tag.aim{visibility:visible}
+.ct-eigo #slot .orb .orb-controls.pull-left .orb-body{translate:-12%}
+.ct-eigo #slot .orb .orb-controls.pull-right .orb-body{translate:12%}
+.ct-eigo #slot .orb .orb-choice.orb-body{width:49%;height:79%}
+.ct-eigo #slot .orb .orb-choice.orb-body.orb-offset{width:32%;height:46%}
+.ct-eigo #slot .orb .orb-choice.orb-body.middle{height:44%}
+.ct-eigo #slot .orb .orb-choice.orb-object{top:50%!important;background:#fff;color:#0a745e;border:2px solid #4ea789;min-width:54px;height:46px}
+.ct-eigo #slot .orb :is(.picking,.receiving) .orb-mini{height:min(20cqw,21cqh);width:min(20cqw,21cqh)}
+.ct-eigo #slot .orb .orb-choice.orb-body:not(.middle,.orb-offset) .orb-face{margin-top:-5%}
+.ct-eigo #slot .orb .orb-ways,.ct-eigo #slot .orb .orb-targets{touch-action:pan-x}
+.ct-eigo #slot .orb .orb-phrases{touch-action:pan-y}
+.ct-eigo #slot .orb [data-board="P"] .orb-controls,.ct-eigo #slot .orb [data-board="phrases"] .orb-controls{touch-action:auto}
+@container orb (max-height:350px){
+ .ct-eigo #slot .orb .orb-choice.orb-mini{height:min(19.5cqw,20cqh);width:min(19.5cqw,20cqh)}
+ .ct-eigo #slot .orb .orb-arrow{width:18px;height:18px;font-size:11px;top:-5px;left:-6px}
+}
+.ct-eigo #slot .orb .orb-spokes{left:0;top:0}
+.ct-eigo .orb .orb-spokes line{stroke:#dbc59e;stroke-width:1.7px}
+.ct-eigo #slot .orb :is(.picking,.receiving) .pic-stage{top:39%}
+.ct-eigo #slot .orb :is(.picking,.receiving) .orb-mini[data-direction="2"],
+.ct-eigo #slot .orb :is(.picking,.receiving) .orb-mini[data-direction="6"]{top:42%!important;height:min(18cqw,18cqh);width:min(18cqw,18cqh)}
+.ct-eigo #slot .orb :is(.picking,.receiving) .orb-object{top:44%!important}
+.ct-eigo #slot .orb .expanded .orb-petal.ask{width:min(14.5cqw,17cqh);height:min(13cqw,16cqh)}
+.ct-eigo #slot .orb .expanded .orb-choice.pressed-hub.violet{width:min(13cqw,15cqh);height:min(13cqw,15cqh);font-size:14px}
+.ct-eigo #slot .orb .orb-controls.expanded [data-orb="you"],.ct-eigo #slot .orb .orb-controls.expanded [data-orb="this"]{height:min(17cqw,14cqh);width:min(17cqw,14cqh)}
+.ct-eigo #slot .orb :is(.picking,.receiving) .lab-run{display:none}
+.ct-eigo #slot .orb :is(.picking,.receiving) .orb-hint{padding-inline:42px}
+.ct-eigo #slot .orb .orb-again{position:absolute;right:3px;top:1px;z-index:4;min-height:28px;width:37px;color:#1c4369;border:0;border-radius:16px}
+.ct-eigo #slot .orb .pic-footer button{min-width:0;padding-inline:1px;font-size:clamp(11px,3.2cqw,14px)}
+.ct-eigo #slot .orb .pic-footer .orb-undo{color:#2b4e77}
+.ct-eigo #slot .orb .pic-footer button.pic-finish{flex:1.1}
+.ct-eigo #slot .orb .orb-controls.continuing .orb-choice:not(.orb-body){border-color:#74a2ac}
+.ct-eigo #slot .orb .orb-controls.continuing .orb-choice.aim{border-color:#d57a15}
+@container orb (max-height:380px){
+ .ct-eigo #slot .orb .expanded .orb-choice.orb-petal,.ct-eigo #slot .orb .expanded .orb-choice.pressed-hub{height:14cqh;width:16cqh;font-size:11px}
+ .ct-eigo #slot .orb .expanded .orb-choice .orb-arrow{top:-3px;left:-5px}
+ .ct-eigo #slot .orb .orb-choice.orb-mini{width:min(18cqw,19.5cqh);height:min(18cqw,19.5cqh)}
+ .ct-eigo #slot .orb .orb-choice.pressed-hub canvas{height:51%}
+ .ct-eigo #slot .orb .expanded .orb-choice.pressed-hub b{font-size:11px}
+ .ct-eigo #slot .orb .expanded .orb-choice[data-orb="you"],.ct-eigo #slot .orb .expanded .orb-choice[data-orb="this"]{height:12cqh;width:15cqh}
+ .ct-eigo #slot .orb .orb-choice.orb-body.middle{width:41%;height:40%}
+ .ct-eigo #slot .orb .orb-choice.orb-body.orb-offset{height:33%;width:26%}
+ .ct-eigo #slot .orb .expanded .orb-choice.pressed-hub{height:12cqh;width:15cqh}
+}
+.ct-eigo #slot .orb .orb-controls .orb-trace{pointer-events:none;position:absolute;height:4px;border-radius:6px;z-index:1;transform-origin:left center;background:linear-gradient(90deg,#da7c2430,#e48a27)}
+.ct-eigo #slot .orb .orb-controls .orb-trace:after{content:"";position:absolute;right:-6px;top:-5px;width:13px;height:13px;border:2px solid #fff;border-radius:50%;background:#f3a536}
+.ct-eigo #slot .orb .orb-controls svg[hidden]{display:none!important}
+.ct-eigo #slot .orb .orb-hint{font-size:clamp(11px,3.7cqw,16px)}
+.ct-eigo #slot .orb .orb-controls .orb-choice.orb-do{width:min(19cqw,19cqh);height:min(19cqw,19cqh)}

@@ -1,3 +1,4 @@
+import {createPictureVoice} from './voice.js';
 import {APP} from '../play.js';
 import {rig} from './rig.js';
 import {labParts,conceptForDraft} from './meaning.js';
@@ -13,6 +14,7 @@ export function createScene(root,failed,hit){
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
  // Reduce automatic motion only. An explicit play request must still advance the clock.
  const hits=[];
+ const voice=createPictureVoice();
  let requested=false;
  const playButton=document.createElement('button');
  playButton.type='button';playButton.className='lab-run';
@@ -64,7 +66,8 @@ export function createScene(root,failed,hit){
      hidden=new Set(s.tokens.filter(t=>!sequence.slice(0,step+1).some(a=>t.key===a.key)).map(t=>t.role));
    }
    g.setTransform(dpr,0,0,dpr,0,0);
-   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,sequence,step,count:sequence?.length,playWidth:hasAction?67:0});
+   const choosing=mount?.parentElement?.matches?.('.picking,.receiving');
+   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,sequence,step,count:sequence?.length,playWidth:hasAction?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
@@ -111,14 +114,25 @@ export function createScene(root,failed,hit){
    clock=Math.min(1,clock+dt/duration);flash=Math.min(1,flash+dt/.47);
    render();
    if(sequence&&clock===1){
+     // Keep the active word lit until the shared speaker finishes. Its callback
+     // schedules the next frame, so slow voices need no busy frame loop.
+     if(voice.waiting())return;
      if(step===sequence.length-1){sequence=null;focus='verb';render()}
-     else{step++;const ev=sequence[step];s=data.model.scenes[ev.cl];clock=flash=0;render()}
+     else{step++;const ev=sequence[step];s=data.model.scenes[ev.cl];clock=flash=0;render();voice.order(ev,schedule,false)}
    }
    schedule();
  }
+ function stopVoice(){
+   voice.stop();
+   if(sequence){sequence=null;step=0;highlight(null);focus='verb'}
+ }
+ function speak(role,d,label){
+   if(sequence){stopVoice();render();schedule()}
+   voice.speak(role,d,label);
+ }
  function focusPart(role,key,intent=false){
    if(!data)return;
-   sequence=null;step=0;
+   voice.stopOrder();sequence=null;step=0;
    let next=data.model.scenes[key]||data.model.scenes.m;
    if(next!==s||role==='verb'){clock=0;requested=intent;resetFrame()}
    s=next;focus=role||'verb';flash=0;last=0;
@@ -126,7 +140,7 @@ export function createScene(root,failed,hit){
  }
  function replay(order=false){
    if(!data)return;
-   revision++;sequence=null;step=0;requested=true;resetFrame();
+   voice.stopOrder();revision++;sequence=null;step=0;requested=true;resetFrame();
    s=data.model.scenes[data.model.key]||data.model.scenes.m;
    if(order&&data.model.parts.length>1){
      sequence=data.model.parts.filter(p=>data.model.scenes[p.cl]).map((p,i,parts)=>{
@@ -154,6 +168,8 @@ export function createScene(root,failed,hit){
      s=data.model.scenes[sequence[0].cl];
    }
    clock=flash=last=0;focus='verb';measure();
+   if(sequence)voice.order(sequence[0],schedule,true);
+   else if(order)speak('play',data);
  }
  function show(next,target){
    if(!next){hide();return}
@@ -165,7 +181,7 @@ export function createScene(root,failed,hit){
    const newFocus=next.focus||'verb';
    const clause=next.model.scenes[next.model.key]||cur;
    if(changed||!s||!sequence&&!movingHost&&old?.model.key!==next.model.key){
-     revision++;sequence=null;step=0;requested=false;resetFrame();
+     voice.stopOrder();revision++;sequence=null;step=0;requested=false;resetFrame();
      const onlyCast=previous&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
      const timeChanged=previous&&previous.tense!==cur.tense;
      if(!onlyCast||clock>=1||previous?.cast.length!==cur.cast.length)clock=0;
@@ -185,6 +201,7 @@ export function createScene(root,failed,hit){
    measure();if(!observer)resize();
  }
  function hide(){
+   if(APP.view!=='play')voice.stop();else voice.stopOrder();
    cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
    highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=null;
    if(mount&&mount!==host)observer?.unobserve(mount);
@@ -198,7 +215,7 @@ export function createScene(root,failed,hit){
  root.addEventListener('click',ev=>{
    if(APP.view!=='play'||!data)return;
    if(ev.target.closest('.lab-run')){
-     ev.preventDefault();ev.stopPropagation();replay();return;
+     ev.preventDefault();ev.stopPropagation();replay();speak('play',data);return;
    }
    const chip=ev.target.closest('.fc2,#chunks .ck,.slsk .ck');
    const order=ev.target.closest('.lab-order');
@@ -226,8 +243,9 @@ export function createScene(root,failed,hit){
    if(name)requestAnimationFrame(()=>{if(id===revision&&data&&APP.view==='play'){focusPart(name,sel?.cl||'m',true)}});
  },{capture:true,signal});
  window.addEventListener('resize',resize,{signal});
- document.addEventListener('visibilitychange',()=>{resetFrame();if(!document.hidden)measure()},{signal});
- reduced.addEventListener?.('change',()=>{resetFrame();requested=false;sequence=null;measure()},{signal});
+ document.addEventListener('visibilitychange',()=>{resetFrame();if(document.hidden)stopVoice();else measure()},{signal});
+ reduced.addEventListener?.('change',()=>{resetFrame();voice.stopOrder();requested=false;sequence=null;measure()},{signal});
  window.addEventListener('pageshow',()=>{resetFrame();resize()},{signal});
- return {preview:show,replay,hide,update,dispose(){hide();observer?.disconnect();events.abort();layer.remove()}};
+ window.addEventListener('pagehide',stopVoice,{signal});
+ return {preview:show,replay,hide,update,speak,stopVoice,dispose(){stopVoice();hide();observer?.disconnect();events.abort();layer.remove()}};
 }
