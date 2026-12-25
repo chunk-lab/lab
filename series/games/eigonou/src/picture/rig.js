@@ -99,12 +99,94 @@ const rig = (() => {
   function mt(C, E, W, M, rt, pt) {
     h.fillStyle = pt, h.beginPath(), h.roundRect ? h.roundRect(C, E, W, M, rt) : h.rect(C, E, W, M), h.fill();
   }
-  function ie(C, E, W = 0, M = true, rt = 0) {
+  // Shared whole-body expressions. Angles are in radians from the downward
+  // vertical, just as in the walk cycle. The resting frame is usable as an icon.
+  // [lean, head, knee bend, [upper, forearm, hand] x 2]
+  const expressions={
+    happy:   [-.03,-.07, 0, [2.17,2.44,'open'],[-2.14,-2.40,'open']],
+    excited: [.08,-.10, 2, [1.34,2.95,'fist'],[-1.38,-2.94,'fist']],
+    ready:   [.18, .00, 7, [ .93,1.56,'fist'],[-1.14, .36,'fist']],
+    afraid:  [-.18,.06,10, [1.09,2.68,'open'],[-.74,1.95,'open']],
+    shy:     [.05, .21, 2, [ .08,-.59,'loose'],[-.54,1.10,'loose']],
+    kind:    [.10,-.07, 1, [1.05,1.85,'support'],[-.24,1.99,'loose']],
+    tired:   [.21, .33,10, [ .05,.13,'loose'],[-.22,.14,'loose']],
+    sad:     [.09, .34, 4, [ .15,-.16,'loose'],[-.12,.42,'loose']],
+    upset:   [.03, .13, 4, [ .40,-.24,'fist'],[-.61,.32,'fist']],
+    relaxed: [-.08,-.12,1, [ .50,.59,'loose'],[-.57,-.48,'loose']]
+  };
+  const moods=Object.freeze(Object.keys(expressions));
+  function mood(word, phase=1){
+    const time=u(phase), pose=I('idle',time);
+    if(!moods.includes(word)||!time)return pose;
+    const [lean,head,bend,...arms]=expressions[word], joy=word==='happy'||word==='excited';
+    const amount=A(0,joy?.39:.58,time);
+    // Bend, lift, then absorb the landing. Foot targets stay planted outside
+    // the ballistic phase. The last pose keeps the expression and gesture.
+    const air=joy?u((time-.29)/.38):0;
+    const jump=4*air*(1-air), lift=jump*(word==='happy'?27:18);
+    const dip=joy?b(time,[[0,0],[.17,14],[.29,-1],[.67,-1],[.75,10],[.92,0]])[0]:0;
+    const hip=[-12*lean*amount,f(pose.hip[1],(joy?-126:-124)+bend,amount)+dip-lift];
+    pose.lean=f(pose.lean,lean,amount)+dip*.005;
+    pose.head=f(pose.head,head,A(0,.48,time));pose.hip=hip;
+    const local=(x,y)=>m(hip,k([x,y],pose.lean));
+    pose.neck=local(0,-L.spine-L.neck);
+    pose.legs=pose.legs.map((leg,index)=>{
+      const side=index?1:-1;
+      const ankle=[leg.p[2][0]+side*(joy?7*amount:0)+side*jump*10,-18-lift-6*jump];
+      const root=m(hip,[side*f(-5,10,amount),0]);
+      return {p:H(root,ankle,L.thigh,L.shin,-1),a:jump*side*.18};
+    });
+    pose.arms=arms.map(([upper,fore,kind],index)=>{
+      const side=index?-1:1, swing=joy?A(.14,.52,time):amount;
+      const shoulder=local(side*(16+4*amount),-L.spine);
+      const elbow=m(shoulder,w(f(index?-.37:.15,upper,swing),L.upper));
+      const angle=f(index?-.02:.32,fore,swing);
+      return {p:[shoulder,elbow,m(elbow,w(angle,L.fore))],
+        kind:swing>.33?kind:'loose',rot:f(.96,t/2-fore,swing),mirror:index&&fore<0};
+    });
+    if(time>.08)pose.mood=word;
+    return pose;
+  }
+  function expression(word,x,y,spacing){
+    const joy=word==='happy', sad=word==='sad', upset=word==='upset';
+    const warm=word==='shy'||word==='kind', wide=word==='afraid';
+    if(warm){z(-4,-21,10,5,'#ff9870');z(36,-23,6,4,'#ff9870')}
+    for(let i=0;i<2;i++)Z(x+i*spacing,y-i*2,0,()=>{
+      if(i)h.scale(-1,1);
+      if(joy)j('M-6 1Q0 -10 6 1',null,it,3.5);
+      else if(word==='relaxed'||word==='tired')j('M-5 0Q0 6 5 0',null,it,3);
+      else{
+        z(0,word==='shy'?4:sad?2:0,wide?4.8:3.6,sad?5:7,it);
+        if(word==='excited')z(-1,-3,1.7,1.8,'white');
+      }
+      if(sad||wide||word==='tired')j('M-6 -7Q1 -6 5 -11',null,'#70321c',2.3);
+      if(upset)j('M-6 -11L5 -6',null,'#70321c',2.5);
+    });
+    if(joy||word==='excited'||word==='ready'){
+      j('M6 -23Q18 -20 29 -24Q29 -7 18 -7Q9 -7 6 -23Z','#ba3d22');
+      j('M11 -11Q16 -19 26 -16Q25 -7 18 -7Q14 -7 11 -11Z','#fa7042');
+    }else if(wide||word==='tired')z(18,-15,5,6,'#ab4329');
+    else if(sad||upset)j('M10 -13Q17 -21 25 -14',null,'#963c27',2.8);
+    else j('M9 -18Q17 -8 27 -19',null,'#963c27',2.6);
+    if(sad)j('M-2 -27Q-12 -13 -2 -13Q7 -13 -2 -27Z','#47a9e3');
+    if(wide)j('M-35 -53Q-49 -36 -37 -36Q-28 -36 -35 -53Z','#5ec2ef');
+    if(word==='kind')j('M59 -53C40 -65 56 -74 59 -65C67 -76 78 -61 59 -53Z','#e44646');
+    if(joy||word==='excited'){
+      for(const side of [-1,1])for(const angle of [-.9,-.44,.05]){
+        const dx=side*a(angle),dy=n(angle);
+        G([side*57+dx*10,-61+dy*31],[side*57+dx*22,-61+dy*47],'#f8ae09',5.5);
+      }
+    }
+    if(!sad)for(let i=0;i<3;i++)G([-13+4*i,-19],[-11+4*i,-24],'#e56435',1.8);
+    for(let i=0;i<2;i++)G([33+i*4,-21],[35+i*4,-25],'#e56435',1.8);
+  }
+  function ie(C, E, W = 0, M = true, rt = 0, feeling) {
     let pt = C === "she", bt = C === "you", St = C === "he", dt = C === "i", ht = pt ? "#663321" : bt ? "#2b211d" : St ? "#b13b15" : "#152d63", qt = "#713a27", Lt = St ? "#c14313" : ht;
     pt && (Z(-26, -80, -0.08 + 0.11 * n(E * e * 2 + 0.4) + 0.56 * rt, () => {
       j("M4 9C-6 -23 -45 -30 -62 -11C-85 16 -70 59 -109 44C-99 73 -64 78 -45 55C-29 33 -40 6 -12 14Z", ht), j("M-44 0C-61 11 -51 41 -74 52C-60 51 -51 36 -49 25Z", "#743d28");
     }), j("M-24 -68C-70 -50 -35 -7 -5 -6C-6 -12 -9 -18 0 -21L10 -47Z", ht)), St && (j("M-20 -7L-44 -12L-40 -23L-66 -30L-54 -40L-71 -53L-54 -57L-62 -70L-40 -71L-45 -87L-27 -82L-18 -100L-7 -88L16 -101L12 -89L38 -93L33 -79L49 -73L41 -62L49 -52L34 -45L9 -19Z", ht), j("M-55 -53L-42 -55L-46 -66L-20 -59L-30 -74L-1 -70L3 -83L29 -82L25 -64L-27 -36Z", "#c54613")), bt && (j("M-63 -3Q-51 -49 -37 -69Q-21 -90 4 -88Q30 -86 42 -60Q51 -33 61 -5Q32 5 3 4Q-30 4 -63 -3Z", ht), j("M-49 -8L-29 -48L-32 -5Z", "#392a22")), dt && j("M-21 -6Q-46 -21 -44 -51Q-43 -84 -7 -88Q24 -93 39 -71Q52 -44 37 -33L3 -41L-13 -12Z", ht), j("M-30 -46C-28 -80 9 -84 31 -65Q48 -51 43 -28Q39 -3 12 -1Q-19 1 -28 -18Q-34 -30 -30 -46Z", N), bt || (z(-24, -24, 11, 10, N, 0.15), j("M-29 -25Q-25 -29 -21 -23", null, at, 1.6)), dt && (j("M-68 -54C-47 -55 -16 -101 19 -85Q36 -81 38 -63L31 -72Q24 -48 -10 -42L-3 -55Q-9 -47 -20 -43L-22 -29Q-30 -40 -36 -30L-43 -44Q-58 -43 -68 -54Z", ht), j("M11 -82C28 -92 26 -99 16 -105C34 -104 39 -88 22 -82Z", ht), j("M-52 -54Q-29 -59 -9 -77Q-32 -53 -52 -54Z", "#213b77")), bt && j("M-31 -37L-28 -64Q-16 -87 14 -80Q40 -77 43 -45L39 -43L35 -57L35 -45L16 -47L13 -63L11 -47L-3 -46L-4 -58L-9 -46L-16 -45L-16 -7L-25 -3Z", ht), St && (j("M-36 -34Q-30 -41 -21 -31L-20 -51L-9 -41L-8 -69Q6 -64 17 -49Q20 -63 14 -69Q31 -66 41 -48L43 -64Q28 -84 5 -81L-43 -68Z", Lt), j("M-41 -66L-31 -58L-33 -69L-17 -62L-25 -78L1 -71L-11 -85Z", "#ac3513")), pt && (j("M-30 -32L-37 -52C-30 -92 30 -99 49 -59Q58 -45 42 -32Q48 -47 30 -64Q17 -42 -1 -43Q15 -55 17 -67Q-2 -46 -20 -42L-21 -29Q-25 -34 -30 -32Z", ht), j("M-31 -71C-55 -93 -38 -113 -27 -99L-16 -85C-4 -99 7 -95 2 -84L-8 -71Z", "#ed3441"), z(-18, -80, 7, 7, "#c72336"), j("M-31 -48Q-28 -60 -19 -65Q-26 -55 -25 -46Z", "#7c3c26"));
     let re = St ? 7 : 3, Se = bt ? -32 : -34, ve = M ? Math.min(1, s(E - 0.29) * 42, s(E - 0.86) * 48) : 1;
+    if(feeling)return expression(feeling,re,Se,St?25:27);
     (St || pt) && j("M-2 -44Q4 -50 11 -44", null, qt, 1.7);
     for (let Ct = 0; Ct < 2; Ct++) {
       let hn = re + Ct * (St ? 25 : 27) + W, fa = Se - Ct * 2 + 2.4 * W;
@@ -157,6 +239,7 @@ const rig = (() => {
   function ye(C, E) {
     let W = E ? "#f7ac6e" : N;
     Z(...C.p[2], C.rot, () => {
+      if(C.mirror)h.scale(1,-1);
       switch (C.kind) {
         case "fist":
           j("M-6 -6L2 -7Q13 -18 21 -10Q28 -4 21 6Q17 13 8 12L-5 7Z", W), j("M7 -7Q18 -9 13 -3L10 0Q17 -3 22 1M12 5Q16 3 20 6", null, at, 1.3);
@@ -201,7 +284,7 @@ const rig = (() => {
     for (let [M, rt] of W) z(M, rt, 5.3, 5.3, "#0e3150"), z(M, rt, 3.2, 3.2, "#fff7a6");
   }
   function mn(C, E) {
-    Zt(C, E.legs[0], true), Zt(C, E.legs[1], false), Ie(C, E.arms[0], true), Yt(C, E), Z(...E.neck, E.head, () => ie(C, E.t, E.gaze, true, E.lean));
+    Zt(C, E.legs[0], true), Zt(C, E.legs[1], false), Ie(C, E.arms[0], true), Yt(C, E), Z(...E.neck, E.head, () => ie(C, E.t, E.gaze, true, E.lean, E.mood));
   }
   function Je(C, E, W) {
     h.fillStyle = "#e0f2f4", h.fillRect(-C / 2, -E, C, E + E * 0.28);
@@ -317,7 +400,7 @@ const rig = (() => {
     h.lineJoin = "round";
     h.lineCap = "round";
     try {
-      if (layer === "head") ie(who, 0, 0, true, 0);
+      if (layer === "head") ie(who, 0, 0, true, 0, pose?.mood);
       else if (layer === "front") Ie(who, pose.arms[1], false);
       else mn(who, pose);
       if (peer && layer !== "front") {
@@ -342,7 +425,7 @@ const rig = (() => {
     oe(kind, 0, 0, 0);
     h.restore();
   }
-  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, seconds: P, shape: L, sizes: v, select: O };
+  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, mood, moods, seconds: P, shape: L, sizes: v, select: O };
 })();
 export {
   rig

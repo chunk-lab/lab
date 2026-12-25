@@ -20,7 +20,16 @@ export const routeChoices = [
  ['goal','into the goal','ゴールの中へ','🥅'],
  ['wall','over the wall','壁を越えて','🧱']
 ].map(([key,en,ja,e])=>({id:'path_'+key,en,ja,to:en,jat:ja,jn:ja,e}));
+// Explicit motion paths remain addressable after loading a saved sentence.
+// They never enter the random location pool.
+export const motionPaths = [
+ ['through','the tunnel','トンネルを通り抜けて'],['through','the gate','門を通り抜けて'],
+ ['over','the box','箱を越えて'],['toward','the box','箱の方へ'],
+ ['to','the box','箱のところへ'],['out of','the box','箱の中から外へ'],
+ ['from','the box','箱から'],['across','the room','部屋を横切って']
+].map(([p,n,ja])=>{const en=p+' '+n;return {id:'motion_'+en.replaceAll(' ','_'),en,to:en,ja,jat:ja,jn:ja}});
 export function locRegister(L){
+ for(const p of motionPaths) L.idx['places:'+p.id]=p;
  // Addressable by saved id. Keep these paths out of unrelated random place rolls.
  for (const p of routeChoices) L.idx['places:'+p.id]=p;
  LOCN.forEach(n=>locPosOf(n).forEach(p=>{

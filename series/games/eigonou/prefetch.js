@@ -7,7 +7,7 @@ export const prefetched = () => P;
 export function prefetchEigo(base) {
   if (P) return P;
   try {
-    fetch(base + 'eigo.css').catch(() => { });
+    fetch(versioned(base + 'eigo.css')).catch(() => { });
     P = fetch(versioned(base + 'eigo.js')).then(r => r.ok ? r.text() : null).catch(() => null).then(t => { if (!t) P = null; return t; });
   } catch (e) { P = null; }
   return P;

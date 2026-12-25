@@ -16,7 +16,7 @@ export const labParts = (()=>{
       if(k==='they'&&avoid.includes('she'))return ['he','youPeer'];
       return members;
     }
-    if(!id?.startsWith('p:')||k==='it'||entity?.animal||/\b(cat|dog|horse|duck|bird|cow|animal|chicken|lion|fox|pig|monkey|frog|sheep|elephant|rabbit|bear|mouse|fish|tiger)s?\b/.test(name))return [];
+    if(!id?.startsWith('p:')||k==='it'||entity?.thing||entity?.animal||/\b(cat|dog|horse|duck|bird|cow|animal|chicken|lion|fox|pig|monkey|frog|sheep|elephant|rabbit|bear|mouse|fish|tiger)s?\b/.test(name))return [];
     const female=/\b(girl|aunt|sister|woman|daughter|wife|mother|grandmother|lady|mom|mum|grandma)s?\b/.test(name)||entity?.g==='f';
     const male=/\b(boy|uncle|brother|man|men|son|husband|father|grandfather|dad|grandpa)s?\b/.test(name);
     let first=female?'she':male?'he':avoid.includes('he')?'she':'he';

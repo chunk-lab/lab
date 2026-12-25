@@ -205,7 +205,7 @@ export function createScene(root,failed,hit){
    if(order){ev.preventDefault();ev.stopPropagation();replay(true);return}
    if(!chip){
      if(layer.hidden||!s||Date.now()-(APP.swipeAt||0)<400)return;
-     if(!ev.target.closest('.fwspace,.pic-stage'))return;
+     if(!ev.target.closest('.fwspace,.pic-stage')||ev.target.closest('.orb-controls'))return;
      const rect=canvas.getBoundingClientRect();
      const x=ev.clientX-rect.left,y=ev.clientY-rect.top;
      if(x<0||x>w||y<0||y>h)return;

@@ -1,3 +1,4 @@
+import {travel} from './travel.js';
 import {rig} from './rig.js';
 import {labParts} from './meaning.js';
 // Logical coordinates are CSS pixels; canvas backing resolution is managed by the controller.
@@ -175,7 +176,7 @@ export const labPaint=(()=>{
      const giving=verb==='give',kicking=verb==='kick',holding=verb==='hold',need=giving||holding||kicking;
      const openItem=visible('obj')&&!s.pending,them=visible('iobj')&&!!s.other;
      const origin=s.who==='they'&&(!giving||s.other!=='i');
-     const zoom=Math.min((area-3)/329,w/(many?giving?690:kicking?755:570:giving?548:kicking?620:435));
+     const zoom=Math.min((area-3)/329,w/(many?giving?690:kicking?755:570:giving&&!origin?432:giving?548:kicking?620:435));
      if(zoom<=0)return;
      const teamSpace=many?(kicking?203:169)*zoom:0;
      const marker=origin?Math.min(42,w*.115):0;
@@ -189,7 +190,7 @@ export const labPaint=(()=>{
      const base=verb==='give'?center-92*zoom:kicking?center-134*zoom:holding?center-25*zoom:center;
      const travel=running?Math.min(w*.34,(w-teamSpace-marker-224*zoom)*.85):0;
      // Only the preview moves in the future. The initial, unfulfilled position survives.
-     const displayPhase=neg?0:kicking&&s.pending?.43*ease(r):s.progressive?(.09+.68*r):future?(kicking?.315:running?.165:giving?.11:.21)*ease(r):r;
+     const displayPhase=neg?0:kicking&&s.pending?.345*ease(r):giving&&(!them||s.pending)?.46*ease(r):s.progressive?(.09+.68*r):future?(kicking?.315:running?.165:giving?.11:.21)*ease(r):r;
      // For one shared ball a partner passes before the main contact. Neither leg moves the
      // ball in advance. For subject-only changes the timeline keeps the active phase.
      const pairKick=many&&kicking&&s.item==='ball'&&!s.pending&&!neg&&!future;
@@ -536,7 +537,37 @@ export const labPaint=(()=>{
      return [s.displayVerb||s.subj||s.obj,s.soccer?'サッカーをする':s.gloss||s.type.cue];
    }
    backdrop();
-   if(s.rig)animateActors();else diagram();
+   const feeling=s.obj.toLowerCase(), subject=s.subj.toLowerCase();
+   const path=visible('place')?s.place.toLowerCase():'';
+   const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
+   if(s.word==='be'&&s.state&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
+     const actors=s.cast, count=actors.length;
+     const scale=Math.min(area/354,w/(count*325));
+     if(visible('subj'))actors.forEach((name,i)=>{
+       const x=w*.5+(i-(count-1)/2)*scale*290;
+       const mood=visible('state')&&!neg?feeling:'idle';
+       const p=rig.mood(mood,future?.22*r:r);
+       disk(x,floor+2,scale*59,'#69351020',scale*7);
+       g.save();g.translate(x,floor);g.scale(scale,scale);
+       for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),p,layer,name.endsWith('Peer'));
+       g.restore();
+       mark('subj',x,floor-245*scale,70*scale,65*scale);
+       mark('state',x,floor-130*scale,90*scale,62*scale);
+     });
+     if(visible('state'))pill(s.obj,w/2,floor+10,teal,w*.65,true);
+   }else if(/^(?:(?:the|a|my|this|that) )?(?:football|ball)$/.test(subject)&&
+       (s.verb==='idle'||s.verb==='go'||s.word==='be'&&path)&&
+       (!path||['into','over','through','to','from','out of','under','toward','across','on','in','onto'].includes(way))){
+     if(visible('subj')){
+       const prep=visible('verb')&&s.verb!=='idle'?way:'idle';
+       const pt=travel(g,{x:0,y:top,w,h:area,phase:r,prep,target:prep==='idle'?'':path,neg,future});
+       mark('subj',pt.x,pt.y,pt.r,pt.r);
+       if(path&&prep!=='idle'){
+         mark('place',pt.tx,pt.ty,w*.18,area*.25);
+         pill(path,pt.tx,floor+6,teal,w*.57,true);
+       }
+     }
+   }else if(s.rig)animateActors();else diagram();
    if(blocked&&visible('verb')){
      const text=neg?'×　否定':s.question?'?　疑問':s.modalText||s.modal;
      pill(text,w*.83,top+9,neg?red:inkT,w*.31,true,11);

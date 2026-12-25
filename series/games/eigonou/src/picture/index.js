@@ -1,4 +1,5 @@
 import './picture.css';
+import {createOrbit} from './orbit.js';
 import {exampleHeads} from '../words.js';
 import {playExc, loadPlay} from '../playsent.js';
 import {labExamples} from './examples.js';
@@ -64,6 +65,7 @@ function makeView(root){
  let enabled=true,scene,previous,mode='first',role=null,offset=0,query='',group=null,
    cache=null,disposed=false,slot,inCommit=false,err=false,oldSentence=null;
  try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
+ const orbit=createOrbit();
  const thumbnails=new Map();
  const stage=document.createElement('div');stage.className='pic-stage';
  const examples={
@@ -94,7 +96,7 @@ function makeView(root){
    queueMicrotask(()=>{if(!disposed){sbDraw();toast('文を残して、骨組みに戻りました')}err=false});
  }
  function guard(f){return (...args)=>{if(!disposed)try{return f(...args)}catch(e){failed(e)}}}
- function reset(next,sub='first'){role=next;mode=sub;query='';offset=0;group=null}
+ function reset(next,sub='first'){orbit.reset(next);role=next;mode=sub;query='';offset=0;group=null}
  function select(next,sub){
    reset(next,sub);
    draw(slot,true);
@@ -136,8 +138,9 @@ function makeView(root){
  }
  function commit(row){
    const selected=role,old=previous;
+   if(selected==='S')root.querySelector('#slundo')?.remove();
    inCommit=true;
-   try{choose(selected,row)}finally{inCommit=false}
+   try{choose(selected,row);orbit.afterPick(selected,row)}finally{inCommit=false}
    cache=null;
    const next=nextRole();
    reset(selected==='R'&& !sbM().obj?'O':next);
@@ -148,14 +151,19 @@ function makeView(root){
  }
  function nav(parent,active){
    const tabs=element(parent,'div','pic-tabs');
-   for(const [id,text] of [['first','おすすめ'],['browse','絵で探す'],['dict','A–Z 辞書']]){
+   for(const [id,text] of [['list','おすすめ'],['browse','絵で探す'],['dict','A–Z 辞書']]){
      button(tabs,'',text,guard(()=>select(role,id)),id===active);
    }
  }
  function candidates(host){
-   host.replaceChildren();
-   const wrap=element(host,'div','pic-gridbox');
-   const help=element(wrap,'div','pic-caption');
+   const active=mode==='dict'&&host.querySelector('.pic-type:focus');
+   if(!active)host.replaceChildren();
+   const wrap=active?active.parentNode.parentNode:element(host,'div','pic-gridbox');
+   const help=active?active.parentNode:element(wrap,'div','pic-caption');
+   if(active){
+     for(const child of [...wrap.children])if(child!==help)child.remove();
+     for(const child of [...help.children])if(child!==active)child.remove();
+   }
    const list=element(wrap,'div','pic-grid');
    const title=element(help,'strong','',role==='O'&&verb()==='kick'?'何を蹴る？':roleName[role]);
    function tile(row,fn){
@@ -181,7 +189,7 @@ function makeView(root){
      return;
    }
    const {first,rows,shelves}=dataFor();
-   let entries=mode==='first'?first:group?.members||rows;
+   let entries=mode==='list'?first:group?.members||rows;
    if(mode==='browse'&&!group&&shelves.length){
      title.textContent='絵でしぼる';
      for(const shelf of shelves)tile(shelf,()=>{group=shelf;offset=0;candidates(host)});
@@ -195,7 +203,10 @@ function makeView(root){
    if(mode==='dict'){
      const {hits,letters}=search(rows,query);entries=hits;per=3;
      wrap.classList.add('is-dict');
-     title.textContent=query.toUpperCase()||'頭文字を選ぶ';
+     const field=active||element(help,'input','pic-type');
+     field.type='search';field.placeholder='英語を入力';field.setAttribute('aria-label','辞書で検索');if(!active)field.value=query;
+     field.oninput=guard(()=>{query=field.value.toLowerCase().trimStart();offset=0;candidates(host)});
+     title.remove();
      element(help,'span','pic-count',hits.length+'件');
      const keyboard=element(wrap,'div','pic-keys');
      for(const c of 'abcdefghijklmnopqrstuvwxyz'){
@@ -243,12 +254,24 @@ function makeView(root){
      const ready=!!(sentenceComplete(APP.S)&&!SB.beDef&&!SB.pend);
      if(!scene)scene=createScene(root,failed,hit);
      const already=el.querySelector('.pic-home');
-     if(already&&(!d||stage.querySelector('.elab-rig-scene:not([hidden])'))&&d?.identity===previous?.identity&&!explicit&&el.classList.contains('picture-mode')&&already.dataset.position===role&&already.dataset.frame===(SB.pend||''))return true;
+     if(already&&(already.classList.contains('orb')||!d||stage.querySelector('.elab-rig-scene:not([hidden])'))&&d?.identity===previous?.identity&&!explicit&&el.classList.contains('picture-mode')&&already.dataset.position===role&&already.dataset.frame===(SB.pend||''))return true;
      el.classList.add('picture-mode');el.replaceChildren();el.scrollTop=0;
      const panel=element(el,'div','pic-home');
      panel.classList.toggle('unfinished',!ready);panel.dataset.position=role;panel.dataset.frame=SB.pend||'';
-     const bar=element(panel,'div','pic-top');
-     element(bar,'strong','','絵でつくる');
+     if(mode==='first'&&orbit.supports(role,m)){
+     if(d)d.focus=explicit&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
+     previous=d;
+     orbit.draw({panel,role,m,ready,d,stage,scene,guard,art,dataFor,previews,previewPic,
+       select,commit,redraw:()=>draw(slot,true),list:()=>select(role,'list'),
+       edit:fn=>{inCommit=true;try{sbDo(fn)}finally{inCommit=false} cache=null;draw(slot,true)},
+       classic:()=>prefers(false),examples:()=>labExamples(examples,root),
+       clear:()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset()},
+       finish:()=>{if(ready){sbOpen();sbDraw()}}
+     });
+     return true;
+   }
+   const bar=element(panel,'div','pic-top');
+     button(bar,'','‹ 絵で選ぶ',()=>select(role==='T'||role==='M'||role==='L'?'more':role));
      button(bar,'pic-switch','骨組みでつくる',()=>prefers(false));
      const clear=button(bar,'pic-reset','↺ 最初から',()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset()});if(!d&&!SB.pend){
        clear.remove();button(bar,'pic-example','例文',()=>labExamples(examples,root));

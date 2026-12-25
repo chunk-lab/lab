@@ -1,0 +1,84 @@
+.ct-eigo #slot.picture-mode:has(.orb){background:#fcf8ef;color:#203458;--pic-ink:#203458;--pic-blue:#2858ad}
+.ct-eigo #slot .orb{gap:6px;min-height:484px;padding:0 0 3px}
+.ct-eigo .orb [hidden]{display:none!important}
+.ct-eigo .orb .pic-top{justify-content:space-between;gap:4px}
+.ct-eigo .orb .pic-top button{flex:1;background:#ffffffbf;border-color:#dedad2;font-size:13px;min-height:33px}
+.ct-eigo .orb .pic-line{padding:0;border:0;background:none;gap:3px}
+.ct-eigo #slot .orb .pic-line .pic-word{display:flex;flex-direction:column;gap:3px;min-height:57px;font-size:19px;padding:4px 9px;border-radius:11px;background:#fff;color:var(--hue);border:0;border-top:4px solid var(--hue);box-shadow:inset 0 0 0 1px #2139571c}
+.ct-eigo #slot .orb .pic-line .pic-word small{font-size:11px}
+.ct-eigo #slot .orb .pic-line .pic-word[aria-pressed=true]{background:var(--hue);color:white}
+.ct-eigo #slot .orb .pic-line .pic-word.blank b{font:700 14px system-ui,sans-serif}
+.ct-eigo #slot .orb .pic-line .pic-word.lab-lit{background:#ffe486;color:#172b49}
+.ct-eigo .orb-field{flex:1;min-height:253px;background:radial-gradient(ellipse at 51% 42%,#fffdf5,#fff0d7);position:relative;isolation:isolate;overflow:hidden;border-radius:20px;border:1px solid #ebdfca;container:orb / size}
+.ct-eigo .orb .orb-hint{text-align:center;font-size:clamp(12px,4cqw,17px);font-weight:750;position:absolute;left:0;right:0;top:0;line-height:1.25;min-height:30px;display:grid;align-items:center;max-height:44px;overflow:auto;padding:3px 10px;z-index:3;background:#fff9ebcc}
+.ct-eigo .orb .orb-controls{position:absolute;left:0;right:0;top:32px;bottom:2px;max-width:126cqh;margin:auto;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ct-eigo .orb .orb-controls>*{pointer-events:auto}
+.ct-eigo .orb .orb-controls button.orb-choice{position:absolute;flex-direction:column;transform:translate(-50%,-50%);padding:2px;gap:1px;box-shadow:0 3px 0 #7a58151a;border-radius:50%;border:1.5px solid #e5d7bb;line-height:1.05;background:#fffef8;color:#203458;width:min(21cqw,21cqh);height:min(21cqw,21cqh);min-height:0;min-width:0;touch-action:none;transition:background .09s;z-index:2;font-size:clamp(12px,4cqw,20px)}
+.ct-eigo .orb .orb-choice>*{pointer-events:none}
+.ct-eigo .orb .orb-choice b{font-size:inherit;font-weight:800}
+.ct-eigo .orb .orb-choice small{font-size:clamp(10px,3.4cqw,14px);font-weight:700}
+.ct-eigo .orb .orb-choice .pic-art,.ct-eigo .orb .orb-choice .orb-face{position:relative;flex:0 1 60%;height:60%;width:87%;object-fit:contain;display:grid;place-items:center;font-size:clamp(16px,7cqw,32px);min-height:0}
+.ct-eigo #slot .orb .orb-choice.large{width:min(33cqw,33cqh);height:min(33cqw,33cqh);font-size:clamp(16px,5.6cqw,26px);background:#fffefb;border:2px solid #80acde;color:#1a56a6}
+.ct-eigo #slot .orb .orb-choice.large[data-orb=it]{border-color:#eba34a;color:#97500e}
+.ct-eigo #slot .orb .orb-choice.large canvas{height:55%;flex-basis:55%}
+.ct-eigo #slot .orb .orb-choice.orb-link{width:min(23cqw,25cqh);height:min(20cqw,20cqh);font-size:clamp(11px,3.3cqw,15px);background:#fff5;border:none;box-shadow:none}
+.ct-eigo #slot .orb .orb-choice.orb-link canvas{height:56%;flex-basis:56%}
+.ct-eigo #slot .orb .orb-choice.orb-core{font-size:17px;width:min(27cqw,27cqh);height:min(27cqw,27cqh);color:#1958aa;border:2px solid currentColor}
+.ct-eigo #slot .orb .orb-choice.item{height:min(27cqw,29cqh);width:min(27cqw,29cqh)}
+.ct-eigo #slot .orb .orb-choice.aux{border:1.5px solid #d9b38b;background:#fff7e8;font-size:clamp(16px,5.3cqw,23px)}
+.ct-eigo #slot .orb .orb-choice.violet{border-color:#b9aad9;color:#684293;background:#f6efff}
+.ct-eigo #slot .orb .orb-choice.red{background:#fff0e9;color:#ab3f21;border:2px solid #f9ac86}
+.ct-eigo #slot .orb .orb-choice.tiny{width:auto;min-width:49px;height:37px;font-size:13px;padding:3px 10px;border-radius:22px}
+.ct-eigo #slot .orb .orb-choice.small-be{font-size:19px;background:#274472;color:white;border:2px solid white;width:49px;height:49px}
+.ct-eigo #slot .orb .orb-choice.centered{top:50%!important;left:50%!important}
+.ct-eigo #slot .orb .orb-choice.orb-body{border:none;box-shadow:none;background:transparent;width:66%;height:71%;z-index:1}
+.ct-eigo #slot .orb .orb-choice.orb-body.orb-offset{width:32%;height:46%}
+.ct-eigo #slot .orb .orb-choice.orb-body.middle{width:49%;height:48%}
+.ct-eigo #slot .orb .orb-body .orb-face{flex:1;height:100%;width:100%}
+.ct-eigo #slot .orb .orb-choice:active,.ct-eigo #slot .orb .orb-controls button.aim{box-shadow:0 0 0 4px #ffa92088;background:#ffefaa;color:#192f55}
+.ct-eigo #slot .orb .orb-choice:active{transform:translate(-50%,-50%)}
+.ct-eigo #slot .orb .orb-petal{animation:orb-bloom .14s ease-out both}
+@keyframes orb-bloom{from{scale:.8;opacity:.6}to{scale:1;opacity:1}}
+.ct-eigo .orb .pic-stage{position:absolute;inset:33px 0 0;height:auto;min-height:0;max-height:none;border-radius:0}
+.ct-eigo .orb .picking .pic-stage{top:37%}
+.ct-eigo .orb .receiving .pic-stage{top:27%}
+.ct-eigo .orb .pic-stage .elab-rig-scene{border:0;border-radius:0}
+.ct-eigo .orb .orb-det,.ct-eigo .orb .orb-ways,.ct-eigo .orb .orb-targets{display:flex;gap:6px;padding:3px 7px;overflow:auto;position:absolute;left:0;right:0;align-items:center;scrollbar-width:thin}
+.ct-eigo .orb .orb-det{top:0;justify-content:center}
+.ct-eigo .orb .orb-det button[aria-pressed=true]{background:#245aa6;color:white}
+.ct-eigo .orb .orb-path{position:absolute;inset:3% 0 auto 0;width:100%;height:65%;touch-action:none}
+.ct-eigo .orb .orb-targets,.ct-eigo .orb .orb-ways{bottom:3%;height:30%}
+.ct-eigo .orb :is(.orb-targets,.orb-ways) button{min-width:83px;flex-shrink:0;flex-direction:column;gap:4px;height:94%;font-size:17px}
+.ct-eigo .orb :is(.orb-targets,.orb-ways) small{font-size:11px}
+.ct-eigo .orb .orb-targets canvas{height:58%;width:65px;object-fit:contain}
+.ct-eigo .orb .orb-tools{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.ct-eigo .orb .orb-tools :is(select,button){border:1px solid #d4dbe2;background:white;font:700 12px system-ui,sans-serif;border-radius:10px;flex:1 0 auto;color:var(--pic-ink);min-height:35px;min-width:0;padding:2px 4px}
+.ct-eigo .orb .orb-tools select{max-width:25%;flex:1 1 68px}
+.ct-eigo .orb .orb-tools button[aria-pressed=true]{background:#213d61;color:white}
+.ct-eigo .orb .pic-times{display:flex;align-items:center;overflow:auto;gap:4px;scrollbar-width:none;padding:1px 0;background:linear-gradient(#b9bfc4,#b9bfc4) center/100% 2px no-repeat}
+.ct-eigo .orb .pic-times button{min-width:21%;width:auto;flex:0 0 auto;border-radius:17px}
+.ct-eigo .orb .pic-footer button{font-size:13px;padding:3px}
+.ct-eigo .pic-type{width:46%;height:31px;font:16px system-ui;border:1px solid #b0c6dd;border-radius:7px;padding:1px 8px}
+@container orb (max-height:330px){
+ .ct-eigo #slot .orb .orb-choice b{font-size:12px}
+ .ct-eigo #slot .orb .orb-choice small{font-size:10px}
+ .ct-eigo #slot .orb .orb-choice.orb-mini{font-size:12px;width:21cqh;height:21cqh}
+ .ct-eigo #slot .orb .orb-choice.orb-mini .orb-face{height:51%}
+}
+@media (prefers-reduced-motion:reduce){.ct-eigo #slot .orb .orb-petal{animation:none}}
+.ct-eigo .orb .pic-stage{z-index:0}
+.ct-eigo .orb .orb-controls{right:8px;left:8px}
+.ct-eigo .orb .orb-choice[data-orb="body"].orb-offset{opacity:1;filter:none}
+.ct-eigo .orb .orb-choice .pic-art canvas{inset:0;width:100%;height:100%;object-fit:contain}
+.ct-eigo .orb .orb-hint{color:#294365}
+.ct-eigo .orb .orb-choice[data-orb="recipient"]{top:54%!important}
+.ct-eigo .orb .orb-choice[data-orb="recipient"] .orb-face{flex-basis:66%;height:66%}
+.ct-eigo .orb .orb-choice.orb-petal.aim{outline:3px solid #eca43e}
+.ct-eigo .orb .orb-body .orb-face{animation:orb-arrive .18s ease-out}
+@keyframes orb-arrive{from{transform:translateY(-7px)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.ct-eigo .orb .orb-body .orb-face{animation:none}}
+.ct-eigo #slot .orb .pic-footer .lab-order{position:static;font-size:12px;padding:2px}
+.ct-eigo .orb .orb-phrases{position:absolute;inset:5% 4%;overflow:auto;display:grid;gap:7px;align-content:start}
+.ct-eigo .orb .orb-phrases button{justify-content:space-between;gap:10px;min-height:49px}
+.ct-eigo:has(#slot .orb) #slundo{bottom:auto;top:6px;white-space:nowrap;font-size:0;gap:0;padding:2px;left:65%}
+.ct-eigo:has(#slot .orb) #slundo button{font-size:12px}

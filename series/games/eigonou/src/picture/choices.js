@@ -3,7 +3,7 @@
 import {LEX, MD, N, V, predV, needsObj} from '../engine.js';
 import {APP} from '../play.js';
 import {SB,sbM,sbField,sbDo,sbVerbList,sbSetIobj,SB_FRAMES} from '../slot.js';
-import {routeChoices} from '../loc.js';
+import {routeChoices,motionPaths} from '../loc.js';
 import {reelSet} from '../reel.js';
 
 export const persons={I:'わたし',you:'あなた',he:'彼',she:'彼女',we:'自分を含む',they:'自分以外'};
@@ -53,6 +53,7 @@ export function nextRole(){
  if(!m.subj)return 'S';
  if(!m.pred||SB.pend)return 'V';
  if(SB.beDef)return 'C';
+ if(m.q?.wh==='obj')return 'more';
  if(verb()==='give'&&!m.iobj&&!m.obj)return 'R';
  if(!m.obj&&predV(m)&&(needsObj(m)||popular[verb()]||predV(m).fr==='both'))return 'O';
  return 'more';
@@ -141,7 +142,7 @@ export function options(role){
  }else{
    const f=sbField(...field[role]);
    if(role==='P'){
-     for(const p of [...(['kick','throw'].includes(word)?routeChoices:[]), ...LEX.places])if(!p.hidden)add([p.en,p.ja,p.id],p);
+     for(const p of [...(predV(m)?.motion?motionPaths:[]),...(['kick','throw'].includes(word)?routeChoices:[]), ...LEX.places])if(!p.hidden)add([p.en,p.ja,p.id],p);
 
      const targets=word==='kick'||word==='throw'?['across the field','toward the goal','into the goal','over the wall','in the park','at school']:['in the park','at school','at home','by the river','in the room','in the garden'];
      first=targets.map(k=>labels.get(k)).filter(Boolean);
