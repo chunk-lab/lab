@@ -17,7 +17,7 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
   };
   const movie = window.__APP__?.opening;
   let playing = false;
-  async function playOpening(ready, returnToTown = false) {
+  async function playOpening(ready, leaveTown = null) {
     if (!movie || playing) return false;
     playing = true;
     voice?.pause();
@@ -35,7 +35,7 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
     document.body.append(layer);
     let skipped = false, scenery;
     const prepareScenery = () => {
-      if (returnToTown || scenery) return;
+      if (scenery) return;
       scenery = Promise.allSettled(['t_top', 't_bot'].map(name => {
         const img = new Image();
         img.src = core.base + 'img/' + name + '.webp';
@@ -65,12 +65,12 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
         video.ontimeupdate = () => {
           if (ended || video.paused) return;
           watch();
-          if (!returnToTown && video.duration - video.currentTime < 2.5) skip.hidden = true;
+          if (video.duration - video.currentTime < 2.5) skip.hidden = true;
         };
         video.src = core.base + movie;
         play();
       });
-      if (!ok || returnToTown) return ok;
+      if (!ok) return false;
       // 最終フレームはタイトルの描画が整うまで残す。
       video.pause(); start.remove(); skip.remove();
       if (skipped) video.hidden = true;
@@ -78,52 +78,64 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
       await ready;
       clearTimeout(wait); status.remove();
       voiced = true;
+      leaveTown?.();
       show();
       const target = el.querySelector('.hm-logo');
-      if (skipped || matchMedia('(prefers-reduced-motion: reduce)').matches || !target.animate) return true;
-      await Promise.allSettled([target.decode(), Promise.race([scenery, new Promise(r => setTimeout(r, 450))])]);
-
-      // 720×1280 の末尾ロゴの実測範囲 (120,50)〜(606,235)。
-      // object-fit:contain の上下・左右の余白を含め、同じ場所から始める。
-      const v = video.getBoundingClientRect(), b = target.getBoundingClientRect();
-      const fit = Math.min(v.width / 720, v.height / 1280);
-      if (!fit || !b.width || !b.height) return true;
-      const dx = v.left + v.width / 2 + 3 * fit - (b.left + b.width / 2);
-      const dy = v.top + v.height / 2 + (142.5 - 640) * fit - (b.top + b.height / 2);
-      const scale = 486 * fit / Math.min(b.width, b.height * 560 / 212);
-      const startLogo = `translate(${dx}px,${dy}px) scale(${scale})`;
-      const width = Math.min(el.clientWidth, 560);
-      const top = Math.ceil(width * 345 / 841), bottom = Math.ceil(width * 290 / 841);
-      const animations = [];
-      const animate = (node, frames, delay, duration) => {
-        if (node) animations.push(node.animate(frames, {
-          delay, duration, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'both'
-        }));
-      };
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const dock = document.querySelector('.tw-dock');
+      const buttons = [...el.querySelectorAll('.hm-box button:not([data-settings]), .hm-ver'),
+        dock, el.querySelector('[data-settings]')].filter(Boolean);
+      // ロゴや背景のデコード中も、メニューの完成形を一瞬出さない。
+      for (const node of buttons) node.style.opacity = '0';
       try {
-        // 映像から同じ空色とロゴへ。透明になったレイヤーで演出中の誤タップも防ぐ。
-        animate(layer, [{opacity:1}, {opacity:0}], 0, 140);
-        animate(target, [
-          {transform:startLogo, filter:'drop-shadow(0 0 0 transparent)'},
-          {transform:'none', filter:getComputedStyle(target).filter}
-        ], 140, 620);
-        animate(el, [
-          {backgroundColor:'#65c3fd', backgroundPosition:`50% -${top}px, 50% calc(100% + ${bottom}px), 50% 50%`},
-          {backgroundColor:'#fefefe', backgroundPosition:'50% 0%, 50% 100%, 50% 50%'}
-        ], 140, 650);
-        let delay = 790;
-        for (const node of el.querySelectorAll('.hm-box > :not(.hm-head):not([data-settings])')) {
-          animate(node, [{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}], delay, 310);
-          delay += 55;
-        }
-        for (const node of [document.querySelector('.tw-dock'), el.querySelector('[data-settings]')]) {
-          animate(node, [{opacity:0},{opacity:1}], delay, 270);
-        }
-        await Promise.allSettled(animations.map(x => x.finished));
+        await Promise.allSettled([target.decode(), Promise.race([scenery, new Promise(r => setTimeout(r, 450))])]);
+        // 動画は contain。非表示にしたスキップ時にも同じ表示枠を使う。
+        const v = layer.getBoundingClientRect(), b = target.getBoundingClientRect();
+        const fit = Math.min(v.width / 720, v.height / 1280);
+        // 720×1280 の末尾ロゴの実測範囲 (120,50)〜(606,235)。
+        const dx = v.left + v.width / 2 + 3 * fit - (b.left + b.width / 2);
+        const dy = v.top + v.height / 2 - 497.5 * fit - (b.top + b.height / 2);
+        const scale = 486 * fit / (Math.min(b.width, b.height * 560 / 212) || 1);
+        const width = Math.min(el.clientWidth, 560);
+        const top = Math.ceil(width * 345 / 841), bottom = Math.ceil(width * 290 / 841);
+        const smooth = x => x * x * (3 - 2 * x);
+        const interval = skipped ? 85 : 175;
+        const scene = reduced ? 380 : skipped ? 520 : 900;
+        const fade = skipped ? 150 : 250;
+        const last = scene + (buttons.length - 1) * interval + fade;
+        // 描画の遅い端末でも、長いフレーム一つで複数のボタンを飛ばさない。
+        await new Promise(resolve => {
+          let elapsed = 0, prev;
+          const frame = now => {
+            if (prev !== undefined) elapsed += Math.min(50, now - prev);
+            prev = now;
+            layer.style.opacity = String(Math.max(0, 1 - elapsed / 140));
+            const t = smooth(Math.max(0, Math.min(1, (elapsed - 140) / (scene - 140))));
+            if (!reduced) {
+              const k = 1 - t;
+              target.style.transform = `translate(${dx*k}px,${dy*k}px) scale(${1+(scale-1)*k})`;
+              target.style.filter = `drop-shadow(0 3px 4px rgba(60,40,20,${0.25*t}))`;
+              el.style.backgroundPosition = `50% ${-top*k}px, 50% calc(100% + ${bottom*k}px)`;
+            }
+            el.style.backgroundColor = `rgb(${101+153*t},${195+59*t},${253+t})`;
+            buttons.forEach((node,i) => {
+              const progress = smooth(Math.max(0, Math.min(1, (elapsed - scene - i*interval) / fade)));
+              node.style.opacity = String(progress);
+              if (!reduced && node !== dock) node.style.transform = `translateY(${(1-progress)*14}px)`;
+            });
+            if (elapsed < last) requestAnimationFrame(frame);
+            else resolve();
+          };
+          requestAnimationFrame(frame);
+        });
       } finally {
-        // 最後のフレームを再表示せず、通常のタイトルのスタイルに引き渡す。
         layer.style.opacity = '0';
-        animations.forEach(x => x.cancel());
+        target.style.transform = target.style.filter = '';
+        el.style.backgroundColor = el.style.backgroundPosition = '';
+        for (const node of buttons) {
+          node.style.opacity = '';
+          if (node !== dock) node.style.transform = '';
+        }
       }
       return true;
     } catch (e) { console.error('OP', e); return false; }

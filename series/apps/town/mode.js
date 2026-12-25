@@ -154,9 +154,12 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
       const inTown = document.body.classList.contains('md-3d-on');
       if (inTown) town?.pause();
       try {
-        if (!await home.playOpening(preload, inTown)) core.ui.toast('オープニングを再生できませんでした');
+        if (!await home.playOpening(preload, inTown ? () => {
+          suspend3D();
+          document.body.classList.remove('md-3d-on');
+        } : null)) core.ui.toast('オープニングを再生できませんでした');
       } finally {
-        if (inTown) town?.resume();
+        if (inTown && document.body.classList.contains('md-3d-on')) town?.resume();
       }
     };
   }
