@@ -25,10 +25,10 @@ function carton(g,x,y,size,front){
 }
 
 // All coordinates, including drag and the returned hit centres, are CSS pixels.
-export function travel(g,{x=0,y=0,w,h,phase=1,prep='',target='',drag,neg,future}){
+export function travel(g,{x=0,y=0,w,h,tall=false,phase=1,prep='',target='',drag,neg,future}){
   const idle=prep==='idle', choose=prep==='choose', moving=!idle&&!choose;
   const box=/\bbox$/i.test(target), open=box&&['into','out of','in','inside'].includes(prep);
-  const size=Math.min(w*.40,h*.70), r=prep==='over'?Math.min(size*.14,h*.09):size*.165;
+  const size=Math.min(w*(tall?.50:.40),h*.70), r=prep==='over'?Math.min(size*.14,h*.09):size*.165;
   const tx=x+w*.69,ty=y+h*.5, left=x+w*.52;
   const sx=x+w*.2, cy=ty+(open?size*.025:0);
   const orange='#d8591b', teal='#087f72';
@@ -121,7 +121,7 @@ export function nounRoute(g,s,opts){
  const dest=s.place||s.obj;
  const rel=s.preposition||(!s.place&&s.particle)||(s.word==='cross'?'across':s.word==='pass'?'past':'');
  if(!mover||!dest||!['onto','upon','off','out of','from','away from','over','through','into','past','above','under','across','toward','to','along','around','behind'].includes(rel))return false;
- const role=s.place?'place':'obj',seen=visible(role),size=Math.min(h*.49,w*.165);
+ const role=s.place?'place':'obj',seen=visible(role),size=Math.min(h*.49,w*(opts.tall?.234:.165));
  const target=s.art?.[role]||art(dest,s.place?s.location:s.actors[1]),box=target==='box'&&['into','out of'].includes(rel);
  const tunnel=/\btunnel\b/i.test(dest)&&rel==='through',back=['from','away from','off','out of'].includes(rel);
  const dropping=falling&&back;

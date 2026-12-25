@@ -89,6 +89,26 @@ window.__EIGONOU = {
         const more = document.createElement('button'); more.className = 'ib eg-more'; more.textContent = '…'; more.setAttribute('aria-label', 'メニュー'); top.appendChild(more);
         more.onclick = () => {
           const L = [['#bUndo', '⟲ 最初から'], ['.eg-memo-b', null], ['.eg-how', '❓ 遊び方'], ['.eg-study-b', null], ['.eg-try-b', null], ['.eg-pl', null]].map(([q, l]) => [top.querySelector(q), l]).filter(([b]) => b);
+          // Only the completed-picture view folds these native controls away.
+          // Forward taps to the same elements, retaining batch and town behaviour.
+          const app = root.querySelector('#app');
+          if (app?.classList.contains('lab-wide')) {
+            const expanded = app.classList.contains('lab-tools');
+            const toggle = {click: () => {
+              app.classList.toggle('lab-tools', !expanded);
+              app.querySelector('#scene')?.dispatchEvent(new Event('lab-resize'));
+            }};
+            const items = [[toggle, expanded ? '絵を大きく表示' : 'チャンクと操作欄を表示']];
+            for (const [q, label] of [['#slbr', 'ランダム'], ['#slbd', ''], ['.trrow [data-fa="tr"]', '訳をなおす'], ['.nav [data-v="words"]','ことば'], ['.nav [data-v="make"]','つくる']]) {
+              const target = app.querySelector(q);
+              if (!target || target.disabled) continue;
+              const reset = q === '#slbd' && target.textContent.includes('最初から');
+              items.push([target, reset ? '記録して最初から' : label]);
+            }
+            const notebook = document.querySelector('button[aria-label="勉強ノート"]');
+            if (notebook && !expanded) items.push([notebook, '📒 勉強ノート']);
+            L.unshift(...items);
+          }
           const d = document.createElement('div'); d.className = 'idmcard';
           d.innerHTML = `<div class="box eg-menu">${L.map(([b, l], i) => `<button data-i="${i}">${esc(l || b.textContent)}</button>`).join('')}<button data-cfg>⚙ 設定(文法のレベルなど)</button><button class="x">とじる</button></div>`;
           root.appendChild(d);

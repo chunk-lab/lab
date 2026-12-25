@@ -49,3 +49,77 @@
  .ct-eigo #scene[data-drawing] .fincard2.reel .rband{margin:1px 0;padding-top:2px}
  .ct-eigo #scene[data-drawing] .fincard2.reel .finJa2{font-size:15px!important}
 }
+
+/* Reading the finished picture. The coloured, selectable sentence stays live.
+   The chunk strip and navigation are restored together from the existing menu. */
+.ct-eigo .lab-picture-back{display:none}
+.ct-eigo #app.lab-wide:not(.lab-tools)>.nav,
+.ct-eigo #app.lab-wide:not(.lab-tools) :is(#slback,#chunks,#finish,#barnote,.trrow){display:none}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view[data-view=play]{position:relative}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view>.top{
+  padding:4px 10px;flex-wrap:nowrap;min-height:48px
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view>.top h1{overflow:hidden}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view>.top h1 img{height:36px!important;min-width:0;max-width:68%;object-fit:contain}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view>.top .eg-more{margin-left:52px;height:40px}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view>.bar{
+  position:absolute;top:4px;right:60px;z-index:4;background:none;border:0;margin:0;padding:0;box-shadow:none
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #sayall{width:43px;height:40px;font-size:18px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #canvas{margin:0 4px 4px;border-radius:18px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene[data-drawing] .nd.finall{bottom:44px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #canvas.dkx #scene[data-drawing] .nd.finall{bottom:0}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene[data-drawing] .finwrap{min-height:0}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene[data-drawing] .finscroll{flex-shrink:0;padding:3px 2px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel{
+  padding:7px 6px!important;justify-content:safe center;overflow-wrap:anywhere
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel .fcrow{gap:2px 3px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel .fc2{max-width:100%;min-width:0}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel .fc2 b{
+  font-size:clamp(17px,5.6vw,21px);line-height:1.18
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel .finJa2{font-size:16px!important;line-height:1.35}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .elab-rig-scene:not(.is-edit){left:6px;right:6px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene .elab-rig-scene .lab-meaning{font-size:17px;line-height:1.2}
+.ct-eigo #app.lab-wide:not(.lab-tools) #canvas.dkc .lab-picture-back,
+.ct-eigo #app.lab-wide:not(.lab-tools) #dkstrip{
+  position:absolute;bottom:8px;height:43px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;z-index:40;
+  font-weight:800;box-shadow:none;touch-action:manipulation;cursor:pointer
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #canvas.dkc .lab-picture-back{
+  left:8px;width:74px;font-size:15px;color:#294e73;background:white;border:1px solid #c0d2e7
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #dkstrip{
+  left:88px;right:8px;background:#305db5;border:0;color:white;font-size:clamp(13px,3.9vw,16px)
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #canvas:not(.dkc) #dkstrip{display:none}
+.ct-eigo #app.lab-wide #dkmenu{height:38px;font-size:14px;cursor:pointer}
+.ct-eigo #app.lab-wide:not(.lab-tools) #canvas.dkc{margin-bottom:calc(4px + env(safe-area-inset-bottom))}
+.ct-eigo #app.lab-wide #dkpanel{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.ct-eigo .eg-menu{overflow-y:auto;overscroll-behavior:contain;max-height:85dvh}
+@media(max-height:650px){
+ .ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel .fc2 b{font-size:16px}
+ .ct-eigo #app.lab-wide:not(.lab-tools) #scene .fincard2.reel .finJa2{font-size:15px!important}
+}
+body:has(.ct-eigo #app.lab-wide:not(.lab-tools)) button[aria-label="勉強ノート"]{display:none!important}
+.ct-eigo #app.lab-wide .top.tidy h1{position:relative}
+.ct-eigo #app.lab-wide .top.tidy h1 .lab-swipe-tip{
+  position:absolute;inset:0;transform:none;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(11px,3.75vw,16px);line-height:1.2;color:#214878;white-space:normal;
+  background:#ebf0f8;padding:0;border-radius:0;pointer-events:none;z-index:2;
+  animation:eg-swipe-guide 2s ease both
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene [data-fit] .fincard2.reel{padding:3px 4px!important}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene [data-fit] .fcrow{gap:1px 2px;padding:1px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene [data-fit] .fincard2.reel .fc2 b{
+  font-size:clamp(16px,5vw,18px);line-height:1.13
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene [data-fit] .fincard2.reel .finJa2{
+  font-size:15px!important;line-height:1.27;margin-top:3px
+}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene [data-fit=tight] .fincard2.reel .fc2 b{font-size:15px}
+.ct-eigo #app.lab-wide:not(.lab-tools) #scene [data-fit=tight] .fincard2.reel .finJa2{font-size:14px!important}
+/* Keep both reel arrows inside the hit area, clear of overlay scrollbars. */
+.ct-eigo #app.lab-wide #scene .finscroll .rband{width:calc(100% - 18px)}

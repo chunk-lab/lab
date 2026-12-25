@@ -148,6 +148,11 @@ export function loadPlay(p) {
   if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
   APP.excHead = null;
+  // A different example always opens on the whole picture, even when the
+  // last example was being edited. Keep edits to the same sentence intact.
+  APP.reelKey = APP.reelObjMemo = APP.hlSnap = APP.hlMark = null;
+  APP.finStage = 'ja'; APP.finBar = APP.finSm = false; APP.finScroll = 0;
+  ENV.root?.querySelector('#app')?.classList.remove('lab-tools');
   APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
   try { normalize(); } catch (e) { console.error(e); }
   go('make');

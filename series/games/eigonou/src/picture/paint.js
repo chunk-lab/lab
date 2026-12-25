@@ -29,9 +29,17 @@ export const labPaint=(()=>{
    const short=h<128&&opts.hasTimeBar;
    const bottom=h-(short?2:opts.hasTimeBar?5:Math.max(16,18*u));
    const top=short?3:Math.max(25,29*u);
-   const floor=bottom-(short?16:Math.max(18,21*u)),area=Math.max(1,floor-top);
+   // A completed picture can be taller than it is wide. Keep the ground
+   // within reach of the actors, and keep the time marker at the very bottom.
+   const full=!!opts.full;
+   const baseFloor=bottom-(short?16:Math.max(18,21*u));
+   const feeling=s.mood||(s.state&&s.actors[1]?.en||s.obj).toLowerCase();
+   const moodScene=s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive;
+   const margin=full&&(s.rig||moodScene)?Math.max(0,baseFloor-top-w*(s.cast.length>1?.55:.8))*.43:0;
+   const floor=baseFloor-margin,area=Math.max(1,floor-top);
+   const tall=full&&area>w*.54;
    const mid=top+area*.5;
-   const captionSize=Math.max(10.5,12*u);
+   const captionSize=Math.max(tall?13:10.5,12*u);
    g.save();g.lineJoin='round';g.lineCap='round';
    function disk(x,y,r,c,ry=r){g.beginPath();g.ellipse(x,y,Math.max(0,r),Math.max(0,ry),0,0,TAU);g.fillStyle=c;g.fill()}
    function box(x,y,a,b,f,rad=6,border,lw=1.35,dots=[]){
@@ -96,6 +104,7 @@ export const labPaint=(()=>{
      line([[x-a*.26,y-a*1.36],[x,y-a*.98],[x+a*.29,y-a*1.22]],'#598f69',1.6);
    }
    const terrain=visible('place')&&visible('verb')&&s.rig&&/^(walk|run)$/.test(s.verb)?s.place.toLowerCase():'';
+   const bus=tall&&/bus$/.test(terrain);
    const slope=/slope|downhill/.test(terrain);
    const level=x=>slope?floor-(1-x/w)*area*.35:floor;
    function backdrop(){
@@ -106,7 +115,7 @@ export const labPaint=(()=>{
      const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,base);bg.addColorStop(1,s.future?'#fcfaff':outdoor?'#f5fbeb':'#fffaf1');
      g.fillStyle=bg;g.fillRect(0,0,w,h);
      if(outdoor){
-       const a=Math.min(w*.066,area*.22),ground=floor-area*.19;
+       const a=Math.min(w*(tall?.081:.066),area*.22),ground=floor-area*.19;
        const evening=visible('time')&&/sunset|evening|dusk/.test(s.time);
        const night=visible('time')&&/night|midnight/.test(s.time);
        if(evening||night)box(0,0,w,ground,night?'#374870':'#ffcc95',0);
@@ -123,7 +132,7 @@ export const labPaint=(()=>{
          line([[w*.78,ground+3],[w*.84,bottom]],'#ffffffcb',2);
        }else if(park)box(0,floor-5,w,18,'#ffedc7',0);
        if(school&&s.rig)icon('🏫',(terrain?atTime(.67,.86,.91):.91)*w,ground-a*.8,2.4*a);
-       if(/bus$/.test(terrain))icon('🚌',atTime(.69,.865,.912)*w,ground-a*.4,a*2.57);
+       if(/bus$/.test(terrain))icon('🚌',(bus?.881:atTime(.69,.865,.912))*w,ground-a*.4,a*(bus?2.31:2.57));
        if(/sky/.test(terrain)){
          box(0,0,w,ground,/dark/.test(terrain)?'#364367':'#92a3b1',0);
          for(let i=0;i<7;i++)disk(i*w/6,top+3+(i%3)*7,w*.13,'#ffffff46',13);
@@ -157,7 +166,7 @@ export const labPaint=(()=>{
    // One short pointer joins the actor to the period. It is not a second rail.
    function placeInTime(x){
      if(s.form==='imp'||!visible('subj'))return;
-     const y=floor+1;
+     const y=baseFloor+1;
      g.save();g.beginPath();g.moveTo(x-13*u,y);g.lineTo(x+13*u,y);
      g.lineTo(anchor+4,bottom+2);g.lineTo(anchor-4,bottom+2);g.closePath();
      g.fillStyle=inkT+'25';g.fill();g.restore();
@@ -232,17 +241,21 @@ export const labPaint=(()=>{
      const hair=/^she/.test(s.cast[many?1:0]);
      const back=hair?145:kicking?112:running?87:80;
      const lead=giving?184+(/^she/.test(s.other)?137:77):kicking?194:running?119:holding?118:84;
-     const room=w-pad-6;
+     // Keep the destination beyond the front foot for the entire stride.
+     const end=bus?w*.783:w;
+     const room=end-pad-6;
      const aim=giving?atTime(.2,.434,.58):kicking?atTime(.2,.47,.635):
        running?atTime(.245,.5,.765):holding?atTime(.2,.5,.735):anchor/w;
-     const maxZoom=w/(many?giving?710:kicking?755:running?790:590:giving?516:kicking?614:running?523:435);
+     const closeUp=many?(giving?562:kicking?573:running?561:454):(giving?404:kicking?429:running?376:294);
+     const maxZoom=full?w/closeUp:w/(many?giving?710:kicking?755:running?790:590:giving?516:kicking?614:running?523:435);
      const before=(direction===-1&&running?lead:back)+half;
      const after=(direction===-1&&running?back:lead)+half;
-     const zoom=Math.min((area-3)*(slope?.67:1)/329,maxZoom,room/(before+after+(running?112:0)),
-       (w-5-w*aim)/after,Math.max(w*.17,w*aim-pad)/before*(many?1.14:1.07));
+     const zoom=Math.min((area-3)*(slope?.67:1)/329,maxZoom,
+       room/(before+after+(running?112:full&&kicking?60:0)),
+       full?Infinity:Math.min((w-5-w*aim)/after,Math.max(w*.17,w*aim-pad)/before*(many?1.14:1.07)));
      if(zoom<=0)return;
      const teamSpace=span*zoom;
-     const left=pad+before*zoom,right=w-5-after*zoom;
+     const left=pad+before*zoom,right=end-5-after*zoom;
      // Anchor the END of a walk/run. The future preview only takes the
      // opening stride, so give it a short lead-in on the future side.
      const stride=running?Math.min(w*.143,(right-left)*.49):0;
@@ -296,10 +309,11 @@ export const labPaint=(()=>{
      const px=center+92*zoom;
      if(giving&&them)participants.push(actor(s.other,px,floor,zoom,verb,phase,-1,true));
      const actors=participants.filter(p=>p.dir===1||running);
+     const captionY=floor+Math.min((bottom-floor)*.54,full?21:Infinity);
      if(many&&actors.length){
        const lo=actorX-65*zoom,hi=x+66*zoom;
        const head=Math.max(top,floor-334*zoom);
-       box(lo-1,head-1,hi-lo+2,bottom-head-1,'#ffffff2d',Math.min(21,area*.14),people[s.who]||blue,focus==='subj'?2.5:1.3);
+       box(lo-1,head-1,hi-lo+2,Math.min(bottom,captionY+15)-head-1,'#ffffff2d',Math.min(21,area*.14),people[s.who]||blue,focus==='subj'?2.5:1.3);
      }
      if(running&&future){
        line([[x,floor],[fit(base+direction*travel*.5,marker+4,w-4),floor]],inkT,2,[4,4]);
@@ -419,9 +433,9 @@ export const labPaint=(()=>{
        const tagX=x-teamSpace*.5;
        const tagWidth=Math.min(w*.48,Math.max(w*.31,teamSpace+100));
        const left=giving&&them?Math.min(tagX,center-tagWidth*.5-2):tagX;
-       pill(title,left,floor+(bottom-floor)*.54,people[s.who]||blue,tagWidth,true);
+       pill(title,left,captionY,people[s.who]||blue,tagWidth,true);
      }
-     if(giving&&them)pill(s.iobj,Math.max(px,center+Math.min(w*.18,s.iobj.length*4+9)),floor+(bottom-floor)*.54,people[s.other]||teal,w*.34,focus==='iobj');
+     if(giving&&them)pill(s.iobj,Math.max(px,center+Math.min(w*.18,s.iobj.length*4+9)),captionY,people[s.other]||teal,w*.34,focus==='iobj');
      if(visible('place')&&s.place&&focus==='place'&&!['at','here','there','home','across','in','over','into','toward'].includes(s.preposition)){
        const xx=s.preposition==='from'?w*.15:w*.83;
        disk(xx,top+area*.31,Math.min(33,area*.38),'#ffffffef');
@@ -431,12 +445,21 @@ export const labPaint=(()=>{
    let middlePin=0;
    function diagram(){
      const flip=s.passive;
-     const a=flip?w*atTime(.58,.71,.84):w*atTime(.16,.29,.42);
-     const b=flip?w*atTime(.14,.17,.22):w*atTime(.78,.83,.86);
+     // On portrait screens give the central action a row of its own.
+     // Preserve speaker / receiver order and past–present–future offsets.
+     const raised=tall&&!s.layout&&!s.emerge&&s.form!=='exist'&&
+       !(s.cast.length&&!s.art?.subj&&s.state&&!s.place&&!s.iobj&&!flip)&&
+       !!(s.obj||s.iobj||s.place)&&s.degree!=='more'&&s.degree!=='as'&&s.degree!=='most';
+     const pair=tall&&!raised&&!s.obj&&!s.place&&!s.iobj&&!s.layout&&!s.emerge;
+     const a=pair&&!flip?w*atTime(.204,.24,.287):raised?w*(flip?atTime(.68,.754,.8):atTime(.2,.246,.32)):flip?w*atTime(.58,.71,.84):w*atTime(.16,.29,.42);
+     const b=raised?w*(flip?atTime(.18,.235,.28):atTime(.72,.765,.82)):flip?w*atTime(.14,.17,.22):w*atTime(.78,.83,.86);
      const m=(a+b)/2;
      const hasVerb=visible('verb')||s.form==='exist';
      if(short&&s.place&&visible('place')&&!s.state)middlePin=m;
-     const cy=mid+area*.03,d=Math.min(w*.245,area*.92),size=Math.min(47,d*.62);
+     const cy=raised?top+area*.27:mid+area*.03;
+     const row=raised?top+area*.736:cy;
+     const d=raised?Math.min(w*.58,area*.48):Math.min(w*.245,area*.92);
+     const size=raised?Math.min(w*.223,area*.246):tall?Math.min(w*.212,area*.36):Math.min(47,d*.62);
      const kind=s.type.path,ac=inkT;
      const p=neg?0:future?.42*flow:flow;
      const subj=flip?!!s.subj&&visible('by'):visible('subj');
@@ -480,7 +503,11 @@ export const labPaint=(()=>{
        // A tall finished scene has more room than the short swipe preview.
        // Leave space for the ponytail, the other person and the action sign.
        const boost=cast?.length===1?Math.min(1.72,(Math.min(x,w-x)-3)/(size*.9),w*.22/size):1;
-       const v=size*scale*Math.max(1,Math.min(boost,area/(size*2.5)));
+       const edge=Math.min(x,w-x)-5;
+       const reach=cast?.length?(cast.length>1?1.03:.9):.75;
+       const radius=cast?.length?Math.min(y-top,floor-y)/1.12:area*.52;
+       const v=tall?Math.min(edge/reach,radius,size*scale*(cast?.length===1?1.32:1.13))
+                    :size*scale*Math.max(1,Math.min(boost,area/(size*2.5)));
        mark(role,x,y,v*.81,v*(cast?.length?1.07:.81));
        const actor=role==='by'||!flip&&role==='subj';
        if(cast?.length){
@@ -525,10 +552,16 @@ export const labPaint=(()=>{
        if(num&&(custom||cast?.length||num>4||nounDetail(text)))pill(String(num),x+v*.49,y-v*.52,color,32,true,11);
        pill(text,x,floor+8,color,compactTag,active);
      }
+     if(tall&&opts.sequence&&subj&&!hasVerb&&!flip&&s.subj){
+       const x=w*atTime(.32,.5,.68);
+       placeInTime(x);
+       node(x,s.subj,s.actors[0],s.cast,focusS,people[s.who]||blue,mid,2.1,'subj');
+       return;
+     }
      // An appearing subject and the event are a single image.
      if(s.emerge&&subj&&hasVerb&&!neg&&!flip){
        const setting=visible('place')&&s.place,x=setting?(a+m)/2:w*atTime(.27,.5,.71);
-       const v=Math.min(w*.33,area*.95);
+       const v=tall?Math.min(w*(setting?.49:.78),area*.93,Math.min(x,w-x)*1.92):Math.min(w*.33,area*.95);
        placeInTime(x);
        icon(s.emerge,x,cy,v);
        mark('subj',x,cy,v*.4,v*.4);
@@ -540,7 +573,8 @@ export const labPaint=(()=>{
        return;
      }
      if(s.layout&&subj&&obj&&hasVerb&&!neg&&!flip){
-       const x=w*atTime(.26,.5,.74),v=Math.min(w*.47,area*.98);
+       const v=full?Math.min(w*(.88-.24*Math.abs(position)),area*.93):Math.min(w*.47,area*.98);
+       const x=fit(w*atTime(.26,.5,.74),v*.5+2,w-v*.5-2);
        placeInTime(x);
        icon(s.layout,x,cy,v);
        mark('subj',w*.24,floor+8,w*.225,14);
@@ -578,7 +612,9 @@ export const labPaint=(()=>{
        const span=w*(.29+.61*p);
        box(flip?w*.95-span:w*.05,top+1,span,bottom-top-2,'#d4efe560',14,teal,1.65,s.future?[4,3]:[]);
      }
-     mark('verb',m,cy,d*.49,area*.46);
+     const eventSize=middlePin?Math.min(d*.93,area-18):pair?Math.min(w*.503,area*.85):d*.93;
+     const eventX=pair?w*(flip?.31:atTime(.648,.69,.733)):m;
+     mark('verb',eventX,cy,pair?eventSize*.5:d*.49,raised?d*.52:area*.46);
      const lo=m-d*.51,hi=m+d*.51;
      // Selecting the setting must not turn a transitive verb into a
      // diagram about its object (read a book in the park).
@@ -593,10 +629,9 @@ export const labPaint=(()=>{
        const sign=iconName==='chat'&&s.word==='show'?'show':iconName;
        const symbol=glyphs[iconName];
        const core=(x,y,size)=>drawMark(g,sign,x,y,size,p)||(symbol?icon(symbol,x,y,size):false);
-       const eventSize=middlePin?Math.min(d*.93,area-18):d*.93;
        const early=opts.sequence&&((s.obj&&!obj)||(s.place&&!visible('place'))||(s.iobj&&!visible('iobj')));
        const event=early&&s.type.scene?{...s.type,scene:null}:s.type;
-       const drawn=path!=='space'&&(!s.state||event.scene)&&drawEvent(g,event,m,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
+       const drawn=path!=='space'&&(!s.state||event.scene)&&drawEvent(g,event,eventX,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
        if(!drawn&&!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path))core(m,y1,sz);
        if(!drawn)switch(path){
         case 'space':space(m,cy,d,focus==='sobj'?s.sobjPrep:s.preposition,opts.sequence?flow:effect);break;
@@ -674,18 +709,18 @@ export const labPaint=(()=>{
         }
        }
        const detail=early&&s.state&&!obj?(part?.ja||"どんな？"):spatial?labParts.space[s.preposition]:isVerb||focus==='aux'||focus==='place'?(s.cue||s.type.cue):part?.en||s.displayVerb;
-       if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true,Math.max(10,captionSize-1));
+       if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,drawn?eventX:m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true,Math.max(10,captionSize-1));
      }
      let left=s.subj.replace(/^./,z=>z.toUpperCase());
      if(s.who==='we'&&/^we$/i.test(s.subj))left='We · 自分も';if(s.who==='they'&&/^they$/i.test(s.subj))left='They · 自分以外';
      if(subj&&left)placeInTime(a);
-     if(subj&&left)node(a,left,s.actors[0],s.cast,focusS,people[s.who]||blue,cy,1,flip?'by':'subj');
+     if(subj&&left)node(a,left,s.actors[0],s.cast,focusS,people[s.who]||blue,row,1,flip?'by':'subj');
      const to=s.iobj&&visible('iobj');
      if(to&&(focus==='iobj'||!s.obj||!obj)){
-       node(b,s.iobj,s.actors[2],s.receivers,true,teal,cy,1,'iobj');
+       node(b,s.iobj,s.actors[2],s.receivers,true,teal,row,1,'iobj');
      }else if(obj&&s.obj){
        let t=s.actors[1],others=t?.p?labParts.cast('p:'+t.id,t):[];
-       node(b,s.obj,t,others,focusO,teal,cy,1,s.state?'state':flip?'subj':'obj');
+       node(b,s.obj,t,others,focusO,teal,row,1,s.state?'state':flip?'subj':'obj');
        if(to){
          const tagY=top+9;
          if(s.art?.iobj)icon(s.art.iobj,b-w*.117,tagY,18);
@@ -694,7 +729,7 @@ export const labPaint=(()=>{
          mark('iobj',b,tagY,w*.12,13);
        }
      }else if(visible('place')&&s.place){
-       node(b,s.place,s.location,s.locationCast,focus==='place',teal,cy,1,'place');
+       node(b,s.place,s.location,s.locationCast,focus==='place',teal,row,1,'place');
      }else if(!to&&s.state&&s.form!=='exist'&&visible('state')){
        label('?',b,cy,22,teal);
      }
@@ -768,20 +803,20 @@ export const labPaint=(()=>{
      mark(focus,x,mid,v/2,v/2);
    }
    backdrop();
-   const feeling=s.mood||(s.state&&s.actors[1]?.en||s.obj).toLowerCase(), subject=(s.refSubject||s.subj).toLowerCase();
+   const subject=(s.refSubject||s.subj).toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
    let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
    if(opts.sequence&&part&&['cj','that','to','if','qaux','wh','lead','aux'].includes(focus)&&
       (!visible('verb')||!s.tokens.some(t=>t.role==='verb'))&&
       (!visible('subj')||!s.tokens.some(t=>t.role==='subj')))opening();
-   else if(s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
+   else if(moodScene){
      const actors=s.cast, count=actors.length;
      // Open arms extend well beyond the torso on the happy jump.
      const gap=(count-1)*145, reach=feeling==='happy'?137:feeling==='excited'?116:88;
      const leftReach=gap+(/^she/.test(actors[0])?148:reach);
      const rightReach=gap+Math.max(reach,['kind','ready','afraid'].includes(feeling)?130:89);
-     const scale=Math.min(area/354,w/(count*325),w*.333/Math.max(leftReach,rightReach));
+     const scale=Math.min(area/354,w/(count*325),w*(full&&!s.stimulus&&!s.degree?.428:.333)/Math.max(leftReach,rightReach));
      const middle=fit(anchor,leftReach*scale+6,w-rightReach*scale-6);
      placeInTime(middle);
      if(visible('subj'))actors.forEach((name,i)=>{
@@ -805,7 +840,7 @@ export const labPaint=(()=>{
      // Replay reveals the neutral subject first, then the selected property.
      // Preserve the same anchors as people, including plural noun phrases.
      const count=s.actors[0]?.pl?2:1;
-     const size=Math.min(area*(blocked?.83:.98),w*.58/count);
+     const size=Math.min(area*(blocked?.83:.98),w*(full?.86:.58)/count);
      const x=fit(anchor,size*count/2+3,w-size*count/2-3);
      const y=mid+(blocked?area*.08:0);
      const phase=opts.sequence?.length&&focus==='state'
@@ -831,7 +866,7 @@ export const labPaint=(()=>{
      if(visible('subj')){
        const prep=visible('verb')&&s.verb!=='idle'?way:'idle';
        const span=w*(1-.21*Math.abs(position)),offset=position>0?w-span:0;
-       const pt=travel(g,{x:offset,y:top,w:span,h:area,phase:r,prep,target:prep==='idle'?'':path,neg,future});
+       const pt=travel(g,{x:offset,y:top,w:span,h:area,tall,phase:r,prep,target:prep==='idle'?'':path,neg,future});
        placeInTime(pt.x);
        mark('subj',pt.x,pt.y,pt.r,pt.r);
        if(path&&prep!=='idle'){
@@ -840,7 +875,7 @@ export const labPaint=(()=>{
        }
      }
    }else if(s.rig)animateActors();
-   else if(s.layout||s.type.scene||!nounRoute(g,s,{w,top,h:area,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();
+   else if(s.layout||s.type.scene||!nounRoute(g,s,{w,top,h:area,tall,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();
    // Keep the real subject on the timeline. Compare the property, not
    // the character's size. Reveal the peer only when its word is reached.
    if(s.state&&visible('state')&&!neg&&['more','as','most'].includes(s.degree)&&

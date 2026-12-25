@@ -14,6 +14,19 @@ function resolveDrawing(draft=false){
 }
 export function createScene(root,failed,hit){
  const host=root.querySelector('#scene'),layer=document.createElement('div'),canvas=document.createElement('canvas');
+ const app=root.querySelector('#app'),board=root.querySelector('#canvas');
+ const back=document.createElement('button');
+ back.type='button';back.className='lab-picture-back';back.textContent='‹ 戻る';
+ back.setAttribute('aria-label','骨組みに戻る');
+ back.onclick=()=>root.querySelector('#slbb')?.click();
+ board?.append(back);
+ function presentation(on){
+   if(!app)return;
+   if(!on||!app.classList.contains('lab-wide'))app.classList.remove('lab-tools');
+   app.classList.toggle('lab-wide',on);
+   const close=root.querySelector('#dkmenu');
+   if(close)close.textContent=on?'絵に戻る':'＋ メニューを開く';
+ }
  const g=canvas.getContext('2d',{alpha:false});
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
  // Reduce automatic motion only. An explicit play request must still advance the clock.
@@ -116,7 +129,7 @@ export function createScene(root,failed,hit){
    else position=origin+(period(s)-origin)*(move*move*(3-2*move));
    const lastClause=step>0&&sequence?.[step-1]?.cl;
    const previous=lastClause&&lastClause!==s.key?data.model.scenes[lastClause]:null;
-   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,full:mount===host,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
@@ -136,19 +149,41 @@ export function createScene(root,failed,hit){
        if(scroll)observer?.unobserve(scroll);
        scroll=panel;
        if(scroll)observer?.observe(scroll);
-       // The native swipe tip belongs on top of the drawing. Its height
-       // must not shift the replay buttons when an editable word is tapped.
+       // Use the empty space in the header for the temporary gesture cue.
+       // Never put it on the face of a character or shift the playback row.
+       root.querySelector('.top .lab-swipe-tip')?.remove();
        layer.querySelector('.swguide')?.remove();
        const guide=host.querySelector('.fwspace .swguide');
-       if(guide)layer.append(guide);
+       const title=app?.querySelector('.top.tidy h1');
+       if(guide&&title&&app.classList.contains('lab-wide')){
+         guide.classList.add('lab-swipe-tip');
+         guide.textContent='絵を左右にスワイプ';
+         guide.addEventListener('animationend',()=>guide.remove(),{once:true});
+         title.append(guide);
+       }else if(guide)layer.append(guide);
      }
      let end=rect.bottom;
      for(let el of [root.querySelector('#dkstrip'),root.querySelector('#dkpanel')])if(el?.offsetHeight)end=Math.min(end,el.getBoundingClientRect().top);
      // Reserve a sentence-independent window for English, translation and the reel.
      // Additional lines scroll inside it instead of displacing the image controls.
      const space=end-rect.top;
-     const shelf=Math.max(54,Math.min(150,Math.round(space*.44),space-132));
+     const wide=app?.classList.contains('lab-wide')&&!app.classList.contains('lab-tools');
+     const editing=!!APP.reelKey;
+     const shelf=wide
+       ?Math.max(58,Math.min(editing?176:141,Math.round(space*(editing?.46:.32)),space-136))
+       :Math.max(54,Math.min(150,Math.round(space*.44),space-132));
      if(panel&&panel.style.flexBasis!==shelf+'px')panel.style.flexBasis=shelf+'px';
+     // Fit long examples within the same slot. Cache the choice between
+     // frames and keep native scrolling available at the minimum text size.
+     if(panel&&wide){
+       const key=[shelf,panel.clientWidth,editing].join('/');
+       if(changed||panel.dataset.viewport!==key){
+         panel.dataset.viewport=key;
+         delete panel.dataset.fit;
+         if(panel.scrollHeight>panel.clientHeight+1)panel.dataset.fit='trim';
+         if(panel.scrollHeight>panel.clientHeight+1)panel.dataset.fit='tight';
+       }
+     }else if(panel)delete panel.dataset.viewport;
      if(changed&&panel&&APP.reelKey){
        // On a small display a multi-line sentence can push the active
        // choices below the panel. Bring them into view within that panel.
@@ -275,13 +310,15 @@ export function createScene(root,failed,hit){
      data=next;focusPart(input?newFocus:key.split('.').at(-1),input?clause.key:key.split('.')[0]);
    }
    data=next;lastKey=key;switchMount(target);
+   presentation(!input&&!!root.querySelector('.top .eg-more'));
    if(target===host)host.dataset.drawing='meaning';else host.removeAttribute('data-drawing');
    measure();if(!observer)resize();
  }
  function hide(){
    if(APP.view!=='play')voice.stop();else voice.stopOrder();
    cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
-   highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=shown=null;
+   root.querySelector('.top .lab-swipe-tip')?.remove();
+   presentation(false);highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=shown=null;
    if(mount&&mount!==host)observer?.unobserve(mount);
    mount=null;
  }
@@ -321,6 +358,7 @@ export function createScene(root,failed,hit){
    const id=revision;
    if(name)requestAnimationFrame(()=>{if(id===revision&&data&&APP.view==='play'){focusPart(name,sel?.cl||'m',true)}});
  },{capture:true,signal});
+ host.addEventListener('lab-resize',resize,{signal});
  window.addEventListener('resize',resize,{signal});
  document.addEventListener('visibilitychange',()=>{resetFrame();if(document.hidden)stopVoice();else measure()},{signal});
  reduced.addEventListener?.('change',()=>{resetFrame();voice.stopOrder();requested=false;sequence=null;measure()},{signal});
@@ -328,5 +366,5 @@ export function createScene(root,failed,hit){
  window.addEventListener('pagehide',stopVoice,{signal});
  return {preview:show,replay,hide,update,speak,stopVoice,touch:voice.touch,
    watchSound(fn){refreshSound=fn},
-   dispose(){unsubscribe?.();refreshSound=null;stopVoice();hide();observer?.disconnect();events.abort();layer.remove()}};
+   dispose(){unsubscribe?.();refreshSound=null;stopVoice();hide();observer?.disconnect();events.abort();back.remove();layer.remove()}};
 }
