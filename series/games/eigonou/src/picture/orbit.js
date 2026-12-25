@@ -1,3 +1,6 @@
+import {cue} from './cues.js';
+import {relationPreview} from './adjuncts.js';
+import {illustrateChoice} from './miniature.js';
 import {related} from './related.js';
 import {mountNativeBars} from './nativeBars.js';
 import './orbit.css';
@@ -6,10 +9,10 @@ import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
 import {travel} from './travel.js';
 import {labParts} from './meaning.js';
-import {inkTranslation} from './ink.js';
+import {picturePlayer} from './ink.js';
 import {continuations} from './follow.js';
 import {phrases,phraseCue} from './phrases.js';
-import {compass as pathsFor,titles} from './directions.js';
+import {compass as pathsFor} from './directions.js';
 import {objectPrompt,subjectTraits} from './choices.js';
 import {ribbon} from './ribbon.js';
 import {drawProperty} from './property.js';
@@ -87,14 +90,35 @@ export function createOrbit(){
  const stroke=createStroke();
  let sheet='',backSheet='',focus='';
  function show(key){backSheet=sheet==='next'&&key?'next':'';sheet=key}
+ // The native editor owns APP.active. A picture selection only changes the
+ // insertion point, so opening a picker must never move APP.active.
+ function scope(m=sbM()){
+   const id=APP.pictureOwner===m&&APP.pictureClause;
+   const key=m?.subs?.[id]?.c?id:'m';
+   return {key,target:m?.subs?.[key]?.c||m};
+ }
+ function setScope(key,part=''){
+   APP.pictureOwner=sbM();APP.pictureClause=key;focus=part;
+ }
+ function editor(m,key){
+   const c=m.subs[key]?.c;
+   if(key==='comp')return c?.vform?(m.subs.comp.adjId?'adj-':'vc-')+c.vform:'clause';
+   if(key==='caus')return 'caus-'+(c?.pred?.k==='s'&&predV(m)?.id==='caus_make'?'state':c?.vform||predV(m)?.caus);
+   return key;
+ }
  function onPart(p,m,select){
-   if(p.cl!=='m'){
-     const c=m.subs[p.cl]?.c,v=predV(m);
-     show(p.cl==='comp'?(c?.vform?(m.subs.comp?.adjId?'adj-':'vc-')+c.vform:'clause'):p.cl==='caus'?'caus-'+(c?.pred?.k==='s'&&v?.id==='caus_make'?'state':v?.caus):p.cl);
-     return;
+   const before=scope(m).key;
+   setScope(p.cl,p.role);
+   const {key,target}=scope(m);
+   if(p.role==='place'||p.role==='time'||p.role==='manner'){
+     select(({place:'P',time:'T',manner:'M'})[p.role]);return true;
    }
-   if(p.addedPrep||p.role==='sobj'&&!m.sobj){show('prep');return}
-   const direct={state:'C',place:'P',time:'T',manner:'M',lead:'L'}[p.role];
+   if(p.addedPrep||p.role==='sobj'&&!target.sobj){show('prep');return}
+   if(key!=='m'){
+     if(before!==key){select('more');return true}
+     show(editor(m,key));return;
+   }
+   const direct={state:'C',lead:'L'}[p.role];
    if(direct){select(direct);return true}
    show(({aux:'phrases',qaux:'phrases',scope:m.mdeg==='most'?'mdeg':'degree',than:'degree',mthan:'mdeg'})[p.role]||p.role);
  }
@@ -102,6 +126,7 @@ export function createOrbit(){
  function reset(next){
    sheet=backSheet='';
    if(next!=='V')lastWord=0;
+   if(!next||!['more','P','T','M'].includes(next))setScope('m');
    page=next==='V'&&prefix?'verbs':'';preview='';route='';
    if(!next||next==='S'&&!sbM()?.subj)focus='';
    if(next==='S'||!next){subjectY=23;preWill='';prefix='';ask='';det='the'}
@@ -139,7 +164,9 @@ export function createOrbit(){
    const {panel,role,m,ready,d,stage,scene,guard,art,dataFor,select,commit,edit,redraw}=ui;
    const fresh=!m.subj&&!m.pred,who=d?.who||'i',human=!!d?.cast?.length||m.q?.wh==='subj';
    const mood=(d?.cast?.[0]||d?.who||'i').replace('Peer','');
-   const v=predV(m),isMotion=!!v?.motion;
+   const {key:clause,target}=scope(m);
+   APP.pictureOwner=m;APP.pictureClause=clause;
+   const v=predV(m),isMotion=!!predV(target)?.motion;
    panel.classList.add('orb');
    function btn(parent,cls,title,fn,on){
      const b=el(parent,'button',cls,title);b.type='button';
@@ -206,7 +233,7 @@ export function createOrbit(){
    if(fresh&&!prefix&&!ask&&!page)btn(top,'pic-example','例文',ui.examples);
    else btn(top,'pic-reset','↺ 最初から',()=>{reset('S');ui.clear()});
    const parts=d?.model.parts||[];
-   ribbon(panel,{role,d,m,ready,select,guard,page,ask,prefix,route,onPart:p=>{if(!onPart(p,m,select))redraw()},openModal:()=>sub('modal'),onVerb(line,b){
+   ribbon(panel,{role,d,m,ready,select,guard,clause,page,ask,prefix,route,onPart:p=>{if(!onPart(p,m,select))redraw()},openModal:()=>sub('modal'),onVerb(line,b){
        if(!v)return;
        b.onclick=guard(()=>{
          const t=performance.now();
@@ -231,7 +258,35 @@ export function createOrbit(){
    const canvas=el(field,'div','orb-controls');
    const tab=stroke.mount(canvas,guard);
    tab.touch=scene.touch;
-   function message(s){help.textContent=s}
+   const scopes=['m',...Object.keys(m.subs||{}).filter(k=>m.subs[k]?.c?.pred)];
+   panel.classList.toggle('multi-scope',scopes.length>1);
+   function switcher(parent){
+     parent.classList.add('scope-list');
+     let active;
+     for(const id of scopes){
+       const isActive=id===clause;
+       const list=parts.filter(p=>p.cl===id);
+       const text=list.map(p=>p.en).join(' ');
+       const name=(id==='m'?'主節':'従属節')+' '+text;
+       const b=btn(parent,'',null,()=>{
+         if(isActive)return;
+         setScope(id);select(role==='P'?'P':'more');
+       },isActive);
+       b.dataset.scope=id;b.setAttribute('aria-label',name);
+       el(b,'small','',id==='m'?'主節':'従属節');
+       el(b,'b','',text);if(isActive)active=b;
+     }
+     if(active)parent.scrollLeft=Math.max(0,active.offsetLeft+active.offsetWidth-parent.clientWidth);
+   }
+   function message(s){
+     help.textContent=s;
+     if(role==='P'&&!sheet&&scopes.length>1){
+       help.textContent='';switcher(help);
+     }
+   }
+   function artCue(button,key){
+     cue(button,key,mood,d?.state?d.obj:'');
+   }
    help.setAttribute('role','status');
    function showNative(){
      if(d){
@@ -242,7 +297,7 @@ export function createOrbit(){
        }
      }
    }
-   if(sheet||!d||!['O','R','more'].includes(role)||role==='R'&&page)scene.hide();
+   if(!['next','sobj'].includes(sheet)&&(sheet||!d||!['O','R','more'].includes(role)||role==='R'&&page))scene.hide();
    function spot(x,y,key,text,fn,cls='',extra){
      const b=at(btn(canvas,'orb-choice '+cls,null,fn),x,y);
      b.dataset.orb=key;tab.add(b,fn);
@@ -675,9 +730,12 @@ export function createOrbit(){
      tab.flick=(base,dx,dy,hit)=>base===hub?(list.includes(hit)?hit:list[dir(dx,dy)]):hit;
    }
    function places(){
-     const visible=row=>isMotion?row.raw?.to||row.en:row.en;
+     const visible=row=>row.en;
      const targets=p=>entries.filter(row=>visible(row).toLowerCase().startsWith(p+' '));
-     const ways=['into','through','to','over','under','out of','toward','from','across','in','on','at','onto'].filter(k=>targets(k).length);
+     const spatial=['in','at','on','by','near','under','over','behind','between','next to','in front of','outside','inside','around','above','below','beside','across'];
+     const motion=['to','into','through','out of','toward','from','onto','past','along'];
+     const ways=(isMotion?[...motion,...spatial]:[...spatial,...motion]).filter(k=>targets(k).length);
+     field.classList.add('placing');
      const path=route||'choose';
      const area=picture(canvas,'orb-path',720,440);
      const g=area.getContext('2d');
@@ -693,7 +751,7 @@ export function createOrbit(){
          const en=visible(row).slice(route.length+1);
          const b=btn(rail,'',null,()=>pick(row));b.dataset.orb=en;
          if(labParts.prop(en)==='box')object(b,'box');
-         else el(b,'small','',row.ja);
+         else {illustrateChoice(b,en);if(!b.querySelector('canvas,span'))el(b,'small','',row.ja)}
          el(b,'b','',en);
        });
        return;
@@ -703,9 +761,9 @@ export function createOrbit(){
      function use(p){if(ways.includes(p)){route=p;scene.speak('cue',null,p);redraw()}else shelf()}
      for(const p of ways){
        const b=btn(rail,'',p,()=>use(p));b.dataset.orb=p;
-       label(b,labParts.space[p]||'');
+       relationPreview(b,p);label(b,labParts.space[p]||'');
      }
-     if(ready&&paths().variants.prep)btn(rail,'','前置詞一覧',()=>open('prep'));
+     if(ready&&paths().variants.prep)btn(rail,'','ほかの前置詞',()=>open('place-prep'));
      btn(rail,'','ほかの場所',()=>shelf());
      let moved=false,high=false,own=false,lastPoint=null;
      function drag(dx,dy,e){
@@ -732,8 +790,13 @@ export function createOrbit(){
    let menu;
    function paths(){
      if(!menu){
-       const list=continuations(m,{select,show:open,ready});
-       menu={list,...pathsFor(m,d||{model:{parts:[]}},list,focus)};
+       const list=continuations(m,{select,show:open,ready,clause});
+       menu={list,...pathsFor(target,d||{model:{parts:[]}},list,focus,clause)};
+       if(clause!=='m'){
+         const id=editor(m,clause);
+         const actions=continuations(m,{select,show:open,ready});
+         for(const a of actions)if(a.key===id||a.key==='remove-'+clause)menu.variants[a.key]=a;
+       }
      }
      return menu;
    }
@@ -747,15 +810,20 @@ export function createOrbit(){
      if(!d||!ready){message('絵や帯をタップして変更');return}
      const {primary,label:pos,role:current}=paths();
      field.classList.add('routed');
+     if(!primary.slice(0,2).some(Boolean)&&!primary[7])field.classList.add('open-north');
      if(primary[6])field.style.setProperty('--west','17%');
      if(primary[2])field.style.setProperty('--east','18%');
-     const source=panel.querySelector('[data-lab-key="m.'+current+'"]');
+     const source=panel.querySelector('[data-lab-key="'+clause+'.'+current+'"]');
      source?.classList.add('route-source');
-     const actions=btn(help,'',pos+'から ▾',()=>open('next'));
-     actions.setAttribute('aria-label',pos+'からつながる表現の一覧');
      const gloss=el(help,'span','');
-     if(!inkTranslation(gloss))gloss.textContent='絵からフリック';
-     btn(help,'','▶',()=>{scene.replay();scene.speak('play',d)}).setAttribute('aria-label','動きを再生');
+     if(scopes.length>1){
+       help.classList.add('scope-head');switcher(gloss);
+     }else{
+       const actions=btn(help,'',pos+'から ▾',()=>open('next'));
+       actions.setAttribute('aria-label',pos+'からつながる表現の一覧');
+       help.prepend(actions);
+       gloss.textContent='絵をタップ・フリック';
+     }
      const points=[[50,10],[83,10],[90.6,47],[83,90],[50,90],[17,90],[9.4,47],[17,10]];
      const targets=primary.map((a,i)=>{
        if(!a)return null;
@@ -763,13 +831,15 @@ export function createOrbit(){
        const b=spot(...points[i],'go-'+a.key,null,()=>use(a),'ray '+region);
        b.dataset.end='1';b.dataset.direction=i;
        b.setAttribute('aria-label',arrows[i]+' '+a.label+' '+a.short);
-       el(b,'i','',arrows[i]);el(b,'b',a.short.length>8?'dense':'',a.short);
+       artCue(b,a.key);
+       const name=a.short.replace(/^(most|more) .+$/,'$1 …').replace('when / if …','when / if');
+       el(b,'i','',arrows[i]);el(b,'b',name.length>8?'dense':'',name);
        return b;
      });
      tab.preview=b=>{
        const a=primary[targets.indexOf(b)];
-       if(a)gloss.textContent=a.label+(a.example?'　'+a.example:'');
-       else if(!inkTranslation(gloss))gloss.textContent='絵からフリック';
+       if(scopes.length>1)return;
+       gloss.textContent=a?a.label+(a.example?'　'+a.example:''):'絵をタップ・フリック';
      };
      // Capture on the disposable field. The native stage survives redraws,
      // so attaching another listener to that stage on every edit would leak.
@@ -807,11 +877,18 @@ export function createOrbit(){
      // A panel only changes the sentence on a committed choice.
      function apply(fn,spoken,text){
        const key=sheet;
-       focus=['caus-bare','caus-to','caus-ing','caus-state'].includes(key)?'@caus':
-         ['vc-to','vc-ing','adj-to','adj-ing','clause'].includes(key)?'@comp':
-         ['conj','rel','purpose'].includes(key)?'@'+key:key.startsWith('mdeg')||key==='adv-intens'?'manner':key.startsWith('degree')||key.startsWith('adj-')||key==='intens'?'state':
-         key==='prep'||key==='first-prep'||key==='sobj'?'sobj':key==='with'?'with':key==='freq'?'freq':key==='sadj'?'subj':key==='oadj'?'obj':'';
-       edit(fn,spoken,text,true);
+       const id=key.startsWith('caus-')?'caus':
+         ['vc-to','vc-ing','adj-to','adj-ing','clause'].includes(key)?'comp':
+         ['conj','rel','purpose'].includes(key)?key:'';
+       edit(()=>{
+         fn();
+         if(id&&m.subs[id]?.c)setScope(id);
+         else if(key.startsWith('mdeg')||key==='adv-intens')focus='manner';
+         else if(key.startsWith('degree')||key==='intens')focus='state';
+         else if(['prep','first-prep','place-prep'].includes(key)){
+           focus=key==='place-prep'?'place':target.prepObj?'sobj':Object.keys(target.phrases||{}).at(-1)||'sobj';
+         }else focus=({sobj:'sobj',with:'with',freq:'freq',sadj:'subj',oadj:'obj'})[key]||'';
+       },spoken,text,true);
      }
      if(sheet==='phrases'||sheet==='be-phrases'){
        message('熟語・慣用句');
@@ -821,14 +898,14 @@ export function createOrbit(){
      function cards(actions,grid=el(box,'div','follow-actions')){
        for(const a of actions){
          const b=btn(grid,'',a.label,a.go||(a.apply?()=>apply(a.apply):()=>open(a.key)));
-         if(a.example)el(b,'small','',a.example);
+         artCue(b,a.key);if(a.example)el(b,'small','',a.example);
          b.dataset.follow=a.key;
        }
      }
      if(sheet==='dict'){
        message('どの役割の言葉を探す？');
        const dict=[['S','主役'],['V','動き・状態'],[v?'O':'C',v?'目的語':'ようす'],['P','場所・方向'],['T','時間'],['M','副詞'],['L','はじめに']];
-       cards(dict.filter(([k])=>k!=='O'||v.fr==='tr'||v.fr==='both').map(([key,label])=>({key,label,go:()=>select(key,'dict')})));
+       cards(dict.filter(([k])=>clause!=='m'?['P','T','M'].includes(k):k!=='O'||v.fr==='tr'||v.fr==='both').map(([key,label])=>({key,label,go:()=>select(key,'dict')})));
        return;
      }
      const {variants,directions,label:pos,word}=paths();
@@ -836,23 +913,65 @@ export function createOrbit(){
        message(pos+'の例文');box.classList.add('related');
        related(box,paths(),ui.api);return;
      }
+     if(sheet==='place-prep'&&variants.prep){
+       message('場所を表す前置詞');variants.prep.open(box,apply,null,'place');return;
+     }
      const choice=variants[sheet];
-     if(choice?.open){message(choice.label);choice.open(box,apply);return}
-     message(pos+'から、何をつなげる？');
-     const chips=el(box,'div','part-select');
+     if(choice?.open){
+       message(choice.label);choice.open(box,apply);
+       if(sheet==='sobj'&&d&&box.querySelector('.follow-rows')){
+         field.classList.add('gallery','complements');showNative();
+         const input=box.querySelector('input');
+         if(input){input.placeholder=choice.label+'　検索';help.replaceChildren(input)}
+         const rail=box.querySelector('.follow-rows');rail.classList.add('story-rail');
+         field.append(rail);box.remove();advanceRail(rail);
+       }
+       return;
+     }
+     // Keep the living scene and speech controls in place. The strip is
+     // scrollable in its own right, outside the flick recognizer.
+     box.remove();field.classList.add('gallery');showNative();
+     const chips=el(help,'div','part-select');
      for(const p of parts){
-       if(p.cl!=='m'||!['subj','verb','state','obj','iobj','place','sobj','time','freq','manner','with'].includes(p.role))continue;
-       btn(chips,'',p.en,()=>{focus=p.role;sheet=backSheet='';redraw()},paths().role===p.role);
+       if(p.cl!==clause||!['subj','verb','state','obj','iobj','place','sobj','time','freq','manner','with'].includes(p.role))continue;
+       const chip=btn(chips,'',p.en,()=>{focus=p.role;sheet=backSheet='';redraw()},paths().role===p.role);
+       if(paths().role===p.role)chips.scrollLeft=chip.offsetLeft+chip.offsetWidth;
      }
-     const grid=el(box,'div','follow-actions');
-     if(word)btn(grid,'related-search','「'+word+'」の続きがわかる例文',()=>open('related'));
-     for(const [i,group] of directions.entries()){
-       if(!group.length)continue;
-       el(grid,'span','ray-title',arrows[i]+' '+titles[i]);
-       cards(group,grid);
+     if(word)btn(help,'related-search','例文',()=>open('related')).setAttribute('aria-label',word+' の例文');
+     const rail=el(field,'nav','story-rail');
+     rail.setAttribute('aria-label','絵でつづきを選ぶ');
+     const items=directions.flat();
+     const first=['sobj','first-prep','place','time','manner','clause','degree-more','adj-to','adj-ing'];
+     const ordered=new Set([...first.map(k=>items.find(a=>a.key===k)).filter(Boolean),...items]);
+     if(clause!=='m'&&variants['remove-'+clause])ordered.add(variants['remove-'+clause]);
+     for(const a of ordered){
+       const b=btn(rail,'',null,()=>use(a));
+       b.dataset.follow=a.key;
+       b.setAttribute('aria-label',[a.label,a.example].filter(Boolean).join(' '));
+       artCue(b,a.key);
+       el(b,'b','',a.key==='first-prep'?a.short:a.label);
+       if(a.example&&a.key!=='first-prep')el(b,'small','',a.example);
+       else if(a.key==='first-prep')el(b,'small','','状態の対象');
      }
+     advanceRail(rail);
+   }
+   function advanceRail(rail){
+     const next=btn(field,'rail-next','›',()=>{
+       if(!rail.firstElementChild)return;
+       if(rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2)rail.scrollLeft=0;
+       else rail.scrollLeft+=rail.firstElementChild.offsetWidth*2+12;
+     });
+     next.setAttribute('aria-label','次の絵');
+     rail.onscroll=()=>{next.textContent=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2?'↶':'›'};
    }
    if(sheet)follow();else methods[role]();
+   if(ready){
+     picturePlayer(panel,order=>{
+       if(!stage.isConnected||sheet)select('more');
+       scene.replay(order);
+       if(!order)scene.speak('play',d);
+     });
+   }
    const controls=el(panel,'div','orb-bar');
    ui.timeBar(controls,m);
    const foot=el(panel,'div','pic-footer');
@@ -864,6 +983,10 @@ export function createOrbit(){
      select(({V:'S',O:m.iobj?'R':'V',R:'V',C:'V',P:'more',S:'more',more:m.obj?'O':m.pred?.k==='s'?'C':'V'})[role]);
    };
    const phraseButton=()=>{
+     if(clause!=='m'){
+       if(paths().variants[editor(m,clause)])btn(foot,'','節を編集',()=>open(editor(m,clause)));
+       return;
+     }
      const cue=m.pred&&phraseCue(m);
      const b=btn(foot,'follow-phrase','熟語・慣用句',()=>open('phrases'));
      if(cue)el(b,'small','',cue);
@@ -879,8 +1002,7 @@ export function createOrbit(){
        const back=btn(foot,'orb-undo','↶ 戻す',ui.takeBack);
        back.setAttribute('aria-label','直前の選択を戻す');
      }
-     if(role==='more'&&d)btn(foot,'lab-order','語順再生',()=>scene.replay(true));
-     else if(!ui.takeBack||(page&&!['verbs','hands','feet'].includes(page))||role==='P')btn(foot,'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
+     if(role!=='more'&&(!ui.takeBack||(page&&!['verbs','hands','feet'].includes(page))||role==='P'))btn(foot,'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
      if(role==='V'&&human&&['verbs','feet','hands'].includes(page)){
        if(ui.takeBack)btn(foot,'','前の円',prev);
        btn(foot,'feet','足の動き',()=>sub('feet')).dataset.orb='feet';
@@ -897,11 +1019,11 @@ export function createOrbit(){
          if(v?.dt&&!m.iobj)btn(foot,'','誰に？',()=>select('R'));
        }
        if(role==='R')btn(foot,'','物から',()=>select('O'));
-       if(role==='more')btn(foot,'','＋ 経路',()=>select('P'));
+       if(role==='more')btn(foot,'','＋ 場所',()=>select('P'));
        phraseButton();nextButton();
        if(ready)btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else if(ready){
-       btn(foot,'',role==='P'?'場所一覧':'＋ 経路',()=>role==='P'?shelf('P'):select('P'));
+       btn(foot,'',role==='P'?'場所一覧':'＋ 場所',()=>role==='P'?shelf('P'):select('P'));
        nextButton();btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else{
        btn(foot,'','絵で探す',()=>select(role,'browse'));
@@ -930,14 +1052,13 @@ export function createOrbit(){
    // Measure after the footer is mounted. Reusing the same stage may leave
    // ResizeObserver silent when the final box is the same size as before.
    if(d&&stage.parentNode===field){
-     const clause=focus.startsWith('@')&&focus.slice(1);
-     const detail=role==='more'&&clause&&d.model.scenes[clause];
-     scene.preview(detail?{...d,focus:'verb',model:{...d.model,key:clause}}:d,stage);
+     const localFocus=role==='more'&&(focus||clause!=='m'&&'verb');
+     scene.preview(localFocus?{...d,focus:localFocus}:d,stage);
    }
 
  }
- return {draw,reset,afterPick,show,onPart,
-   menu:()=>({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}),
-   restore:state=>{({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}=state)},
+ return {draw,reset,afterPick,show,onPart,scope,setScope,
+   menu:()=>({clause:scope().key,page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}),
+   restore:state=>{setScope(state.clause||'m');({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}=state)},
    cancel(){measureHeads?.disconnect();stroke.cancel()},dispose(){measureHeads?.disconnect();stroke.dispose()},supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
 }

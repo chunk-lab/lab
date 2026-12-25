@@ -1,173 +1,14 @@
+import {nounDetail,drawNounDetail} from './nounArt.js';
 import {rig} from './rig.js';
-import {labParts} from './meaning.js';
+import {nounArt} from './nounArt.js';
 
 // One image lookup for the word list, property previews and finished scene.
  const shapes=new Set(['box','flower','apple','book','ball']);
-// Match whole words. Substring tests made a train look like rain and a team
-// look like tea. Prefer the noun head before any following prepositional phrase.
-const nouns=new Map();
-for(const row of `
-🪨 stone pebble rock
-🥫 can tin
-☀️ sunny sunshine sun daylight summer
-🌦️ weather
-🌧️ rain storm shower thunder
-❄️ snow winter
-☁️ cloud sky
-💨 wind air breeze breath
-🔥 fire flame smoke
-💡 light lamp idea solution answer creativity invention
-😊 happy smile glad pleasure happiness joy
-😢 sad upset cry pain
-😠 angry anger
-😴 tired sleep
-🧊 cold ice
-🤒 sick illness
-❤️ heart kind love friendship kindness
-🐈 cat kitten
-🐕 dog puppy
-🐎 horse
-🐤 chicken chick
-🐦 bird sparrow eagle hawk flock
-🦋 butterfly
-🐭 mouse rat
-🦀 crab
-🦊 fox
-🐖 pig
-🐬 dolphin
-🐑 sheep
-🦈 shark
-🦨 skunk
-🐟 fish
-🐇 rabbit
-🦋 insect
-🦁 lion
-🐄 cow
-🦆 duck
-🐻 bear
-🐘 elephant
-🐸 frog
-🐅 tiger
-🐝 bee
-🐾 animal pet
-🎸 guitar
-🎹 piano
-🥁 drum
-🎵 song music sound voice noise tune
-🎻 violin
-🖼️ pic picture photo painting image portrait
-📷 camera
-🎬 film movie cinema
-📰 news paper newspaper report article information
-📓 notebook diary textbook homework lesson course
-✉️ letter mail email message envelope
-✏️ pencil
-🖊️ pen
-✂️ scissors
-🎁 gift present
-💌 card invitation
-🎫 ticket
-🔑 key
-🕓 clock minute hour time moment
-⌚ watch
-📆 month day year week calendar date plan schedule
-📱 telephone phone call
-💻 computer laptop internet
-💵 money dollar price payment cost
-🪙 coin gold
-🎒 bag backpack
-☂️ umbrella
-👒 hat
-👕 dress shirt clothes coat jacket uniform
-👟 shoe boot
-🛏️ bed room bedroom hotel
-🪑 table chair seat desk
-🪟 window
-🚪 door entrance gate
-🍰 cake
-🍊 orange
-🍌 banana
-🍞 bread
-🍪 cookie
-🥪 sandwich
-🍚 rice
-🍽️ food meal lunch dinner breakfast restaurant
-🥕 vegetable carrot
-🍓 fruit berry
-🥛 milk glass cream
-🍼 bottle
-🍵 tea
-☕ coffee cup
-🍲 soup
-💧 water liquid tear
-🌳 tree park forest wood
-🌿 garden leaf leaves branch
-🌱 grass plant seed growth progress
-⭐ star
-🌙 moon night
-🌎 world earth country
-🌊 river ocean sea wave lake pond
-⛰️ mountain hill
-🏖️ beach sand
-🛣️ road street way path
-🏙️ city town
-🏠 house home village
-🏫 school classroom
-🏥 hospital
-🏬 store shop market
-🏢 building company office
-🏭 factory
-🏛️ museum bank exhibition
-🏰 castle
-🌉 bridge
-✈️ airplane plane flight jet
-🚃 train railway
-🚉 station
-🚌 bus
-🚗 car vehicle
-🚲 bike bicycle
-⛵ boat ship
-⚽ soccer football
-⚾ baseball
-🏀 basketball
-🎾 tennis
-🎮 game
-🏅 medal award success
-🧸 doll toy
-📚 book library story novel reading
-🗺️ map trip journey travel
-📝 list project work job result mistake test exam task
-💬 word English language phrase meaning conversation discussion
-❓ question problem issue
-📊 chart graph amount increase
-⚙️ machine engine equipment
-📏 rule line length size
-🎉 festival party concert show
-🧠 knowledge skill thought memory mind
-🚧 construction
-🏃 exercise sport race
-🎯 goal purpose point decision choice
-🔬 science study research experiment
-👥 team family group club class committee crowd people friends parents children
-`.trim().split('\n')){
- const [picture,...names]=row.toLowerCase().split(' ');
- for(const name of names)nouns.set(name,picture);
-}
-function nounArt(text){
- const words=text.split(/\b(?:of|in|on|with|for|from|at|about|by|over|under)\s+/).find(s=>s.trim())?.match(/[a-z]+/g)||[];
- for(let i=words.length-1;i>=0;i--){
-   const word=words[i];
-   const icon=nouns.get(word)||nouns.get(word.replace(/ies$/,'y').replace(/(s|ch|sh|x)es$/,'$1').replace(/([^s])s$/,'$1'));
-   if(icon)return icon;
- }
- return '';
-}
  const artMemo=new Map();
  function art(v,raw){
-   const text=String(v||'').toLowerCase(),id=text+'|'+(raw?.id||'');
+   const text=String(v||'').toLowerCase(),id=text+'|'+(raw?.id||'')+'|'+(raw?.ja||'')+'|'+(raw?.e||'');
    if(artMemo.has(id))return artMemo.get(id);
-   let p=labParts.prop(text);
-   let s=shapes.has(p)?p:nounArt(text);
+   let s=nounArt(text,raw);
    if(!s&&raw?.e&&!/^data:/.test(raw.e)&&!['📦','📍','🧑','✨','❔','▫️','🙂','💫'].includes(raw.e))s=raw.e;
    if(artMemo.size>=320)artMemo.delete(artMemo.keys().next().value);
    artMemo.set(id,s||'');return s||'';
@@ -301,7 +142,8 @@ export function drawProperty(g,w,h,subject,word='',t=1,entity){
        disk(8*i-19,y,2.2,word==='rainy'?'#3176cb':'#a1dce1',word==='rainy'?4:2.2);
      }
    }
- }else if(key)text(key,0,1,52,66);
+ }else if(nounDetail(name))drawNounDetail(g,nounDetail(name),0,1,66);
+ else if(key)text(key,0,1,52,66);
  else text(name,0,0,21,73);
  g.restore();
  g.globalAlpha*=t;

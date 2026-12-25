@@ -1,5 +1,5 @@
 import { set_mutate, set_renderIdle } from './play.js';
-import { N, T, needsObj, predS, predV, sentenceComplete } from './engine.js';
+import { N, T, needsObj, predS, predV, sentenceComplete, sentenceParts } from './engine.js';
 import { onDoc } from './env.js';
 import { AC, APP, mutate, openFinish, render, renderIdle, renderScene } from './play.js';
 // ================= 「副」ボタン：副詞・前置きをいつでも足す =================
@@ -9,7 +9,7 @@ export let FUKU_TABS;
 export function fukuSubs(tab){ const c=AC(), v=predV(c), O=[];
  if(tab==='adj'){ if(c.subj && !(N(c.subj)||{}).pron) O.push(['sadjL','主語を']); if(c.obj && needsObj(c) && !(N(c.obj)||{}).pron) O.push(['oadjL','目的語を']); }
  if(tab==='how'){ const s=predS(c); if(s && !s.noun && !v) O.push(['intens','とても・すごく']); if(v || s) O.push(['freq','どのくらい']); if(v) O.push(['manner','どうやって']); }
- if(tab==='pre') O.push(['pre','']); if(tab==='time') O.push(['time','']); if(tab==='place') O.push(['place','']);
+ if(tab==='pre'&&APP.active==='main') O.push(['pre','']); if(tab==='time') O.push(['time','']); if(tab==='place') O.push(['place','']);
  return O; }
 // 開いた時は、今の文の形に合うものを最初に出す（I am … → very / so など）
 export function fukuAuto(){ const c=AC(), v=predV(c), s=predS(c);
@@ -19,12 +19,22 @@ export function fukuAuto(){ const c=AC(), v=predV(c), s=predS(c);
  if((v||s) && !c.time) return ['time','time'];
  return ['pre','pre']; }
 export function openFuku(tab){
- let key=null; if(!APP.fuku){ APP.fukuFin=!!APP.finished; APP.fukuStage=APP.finStage; if(!tab){ [tab,key]=fukuAuto(); } }
+ let key=null;
+ if(!APP.fuku){
+  APP.fukuFrom=APP.active;
+  APP.fukuFin=!!APP.finished; APP.fukuStage=APP.finStage;
+  const main=APP.S.main, scope=APP.pictureOwner===main&&APP.pictureClause;
+  if(scope)APP.active=main.subs[scope]?.c?scope:'main';
+  if(!tab){ if(APP.active!=='main')tab='place'; else [tab,key]=fukuAuto(); }
+ }
+ if(tab==='pre'&&APP.active!=='main')tab='place';
  APP.fuku=tab||APP.fukuTab||'pre'; APP.fukuTab=APP.fuku; if(key) APP.fukuKey=key;
  const subs=fukuSubs(APP.fuku); APP.fukuKey = subs.find(s=>s[0]===APP.fukuKey)? APP.fukuKey : (subs[0]&&subs[0][0]);
  APP.finished=false; APP.preCat=null; APP.grp={}; APP.open=APP.fukuKey||null; render();
 }
 export function closeFuku(back){ if(!APP.fuku) return; APP.fuku=null; APP.open=null; APP.preCat=null;
+ APP.active=APP.S.main.subs[APP.fukuFrom]?.c?APP.fukuFrom:'main';
+ APP.fukuFrom=null;
  if(back!==false && APP.fukuFin && sentenceComplete(APP.S)){ const st=APP.fukuStage; openFinish(); if(st){ APP.finStage=st; renderScene(); } } else render(); }
 // 選んだら閉じて、完成画面から来ていたら完成画面へ戻る
 
@@ -38,6 +48,24 @@ export function fukuBar(){
   <div class="fktabs">${FUKU_TABS.map(t=>`<button class="fktab pos-${t.pos} ${APP.fuku===t.id?'on':''} ${fukuSubs(t.id).length?'':'off'}" data-ft="${t.id}"><b>${t.label}</b>${t.sub?`<small>${t.sub}</small>`:''}</button>`).join('')}</div>
   ${subs.length>1?`<div class="fksubs">${subs.map(s=>`<button class="fksub ${APP.fukuKey===s[0]?'on':''}" data-fs="${s[0]}">${s[1]}</button>`).join('')}</div>`:''}
   ${!subs.length?`<div class="fknone">${APP.fuku==='adj'?'名詞（人・もの）を選ぶと使えます':'動詞や「〜だ」を選ぶと使えます'}</div>`:''}`;
+ const main=APP.S.main, keys=Object.keys(main.subs).filter(k=>main.subs[k]?.c?.pred);
+ if(keys.length){
+  const scope=document.createElement('select');
+  scope.setAttribute('aria-label','どの節に付ける？');
+  scope.style.cssText='font:inherit;color:inherit;max-width:68vw;padding:3px 6px;border:1px solid #b5bbca;border-radius:8px;background:white';
+  const parts=sentenceParts(APP.S);
+  for(const key of ['main',...keys]){
+   const words=parts.filter(x=>x.clause===(key==='main'?'m':key)).map(x=>x.en).join(' ');
+   scope.add(new Option((key==='main'?'主節':'従属節')+'  '+words,key,false,key===APP.active));
+  }
+  scope.onchange=()=>{
+   APP.active=scope.value;
+   APP.pictureOwner=main;
+   APP.pictureClause=APP.active==='main'?'m':APP.active;
+   openFuku(APP.fuku);
+  };
+  el.querySelector('.fkhead b').replaceChildren(scope);
+ }
  el.querySelector('[data-fx]').onclick=()=>closeFuku();
  el.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>openFuku(b.dataset.ft));
  el.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{ APP.fukuKey=b.dataset.fs; APP.open=APP.fukuKey; APP.grp={}; render(); });

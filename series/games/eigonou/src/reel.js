@@ -13,7 +13,13 @@ import { FREQADV } from './vocab_a1.js';
 // 変えるたびに読み上げ・訳・キャラが変わる。型は気持ちバー右端の「型…」から。
 export let REEL_KINDS;
 export let FRAME_IDS;
-export function reelKindOf(key){ const k=String(key||''); if(!/^m\./.test(k)) return null; const t=k.split('.').pop(); return REEL_KINDS.includes(t)? t : null; }
+// A place belongs to one clause. Keep it separate from the head verb's
+// particle, object preposition and any other clause's location.
+function reelOwner(key=APP.reelKey){
+ const owner=key?.split('.')[0];
+ return owner&&owner!=='m'?APP.S.main.subs[owner]?.c:APP.S.main;
+}
+export function reelKindOf(key){ const k=String(key||''); if(/^[a-z]+\.place$/.test(k)&&reelOwner(k))return 'place'; if(!/^m\./.test(k)) return null; const t=k.split('.').pop(); return REEL_KINDS.includes(t)? t : null; }
 export function reelKind(){ return APP.reelKey? reelKindOf(APP.reelKey) : null; }
 export function reelFits(test){ try{ return !!test(); }catch(e){ return false; } }
 // 候補（今の文に合うもの。よく使う順に上から）
@@ -32,7 +38,12 @@ export function reelCands(kind, m){
  if(kind==='state'){ const s=predS(m); const out=LEX.states.filter(x=>!!x.noun===!!(s&&s.noun) && reelFits(()=>stateFitsSubj(m,x))).slice(0,40).map(x=>x.id); if(s && !out.includes(m.pred.id)) out.unshift(m.pred.id); return out; }
  if(kind==='freq') return [null].concat((typeof FREQADV!=='undefined'?FREQADV:[]).map(f=>f.id));
  if(kind==='tail') return [];
- if(kind==='place') return [null].concat(LEX.places.filter(p=>!p.loc||p.id===m.place).slice(0,40).map(p=>p.id).concat(m.place&&!LEX.places.slice(0,40).find(p=>p.id===m.place)?[m.place]:[]));
+ if(kind==='place'){
+  const all=LEX.places.filter(p=>!p.loc).slice(0,40).map(p=>p.id);
+  const current=reelVal(kind,m);
+  if(current&&!all.includes(current))all.unshift(current);
+  return [null,...all];
+ }
  if(kind==='time'){ const al=allowedTenses(T({time:null}),{kind:'main'}); return [null].concat(LEX.times.filter(t=>t.ts.some(x=>al.includes(x))).slice(0,30).map(t=>t.id)); }
  if(kind==='manner') return [null].concat(LEX.manners.filter(x=>reelFits(()=>mannerFits(m,x))).slice(0,30).map(x=>x.id));
  if(kind==='aux'){ return [null].concat(reelModals(m)); }
@@ -47,11 +58,11 @@ export function reelModals(m){
  if(m.modal&&FRAME_SET?.has(m.modal))keep(m.modal);
  return a;
 }
-export function reelVal(kind,m){ return {subj:m.subj,verb:m.pred&&m.pred.k==='v'?m.pred.id:null,obj:m.useObj?m.obj:null,state:m.pred&&m.pred.k==='s'?m.pred.id:null,place:m.place,time:m.time,manner:m.manner,aux:m.modal||null,freq:m.freq||null}[kind]; }
-export function reelLabel(kind,val){ if(val==null) return kind==='aux'?'—':'なし'; if(kind==='freq'){ const f=(FREQADV||[]).find(x=>x.id===val); return f?f.en:val; } try{
+export function reelVal(kind,m){ return {subj:m.subj,verb:m.pred&&m.pred.k==='v'?m.pred.id:null,obj:m.useObj?m.obj:null,state:m.pred&&m.pred.k==='s'?m.pred.id:null,place:m.place||m.phrases?.place||null,time:m.time,manner:m.manner,aux:m.modal||null,freq:m.freq||null}[kind]; }
+export function reelLabel(kind,val,owner){ if(val==null) return kind==='aux'?'—':'なし'; if(kind==='freq'){ const f=(FREQADV||[]).find(x=>x.id===val); return f?f.en:val; } try{
  if(kind==='subj'||kind==='obj') return N(val).en.replace(/^(a|an) /,'');
  if(kind==='verb'){ const x=V(val); return x.en+(x.tail?' '+x.tail:'')+(x.prep?' '+x.prep:''); }
- if(kind==='state') return ST(val).en; if(kind==='place') return PL(val).en; if(kind==='time') return TM(val).en; if(kind==='manner') return MN(val).en;
+ if(kind==='state') return ST(val).en; if(kind==='place') return val.en||(owner&&predV(owner)?.motion?PL(val).to:PL(val).en); if(kind==='time') return TM(val).en; if(kind==='manner') return MN(val).en;
  if(kind==='aux'){ const md=(typeof MODALS!=='undefined'&&MODALS.find(x=>x.id===val))||MD(val); return md?md.en:val; } }catch(e){} return String(val); }
 export function reelSet(kind,m,val){
  if(kind==='subj') m.subj=val;
@@ -60,7 +71,12 @@ export function reelSet(kind,m,val){
   else if(x.fr==='tr'||(x.fr==='both'&&(m.obj||APP.reelObjMemo))){ m.useObj=true; if(!m.obj||!reelFits(()=>objFits(x,m.obj))){ const mm=APP.reelObjMemo; m.obj = mm&&reelFits(()=>objFits(x,mm))? mm : null; } } }
  if(kind==='obj') m.obj=val;
  if(kind==='state') m.pred={k:'s',id:val};
- if(kind==='place') m.place=val; if(kind==='time') m.time=val; if(kind==='manner') m.manner=val;
+ if(kind==='place'){
+  if(val&&typeof val==='object'){ m.place=null; (m.phrases??={}).place=val; }
+  else { m.place=val; if(m.phrases)delete m.phrases.place; }
+  m.pbare=false;
+  return;
+ } if(kind==='time') m.time=val; if(kind==='manner') m.manner=val;
  if(kind==='aux') m.modal=val;
  if(kind==='freq'){ m.freq=val; if(val==='never') m.neg=false; }
  reelFix(m);
@@ -75,7 +91,7 @@ export function reelFix(m){
  al=allowedTenses(m,{kind:'main'}); if(!al.includes(m.tense)) m.tense=al[0];
 }
 export function reelStep(key, dir){
- const kind=reelKindOf(key); if(!kind) return; const m=APP.S.main; const L=reelCands(kind,m); if(L.length<2) return;
+ const kind=reelKindOf(key); if(!kind) return; const m=reelOwner(key); const L=reelCands(kind,m); if(L.length<2) return;
  const cur=reelVal(kind,m); let i=L.indexOf(cur); i=(i+dir+L.length)%L.length;
  APP.hist.push(snapshot()); reelSet(kind,m,L[i]); APP.reelKey=key; reelAfter();
 }
@@ -93,7 +109,7 @@ export function reelChunksHtml(parts, FA){
   if(insOk && i===parts.length-1 && (!m.manner||!m.place||!m.time)) out.push(plus('m.tail',i+100)); });
  return out.join('');
  function chunk(p,i){ const key=String(p.key), kind=reelKindOf(key), on=APP.reelKey===key && kind;
-  if(kind && FA){ FA['ck'+i]=()=>{ APP.bandTap=false; if(APP.reelKey===key){ APP.reelKey=null; } else { APP.reelKey=key; APP.reelPop=key; clearTimeout(reelPopT); reelPopT=setTimeout(()=>{ APP.reelPop=null; const e=document.querySelector('.rpop'); if(e) e.remove(); },1100); } APP.finIdle=false; armFin(); renderScene(); }; }
+  if(kind && FA){ FA['ck'+i]=()=>{ APP.pictureOwner=m; APP.pictureClause=key.split('.')[0]; APP.bandTap=false; if(APP.reelKey===key){ APP.reelKey=null; } else { APP.reelKey=key; APP.reelPop=key; clearTimeout(reelPopT); reelPopT=setTimeout(()=>{ APP.reelPop=null; const e=document.querySelector('.rpop'); if(e) e.remove(); },1100); } APP.finIdle=false; armFin(); renderScene(); }; }
   const en=(i===0?cap(p.en):p.en)+(i===parts.length-1?(sentenceParts(APP.S).punct||'.'):'');
   const pop=on&&APP.reelPop===key?`<i class="rpop">${REEL_NAME[kind]}</i>`:'';
   const hand=APP.hand&&['bar','word'].includes(APP.finStage)&&!APP.reelKey&&kind&&key===reelHandKey(parts)?'<i class="rhand">👆</i>':'';
@@ -103,12 +119,12 @@ export function reelChunksHtml(parts, FA){
 export let reelPopT;
 // カードの中の帯：選んだまとまりの候補だけ
 export function reelBandHtml(FA){
- const m=APP.S.main, k=reelKind(); if(!k) return '';
+ const m=reelOwner(), k=reelKind(); if(!k) return '';
  if(k==='aux') return reelFramesHtml(FA);
  if(k==='tail'){ const T=[['m.manner','🎯 どうやって'],['m.place','📍 どこで'],['m.time','🕒 いつ']]; return '<div class="rband"><div class="rbscroll">'+T.map(([key,l],i)=>{ FA['rt'+i]=()=>{ APP.bandTap=false; APP.reelKey=key; renderScene(); }; return `<span class="rcand" data-fa="rt${i}">${l}</span>`; }).join('')+'</div></div>'; }
  const L=reelCands(k,m), cur=reelVal(k,m); if(L.length<2) return '<div class="rband none">ほかの候補はありません</div>';
  FA.rprev=()=>{ APP.bandTap=false; reelStep(APP.reelKey,-1); }; FA.rnext=()=>{ APP.bandTap=false; reelStep(APP.reelKey,1); };
- const band=L.map((v,i)=>{ FA['rc'+i]=()=>{ APP.bandTap=true; reelPick(k,v); }; return `<span class="rcand ${v===cur?'on':''}" data-fa="rc${i}">${esc(reelLabel(k,v))}</span>`; }).join('');
+ const band=L.map((v,i)=>{ FA['rc'+i]=()=>{ APP.bandTap=true; reelPick(k,v); }; return `<span class="rcand ${v===cur?'on':''}" data-fa="rc${i}">${esc(reelLabel(k,v,m))}</span>`; }).join('');
  return `<div class="rband"><span class="rarr" data-fa="rprev">◀</span><div class="rbscroll">${band}</div><span class="rarr" data-fa="rnext">▶</span></div>`;
 }
 // 完成後の段階：ja（訳の確認）→ bar（時制・助動詞）→ word（ことば入れ替え）→ free
@@ -125,7 +141,7 @@ export function mbCenter(){ const sc=document.querySelector('.mbscroll'), on=sc&
 
 // キャラのところを左右にスワイプ → 帯が流れる、はなすと決定
 
-export function reelPick(kind,val){ const m=APP.S.main; if(reelVal(kind,m)===val) return; APP.hist.push(snapshot()); reelSet(kind,m,val); reelAfter(); }
+export function reelPick(kind,val){ const m=kind==='place'?reelOwner():APP.S.main; if(!m)return; if(reelVal(kind,m)===val) return; APP.hist.push(snapshot()); reelSet(kind,m,val); reelAfter(); }
 export function reelAfter(){ finStageGo('bar','word'); finStageGo('word','free'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; APP.reelFlash=APP.reelKey; armFin(); render(); say(sentenceText(APP.S)); setTimeout(()=>{ APP.reelFlash=null; },700); }
 // 候補の帯：今の言葉が見える位置へ
 export function reelScrollBand(){ const sc=document.querySelector('.fincard2 .rbscroll'); if(!sc) return; sc.onscroll=()=>{ APP.bandSL=sc.scrollLeft; };

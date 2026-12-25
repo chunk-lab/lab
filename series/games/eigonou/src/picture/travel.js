@@ -119,10 +119,10 @@ export function nounRoute(g,s,opts){
  if(s.obj&&s.place||falling&&s.obj||/asleep|despair|silence/.test(s.signature))return false;
  const mover=art(s.subj,s.actors[0]);
  const dest=s.place||s.obj;
- const rel=s.preposition||(s.word==='cross'?'across':s.word==='pass'?'past':'');
+ const rel=s.preposition||(!s.place&&s.particle)||(s.word==='cross'?'across':s.word==='pass'?'past':'');
  if(!mover||!dest||!['onto','upon','off','out of','from','away from','over','through','into','past','above','under','across','toward','to','along','around','behind'].includes(rel))return false;
  const role=s.place?'place':'obj',seen=visible(role),size=Math.min(h*.49,w*.165);
- const target=art(dest,s.place?s.related:s.actors[1]),box=target==='box'&&['into','out of'].includes(rel);
+ const target=art(dest,s.place?s.location:s.actors[1]),box=target==='box'&&['into','out of'].includes(rel);
  const tunnel=/\btunnel\b/i.test(dest)&&rel==='through',back=['from','away from','off','out of'].includes(rel);
  const down=falling&&!back,under=rel==='under',through=['through','across','past','behind','above','over','along'].includes(rel);
  const onto=['onto','upon'].includes(rel),around=rel==='around';

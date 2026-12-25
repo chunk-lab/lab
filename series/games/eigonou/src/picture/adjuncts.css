@@ -10,3 +10,7 @@
 .ct-eigo #slot .pic-clauses:has(.prep-pad) input{grid-row:1;grid-column:2}
 .ct-eigo #slot .pic-clauses .prep-pad{position:relative}
 .ct-eigo #slot .pic-clauses .prep-pad .prep-art{position:absolute;width:31%;height:88%;object-fit:contain;top:6%;left:1%}
+.ct-eigo #slot .pic-clauses button.mini-relation{padding-left:46px}
+.ct-eigo #slot .pic-clauses .mini-relation canvas{width:44px;height:auto;left:2px}
+.ct-eigo #slot .pic-clauses:not(:has(.prep-pad)) .degree-title:has(+input){grid-column:1;line-height:1.16;gap:3px;flex-wrap:wrap}
+.ct-eigo #slot .pic-clauses:not(:has(.prep-pad)) .degree-title+input{grid-column:2;align-self:stretch}

@@ -188,10 +188,10 @@
 
 /* Allow the full time diagram and the word lookup to fit together. */
 @container picker (height < 675px){
- .ct-eigo #slot .pic-home:has(.lab-timebar):has(.is-dict){gap:2px;padding:0;min-height:516px}
+ .ct-eigo #slot .pic-home:not(.lookup):has(.lab-timebar):has(.is-dict){gap:2px;padding:0;min-height:516px}
  .ct-eigo #slot .pic-home:has(.is-dict) .pic-line{padding:0}
  .ct-eigo #slot .pic-home:has(.is-dict) .pic-tabs{padding:1px}
- .ct-eigo #slot .pic-home:has(.is-dict) :is(.pic-tabs,.pic-top,.pic-footer) button{min-height:29px}
+ .ct-eigo #slot .pic-home:not(.lookup):has(.is-dict) :is(.pic-tabs,.pic-top,.pic-footer) button{min-height:29px}
  .ct-eigo #slot .pic-home:has(.is-dict) .pic-stage{min-height:76px}
  .ct-eigo #slot .pic-home:has(.is-dict) .pic-options{min-height:206px}
  .ct-eigo #slot .pic-home .is-dict,.ct-eigo #slot .pic-home .pic-keys{gap:2px}
@@ -199,7 +199,7 @@
  .ct-eigo #slot .pic-home .is-dict .pic-keys button{min-height:27px}
 }
 @container picker (height < 578px){
- .ct-eigo #slot .pic-home:has(.lab-timebar):has(.is-dict){gap:1px}
+ .ct-eigo #slot .pic-home:not(.lookup):has(.lab-timebar):has(.is-dict){gap:1px}
  .ct-eigo #slot .pic-home:has(.is-dict) .pic-options{min-height:176px}
  .ct-eigo #slot .pic-home:has(.is-dict):not(.unfinished) .pic-stage{min-height:68px}
  .ct-eigo #slot .pic-home .is-dict .pic-keys{grid-template-columns:repeat(10,minmax(0,1fr))}

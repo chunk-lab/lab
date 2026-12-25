@@ -287,7 +287,13 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
     if(APP.finStage==='ja'){ APP.finStage=(typeof LV==='function'&&LV()>=3)?'bar':'word'; try{ render(); }catch(e){} sbDraw(); return; }
     sbReset(); }; }
   bk.querySelector('#slbb').classList.toggle('blink',!!SB.blinkBack); bk.querySelector('#slbd').textContent=(APP.finStage==='ja')?'✅ 決定':'↺ 最初から'; sbLabel(); return; } if(bk) bk.hidden=true; sbCtl(false);
- if(pictureSlot?.draw(el)) return;
+ // 「副」の候補は本来の canvas に載る。表示中はスロットを重ねない。
+ if(APP.fuku){ ENV.root.classList.remove('slbuild'); el.hidden=true; return; }
+ if(pictureSlot?.draw(el)){
+   if(APP.pictureOwner!==APP.S.main){ APP.pictureOwner=APP.S.main; APP.pictureClause='m'; }
+   return;
+ }
+ APP.pictureOwner=APP.pictureClause=null;
  SB.acts=[]; if(SB.r&&!sbShown(SB.r)) SB.r=null;
  let can=false; try{ can=sentenceComplete(APP.S)&&!SB.beDef; }catch(e){}
  SB.anyEars=['S','V','O'].some(x=>sbEars(x)); SB.skDone=sbSkelDone(); const g=sbGroups(); let ja=''; try{ if(can) ja=sentenceJa(APP.S); }catch(e){}

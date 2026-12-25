@@ -1,3 +1,4 @@
+import {illustrateChoice} from './miniature.js';
 import {adjunctActions} from './adjuncts.js';
 // Build from the current clause every time it changes. Browsing one branch
 // never fills another slot or consumes a step of the learner's undo history.
@@ -18,6 +19,7 @@ function choiceList(box,rows,apply,current){
  function add(label,ja,id){
    const b=document.createElement('button');
    b.type='button';b.textContent=label;
+   if(id)illustrateChoice(b,label.replace(/^(with|about|for|to|of|in|at|from|on|by) /,''));
    if(ja){const text=document.createElement('small');text.textContent=ja;b.append(text)}
    if(id===current)b.setAttribute('aria-pressed','true');
    b.onclick=()=>apply(id);grid.append(b);
@@ -46,7 +48,17 @@ function choiceList(box,rows,apply,current){
  render('');
  box.append(grid);
 }
-export function continuations(m,{select,show,ready}){
+export function continuations(m,{select,show,ready,clause='m'}){
+ if(clause!=='m'&&m.subs[clause]?.c){
+   const c=m.subs[clause].c, list=[];
+   for(const [key,label,example,id] of [['place','場所・方向',predV(c)?.motion?'どこへ？':'どこで？','P'],['time','いつ？','時間','T'],['manner','どんなふうに？','副詞','M']]){
+     if(c.q?.wh===key||id==='M'&&!LEX.manners.some(a=>mannerFits(c,a)))continue;
+     list.push({key,label,example,go:()=>select(id,id==='P'?'first':'list')});
+     if(c[key])list.push({key:'clear-'+key,label:label+'を外す',apply:()=>{c[key]=null}});
+   }
+   list.push(...adjunctActions(c,clause).filter(a=>a.key==='prep'||a.key.startsWith('remove-prep')||a.key==='adv-intens'));
+   return list;
+ }
  const list=[],v=predV(m),s=predS(m),sp=s&&SPREP[s.id],wh=m.q?.wh;
  const nav=(key,label,example,go)=>list.push({key,label,example,go});
  const items=(key,label,example,rows,set)=>list.push({key,label,example,open(box,edit){

@@ -1,3 +1,6 @@
+import {nounDetail,drawNounDetail} from './nounArt.js';
+import {stateArt} from './stateArt.js';
+import {drawEvent} from './event.js';
 import {art,shapes,drawProperty,hasProperty} from './property.js';
 import {drawMark} from './marks.js';
 import {travel,nounRoute} from './travel.js';
@@ -20,7 +23,12 @@ export const labPaint=(()=>{
    const atTime=(past,present,future)=>present+Math.abs(position)*((position<0?past:future)-present);
    const anchor=w*atTime(.2,.5,.8);
    const fit=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
-   const bottom=h-(opts.hasTimeBar?5:Math.max(16,18*u)),top=Math.max(25,29*u),floor=bottom-Math.max(18,21*u),area=floor-top;
+   // The ribbon already identifies the current word. Keep the height for
+   // the actor in the short mobile preview and retain the role captions.
+   const short=h<128&&opts.hasTimeBar;
+   const bottom=h-(short?2:opts.hasTimeBar?5:Math.max(16,18*u));
+   const top=short?3:Math.max(25,29*u);
+   const floor=bottom-(short?16:Math.max(18,21*u)),area=Math.max(1,floor-top);
    const mid=top+area*.5;
    const captionSize=Math.max(10.5,12*u);
    g.save();g.lineJoin='round';g.lineCap='round';
@@ -83,12 +91,13 @@ export const labPaint=(()=>{
      line([[x-a*.26,y-a*1.36],[x,y-a*.98],[x+a*.29,y-a*1.22]],'#598f69',1.6);
    }
    function backdrop(){
-     const outdoor=s.rig&&(/walk|kick|run/.test(s.verb)||s.place)&&visible('verb');
+     const park=visible('place')&&/\b(park|field|garden|outside|forest)\b/i.test(s.place);
+     const school=visible('place')&&/\bschool\b/i.test(s.place);
+     const outdoor=(s.rig&&(/walk|kick|run/.test(s.verb)||visible('place')&&s.place)||park||school)&&visible('verb');
      const base=s.past?'#ffefd9':s.future?'#eeeaff':outdoor?'#def4fc':'#fef4de';
      const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,base);bg.addColorStop(1,s.future?'#fcfaff':outdoor?'#f5fbeb':'#fffaf1');
      g.fillStyle=bg;g.fillRect(0,0,w,h);
      if(outdoor){
-       const park=visible('place')&&/park|field|garden|outside|forest/.test(s.place);
        const a=Math.min(w*.066,area*.22),ground=floor-area*.19;
        disk(w*.86,top+area*.21,a*.67,s.future?'#d9c7fc':'#ffda79');
        for(let i=0;i<3;i++)disk(.31*w+15*i,top+area*.22-(i%2)*6,15,'#ffffffb0',8);
@@ -101,7 +110,7 @@ export const labPaint=(()=>{
          line([[0,ground+3],[w,ground+3]],'#ffffffcf',2);
          line([[w*.78,ground+3],[w*.84,bottom]],'#ffffffcb',2);
        }else if(park)box(0,floor-5,w,18,'#ffedc7',0);
-       if(visible('place')&&/school/.test(s.place))icon('🏫',.9*w,ground-a*.8,2.4*a);
+       if(school)icon('🏫',.9*w,ground-a*.8,2.4*a);
      }else if(s.rig){
        disk(w*.5,mid,w*.32,'#ffffff69',area*.67);
        box(0,floor-area*.08,w,h-floor+area*.08,s.future?'#e1ddf6':'#f8dfb5',0);
@@ -182,7 +191,7 @@ export const labPaint=(()=>{
      const marker=origin?Math.min(42,w*.115):0;
      const pad=marker+4;
      const half=span/2;
-     const direction=s.preposition==='from'?-1:1;
+     const direction=visible('place')&&s.preposition==='from'?-1:1;
      // Allow for the ponytail on whichever side of the group she stands.
      const hair=/^she/.test(s.cast[many?1:0]);
      const back=hair?145:kicking?112:running?87:80;
@@ -377,18 +386,20 @@ export const labPaint=(()=>{
        pill(title,left,floor+(bottom-floor)*.54,people[s.who]||blue,tagWidth,true);
      }
      if(giving&&them)pill(s.iobj,Math.max(px,center+Math.min(w*.18,s.iobj.length*4+9)),floor+(bottom-floor)*.54,people[s.other]||teal,w*.34,focus==='iobj');
-     if(visible('place')&&s.place&&focus==='place'&&!['across','in','over','into','toward'].includes(s.preposition)){
+     if(visible('place')&&s.place&&focus==='place'&&!['at','here','there','home','across','in','over','into','toward'].includes(s.preposition)){
        const xx=s.preposition==='from'?w*.15:w*.83;
        disk(xx,top+area*.31,Math.min(33,area*.38),'#ffffffef');
        space(xx,top+area*.31,Math.min(54,area*.63),s.preposition,effect);
      }
    }
+   let middlePin=0;
    function diagram(){
      const flip=s.passive;
      const a=flip?w*atTime(.58,.71,.84):w*atTime(.16,.29,.42);
      const b=flip?w*atTime(.14,.17,.22):w*atTime(.78,.83,.86);
      const m=(a+b)/2;
      const hasVerb=visible('verb')||s.form==='exist';
+     if(short&&s.place&&visible('place')&&!s.state)middlePin=m;
      const cy=mid+area*.03,d=Math.min(w*.245,area*.92),size=Math.min(47,d*.62);
      const kind=s.type.path,ac=inkT;
      const p=neg?0:future?.42*flow:flow;
@@ -399,20 +410,17 @@ export const labPaint=(()=>{
      // receiving character faces the action instead of looking offscreen.
      function figures(names,x,y,v,toRight,acting){
        const n=names.length,k=Math.min(area*.92,v*(n>1?1.8:2.09))/332;
-       const walk=acting&&hasVerb&&!neg&&['steps','fast'].includes(s.type.icon)&&['across','in','away'].includes(kind);
-       const mood=acting&&hasVerb&&!neg
-         ?({laugh:'happy',smile:'happy',cry:'sad',weep:'sad',sleep:'tired',rest:'relaxed',celebrate:'excited',welcome:'kind',greet:'kind'})[s.word]:'';
+       const gesture=acting&&hasVerb&&!neg&&!s.state&&s.type.move;
        for(let i=n-1;i>=0;i--){
          const name=names[i],cx=x+(i-(n-1)/2)*k*147;
-         const pose=mood?rig.mood(mood,p):walk?rig.pose(s.type.icon==='steps'?'walk':'run',p,'book'):rig.pose('idle',p,'book');
-         if(acting&&hasVerb&&!neg&&!mood&&!walk){
-           if(rig.moods.includes(s.expression))pose.mood=s.expression;
-           pose.gaze=p*.6;
-           pose.head+=.09*Math.sin(p*PI);
-         }
+         const pose=gesture?rig.motion(s.type,p,s.expression):rig.pose('idle',p,'book');
          const base=y+k*154;
          disk(cx,base+1,k*58,'#57341724',k*8);
          g.save();g.translate(cx,base);g.scale(toRight?k:-k,k);
+         if(pose.chair){
+           box(-43,-179,13,100,'#a86138');box(-43,-77,79,13,'#cc874a');
+           for(const x of [-36,26])box(x,-72,10,72,'#a86138');
+         }
          for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
          g.restore();
          if(n>1&&name==='i')pill('I',cx-27*k,y+75*k,people.i,20,true,10);
@@ -436,12 +444,12 @@ export const labPaint=(()=>{
          // on the table still shows the book, with the table in the callout).
          const head=s.attached?.post&&s.attached.role===role&&text.endsWith(s.attached.en)
            ?text.slice(0,-s.attached.en.length).trim():text;
-         const key=art(head,entity);
+         const key=/^(it|this|that|these|those)$/i.test(text)?'':role==='state'?stateArt(head,entity):art(head,entity);
          if(text==='?'||/^(what|who|where|when|which|whose|how|why)$/i.test(text))drawMark(g,'ask',x,y,v*.9,p);
          else if(/^(?:here|there)$/i.test(text))drawMark(g,'anchor',x,y,v*(/^here$/i.test(text)?1:.56),p);
          else if(key){
-           if(/^(?:.* )?(?:desk|table)s?$/i.test(head)){
-             drawMark(g,'table',x,y,v,p);
+           if(nounDetail(head)){
+             drawNounDetail(g,nounDetail(head),x,y,v);
            }else if(key==='flower')icon(key,x,y+v*.35,v*.58);
            else icon(key,x,y,v*.94);
          }else if(/^(it|this|that|these|those)$/i.test(text)){
@@ -462,22 +470,19 @@ export const labPaint=(()=>{
        const m=w*atTime(.33,.5,.67),expand=.64+.36*p;
        box(m-w*.31*expand,top+1,w*.62*expand,bottom-top-4,'#d8f1db99',15,teal,2);
        if(visible('thing'))node(m,s.obj,s.actors[1],labParts.cast(s.actors[1]?.p?'p:'+s.actors[1].id:'',s.actors[1]),true,teal,cy,.65+.35*p,'thing');
-       if(s.place&&visible('place'))pill(s.place,w*.2,top+11,teal,w*.34,true);
        return;
      }
-     if(subj&&s.cast.length&&!flip&&!s.place&&!s.iobj&&
-        (s.state||!s.obj&&['sleep','laugh','smile','cry','think','rest','sit','stand','wait','jump','swim'].includes(s.word))){
+     if(subj&&s.cast.length&&!flip&&!s.place&&!s.iobj&&s.state){
        const x=w*atTime(.2,.5,.69),y=cy;
        placeInTime(x);
        node(x,s.who==='we'?'We · 自分も':s.who==='they'?'They · 自分以外':s.subj,s.actors[0],s.cast,focusS,people[s.who]||blue,y,1,'subj');
        if(hasVerb){
-         const target=s.state?(obj&&s.obj||'?'):s.word;
-         const emoji={sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
+         const target=obj&&s.obj||'?';
+         const emoji=obj&&stateArt(target,s.actors[1])||{sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
          const tx=fit(x+(position>.1?-1:1)*size*1.58,w*.15,w*.85),ty=cy-size*(.15+.3*p);
          mark(s.state?'state':'verb',tx,ty,size*.8,size*.7);
          if(!neg)pulse(x,y,size*(.75+.3*p),teal);
-         if(!s.state&&['think','wait'].includes(s.word))drawMark(g,s.word==='think'?'thought':'anchor',tx,ty,size*.89,p);
-         else if(emoji)icon(emoji,tx,ty,size*.89);
+         if(emoji)icon(emoji,tx,ty,size*.89);
          else pill(target,tx,ty,teal,w*.3,true);
          if(emoji&&s.state)pill(target,tx,floor+8,teal,w*.29,focusO);
        }
@@ -490,7 +495,10 @@ export const labPaint=(()=>{
      }
      mark('verb',m,cy,d*.49,area*.46);
      const lo=m-d*.51,hi=m+d*.51;
-     let path=(focus==='place'&&s.place||focus==='sobj'&&s.sobj)?'space':kind,iconName=s.type.icon;
+     // Selecting the setting must not turn a transitive verb into a
+     // diagram about its object (read a book in the park).
+     const spatial=focus==='place'&&s.place&&!s.obj&&!s.iobj&&s.word==='be';
+     const path=spatial||focus==='sobj'&&s.sobj?'space':kind,iconName=s.type.icon;
      if(hasVerb){
        const dir=flip?-1:1,L=flip?hi:lo,R=flip?lo:hi;
        const y=cy+d*.27;
@@ -500,9 +508,11 @@ export const labPaint=(()=>{
        const sign=iconName==='chat'&&s.word==='show'?'show':iconName;
        const symbol=glyphs[iconName];
        const core=(x,y,size)=>drawMark(g,sign,x,y,size,p)||(symbol?icon(symbol,x,y,size):false);
-       if(!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path))core(m,y1,sz);
-       switch(path){
-        case 'space':space(m,cy,d,s.preposition,opts.sequence?flow:effect);break;
+       const eventSize=middlePin?Math.min(d*.93,area-18):d*.93;
+       const drawn=path!=='space'&&!s.state&&drawEvent(g,s.type,m,cy+(middlePin?8:0),Math.max(8,eventSize),p,flip);
+       if(!drawn&&!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path))core(m,y1,sz);
+       if(!drawn)switch(path){
+        case 'space':space(m,cy,d,focus==='sobj'?s.sobjPrep:s.preposition,opts.sequence?flow:effect);break;
         case 'hide':case 'lost':case 'find':case 'appear':{
           const z=['find','appear'].includes(path)?p:1-p;
           disk(m,cy,d*.38,'#fff9ec');g.save();g.globalAlpha=.15+.85*z;core(m,cy,sz);g.restore();
@@ -576,7 +586,7 @@ export const labPaint=(()=>{
           if(path==='follow')dot(start+(end-start)*Math.max(0,p-.25),y,.7,teal);
         }
        }
-       const detail=focus==='place'?labParts.space[s.preposition]:isVerb||focus==='aux'?s.type.cue:part?.en||s.displayVerb;
+       const detail=spatial?labParts.space[s.preposition]:isVerb||focus==='aux'||focus==='place'?s.type.cue:part?.en||s.displayVerb;
        if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true,Math.max(10,captionSize-1));
      }
      let left=s.subj.replace(/^./,z=>z.toUpperCase());
@@ -596,7 +606,7 @@ export const labPaint=(()=>{
          mark('iobj',b,tagY,w*.12,13);
        }
      }else if(visible('place')&&s.place){
-       node(b,s.place,s.related,s.relatedCast,focus==='place',teal,cy,1,'place');
+       node(b,s.place,s.location,s.locationCast,focus==='place',teal,cy,1,'place');
      }else if(!to&&s.state&&s.form!=='exist'&&visible('state')){
        label('?',b,cy,22,teal);
      }
@@ -607,7 +617,7 @@ export const labPaint=(()=>{
      if(s.neg&&isVerb)return [s.displayVerb,'しない・成り立たない'];
      if(s.state&&isVerb&&!visible('state'))return [s.displayVerb,'どんな？'];
      if(s.question&&focus==='qaux')return [spoken,'本当かな？'];
-     if(focus==='place'||focus==='sobj')return [focus==='place'?place:s.sobj,labParts.space[s.preposition]||ja||labParts.roles[focus]];
+     if(focus==='place'||focus==='sobj')return [focus==='place'?place:s.sobj,labParts.space[focus==='place'?s.preposition:s.sobjPrep]||ja||labParts.roles[focus]];
      if(focus==='aux'||focus==='time')return [spoken||s.displayVerb,focus==='time'?ja:s.modal&&spoken?ja:s.perfect?'基準の時点につながる':s.progressive?'動きの途中':s.future?'これから':s.past?'今より前':'今・ふだん'];
      if(focus==='subj'){
        if(s.passive)return [spoken,'働きかけを受ける'];
@@ -725,7 +735,7 @@ export const labPaint=(()=>{
      if(hasImage){
        disk(cx,y,rad+1,'#fffdfa');
        if(s.relatedCast?.length)members(s.relatedCast,cx,y,rad*.76);
-       else if(/\b(table|desk)s?$/i.test(modifier))drawMark(g,'table',cx,y,rad*1.5);
+       else if(nounDetail(modifier))drawNounDetail(g,nounDetail(modifier),cx,y,rad*1.5);
        else icon(visual,cx,y,rad*1.35);
      }else if(!compact)label(s.related?.ja||s.attached?.ja||modifier,x,y,11,teal,w*.27);
      pill(modifier,x+(compact&&hasImage?12:0),compact?y:floor+8,teal,w*.292,true,11);
@@ -739,19 +749,37 @@ export const labPaint=(()=>{
    if(!opts.hasTimeBar)time();
    if(opts.choosing){g.restore();return}
    const [en,ja]=describe();
+   const headHeight=short?24:top;
    const titleWidth=opts.hasTimeBar?0:Math.min(w*.34,Math.max(60,s.title.length*12+16));
    const playWidth=opts.playWidth||0;
-   const avail=w-titleWidth-18-playWidth;
+   // The setting belongs to this scene, independently of the verb label.
+   // Keep both visible even for moods and actions with no object icon.
+   const separate=!!(path&&visible('verb')&&s.displayVerb);
+   const width=w-titleWidth-18-playWidth;
+   const locW=separate?Math.min(width*.58,middlePin?w*.32:w,Math.max(54,26+s.place.length*6.2)):0;
+   const avail=width-locW;
    const fs=Math.max(11,Math.min(15,13*u));
-   const show=[en,ja].filter(Boolean).join('  ·  ');
-   if(show){
+   if(separate){
+     const active=focus==='place',x=middlePin?fit(middlePin-locW/2,4,w-locW-4):short&&position>0?6:width-locW+12,y=(headHeight+2)*.5;
+     box(x,4,locW,headHeight-6,active?teal:'#f7fffc',9,active?null:'#a9cfc3',1);
+     const c=active?white:teal,py=y-2-Math.sin(effect*PI)*2;
+     disk(x+9,py,4,c);
+     g.beginPath();g.moveTo(x+5.3,py+1.5);g.lineTo(x+9,py+7);g.lineTo(x+12.7,py+1.5);g.fillStyle=c;g.fill();
+     disk(x+9,py,1.7,active?teal:white);
+     label(s.place,x+16,y,Math.min(12,fs),c,locW-19,700,'left');
+     mark('place',x+locW*.5,y,locW*.5,12);
+   }
+   const title=separate&&focus==='place'?s.displayVerb:en;
+   const show=separate&&(focus==='place'||avail<118)?title:[title,ja].filter(Boolean).join('  ·  ');
+   if(show&&!short){
      g.font='700 '+fs+'px system-ui, Noto Sans CJK JP, Noto Color Emoji, sans-serif';
      let l=g.measureText(show).width+17;
      const badgeW=Math.min(avail,Math.max(62,l));
-     box(6,4,badgeW,top-6,'#fffffff4',9);
-     label(show,12,(top+2)*.5,fs,ink,badgeW-11,700,'left');
+     box(6,4,badgeW,headHeight-6,'#fffffff4',9);
+     label(show,12,(headHeight+2)*.5,fs,ink,badgeW-11,700,'left');
+     if(separate&&focus==='place')mark('verb',6+badgeW/2,(headHeight+2)*.5,badgeW/2,12);
    }
-   if(titleWidth)pill(s.title,w-titleWidth*.5-4-playWidth,(top+2)*.5,inkT,titleWidth,true,Math.max(10.5,11.5*u));
+   if(titleWidth)pill(s.title,w-titleWidth*.5-4-playWidth,(headHeight+2)*.5,inkT,titleWidth,true,Math.max(10.5,11.5*u));
    if(opts.sequence&&opts.count>1){
      const x=w*.06,len=w*.88/opts.count;
      for(let i=0;i<opts.count;i++)line([[x+len*i,h-1],[x+(i+1)*len-2,h-1]],i<=opts.step?inkT:'#bfcfd3',2);

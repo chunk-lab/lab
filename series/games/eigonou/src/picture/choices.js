@@ -2,9 +2,9 @@
 // Never use the example corpus as a whitelist. Opening a shelf does not edit APP.S.
 import {LEX, MD, N, V, predV, needsObj, setModal} from '../engine.js';
 import {APP,objFits,verbFitsSubj} from '../play.js';
-import {SB,sbM,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
+import {SB,sbM,sbFr,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
 import {routeChoices,motionPaths} from '../loc.js';
-import {reelSet,reelFix} from '../reel.js';
+import {reelSet,reelFix,reelCands} from '../reel.js';
 import {bigAdd,bigMake} from '../bigdict.js';
 import {compatibleFrame} from './phrases.js';
 import {objRankRefs,objRankBig} from '../objrank.js';
@@ -76,8 +76,34 @@ export function nextRole(){
  if(!m.obj)return 'O';
  return 'more';
 }
-export function choose(role,row){
+// A place is an adjunct of one clause, never a mutation of its verb.
+// Keep the native place ID when it says exactly what the learner picked.
+// E.g. for "go", park normally means "to the park", but an explicit
+// "in the park" must stay "in the park" instead of becoming a destination.
+export function applyPlace(m,row){
+ if(m.phrases)delete m.phrases.place;
+ m.pbare=false;
+ if(m===sbM())sbFr('place',false);
+ if(!row||row.native!==false){m.place=row?.data[2]||null;return}
+ m.place=null;
+ const p=row.en.match(/^(?:in front of|out of|next to|on top of|across from|[^ ]+)/)?.[0];
+ (m.phrases||={}).place={role:'place',p,en:row.en,ja:row.ja};
+}
+export function choose(role,row,target=sbM()){
  const m=sbM(),[r,k]=field[role];
+ if(role==='P'||target!==m&&(role==='T'||role==='M')){
+   const slot=slotKey[role];
+   if(target===m){SB.r=r;SB.sub=k;SB.nxt=null}
+   sbDo(()=>{
+     if(slot==='place')applyPlace(target,row);
+     else {
+       if(slot==='time'&&target.phrases)delete target.phrases.time;
+       target[slot]=row.data[2];
+       if(slot==='manner'){target.mintens=null;target.mdeg=target.mthan=null}
+     }
+   });
+   return;
+ }
  SB.r=r;SB.sub=k;SB.nxt=null;
  if(role==='V'&&row.data[3]==='v'&&predV(m)?.id!==row.data[2]){
    // Do not let the subject's last object turn into the next verb's answer.
@@ -122,8 +148,8 @@ export function choose(role,row){
    if(role==='V'&&!m.obj)SB.np.O=null;
  }
 }
-export function options(role){
- const m=sbM(), word=verb(), frame=SB.pend;
+export function options(role,target=sbM()){
+ const m=target,word=predV(m)?.en?.toLowerCase()||'',frame=SB.pend;
  const rows=[], seen=new Set(), labels=new Map(), shelves=[];
  function add(data,raw,person){
    const [en,ja]=data;
@@ -217,14 +243,26 @@ export function options(role){
    }
    first=getWords(frame?'walk run kick hold give eat':'walk run kick hold give be');
  }else{
-   const f=sbField(...field[role]);
    if(role==='P'){
-     for(const p of [...(predV(m)?.motion?motionPaths:[]),...(['kick','throw'].includes(word)?routeChoices:[]), ...LEX.places])if(!p.hidden)add([p.en,p.ja,p.id],p);
-
-     const targets=word==='kick'||word==='throw'?['across the field','toward the goal','into the goal','over the wall','in the park','at school']:['in the park','at school','at home','by the river','in the room','in the garden'];
+     const motion=!!predV(m)?.motion,ball=word==='kick'||word==='throw';
+     const canMove=motion||ball||/^(walk|run|jump|drive|ride|swim|fly|move|hurry|rush|travel|carry|bring|send|take|pass|push|pull|roll|climb|dance)$/.test(word);
+     const places=[...(canMove?motionPaths:[]),...(ball?routeChoices:[]),...LEX.places];
+     function place(p,to){
+       const en=to?p.to:p.en;
+       if(!en||p.hidden)return;
+       const row=add([en,(to?p.jat:p.ja)||p.ja,p.id],p);
+       if(row){row.native=to===motion||p.to===p.en;row.static=!to&&motion}
+     }
+     for(const p of places)place(p,motion);
+     if(canMove&&m.type==='normal')for(const p of places)if(p.en!==p.to)place(p,!motion);
+     const targets=ball?['across the field','toward the goal','into the goal','over the wall','in the park','at school']:motion?['to the park','to school','home','at school','in the park','through the tunnel']:['in the park','at school','at home','by the river','in the room','in the garden'];
      first=targets.map(k=>labels.get(k)).filter(Boolean);
    }else{
-     for(const x of f.all())if(role!=='R'||!['p:we','p:they'].includes(x[2])||x[2]!==m.subj)add(x,role==='R'?N(x[2]):null);
+     if(target!==sbM()&&(role==='T'||role==='M')){
+       const pool=role==='T'?LEX.times:LEX.manners;
+       const available=new Set(reelCands(slotKey[role],m));
+       for(const x of pool)if(!x.hidden&&available.has(x.id))add([x.en,x.ja,x.id],x);
+     }else for(const x of sbField(...field[role]).all())if(role!=='R'||!['p:we','p:they'].includes(x[2])||x[2]!==m.subj)add(x,role==='R'?N(x[2]):null);
      if(role==='R')first=getWords('me you him her us them').filter(x=>!(m.subj==='p:we'&&x.key==='me'));
      if(role==='T')first=getWords('today yesterday tomorrow now tonight recently');
      if(role==='M')first=getWords('slowly quickly fast hard together carefully');

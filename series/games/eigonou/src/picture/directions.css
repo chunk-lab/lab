@@ -39,3 +39,108 @@
 .ct-eigo #slot .orb .orb-choice.ray.flank{padding-inline:1px}
 .ct-eigo #slot .orb .orb-choice.ray.flank b{font-size:clamp(10px,3.4cqw,13px)}
 .ct-eigo #slot .orb .routed .pic-stage{border-radius:12px}
+.ct-eigo #slot .pic-home .pic-line .pic-word .chunk-meaning{font-size:clamp(14px,4.2cqw,17px);font-weight:750;color:#293f54;line-height:1.2}
+.ct-eigo #slot .pic-home .pic-line .pic-word[aria-current] .chunk-meaning{color:white}
+.ct-eigo #slot .orb .pic-line .pic-word.lab-lit .chunk-meaning{color:#1c3f48}
+.ct-eigo #slot .orb .pic-line .pic-word{gap:1px;padding:2px 8px;line-height:1.1;height:67px;min-height:0}
+.ct-eigo #slot .orb.multi-scope .pic-word[data-in-clause]{box-shadow:inset 0 -3px #128478,inset 0 0 0 1px #cbdadb}
+.ct-eigo #slot .picture-player{display:grid;grid-template-columns:70px 1fr 60px;align-items:center;gap:3px;flex:0 0 39px}
+.ct-eigo #slot .picture-player button{height:36px;padding:1px 4px;min-width:0;position:static;font-size:13px}
+.ct-eigo #slot .picture-player .replay-one{color:#07655e;border-color:#b2d6ce}
+.ct-eigo #slot .player-translation{font-size:clamp(14px,4.2cqw,18px);line-height:1.2;text-align:center;max-height:2.42em;overflow:auto;font-weight:750;color:#203954}
+.ct-eigo #slot .orb:has(.picture-player) :is(.lab-run,.orb-again){display:none!important}
+.ct-eigo #slot .orb:has(.picture-player){gap:3px}
+.ct-eigo #slot .orb:has(.picture-player) .orb-field{min-height:174px}
+.ct-eigo #slot .orb .pic-footer{height:36px;flex-shrink:0}
+.ct-eigo #slot .orb .pic-footer button{min-height:34px;height:34px}
+.ct-eigo #slot .orb .routed .orb-hint{grid-template-columns:auto 1fr}
+.ct-eigo #slot .orb .routed .orb-hint.scope-head{display:block;padding:0}
+.ct-eigo #slot .orb .orb-field .scope-list{display:flex;gap:4px;overflow-x:auto;align-items:center;padding:1px 3px;scrollbar-width:none;width:100%;max-height:30px}
+.ct-eigo #slot .orb .orb-field .scope-list button{flex:1 0 auto;padding:1px 7px;background:#fffcf6;border:1px solid #d8cdb8;border-radius:12px;color:#34506d;min-height:26px;font-size:13px;gap:4px;max-width:65%}
+.ct-eigo #slot .orb .scope-list button small{font-size:11px;flex-shrink:0}
+.ct-eigo #slot .orb .scope-list button b{overflow:hidden;text-overflow:ellipsis}
+.ct-eigo #slot .orb .orb-field .scope-list button[aria-pressed=true]{color:white;background:#11766d;border-color:#11766d}
+.ct-eigo #slot .orb .routed{--rim:clamp(35px,15cqh,54px)}
+.ct-eigo #slot .orb .orb-choice.ray{font-size:clamp(11px,3.5cqw,15px);padding:1px 3px;gap:2px}
+.ct-eigo #slot .orb .orb-choice.ray i{position:absolute;top:2px;left:3px;font-size:11px}
+.ct-eigo #slot .orb .orb-choice.ray .route-art{width:38%;height:94%;object-fit:contain;flex:none}
+.ct-eigo #slot .orb .orb-choice.ray.flank .route-art{width:84%;height:auto;max-height:38px}
+.ct-eigo #slot .orb .orb-choice.ray.flank{padding-block:4px;height:auto;min-height:46px}
+.ct-eigo #slot .orb .follow-actions .route-art{width:48px;max-height:36px}
+.ct-eigo #slot .orb .gallery{--tray:clamp(75px,33cqh,111px)}
+.ct-eigo #slot .orb .gallery .pic-stage{inset:31px 0 var(--tray)}
+.ct-eigo #slot .orb .gallery .orb-controls{display:none}
+.ct-eigo #slot .orb .gallery .orb-hint{grid-template-columns:minmax(0,1fr) auto;padding:1px 4px;gap:5px}
+.ct-eigo #slot .orb .gallery .part-select{overflow:auto;flex-wrap:nowrap;scrollbar-width:none;margin:0}
+.ct-eigo #slot .orb .gallery .orb-hint button{min-height:27px;font-size:13px;flex-shrink:0;padding:2px 7px}
+.ct-eigo #slot .orb .gallery .related-search{background:#e2f4ea;color:#135649}
+.ct-eigo #slot .orb .story-rail{position:absolute;bottom:0;left:0;right:0;display:flex;gap:6px;height:var(--tray);padding:2px 29px 3px 5px;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scroll-snap-type:x proximity;scroll-padding-inline:5px;scrollbar-width:none}
+.ct-eigo #slot .orb .story-rail button{display:flex;flex-direction:column;flex:0 0 31.5%;scroll-snap-align:start;height:100%;padding:3px;gap:2px;font-size:clamp(12px,3.7cqw,16px);border-color:#e0d5bb;background:#fffef9;touch-action:pan-x}
+.ct-eigo #slot .orb .story-rail button :is(b,small){max-width:100%;text-overflow:ellipsis;overflow:hidden;line-height:1.2;flex-shrink:0}
+.ct-eigo #slot .orb .story-rail button small{font-size:clamp(11px,3.3cqw,14px);color:#48627e}
+.ct-eigo #slot .orb .story-rail .route-art{width:80%;height:auto;min-height:0;object-fit:contain;flex:1}
+.ct-eigo #slot .orb .gallery .rail-next{position:absolute;right:1px;bottom:calc(var(--tray) / 2 - 21px);font-size:24px;color:#085e5d;min-height:42px;width:28px;background:#edfaf5;border-color:#adcec5}
+@container picker (height < 575px){
+ .ct-eigo #slot .orb:has(.picture-player){gap:1px}
+ .ct-eigo #slot .orb:has(.picture-player) .pic-line .pic-word{height:60px;font-size:17px;padding-inline:6px}
+ .ct-eigo #slot .picture-player{flex-basis:34px}
+ .ct-eigo #slot .picture-player button{font-size:12px;height:32px;min-height:32px}
+}
+.ct-eigo #slot .orb .placing .orb-controls{max-width:none}
+.ct-eigo #slot .orb .placing .orb-ways,.ct-eigo #slot .orb .placing .orb-targets{height:clamp(54px,32cqh,96px);bottom:0;padding-inline:4px}
+.ct-eigo #slot .orb .placing .orb-path{top:0;height:calc(100% - clamp(54px,32cqh,96px))}
+.ct-eigo #slot .orb .placing :is(.orb-ways,.orb-targets) button{min-width:22%;gap:1px;font-size:clamp(13px,4.2cqw,17px);padding:2px 6px}
+.ct-eigo #slot .orb .placing :is(.orb-ways,.orb-targets) canvas{width:55px;min-height:0;height:45%;object-fit:contain;order:-1}
+.ct-eigo #slot .orb .placing .orb-targets span{line-height:1.1;font-size:clamp(20px,12cqh,38px)}
+.ct-eigo #slot .orb .follow-rows .mini-pick{position:relative;padding-left:36px}
+.ct-eigo #slot .orb .follow-rows .mini-pick :is(canvas,span){position:absolute;width:34px;left:2px;top:50%;transform:translateY(-50%);font-size:26px;line-height:1}
+.ct-eigo #slot .orb .routed.open-north .pic-stage{top:29px}
+.ct-eigo #slot .orb .gallery{--tray:clamp(64px,34cqh,111px)}
+@container orb (height < 215px) {
+ .ct-eigo #slot .orb:not(.multi-scope) .routed .orb-hint{display:none}
+ .ct-eigo #slot .orb:not(.multi-scope) .routed .orb-controls{top:2px}
+ .ct-eigo #slot .orb:not(.multi-scope) .routed .pic-stage{top:calc(var(--rim) + 2px)}
+ .ct-eigo #slot .orb .story-rail button{padding:1px;gap:0}
+ .ct-eigo #slot .orb .placing .orb-ways button{font-size:13px}
+ .ct-eigo #slot .orb .placing .orb-ways button canvas{height:40%}
+}
+.ct-eigo #slot .orb .gallery .story-rail button small{color:#285671}
+body:has(.ct-eigo .pic-home.orb:not([hidden]),.ct-eigo .finscroll) button[aria-label="勉強ノート"]{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}
+.ct-eigo #slot .orb .placing .orb-path{width:auto;max-width:100%;margin:auto}
+.ct-eigo #slot .orb .placing .orb-ways .mini-relation canvas{height:44%;flex:1}
+.ct-eigo #slot .orb .placing .orb-ways button small{flex:none}
+.ct-eigo #slot .orb .story-rail{right:31px;padding-inline:4px}
+.ct-eigo #slot .orb .story-rail button{flex-basis:calc((100% - 12px) / 3)}
+.ct-eigo #slot .orb .complements .orb-hint{grid-template-columns:1fr}
+.ct-eigo #slot .orb .complements .follow-search{height:29px;margin:0;padding:2px 9px}
+.ct-eigo #slot .orb .complements .follow-rows.story-rail{display:flex}
+.ct-eigo #slot .orb .complements .follow-rows.story-rail button{flex:0 0 calc((100% - 6px)/2);padding:1px 2px;line-height:1.1;font-size:clamp(12px,3.65cqw,16px);white-space:normal}
+.ct-eigo #slot .orb .complements .follow-rows.story-rail button canvas{position:static;width:auto;transform:none;order:-1;min-height:0;flex:1;object-fit:contain;max-height:54%}
+.ct-eigo #slot .orb .complements .follow-rows.story-rail button small{font-size:clamp(12px,3.6cqw,15px)}
+/* List, time and A–Z use the same outer rows as the gesture board. */
+.ct-eigo #slot .lookup .lookup-field{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.ct-eigo #slot .lookup .lookup-field .pic-stage{position:relative;inset:auto;flex:1 0 68px;min-height:68px;max-height:none}
+.ct-eigo #slot .lookup .pic-tabs{padding:1px;gap:2px}
+.ct-eigo #slot .lookup .pic-tabs button{font-size:13px;min-height:30px}
+.ct-eigo #slot .lookup .lookup-field .pic-options{flex:0 0 106px;min-height:0}
+.ct-eigo #slot .lookup .lookup-field:has(.is-dict) .pic-options{flex-basis:200px}
+.ct-eigo #slot .lookup .pic-gridbox{gap:2px}
+.ct-eigo #slot .lookup .pic-grid{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x}
+.ct-eigo #slot .lookup .pic-grid .pic-tile{flex:1 0 30%;scroll-snap-align:start;height:100%;padding:2px}
+.ct-eigo #slot .lookup .pic-grid .pic-tile small{font-size:12px}
+.ct-eigo #slot .lookup .pic-grid .pic-art{min-height:0;flex:1}
+.ct-eigo #slot .lookup .pic-grid .pic-art canvas{max-height:100%}
+.ct-eigo #slot .lookup .pic-count{white-space:nowrap}
+.ct-eigo #slot .lookup .pic-type{min-width:0}
+.ct-eigo #slot .lookup .pic-gridbox.is-dict{min-height:200px}
+.ct-eigo #slot .lookup .lookup-field:has(.is-dict) .pic-tabs{position:sticky;top:0;z-index:2}
+@container picker (height < 575px){
+ .ct-eigo #slot .lookup .lookup-field .pic-options{flex-basis:96px}
+ .ct-eigo #slot .lookup .lookup-field:has(.is-dict) .pic-options{flex-basis:177px}
+ .ct-eigo #slot .lookup .pic-gridbox.is-dict{min-height:177px}
+}
+.ct-eigo #slot .lookup .lookup-field:not(:has(.is-dict)) .pic-caption:not(:has(.pic-pages,.pic-back)){display:none}
+@container picker (height < 575px){
+ .ct-eigo #slot .lookup .lookup-field:not(:has(.is-dict)) .pic-options{flex-basis:71px}
+ .ct-eigo #slot .lookup .lookup-field:has(.is-dict) .pic-tabs{position:static}
+}

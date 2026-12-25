@@ -15,7 +15,7 @@ export function groupBar(parts, actKey, cap = s => s) {
     const ck = p.clause; let en = p.en || ''; if (en && firstEn) { en = cap(en); firstEn = false; }
     texts[p.key] = p.hole ? '' : en;
     const q = Object.assign({}, p, { en });
-    if (ck !== actKey) { closeFrame(); if (foldKey !== ck) flushFold(); foldKey = ck; if (en) fold.push(en); continue; }
+    if (actKey !== 'all' && ck !== actKey) { closeFrame(); if (foldKey !== ck) flushFold(); foldKey = ck; if (en) fold.push(en); continue; }
     flushFold(); foldKey = null;
     if (!p.idg) { closeFrame(); out.push({ type: 'ck', part: q }); continue; }
     if (!frame || frame.idg !== p.idg) { frame = { type: 'idm', idg: p.idg, idm: 0, parts: [] }; out.push(frame); }

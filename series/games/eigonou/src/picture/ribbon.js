@@ -12,11 +12,11 @@ const capital=s=>s.replace(/^./,v=>v.toUpperCase());
 
 // Keep the actual word order, including questions. A button's editing target
 // and the part it represents can differ (e.g. "Does" and the main verb).
-export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix='',route='',openModal,onVerb,onPart}){
+export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask='',prefix='',route='',openModal,onVerb,onPart}){
  const line=document.createElement('div');
  line.className='pic-line';line.setAttribute('role','group');
  line.setAttribute('aria-label','英文とことばの役割');panel.append(line);
- const parts=d?.model.parts||[],main=parts.filter(p=>p.cl==='m');
+ const parts=d?.model.parts||[],main=parts.filter(p=>p.cl===clause);
  const changed=inkDraft(panel,parts,ready);
  const current=page==='modal'?'modal':page==='aux'?'aux':page==='question'?'question':role;
  panel.dataset.step=current;
@@ -51,8 +51,13 @@ export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix=
    const b=chip(id,aux?(FRAME_SET.has(m.modal)?'慣用句':'助動詞'):name,en,p.key,
      current==='modal'?aux:p===target&&!route&&!ing&&current===role&&!SB.pend,
      onPart&&(p.cl!=='m'||label||aux&&FRAME_SET.has(m.modal))?()=>onPart(p):aux&&role==='V'?openModal:null);
+   if(p.cl===clause)b.dataset.inClause='1';
    const hit=changed?.has(i);
    inkWord(b,p,hit);
+   if(p.ja){
+     const gloss=document.createElement('span');gloss.className='chunk-meaning';
+     gloss.textContent=p.ja;b.append(gloss);
+   }
    if(hit)updated=b;
    if(p.role==='verb'&&p.cl==='m')onVerb?.(line,b);
  });
@@ -65,7 +70,7 @@ export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix=
  else if(ing)chip('V','進行中の動き','…ing',null,true);
  else if(role!=='more'&&!active)
    chip(role,route?'基準':labels[role],route?'何を基準に？':prompts[role]||roleName[role],null,true,()=>select(role));
- const focus=active||updated||line.lastElementChild;
+ const focus=active||(updated?.dataset.inClause&&updated)||line.querySelector('[data-lab-key="'+clause+'.verb"]')||line.lastElementChild;
  if(focus&&line.scrollWidth>line.clientWidth){
    const bounds=line.getBoundingClientRect(),box=focus.getBoundingClientRect();
    line.scrollLeft=Math.max(0,box.right-bounds.right+5);

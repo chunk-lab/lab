@@ -160,10 +160,297 @@ across flag 先に進む precede
 across tool 塗り広げる smear
 in hand ひねって引く wrench
 away hand 相手に譲る yield
+in cart 買って手元に shop
+keep moon ほっと休む chill calm
+across mail 文字を届ける text post email
+in clock ゆっくりになる slow
+back steps 後ろへ back backstep
+find star 理解する figure
+change heart 驚き慌てる freak
+split crack 乱す mess
+keep box 整える sort
+inside door 中へ進む log login
+away door 外へ出る logout exit
+repeat clean きれいにする tidy vacuum iron
+wish heart 強く望む long
+in nose 香りをとらえる smell
+across pen 文字を打つ type
+across heart 愛情を伝える kiss
+wave hand 手を振る wave
+wave sound 声を響かせる yell whistle
+repeat eye 目を閉じて開く blink
+across fast 走り競う race
+across boat 水上を進む sail
+keep tent 野外で過ごす camp
+in fish 釣り上げる fish
+across steps 歩いて進む tiptoe hike
+across skate 滑って進む ski skate surf
+build star 勝利する defeat
+keep calendar 予定を確保する book
+down rain 水を注ぐ water shower
+wave smile 笑い声が出る giggle
+wave breath 息を吐く sigh
+wave pulse 震える shiver
+change heart 表情がくもる frown
+swap chat うわさを交わす gossip
+across pen 色をつける color
+swap phone 連絡を取る phone contact
+opposed clash 傷つける injure bully
+orbit turn 再利用する recycle
+away drop 汗をかく sweat
+in eye そう見える seem
+away shirt 脱ぐ undress
+lost sun 明かりが消える dark
+apart link 離れていく apart
+stop phone 通話を切る hangup
+stop chat 発話をやめる silent
+down moon 意識を失う faint
+choose fork 道に迷う lost
+swap turn 交代する swap
+lost cart 売り切れる sellout
+keep eye 目覚めている awake
+in coin お金をためる savecoin
+away breath 外へ広がる emit
+lost dot 足りない lack
+change morph 慣れる adapt
+find camera 写真に収める photo
+keep home 住んでいる live dwell reside lodge
+down chair 腰をおろす sit squat kneel
+up chair 立ち上がる stand
+keep clock 待っている wait pause
+up sun 目が覚める wake
+across hand 相手へ伝える wavehand
+down dot 下に置く put place lay
+keep anchor 枝にとまる perch
+join crowd 集まる gathering
+across clock 経過する duration
+keep clock 身につける wrist
+up shirt かぶる hat
+repeat game ゲームで遊ぶ game
+change morph 色が変わる recolor
+change cup 飲み物をいれる brew
 `;
   for(const row of rows.trim().split('\n')){
     const [path,icon,cue,...list]=row.split(' ');
     for(const word of list)table.set(word,{path,icon,cue});
   }
   return table;
+})();
+
+// The same lemma can describe a different event once its particle arrives.
+// Keys are existing dictionary or lesson IDs, never inferred from a location.
+export const phraseActions = (()=>{
+  const map=new Map();
+  for(const row of `
+sit sit sit_down u_sit_up x114_please
+stand stand stand_up
+wake wake get_up wake_up
+fall fall fall_down u_knock_down x29_flop
+grow grow grow_up x_grow_plants x289_arrangement
+meet hangout get_along run_into make_friends u_get_along x264_shake
+listen listen u_make_out
+look look look_around x78_quick
+wait wait hold_on hang_on u_hold_back u_stand_by
+ride get_on
+descend get_off u_go_down x179_downstairs x119_pink x138_slowly
+overcome get_over u_get_through
+return get_back go_back come_back take_back give_back u_put_back x_turn_back x6_connection
+exit get_out walk_out u_get_out_of u_move_out x_leave_the_room
+continue go_on u_keep_on u_carry_on u_keep_going
+leave go_out go_away walk_away u_head_out u_set_off x115_instant x92_suddenly x120_then
+review go_over
+experience go_through
+enter come_in walk_in u_get_in u_go_into u_move_in u_break_in u_let_in x3_and
+appear come_out show_up u_come_up u_pop_up x287_manifest
+come come_over
+find come_across find_out u_turn_out
+follow come_along u_catch_up u_catch_up_with u_keep_up u_keep_up_with
+undress take_off
+remove take_out u_kick_out x111_rid
+carry take_away
+start take_up u_start_out u_kick_off x13_electric
+care take_careof look_after x222_care
+rest take_abreak u_sit_back x113_pause
+walk take_awalk x_walk_the_dog x144_after x137_cloudy x10_short
+shower take_ashower
+wear put_on u_dress_up u_try_on x257_chill
+delay put_off x7_apparently
+organize put_away u_sort_out u_tidy_up x177_bat x43_fold x189_pencil x85_together
+put put_down
+vanish put_out u_blow_out
+endure put_upwith
+search look_up look_for look_into x186_particular x68_survey
+watch look_out watch_out u_look_out_for
+lie lie_down
+hurry hurry_up u_come_on
+slow slow_down
+relax calm_down u_settle_down
+cheer cheer_up
+shout speak_up x41_hatred
+wander walk_around u_hang_around
+write sign_up write_down fill_out u_fill_in u_check_in u_write_back
+clean clean_up u_clean_out
+discard throw_away u_throw_out u_get_rid_of x232_dispose
+check check_out u_look_over i_makesure
+phone call_back u_get_back_to u_reach_out u_call_up
+hope look_forwardto i_hopefor i_lookforwardto
+light turn_on u_switch_on
+dark turn_off u_shut_down u_switch_off x29_radio
+increase turn_up
+refuse turn_down
+turn turn_around u_turn_over
+become turn_into u_end_up x41_seed
+quit give_up give_in u_drop_out
+give give_away u_hand_over
+escape run_away u_get_away u_get_away_with
+lose run_outof u_run_out
+chase run_after
+pick pick_up x_pick_flowers
+choose pick_out x178_choice x206_foolish x107_wise
+bring bring_back u_bring_in
+break break_down
+apart break_up
+exercise work_out u_warm_up
+hangup hang_up
+enjoy have_fun u_get_into i_haveagoodtime x237_fun x60_great x109_just x200_super x82_time x135_wonderful
+eat have_lunch u_eat_out u_eat_up
+fail make_amistake x114_admit x113_deny x63_mistake
+try do_possbest u_try_out
+cough catch_acold u_come_down_with
+copy u_back_up
+discuss u_bring_up u_talk_over i_keepintouch x101_contact x261_debate x38_media x65_serious
+cancel u_call_off
+think u_come_up_with u_think_over i_thinkof i_thinkabout
+deal u_deal_with
+deliver u_drop_off
+feel u_feel_like
+understand u_figure_out u_catch_on i_makesense
+help u_follow_up u_care_for x237_attitude x296_assist
+gather u_get_together x292_convention
+proceed u_go_ahead u_move_on
+go u_go_for u_head_to
+create u_make_up
+tell u_open_up
+prepare u_set_up u_get_ready
+silent u_shut_up x115_silence
+work u_work_on
+act u_act_on
+withdraw u_back_out
+need u_call_for
+execute u_carry_out
+change u_come_around x110_brown x126_golden x195_turn x221_tan x221_transformati
+separate u_cut_off u_take_apart x199_stitch
+visit u_drop_by x264_bakery x112_come
+split u_fall_apart
+panic u_freak_out
+ring u_go_off
+arrange u_lay_out x151_meanwhile
+ruin u_mess_up
+faint u_pass_out
+pay u_pay_back u_pay_for
+show u_point_out u_show_off
+park u_pull_over
+build u_put_together
+display u_put_up x117_drill
+shine u_stand_out
+backstep u_step_back
+accept u_take_on
+receive u_take_over u_hear_from x205_possession
+submit u_turn_in u_hand_in
+survive u_get_by
+lost u_get_lost
+marry u_get_married
+improve u_get_better u_brush_up_on x114_hope x278_injury x182_sincere
+rise u_go_up x68_number
+pass u_go_by x_pass_by x24_through
+buy u_go_shopping x43_cash x49_shopping
+achieve u_come_true x105_climax
+absorb u_take_in x118_lung
+swap u_take_turns x75_switch
+insert u_put_in
+remember u_look_back x247_memory
+read u_look_through
+respect u_look_up_to x76_respect
+dislike u_look_down_on
+distribute u_give_out u_hand_out
+run u_run_around
+extract u_bring_out
+happen u_break_out i_takeplace x24_examination x142_kingdom x152_weekly
+guide u_show_around
+succeed u_make_it x92_amazing
+tease u_make_fun_of
+fill u_fill_up
+inflate u_blow_up
+rely u_count_on i_relyon
+line u_line_up
+login u_log_in u_sign_in
+logout u_log_out
+mix u_mix_up
+pack u_pack_up
+bully u_pick_on
+plug u_plug_in
+sellout u_sell_out
+sleep u_sleep_in u_sleep_over u_fall_asleep x284_asleep x162_fail
+awake u_stay_up
+stay u_stay_in u_stay_out u_stick_around
+guard u_stick_to x266_brace
+cool u_cool_down
+fit u_fit_in x44_nicely
+lag u_fall_behind
+love u_fall_for x47_fond
+disappoint u_let_down x138_despair x139_despair
+die u_pass_away
+mean u_stand_for
+compare u_take_after i_looklike x2_like
+spit u_throw_up
+wash u_wash_up
+interrupt u_jump_in
+savecoin u_save_up x_save_money
+finish u_wrap_up x297_culminate
+damage u_wear_out
+decide i_makeupmind
+believe i_believein
+dream i_dreamof i_dreamabout
+ask i_askfor x110_dare
+wish i_wishfor i_longfor
+pray i_prayfor
+learn i_learnabout
+hear i_hearof i_hearabout
+use i_takeadvantage x283_access x314_capitalize
+join i_takepartin x263_clip
+focus i_payattention i_focuson x149_zoom
+connect i_leadto
+release x_let_go x332_curb
+hug x_hug_each_other
+paint x_paint_pictures
+borrow x_borrow_money
+miss x_miss_the_bus
+feed x_feed_the_cat
+cross x21_across
+argue x91_argument
+keep x64_bar x2_peg
+talk x8_casual x71_general
+consider x105_consideratio
+compete x49_contend
+emit x171_divine
+affect x202_everyday
+open x62_force x111_wrench
+lack x133_gas
+flow x197_gutter x208_shore x126_trace
+worry x190_gossip
+derive x77_happiness x248_income
+welcome x281_hearty
+win x123_luck
+catch x247_net
+speak x160_presentation x5_speech
+hurt x21_strain
+climb x42_scramble
+travel x128_tour
+annoy x56_temper
+adapt x179_used
+`.trim().split('\n')){
+    const [event,...ids]=row.split(' ');
+    for(const id of ids)map.set(id,event);
+  }
+  return map;
 })();

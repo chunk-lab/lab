@@ -1,3 +1,4 @@
+import {applyPlace,options} from './choices.js';
 import {illustrateChoice} from './miniature.js';
 import './degree.css';
 import {CONJS,LEX,REALMOD,ST,V,N,agrOf,clauseComplete,isPerson,newClause,nounObj,predHead,predV,setModal,vform} from '../engine.js';
@@ -23,6 +24,11 @@ function people(object,skip){
  if(!object)for(const t of LEX.things)if(!t.hidden&&!t.typed&&t.en&&!t.en.includes('{'))rows.push([t.en,t.ja,'t:'+t.id]);
  return sortTop(rows,pronouns.map(x=>'p:'+x));
 }
+function rankPlaces(rows,motion){
+ const top=['here','there',motion?'home':'at home',motion?'to school':'at school',motion?'to the park':'in the park','in my room'];
+ const rank=row=>{const i=top.indexOf(row[0]);return i<0?top.length:i};
+ rows.sort((a,b)=>rank(a)-rank(b));
+}
 function simpleVerb(v){
  return LEX.verbs.find(x=>x.en===v.en&&!x.caus&&!x.prep&&!x.tail&&x.fr!=='cl');
 }
@@ -44,7 +50,7 @@ export function clauseMenu(box){
    b.type='button';b.onclick=fn;if(cls)b.className=cls;
    en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
  }
- function step(title,prompt,rows,choose,back,allowText=false){
+ function step(title,prompt,rows,choose,back,allowText=false,illustrate){
    grid.replaceChildren();
    const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
    if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
@@ -57,7 +63,12 @@ export function clauseMenu(box){
      const q=input.value.trim().toLowerCase();
      const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
      function more(i){
-       for(const [en,ja,id,base] of hits.slice(i,i+16))illustrateChoice(btn(en,ja,()=>choose(id,en)),en,base);
+       for(const [en,ja,id,base] of hits.slice(i,i+16)){
+         const button=btn(en,ja,()=>choose(id,en));
+         if(illustrate?.(button,en,id))continue;
+         const raw=id?.raw||id?.place||(typeof id==='string'&&id[1]===':'?N(id):null);
+         if(en!=='このまま')illustrateChoice(button,en,base,raw);
+       }
        if(hits.length>i+16){
          const next=btn('次の候補','もっと見る',()=>{next.remove();more(i+16)});
        }
@@ -89,7 +100,10 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
      if(want){
        setModal(m,'want');
        Object.assign(m,{pred:c.pred,obj:c.obj,useObj:c.useObj,iobj:null,oadj:null,poss:null,freeObj:false});
-       if(c.place)m.place=c.place;
+       if(c.place)applyPlace(m,{data:[null,null,c.place]});
+       else if(c.phrases?.place){
+         applyPlace(m,null);(m.phrases||={}).place=c.phrases.place;
+       }
        delete m.subs.comp;delete m.subs.caus;
        SB.np.O=null;
        return;
@@ -105,7 +119,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
    });
  }
  function verbs(title,back){
-   c.pred=null;c.obj=null;c.place=null;c.useObj=false;
+   c.pred=null;c.obj=null;c.place=null;c.useObj=false;delete c.phrases;
    // The reader in 'It is easy to read a book' is a generic person.
    const subj=generic?'p:i':c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
    const finite=kind==='conj'||kind==='rel'||kind==='comp'&&!vc;
@@ -132,9 +146,10 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
        else if(x.fr==='both')rows.unshift(['このまま','目的語なし',null]);
        step(prefix,'だれ・なにを？',rows,r=>{c.obj=r;c.useObj=!!r;if(!r&&generic&&!x.prep&&!x.tail)c.adjGap=id;finish()},()=>verbs(title,back));
      }else if(x.motion||(adj||commit)&&/^(live|stay|work|study|sit|stand|sleep|wait|play|run|walk|swim)$/.test(x.en)){
-       const rows=LEX.places.filter(p=>!p.hidden&&!p.loc&&p.to).map(p=>[x.motion?p.to:p.en,x.motion?p.jat:p.ja,p.id]);
+       const rows=options('P',c).rows.map(row=>[row.en,row.ja,row]);
+       rankPlaces(rows,x.motion);
        rows.unshift(['このまま',x.motion?'行き先なし':'場所なし',null]);
-       step(prefix,x.motion?'どこへ？':'どこで？',rows,id=>{c.place=id;finish()},()=>verbs(title,back));
+       step(prefix,x.motion?'どこへ？':'どこで？',rows,row=>{applyPlace(c,row);finish()},()=>verbs(title,back));
      }else finish();
    },back);
  }

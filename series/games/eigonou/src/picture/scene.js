@@ -7,7 +7,10 @@ import {labPaint} from './paint.js';
 // One controller for draft, completed and replay. A new commit invalidates timed cues.
 function resolveDrawing(draft=false){
  if((!draft&&!APP.finished)||APP.view!=='play')return null;
- return conceptForDraft(labParts.read());
+ const model=labParts.read();
+ const scope=APP.reelKey?.split('.')[0]||(APP.pictureOwner===APP.S.main&&APP.pictureClause);
+ if(model&&APP.finished&&model.scenes[scope])model.key=scope;
+ return conceptForDraft(model);
 }
 export function createScene(root,failed,hit){
  const host=root.querySelector('#scene'),layer=document.createElement('div'),canvas=document.createElement('canvas');
@@ -28,6 +31,8 @@ export function createScene(root,failed,hit){
  playButton.type='button';playButton.className='lab-run';
  playButton.setAttribute('aria-label','動きを再生');
  playButton.innerHTML='<span aria-hidden="true">▶</span> 再生';
+ const meaning=document.createElement('span');
+ meaning.className='lab-meaning';
  const orderButton=document.createElement('button');
  orderButton.type='button';orderButton.className='lab-order finished-order';
  orderButton.textContent='語順再生';orderButton.setAttribute('aria-label','語順に沿って絵と音声を再生');
@@ -39,6 +44,11 @@ export function createScene(root,failed,hit){
  const period=scene=>scene?.past?-1:scene?.future?1:0;
  let position=0,origin=0,move=1,hasTimeBar=false;
  let sequence=null,step=0,lastKey='',revision=0,scaleId=0,lit=null,shown=null;
+ function centerChunk(key){
+   const strip=root.querySelector('#chunks');
+   const token=Array.from(strip?.querySelectorAll('.ck')||[]).find(el=>el.dataset.key===key);
+   if(token)strip.scrollLeft+=token.getBoundingClientRect().left+token.offsetWidth/2-strip.getBoundingClientRect().left-strip.clientWidth/2;
+ }
  function highlight(key){
    if(lit?.dataset.labKey===key&&lit?.isConnected)return;
    lit?.classList.remove('lab-lit');lit=null;
@@ -47,6 +57,12 @@ export function createScene(root,failed,hit){
    lit=Array.from(root.querySelectorAll(query)).find(node=>node.dataset.labKey===key);
    if(!lit)return;
    lit.classList.add('lab-lit');
+   const panel=lit.closest('.finscroll');
+   if(panel){
+     const a=lit.getBoundingClientRect(),b=panel.getBoundingClientRect();
+     if(a.top<b.top||a.bottom>b.bottom)panel.scrollTop+=a.top+a.height/2-b.top-b.height/2;
+     centerChunk(key);
+   }
    const row=lit.closest('.pic-line');
    if(row&&row.scrollWidth>row.clientWidth){
      const a=lit.getBoundingClientRect(),b=row.getBoundingClientRect();
@@ -64,7 +80,7 @@ export function createScene(root,failed,hit){
    if(mount&&mount!==host)observer?.unobserve(mount);
    mount=next;next.append(layer);if(next!==host)observer?.observe(next);
    layer.classList.toggle('is-edit',next!==host);
-   if(next===host)layer.append(orderButton);else orderButton.remove();
+   if(next===host)layer.append(orderButton,meaning);else {orderButton.remove();meaning.remove();layer.querySelector('.swguide')?.remove()}
  }
  function render(){
    if(!s||layer.hidden||w<=0||h<=0)return;
@@ -72,7 +88,7 @@ export function createScene(root,failed,hit){
    // The selected clause may change without remounting the scene (a ribbon
    // tap, adding an infinitive, or stepping through the spoken sentence).
    if(shown!==s){
-     layer.dataset.clause=s.key;shown=s;
+     layer.dataset.clause=s.key;layer.dataset.place=s.place||'';shown=s;
      layer.dataset.tense=s.tense;layer.dataset.verb=s.verb;layer.dataset.who=s.who||s.subj;
      layer.dataset.style=s.rig?'cast':'concept';
      canvas.setAttribute('aria-label',data.model.signature+'　'+s.title+'　'+(s.gloss||s.type.cue));
@@ -81,9 +97,14 @@ export function createScene(root,failed,hit){
    const from=focusToken?.from??0,to=focusToken?.to??1;
    const moving=allowMotion();
    const phase=from+(to-from)*(moving?clock:1);
-   const hasAction=s.verb!=='idle';
+   const hasAction=mount===host||s.verb!=='idle';
    if(playButton.hidden===hasAction)playButton.hidden=!hasAction;
    const show=focusToken?focusToken.role:focus;
+   if(mount===host){
+     const token=focusToken||s.tokens.find(t=>t.role===show);
+     const text=(!sequence&&show==='verb'&&s.gloss)||token?.ja||s.gloss||s.type.cue||'';
+     if(meaning.textContent!==text){meaning.textContent=text;meaning.scrollTop=0}
+   }
    if(focusToken||lit)highlight(focusToken?.key);
    let hidden;
    if(sequence){
@@ -93,7 +114,7 @@ export function createScene(root,failed,hit){
    const choosing=mount?.parentElement?.matches?.('.picking,.receiving');
    if(!moving||move>=1)position=period(s);
    else position=origin+(period(s)-origin)*(move*move*(3-2*move));
-   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,sequence,step,count:sequence?.length,playWidth:hasAction?67:0});
+   hits.length=0;labPaint(g,w,h,{...s,focus:show},phase,moving?flash:1,{hits,hidden,choosing,position,hasTimeBar,sequence,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    const progress=sequence?(step+clock)/sequence.length:clock;
    const playing=hasAction&&moving&&progress<1;
    playButton.classList.toggle('playing',playing);
@@ -108,16 +129,41 @@ export function createScene(root,failed,hit){
      !!root.querySelector?.('#dkpanel:not([hidden]) #tline.show');
    if(mount===host){
      let rect=host.getBoundingClientRect(),panel=host.querySelector('.finscroll');
-     if(scroll!==panel){if(scroll)observer?.unobserve(scroll);scroll=panel;if(scroll)observer?.observe(scroll)}
-     let top=Math.max(rect.top,panel?.getBoundingClientRect().bottom||0,host.querySelector('.swguide')?.getBoundingClientRect().bottom||0);
+     const changed=scroll!==panel;
+     if(changed){
+       if(scroll)observer?.unobserve(scroll);
+       scroll=panel;
+       if(scroll)observer?.observe(scroll);
+       // The native swipe tip belongs on top of the drawing. Its height
+       // must not shift the replay buttons when an editable word is tapped.
+       layer.querySelector('.swguide')?.remove();
+       const guide=host.querySelector('.fwspace .swguide');
+       if(guide)layer.append(guide);
+     }
      let end=rect.bottom;
      for(let el of [root.querySelector('#dkstrip'),root.querySelector('#dkpanel')])if(el?.offsetHeight)end=Math.min(end,el.getBoundingClientRect().top);
-     H=Math.floor(end-top)-3;
+     // Reserve a sentence-independent window for English, translation and the reel.
+     // Additional lines scroll inside it instead of displacing the image controls.
+     const space=end-rect.top;
+     const shelf=Math.max(54,Math.min(150,Math.round(space*.44),space-132));
+     if(panel&&panel.style.flexBasis!==shelf+'px')panel.style.flexBasis=shelf+'px';
+     if(changed&&panel&&APP.reelKey){
+       // On a small display a multi-line sentence can push the active
+       // choices below the panel. Bring them into view within that panel.
+       centerChunk(APP.reelKey);
+       const reel=panel.querySelector('.rband')?.getBoundingClientRect();
+       if(reel){
+         const b=panel.getBoundingClientRect();
+         if(reel.top<b.top||reel.bottom>b.bottom)panel.scrollTop+=reel.bottom-b.bottom+4;
+       }
+     }
+     const top=Math.max(rect.top,panel?.getBoundingClientRect().bottom||0);
+     H=Math.round(end)-Math.round(top)-3;
      layer.style.top=Math.round(top-rect.top)+'px';layer.style.height=Math.max(0,H)+'px';
    }else{layer.style.top='0px';layer.style.height='100%'}
    layer.hidden=H<68;
    if(layer.hidden)return;
-   w=layer.clientWidth;h=layer.clientHeight;
+   w=layer.clientWidth;h=canvas.clientHeight;
    dpr=Math.min(2.5,window.devicePixelRatio||1,1250/Math.max(w,h));
    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
@@ -202,21 +248,23 @@ export function createScene(root,failed,hit){
  }
  function show(next,target){
    if(!next){hide();return}
-   const old=data,previous=old?.model.scenes.m,cur=next.model.scenes.m;
+   const old=data,main=next.model.scenes.m;
    const changed=old?.identity!==next.identity;
    const input=target!==host;
    const movingHost=target!==mount;
    const key=input?'':APP.reelKey||'';
    const newFocus=next.focus||'verb';
-   const clause=next.model.scenes[next.model.key]||cur;
+   const clause=next.model.scenes[next.model.key]||main;
+   const previous=old?.model.scenes[clause.key],cur=clause;
    if(changed||!s||!sequence&&old?.model.key!==next.model.key){
      voice.stopOrder();revision++;sequence=null;step=0;requested=false;resetFrame();
-     const onlyCast=previous&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
+     const onlyCast=previous&&previous.place===cur.place&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
      const timeChanged=previous&&previous.tense!==cur.tense;
      origin=position;
      move=timeChanged&&previous.sid===cur.sid&&position!==period(clause)&&!reduced.matches?0:1;
      if(!onlyCast||clock>=1||previous?.cast.length!==cur.cast.length)clock=0;
-     focus=onlyCast?'subj':timeChanged?'aux':!input?'verb':newFocus;
+     const placeEdited=!input&&cur.place&&(key.endsWith('.place')||previous?.place!==cur.place);
+     focus=placeEdited?'place':onlyCast?'subj':timeChanged?'aux':!input?'verb':newFocus;
      last=flash=0;s=clause;
    }else if(movingHost&&!input&&!sequence&&clock>=1){
      // An action that finished before the user confirmed the sentence should be seen on completion.
@@ -257,7 +305,7 @@ export function createScene(root,failed,hit){
      for(let i=hits.length-1;i>=0;i--){
        const p=hits[i];
        if(Math.abs(x-p.x)<=p.a&&Math.abs(y-p.y)<=p.b){
-         ev.preventDefault();ev.stopPropagation();hit(p.role);return;
+         ev.preventDefault();ev.stopPropagation();hit(p.role,s.key);return;
        }
      }
      replay();
@@ -267,6 +315,7 @@ export function createScene(root,failed,hit){
    const parts=data.model.parts;
    const sel=parts.find(p=>p.key===part)||parts.find(p=>p.cat===chip.dataset.cat);
    const name=sel?.role||({S:'subj',V:'verb',O:'obj',T:'place',L:'lead'})[slot];
+   if(mount===host&&sel){APP.pictureOwner=APP.S.main;APP.pictureClause=sel.cl}
    const id=revision;
    if(name)requestAnimationFrame(()=>{if(id===revision&&data&&APP.view==='play'){focusPart(name,sel?.cl||'m',true)}});
  },{capture:true,signal});

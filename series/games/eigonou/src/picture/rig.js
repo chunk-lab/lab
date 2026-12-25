@@ -112,12 +112,31 @@ const rig = (() => {
     tired:   [.21, .33,10, [ .05,.13,'loose'],[-.22,.14,'loose']],
     sad:     [.09, .34, 4, [ .15,-.16,'loose'],[-.12,.42,'loose']],
     upset:   [.03, .13, 4, [ .40,-.24,'fist'],[-.61,.32,'fist']],
+    sleepy:  [.23,.4,8,[ .12,-.32,'loose'],[-1,2.57,'fist']],
+    angry:   [.12,.08,5,[ .59,.14,'fist'],[-.78,-.62,'fist']],
+    worried: [.11, .23, 3, [ .54,2.96,'fist'],[-.21,1.48,'loose']],
+    surprised:[-.16,-.14,12,[ 1.48,2.64,'open'],[-1.36,-2.5,'open']],
+    proud:   [-.12,-.21,2,[ 1.01,-.74,'fist'],[-1.1,.86,'fist']],
+    strong:  [-.08,-.15,5,[1.6,-2.83,'fist'],[-1.48,2.96,'fist']],
+    hungry:  [.14,.16,9,[.34,-.87,'open'],[-.17,1.08,'open']],
+    cold:    [.2,.23,12,[.06,-1.78,'fist'],[-.11,1.97,'fist']],
+    hot:     [.06,-.08,3,[1.3,-2.63,'open'],[-.4,.22,'loose']],
+    sick:    [.22,.31,12,[.84,-2.69,'open'],[-.17,1.15,'loose']],
+    curious: [.27,-.15,6,[.53,2.86,'loose'],[-.48,.15,'loose']],
     relaxed: [-.08,-.12,1, [ .50,.59,'loose'],[-.57,-.48,'loose']]
   };
-  const moods=Object.freeze(Object.keys(expressions));
+  const similar={
+    asleep:'sleepy',glad:'happy',cheerful:'happy',pleased:'happy',joyful:'happy',
+    amazed:'surprised',shocked:'surprised',mad:'angry',ill:'sick',unhappy:'sad',
+    scared:'afraid',frightened:'afraid',anxious:'worried',nervous:'worried',
+    embarrassed:'shy',exhausted:'tired',confident:'proud',calm:'relaxed',
+    powerful:'strong',friendly:'kind',grateful:'kind','in love':'kind'
+  };
+  const moods=Object.freeze([...Object.keys(expressions),...Object.keys(similar)]);
   function mood(word, phase=1){
     const time=u(phase), pose=I('idle',time);
     if(!moods.includes(word)||!time)return pose;
+    word=similar[word]||word;
     const [lean,head,bend,...arms]=expressions[word], joy=word==='happy'||word==='excited';
     const amount=A(0,joy?.39:.58,time);
     // Bend, lift, then absorb the landing. Foot targets stay planted outside
@@ -126,7 +145,10 @@ const rig = (() => {
     const jump=4*air*(1-air), lift=jump*(word==='happy'?27:18);
     const dip=joy?b(time,[[0,0],[.17,14],[.29,-1],[.67,-1],[.75,10],[.92,0]])[0]:0;
     const hip=[-12*lean*amount,f(pose.hip[1],(joy?-126:-124)+bend,amount)+dip-lift];
-    pose.lean=f(pose.lean,lean,amount)+dip*.005;
+    const tremor=word==='cold'||word==='afraid'||word==='angry';
+    if(tremor)hip[0]+=Math.sin(time*47)*2.4*Math.sin(time*Math.PI);
+    const nod=word==='sleepy'||word==='sick'?Math.sin(time*Math.PI)*.1:0;
+    pose.lean=f(pose.lean,lean,amount)+dip*.005+nod;
     pose.head=f(pose.head,head,A(0,.48,time));pose.hip=hip;
     const local=(x,y)=>m(hip,k([x,y],pose.lean));
     pose.neck=local(0,-L.spine-L.neck);
@@ -147,29 +169,128 @@ const rig = (() => {
     if(time>.08)pose.mood=word;
     return pose;
   }
+  // Work in the original skeleton's local coordinates. One gesture drives
+  // every character, including a mirrored actor in a passive clause.
+  function motion(type, time, expression) {
+    const {icon,path,move:v}=type;
+    const face=({laugh:'happy',giggle:'happy',smile:'happy',cry:'sad',weep:'sad',
+      frown:'upset',rest:'relaxed',chill:'relaxed',relax:'relaxed',celebrate:'excited',
+      welcome:'kind',greet:'kind',panic:'afraid',regret:'sad',worry:'afraid'})[v];
+    if(face)return mood(face,time);
+    if(['steps','fast'].includes(icon)&&!['crawl','creep','sneak'].includes(v))
+      return I(icon==='fast'||v==='jog'||v==='hurry'?'run':'walk',time);
+    const q=I('idle',time),reach=A(.02,.52,time),swing=n(e*time*2),beat=swing*reach,
+      peak=n(t*time),clap=(1-a(e*time*3))*.5,up=A(.15,.78,time);
+    let lean=0,head=0,lift=0,dip=0,foot=0,hand=null,other=null,grip='open';
+    if(moods.includes(expression))q.mood=expression;
+    if(['sit','stand','squat','kneel'].includes(v)){
+      const amount=v==='stand'?1-up:up;
+      dip=amount*(v==='kneel'?49:42);foot=amount*(v==='kneel'?-32:46);
+      lean=.2*peak;hand=[35,63];other=[48,60];
+      if(v==='sit'||v==='stand')q.chair=true;
+    }else if(icon==='jump'||v==='exercise'||v==='dance'){
+      const air=u((time-.21)/.58),hop=4*air*(1-air);
+      lift=hop*30;dip=15*A(0,.16,time)*(1-A(.16,.24,time))+9*A(.72,.81,time)*(1-A(.81,1,time));
+      hand=[-70,-32*hop];other=[72,-36*hop];head=-.12*hop;
+    }else if(v==='sleep'||v==='lie'||v==='faint'){
+      lean=.34*up;head=.52*up;dip=29*up;hand=[44,-12];other=[44,-8];q.mood='tired';
+    }else if(v==='wake'||v==='stretch'||v==='cheer'){
+      lean=-.12*peak;head=-.22*peak;hand=[-38,-64];other=[42,-60];q.mood='happy';
+    }else if(v==='wave'||v==='wavehand'){
+      hand=[58+beat*18,-24];q.mood='kind';
+    }else if(v==='clap'){
+      hand=[45+22*clap,-8];other=[86-19*clap,-8];
+    }else if(v==='bow'||v==='crawl'||v==='creep'||v==='pick'||v==='lift'||v==='sneak'){
+      lean=.58*peak;dip=34*peak;hand=[28,65];other=[40,60];head=.39*peak;
+    }else if(v==='nod'||v==='agree'){head=.22*beat}
+    else if(v==='swim'){
+      lean=.36;hand=[69*a(e*time),-54*swing];other=[-68*a(e*time),54*swing];
+    }else if(icon==='phone'||icon==='ear'||v==='listen'){
+      hand=[-29,-24];head=-.1*reach;
+    }else if(icon==='mouth'||icon==='cup'||icon==='nose'||icon==='breath'){
+      const sip=A(0,.48,time)*(1-A(.71,1,time));
+      hand=[63-28*sip,22-46*sip];grip='grip';head=icon==='cup'?-.12*sip:.14*sip;
+    }else if(icon==='eye'||icon==='lens'||icon==='camera'){
+      hand=[56,-39];head=.14*beat;lean=.17*reach;
+      if(v==='photo')other=[65,-37];
+    }else if(icon==='thought'||icon==='ask'||v==='wait'){
+      hand=[24,-16];head=.16*peak;other=[4,35];
+    }else if(icon==='heart'||v==='hug'){
+      hand=[22,9];other=[-8,20];q.mood=path==='away'?'upset':'kind';
+    }else if(icon==='book'||icon==='pen'||v==='type'){
+      hand=[47+10*beat,17+7*beat];other=[56,24];grip='grip';head=.29*reach;
+      lean=.13*reach;
+    }else if(icon==='chat'||icon==='sound'||icon==='note'||icon==='talk'){
+      hand=[67,-8+17*beat];other=[48,36];head=-.09*beat;
+    }else if(icon==='arc'||icon==='ball'||icon==='clash'){
+      const thrust=A(.32,.58,time);hand=[-45+127*thrust,-43+29*thrust];
+      lean=.26*peak*(2*thrust-1);grip='fist';
+    }else if(['clean','food','cut','tool','blocks','press','mix','plus','crack'].includes(icon)){
+      hand=[54+14*beat,28+19*beat];other=[51,31];lean=.18*reach;grip='grip';
+    }else if(['shield','stop','wall'].includes(icon)){
+      hand=[70,-24];other=[86,-8];lean=-.1*reach;
+    }else if(['hand','parcel','box','arrow','cart','link','coin','bag','dot','drop','shirt'].includes(icon)){
+      const am=path==='in'?1-up:up;
+      hand=[32+30*am,path==='down'?57*up:9];other=[42+36*am,16];grip='support';lean=.15*peak;
+    }else if(icon==='pulse'){
+      hand=[58,22+23*beat];lean=.09*beat;head=.16*beat;
+    }else{hand=[57,26-30*peak];head=.12*peak}
+    q.gaze=.55*reach;q.head+=head;q.lean+=lean;
+    q.hip=[-18*lean,q.hip[1]+dip-lift];
+    const local=(x,y)=>m(q.hip,k([x,y],q.lean));
+    q.neck=local(0,-L.spine-L.neck);
+    q.legs=q.legs.map((leg,index)=>{
+      const side=index?-1:1,ankle=[leg.p[2][0]+foot,-18-lift];
+      return {p:H(m(q.hip,[side*5,0]),ankle,L.thigh,L.shin,-1),a:0};
+    });
+    q.arms=q.arms.map((arm,i)=>{
+      const target=i?hand:other,root=local(i?-16:16,-L.spine);
+      if(!target)return {...arm,p:arm.p.map(pt=>m(g(pt,arm.p[0]),root))};
+      const at=v==='stand'?1-up:reach;
+      const end=m(root,g(arm.p[2],arm.p[0]));
+      const goal=m(local(0,-L.spine),target);
+      const [a0,b0,c0]=H(root,[f(end[0],goal[0],at),f(end[1],goal[1],at)],L.upper,L.fore,1);
+      return {p:[a0,b0,c0],kind:i?grip:'support',rot:d(c0[1]-b0[1],c0[0]-b0[0])};
+    });
+    return q;
+  }
   function expression(word,x,y,spacing){
-    const joy=word==='happy', sad=word==='sad', upset=word==='upset';
-    const warm=word==='shy'||word==='kind', wide=word==='afraid';
+    word=similar[word]||word;
+    const joy=word==='happy', sad=word==='sad', upset=word==='upset'||word==='angry';
+    const droop=/^(worried|cold|hungry|sick)$/.test(word);
+    const surprise=word==='surprised'||word==='curious';
+    if(word==='hot'||word==='sick'||word==='angry'){
+      for(const dx of [-5,36])z(dx,-23,10,6,'#f98662');
+    }
+    if(word==='cold')for(const dx of [-63,62])j('M'+dx+' -55l-5 10 7 7-6 12',null,'#4587b5',3.8);
+    if(word==='sleepy')j('M48 -63h12l-12 12h13M63 -85h17l-17 17h18',null,'#466998',3.7);
+    if(word==='angry')j('M-53 -68q9 1 10 -9M-39 -76q0 8 9 9M-51 -63q8 0 8 9M-38 -54q0 -9 9 -9',null,'#cf442e',3.3);
+    if(word==='surprised')j('M52 -69l6 -19M61 -61l17 -13M65 -51l17 -4',null,'#e99825',5);
+    if(word==='hungry')j('M-62 28q-13 10 0 22M-71 19q-21 18 0 39',null,'#d67723',4);
+    if(word==='sick')j('M-5 -70h34v15H-5Z','#e7fbff','#65adc4',2);
+    if(word==='curious')j('M51 -79c2 -14 23 -13 19 0Q68 -74 61 -71L61 -65M61 -61v4',null,'#278684',5);
+
+    const warm=word==='shy'||word==='kind', wide=word==='afraid'||surprise;
     if(warm){z(-4,-21,10,5,'#ff9870');z(36,-23,6,4,'#ff9870')}
     for(let i=0;i<2;i++)Z(x+i*spacing,y-i*2,0,()=>{
       if(i)h.scale(-1,1);
       if(joy)j('M-6 1Q0 -10 6 1',null,it,3.5);
-      else if(word==='relaxed'||word==='tired')j('M-5 0Q0 6 5 0',null,it,3);
+      else if(/^(relaxed|tired|sick|sleepy|hot)$/.test(word))j('M-5 0Q0 6 5 0',null,it,3);
       else{
         z(0,word==='shy'?4:sad?2:0,wide?4.8:3.6,sad?5:7,it);
         if(word==='excited')z(-1,-3,1.7,1.8,'white');
       }
-      if(sad||wide||word==='tired')j('M-6 -7Q1 -6 5 -11',null,'#70321c',2.3);
+      if(sad||wide||droop||word==='tired')j('M-6 -7Q1 -6 5 -11',null,'#70321c',2.3);
       if(upset)j('M-6 -11L5 -6',null,'#70321c',2.5);
     });
     if(joy||word==='excited'||word==='ready'){
       j('M6 -23Q18 -20 29 -24Q29 -7 18 -7Q9 -7 6 -23Z','#ba3d22');
       j('M11 -11Q16 -19 26 -16Q25 -7 18 -7Q14 -7 11 -11Z','#fa7042');
-    }else if(wide||word==='tired')z(18,-15,5,6,'#ab4329');
-    else if(sad||upset)j('M10 -13Q17 -21 25 -14',null,'#963c27',2.8);
+    }else if(wide||word==='tired'||word==='sleepy'||word==='hot')z(18,-15,5,6,'#ab4329');
+    else if(sad||upset||droop)j('M10 -13Q17 -21 25 -14',null,'#963c27',2.8);
     else j('M9 -18Q17 -8 27 -19',null,'#963c27',2.6);
     if(sad)j('M-2 -27Q-12 -13 -2 -13Q7 -13 -2 -27Z','#47a9e3');
-    if(wide)j('M-35 -53Q-49 -36 -37 -36Q-28 -36 -35 -53Z','#5ec2ef');
+    if(word==='afraid'||word==='worried'||word==='hot')j('M-35 -53Q-49 -36 -37 -36Q-28 -36 -35 -53Z','#5ec2ef');
     if(word==='kind')j('M59 -53C40 -65 56 -74 59 -65C67 -76 78 -61 59 -53Z','#e44646');
     if(joy||word==='excited'){
       for(const side of [-1,1])for(const angle of [-.9,-.44,.05]){
@@ -425,7 +546,7 @@ const rig = (() => {
     oe(kind, 0, 0, 0, tint);
     h.restore();
   }
-  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, mood, moods, seconds: P, shape: L, sizes: v, select: O };
+  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, motion, mood, moods, seconds: P, shape: L, sizes: v, select: O };
 })();
 export {
   rig

@@ -19,7 +19,7 @@ const rays={
 const words={
  'degree-as':'as … as','mdeg-as':'as … as', intens:'very …','adv-intens':'very …',oadj:'形容詞',sadj:'形容詞',
  freq:'often …',receiver:'だれに',with:'with …',purpose:'to …',object:'何を',clause:'that …',rel:'who / which',
- manner:'どうやって',place:'場所・経路',time:'いつ',conj:'and / if …',lead:'文頭へ','noun-ed':'-ed / pp','caus-bare':'原形','caus-state':'どんな状態',
+ manner:'どうやって',place:'場所',time:'いつ',conj:'and / if …',lead:'文頭へ','noun-ed':'-ed / pp','caus-bare':'原形','caus-state':'どんな状態',
  'noun-prep':'of / in …',phrases:'熟語'
 };
 const priority={
@@ -30,8 +30,8 @@ const priority={
  prep:['sobj','prep','place','time','conj','with','manner']
 };
 const type=(role,m)=>({state:predS(m)?.noun?'n':'adj',obj:'n',iobj:'n',thing:'n',subj:'n',verb:'v',place:'prep',sobj:'prep',with:'prep',time:'adv',manner:'adv',freq:'adv'})[role];
-export function compass(m,d,list,focus){
- const items=d.model.parts.filter(x=>x.cl==='m'&&type(x.role,m));
+export function compass(m,d,list,focus,clause='m'){
+ const items=d.model.parts.filter(x=>x.cl===clause&&type(x.role,m));
  const target=items.find(x=>x.role===focus)||items.at(-1);
  let pos=type(target?.role,m)||'v';
  const word=target?.en||'';
@@ -52,7 +52,7 @@ export function compass(m,d,list,focus){
    }
  }
  const directions=Array.from({length:9},()=>[]);
- const pre=priority[pos];
+ const pre=clause==='m'?priority[pos]:['place','time','manner',...priority[pos]];
  for(const key of new Set([...pre,...Object.keys(variants)])){
    const a=variants[key];if(!a)continue;
    let ray=rays[key]??8;

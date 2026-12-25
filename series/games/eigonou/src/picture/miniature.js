@@ -1,3 +1,5 @@
+import {nounDetail,drawNounDetail} from './nounArt.js';
+import {art,shapes} from './property.js';
 import {rig} from './rig.js';
 import {drawMark} from './marks.js';
 import {labParts} from './meaning.js';
@@ -6,12 +8,15 @@ const cache=new Map();
 const actors={i:'i',me:'i',you:'you',him:'he',her:'she',he:'he',she:'she',we:'we',us:'we',they:'they',them:'they'};
 const symbols={meet:'hand',help:'hand',study:'book',read:'book',talk:'chat',speak:'chat',work:'tool',go:'arrow',play:'play',live:'anchor',run:'fast',look:'eye',watch:'eye',see:'eye',listen:'ear',hear:'ear',write:'pen',like:'heart',walk:'steps',ask:'ask',think:'thought',show:'show',tell:'chat',send:'parcel',make:'blocks'};
 const feelings=/^(happy|sad|kind|angry|tired|hungry|shy|relaxed|excited|afraid|sleepy|nervous|surprised|busy|hot|cold)$/;
-export function illustrateChoice(button,word,base=''){
+export function illustrateChoice(button,word,base='',raw){
  const w=word.toLowerCase(),k=String(base||w).toLowerCase();
  const actor=Object.prototype.hasOwnProperty.call(actors,w)&&actors[w],mood=feelings.test(w);
- const item=labParts.prop(w),mark=symbols[k]||labSenses.get(k)?.icon;
- if(!(actor||mood||item||mark))return;
- const key=actor?'@'+actor:mood?'!'+w:item||mark;
+ const detail=nounDetail(w);
+ const glyph=!detail&&!base&&!actor&&!mood&&art(w,raw);
+ const item=shapes.has(glyph)?glyph:'';
+ const mark=detail||symbols[k]||labSenses.get(k)?.icon;
+ if(!(actor||mood||glyph||mark))return;
+ const key=actor?'@'+actor:mood?'!'+w:item||((glyph&&'#'+glyph)||mark);
  let master=cache.get(key);
  if(!master){
    master=document.createElement('canvas');
@@ -23,8 +28,12 @@ export function illustrateChoice(button,word,base=''){
        const z=cast.length===1?.57:.33;g.scale(z,z);
        rig.person(g,name,mood?rig.mood(w,1):rig.pose('idle',0),'head');g.restore();
      });
-   }else if(item)rig.icon(g,92,92,item,true);
-   else if(!drawMark(g,mark,46,46,63,.65))return;
+   }else if(detail)drawNounDetail(g,detail,46,46,82);
+   else if(item)rig.icon(g,92,92,item,true);
+   else if(glyph){
+     g.font='64px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';
+     g.fillStyle='#184067';g.fillText(glyph,46,49,86);
+   }else if(!drawMark(g,mark,46,46,63,.65))return;
    if(cache.size>=44)cache.delete(cache.keys().next().value);
    cache.set(key,master);
  }

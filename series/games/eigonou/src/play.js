@@ -1,3 +1,4 @@
+import './picture/finish.css';
 import { ENV } from './env.js';
 import { addSpecFor, openAddWord } from './addword.js';
 import { CEFR_LV } from './cefr_map.js';
@@ -113,7 +114,7 @@ export function exitSub(){ const kind=APP.active; if(kind==='main') return; if(!
  render(); }
 
 // ---------- mutation ----------
-export function snapshot(){ return JSON.stringify({S:APP.S,active:APP.active,lsub:APP.lsub,pass:APP.pass||{}}); }
+export function snapshot(){ return JSON.stringify({S:APP.S,active:APP.fuku?APP.fukuFrom||'main':APP.active,lsub:APP.lsub,pass:APP.pass||{}}); }
 export function mutate(fn, sp){ APP.addPick=false; APP.afterPick=null; APP.addMode=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.fixedOff={}; APP.rev={}; APP.grp={}; APP.others={}; APP.addPick=false; APP.basicMode=false; APP.flash=null; APP.hist.push(snapshot()); if(APP.hist.length>80) APP.hist.shift(); APP.finished=false;
  (function unkeep(c){ if(!c) return; delete c.keep; for(const k in (c.subs||{})) unkeep(c.subs[k]&&c.subs[k].c); })(APP.S&&APP.S.main);   // さわったら、例文の固定を外していつものきまりにもどす
  let _c0=null,_b0=[]; try{ _c0=AC(); _b0=['manner','with','place','time'].map(k=>_c0[k]); }catch(e){} fn(); try{ const c2=AC(); if(c2&&c2===_c0){ ['manner','with','place','time'].forEach((k,i)=>{ if(c2[k]&&c2[k]!==_b0[i]){ c2.aord=(c2.aord||[]).filter(x=>x!==k); c2.aord.push(k); } }); } }catch(e){} normalize(); startBeat(); render(); speakAfter(typeof sp==='function'?sp():sp); if(APP.afterPick){ const f=APP.afterPick; APP.afterPick=null; setTimeout(f,350); } }
@@ -146,13 +147,14 @@ export function normClause(c, kind, sb){ if(c.semi && !REALMOD.includes(c.modal)
  if(c.type!=='normal'){ c.passive=false; c.modal=null; if(c.type==='imp') c.q=null; }
  if(kind==='comp' && c.vform){ c.subj=null; c.modal=null; c.neg=false; c.passive=false; c.freq=null; if(!c.whTo) c.q=null; }
  fixTense(c,{kind});
+ normalizeExtensions(c);
 }
 export function normalize(){
  const m=APP.S.main;
  if(m._mt && m._mt!==m.tense){ for(const k in m.subs){ const sc=m.subs[k]&&m.subs[k].c; if(sc&&sc.rt&&sc.rt[m.tense]) sc.tense=sc.rt[m.tense]; } }   // ④ 主の文の時制を変えたら、つなぎの文も表(rt)どおりに合わせる
  m._mt=m.tense;
  normClause(m,'main');
- normalizeExtensions(m);
+ if(APP.active!=='main'&&!m.subs[APP.active]) APP.active='main';
  const v=predV(m);
  if(m.keep){ for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]); const c0=AC(); if(c0.pred) APP.lsub=c0.pred.k==='s'?'be':(c0.useObj||predV(c0).fr!=='intr'&&predV(c0).fr!=='both'?APP.lsub:'do'); return; }   // 読みこんだ例文(keep)は、そのままの形で出す
  if(m.subs.comp && !m.subs.comp.adjId && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
@@ -213,7 +215,7 @@ export function pick(cat, val){ APP.lastPick=cat;
    case 'sadj': c.sadj = c.sadj===val?null:val; break;
    case 'cmpw': c.cmpw = c.cmpw===val?null:val; c.cmpwF = !!(c.cmpw && APP.frontNext==='cmpw'); APP.frontNext=null; break;
    case 'with': c.with = c.with===val?null:val; break;
-   case 'place': c.place = c.place===val?null:val; if(c.place && ((free && APP.active==='main' && !(c.passive?c.obj:c.subj) && !c.q && c.type==='normal') || APP.frontNext==='place')) c.front='place'; APP.frontNext=null; break;
+   case 'place': if(c.place!==val)c.pbare=false; c.place = c.place===val?null:val; if(c.place && ((free && APP.active==='main' && !(c.passive?c.obj:c.subj) && !c.q && c.type==='normal') || APP.frontNext==='place')) c.front='place'; APP.frontNext=null; break;
    case 'time': c.time = c.time===val?null:val; if(c.time && ((free && APP.active==='main' && !(c.passive?c.obj:c.subj) && !c.q && c.type==='normal') || APP.frontNext==='time')) c.front='time'; APP.frontNext=null; break;
    case 'tense': c.tense=val; sp='vg'; break;
    case 'wh': { const m=APP.S.main; if(!m.q) m.q={wh:null}; m.q.wh=val; sp='sentence'; break; }
@@ -255,7 +257,7 @@ export function entry(k){
  if(k==='excl'){ mutate(()=>{ m.type='excl'; m.tense='pres'; }, null); APP.open='exadjL'; renderScene(); return; }
  if(k==='lets'||k==='please'||k==='impdo'||k==='letme'){ mutate(()=>{ m.type='imp'; m.imp=k==='impdo'?'do':k; if(k==='letme') m.neg=false; }, null); return; }
 }
-export function resetAll(){ APP.excHead=null; APP.hlSnap=null; APP.hlMark=null; APP.sayDone=false; APP.askOpen=false; APP.qbe=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.pass={}; APP.skipped={}; APP.tenseSet=false; APP.rev={}; APP.grp={}; APP.hist=[]; APP.S={main:newClause()}; APP.active='main'; APP.open=null; APP.lsub=null; APP.sideAuto=true; APP.page={}; APP.finished=false; APP.subjTab='who'; normalize(); render(); }
+export function resetAll(){ APP.pictureClause=APP.pictureOwner=APP.fuku=APP.fukuFrom=null; APP.excHead=null; APP.hlSnap=null; APP.hlMark=null; APP.sayDone=false; APP.askOpen=false; APP.qbe=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.pass={}; APP.skipped={}; APP.tenseSet=false; APP.rev={}; APP.grp={}; APP.hist=[]; APP.S={main:newClause()}; APP.active='main'; APP.open=null; APP.lsub=null; APP.sideAuto=true; APP.page={}; APP.finished=false; APP.subjTab='who'; normalize(); render(); }
 
 // ---------- chunk tap -> reopen category ----------
 export function chunkTap(cl, cat){
@@ -416,7 +418,8 @@ export function renderBar(){
  const actKey = APP.active==='main'?'m':APP.active;
  let html='';
  // 並べ方は bargroup.js(画面を触らない)。同じ熟語の続くかたまりは1つの枠＋札1つ(役割のかたまりの外にもう1つ枠＝二重)
- const { segs, texts } = groupBar(parts, actKey, cap);
+ const { segs, texts } = groupBar(parts, APP.finished?'all':actKey, cap);
+ bar.classList.toggle('finished-chunks', !!APP.finished);
  const chip = (p) => {
   const ck=p.clause, en=p.en;
   const cls=['ck','pos-'+p.pos]; if(p.hole) cls.push('hole'); if(APP.finished&&APP.diceKey===p.key) cls.push('dice'); if(isNegChunk(p)) cls.push('negc'); if(p.subject) cls.push('subject');
@@ -442,8 +445,17 @@ export function renderBar(){
  { const ht=$('#htTime'); if(ht) ht.onclick=()=>{ const tl=$('#tline'); tl.classList.add('flash'); setTimeout(()=>tl.classList.remove('flash'),900); };
    const hp=$('#htPre'); if(hp) hp.onclick=()=>{ APP.active='main'; APP.open = APP.open==='pre'?null:'pre'; APP.finished=false; render(); }; }
  bar.querySelectorAll('[data-key]').forEach(el=>{ const r0=rects[el.dataset.key]; if(!r0) return; const r1=el.getBoundingClientRect(); const dx=r0.left-r1.left, dy=r0.top-r1.top; if(Math.abs(dx)>2||Math.abs(dy)>2){ el.classList.remove('pop'); } });
- { const last=bar.querySelector('.ck:not(.hole):last-of-type')||bar.lastElementChild; const target=bar.querySelector('.ck.hole')||last; if(target) requestAnimationFrame(()=>{ bar.scrollLeft = Math.max(0, target.offsetLeft - bar.clientWidth*0.55); }); }
- bar.querySelectorAll('.ck').forEach(el=>el.onclick=()=>{ if(el.dataset.idg&&!(APP.idmOk||{})[el.dataset.idg]){ idmCard(el); return; } if(APP.finished&&APP.diceHook&&APP.diceHook(el)) return; const t=el.querySelector('.en'); if(t) say(t.textContent); chunkTap(el.dataset.cl, el.dataset.cat); });
+ if(APP.finished){
+   if(!bar.classList.contains('has-sentence'))bar.scrollLeft=0;
+   bar.classList.add('has-sentence');
+   const pick=bar.querySelector('.ck.dice');
+   if(pick)bar.scrollLeft+=pick.getBoundingClientRect().left+pick.offsetWidth/2-bar.getBoundingClientRect().left-bar.clientWidth/2;
+ } else {
+   bar.classList.remove('has-sentence');
+   const target=bar.querySelector('.ck.hole')||bar.querySelector('.ck:not(.hole):last-of-type')||bar.lastElementChild;
+   if(target)requestAnimationFrame(()=>{if(!APP.finished)bar.scrollLeft=Math.max(0,target.offsetLeft-bar.clientWidth*.55)});
+ }
+ bar.querySelectorAll('.ck').forEach(el=>el.onclick=()=>{ if(el.dataset.idg&&!(APP.idmOk||{})[el.dataset.idg]){ idmCard(el); return; } if(APP.finished){ APP.pictureClause=el.dataset.cl; APP.pictureOwner=APP.S.main; if(APP.diceHook&&APP.diceHook(el))return; } const t=el.querySelector('.en'); if(t) say(t.textContent); chunkTap(el.dataset.cl, el.dataset.cat); });
  bar.querySelectorAll('.fold').forEach(el=>el.onclick=()=>setActive(el.dataset.act==='m'?'main':el.dataset.act));
  const fin=$('#finish'); fin.disabled=!complete; fin.classList.toggle('ready',complete && !APP.finished);
  $('#barnote').textContent = parts.futNote? 'when / if の中では「これから」の話も現在形で言います' : '';

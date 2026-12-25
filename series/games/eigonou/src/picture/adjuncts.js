@@ -1,3 +1,5 @@
+import {APP} from '../play.js';
+import {applyPlace} from './choices.js';
 // Extend the current sentence. No edited English strings or preview-only
 // state: every committed selection travels with the native clause.
 import './adjuncts.css';
@@ -79,7 +81,7 @@ function targets(p,head,adj){
 }
 function post(m,h,value){
  m[h.key]=value&&{...value,head:h.ref};
- const np=SB.np[h.role];
+ const np=m===APP.S.main&&SB.np[h.role];
  if(np)np.post=m[h.key];
 }
 const times={
@@ -120,6 +122,22 @@ function relationArt(g,p,u){
    g.beginPath();g.arc(49*Math.cos(u*6.28),24*Math.sin(u*6.28),6,0,Math.PI*2);g.fill();
  }
 }
+const socialPrep=p=>/^(with|for|about|without)$/.test(p);
+const routePrep=p=>/^(in|into|out of|over|under|through|across|on|to|toward|from|at|inside|on top of)$/.test(p);
+function paintRelation(g,p,u){
+ g.save();
+ if(socialPrep(p))relationArt(g,p,u);
+ else travel(g,{w:112,h:64,phase:u,prep:p==='on top of'?'on':p,target:/^(into|out of|in|on|under|on top of)$/.test(p)?'box':''});
+ g.restore();
+}
+export function relationPreview(button,p){
+ if(!socialPrep(p)&&!routePrep(p))return false;
+ const preview=document.createElement('canvas');
+ preview.width=112;preview.height=64;preview.setAttribute('aria-hidden','true');
+ paintRelation(preview.getContext('2d'),p,p==='over'?.53:.95);
+ button.classList.add('mini-pick','mini-relation');button.append(preview);
+ return true;
+}
 function prepPad(box,p,go){
  const nav=document.createElement('div'),choices={};
  nav.className='prep-pad';
@@ -133,8 +151,7 @@ function prepPad(box,p,go){
  box.querySelector('.degree-title').after(nav);
  const hub=choices[8];
  hub.setAttribute('aria-label',p+' の後ろの言葉をすべて表示');
- const social=/^(with|for|about|without)$/.test(p);
- if(social||/^(in|into|out of|over|under|through|across|on|to|toward|from|at|inside|on top of)$/.test(p)){
+ if(socialPrep(p)||routePrep(p)){
    const c=document.createElement('canvas');
    c.width=112;c.height=64;
    if(!go[6]&&!go[4]){
@@ -145,9 +162,7 @@ function prepPad(box,p,go){
      if(document.hidden)return;
      const u=!c.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(t-start)/650);
      g.clearRect(0,0,112,64);
-     g.save();
-     if(social)relationArt(g,p,u);else travel(g,{w:112,h:64,phase:u,prep:p==='on top of'?'on':p,target:/^(into|out of|in|on|under|on top of)$/.test(p)?'box':''});
-     g.restore();
+     paintRelation(g,p,u);
      if(u<1&&c.isConnected)requestAnimationFrame(draw);
    }
    draw(start);
@@ -176,17 +191,22 @@ function prepPad(box,p,go){
  nav.onpointercancel=()=>{tracking=null;lit?.classList.remove('aim')};
 }
 
-function phrase(m,head,adj,box,edit,initial){
+function phrase(m,head,adj,box,edit,initial,scope){
+ // The learner explicitly chose a location. Even a preposition shared by
+ // an adjective ('good at') must leave its complement and any subclause intact.
+ const location=scope==='place';
+ if(location)adj=null;
+ const accepts=p=>Object.prototype.hasOwnProperty.call(relations,p)&&(!location||spatial.test(p));
  const preferredPrep=SPREP[adj?.id]?.p;
  const best=adj?[preferredPrep,...(preferred[adj.en]||'').split(' ')]:head?['of','with','in','on','at','from','for','by']:[];
  const step=clauseMenu(box),prefix=head?.en||adj?.en||'';
  function start(){
-   const rows=rank(Object.entries(relations).map(([p,ja])=>[p,'〜'+ja,p]),best);
-   step(prefix||'前置詞','どうつなぐ？',rows,p=>target(p));
+   const rows=rank(Object.entries(relations).filter(([p])=>accepts(p)).map(([p,ja])=>[p,'〜'+ja,p]),best);
+   step(prefix||(location?'場所・方向':'前置詞'),location?'どこで・どこへ？':'どうつなぐ？',rows,p=>target(p),null,false,relationPreview);
  }
  function target(p,one){
-   const rows=targets(p,head,adj),when=timeRows(p);
-   const acceptsIng=!one&&gerund.test(p);
+   const rows=targets(p,head,adj),when=location?[]:timeRows(p);
+   const acceptsIng=!location&&!one&&gerund.test(p);
    const title=(prefix+' '+p+(one?' '+one.en+' and':'')).trim();
    const person=x=>isPerson(x.ref);
    const nouns=rows.filter(([,,x])=>!person(x)&&!N(x.ref)?.pron&&!x.place?.nounPost);
@@ -227,7 +247,7 @@ function phrase(m,head,adj,box,edit,initial){
      8:()=>target(p,one),0:describe,1:()=>chooseRows(people,'だれ？'),2:()=>chooseRows(nouns,'なにを基準に？'),
      6:when.length?()=>chooseRows(when,'いつ？'):null,
      4:acceptsIng?()=>choose('ing'):null,
-     3:!one&&/^(at|from|about|of)$/.test(p)?content:null,
+     3:!location&&!one&&/^(at|from|about|of)$/.test(p)?content:null,
    });
  }
  function set(p,x){
@@ -252,17 +272,18 @@ function phrase(m,head,adj,box,edit,initial){
        ja=x.ja+(happy||(preferredPrep===p&&SPREP[adj.id].jp)||{with:'と',of:'のことが',about:'のことが',by:'に',at:'に'}[p]||relations[p]);
      }
    }
-   const role=timed?'time':match?'sobj':spatial.test(p)&&!x.action?'place':p==='with'?'with':'manner';
-   if(role==='time')m.time=null;
+   const role=location?'place':timed?'time':match?'sobj':spatial.test(p)&&!x.action?'place':p==='with'?'with':'manner';
+   if(role==='time'){m.time=null;if(m.phrases)delete m.phrases.time}
    if(role==='place'){
      const v=predV(m),pl=x.place;
      if(pl&&(v?.motion?pl.to:pl.en)===en){
-       m.place=pl.id;m.pbare=false;return;
+       applyPlace(m,{data:[en,ja,pl.id]});return;
      }
-     if(p==='by'&&/^(bus|train|car|bike)$/.test(x.en))ja=x.ja+'で';
-     m.place=null;
+     applyPlace(m,null);
+     if(!location&&p==='by'&&/^(bus|train|car|bike)$/.test(x.en))ja=x.ja+'で';
    }
    if(role==='with'){
+     if(m.phrases)delete m.phrases.with;
      if(x.ref&&isPerson(x.ref)&&x.ref!==m.subj){m.with=x.ref;return}
      m.with=null;
    }
@@ -270,7 +291,7 @@ function phrase(m,head,adj,box,edit,initial){
    if(match)m.prepObj={...pp,adjId:adj.id};
    else (m.phrases||={})[role]=pp;
  }
- if(initial&&Object.prototype.hasOwnProperty.call(relations,initial))target(initial);else start();
+ if(initial&&accepts(initial))target(initial);else start();
 }
 
 function heads(m,s){
@@ -321,14 +342,16 @@ function nominal(m,h,form,box,edit){
  }
  start();
 }
-export function adjunctActions(m){
+export function adjunctActions(m,kind){
+ if(!kind)kind=Object.entries(APP.S.main?.subs||{}).find(([,x])=>x?.c===m)?.[0]||'main';
+ if(kind==='m')kind='main';
  const list=[];
  const add=(key,label,example,open)=>list.push({key,label,example,open});
  const remove=(key,label,apply)=>list.push({key:'remove-'+key,label,apply});
  if(m.type!=='normal')return list;
  const s=m.pred?.k==='s'&&ST(m.pred.id);
  const adj=s&&!s.noun&&!s.loc&&m.q?.wh!=='state'?s:null;
- if(adj&&(!m.degree||m.degree==='very')){
+ if(kind==='main'&&adj&&(!m.degree||m.degree==='very')){
    const generic=m.subj==='p:it'||/^(easy|hard|difficult|safe|dangerous|fun|simple|impossible|possible)$/.test(s.en);
    const action=(form,top,label,ex)=>add('adj-'+form,label,s.en+' '+ex,(box,edit)=>
      compose(box,edit,m,{kind:'comp',form,adj,top,generic:generic&&form==='to',title:s.en+(form==='to'?' to':'')}));
@@ -347,7 +370,7 @@ export function adjunctActions(m){
    }
    for(const h of hs)if(m[h.key])remove(h.key,h.en+' の説明を外す',()=>post(m,h,null));
  }
- if(!clauseComplete(m,'main'))return list;
+ if(!clauseComplete(m,kind))return list;
  const manner=MN(m.manner);
  if(manner&&m.q?.wh!=='manner'&&/^(well|fast|hard|far|early|late|[a-z]+ly)$/.test(manner.en)&&!/^(finally|suddenly|exactly)$/.test(manner.en)){
    add('adv-intens','副詞を強める','very '+manner.en,(box,edit)=>{
@@ -358,7 +381,7 @@ export function adjunctActions(m){
      }));
    });
  }
- add('prep','前置詞 ＋ ことば',m.prepObj?.en||preferred[adj?.en]?.split(' ').join(' / ')||'in / at / with …',(box,edit,initial)=>phrase(m,null,adj,box,edit,initial));
+ add('prep','前置詞 ＋ ことば',m.prepObj?.en||preferred[adj?.en]?.split(' ').join(' / ')||'in / at / with …',(box,edit,initial,scope)=>phrase(m,null,adj,box,edit,initial,scope));
  if(m.prepObj)remove('prep',m.prepObj.en+' を外す',()=>{delete m.prepObj});
  for(const [slot,pp] of Object.entries(m.phrases||{})){
    remove('prep-'+slot,pp.en+' を外す',()=>{delete m.phrases[slot]});

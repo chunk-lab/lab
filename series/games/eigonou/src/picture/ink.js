@@ -57,3 +57,19 @@ export function inkTranslation(node){
  node.replaceChildren(wrap);
  return true;
 }
+
+// Reserve the same space for both replay controls even when the translation
+// spans several lines or a different set of choices is on screen.
+export function picturePlayer(panel,play){
+ const player=document.createElement('div');
+ player.className='picture-player';panel.append(player);
+ function control(cls,text,order){
+   const b=document.createElement('button');
+   b.type='button';b.className=cls;b.textContent=text;
+   b.onclick=()=>play(order);player.append(b);
+ }
+ control('lab-order','語順再生',true);
+ const tr=document.createElement('div');
+ tr.className='player-translation';player.append(tr);inkTranslation(tr);
+ control('replay-one','▶ 再生',false);
+}

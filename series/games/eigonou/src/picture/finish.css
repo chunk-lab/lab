@@ -1,0 +1,51 @@
+/* Keep the original role colours, idiom brackets, dice and editing hooks.
+   The tallest bracketed chunk sets the same row height for every sentence. */
+.ct-eigo .bar:has(#chunks.finished-chunks){align-items:center;padding-block:3px}
+.ct-eigo #chunks.finished-chunks{
+  box-sizing:border-box;height:78px;padding:11px 1px 2px;overflow-y:hidden
+}
+.ct-eigo #chunks.finished-chunks .ck .en{font-size:17px;line-height:1.14}
+.ct-eigo #chunks.finished-chunks .ck .ja{
+  color:#243b53;font-weight:750;font-size:14px;line-height:1.22
+}
+.ct-eigo #chunks.finished-chunks .ck.subject .ja{color:#fff}
+.ct-eigo #chunks.finished-chunks .idmw{padding:8px 3px 2px}
+.ct-eigo #scene[data-drawing] .finscroll{
+  max-height:none;padding:5px 4px 6px;gap:5px;overscroll-behavior:contain
+}
+.ct-eigo #scene[data-drawing] .fincard2.reel{padding:5px 8px;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.ct-eigo #scene[data-drawing] .fincard2.reel .fc2 b{font-size:18px}
+.ct-eigo #scene[data-drawing] .fincard2.reel .finJa2{
+  font-size:16px!important;line-height:1.4;margin-top:5px
+}
+.ct-eigo #scene[data-drawing] .fincard2.reel .rband{margin:2px 0 0;padding-top:2px}
+.ct-eigo #scene[data-drawing] .fincard2.reel .trrow{margin-top:2px}
+.ct-eigo #scene[data-drawing] .elab-rig-scene .swguide{
+  top:31px;max-width:94%;font-size:11px;padding:3px 8px;z-index:22;pointer-events:none;
+  animation:eg-swipe-guide 2s ease both
+}
+@keyframes eg-swipe-guide{0%,80%{opacity:1}100%{opacity:0}}
+
+/* The canvas and playback row share a box. Pin controls to its lower edge,
+   just above the native timeline, regardless of text or selected word. */
+.ct-eigo #scene[data-drawing]>.elab-rig-scene:not(.is-edit){
+  --controls:44px;background:#fff9ed
+}
+.ct-eigo #scene[data-drawing]>.elab-rig-scene:not(.is-edit) canvas{height:calc(100% - var(--controls))}
+.ct-eigo #scene[data-drawing]>.elab-rig-scene:not(.is-edit) :is(.lab-run,.finished-order){
+  position:absolute;top:auto;bottom:3px;width:80px;height:38px;
+  font-size:14px;font-weight:800;border-radius:12px
+}
+.ct-eigo #scene[data-drawing]>.elab-rig-scene .finished-order{left:5px;right:auto}
+.ct-eigo #scene[data-drawing]>.elab-rig-scene .lab-meaning{
+  position:absolute;left:89px;right:89px;bottom:1px;height:42px;
+  display:grid;place-items:center;text-align:center;overflow:auto;
+  color:#14385a;font-size:16px;font-weight:800;line-height:1.3;
+  pointer-events:auto;touch-action:pan-y;overflow-wrap:anywhere
+}
+@media(max-height:695px){
+ .ct-eigo #chunks.finished-chunks{height:70px}
+ .ct-eigo #scene[data-drawing] .fincard2.reel .fc2 b{font-size:16px}
+ .ct-eigo #scene[data-drawing] .fincard2.reel .rband{margin:1px 0;padding-top:2px}
+ .ct-eigo #scene[data-drawing] .fincard2.reel .finJa2{font-size:15px!important}
+}

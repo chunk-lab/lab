@@ -126,7 +126,7 @@ export function predS(c){ let s = c.pred && c.pred.k==='s' ? ST(c.pred.id) : nul
 // An adjective complement has an implicit subject for to / -ing. Keep it
 // across person, tense and polarity edits, detach it on predicate replacement.
 export function normalizeExtensions(m){
- const adj=m.subs.comp?.adjId, prep=m.prepObj;
+ const adj=m.subs?.comp?.adjId, prep=m.prepObj;
  if(adj&&(m.type!=='normal'||m.pred?.k!=='s'||adj!==m.pred.id||m.sobj))delete m.subs.comp;
  if(prep&&(m.type!=='normal'||prep.adjId!==m.pred?.id||m.sobj))delete m.prepObj;
  if(m.phrases){
@@ -231,6 +231,18 @@ export function whWord(c, slot){
  if(slot==='obj') return (c.obj && isPerson(c.obj))?'who':'what';
  return {place:'where',time:'when',manner:'how',with:'who',action:'what',state:'how',why:'why'}[slot];
 }
+// A locative after a complement can be read as belonging to that complement.
+// Lead with the main setting. Keep directional arguments, phrasal verbs,
+// relative heads and an explicitly chosen opening in their original slots.
+function mainPlaceLead(c){
+ const sb=c.subs;
+ if(c.type!=='normal'||c.front||c.lead||c.pbare||c.q?.wh==='place'||sb?.relw?.slot==='place')return null;
+ if(!(sb?.comp||sb?.caus||['obj','pred'].includes(sb?.rel?.head)))return null;
+ const p=c.place?PL(c.place):c.phrases?.place;
+ if(!p||p.idm||c.place&&predV(c)?.motion)return null;
+ return /^(?:at|in|on|by|near|inside|outside|behind|beside|above|below|under|between|around|across from|next to|here|there|everywhere)\b/i.test(p.en)?p:null;
+}
+
 export function genClause(c, ctx){ let agr=null;
  // ctx: {kind:'main'|'conj'|'rel'|'purpose'|'comp', key, head, headAgr, conj}
  ctx = ctx||{kind:'main',key:'m'};
@@ -434,6 +446,13 @@ export function genClause(c, ctx){ let agr=null;
  function relAfter(role){ if(ctx.kind==='main' && c.subs.rel && c.subs.rel.head===role) out.push({key:K+'.sub:rel',sub:'rel',cat:'sub',pos:'conj'}); }
  function finish(p){
   if(ctx.kind==='main'){
+   if(mainPlaceLead(c)){
+    const i=out.findIndex(x=>x.key==='m.place'&&!x.front);
+    if(i>0){
+     const [place]=out.splice(i,1);
+     out.unshift({...place,en:place.en+',',front:1});
+    }
+   }
    if(c.subs.conj){ const cj=CJ(c.subs.conj.conj); const node={key:'m.sub:conj',sub:'conj',cat:'sub',pos:'conj'}; if(c.subs.conj.front && !cj.back) out.unshift(node); else out.push(node); }
    if(c.subs.part){ out.unshift({key:'m.sub:part',sub:'part',cat:'sub',pos:'conj'}); }
    if(c.tagText){ push('tag',', '+c.tagText,'ね','tag','adv'); out.punct='?'; } else out.punct=p||'.';
@@ -693,6 +712,8 @@ export function jaClause(c, ctx){
   pieces.push(jaPred(cc,ctx));
   return pieces.join('')+(q?'？':'');
  }
+ const startPlace=ctx.kind==='main'&&mainPlaceLead(c);
+ if(startPlace)pieces.push(startPlace.ja+'、');
  const sref = c.passive? c.obj : c.subj;
  const rel = ctx.rels||{};
  const myJa=(ref,role)=>{ const n=N(ref); if(role==='subj'||n.bpart||c.subj==='p:i'||!/^my /i.test(String(n.en||''))||/^(mom|dad|grandma|p:i)$/.test(n.id)||/^(わたし|自分)/.test(n.ja)) return ''; return 'わたしの'; }; // my の所有者は話し手のまま（主語がわたし以外なら「わたしの」）
@@ -709,10 +730,10 @@ export function jaClause(c, ctx){
  if(FAJ && c.freq!=='never') pieces.push(FAJ); // 「ふだん7時に」: 頻度は時より前
  if(wh==='why') pieces.push('どうして');
  if(c.time) pieces.push(wh==='time'?(q.wj?q.wj.replace('？',''):'いつ'):(relwJa.time? relwJa.time+(TM(c.time).jn||'とき')+'に' : (TM(c.time).jas!=null?TM(c.time).jas:TM(c.time).ja))); else if(wh==='time') pieces.push(q.wj?q.wj.replace('？',''):'いつ');
- if(c.place||wh==='place'){ const p=c.place?PL(c.place):null; const pjx=(v&&c.obj&&typeof pairJa==='function')?pairJa(v.id,c.obj):null; const arr=v&&(/^(arrive|get_arrive|c2_land)$/.test(v.id)||(pjx&&pjx.v==='いる')); // 着く・着陸する／家族がいる：場所は「〜に」
+ if(c.place&&!startPlace||wh==='place'){ const p=c.place?PL(c.place):null; const pjx=(v&&c.obj&&typeof pairJa==='function')?pairJa(v.id,c.obj):null; const arr=v&&(/^(arrive|get_arrive|c2_land)$/.test(v.id)||(pjx&&pjx.v==='いる')); // 着く・着陸する／家族がいる：場所は「〜に」
  pieces.push(wh==='place'?(arr?'どこに':v&&v.motion?'どこへ':'どこで'):(relwJa.place? relwJa.place+p.jn+(arr?'に':v&&v.motion?'へ':'で') : arr&&p.jn?(v&&/^(arrive|get_arrive|c2_land)$/.test(v.id)&&p.jto?p.jto:p.jn)+'に' : (v&&v.motion?(c.place==='home'?'家に':p.jat):((c.pbare||(v&&v.id==='x_stay'))&&p.jn?p.jn+'に':p.ja)))); }
  if(c.with||wh==='with') pieces.push(wh==='with'?'誰と':withJa(c.with));
- if(c.phrases)for(const key of ['time','place','with','manner'])if(c.phrases[key]&&wh!==key)pieces.push(c.phrases[key].ja);
+ if(c.phrases)for(const key of ['time','place','with','manner'])if(c.phrases[key]&&wh!==key&&!(startPlace&&key==='place'))pieces.push(c.phrases[key].ja);
  if(c.prepObj&&wh!=='state'&&!c.sobj)pieces.push(c.prepObj.ja);
  if(c.passive && c.subj) pieces.push((c.spm?.ja||'')+N(c.subj).ja+'に');
  if(ctx.purposeJa) pieces.push(ctx.purposeJa);
@@ -750,17 +771,26 @@ export function jaClause(c, ctx){
 export function sentenceJa(S){ const m0=S&&S.main; const st0=m0&&!m0.link&&predS(m0), pv0=m0&&predV(m0); const cop=(st0&&(st0.noun||st0.jt==='na'))||(pv0&&pv0.jaAdj&&pv0.jt==='na'); // 名詞・な形容詞の疑問は「〜だ？」でなく「〜？」
  if(m0 && ([m0.subj,m0.obj,m0.thing].some(r=>r&&(N(r)||{}).nq) || [m0.padv,m0.manner].some(r=>r&&(MN(r)||{}).nq))) S=Object.assign({},S,{main:Object.assign({},m0,{neg:!m0.neg})}); // nobody / nothing は「誰も〜ない」
  let j=dedupJa(sentenceJa0(S)).replace(/\u0002(を|が|に|は|も)?/g,'').replace(cop?/だ？$/:/^$/,cop?'？':'').replace(/(?<![んい])だ？/g,'？'); j=j.replace(/もう([^。、]*?)もう/,'もう$1'); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
+function addedAdverbsJa(c){
+ return ['time','place','with','manner'].map(k=>c.phrases?.[k]?.ja||'').join('');
+}
+function shortAdverbsJa(c){
+ const v=predV(c),place=c.place?PL(c.place):null;
+ const where=place?(v?.motion?place.jat:v?.en==='live'?place.jn+'に':place.ja):'';
+ return (c.time?TM(c.time)?.ja||'':'')+where+(c.with?withJa(c.with):'')+
+   (c.manner?MN(c.manner)?.ja||'':'')+addedAdverbsJa(c);
+}
 // 'happy to see you' gives a reason. In 'happy living here', the
 // situation is ongoing alongside the state, not progressive tense.
 function adjActionJa(m,c){
  const a=ST(m.pred.id)?.en,v=predV(c),s=predS({...c,subj:m.subj});
- if(s?.loc)return s.jn+'に'+(s.al?'いられて':'あって');
- if(s)return adjJa(s,'ku')+(c.vform==='ing'?'いられて':'なれて');
+ const extra=shortAdverbsJa(c);
+ if(s?.loc)return extra+s.jn+'に'+(s.al?'いられて':'あって');
+ if(s)return extra+adjJa(s,'ku')+(c.vform==='ing'?'いられて':'なれて');
  if(!v)return '';
  const [word,jt]=jaVerbOf(c),J=jconj(word,jt);
  const target=c.obj?objJa(c):'', meet=/^(see|meet)$/.test(v.en)&&isPerson(c.obj);
- const place=c.place?PL(c.place):null;
- const prefix=(place?(v.motion?place.jat:v.en==='live'?place.jn+'に':place.ja):'')+
+ const prefix=extra+
   (meet?target+'に':target?target+(v.part||'を'):'');
  if(c.vform==='ing')return prefix+(a==='busy'?J.d+'のに':J.te+'いて');
  if(/^(easy|hard|difficult|impossible|possible|important|necessary|dangerous|safe|fun|nice|good|bad)$/.test(a))return prefix+J.d+(c.adjGap?'のが':'のは');
@@ -772,10 +802,10 @@ export function sentenceJa0(S){
  const c=S.main, subs=c.subs; const ctx={kind:'main',rels:{}};
  if(subs.rel){ const rs=predS(subs.rel.c); ctx.rels[subs.rel.head]=jaClause(subs.rel.c,{kind:'rel',gap:subs.rel.gap,inf:subs.rel.inf}).replace(/[。？]$/,'').replace(/だ$/, rs&&rs.noun?'である':'な'); }
  if(subs.relw){ ctx.relw={[subs.relw.slot]: jaClause(subs.relw.c,{kind:'relw'}).replace(/[。？]$/,'').replace(/だ$/,'な')}; }
- if(subs.purpose){ const pv=predV(subs.purpose.c); const pc=subs.purpose.c; let pj=''; if(pv){ const J=jconj(...jaVerbOf(pc)); pj=(pc.obj?N(pc.obj).ja+(pv.part||'を')+' ':'')+(pc.place?PL(pc.place).ja+' ':'')+(pc.manner&&MN(pc.manner)?MN(pc.manner).ja+' ':'')+(pc.neg?J.na+'ない':J.d)+'ために'; } else if(predS(pc)) pj=adjJa(predS(pc),'ku')+'なるために'; ctx.purposeJa=pj.replace(/ /g,''); }
+ if(subs.purpose){ const pv=predV(subs.purpose.c); const pc=subs.purpose.c; let pj=''; if(pv){ const J=jconj(...jaVerbOf(pc)); pj=(pc.obj?N(pc.obj).ja+(pv.part||'を')+' ':'')+shortAdverbsJa(pc)+(pc.neg?J.na+'ない':J.d)+'ために'; } else if(predS(pc)) pj=shortAdverbsJa(pc)+adjJa(predS(pc),'ku')+'なるために'; ctx.purposeJa=pj.replace(/ /g,''); }
  if(subs.comp?.adjId&&subs.comp.c.vform)ctx.adjAction=adjActionJa(c,subs.comp.c);
  else if(subs.comp){ if(subs.comp.c.vform && isVc(c)) ctx.vcJa=vcJa(c); else ctx.compJa=jaClause(subs.comp.c,{kind:'comp'}).replace(/[。？]$/,''); }
- if(subs.caus && predV(c) && predV(c).caus){ const mv=predV(c), sc=subs.caus.c, sv=predV(sc), ss=predS(sc); let pre=''; if(sc.obj && sv && needsObj(sc)) pre+=objJa(sc)+(sv.part||'を'); if(sc.place) pre+= sv&&sv.motion? (sc.place==='home'?'家に':PL(sc.place).jat) : PL(sc.place).ja; if(sc.manner) pre+=MN(sc.manner).ja;
+ if(subs.caus && predV(c) && predV(c).caus){ const mv=predV(c), sc=subs.caus.c, sv=predV(sc), ss=predS(sc); let pre=addedAdverbsJa(sc); if(sc.obj && sv && needsObj(sc)) pre+=objJa(sc)+(sv.part||'を'); if(sc.place) pre+= sv&&sv.motion? (sc.place==='home'?'家に':PL(sc.place).jat) : PL(sc.place).ja; if(sc.manner) pre+=MN(sc.manner).ja;
   let helper=null, hjt='i', hadj=false;
   if(sv){ const vj=jaVerbOf(sc)||[sv.ja,sv.jt]; const J=jconj(vj[0],vj[1]);
    if(sc.neg){ const Jn=J.na+'ない'; helper = {caus_ask:Jn+'ように頼む', caus_tell:Jn+'ように言う', caus_want:J.na+'ないでほしい', caus_make:null}[mv.id]; if(helper==null) helper=undefined; }
@@ -787,7 +817,7 @@ export function sentenceJa0(S){
  let main=jaClause(c,ctx);
  if(c.cmpw && N(c.cmpw)) main=N(c.cmpw).ja+'とくらべると、'+main;
  if(c.lead){ const L=LEADF(c.lead); if(L) main=(c.leadXja||'')+L.ja+'、'+main; }
- if(subs.part){ const pc=subs.part.c, pv=predV(pc), ps=predS(pc); let pj=''; if(pv){ const vj=jaVerbOf(pc)||[pv.ja,pv.jt]; const J=jconj(vj[0],vj[1]); pj=(pc.obj?objJa(pc)+(pv.part||'を'):'')+(pc.place?PL(pc.place).ja.replace(/で$/,'を'):'')+(pc.manner?MN(pc.manner).ja:'')+J.ms+'ながら'; } else if(ps) pj=adjJa(ps,'ku').replace(/く$/,'くて').replace(/に$/,'で'); main=pj+'、'+main; }
+ if(subs.part){ const pc=subs.part.c, pv=predV(pc), ps=predS(pc); let pj=''; if(pv){ const vj=jaVerbOf(pc)||[pv.ja,pv.jt]; const J=jconj(vj[0],vj[1]); pj=(pc.obj?objJa(pc)+(pv.part||'を'):'')+J.ms+'ながら'; } else if(ps) pj=adjJa(ps,'ku').replace(/く$/,'くて').replace(/に$/,'で'); main=shortAdverbsJa(pc)+pj+'、'+main; }
  if(subs.conj){
   const cj=CJ(subs.conj.conj); let sc0=shareC(c,subs.conj.c); if(cj.id==='unless' && sc0) sc0=Object.assign({},sc0,{neg:!sc0.neg}); if(sc0 && [sc0.subj,sc0.obj,sc0.thing].some(r=>r&&(N(r)||{}).nq)) sc0=Object.assign({},sc0,{neg:!sc0.neg}); // none were left → 一つも残っていなかった if(cj.id==='nor' && sc0) sc0=Object.assign({},sc0,{neg:true}); // unless = 〜しないと
   if(['before','until'].includes(cj.id) && sc0 && /^past/.test(sc0.tense)) sc0=Object.assign({},sc0,{tense:sc0.tense==='pastprog'?'prog':sc0.tense==='pastperf'?'perf':'pres'}); // 「〜する前に」「〜するまで」は辞書形

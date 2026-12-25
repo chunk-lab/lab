@@ -12,8 +12,10 @@ import {LEX, sentenceComplete, predV, predS} from '../engine.js';
 import {toast} from '../common.js';
 import {labParts, conceptForDraft, draftFocus} from './meaning.js';
 import {rig} from './rig.js';
+import {illustrateChoice} from './miniature.js';
+import {stateArt} from './stateArt.js';
 import {ribbon} from './ribbon.js';
-import {inkTranslation} from './ink.js';
+import {picturePlayer} from './ink.js';
 import {cleanDegree} from './degree.js';
 import {cleanClause} from './clauses.js';
 import {subjectTraits} from './traits.js';
@@ -130,7 +132,7 @@ function makeView(root){
  function prefers(on){
    steps.length=0;orbit.cancel();enabled=on;cache=null;previous=null;reset(null);
    try{localStorage.setItem(pref,on?'picture':'classic')}catch{}
-   if(!on){scene?.dispose();scene=null;slot?.classList.remove('picture-mode');SB.r=nextRole()==='more'?null:nextRole();if(SB.r==='R'||SB.r==='C')SB.r='O';SB.sub=null}
+   if(!on){APP.pictureOwner=APP.pictureClause=null;scene?.dispose();scene=null;slot?.classList.remove('picture-mode');SB.r=nextRole()==='more'?null:nextRole();if(SB.r==='R'||SB.r==='C')SB.r='O';SB.sub=null}
    sbDraw();
  }
  function failed(e){
@@ -151,24 +153,29 @@ function makeView(root){
  function art(parent,row){
    const key=row.key, motion=role==='V'&&Object.prototype.hasOwnProperty.call(previews,key);
    const who=row.person||({me:'i',him:'he',her:'she',us:'we',them:'they',you:'you'})[role==='R'?key:''];
-   const prop=labParts.prop(key);
+   const prop=/^(football|baseball|basketball)$/.test(key)?'':labParts.prop(key);
    const trait=role==='C'?dataFor().traits:null;
    const example=trait?.kind==='thing'&&trait.keys.includes(key);
-   const figure=who||motion||example||['ball','box','apple','book','flower'].includes(prop);
+   const expression=role==='C'&&rig.moods.includes(key)&&trait?.kind!=='thing';
+   const figure=who||motion||example||expression||['ball','box','apple','book','flower'].includes(prop);
    const box=element(parent,'span','pic-art');
    box.setAttribute('aria-hidden','true');
    if(!figure){
+     if(/\b(?:table|desk|fence|beak)s?$/.test(key)){
+       illustrateChoice(box,key,'',row.raw);if(box.firstChild)return;
+     }
      const sense=role==='V'?labSenses.get(key.split(' ')[0]):null;
-     box.textContent=({tv:'📺',movie:'🎬',video:'📹',show:'🎭',game:'🏟️'})[role==='O'&&verb()==='watch'?key:'']||symbols[key]||labPaint.icon(key,row.raw)||labPaint.icon(key,sense)||({P:'📍',T:'🕒',V:'↗',R:'👤',S:'👤',M:'〰',C:'☺'})[role]||'◆';
+     box.textContent=({tv:'📺',movie:'🎬',video:'📹',show:'🎭',game:'🏟️'})[role==='O'&&verb()==='watch'?key:'']||(['S','O','R'].includes(role)&&row.raw&&labPaint.icon(row.en,row.raw))||(role==='C'&&stateArt(row.en,row.raw))||symbols[key]||labPaint.icon(key,row.raw)||labPaint.icon(key,sense)||({P:'📍',T:'🕒',V:'↗',R:'👤',S:'👤',M:'〰',C:'☺'})[role]||'◆';
      return;
    }
-   const person=motion?(previous?.cast[0]||'i').replace('Peer',''):'';
+   const person=motion||expression?(previous?.cast[0]||'i').replace('Peer',''):'';
    const id=role+':'+key+':'+person+':'+(example?trait.subject:'');
    let img=thumbnails.get(id);
    if(!img){
      img=document.createElement('canvas');img.width=174;img.height=152;
      const g=img.getContext('2d');
      if(example)drawProperty(g,174,152,trait.subject,key);
+     else if(expression){g.translate(84,111);g.scale(1.03,1.03);rig.person(g,person,rig.mood(key,1),'head')}
      else if(who){
        const group=labParts.cast('p:'+who);
        group.forEach((p,i)=>previewPic(g,p,'idle',0,group.length===1?87:i?124:50,149,group.length===1?.46:.422));
@@ -181,9 +188,9 @@ function makeView(root){
    box.append(img);
  }
  function dataFor(){
-   const m=sbM();
-   const key=[role,m.subj,m.obj,m.iobj,m.pred?.id,m.tense,m.modal,SB.pend,SB.beDef,previous?.identity].join('|');
-   if(!cache||cache.key!==key||cache.lex!==LEX)cache={key,lex:LEX,...options(role)};
+   const {key:cl,target:m}=orbit.scope(sbM());
+   const key=[role,cl,m.subj,m.obj,m.iobj,m.pred?.id,m.tense,m.modal,SB.pend,SB.beDef,previous?.identity].join('|');
+   if(!cache||cache.key!==key||cache.lex!==LEX)cache={key,lex:LEX,...options(role,m)};
    return cache;
  }
  function commit(row,selected=role){
@@ -192,7 +199,7 @@ function makeView(root){
    inCommit=true;
    try{
      const oldState=selected==='S'&&old?.state&&!SB.beDef&&predS(sbM());
-     choose(selected,row);orbit.afterPick(selected,row);
+     choose(selected,row,orbit.scope(sbM()).target);orbit.afterPick(selected,row);
      const m=sbM();
      if(oldState&&!oldState.noun&&old?.sid!==m.subj&&m.pred?.k==='s'&&m.pred.id){
        const before=subjectTraits(old.sid),after=subjectTraits(m.subj);
@@ -314,10 +321,13 @@ function makeView(root){
        model.identity+='|pending-state';
        model.signature=model.parts.map(p=>p.en).join(' ');
      }
+     const {key:clause}=orbit.scope(m);
+     if(model?.scenes[clause])model.key=clause;
      const d=conceptForDraft(model);
      if(!explicit&&(!role||oldSentence!==m||previous?.identity!==d?.identity)){reset(nextRole());cache=null}
      oldSentence=m;
      if(!role)reset(nextRole());
+     
      const ready=!!(sentenceComplete(APP.S)&&!SB.beDef&&!SB.pend);
      if(!scene)scene=createScene(root,failed,hit);
      const already=el.querySelector('.pic-home');
@@ -346,15 +356,23 @@ function makeView(root){
        clear.remove();button(bar,'pic-example','例文',()=>labExamples(examples,root));
      }
      const {ask,prefix}=orbit.menu();
-     ribbon(panel,{role,d,m,ready,select,guard,ask,prefix,onPart:p=>{
+     ribbon(panel,{role,d,m,ready,select,guard,clause,ask,prefix,onPart:p=>{
        reset(nextRole());orbit.onPart(p,m,select);draw(slot,true);
      }});
-     const strip=element(panel,'div','pic-translate');
-     if(ready)inkTranslation(strip);else strip.textContent=SB.pend?'つづく動きを選ぼう':role==='V'?'次はどうする？':role==='R'?'渡す相手を選ぼう':role==='O'?'動きの先にあるものを選ぼう':'';
+     const lookup=ready&&d;
+     if(lookup)panel.classList.add('orb','lookup');
+     const field=lookup?element(panel,'div','orb-field lookup-field'):panel;
+     const strip=lookup?null:element(panel,'div','pic-translate');
+     if(strip)strip.textContent=SB.pend?'つづく動きを選ぼう':role==='V'?'次はどうする？':role==='R'?'渡す相手を選ぼう':role==='O'?'動きの先にあるものを選ぼう':'';
      if(d){
        d.focus=explicit&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
-       panel.append(stage);
-       const tools=element(panel,'div','pic-tools');
+       field.append(stage);
+       if(lookup)picturePlayer(panel,order=>{
+         field.scrollTop=0;
+         scene.replay(order);
+         if(!order)scene.speak('play',d);
+       });
+       const tools=element(panel,'div',lookup?'orb-bar':'pic-tools');
        if(m.pred){
          timeline.mount(tools,m);
          if(ready)mountNativeBars(tools,{m,edit,guard,redraw:()=>draw(slot,true)});
@@ -362,11 +380,11 @@ function makeView(root){
        }
      }else{scene.hide();panel.classList.add('is-start');strip.textContent='主役を選ぼう'}
      previous=d;
-     if(role!=='more')nav(panel,mode);
-     const host=element(panel,'div','pic-options');
+     if(role!=='more')nav(field,mode);
+     const host=element(field,'div','pic-options');
      candidates(host);
      const end=element(panel,'div','pic-footer');
-     if(d&&m.pred)button(end,'lab-order','語順で見る',guard(()=>scene.replay(true)));
+     if(!lookup&&d&&m.pred)button(end,'lab-order','語順で見る',guard(()=>scene.replay(true)));
      if(role!=='S'&&!m.subj)button(end,'','‹ 主役へ',()=>select('S'));
      else if(ready&&role!=='more')button(end,'','＋ つづき',()=>{reset(nextRole());orbit.show('next');draw(slot,true)});
      else if(role==='more')button(end,'','文のはじめ',()=>select('L'));
@@ -375,18 +393,23 @@ function makeView(root){
      if(ready&&predV(m)?.dt)button(end,'','だれに',()=>select('R'));
      const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}));
      done.disabled=!ready;
+     if(lookup&&mode==='dict')field.scrollTop=field.scrollHeight;
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
      return true;
    }catch(e){failed(e);return false}
  }
- function hit(part){
+ function hit(part,cl='m'){
    if(!enabled)return;
    if(APP.finished){
-     const chip=Array.from(root.querySelectorAll('.finscroll [data-lab-key]')).find(b=>b.dataset.labKey==='m.'+part);
+     const chip=Array.from(root.querySelectorAll('.finscroll [data-lab-key]')).find(b=>b.dataset.labKey===cl+'.'+part);
      if(chip?.dataset.fa){chip.click();return}
+   }else if(cl!=='m'&&sbM().subs[cl]?.c){
+     orbit.setScope(cl,part);
+     select(({place:'P',time:'T',manner:'M'})[part]||'more');return;
    }else if(part==='scope'||part==='than'){
+     orbit.setScope('m');
      orbit.show('degree');draw(slot,true);return;
-   }else if(slotRole[part]){select(slotRole[part]);return}
+   }else if(slotRole[part]){orbit.setScope('m',part);select(slotRole[part]);return}
    scene?.replay();
  }
  function sync(){

@@ -1,6 +1,7 @@
+import {largeAction} from './largeActions.js';
 import {sentenceParts,N,predV,predS,predHead} from '../engine.js';
 import {APP} from '../play.js';
-import {labSenses} from './senses.js';
+import {labSenses,phraseActions} from './senses.js';
 // Reading model. The native clause is authoritative. Never edit a clause inside the renderer.
 export const labParts = (()=>{
   const group={i:['i'],you:['you'],he:['he'],she:['she'],we:['i','you'],they:['he','she']};
@@ -27,19 +28,90 @@ export const labParts = (()=>{
     if(!m)return '';
     return ({football:'ball',volleyball:'ball',basketball:'ball',balls:'ball',flowers:'flower',books:'book',notebooks:'book',notebook:'book',boxes:'box',apples:'apple',watches:'watch'})[m[1]]||m[1];
   }
-  function sense(word,ja,context,state,link){
-    const choose=(v,cue)=>({...labSenses.get(v),cue:cue||labSenses.get(v)?.cue||ja});
+  function sense(word,ja,context,state,link,id){
+    const choose=(v,cue)=>{
+      const action=labSenses.get(v);
+      return {...action,move:v,cue:cue||(!ja||/^(する|している|いる|ある|出す)$/.test(ja)?action?.cue:ja)};
+    };
     if(state)return link&&['turn','get','become','grow'].includes(link)?choose('become'):{path:'keep',icon:'state',cue:'主語の状態'};
     if(!word)return {path:'idle',icon:'dot',cue:'だれ・なに'};
+    // Distinguish posture and location, a meeting from a physical grip,
+    // and senses that depend on the object rather than the base spelling.
+    if(word==='stand'&&/置いて|建って/.test(ja))return choose('stay');
+    if(word==='stand'&&/並ぶ/.test(ja))return choose('line');
+    if(word==='stand'&&/なる/.test(ja))return choose('become');
+    if(word==='sit'&&/とまる/.test(ja))return choose('perch');
+    if(word==='go'&&/消える/.test(ja))return choose('vanish');
+    if(word==='live'&&/出てくる/.test(ja))return choose('appear');
+    if(word==='put'&&/入れる|しまう/.test(ja))return choose('insert');
+    if(word==='hold'&&/開く|行う|meeting|party|festival|event/.test(ja+context))return choose('gathering','催しを開く');
+    if(word==='save'&&/貯め|money/.test(ja+context))return choose('savecoin');
+    if(word==='offer'&&/見わたせる/.test(ja))return choose('see');
+    if(word==='shoot'&&/撮/.test(ja))return choose('photo');
+    if(word==='lie'&&/置いて|ある/.test(ja))return choose('stay');
+    if(word==='give'&&/kiss/.test(context))return choose('kiss');
+    if(word==='give'&&/review/.test(context))return choose('check');
+    if(word==='give'&&/performance/.test(context))return choose('perform');
+    if(word==='give'&&/keynote/.test(context))return choose('speak');
+    if(word==='take'&&/かかる/.test(ja))return choose('duration','時間がかかる');
+    if(word==='wear'&&/watch/.test(context))return choose('wrist');
+    if(word==='wear'&&/hat/.test(context))return choose('hat');
+    if(word==='play'&&/game|chess|cards?|puzzle/.test(context))return choose('game');
+    if(word==='turn'&&/黄色|茶色|金色/.test(ja))return choose('recolor');
+    const action=phraseActions.get(id);
+    if(action)return choose(action);
+    if(word==='take'&&/撮|photo|picture/.test(ja+context))return choose('photo');
+    if(word==='get'&&/手に入れ|得る/.test(ja))return choose('get');
+    if(word==='get'&&/着く/.test(ja))return choose('arrive');
+    if(word==='get'&&/exercise/.test(context))return choose('exercise');
+    if(word==='lie'&&/うそ|嘘/.test(ja))return choose('pretend');
+    if(word==='miss'&&/恋し/.test(ja))return choose('wish');
+    if(word==='leave'&&/忘れ|置|残/.test(ja))return choose(/忘れ/.test(ja)?'lose':'put');
+    if(word==='call'&&/電話/.test(ja))return choose('phone');
+    if(word==='grab'&&/食べ/.test(ja))return choose('eat');
+    if(word==='beat'&&/負か/.test(ja))return choose('defeat');
+    if(word==='pass'&&/渡/.test(ja))return choose('give');
+    if(word==='spend'&&/過ご/.test(ja))return choose('wait');
+    if(word==='cover'&&/取り上げ|あつか/.test(ja))return choose('discuss');
+    if(word==='share'&&/話|発表|教え/.test(ja))return choose('tell');
+    if(word==='give'&&/answer|speech|advice|information|message|report|talk/.test(context))return choose('tell');
+    if(word==='give'&&/look|glance/.test(context))return choose('look');
+    if(word==='draw'&&/引|ひく/.test(ja))return choose('pull');
+    if(word==='show'&&/案内/.test(ja))return choose('guide');
+    if(word==='hold'&&/だく/.test(ja))return choose('hug');
+    if(word==='keep'&&/守る/.test(ja))return choose('protect');
+    if(word==='make'){
+      if(/statement|comment|request|promise/.test(context))return choose('tell');
+      if(/noise|ticks/.test(context))return choose('sound');
+      if(/編む|編んで/.test(ja))return choose('knit');
+      if(/shot/.test(context))return choose('score');
+      if(/effort/.test(context))return choose('try');
+      if(/plan|preparations/.test(context))return choose('plan');
+      if(/profit/.test(context))return choose('savecoin');
+      if(/tea|coffee/.test(context))return choose('brew');
+      if(/choice/.test(context))return choose('choose');
+      if(/mistake/.test(context))return choose('fail');
+      if(/落ち着かせる/.test(ja))return choose('relax');
+      if(/焼く|bread|cake|cookies|soup|pizza/.test(ja+context))return choose('cook');
+      if(/する|させ|変え/.test(ja))return choose('change');
+      if(/走る/.test(ja))return choose('run');
+      if(/決める/.test(ja))return choose('decide');
+    }
     if(word==='have'){
+      if(/smell|scent/.test(context))return choose('emit');
+      if(/taste/.test(context))return choose('taste');
+      if(/idea|dream/.test(context))return choose('think');
+      if(/feeling/.test(context))return choose('feel');
+      if(/受け取|もらう/.test(ja))return choose('receive');
+      if(/見る|見える/.test(ja))return choose('see');
       if(/食べ|飲む/.test(ja)||/\b(breakfast|lunch|dinner|supper)\b/.test(context))return choose(/飲/.test(ja)?'drink':'eat');
       if(/言い争|討論|話す/.test(ja))return choose('discuss');
       if(/入って|ついて|のって|生えて/.test(ja))return choose('contain');
       if(/休み/.test(ja))return choose('rest');
       if(/楽し/.test(ja))return choose('enjoy');
-      if(/開く|する|している/.test(ja))return choose('do',ja);
+      if(/している/.test(ja))return choose('contain');
+      if(/開く/.test(ja))return choose('gathering');
     }
-    if(word==='hold'&&/開く|行う|meeting|party|festival|event/.test(ja+context))return choose('organize','催しを開く');
     if(word==='hold'&&/入って/.test(ja))return choose('contain');
     if(word==='play'&&/piano|guitar|instrument|harp|music|violin|drum|flute|song|演奏|ひく/.test(context+ja))return choose('sing','演奏する');
     if(word==='play'&&/soccer|football/.test(context))return choose('kick','サッカーをする');
@@ -49,7 +121,10 @@ export const labParts = (()=>{
     if(/^(take|get|catch|go|come|give|have|hold|see|look|stand|find|make|show|save|grow|draw|meet|feel|lose|call|use|leave|get|bring|play|break)$/.test(word)){
       for(const [rx,w] of [[/時間が|かかる/,'delay'],[/探す|さがす/,'search'],[/乗る/,'ride'],[/散歩/,'walk'],[/中に入|入る/,'enter'],[/消える/,'vanish'],[/増える/,'increase'],[/会う/,'meet'],[/下り|しずむ/,'fall'],[/描く|かく/,'write'],[/示す|表す/,'show'],[/なくす|失う/,'lose'],[/負け/,'fail'],[/起こる|行われる/,'happen'],[/送る|送って/,'send'],[/取りのぞ|取り除く/,'remove'],[/つれて|持っていく/,'carry'],[/見学|見る|見える/,'see'],[/起きる/,'wake'],[/入れる/,'put'],[/座る/,'sit'],[/助け|救う/,'protect'],[/になる|くなる/,'become'],[/受け取る|もらう/,'receive']])if(rx.test(ja))return choose(w,ja);
     }
-    return labSenses.get(word)||{path:'across',icon:'spark',cue:ja||word,open:true};
+    if(labSenses.has(word))return choose(word);
+    const alias=id?.startsWith('b_')&&largeAction(word);
+    if(alias)return choose(alias);
+    return {path:'across',icon:'spark',cue:ja||word,open:true};
   }
   function read(){
     let parts=sentenceParts(APP.S).filter(p=>p.en&&!p.hole&&!p.subStart&&!p.subEnd).map(p=>({...p,role:p.key.split('.').pop(),cl:p.key.split('.')[0]}));
@@ -88,28 +163,34 @@ export const labParts = (()=>{
       const thing=(cl.passive?txt('subj'):txt('obj'))||txt('thing')||txt('state')||target?.en||st?.en||'';
       const gloss=v?.ja||st?.ja||'',context=thing.toLowerCase()+' '+(v?.tail||'');
       const type=cl.subs?.caus && /^(make|let|have|help)$/.test(word)
-        ?{path:'across',icon:'hand',cue:{make:'相手を動かす',let:'相手に任せる',have:'相手にしてもらう',help:'相手を助ける'}[word]}
-        :sense(word,gloss,context,state,cl.link);
-      const soccer=word==='play'&&type.icon==='feet',noun=prop(thing);
+        ?{path:'across',icon:'hand',move:word==='help'?'help':'cause',cue:{make:'相手を動かす',let:'相手に任せる',have:'相手にしてもらう',help:'相手を助ける'}[word]}
+        :sense(word,gloss,context,state,cl.link,v?.id);
+      const soccer=word==='play'&&type.icon==='feet',noun=/\b(?:basketball|volleyball|baseball)s?$/i.test(thing)?'':prop(thing);
       const action=soccer?'kick':v?.pv||v?.tail||v?.prep?'phrase':word||'idle';
+      const literal=!type.move||action===type.move;
       const item=soccer?'ball':noun||(word==='kick'?'ball':'box');
-      const pending=['kick','hold','give'].includes(action)&&!thing&&!soccer;
+      const pending=literal&&['kick','hold','give'].includes(action)&&!thing&&!soccer;
       const recipient=receiver[0]||null;
       const objOK=(!thing||noun||soccer)&&(!(word==='kick')||!thing||['ball','box','apple','stone','pebble','can'].includes(noun));
-      const canRig=!!(cast1.length&&!cl.passive&&cl.q?.wh!=='obj'&&(
-        (!word)||(['walk','run'].includes(word)&&!thing&&type.icon==='steps'||word==='run'&&type.icon==='fast'&&!thing)||
+      const canRig=!!(literal&&cast1.length&&!cl.passive&&cl.q?.wh!=='obj'&&(
+        (!word)||(['walk','run'].includes(action)&&!thing&&type.icon==='steps'||action==='run'&&type.icon==='fast'&&!thing)||
         (action==='kick'&&objOK)||(action==='hold'&&objOK&&type.icon==='hand')||
         (action==='give'&&objOK&&type.icon==='parcel'&&(!cl.iobj||recipient)&&receiver.length<2)));
-      const place=txt('place'),sobj=txt('sobj');
-      const extra=tokens.find(t=>t.addedPrep||t.role==='with');
+      const place=txt('place').replace(/,$/,'').trim(),sobj=txt('sobj');
+      const extra=tokens.find(t=>t.role!=='place'&&(t.addedPrep||t.role==='with'));
+      const landmark=cl.phrases?.place?.ref;
+      const location=N(landmark),locationCast=cast(landmark,location,cast1);
       const ref=cl.sobj||cl.prepObj?.ref||cl.phrases?.[extra?.cat]?.ref||(extra?.role==='with'?cl.with:null);
       const related=N(ref),relatedCast=cast(ref,related,cast1);
       const attached=extra||[cl.cpm,cl.opm,cl.spm].map((post,i)=>post&&{
         en:post.en,ja:post.ja,post:true,role:i===0?'state':(i===1)!==!!cl.passive?'obj':'subj'
       }).find(Boolean);
       const expression=implicit&&key==='comp'&&!main.neg?predS(main)?.en:'';
-      const relation=(sobj||place||txt('prep')||v?.prep||v?.tail||'').toLowerCase();
-      const preposition=relation.match(/^(across from|out of|in front of|next to|away from|on top of)\b/)?.[0]||relation.split(' ')[0];
+      // 'look at him in the park' has two distinct relations. Only the
+      // clause's own place can position the actors or become a place hit.
+      const relation=text=>text.toLowerCase().match(/^(across from|out of|in front of|next to|away from|on top of|[a-z]+)\b/)?.[0]||'';
+      const preposition=relation(place),sobjPrep=relation(sobj);
+      const particle=[v?.tail,v?.prep].filter(Boolean).join(' ');
       // A non-finite verb has a form, but no independent tense of its own.
       const inherited=implicit||key==='caus';
       const tense=(inherited?main.tense:cl.tense)||'pres',future=tense.startsWith('fut'),past=tense.startsWith('past'),progressive=tense.endsWith('prog'),perfect=tense.includes('perf');
@@ -117,12 +198,12 @@ export const labParts = (()=>{
       const subjectLabel=cl.q?.wh==='subj'?'?':agent||txt('there')||txt('wh')||'';
       const objLabel=cl.q?.wh==='obj'?'?':thing;
       const tn=txt('verb')||word;
-      const identity=JSON.stringify([key,sid,cl.iobj,word,thing,place,tense,neg,cl.modal,cl.q,tokens.map(x=>x.en)]);
+      const identity=JSON.stringify([key,sid,cl.iobj,word,type.move,particle,thing,place,landmark,tense,neg,cl.modal,cl.q,tokens.map(x=>[x.role,x.en])]);
       const core=word==='be'?(cl.type==='exist'?'そこにある':st?.ja||'状態'):gloss;
       scenes[key]={key,tokens,who,cast:cast1,sid,recipient,receiver:recipient,receivers:receiver,other:recipient,actors:[subj,target,rec],
         degree:cl.degree,comparison:txt('than')||txt('scope'),against:cl.than?cast(cl.than,N(cl.than)):[],
         word,verb:action,displayVerb:tn,gloss:core,type,rig:canRig,pending,item,soccer,subj:subjectLabel,obj:objLabel,iobj:txt('iobj')||rec?.obj||rec?.en||'',
-        passive:!!cl.passive,state,form:cl.type,place,preposition,sobj,related,relatedCast,attached,expression,time:txt('time'),manner:txt('manner'),freq:txt('freq'),modal:cl.modal,modalText:txt('aux'),neg,
+        passive:!!cl.passive,state,form:cl.type,place,preposition,location,locationCast,particle,sobjPrep,sobj,related,relatedCast,attached,expression,time:txt('time'),manner:txt('manner'),freq:txt('freq'),modal:cl.modal,modalText:txt('aux'),neg,
         question:!!cl.q,tense,future,past,progressive,perfect,theme:tense.startsWith('past')?'#98521c':future?'#6545bd':'#047c71',
         title:cl.type==='imp'?'指示':timeLabels[tense]||'現在',rate:/slow/i.test(txt('manner'))?.72:/fast|quick/i.test(txt('manner'))?1.35:1,
         identity,focus:'verb',signature:tokens.map(p=>p.en).join(' ')};

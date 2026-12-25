@@ -10,7 +10,8 @@ import {slotKey} from './choices.js';
 const clean=s=>String(s||'').replace(/\s+([,;.!?])/g,'$1').replace(/[,;]$/,'').trim();
 const words=parts=>clean(parts.map(p=>p.en).join(' '));
 function selected(role,parts,label){
- const main=parts.filter(p=>p.cl==='m');
+ const cl=['P','T','M'].includes(role)&&APP.pictureOwner===APP.S.main&&APP.pictureClause||'m';
+ const main=parts.filter(p=>p.cl===cl);
  if(role==='S'&&main.some(p=>p.role==='qaux'||p.role==='wh')){
    return words(main.filter(p=>['wh','qaux','subj'].includes(p.role)));
  }
