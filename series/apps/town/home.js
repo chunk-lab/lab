@@ -17,9 +17,7 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
   };
   const movie = window.__APP__?.opening;
   let playing = false;
-  // 動画にはロゴを焼き込まない。最後の歌詞のタイミングは完成音源で調整。
-  const logoLead = 1.2;
-  async function playOpening(ready) {
+  async function playOpening(ready, returnToTown = false) {
     if (!movie || playing) return false;
     playing = true;
     voice?.pause();
@@ -29,8 +27,8 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
     const button = 'position:absolute;border:0;border-radius:24px;background:#163858df;color:white;padding:12px 20px;font:bold 15px system-ui;cursor:pointer';
     layer.innerHTML = `<video playsinline preload="auto" style="position:absolute;width:100%;height:100%;object-fit:contain"></video>
       <img hidden alt="かまってチャンクTOWN" style="position:absolute;width:min(92vw,540px);height:auto">
-      <button hidden style="${button}">タップして再生</button>
-      <button style="${button};bottom:calc(18px + env(safe-area-inset-bottom,0px));right:16px">スキップ</button>
+      <button hidden style="${button}">タップして再生（音あり）</button>
+      <button style="${button};top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:#16385899">スキップ</button>
       <small hidden style="position:absolute;bottom:15%;color:#143963;font-weight:bold">街を準備しています…</small>`;
     const video = layer.querySelector('video'), logo = layer.querySelector('img');
     const [start, skip] = layer.querySelectorAll('button');
@@ -38,21 +36,16 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
     logo.src = LOGO.town;
     document.body.append(layer);
     const reveal = () => { video.style.opacity = '0'; logo.hidden = false; };
-    let watchdog, ended = false, frame;
+    let watchdog, ended = false;
     try {
       const ok = await new Promise(resolve => {
         const finish = success => {
           if (ended) return;
-          ended = true; clearTimeout(watchdog); cancelAnimationFrame(frame);
+          ended = true; clearTimeout(watchdog);
           resolve(success);
         };
         const watch = () => { clearTimeout(watchdog); watchdog = setTimeout(() => finish(false), 15000); };
-        const tick = () => {
-          if (ended) return;
-          if (video.duration > logoLead && video.duration - video.currentTime <= logoLead) reveal();
-          else frame = requestAnimationFrame(tick);
-        };
-        const prompt = () => { clearTimeout(watchdog); start.hidden = false; };
+        const prompt = () => { if (ended) return; clearTimeout(watchdog); start.hidden = false; };
         const play = async () => {
           start.hidden = true; watch();
           try { await video.play(); }
@@ -65,9 +58,9 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
         video.onplaying = () => { if (!ended) { start.hidden = true; watch(); } };
         video.ontimeupdate = () => { if (!ended && !video.paused) watch(); };
         video.src = core.base + movie;
-        play(); tick();
+        play();
       });
-      if (!ok) return false;
+      if (!ok || returnToTown) return ok;
       reveal(); video.pause(); video.removeAttribute('src'); video.load(); start.remove(); skip.remove();
       const wait = setTimeout(() => { status.hidden = false; }, 350);
       await ready;
@@ -103,7 +96,7 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
       return true;
     } catch (e) { console.error('OP', e); return false; }
     finally {
-      ended = true; clearTimeout(watchdog); cancelAnimationFrame(frame);
+      ended = true; clearTimeout(watchdog);
       video.pause(); video.removeAttribute('src'); video.load(); layer.remove(); playing = false;
     }
   }
@@ -123,12 +116,12 @@ export function createHome(core, { st, go3D, openFish, openStudy, has, openEpiso
       <button class="hm-pic hm-go" data-3d aria-label="街へ行く"></button>
       <div class="hm-apps">${APPS.map(a => `<button class="hm-pic hm-app hm-app-${a[0]}" data-app="${a[0]}" aria-label="${a[2]}"></button>`).join('')}</div>
       <button class="hm-pic hm-st" data-note aria-label="勉強する"></button>
-      ${movie ? '<button data-op style="align-self:center;padding:10px 18px;border:0;border-radius:24px;background:#e1f4ff;color:#164877;font-weight:bold">▶ OPを見る</button>' : ''}
+      ${movie ? '<button class="tw-gear" data-settings aria-label="設定" style="position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top,0px));width:44px;height:44px">⚙</button>' : ''}
       ${core.admin && core.admin.on() ? `<p class="hm-ver">${esc(verText())}</p>` : ''}
       </div>`;
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if ('op' in b.dataset) { playOpening().then(ok => { if (!ok && !playing) core.ui.toast('OPを再生できませんでした'); }); return; }
+      if ('settings' in b.dataset) { core.ui.settings(); return; }
       if ('lessons' in b.dataset) core.guide && core.guide.sora();
       else if ('stories' in b.dataset) core.guide && core.guide.stories();
       else if ('episode' in b.dataset) openEpisode();

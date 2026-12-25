@@ -149,6 +149,17 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
   const firstWithMovie = !!window.__APP__?.opening && needIntro() && !forceIntro;
   const autoOP = firstWithMovie && !seenOP();
   let pendingIntro = firstWithMovie;
+  if (window.__APP__?.opening) {
+    core.playOpening = async () => {
+      const inTown = document.body.classList.contains('md-3d-on');
+      if (inTown) town?.pause();
+      try {
+        if (!await home.playOpening(preload, inTown)) core.ui.toast('オープニングを再生できませんでした');
+      } finally {
+        if (inTown) town?.resume();
+      }
+    };
+  }
   startPreload();
   async function go(m) {
     if (m !== '3d') { suspend3D(); document.body.classList.remove('md-3d-on'); home.show(); return; }   // 町は捨てずに、止めて隠すだけ(次に入るときは読み込みなしですぐ入れる)   // 勉強部屋(ホーム)へ
@@ -237,6 +248,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
       reviewWords: () => { const m = new Map(); try { [...core.daylog.missed(14), ...core.daylog.pending()].forEach(w => { if (w && w.en && w.ja && w.kind !== 'sentence') m.set(w.en.toLowerCase(), { en: w.en, ja: w.ja }); }); } catch (e) { } return [...m.values()]; },   // まちがえた言葉+まだ復習していない言葉(チャンクくんに乗っている間のおさらい)
       speak: (t, o) => core.speech.speak(t, o), speakStop: () => core.speech.stop(),
       aloudBand: el => core.aloud.band(el, { loop: true }),   // チャンクくんに乗っている間も、設定どおりに読む
+      playOpening: core.playOpening,
       openAloud: () => core.aloud.open(),   // 町のせっていから「単語の読み上げ」を開く
       learn: core.learn,   // 単語ごとの学習の記録(英語の釣り堀とストミンで共通)
       openAdmin: core.admin && core.admin.on() ? () => core.admin.open() : null,   // 運営画面(?admin=1 のとき)
@@ -310,9 +322,10 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
     start() {
       // はじめての人(名前がなく、導入をまだ見ていない): タイトルの前に、3Dの町で はな・そらの導入。おわったら、ロゴが降りてきてタイトルへ
       if (autoOP) {
+        // 通信失敗や途中終了でも、次の起動で自動ダウンロードしない。
+        try { localStorage.setItem(opKey, '1'); } catch {}
         home.playOpening(preload).then(ok => {
-          if (ok) { try { localStorage.setItem(opKey, '1'); } catch {} }
-          else { pendingIntro = false; runIntro(); }
+          if (!ok) home.show();
         });
         return;
       }
