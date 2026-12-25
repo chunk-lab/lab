@@ -7,4 +7,5 @@ import eigonou from './eigonou/game.js';
 import library from './library/game.js';
 import listen from './listen/game.js';
 import piano from './piano/game.js';
-export const GAMES = { piano, punichunk, cards, stream, chunkchunk, eigonou, library, listen };
+import chunkrace from './chunkrace/game.js';
+export const GAMES = { chunkrace, piano, punichunk, cards, stream, chunkchunk, eigonou, library, listen };
