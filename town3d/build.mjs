@@ -14,6 +14,8 @@ const js = r.outputFiles[0].text;
 fs.rmSync('dist', { recursive: true, force: true });
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/town.js', js);
+// The race is fetched only after opening its tile. Shared with the solo shell.
+await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/chunkrace/race.js' });
 if (SPLIT) {
   const v = await build({ stdin: { contents: "import * as T from 'three'; window.__THREE = T;", resolveDir: process.cwd(), loader: 'js' }, bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
   fs.writeFileSync('dist/three.js', v.outputFiles[0].text);

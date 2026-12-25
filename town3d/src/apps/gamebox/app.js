@@ -115,7 +115,7 @@ export const gameboxApp = {
       const r = R(), sc = document.createElement('div'); sc.className = 'scr'; root.appendChild(sc);
       const consoleTxt = paid() ? '本体:有料会員はいつでも' : r.console === dayKey() ? '本体:きょうは借りている' : `本体:借りていない(1日 🪙${PRICE.console})`;
       const winter = P.season === 'winter' || (!P.season && [12, 1, 2].includes(new Date().getMonth() + 1));
-      sc.innerHTML = `<div class="logo">CHUNK BOX</div><div class="sub">チャンクボックス ・ 1台で2人対戦</div>
+      sc.innerHTML = `<div class="logo">CHUNK BOX</div><div class="sub">チャンクボックス ・ 英語であそぼう</div>
         <div class="stat"><span class="pill ${consoleOk() ? 'ok' : ''}">🎮 ${consoleTxt}</span><span class="pill">🪙 <span data-bind="coins">${ctx.wallet.get().toLocaleString("ja-JP")}</span></span>${!consoleOk() ? `<span class="pill warn">英語ゲーム無料 あと${enLeft()}試合</span>` : ''}</div>
         <div class="row" style="margin:0 0 4px">${!consoleOk() ? `<button class="btn gold" data-rent="console">🎮 本体を1日借りる 🪙${PRICE.console}</button>` : ''}</div>
         <h3>📚 英語対戦ゲーム <span class="pill ok">無料</span></h3><div class="grid">${EN_GAMES.map(card).join('')}</div>
@@ -213,7 +213,35 @@ export const gameboxApp = {
     }
 
     // ================= 対戦の準備 =================
+    function raceMenu(story = false) {
+      clear(); ctx.setTitle(race.title);
+      const host = document.createElement('div');
+      host.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      root.appendChild(host);
+      const header = el.closest('.tw-app')?.querySelector('.tw-app-head');
+      const previous = header?.style.display;
+      if (header) header.style.display = 'none';
+      const active = () => host.isConnected && !root.querySelector('.sheet');
+      let closeTimer = 0;
+      const game = race.start({
+        host, ctx, blocked: () => !active(),
+        gate(ok) {
+          if (!active()) return;
+          if (story) { ok(); return; }
+          gate(race, () => { if (host.isConnected) ok(); });
+        },
+        start() { act(race); },
+        finish(info) {
+          act(null);
+          ctx.emit('done', { play: 'gamebox.en', game: race.id, min: Math.round(info.seconds / 6) / 10, ...info });
+          if (P.closeOnEnd) closeTimer = setTimeout(() => { if (host.isConnected) ctx.close(); }, 4200);
+        },
+        exit: () => P.closeOnEnd ? ctx.close() : home(),
+      });
+      cur = { stop() { clearTimeout(closeTimer); if (header) header.style.display = previous; game.stop(); } };
+    }
     function setup(G) {
+      if (G === race) return raceMenu();
       const saved = st.get('opt:' + G.id) || {};
       let opp = HANA ? 'hana' : saved.opp && saved.opp !== 'hana' ? saved.opp : 'mii', opts = {};
       for (const o of G.options || []) opts[o.key] = saved[o.key] ?? o.def;
@@ -280,6 +308,7 @@ export const gameboxApp = {
 
     // ================= 試合 =================
     function play(G, opp, opts) {
+      if (G === race) return raceMenu(!!P.npc);
       clear(); ctx.setTitle(G.title); G._t0 = Date.now(); act(G);
       const two = opp === '2p', cpu = two ? null : typeof opp === 'object' ? { id: 'npc', icon: '🙂', say: ['勝負だ!', 'やられた〜', 'へへっ'], lv: 2, ...opp } : cpuOf(opp); if (cpu && !cpu.art) cpu.art = portrait(cpu.id) || null;   // opp は CPU の id か、町の住人 {name, lv}
       const me = { name: ctx.player?.name || 'あなた', icon: '🙂', art: myArt(ctx.player?.look) };

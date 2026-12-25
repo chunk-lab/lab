@@ -1,0 +1,118 @@
+import {DRIVERS,TRACKS,clamp,mix,mod,TAU,gap} from './tracks.js';
+import {Mesh,rgb,kart,readKart} from './geometry.js';
+import {buildTerrain} from './scenery.js';
+import {nextGate,LANES} from './engine.js';
+export const matrix=(x=0,y=0,z=0,a=0,s=1,roll=0,pitch=0)=>{
+ const ca=Math.cos(a),sa=Math.sin(a),cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ return [s*(ca*cr-sa*sr*sp),s*sr*cp,s*(-sa*cr-ca*sr*sp),0,
+ s*(-ca*sr-sa*cr*sp),s*cr*cp,s*(sa*sr-ca*cr*sp),0,
+ s*sa*cp,s*sp,s*ca*cp,0,x,y,z,1];
+};
+const IDENTITY=matrix();
+function camera(x,y,z,yaw,tilt,lens,W,H,far){
+ const s=Math.sin(yaw),c=Math.cos(yaw),p=Math.sin(tilt),q=Math.cos(tilt);
+ const vx=[c,0,-s,lens*H/W],vy=[s*p,q,c*p,lens],vz=[s*q,-p,c*q,far];
+ function project(pt){
+  const u=pt.x-x,v=pt.z-z,w=pt.y-y,d=vz[0]*u+vz[1]*w+vz[2]*v;
+  return {x:W/2+H*.5*lens*(c*u-s*v)/d,y:H/2-H*.5*lens*(vy[0]*u+q*w+vy[2]*v)/d,d,scale:lens*H*.5/d};
+ }
+ return {eye:[x,y,z],vx,vy,vz,project};
+}
+function skyQuad(info){
+ const b=new Mesh(),c=info.sky;
+ for(const [lo,hi,a,d] of [[-1,0,c[2],c[2]],[0,.48,c[2],c[1]],[.48,1,c[1],c[0]]]){
+  let i=b.vtx(-1,lo,0,a);b.vtx(1,lo,0,a);b.vtx(1,hi,0,d);b.vtx(-1,hi,0,d);b.face(i,i+1,i+2,i+3);
+ }
+ return b.data();
+}
+export function scene(api){
+ let track,decor=[],sky,back,ice;
+ const {put,draw,drop}=api;
+ const cars=DRIVERS.map(d=>put(kart(d[2],d[3]))),drivers=[],parts={};
+ for(const [name,col] of [['s','#162538'],['ball','#c4edff'],['bomb','#514c77'],['spark','#ffb42c'],['flare','#ffffc0'],['guard','#33ecff'],['magnet','#ff4287'],['red','#ff455c']]){
+  const b=new Mesh();
+  if(name==='s')b.oval(0,0,0,1.27,.024,1.47,col,14,2);
+  else if(['spark','flare'].includes(name))b.lathe(0,0,0,[[-1.5,0,0],[-.32,.14,.13],[0,.11,.11],[.13,0,0]],col,7,2);
+  else b.oval(0,0,0,1,1,1,col,12,7);
+  parts[name]=put(b.data());
+ }
+ const token=new Mesh();token.tube(0,.035,0,.96,.065,'#fff1a9',16);token.tube(0,.081,0,.81,.026,'#ffbf06',16);
+ const dot=put(token.data());
+ function course(t){
+  if(t.index===track?.index)return;
+  decor.forEach(q=>drop(q.gpu));[sky,back,ice].filter(Boolean).forEach(drop);
+  track=t;const m=buildTerrain(track);
+  decor=m.stages.map(q=>({mid:q.mid,gpu:put(q.mesh)}));sky=put(m.sky);ice=put(m.ice);back=put(skyQuad(t.info));
+ }
+ function install(i,data,image){drop(drivers[i]);drivers[i]=put(data,image);}
+ function render(r,w,h,menu,time,lite=false){
+  course(r.track);
+  const me=r.cars[0],s=menu?35:me.s,x=menu?0:me.x;
+  const center=track.point(s,x),road=track.point(s+5);
+  const ang=center.yaw+gap(road.yaw,center.yaw,TAU)*.48;
+  let cam;
+  if(menu){
+   const yaw=ang-.89+Math.sin(time*.48)*.105,dist=4.54,off=Math.min(2.38,w/h*.835);
+   const a=yaw+Math.PI;
+   cam=camera(center.x+Math.sin(yaw)*dist-Math.cos(a)*off,center.y+1.85,center.z+Math.cos(yaw)*dist+Math.sin(a)*off,a,.181,2.54,w,h,131);
+  }else{
+   const eye=track.point(s-6.18,x*.81),yaw=ang-me.dx*.004;
+   cam=camera(eye.x,Math.max(eye.y+2.98,center.y+2.65)+me.air*.44,eye.z,yaw,.231-(center.y-eye.y)*.106,1.67-.125*clamp((me.v-21)/8,0,1),w,h,lite?110:150);
+  }
+  const proj=cam.project;
+  api.begin(cam,rgb(track.info.sky[2]));draw(back,IDENTITY,-1);draw(sky,matrix(cam.eye[0],0,cam.eye[2]),2);
+  for(const q of decor){
+   const ds=gap(q.mid,s,track.L);
+   if(menu?Math.abs(ds)>123:(ds< -52||ds>(lite?140:177)))continue;
+   draw(q.gpu,IDENTITY);
+  }
+  if(r.ice>0)draw(ice,IDENTITY);
+  const tags=[],shields=[];
+  for(const c of r.cars){
+   const ds=gap(c.s,s,track.L);
+   if(menu?c.i!==0:((ds< -2.05||ds>(lite?64:89))||c.finish&&c!==me))continue;
+   const o=menu?center:track.point(c.s,c.x);
+   let sc=menu?1:c.giant?1.48:1,yy=o.y+(menu?0:c.air)+.064;
+   const ySlide=menu?0:Math.sin(r.t*20+c.i)*.012;
+   const yaw=o.yaw+(menu?0:c.turn*(c.skid?.31:.116)+c.slowed*Math.sin(r.t*16)*.3);
+   const pitch=menu?0:clamp((track.point(c.s+1).y-track.point(c.s-1).y)*.5+c.vy*.018,-.23,.23);
+   const fade=c.ghost?.41:1;
+   const projC=proj({x:o.x,y:yy+2.26*sc,z:o.z});
+   if(!menu&&c!==me&&ds<-.8&&Math.abs(c.x-x)<2.15)continue;
+   if(!menu&&ds>5&&(projC.x< -80||projC.x>w+80||projC.d<0))continue;
+   draw(parts.s,matrix(o.x,o.y+.06,o.z,yaw,sc*(1-c.air*.079),0,pitch),0,.42);
+   draw(cars[c.driver],matrix(o.x,yy+ySlide,o.z,yaw,sc,-c.turn*.032,pitch),0,fade);
+   const offset=-.18*sc;
+   const lean=menu?-.035:clamp(-c.turn*.147,-.27,.27);
+   const dm=matrix(o.x+Math.sin(yaw)*offset,yy+(.688+ySlide)*sc,o.z+Math.cos(yaw)*offset,yaw+(menu?.135:0),sc*(c.driver===2?1.09:1),lean,pitch+.04);
+   if(drivers[c.driver])draw(drivers[c.driver],dm,1,fade);
+   if(!menu&&c!==me&&ds>2&&ds<32)tags.push({...projC,c});
+   if(!menu&&(c.shield||c.magnet||c.fire))shields.push([c.shield?'guard':c.fire?'spark':'magnet',o,yy,sc,yaw]);
+   if(!menu&&c.boost){
+    for(let side of [-1,1]){
+     let x=o.x+(Math.cos(yaw)*side*.32-1.32*Math.sin(yaw))*sc,z=o.z-(Math.sin(yaw)*side*.32+1.32*Math.cos(yaw))*sc;
+     draw(parts.spark,matrix(x,yy+.33*sc,z,yaw,sc*(.72+.18*Math.sin(42*time)),0,pitch));
+     draw(parts.flare,matrix(x,yy+.33*sc,z-.24,yaw,sc*.54,0,pitch));
+    }
+   }
+  }
+  if(!menu)for(const b of r.items){
+   const d=gap(b.s,s,track.L);if(d< -7||d>67)continue;
+   const p=track.point(b.s,b.x,.48+.07*Math.sin(10*time));
+   draw(b.type==='chase'?parts.red:b.type==='bomb'?parts.bomb:parts.ball,matrix(p.x,p.y,p.z,0,.46));
+  }
+  for(let [key,o,y,sc,yaw] of shields){
+   if(key==='spark')continue;
+   draw(parts[key],matrix(o.x,y+.88*sc,o.z,yaw,sc*1.55),0,.17);
+  }
+  const gates=[];
+  if(!menu&&nextGate(r,me)<r.finish-8)for(const e of me.choices)if(e){
+   const p=track.point(nextGate(r,me),LANES[e.lane],.04);
+   draw(dot,matrix(p.x,p.y,p.z,p.yaw,1.04));
+   gates.push({...e,...proj(p)});
+  }
+  return {cam,tags,gates,start:proj(track.point(0,0,7.29))};
+ }
+ return {install,render,dispose:api.dispose};
+}
+

@@ -8,6 +8,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAMES = {   // 仮の名前と ID（決まったら直す）
+  chunkrace: ['チャンクレース', 'com.example.chunk.race'],
   town: ['かまってチャンクTOWN', 'com.example.chunk.town'], stream: ['Storyミング！', 'com.example.chunk.stream'],
   punichunk: ['ぷにチャンク', 'com.example.chunk.puni'], cards: ['チャンク・カード', 'com.example.chunk.cards'], eigonou: ['英文組み立てラボ', 'com.example.chunk.eigonou'], chunkchunk: ['今スラ！', 'com.example.chunk.chunkchunk']
 };
