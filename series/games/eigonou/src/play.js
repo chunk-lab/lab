@@ -3,7 +3,7 @@ import { addSpecFor, openAddWord } from './addword.js';
 import { CEFR_LV } from './cefr_map.js';
 import { DB, REG, SET, autoExtra, makeItem, refreshLex, renderReg, renderSets, renderSettings, save, say, toast } from './common.js';
 import { CW_V } from './embed.js';
-import { CJ, CONJS, FRONTS, FRP, FRT, INTENS, LEADF, LEX, MD, MN, N, P, PARTICLE, PL, POSS_EN, PVBASE, REALMOD, SCOPE, ST, SUBJ_PRON, T, TENSES, TENSE_ORDER, TENSE_UI, TLVL, TM, V, WH_JA, adjJa, agrOf, allowedModals, allowedTenses, cap, fixTense, indef, isPerson, isPersonVerb, isPronRef, modalChunkJa, needsObj, newClause, nounTags, objNP, pp, predHead, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal, vform, withJa } from './engine.js';
+import { CJ, CONJS, FRONTS, FRP, FRT, INTENS, LEADF, LEX, MD, MN, N, P, PARTICLE, PL, POSS_EN, PVBASE, REALMOD, SCOPE, ST, SUBJ_PRON, T, TENSES, TENSE_ORDER, TENSE_UI, TLVL, TM, V, WH_JA, adjJa, agrOf, allowedModals, allowedTenses, cap, fixTense, indef, isPerson, isPersonVerb, isPronRef, modalChunkJa, needsObj, newClause, normalizeExtensions, nounTags, objNP, pp, predHead, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal, vform, withJa } from './engine.js';
 import { fukuBar, fukuBtn } from './fuku.js';
 import { I18N, applyI18n, tx } from './i18n.js';
 import { MPAT, SPREP } from './idioms.js';
@@ -152,9 +152,10 @@ export function normalize(){
  if(m._mt && m._mt!==m.tense){ for(const k in m.subs){ const sc=m.subs[k]&&m.subs[k].c; if(sc&&sc.rt&&sc.rt[m.tense]) sc.tense=sc.rt[m.tense]; } }   // ④ 主の文の時制を変えたら、つなぎの文も表(rt)どおりに合わせる
  m._mt=m.tense;
  normClause(m,'main');
+ normalizeExtensions(m);
  const v=predV(m);
  if(m.keep){ for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]); const c0=AC(); if(c0.pred) APP.lsub=c0.pred.k==='s'?'be':(c0.useObj||predV(c0).fr!=='intr'&&predV(c0).fr!=='both'?APP.lsub:'do'); return; }   // 読みこんだ例文(keep)は、そのままの形で出す
- if(m.subs.comp && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
+ if(m.subs.comp && !m.subs.comp.adjId && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
  if(m.subs.caus && !(v && v.caus && m.obj)) delete m.subs.caus;
  if(m.subs.rel){ const h=m.subs.rel.head; const ref = h==='thing'?(m.type==='exist'?m.thing:null):h==='pred'?predHead(m):h==='subj'?(m.passive?m.obj:m.subj):(m.passive?null:m.obj); if(!ref) delete m.subs.rel; }
  if(m.type!=='normal'){ if(!(m.type==='exist'&&m.subs.rel&&m.subs.rel.head==='thing')) delete m.subs.rel; if(m.type!=='imp') delete m.subs.purpose; if(!(m.type==='imp'&&predV(m)&&(predV(m).fr==='cl'||(m.subs.comp&&m.subs.comp.c&&m.subs.comp.c.vform&&vcOf(predV(m)))))) delete m.subs.comp; }
@@ -1188,9 +1189,16 @@ export function manageSideTimer(st){
  if(!want && sideTimer){ clearInterval(sideTimer); sideTimer=null; }
 }
 export function finSubj(id){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if(m.subj===id) return; APP.hist.push(snapshot()); m.subj=id; try{ if(typeof sbReflSync==='function') sbReflSync(m); }catch(e){} normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
-export function finModal(id,quiet){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setModal(m,id); { const al=allowedTenses(m,{kind:'main'}); if(!al.includes(m.tense)) m.tense = al.includes('pres')?'pres' : al.includes('fut')?'fut' : al[0]; } normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
+// Shared mutations for the native finished panel and the inline picture controls.
+export function setBarModal(m,id){
+ setModal(m,id);
+ const al=allowedTenses(m,{kind:'main'});
+ if(!al.includes(m.tense)) m.tense=al.includes('pres')?'pres':al.includes('fut')?'fut':al[0];
+}
+export function toggleBar(m,k){ if(k==='neg') m.neg=!m.neg; else if(k==='pass') m.passive=!m.passive; else if(k==='vc'){ if(isVc(m)) m.subs.comp.c.vform = m.subs.comp.c.vform==='to'?'ing':'to'; } else m.q = m.q? null : {wh:null}; }
+export function finModal(id,quiet){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setBarModal(m,id); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
 export function passOk(m){ const v=predV(m); return !!(m.passive || (v && needsObj(m) && m.obj && v.fr!=='cl' && !v.nopass && !v.prep && !v.tail && m.type==='normal')); }
-export function finToggle(k){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; APP.hist.push(snapshot()); if(k==='neg') m.neg=!m.neg; else if(k==='pass') m.passive=!m.passive; else if(k==='vc'){ if(isVc(m)) m.subs.comp.c.vform = m.subs.comp.c.vform==='to'?'ing':'to'; } else m.q = m.q? null : {wh:null}; normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
+export function finToggle(k){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; APP.hist.push(snapshot()); toggleBar(m,k); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
 export function openFinish(){ try{ if(typeof qspClObj==='function') qspClObj(); }catch(e){} if(!sentenceComplete(APP.S)) return; try{ if(APP.excHead){ DB.excDone=DB.excDone||{}; if(!DB.excDone[APP.excHead]){ DB.excDone[APP.excHead]=1; save(); toast('✓「'+APP.excHead+'」できた！ 「ことば」に印が付きました'); } } }catch(e){} /* 単語集の語の例文を完成させた → 「やった」の印 */ try{ if(!APP.finished) ENV.ctx && ENV.ctx.report('clear',{play:'eigo.lab'}); }catch(e){} if(!APP.finished){ APP.hlSnap=null; APP.hlMark=null; } APP.reelKey=null; APP.finSm=false; APP.finStage='ja'; APP.finScroll=0; APP.finBar=false; clearTimeout(beatTimer); APP.beat=false; APP.finIdle=false; APP.finTried=false; APP.finished=true; APP.open=null; APP.finIdle=false; render(); armFin(); loadProps(); say(sentenceText(APP.S)); if(!window.SB_NOLOG){ DB.log.unshift({en:sentenceText(APP.S),ja:sentenceJa(APP.S),at:Date.now()}); DB.log=DB.log.slice(0,50); save(); } }
 export function renderZone(){ renderScene(); }
 

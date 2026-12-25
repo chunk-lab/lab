@@ -1,0 +1,12 @@
+.ct-eigo #slot .pic-clauses .prep-pad{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;touch-action:none;user-select:none}
+.ct-eigo #slot .pic-clauses .prep-pad button{height:39px;min-height:39px;min-width:0;padding:2px;font-size:14px;font-weight:750;flex-direction:row;color:#175d55;background:#f3fffa;border-color:#a5cfc2}
+.ct-eigo #slot .pic-clauses .prep-pad button:disabled{visibility:hidden}
+.ct-eigo #slot .pic-clauses .prep-pad button[data-prep-dir="8"]{color:#8c431a;background:#ffedcc;border-color:#dda358}
+.ct-eigo #slot .pic-clauses .prep-pad button.aim{color:white;background:#165e53;border-color:#165e53}
+.ct-eigo #slot .pic-clauses .prep-pad canvas{width:48%;height:auto;pointer-events:none}
+.ct-eigo #slot .pic-clauses .prep-pad button[data-prep-dir="3"]{grid-column:3}
+.ct-eigo #slot .pic-clauses:has(.prep-pad) .degree-title{grid-row:1;grid-column:1;align-self:stretch;line-height:1.1}
+.ct-eigo #slot .pic-clauses:has(.prep-pad) .degree-title small{display:none}
+.ct-eigo #slot .pic-clauses:has(.prep-pad) input{grid-row:1;grid-column:2}
+.ct-eigo #slot .pic-clauses .prep-pad{position:relative}
+.ct-eigo #slot .pic-clauses .prep-pad .prep-art{position:absolute;width:31%;height:88%;object-fit:contain;top:6%;left:1%}

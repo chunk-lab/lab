@@ -1,3 +1,4 @@
+import {adjunctActions} from './adjuncts.js';
 // Build from the current clause every time it changes. Browsing one branch
 // never fills another slot or consumes a step of the learner's undo history.
 import {LEX,INTENS,N,predV,predS,nounObj,nounTags,withEn,withJa} from '../engine.js';
@@ -71,7 +72,7 @@ export function continuations(m,{select,show,ready}){
      return best.sort((a,b)=>rank(a[2])-rank(b[2]));
    },id=>{m.sobj=id;if(id)delete m.subs.comp});
  }
- list.push(...degreeActions(m));
+ list.push(...degreeActions(m),...adjunctActions(m));
  const clauses=clauseActions(m);
  list.push(...clauses.filter(x=>!['purpose','conj','rel'].includes(x.key)));
  nav('phrases','熟語・慣用句',phraseCue(m)||'表現を探す',()=>show('phrases'));

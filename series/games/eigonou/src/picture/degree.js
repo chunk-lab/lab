@@ -1,3 +1,4 @@
+import {illustrateChoice} from './miniature.js';
 import './degree.css';
 import {LEX,MN,N,ST,SCOPE,SUBJ_PRON,genClause,mthanSpecial,nounObj} from '../engine.js';
 import {cmpPool} from '../play.js';
@@ -64,7 +65,7 @@ function targets(m,adv,form,thing){
  return rows;
 }
 
-function show(box,edit,m,adv){
+function show(box,edit,m,adv,direct){
  const key=adv?'mdeg':'degree',who=adv?'mthan':'than',ref=subject(m);
  const thing=ref?.startsWith('t:')||N(ref)?.thing;
  const pane=document.createElement('div');
@@ -75,7 +76,7 @@ function show(box,edit,m,adv){
    edit(()=>{
      m[key]=form;m[who]=needsTarget(form)?id:null;
      if(form==='most')m.scope=id;
-     if(adv){m.mfree=false;m.mtxt=null}else m.intens=null;
+     if(adv){m.mfree=false;m.mtxt=m.mintens=null}else m.intens=null;
      if(m.degree!=='most'&&m.mdeg!=='most')m.scope=null;
      m.tAux=null;
    });
@@ -108,7 +109,7 @@ function show(box,edit,m,adv){
        const hits=term?pool.filter(x=>x.en.toLowerCase().includes(term)||x.ja?.includes(term)):pool;
        function batch(start){
          const end=start+16;
-         for(const x of hits.slice(start,end))button(x.en,x.ja,()=>set(form,x.id),m[key]===form&&m[who]===x.id);
+         for(const x of hits.slice(start,end))illustrateChoice(button(x.en,x.ja,()=>set(form,x.id),m[key]===form&&m[who]===x.id),x.en);
          if(end<hits.length){
            const next=button('次の候補','もっと見る',()=>{next.remove();batch(end)});
          }
@@ -128,6 +129,7 @@ function show(box,edit,m,adv){
      const en=genClause(copy).find(p=>p.key===(adv?'m.manner':'m.state'))?.en;
      if(!en)continue;
      const title=en+(form==='more'?' than …':form==='as'?' …':'');
+     if(direct===form&&form){direct=null;details(form,title);return}
      button(title,ja,()=>form&&form!=='very'?details(form,title):set(form),(m[key]||null)===form);
    }
  }
@@ -141,6 +143,11 @@ export function degreeActions(m){
    key:adv?'mdeg':'degree',
    label:(kinds.length>1?(adv?'副詞の':'形容詞の'):'')+'比較級・最上級',
    example:adv?MN(m.manner).en:ST(m.pred.id).en,
-   open:(box,edit)=>show(box,edit,m,adv)
+   formTitle:form=>{
+     const part=genClause({...m,[adv?'mdeg':'degree']:form,[adv?'mthan':'than']:null,intens:null,mintens:null,mtxt:null})
+       .find(p=>p.key===(adv?'m.manner':'m.state'));
+     return part?.en?.replace(/^the /,'')||'';
+   },
+   open:(box,edit,form)=>show(box,edit,m,adv,form)
  }));
 }

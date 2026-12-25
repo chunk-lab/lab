@@ -108,3 +108,72 @@ export function travel(g,{x=0,y=0,w,h,phase=1,prep='',target='',drag,neg,future}
   g.restore();
   return {x:bx,y:by,r,tx,ty};
 }
+
+// A literal journey changes the position of the noun itself. The container
+// and the foreground rim are the same ones used by the ball gesture.
+export function nounRoute(g,s,opts){
+ const {w,top,h,anchor,phase,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}=opts;
+ if(s.cast.length||s.state||s.passive||s.iobj||!visible('subj')||s.obj==='?'||s.actors[1]?.p)return false;
+ const falling=/^(drop|fall)$/.test(s.word);
+ if(!falling&&!/^(go|walk|run|drift|jump|hop|fly|pass|cross|swim)$/.test(s.word))return false;
+ if(s.obj&&s.place||falling&&s.obj||/asleep|despair|silence/.test(s.signature))return false;
+ const mover=art(s.subj,s.actors[0]);
+ const dest=s.place||s.obj;
+ const rel=s.preposition||(s.word==='cross'?'across':s.word==='pass'?'past':'');
+ if(!mover||!dest||!['onto','upon','off','out of','from','away from','over','through','into','past','above','under','across','toward','to','along','around','behind'].includes(rel))return false;
+ const role=s.place?'place':'obj',seen=visible(role),size=Math.min(h*.49,w*.165);
+ const target=art(dest,s.place?s.related:s.actors[1]),box=target==='box'&&['into','out of'].includes(rel);
+ const tunnel=/\btunnel\b/i.test(dest)&&rel==='through',back=['from','away from','off','out of'].includes(rel);
+ const down=falling&&!back,under=rel==='under',through=['through','across','past','behind','above','over','along'].includes(rel);
+ const onto=['onto','upon'].includes(rel),around=rel==='around';
+ const tx=down?Math.max(.3*w,Math.min(.72*w,anchor)):through||around?w*.52:w*.74;
+ const ty=top+h*(under?.31:down||onto||rel==='above'?.74:rel==='over'?.62:.52);
+ const startX=down?tx:Math.max(.13*w,Math.min(.32*w,anchor));
+ const endX=through?w*.89:rel==='toward'?tx-.24*w:rel==='to'?tx-.19*w:tx;
+ const speed=s.neg||!visible('verb')?0:s.future?.24:!seen?.18:s.progressive?.75:1;
+ const p=Math.min(1,Math.max(0,phase))*speed;
+ const t=back?1-p:p;
+ const teal='#087969',gold='#cb5a1e',navy='#29436b';
+ const lift=rel==='over'?.4:s.word==='jump'||s.word==='hop'?.27:0;
+ const route=u=>{
+   if(around)return [tx-Math.cos(u*Math.PI*2)*w*.29,ty-Math.sin(u*Math.PI*2)*h*.31];
+   const x=startX+(endX-startX)*u+(down?Math.sin(3*Math.PI*u)*h*.048:0);
+   if(down)return [x,top+h*(.16+(under?.61:.29)*u*u)];
+   const yy=ty+h*(under?.46:rel==='above'?-.44:onto||rel==='off'?-.34*u:0);
+   return [x,yy-4*h*lift*u*(1-u)];
+ };
+ const [x,y]=route(t);
+ placeInTime(startX);
+ if(seen){
+   if(box)carton(g,tx,ty,size*1.46,false);
+   else if(tunnel){
+     disk(tx,ty,w*.145,h>56?'#9eaf77':'#82926a',h*.405);
+     disk(tx,ty+h*.09,w*.098,'#42546a',h*.288);
+     line([[tx-w*.14,ty+h*.36],[tx+w*.14,ty+h*.36]],navy,4);
+   }else if(/\b(table|desk)s?$/i.test(dest))drawMark(g,'table',tx,ty,size);
+   else if(target)icon(target,tx,ty,target==='flower'?size*.54:size*.93);
+   else if(!through)line([[tx-w*.116,ty],[tx+w*.116,ty]],teal,4);
+   else{
+     disk(tx,ty,w*.22,'#8fbd9040',size*.71);
+     for(const i of [-1,1])line([[tx+i*.21*w,ty-h*.27],[tx+i*.21*w,ty+h*.27]],teal,2,[3,4]);
+   }
+   mark(role,tx,ty,size*.54,size*.56);
+ }
+ if(visible('verb')&&!s.neg){
+   const track=Array.from({length:25},(_,i)=>route(back?1-i/24:i/24));
+   line(track,gold,2,[3,5]);arrow(...track[down?11:9],...track[down?17:12],gold,2.6);
+   mark('verb',...track[12],18,18);
+ }
+ const scale=size*(down?.59:through?.8:.73);
+ if(!(seen&&(rel==='behind'||tunnel)&&Math.abs(x-tx)<w*.085)){
+   g.save();g.translate(x,y);
+   if(/^(fly|walk|run|jump|hop|swim)$/.test(s.word)&&!back)g.scale(-1,1);
+   icon(mover,0,0,scale);g.restore();
+ }
+ if(seen&&box)carton(g,tx,ty,size*1.46,true);
+ mark('subj',x,y,scale*.51,scale*.51);
+ const by=top+h+8;
+ pill(s.subj,w*.235,by,navy,w*.44,s.focus==='subj');
+ if(seen)pill(s.place||((s.preposition?s.preposition+' ':'')+dest),w*.738,by,teal,w*.48,true);
+ return true;
+}

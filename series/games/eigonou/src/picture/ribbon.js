@@ -46,7 +46,7 @@ export function ribbon(panel,{role,d,m,ready,select,guard,page='',ask='',prefix=
    let en=i?p.en:capital(p.en);
    if(!route&&ready&&i===parts.length-1&&!/[.!?]$/.test(en))en+=m.q?'?':'.';
    const label=continuations[p.role];
-   const name=label||extras[p.role]||(id==='more'?labParts.roles[p.role] || labels.more:labels[id]);
+   const name=p.role==='to'&&p.cl==='comp'?'これからの動き':label||extras[p.role]||(id==='more'?labParts.roles[p.role] || labels.more:labels[id]);
    const aux=!!m.modal&&(p.role==='aux'||p.role==='qaux')&&p.cl==='m';
    const b=chip(id,aux?(FRAME_SET.has(m.modal)?'慣用句':'助動詞'):name,en,p.key,
      current==='modal'?aux:p===target&&!route&&!ing&&current===role&&!SB.pend,

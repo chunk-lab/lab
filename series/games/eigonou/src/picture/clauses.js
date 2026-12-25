@@ -1,5 +1,6 @@
+import {illustrateChoice} from './miniature.js';
 import './degree.css';
-import {CONJS,LEX,REALMOD,ST,V,N,agrOf,clauseComplete,isPerson,newClause,nounObj,predV,setModal,vform} from '../engine.js';
+import {CONJS,LEX,REALMOD,ST,V,N,agrOf,clauseComplete,isPerson,newClause,nounObj,predHead,predV,setModal,vform} from '../engine.js';
 import {vcForms} from '../vcomp.js';
 import {reelCands} from '../reel.js';
 import {SB,sbVerbList} from '../slot.js';
@@ -35,16 +36,56 @@ export function cleanClause(m,role){
 
 // Build a complete subordinate clause off-model. Cancelling the panel must
 // leave the sentence, undo history, speech and native slot state untouched.
-function compose(box,edit,m,{kind,form,main,state,head}){
- const v=predV(m),vc=kind==='comp'&&form,want=vc&&v?.id==='want_o',caus=kind==='caus';
- const c=newClause(),sub={c},grid=document.createElement('div');
+export function clauseMenu(box){
+ const grid=document.createElement('div');
  grid.className='pic-degrees pic-clauses';box.append(grid);
+ function btn(text,note,fn,cls){
+   const b=document.createElement('button'),en=document.createElement('b'),ja=document.createElement('small');
+   b.type='button';b.onclick=fn;if(cls)b.className=cls;
+   en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
+ }
+ function step(title,prompt,rows,choose,back,allowText=false){
+   grid.replaceChildren();
+   const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
+   if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
+   const input=document.createElement('input');
+   input.type='search';input.placeholder='英語・日本語で探す';input.setAttribute('aria-label',prompt);
+   if(rows.length>14)grid.append(input);
+   function draw(){
+     const fixed=input.parentNode?input:titleEl;
+     while(grid.lastChild!==fixed)grid.lastChild.remove();
+     const q=input.value.trim().toLowerCase();
+     const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
+     function more(i){
+       for(const [en,ja,id,base] of hits.slice(i,i+16))illustrateChoice(btn(en,ja,()=>choose(id,en)),en,base);
+       if(hits.length>i+16){
+         const next=btn('次の候補','もっと見る',()=>{next.remove();more(i+16)});
+       }
+     }
+     const raw=input.value.trim();
+     const free=allowText&&/^[a-zA-Z][a-zA-Z ’\x27-]{0,59}$/.test(raw)&&!hits.some(([en])=>en.toLowerCase()===q);
+     if(free)btn(raw,"この英語を使う",()=>choose({en:raw,ja:raw}));
+     if(hits.length)more(0);
+     else if(free)return;
+     else if(q)btn('該当なし','検索をクリア',()=>{input.value='';draw()});
+     else btn('ほかの動き','動詞を選び直す',back);
+   }
+   input.oninput=draw;draw();box.scrollTop=0;
+ }
+ return step;
+}
+export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,top,previous,generic}){
+ const v=predV(m),vc=kind==='comp'&&form,want=vc&&v?.id==='want_o'&&!commit,caus=kind==='caus';
+ const c=newClause(),sub={c},step=clauseMenu(box);
+ if(adj)sub.adjId=adj.id;
  if(vc)c.vform=form;
  if(head){sub.head=head;sub.gap='s'}
  let actor=caus||main?.dt?m.obj||m.iobj:null;
- const inherited=()=>actor||m[head]||(m.passive?m.obj:m.subj)||'p:i';
+ const inherited=()=>actor||(head==='pred'?predHead(m):m[head])||(m.passive?m.obj:m.subj)||'p:i';
  function finish(){
    edit(()=>{
+     if(commit){commit(c);return}
+     if(adj){m.sobj=null;if(m.prepObj?.role==='sobj')delete m.prepObj}
      if(want){
        setModal(m,'want');
        Object.assign(m,{pred:c.pred,obj:c.obj,useObj:c.useObj,iobj:null,oadj:null,poss:null,freeObj:false});
@@ -63,38 +104,10 @@ function compose(box,edit,m,{kind,form,main,state,head}){
      m.subs[kind]=sub;
    });
  }
- function btn(text,note,fn,cls){
-   const b=document.createElement('button'),en=document.createElement('b'),ja=document.createElement('small');
-   b.type='button';b.onclick=fn;if(cls)b.className=cls;
-   en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
- }
- function step(title,prompt,rows,choose,back){
-   grid.replaceChildren();
-   const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
-   if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
-   const input=document.createElement('input');
-   input.type='search';input.placeholder='英語・日本語で探す';input.setAttribute('aria-label',prompt);
-   if(rows.length>14)grid.append(input);
-   function draw(){
-     const fixed=input.parentNode?input:titleEl;
-     while(grid.lastChild!==fixed)grid.lastChild.remove();
-     const q=input.value.trim().toLowerCase();
-     const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
-     function more(i){
-       for(const [en,ja,id] of hits.slice(i,i+16))btn(en,ja,()=>choose(id,en));
-       if(hits.length>i+16){
-         const next=btn('次の候補','もっと見る',()=>{next.remove();more(i+16)});
-       }
-     }
-     if(hits.length)more(0);
-     else if(q)btn('該当なし','検索をクリア',()=>{input.value='';draw()});
-     else btn('ほかの動き','動詞を選び直す',back);
-   }
-   input.oninput=draw;draw();box.scrollTop=0;
- }
  function verbs(title,back){
-   c.pred=null;c.obj=null;c.useObj=false;
-   const subj=c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
+   c.pred=null;c.obj=null;c.place=null;c.useObj=false;
+   // The reader in 'It is easy to read a book' is a generic person.
+   const subj=generic?'p:i':c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
    const finite=kind==='conj'||kind==='rel'||kind==='comp'&&!vc;
    const shape=finite?c.tense:form==='ing'?'ing':'base';
    const list=[];
@@ -104,8 +117,8 @@ function compose(box,edit,m,{kind,form,main,state,head}){
      const inflected=vform(x,shape,agr);
      list.push([inflected+word.slice(x.en.length),ja,id,word]);
    }
-   sortTop(list,['run','play','go','walk','swim','eat','read','study','sleep','jump','kick','watch','smile','dance']);
-   if(!caus||main.caus==='to')list.unshift([vform('be',shape,agr),'状態・ようす','be','be']);
+   sortTop(list,top||['run','play','go','walk','swim','eat','read','study','sleep','jump','kick','watch','smile','dance']);
+   if(!caus||main.caus==='to')list.splice(top?top.length:0,0,[vform('be',shape,agr),'状態・ようす','be','be']);
    step(title,'どうする？',list,(id,en)=>{
      const prefix=title+' '+en;
      if(id==='be'){states(prefix,()=>verbs(title,back));return}
@@ -113,13 +126,15 @@ function compose(box,edit,m,{kind,form,main,state,head}){
      c.pred={k:'v',id};c.useObj=x.fr==='tr';
      if(x.fr==='tr'||x.fr==='both'){
        const rows=reelCands('obj',{...c,subj}).filter(r=>N(r)&&r!==subj).map(r=>[nounObj(r),N(r).ja,r]);
+       if(['see','meet','help','visit','call'].includes(id))sortTop(rows,['p:you','p:i','p:he','p:she','p:we','p:they']);
        if(id==='play')sortTop(rows,['t:soccer','t:baseball','t:tennis','t:piano']);
-       if(x.fr==='both')rows.unshift(['このまま','目的語なし',null]);
-       step(prefix,'何を？',rows,r=>{c.obj=r;c.useObj=!!r;finish()},()=>verbs(title,back));
-     }else if(x.motion){
-       const rows=LEX.places.filter(p=>!p.hidden&&!p.loc&&p.to).map(p=>[p.to,p.jat||p.ja,p.id]);
-       rows.unshift(['このまま','行き先なし',null]);
-       step(prefix,'どこへ？',rows,id=>{c.place=id;finish()},()=>verbs(title,back));
+       if(generic&&!x.prep&&!x.tail)rows.unshift(['このまま','主役が対象',null]);
+       else if(x.fr==='both')rows.unshift(['このまま','目的語なし',null]);
+       step(prefix,'だれ・なにを？',rows,r=>{c.obj=r;c.useObj=!!r;if(!r&&generic&&!x.prep&&!x.tail)c.adjGap=id;finish()},()=>verbs(title,back));
+     }else if(x.motion||(adj||commit)&&/^(live|stay|work|study|sit|stand|sleep|wait|play|run|walk|swim)$/.test(x.en)){
+       const rows=LEX.places.filter(p=>!p.hidden&&!p.loc&&p.to).map(p=>[x.motion?p.to:p.en,x.motion?p.jat:p.ja,p.id]);
+       rows.unshift(['このまま',x.motion?'行き先なし':'場所なし',null]);
+       step(prefix,x.motion?'どこへ？':'どこで？',rows,id=>{c.place=id;finish()},()=>verbs(title,back));
      }else finish();
    },back);
  }
@@ -130,7 +145,12 @@ function compose(box,edit,m,{kind,form,main,state,head}){
    const order=[traits.default,...traits.keys];
    const rank=x=>order.includes(x[0])?order.indexOf(x[0]):order.length;
    rows.sort((a,b)=>rank(a)-rank(b));
-   step(title,'どんな？',rows,id=>{c.pred={k:'s',id};finish()},back);
+   if(!caus){
+     const places=LEX.places.map(p=>ST('ls_adv_'+p.id)).filter(Boolean).map(p=>[p.en,p.jn,p.id]);
+     rows.splice(1,0,...places.slice(0,4));rows.push(...places.slice(4));
+     for(const n of LEX.states)if(n.noun&&!n.hidden&&stateFitsSubj(ctx,n))rows.push([n.en,n.ja,n.id]);
+   }
+   step(title,caus?'どんな？':'どんな・どこに？',rows,id=>{c.pred={k:'s',id};finish()},back);
  }
  function subjects(title,back){
    step(title,'だれ・なにが？',people(false),(ref,en)=>{c.subj=ref;verbs(title+' '+en,()=>subjects(title,back))},back);
@@ -148,9 +168,9 @@ function compose(box,edit,m,{kind,form,main,state,head}){
        subjects(en,start);
      });
    }else if(kind==='rel'){
-     const ref=m[head];verbs(N(ref).en+(isPerson(ref)?' who':' that'));
+     const ref=head==='pred'?predHead(m):m[head];verbs(N(ref).en+(isPerson(ref)?' who':' that'));
    }else if(kind==='purpose')verbs('to');
-   else if(vc)verbs(verbLabel(v)+(form==='to'?' to':''));
+   else if(vc)verbs(title||verbLabel(v)+(form==='to'?' to':''),previous);
    else if(caus){
      const next=(ref,back)=>{
        actor=ref;
@@ -200,12 +220,12 @@ export function clauseActions(m){
      const main=v.fr==='cl'?v:LEX.verbs.find(x=>x.fr==='cl'&&x.en===v.en);
      if(main&&(!who||main.dt&&canUse)&&!(m.obj&&m.iobj))add('clause',main.whOnly?'if ＋ 文':'that ＋ 文','comp',{main},main.whOnly?'if she is …':'that she is …');
    }
-   if(s&&!m.sobj&&!m.degree&&window.CLADJ?.test(s.en))add('clause','that ＋ 文','comp');
+   if(s&&(!m.degree||m.degree==='very')&&(s.cl||window.CLADJ?.test(s.en)||/^(obvious|clear|true|confident|anxious|shocked|grateful)$/.test(s.en)))add('clause','that ＋ 文','comp',{adj:s},'that she is …');
  }
  if(clauseComplete(m,'main')){
    if(v&&!v.stative&&!m.passive)add('purpose','目的　to …','purpose',{},'〜するために');
    add('conj','接続詞 ＋ 文','conj',{},'and / but / because …');
-   const head=relAble(m.obj)&&!m.passive?'obj':relAble(m.subj)&&!m.passive?'subj':'';
+   const head=s?.noun?'pred':relAble(m.obj)&&!m.passive?'obj':relAble(m.subj)&&!m.passive?'subj':'';
    if(head)add('rel','関係代名詞','rel',{head});
  }
  for(const [key,name] of [['rel','関係代名詞の文'],['purpose','目的の to …'],['conj','接続詞の文'],['caus','相手の動き・状態'],['comp','続く文']]){
@@ -215,7 +235,7 @@ export function clauseActions(m){
    // Think and let cannot stand with just a direct object.
    if(change&&!base)continue;
    const complement=key==='comp'&&m.subs.comp.c.vform;
-   const label=complement?'動詞の後を名詞に':key==='comp'&&base?'文の代わりに名詞':name+'を外す';
+   const label=m.subs[key].adjId?'形容詞の続きを外す':complement?'動詞の後を名詞に':key==='comp'&&base?'文の代わりに名詞':name+'を外す';
    out.push({key:'remove-'+key,label,apply:()=>{
      delete m.subs[key];
      if(base){
@@ -223,7 +243,7 @@ export function clauseActions(m){
        if(!base.dt)m.iobj=null;
        if(base.id==='make'){m.obj=m.oadj=null;SB.np.O=null}
      }
-     if(base||complement)m.useObj=true;
+     if(base||complement&&v)m.useObj=true;
    }});
  }
  return out;

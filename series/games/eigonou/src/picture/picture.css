@@ -208,3 +208,8 @@
  .ct-eigo #slot .pic-home .is-dict .pic-tile b{font-size:12px}
  .ct-eigo #slot .pic-home .is-dict .pic-tile small{font-size:10px}
 }
+.ct-eigo #scene .elab-rig-scene .finished-order{
+  position:absolute;right:5px;top:38px;pointer-events:auto;touch-action:manipulation;
+  cursor:pointer;color:#125e58;background:#f3fffc;border:1px solid #77bfae;border-radius:14px;
+  width:61px;height:28px;padding:0;font-weight:750;font-size:12px;line-height:1.1;z-index:1;
+}

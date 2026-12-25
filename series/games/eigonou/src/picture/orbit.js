@@ -1,3 +1,5 @@
+import {related} from './related.js';
+import {mountNativeBars} from './nativeBars.js';
 import './orbit.css';
 import {ENV} from '../env.js';
 import {createStroke} from './stroke.js';
@@ -7,7 +9,7 @@ import {labParts} from './meaning.js';
 import {inkTranslation} from './ink.js';
 import {continuations} from './follow.js';
 import {phrases,phraseCue} from './phrases.js';
-import {degreeActions} from './degree.js';
+import {compass as pathsFor,titles} from './directions.js';
 import {objectPrompt,subjectTraits} from './choices.js';
 import {ribbon} from './ribbon.js';
 import {drawProperty} from './property.js';
@@ -61,10 +63,10 @@ function dir(dx,dy){return (Math.round(Math.atan2(dx,-dy)*4/Math.PI)+8)%8}
 function point(b,e){const r=b.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
 // Pointer capture stays on the stationary surface even when a menu opens under the thumb.
 // Commit once on release. A short tap never waits for a timer or a playback.
-function gesture(surface,target,guard,{start,move,end,cancel}){
+function gesture(surface,target,guard,{start,move,end,cancel,filter}){
  target.style.touchAction='none';
  target.addEventListener('pointerdown',guard(e=>{
-   if(!e.isPrimary||e.button!==0||target.disabled)return;
+   if(!e.isPrimary||e.button!==0||target.disabled||filter&&!filter(e))return;
    e.stopPropagation();e.preventDefault();
    const id=e.pointerId,x=e.clientX,y=e.clientY;
    const owner=surface.closest('#slot')||surface;owner.setPointerCapture(id);
@@ -83,14 +85,15 @@ function gesture(surface,target,guard,{start,move,end,cancel}){
 }
 export function createOrbit(){
  const stroke=createStroke();
- let sheet='',backSheet='';
+ let sheet='',backSheet='',focus='';
  function show(key){backSheet=sheet==='next'&&key?'next':'';sheet=key}
  function onPart(p,m,select){
    if(p.cl!=='m'){
      const c=m.subs[p.cl]?.c,v=predV(m);
-     show(p.cl==='comp'?(c?.vform?'vc-'+c.vform:'clause'):p.cl==='caus'?'caus-'+(c?.pred?.k==='s'&&v?.id==='caus_make'?'state':v?.caus):p.cl);
+     show(p.cl==='comp'?(c?.vform?(m.subs.comp?.adjId?'adj-':'vc-')+c.vform:'clause'):p.cl==='caus'?'caus-'+(c?.pred?.k==='s'&&v?.id==='caus_make'?'state':v?.caus):p.cl);
      return;
    }
+   if(p.addedPrep||p.role==='sobj'&&!m.sobj){show('prep');return}
    const direct={state:'C',place:'P',time:'T',manner:'M',lead:'L'}[p.role];
    if(direct){select(direct);return true}
    show(({aux:'phrases',qaux:'phrases',scope:m.mdeg==='most'?'mdeg':'degree',than:'degree',mthan:'mdeg'})[p.role]||p.role);
@@ -100,6 +103,7 @@ export function createOrbit(){
    sheet=backSheet='';
    if(next!=='V')lastWord=0;
    page=next==='V'&&prefix?'verbs':'';preview='';route='';
+   if(!next||next==='S'&&!sbM()?.subj)focus='';
    if(next==='S'||!next){subjectY=23;preWill='';prefix='';ask='';det='the'}
  }
    function question(){
@@ -108,6 +112,7 @@ export function createOrbit(){
      return {wh:prefix==='be'&&['Which','What','Whose','How'].includes(ask)?'state':whs[i],w:ask.toLowerCase(),wj:['誰が？','どれを？',prefix==='be'?'何？':'何を？','いつ？','どこ？','どう？','なぜ？','誰のものを？'][i]};
    }
  function afterPick(role,row){
+   focus=({S:'subj',V:'verb',C:'state',O:'obj',R:'iobj',T:'time',M:'manner',P:'place'})[role]||'';
    const m=sbM();
    if(role==='S'&&prefix){
      m.q=question();
@@ -614,8 +619,10 @@ export function createOrbit(){
      field.classList.add('picking');showNative();
      const title=objectPrompt(m);
      const rows=dataFor().first.slice(0,5);
-     const targets=[],slots=[0,7,1,6,2];
-     const points=[[50,18],[21,23],[79,23],[12,49],[82,49]];
+     const extra=paths().variants;
+     const inf=extra['vc-to']||extra['caus-to'];
+     const targets=[],slots=[0,7,1,6,inf?3:2];
+     const points=[[50,18],[21,23],[79,23],[12,49],inf?[82,84]:[82,49]];
      let shown=null;
      rows.forEach((row,i)=>{
        const b=ray(artBtn(row,...points[i],'orb-mini',row.en),slots[i]);
@@ -623,6 +630,15 @@ export function createOrbit(){
      });
      const hub=spot(50,50,'object','物',()=>shelf(),'tiny orb-object');
      hub.dataset.end='1';hub.dataset.via='hub';
+     // The five object pictures occupy the top of the wheel. Use the lower
+     // rays for verb complements rather than a second trip through a menu.
+     for(const [i,k,txt] of [[4,extra['vc-ing']?'vc-ing':'caus-ing','↓ …ing'],[inf?2:3,extra['vc-to']?'vc-to':extra['caus-to']?'caus-to':extra['caus-bare']?'caus-bare':'clause',extra['vc-to']||extra['caus-to']?'→ to …':extra['caus-bare']?'↘ 原形':'↘ that …']]){
+       const a=extra[k];
+       if(!a)continue;
+       field.classList.add('object-options');
+       const b=spot(i===4?50:81,i===2?49:90,'go-'+k,k.startsWith('caus-')?txt.replace(' ',' 人＋'):txt,()=>use(a),'object-link');
+       b.dataset.end='1';b.dataset.direction=i;slots.push(i);targets.push(b);
+     }
      tab.after=(dx,dy,hit,p,up)=>up&&hit===hub&&dy>30?targets[0]:hit;
      message(title+'　上は '+(rows[0]?.en||'物'));
      tab.flick=(base,dx,dy,hit)=>{
@@ -689,6 +705,7 @@ export function createOrbit(){
        const b=btn(rail,'',p,()=>use(p));b.dataset.orb=p;
        label(b,labParts.space[p]||'');
      }
+     if(ready&&paths().variants.prep)btn(rail,'','前置詞一覧',()=>open('prep'));
      btn(rail,'','ほかの場所',()=>shelf());
      let moved=false,high=false,own=false,lastPoint=null;
      function drag(dx,dy,e){
@@ -712,9 +729,71 @@ export function createOrbit(){
          }else if(k&&moved&&ways.includes(k))use(k);else redraw();
        }});
    }
+   let menu;
+   function paths(){
+     if(!menu){
+       const list=continuations(m,{select,show:open,ready});
+       menu={list,...pathsFor(m,d||{model:{parts:[]}},list,focus)};
+     }
+     return menu;
+   }
+   function use(a){
+     if(a.go)a.go();
+     else if(a.apply)edit(a.apply,'edit','',true);
+     else open(a.key);
+   }
    function done(){
-     if(!inkTranslation(help))message('絵や帯をタップして変更');
      showNative();
+     if(!d||!ready){message('絵や帯をタップして変更');return}
+     const {primary,label:pos,role:current}=paths();
+     field.classList.add('routed');
+     if(primary[6])field.style.setProperty('--west','17%');
+     if(primary[2])field.style.setProperty('--east','18%');
+     const source=panel.querySelector('[data-lab-key="m.'+current+'"]');
+     source?.classList.add('route-source');
+     const actions=btn(help,'',pos+'から ▾',()=>open('next'));
+     actions.setAttribute('aria-label',pos+'からつながる表現の一覧');
+     const gloss=el(help,'span','');
+     if(!inkTranslation(gloss))gloss.textContent='絵からフリック';
+     btn(help,'','▶',()=>{scene.replay();scene.speak('play',d)}).setAttribute('aria-label','動きを再生');
+     const points=[[50,10],[83,10],[90.6,47],[83,90],[50,90],[17,90],[9.4,47],[17,10]];
+     const targets=primary.map((a,i)=>{
+       if(!a)return null;
+       const region=i===2||i===6?'flank':i>=3&&i<=5?'south':'north';
+       const b=spot(...points[i],'go-'+a.key,null,()=>use(a),'ray '+region);
+       b.dataset.end='1';b.dataset.direction=i;
+       b.setAttribute('aria-label',arrows[i]+' '+a.label+' '+a.short);
+       el(b,'i','',arrows[i]);el(b,'b',a.short.length>8?'dense':'',a.short);
+       return b;
+     });
+     tab.preview=b=>{
+       const a=primary[targets.indexOf(b)];
+       if(a)gloss.textContent=a.label+(a.example?'　'+a.example:'');
+       else if(!inkTranslation(gloss))gloss.textContent='絵からフリック';
+     };
+     // Capture on the disposable field. The native stage survives redraws,
+     // so attaching another listener to that stage on every edit would leak.
+     function aim(dx,dy,e){
+       const hit=tab.hit({x:e.clientX,y:e.clientY});
+       return Math.hypot(dx,dy)<19?null:hit||targets[dir(dx,dy)];
+     }
+     function bind(node,filter,tap){
+       gesture(field,node,guard,{filter,
+         move:(x,y,e)=>tab.light(aim(x,y,e)),
+         cancel:()=>tab.light(null),
+         end:(x,y,e)=>{
+           if(!field.isConnected)return;
+           const target=aim(x,y,e);
+           tab.light(null);
+           if(target)use(primary[targets.indexOf(target)]);
+           else if(Math.hypot(x,y)<19)tap(e);
+         }
+       });
+     }
+     bind(field,e=>stage.contains(e.target),e=>{
+       stage.querySelector('canvas')?.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:e.clientX,clientY:e.clientY}));
+     });
+     if(source&&current!=='verb')bind(source,null,()=>source.click());
    }
    function form(k){
      const id=(m.tense.startsWith('past')?'past':m.tense.startsWith('fut')?'fut':'')+k;
@@ -727,6 +806,11 @@ export function createOrbit(){
      const box=el(field,'div','follow-content');
      // A panel only changes the sentence on a committed choice.
      function apply(fn,spoken,text){
+       const key=sheet;
+       focus=['caus-bare','caus-to','caus-ing','caus-state'].includes(key)?'@caus':
+         ['vc-to','vc-ing','adj-to','adj-ing','clause'].includes(key)?'@comp':
+         ['conj','rel','purpose'].includes(key)?'@'+key:key.startsWith('mdeg')||key==='adv-intens'?'manner':key.startsWith('degree')||key.startsWith('adj-')||key==='intens'?'state':
+         key==='prep'||key==='first-prep'||key==='sobj'?'sobj':key==='with'?'with':key==='freq'?'freq':key==='sadj'?'subj':key==='oadj'?'obj':'';
        edit(fn,spoken,text,true);
      }
      if(sheet==='phrases'||sheet==='be-phrases'){
@@ -734,8 +818,7 @@ export function createOrbit(){
        phrases(box,{m,commit,edit:apply,select,guard,focus:sheet==='be-phrases'?'be':''});
        return;
      }
-     function cards(actions){
-       const grid=el(box,'div','follow-actions');
+     function cards(actions,grid=el(box,'div','follow-actions')){
        for(const a of actions){
          const b=btn(grid,'',a.label,a.go||(a.apply?()=>apply(a.apply):()=>open(a.key)));
          if(a.example)el(b,'small','',a.example);
@@ -748,11 +831,26 @@ export function createOrbit(){
        cards(dict.filter(([k])=>k!=='O'||v.fr==='tr'||v.fr==='both').map(([key,label])=>({key,label,go:()=>select(key,'dict')})));
        return;
      }
-     const list=continuations(m,{select,show:open,ready});
-     const page=list.find(a=>a.key===sheet);
-     if(page?.open){message(page.label);page.open(box,apply);return}
-     message('この文に何をつなげる？');
-     cards(list);
+     const {variants,directions,label:pos,word}=paths();
+     if(sheet==='related'){
+       message(pos+'の例文');box.classList.add('related');
+       related(box,paths(),ui.api);return;
+     }
+     const choice=variants[sheet];
+     if(choice?.open){message(choice.label);choice.open(box,apply);return}
+     message(pos+'から、何をつなげる？');
+     const chips=el(box,'div','part-select');
+     for(const p of parts){
+       if(p.cl!=='m'||!['subj','verb','state','obj','iobj','place','sobj','time','freq','manner','with'].includes(p.role))continue;
+       btn(chips,'',p.en,()=>{focus=p.role;sheet=backSheet='';redraw()},paths().role===p.role);
+     }
+     const grid=el(box,'div','follow-actions');
+     if(word)btn(grid,'related-search','「'+word+'」の続きがわかる例文',()=>open('related'));
+     for(const [i,group] of directions.entries()){
+       if(!group.length)continue;
+       el(grid,'span','ray-title',arrows[i]+' '+titles[i]);
+       cards(group,grid);
+     }
    }
    if(sheet)follow();else methods[role]();
    const controls=el(panel,'div','orb-bar');
@@ -774,7 +872,7 @@ export function createOrbit(){
    const nextButton=()=>{btn(foot,'follow-next','つづき',()=>open('next')).dataset.follow='next'};
    if(sheet){
      btn(foot,'',backSheet?'‹ つづき':'‹ 絵に戻る',()=>open(backSheet));
-     if(sheet!=='next')nextButton();
+     if(sheet!=='next'&&!backSheet)nextButton();
      if(ready&&sheet==='next')btn(foot,'pic-finish','完成 ✓',ui.finish);
    }else{
      if(ui.takeBack){
@@ -790,16 +888,16 @@ export function createOrbit(){
        phraseButton();
      }else if(role==='V'||role==='C'){
        btn(foot,'','絵で探す',()=>select(role,'browse'));phraseButton();
+       if(role==='V'&&!ready&&paths().variants['noun-prep'])nextButton();
        if(ready){nextButton();btn(foot,'pic-finish','完成 ✓',ui.finish)}
      }else if(role==='O'||role==='R'||role==='more'){
-       const degree=ready&&degreeActions(m)[0];
+
        if(role==='O'&&!page){
          btn(foot,'','人を選ぶ',()=>sub('people'));
          if(v?.dt&&!m.iobj)btn(foot,'','誰に？',()=>select('R'));
        }
        if(role==='R')btn(foot,'','物から',()=>select('O'));
-       if(role==='more'&&!degree)btn(foot,'','＋ 経路',()=>select('P'));
-       if(role==='more'&&degree)btn(foot,'follow-next','比べる',()=>open(degree.key)).dataset.follow=degree.key;
+       if(role==='more')btn(foot,'','＋ 経路',()=>select('P'));
        phraseButton();nextButton();
        if(ready)btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else if(ready){
@@ -810,6 +908,10 @@ export function createOrbit(){
        if(role==='S'&&prefix)btn(foot,'','物を選ぶ',()=>sub('things'));
      }
    }
+   if(ready){
+     mountNativeBars(controls,{m,edit,guard,applyModal,redraw});
+     btn(top,'','読上げ',()=>scene.speak('manual',d));
+   }else{
    const tools=el(controls,'div','orb-tools');
    for(const [name,key] of [['× 否定','neg'],['? 疑問','q'],['受身','passive']]){
      const b=btn(tools,'',name,()=>edit(()=>{m[key]=key==='q'?(m.q?null:{wh:null}):!m[key]}),m[key]);
@@ -824,13 +926,18 @@ export function createOrbit(){
    }
    if(parts.length)btn(tools,'','読上げ',()=>scene.speak('manual',d));
    else btn(tools,'','試聴',()=>scene.speak('test',null,'I am happy.'));
+   }
    // Measure after the footer is mounted. Reusing the same stage may leave
    // ResizeObserver silent when the final box is the same size as before.
-   if(d&&stage.parentNode===field)scene.preview(d,stage);
+   if(d&&stage.parentNode===field){
+     const clause=focus.startsWith('@')&&focus.slice(1);
+     const detail=role==='more'&&clause&&d.model.scenes[clause];
+     scene.preview(detail?{...d,focus:'verb',model:{...d.model,key:clause}}:d,stage);
+   }
 
  }
  return {draw,reset,afterPick,show,onPart,
-   menu:()=>({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet}),
-   restore:state=>{({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet}=state)},
+   menu:()=>({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}),
+   restore:state=>{({page,prefix,ask,route,det,subjectY,preWill,sheet,backSheet,focus}=state)},
    cancel(){measureHeads?.disconnect();stroke.cancel()},dispose(){measureHeads?.disconnect();stroke.dispose()},supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
 }

@@ -375,14 +375,21 @@ export function dkModalRail(m){
  const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===(m.modal||null)));
  return '<div class="dkmb"><i class="dkln"></i>'+DK_MB.map((x,i)=>'<span class="dkd '+(i===ci?'on ':'')+((x[0]===null||al.includes(x[0]))?'':'off')+'" data-i="'+i+'">'+(x[0]||'ー')+'</span>').join('')+'</div>';
 }
-export function sbDockHtml(m){ SB.dk=[]; const mb=(id)=>id?MD(id).en:'ー';
- const cur=String(m.subj||'').replace(/^p:/,''); const SG=[['i','you','he','she','we','they'],['it','this','that','these','those']].find(x=>x.includes(cur))||['i','you','he','she','we','they']; const pv=predV(m), ps=predS(m);
+// 絵の画面では完成画面のイベント表を触らず、同じ部品を編集操作に結び直す。
+export function sbDockHtml(m,inline=false){
+ if(!inline) SB.dk=[];
+ const wire=(key,fn)=>inline?'data-control="'+key+'"':'data-dk="'+dkAct(fn)+'"';
+ const mb=(id)=>id?MD(id).en:'ー';
+ const cur=String(m.subj||'').replace(/^p:/,'');
+ const people=['i','you','he','she','we','they'],things=['it','this','that','these','those'];
+ const SG=things.includes(cur)||/^t:/.test(m.subj)?things:people;
+ const pv=predV(m), ps=predS(m);
  const mc=m.modal||null; const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===mc));
  let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(DK_MB[ci][1])+'</small></div>';
  // 1) 主語バー
- h+='<div class="dkr"><span class="dklab n">だれが</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" data-dk="'+dkAct(()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'"><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
+ h+='<div class="dkr"><span class="dklab n">'+(SG===things?'何が':'だれが')+'</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(m.than==='p:'+id||m.mthan==='p:'+id) ok=false; if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" '+wire('p:'+id,()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
  // 2) 助動詞バー（なぞると変わる）＋ 否定・疑問・受身
- const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" data-dk="'+dkAct(()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'">'+lab+'</span>';
+ const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" '+wire(k,()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'>'+lab+'</span>';
  h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+dkModalRail(m)+'</div>';
  return h+'</div>'; }
 
@@ -511,7 +518,7 @@ window.SB_AUTOHIDE=false;
  onDoc('pointerdown',()=>clearTimeout(tm),true);
  onDoc('pointerup',e=>{ if(!window.SB_AUTOHIDE||!APP.finished||APP.finStage==='ja') return; const t=e.target&&e.target.closest?e.target:null; if(!t) return; if(t.closest('#tline')) arm(300); else if(t.closest('.finbar,.subjbar')) arm(3000); },true); })();
 if(document.readyState!=='loading') setTimeout(sbInit,0); else onDoc('DOMContentLoaded',()=>setTimeout(sbInit,0));
-(function(){ let st=null, sup=false; const BARS='.slbar,.subjbar,.mbrow';
+(function(){ let st=null, sup=false; const BARS='.slbar,.subjbar:not(.lab-native .subjbar),.mbrow';
  const pill=(el)=>el&&el.closest?el.closest('.mbstop'):null; const barOf=(el)=>el&&el.closest?el.closest(BARS):null;
  const live=(b)=>!!(b&&APP.finished&&b.matches('.subjbar,.mbrow')); const kind=(b)=>b.matches('.mbrow')?'m':b.matches('.subjbar')?'s':'k';
  const key=(q)=>q.dataset.fa||q.dataset.a||q.textContent;

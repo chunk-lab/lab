@@ -1,5 +1,6 @@
 import {art,shapes,drawProperty,hasProperty} from './property.js';
-import {travel} from './travel.js';
+import {drawMark} from './marks.js';
+import {travel,nounRoute} from './travel.js';
 import {rig} from './rig.js';
 import {labParts} from './meaning.js';
 // Logical coordinates are CSS pixels; canvas backing resolution is managed by the controller.
@@ -390,47 +391,93 @@ export const labPaint=(()=>{
      const hasVerb=visible('verb')||s.form==='exist';
      const cy=mid+area*.03,d=Math.min(w*.245,area*.92),size=Math.min(47,d*.62);
      const kind=s.type.path,ac=inkT;
-     const p=neg?0:future&&r>=1?0:flow;
+     const p=neg?0:future?.42*flow:flow;
      const subj=flip?!!s.subj&&visible('by'):visible('subj');
      const obj=flip?visible('subj'):visible('obj')&&visible('state')&&visible('thing');
      const focusS=focus===(flip?'by':'subj'),focusO=focus===(flip?'subj':'obj')||focus==='state'||focus==='thing';
-     function node(x,text,entity,cast,active,color,y=cy,scale=1){
-       const v=size*scale;
-       mark(cast===s.cast||text===s.subj?(flip?'by':'subj'):text===s.place?'place':s.state?'state':flip?'subj':'obj',x,y,v*.81,v*.81);
-       disk(x,y,v*.7,active?'#ffffff':'#ffffffb0');
-       if(active)pulse(x,y,v*.72,color);
-       if(cast?.length)members(cast,x,y,v*.49);
-       else{
-         const key=art(text,entity);
-         if(key)icon(key,x,y,v*.94);
-         else if(text==='?')label('?',x,y,.82*v,color);
-         else{
+     // Use the same joint rig for both sides of a meaning diagram. The
+     // receiving character faces the action instead of looking offscreen.
+     function figures(names,x,y,v,toRight,acting){
+       const n=names.length,k=Math.min(area*.92,v*(n>1?1.8:2.09))/332;
+       const walk=acting&&hasVerb&&!neg&&['steps','fast'].includes(s.type.icon)&&['across','in','away'].includes(kind);
+       const mood=acting&&hasVerb&&!neg
+         ?({laugh:'happy',smile:'happy',cry:'sad',weep:'sad',sleep:'tired',rest:'relaxed',celebrate:'excited',welcome:'kind',greet:'kind'})[s.word]:'';
+       for(let i=n-1;i>=0;i--){
+         const name=names[i],cx=x+(i-(n-1)/2)*k*147;
+         const pose=mood?rig.mood(mood,p):walk?rig.pose(s.type.icon==='steps'?'walk':'run',p,'book'):rig.pose('idle',p,'book');
+         if(acting&&hasVerb&&!neg&&!mood&&!walk){
+           if(rig.moods.includes(s.expression))pose.mood=s.expression;
+           pose.gaze=p*.6;
+           pose.head+=.09*Math.sin(p*PI);
+         }
+         const base=y+k*154;
+         disk(cx,base+1,k*58,'#57341724',k*8);
+         g.save();g.translate(cx,base);g.scale(toRight?k:-k,k);
+         for(const layer of ['back','front'])rig.person(g,name.replace('Peer',''),pose,layer,name.endsWith('Peer'));
+         g.restore();
+         if(n>1&&name==='i')pill('I',cx-27*k,y+75*k,people.i,20,true,10);
+       }
+     }
+     const compactTag=Math.min(w*.298,Math.abs(b-a)*.48);
+     function node(x,text,entity,cast,active,color,y=cy,scale=1,role='obj'){
+       // A tall finished scene has more room than the short swipe preview.
+       // Leave space for the ponytail, the other person and the action sign.
+       const boost=cast?.length===1?Math.min(1.72,(Math.min(x,w-x)-3)/(size*.9),w*.22/size):1;
+       const v=size*scale*Math.max(1,Math.min(boost,area/(size*2.5)));
+       mark(role,x,y,v*.81,v*(cast?.length?1.07:.81));
+       const actor=role==='by'||!flip&&role==='subj';
+       if(cast?.length){
+         if(active||cast.length>1)box(x-v*.82,y-v*1.02,v*1.64,v*2.02,'#ffffff60',13,color+(active?'bc':'55'),active?2.2:1.35);
+         figures(cast,x,y,v,actor?!flip:flip,actor);
+       }else{
+         disk(x,y,v*.7,active?'#ffffff':'#ffffffb0');
+         if(active)pulse(x,y,v*.72,color);
+         // A noun modifier describes the head. It must not replace it (a book
+         // on the table still shows the book, with the table in the callout).
+         const head=s.attached?.post&&s.attached.role===role&&text.endsWith(s.attached.en)
+           ?text.slice(0,-s.attached.en.length).trim():text;
+         const key=art(head,entity);
+         if(text==='?'||/^(what|who|where|when|which|whose|how|why)$/i.test(text))drawMark(g,'ask',x,y,v*.9,p);
+         else if(/^(?:here|there)$/i.test(text))drawMark(g,'anchor',x,y,v*(/^here$/i.test(text)?1:.56),p);
+         else if(key){
+           if(/^(?:.* )?(?:desk|table)s?$/i.test(head)){
+             drawMark(g,'table',x,y,v,p);
+           }else if(key==='flower')icon(key,x,y+v*.35,v*.58);
+           else icon(key,x,y,v*.94);
+         }else if(/^(it|this|that|these|those)$/i.test(text)){
+           // Deictic reference: one or more focal points near or far.
+           const far=/^th(a|os)/i.test(text),side=/^(these|those)$/i.test(text)?[-1,1]:[0];
+           for(const i of side)disk(x+i*v*.19,y+v*(far?-.25:.18),v*(far?.12:.16),teal);
+           if(!/^it$/i.test(text))arrow(x-v*.4,y+v*.46,x-v*.16,y+v*(far?-.06:.27),gold);
+         }else{
            const detail=entity?.ja||text;
-           box(x-w*.146,y-12,w*.292,24,white,10,color+'4d');
-           label(detail,x,y,captionSize,color,w*.28);
+           const lineW=Math.min(w*.138,x-3,w-x-3);
+           box(x-lineW,y-12,2*lineW,24,white,10,color+'4d');
+           label(detail,x,y,captionSize,color,2*lineW-6);
          }
        }
-       pill(text,x,floor+8,color,w*.35,active);
+       pill(text,x,floor+8,color,compactTag,active);
      }
      if(s.form==='exist'){
        const m=w*atTime(.33,.5,.67),expand=.64+.36*p;
        box(m-w*.31*expand,top+1,w*.62*expand,bottom-top-4,'#d8f1db99',15,teal,2);
-       if(visible('thing'))node(m,s.obj,s.actors[1],labParts.cast(s.actors[1]?.p?'p:'+s.actors[1].id:'',s.actors[1]),true,teal,cy,.65+.35*p);
+       if(visible('thing'))node(m,s.obj,s.actors[1],labParts.cast(s.actors[1]?.p?'p:'+s.actors[1].id:'',s.actors[1]),true,teal,cy,.65+.35*p,'thing');
        if(s.place&&visible('place'))pill(s.place,w*.2,top+11,teal,w*.34,true);
        return;
      }
      if(subj&&s.cast.length&&!flip&&!s.place&&!s.iobj&&
         (s.state||!s.obj&&['sleep','laugh','smile','cry','think','rest','sit','stand','wait','jump','swim'].includes(s.word))){
-       const x=w*atTime(.2,.5,.69),y=cy+size*.1;
+       const x=w*atTime(.2,.5,.69),y=cy;
        placeInTime(x);
-       node(x,s.who==='we'?'We · 自分も':s.who==='they'?'They · 自分以外':s.subj,s.actors[0],s.cast,focusS,people[s.who]||blue,y);
+       node(x,s.who==='we'?'We · 自分も':s.who==='they'?'They · 自分以外':s.subj,s.actors[0],s.cast,focusS,people[s.who]||blue,y,1,'subj');
        if(hasVerb){
          const target=s.state?(obj&&s.obj||'?'):s.word;
          const emoji={sleep:'💤',laugh:'😆',smile:'🙂',cry:'😢',think:'💭',rest:'💤',wait:'⏳',jump:'↟',swim:'🏊',happy:'😊',sad:'😢',hungry:'🍽',busy:'⏰',fine:'🙂',tired:'😴'}[target.toLowerCase()];
-         const tx=Math.min(.88*w,x+size*1.45),ty=cy-size*(.15+.3*p);
+         const tx=fit(x+(position>.1?-1:1)*size*1.58,w*.15,w*.85),ty=cy-size*(.15+.3*p);
          mark(s.state?'state':'verb',tx,ty,size*.8,size*.7);
          if(!neg)pulse(x,y,size*(.75+.3*p),teal);
-         if(emoji)icon(emoji,tx,ty,size*.89);
+         if(!s.state&&['think','wait'].includes(s.word))drawMark(g,s.word==='think'?'thought':'anchor',tx,ty,size*.89,p);
+         else if(emoji)icon(emoji,tx,ty,size*.89);
          else pill(target,tx,ty,teal,w*.3,true);
          if(emoji&&s.state)pill(target,tx,floor+8,teal,w*.29,focusO);
        }
@@ -443,26 +490,28 @@ export const labPaint=(()=>{
      }
      mark('verb',m,cy,d*.49,area*.46);
      const lo=m-d*.51,hi=m+d*.51;
-     let path=focus==='place'&&s.place?'space':kind,iconName=s.type.icon;
+     let path=(focus==='place'&&s.place||focus==='sobj'&&s.sobj)?'space':kind,iconName=s.type.icon;
      if(hasVerb){
        const dir=flip?-1:1,L=flip?hi:lo,R=flip?lo:hi;
        const y=cy+d*.27;
        const y1=cy-d*.15;
        const sz=d*.41;
        function dot(x,y,sc=1,col=gold){disk(x,y,Math.max(2,sz*.19*sc),col)}
+       const sign=iconName==='chat'&&s.word==='show'?'show':iconName;
        const symbol=glyphs[iconName];
-       if(!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path)&&symbol)icon(symbol,m,y1,sz);
+       const core=(x,y,size)=>drawMark(g,sign,x,y,size,p)||(symbol?icon(symbol,x,y,size):false);
+       if(!['space','hide','lost','find','grow','shrink','change','build','appear','wish','inside','keep','repeat','orbit','split','open','close'].includes(path))core(m,y1,sz);
        switch(path){
-        case 'space':space(m,cy,d,s.preposition,effect);break;
+        case 'space':space(m,cy,d,s.preposition,opts.sequence?flow:effect);break;
         case 'hide':case 'lost':case 'find':case 'appear':{
           const z=['find','appear'].includes(path)?p:1-p;
-          disk(m,cy,d*.38,'#fff9ec');g.save();g.globalAlpha=.15+.85*z;icon(symbol||'✦',m,cy,sz);g.restore();
+          disk(m,cy,d*.38,'#fff9ec');g.save();g.globalAlpha=.15+.85*z;core(m,cy,sz);g.restore();
           if(z<.93)line([[lo+.2*d,cy+.26*d],[hi-.2*d,cy-.26*d]],ac,3);
           else pulse(m,cy,d*.36,ac);break;
         }
         case 'wish':{
           disk(m-d*.42,cy+d*.22,d*.05,white);disk(m-d*.26,cy+d*.11,d*.09,white);
-          disk(m+.06*d,cy-.08*d,d*(.26+.14*p),white,d*.31);label(symbol||'?',m+.06*d,cy-.08*d,sz*(.67+.38*p),red,sz*1.32);break;
+          disk(m+.06*d,cy-.08*d,d*(.26+.14*p),white,d*.31);core(m+.06*d,cy-.08*d,sz*(.67+.38*p));break;
         }
         case 'keep':case 'inside':{
           const xd=m+(path==='inside'?(1-p)*d*.43:0);
@@ -474,14 +523,14 @@ export const labPaint=(()=>{
           const radius=d*(path==='keep'?.23+.13*p:.36);
           box(m-radius,cy-radius,2*radius,2*radius,'#ffffffb0',11,ac,2);
           if(iconName==='state'||iconName==='link')label(iconName==='link'?'∞':'＝',m,cy,sz,teal);
-          else if(symbol&&!v)icon(symbol,xd,cy,sz);
+          else if(symbol&&!v)core(xd,cy,sz);
           else{dot(xd,cy,1.35);arrow(m+d*.56,cy,m+d*.3,cy,teal,2)}
           if(path==='keep')line([[lo,cy],[m-d*.36,cy]],ac,2);break;
         }
         case 'change':case 'grow':case 'shrink':case 'build':{
           const rev=path==='shrink';
           const s1=path==='change'?1:.4+.9*(rev?1-p:p);
-          if(symbol)icon(symbol,m,y1,sz*s1);
+          if(symbol||iconName==='blocks')core(m,y1,sz*s1);
           else{const rr=d*.35*s1;box(m-rr/2,y1-rr/2,rr,rr,p>.55?teal:gold,Math.max(1,rr*(1-p)/2))}
           arrow(L,y,R,y,ac,2.2);dot(L+(R-L)*p,y,.8);break;
         }
@@ -498,7 +547,7 @@ export const labPaint=(()=>{
         }
         case 'repeat':case 'orbit':{
           const rad=.35*d; pulse(m,cy,rad,ac);dot(m+rad*Math.cos(TAU*p),cy+rad*Math.sin(TAU*p));
-          if(symbol)icon(symbol,m,cy,sz*.87);break;
+          core(m,cy,sz*.87);break;
         }
         case 'up':case 'down':{
           const dy=d*.29*(path==='up'?-1:1);
@@ -527,22 +576,27 @@ export const labPaint=(()=>{
           if(path==='follow')dot(start+(end-start)*Math.max(0,p-.25),y,.7,teal);
         }
        }
-       const detail=focus==='place'?s.place:isVerb||focus==='aux'?s.type.cue:part?.en||s.displayVerb;
-       if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,w*.32,true,Math.max(10,captionSize-1));
+       const detail=focus==='place'?labParts.space[s.preposition]:isVerb||focus==='aux'?s.type.cue:part?.en||s.displayVerb;
+       if(detail&&detail!==s.obj&&detail!==s.subj&&detail!==s.iobj)pill(detail,m,floor+8,inkT,Math.min(w*.32,Math.abs(b-a)-compactTag-5),true,Math.max(10,captionSize-1));
      }
      let left=s.subj.replace(/^./,z=>z.toUpperCase());
      if(s.who==='we')left='We · 自分も';if(s.who==='they')left='They · 自分以外';
      if(subj&&left)placeInTime(a);
-     if(subj&&left)node(a,left,s.actors[0],s.cast,focusS,people[s.who]||blue);
+     if(subj&&left)node(a,left,s.actors[0],s.cast,focusS,people[s.who]||blue,cy,1,flip?'by':'subj');
      const to=s.iobj&&visible('iobj');
      if(to&&(focus==='iobj'||!s.obj||!obj)){
-       node(b,s.iobj,s.actors[2],s.receivers,true,teal);
+       node(b,s.iobj,s.actors[2],s.receivers,true,teal,cy,1,'iobj');
      }else if(obj&&s.obj){
-       let t=s.actors[1],members=t?.p?labParts.cast('p:'+t.id,t):[];
-       node(b,s.obj,t,members,focusO,teal);
-       if(to)pill(s.iobj,b,top+6,teal,w*.32,true,10.5);
+       let t=s.actors[1],others=t?.p?labParts.cast('p:'+t.id,t):[];
+       node(b,s.obj,t,others,focusO,teal,cy,1,s.state?'state':flip?'subj':'obj');
+       if(to){
+         const tagY=top+9;
+         if(s.receivers.length)members(s.receivers,b-w*.117,tagY,11);
+         pill(s.iobj,b+w*.027,tagY,teal,w*.24,true,10.5);
+         mark('iobj',b,tagY,w*.12,13);
+       }
      }else if(visible('place')&&s.place){
-       node(b,s.place,null,[],focus==='place',teal);
+       node(b,s.place,s.related,s.relatedCast,focus==='place',teal,cy,1,'place');
      }else if(!to&&s.state&&s.form!=='exist'&&visible('state')){
        label('?',b,cy,22,teal);
      }
@@ -553,7 +607,7 @@ export const labPaint=(()=>{
      if(s.neg&&isVerb)return [s.displayVerb,'しない・成り立たない'];
      if(s.state&&isVerb&&!visible('state'))return [s.displayVerb,'どんな？'];
      if(s.question&&focus==='qaux')return [spoken,'本当かな？'];
-     if(focus==='place')return [place,labParts.space[s.preposition]||ja||'場所'];
+     if(focus==='place'||focus==='sobj')return [focus==='place'?place:s.sobj,labParts.space[s.preposition]||ja||labParts.roles[focus]];
      if(focus==='aux'||focus==='time')return [spoken||s.displayVerb,focus==='time'?ja:s.modal&&spoken?ja:s.perfect?'基準の時点につながる':s.progressive?'動きの途中':s.future?'これから':s.past?'今より前':'今・ふだん'];
      if(focus==='subj'){
        if(s.passive)return [spoken,'働きかけを受ける'];
@@ -570,7 +624,7 @@ export const labPaint=(()=>{
    const path=visible('place')?s.place.toLowerCase():'';
    let negX=w*.5;
    const way=path.startsWith('out of ')?'out of':path.split(' ')[0];
-   if(s.word==='be'&&s.state&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
+   if(s.state&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive){
      const actors=s.cast, count=actors.length;
      // Open arms extend well beyond the torso on the happy jump.
      const gap=(count-1)*145, reach=feeling==='happy'?137:feeling==='excited'?116:88;
@@ -590,7 +644,7 @@ export const labPaint=(()=>{
        mark('subj',x,floor-245*scale,70*scale,65*scale);
        mark('state',x,floor-130*scale,90*scale,62*scale);
      });
-     if(visible('state'))pill(s.obj,middle,floor+10,teal,w*.65,true);
+     if(visible('state'))pill(s.obj,middle,floor+10,teal,w*.47,true);
    }else if(s.word==='be'&&s.state&&!s.cast.length&&!s.passive&&!s.place&&!s.iobj&&
             s.form!=='exist'&&subject&&subject!=='?'&&hasProperty(feeling)){
      // Replay reveals the neutral subject first, then the selected property.
@@ -630,7 +684,8 @@ export const labPaint=(()=>{
          pill(path,pt.tx,floor+6,teal,w*.57,true);
        }
      }
-   }else if(s.rig)animateActors();else diagram();
+   }else if(s.rig)animateActors();
+   else if(!nounRoute(g,s,{w,top,h:area,anchor,phase:flow,visible,mark,pill,icon,line,arrow,disk,placeInTime,art,drawMark}))diagram();
    // Keep the real subject on the timeline. Compare the property, not
    // the character's size. Reveal the peer only when its word is reached.
    if(s.state&&visible('state')&&!neg&&['more','as','most'].includes(s.degree)&&
@@ -653,10 +708,33 @@ export const labPaint=(()=>{
      pill(note,x,y+size*.65,teal,w*.25,true,11);
      mark(most?'scope':'than',x,y,size*.6,size*.68);
    }
+   // A modifier takes the open side of the subject. The state, actor,
+   // and time reference remain visible while the relation is selected.
+   const modifier=s.sobj||s.attached?.en;
+   const modifierRole=s.sobj?'sobj':s.attached?.role;
+   if(modifier&&visible(modifierRole)&&!['more','most','as'].includes(s.degree)&&
+      (s.sobj||modifierRole!=='place'||s.obj||s.rig)){
+     // With a subject and a direct object already on screen, reserve a small
+     // callout instead of painting over either participant.
+     const compact=!s.rig&&(s.obj||s.place)&&!(s.state&&rig.moods.includes(feeling));
+     const x=compact?w*(modifierRole==='subj'?.26:.76):position>.35?w*.17:w*.83;
+     const y=compact?top+10:mid+area*.03,rad=compact?11:Math.min(area*.28,w*.078);
+     const visual=art(modifier,s.related);
+     const hasImage=s.relatedCast?.length||visual;
+     const cx=x-(compact?w*.133:0);
+     if(hasImage){
+       disk(cx,y,rad+1,'#fffdfa');
+       if(s.relatedCast?.length)members(s.relatedCast,cx,y,rad*.76);
+       else if(/\b(table|desk)s?$/i.test(modifier))drawMark(g,'table',cx,y,rad*1.5);
+       else icon(visual,cx,y,rad*1.35);
+     }else if(!compact)label(s.related?.ja||s.attached?.ja||modifier,x,y,11,teal,w*.27);
+     pill(modifier,x+(compact&&hasImage?12:0),compact?y:floor+8,teal,w*.292,true,11);
+     mark(modifierRole,x,y,w*.13,rad);
+   }
    if(blocked&&visible('verb')){
      const text=neg?'×　否定':s.question?'?　疑問':s.modalText||s.modal;
      pill(text,w*.83,top+9,neg?red:inkT,w*.31,true,11);
-     if(neg){let x=negX,y=mid+area*.22,a=10*u;disk(x,y,a*1.45,white);for(const f of [-1,1])line([[x-a*f,y-a],[x+a*f,y+a]],red,3.7)}
+     if(neg){let x=negX,y=mid+area*.22,a=10*u*(.66+.34*ease(r*1.7)+.22*Math.sin(PI*r));disk(x,y,a*1.45,white);for(const f of [-1,1])line([[x-a*f,y-a],[x+a*f,y+a]],red,3.7)}
    }
    if(!opts.hasTimeBar)time();
    if(opts.choosing){g.restore();return}

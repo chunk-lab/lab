@@ -3,19 +3,172 @@ import {labParts} from './meaning.js';
 
 // One image lookup for the word list, property previews and finished scene.
  const shapes=new Set(['box','flower','apple','book','ball']);
- const symbols=[[/\b(stone|pebble)\b/,'🪨'],[/\bcan\b/,'🥫'],
-  [/sunny|sunshine|\bsun\b/,'☀️'],[/rain|storm/,'🌧️'],[/snow|winter/,'❄️'],[/cloud/,'☁️'],[/wind/,'💨'],[/fire|hot/,'🔥'],[/light|bright|idea/,'💡'],[/happy|smile|glad|happy/,'😊'],[/sad|upset|cry/,'😢'],[/angry/,'😠'],[/tired|sleep/,'😴'],[/cold/,'🧊'],[/sick/,'🤒'],[/heart|kind|love/,'❤️'],
-  [/\bcat(s)?\b/,'🐈'],[/dog|puppy/,'🐕'],[/horse/,'🐎'],[/chick/,'🐤'],[/bird/,'🐦'],[/fish/,'🐟'],[/rabbit/,'🐇'],[/butterfly/,'🦋'],[/lion/,'🦁'],[/cow/,'🐄'],[/duck/,'🦆'],[/bear/,'🐻'],[/rabbit/,'🐰'],[/elephant/,'🐘'],[/frog/,'🐸'],[/tiger/,'🐅'],
-  [/guitar/,'🎸'],[/piano/,'🎹'],[/drum/,'🥁'],[/song|music|sound/,'🎵'],[/violin/,'🎻'],[/pic(ture)?|photo|painting/,'🖼️'],[/camera/,'📷'],[/film|movie/,'🎬'],[/news|paper/,'📰'],[/notebook|diary/,'📓'],[/letter|mail/,'✉️'],[/pencil/,'✏️'],[/\bpen/,'🖊️'],[/scissors/,'✂️'],[/gift|present/,'🎁'],[/ticket/,'🎫'],[/key/,'🔑'],[/clock|minute|hour|time/,'🕓'],[/watch/,'⌚'],[/month|day|year|week/,'📆'],[/telephone|phone/,'📱'],[/computer/,'💻'],[/money|dollar/,'💵'],[/coin/,'🪙'],[/bag/,'🎒'],[/umbrella/,'☂️'],[/hat/,'👒'],[/dress|shirt/,'👕'],[/shoe/,'👟'],[/bed/,'🛏️'],[/table|chair/,'🪑'],[/lamp/,'💡'],[/window/,'🪟'],[/door/,'🚪'],
-  [/cake/,'🍰'],[/orange/,'🍊'],[/banana/,'🍌'],[/bread/,'🍞'],[/cookie/,'🍪'],[/sandwich/,'🥪'],[/rice/,'🍚'],[/food|meal|lunch|dinner/,'🍽️'],[/pizza/,'🍕'],[/milk/,'🥛'],[/bottle/,'🍼'],[/tea/,'🍵'],[/coffee|cup/,'☕'],[/soup/,'🍲'],[/water|rain/,'💧'],[/tree|park|forest/,'🌳'],[/garden|leaf|leaves/,'🌿'],[/grass|plant/,'🌱'],[/star/,'⭐'],[/moon/,'🌙'],[/world|earth/,'🌎'],[/river|ocean|sea|wave/,'🌊'],[/mountain/,'⛰️'],[/beach/,'🏖️'],[/road|street/,'🛣️'],[/city|town/,'🏙️'],[/house|home/,'🏠'],[/school/,'🏫'],[/hospital/,'🏥'],[/store|shop/,'🏬'],[/building/,'🏢'],[/airplane|plane/,'✈️'],[/train/,'🚃'],[/\bbus\b/,'🚌'],[/\bcar/,'🚗'],[/bike|bicycle/,'🚲'],[/boat|ship/,'⛵'],[/soccer|football/,'⚽'],[/baseball/,'⚾'],[/basketball/,'🏀'],[/tennis/,'🎾'],[/game/,'🎮'],[/medal|gold/,'🏅'],[/doll|toy/,'🧸']
- ];
+// Match whole words. Substring tests made a train look like rain and a team
+// look like tea. Prefer the noun head before any following prepositional phrase.
+const nouns=new Map();
+for(const row of `
+🪨 stone pebble rock
+🥫 can tin
+☀️ sunny sunshine sun daylight summer
+🌦️ weather
+🌧️ rain storm shower thunder
+❄️ snow winter
+☁️ cloud sky
+💨 wind air breeze breath
+🔥 fire flame smoke
+💡 light lamp idea solution answer creativity invention
+😊 happy smile glad pleasure happiness joy
+😢 sad upset cry pain
+😠 angry anger
+😴 tired sleep
+🧊 cold ice
+🤒 sick illness
+❤️ heart kind love friendship kindness
+🐈 cat kitten
+🐕 dog puppy
+🐎 horse
+🐤 chicken chick
+🐦 bird sparrow eagle hawk flock
+🦋 butterfly
+🐭 mouse rat
+🦀 crab
+🦊 fox
+🐖 pig
+🐬 dolphin
+🐑 sheep
+🦈 shark
+🦨 skunk
+🐟 fish
+🐇 rabbit
+🦋 insect
+🦁 lion
+🐄 cow
+🦆 duck
+🐻 bear
+🐘 elephant
+🐸 frog
+🐅 tiger
+🐝 bee
+🐾 animal pet
+🎸 guitar
+🎹 piano
+🥁 drum
+🎵 song music sound voice noise tune
+🎻 violin
+🖼️ pic picture photo painting image portrait
+📷 camera
+🎬 film movie cinema
+📰 news paper newspaper report article information
+📓 notebook diary textbook homework lesson course
+✉️ letter mail email message envelope
+✏️ pencil
+🖊️ pen
+✂️ scissors
+🎁 gift present
+💌 card invitation
+🎫 ticket
+🔑 key
+🕓 clock minute hour time moment
+⌚ watch
+📆 month day year week calendar date plan schedule
+📱 telephone phone call
+💻 computer laptop internet
+💵 money dollar price payment cost
+🪙 coin gold
+🎒 bag backpack
+☂️ umbrella
+👒 hat
+👕 dress shirt clothes coat jacket uniform
+👟 shoe boot
+🛏️ bed room bedroom hotel
+🪑 table chair seat desk
+🪟 window
+🚪 door entrance gate
+🍰 cake
+🍊 orange
+🍌 banana
+🍞 bread
+🍪 cookie
+🥪 sandwich
+🍚 rice
+🍽️ food meal lunch dinner breakfast restaurant
+🥕 vegetable carrot
+🍓 fruit berry
+🥛 milk glass cream
+🍼 bottle
+🍵 tea
+☕ coffee cup
+🍲 soup
+💧 water liquid tear
+🌳 tree park forest wood
+🌿 garden leaf leaves branch
+🌱 grass plant seed growth progress
+⭐ star
+🌙 moon night
+🌎 world earth country
+🌊 river ocean sea wave lake pond
+⛰️ mountain hill
+🏖️ beach sand
+🛣️ road street way path
+🏙️ city town
+🏠 house home village
+🏫 school classroom
+🏥 hospital
+🏬 store shop market
+🏢 building company office
+🏭 factory
+🏛️ museum bank exhibition
+🏰 castle
+🌉 bridge
+✈️ airplane plane flight jet
+🚃 train railway
+🚉 station
+🚌 bus
+🚗 car vehicle
+🚲 bike bicycle
+⛵ boat ship
+⚽ soccer football
+⚾ baseball
+🏀 basketball
+🎾 tennis
+🎮 game
+🏅 medal award success
+🧸 doll toy
+📚 book library story novel reading
+🗺️ map trip journey travel
+📝 list project work job result mistake test exam task
+💬 word English language phrase meaning conversation discussion
+❓ question problem issue
+📊 chart graph amount increase
+⚙️ machine engine equipment
+📏 rule line length size
+🎉 festival party concert show
+🧠 knowledge skill thought memory mind
+🚧 construction
+🏃 exercise sport race
+🎯 goal purpose point decision choice
+🔬 science study research experiment
+👥 team family group club class committee crowd people friends parents children
+`.trim().split('\n')){
+ const [picture,...names]=row.toLowerCase().split(' ');
+ for(const name of names)nouns.set(name,picture);
+}
+function nounArt(text){
+ const words=text.split(/\b(?:of|in|on|with|for|from|at|about|by|over|under)\s+/).find(s=>s.trim())?.match(/[a-z]+/g)||[];
+ for(let i=words.length-1;i>=0;i--){
+   const word=words[i];
+   const icon=nouns.get(word)||nouns.get(word.replace(/ies$/,'y').replace(/(s|ch|sh|x)es$/,'$1').replace(/([^s])s$/,'$1'));
+   if(icon)return icon;
+ }
+ return '';
+}
  const artMemo=new Map();
  function art(v,raw){
    const text=String(v||'').toLowerCase(),id=text+'|'+(raw?.id||'');
    if(artMemo.has(id))return artMemo.get(id);
    let p=labParts.prop(text);
-   let s=shapes.has(p)?p:symbols.find(([rx])=>rx.test(' '+text+' '))?.[1];
-   if(!s&&raw?.e&&!/^data:/.test(raw.e)&&!['📦','📍','🧑','✨','❔','▫️','🙂'].includes(raw.e))s=raw.e;
+   let s=shapes.has(p)?p:nounArt(text);
+   if(!s&&raw?.e&&!/^data:/.test(raw.e)&&!['📦','📍','🧑','✨','❔','▫️','🙂','💫'].includes(raw.e))s=raw.e;
    if(artMemo.size>=320)artMemo.delete(artMemo.keys().next().value);
    artMemo.set(id,s||'');return s||'';
  }
@@ -41,7 +194,8 @@ export function hasProperty(word){
 }
 export function drawProperty(g,w,h,subject,word='',t=1,entity){
  const name=String(subject||'').toLowerCase().trim();
- const key=/^(it|this|that|these|those)$/.test(name)?'box':
+ const weather=/^(sunny|rainy|cloudy|snowy|windy)$/.test(word)&&/^(it|the weather|the sky)$/.test(name);
+ const key=weather?'':/^(it|this|that|these|those)$/.test(name)?'box':
    /\b(bag|backpack)s?$/.test(name)?'bag':/\b(rose|tulip|sunflower)s?$/.test(name)?'flower':
    /\bnovels?$/.test(name)?'book':/\bsky$/.test(name)?'☁️':art(name,entity);
  const tint=has(tints,word)?tints[word]:null;
@@ -131,6 +285,22 @@ export function drawProperty(g,w,h,subject,word='',t=1,entity){
    }
    if(key==='apple')g.translate(0,6);
    rig.symbol(g,key,key==='flower'?39:key==='apple'?54:65,tint);
+ }else if(weather){
+   const cloudy=word!=='sunny';
+   if(!cloudy||word==='cloudy'){
+     disk(-5,-8,18,'#ffc035');
+     for(let i=0;i<8;i++){
+       const a=(i/4+t/6)*Math.PI;
+       disk(-5+Math.cos(a)*24,-8+Math.sin(a)*24,3,'#e58416');
+     }
+   }
+   if(cloudy){
+     disk(3,-5,24,'#7aaec6',10);disk(-11,-11,10,'#9bc6d5');disk(6,-17,14,'#9bc6d5');
+     if(word==='rainy'||word==='snowy')for(let i=0;i<6;i++){
+       const y=6+((t+i*.23)%1)*20;
+       disk(8*i-19,y,2.2,word==='rainy'?'#3176cb':'#a1dce1',word==='rainy'?4:2.2);
+     }
+   }
  }else if(key)text(key,0,1,52,66);
  else text(name,0,0,21,73);
  g.restore();
@@ -171,7 +341,7 @@ export function drawProperty(g,w,h,subject,word='',t=1,entity){
    path('M-39 -42H-16V-13H-39Z','#fffef4',teal,2);
    if(word==='full')path('M-36 -38H-19V-16H-36Z',teal);
    if(word==='open')path('M-38 -41L-19 -48',null,teal);
- }else if(has(badges,word)){
+ }else if(!weather&&has(badges,word)){
    const cue=badges[word];
    disk(29,-27,18,'#ffffffea');text(cue,29,-26,25,32,cue==='♥'?'#d63f55':cue==='❄'?'#177bcf':teal);
  }

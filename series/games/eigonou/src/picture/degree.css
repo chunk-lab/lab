@@ -7,3 +7,5 @@
 .ct-eigo #slot .pic-degrees .degree-title{background:#e6effe;color:#154e99}
 .ct-eigo #slot .pic-degrees input{min-width:0;width:100%;font-size:16px;padding:6px 9px;border:1px solid #c3d1dd;border-radius:10px;color:#203458;background:#fff}
 .ct-eigo #slot .pic-degrees input{user-select:text;-webkit-user-select:text}
+.ct-eigo #slot .pic-degrees button.mini-pick{position:relative;padding-left:36px}
+.ct-eigo #slot .pic-degrees .mini-pick canvas{position:absolute;left:3px;top:50%;transform:translateY(-50%);height:34px;width:34px;pointer-events:none}

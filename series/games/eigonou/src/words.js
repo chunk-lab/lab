@@ -116,3 +116,10 @@ export async function exampleHeads(){
   if(process.env.NODE_ENV==='lab-preview')return idx;
   return idx.map((items,s)=>sets(items).filter((_,k)=>isOpen(idx,s,k)).flat());
 }
+
+// Preserve offsets without exposing the headwords of closed sets to the picker.
+export async function unlockedOffsets(){
+  const [idx,open]=await Promise.all([loadIdx(),exampleHeads()]);
+  const allowed=new Set(open.flat());
+  return idx.flat().map(head=>allowed.has(head)?head:null);
+}

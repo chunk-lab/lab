@@ -28,6 +28,9 @@ export function createScene(root,failed,hit){
  playButton.type='button';playButton.className='lab-run';
  playButton.setAttribute('aria-label','動きを再生');
  playButton.innerHTML='<span aria-hidden="true">▶</span> 再生';
+ const orderButton=document.createElement('button');
+ orderButton.type='button';orderButton.className='lab-order finished-order';
+ orderButton.textContent='語順再生';orderButton.setAttribute('aria-label','語順に沿って絵と音声を再生');
  layer.className='elab-rig-scene';layer.hidden=true;layer.append(canvas,playButton);host.append(layer);
  canvas.setAttribute('role','img');
  let data=null,s=null,mount=null,focus='',clock=0,flash=0,frame=0,last=0,w=0,h=0,dpr=1,scroll=null;
@@ -35,7 +38,7 @@ export function createScene(root,failed,hit){
  // the same anchor on every frame, including quick reversals on the slider.
  const period=scene=>scene?.past?-1:scene?.future?1:0;
  let position=0,origin=0,move=1,hasTimeBar=false;
- let sequence=null,step=0,lastKey='',revision=0,scaleId=0,lit=null;
+ let sequence=null,step=0,lastKey='',revision=0,scaleId=0,lit=null,shown=null;
  function highlight(key){
    if(lit?.dataset.labKey===key&&lit?.isConnected)return;
    lit?.classList.remove('lab-lit');lit=null;
@@ -61,10 +64,19 @@ export function createScene(root,failed,hit){
    if(mount&&mount!==host)observer?.unobserve(mount);
    mount=next;next.append(layer);if(next!==host)observer?.observe(next);
    layer.classList.toggle('is-edit',next!==host);
+   if(next===host)layer.append(orderButton);else orderButton.remove();
  }
  function render(){
    if(!s||layer.hidden||w<=0||h<=0)return;
    const focusToken=sequence?.[step];
+   // The selected clause may change without remounting the scene (a ribbon
+   // tap, adding an infinitive, or stepping through the spoken sentence).
+   if(shown!==s){
+     layer.dataset.clause=s.key;shown=s;
+     layer.dataset.tense=s.tense;layer.dataset.verb=s.verb;layer.dataset.who=s.who||s.subj;
+     layer.dataset.style=s.rig?'cast':'concept';
+     canvas.setAttribute('aria-label',data.model.signature+'　'+s.title+'　'+(s.gloss||s.type.cue));
+   }
    // One continuous action spanning the verb, its arguments and the last modifier.
    const from=focusToken?.from??0,to=focusToken?.to??1;
    const moving=allowMotion();
@@ -197,7 +209,7 @@ export function createScene(root,failed,hit){
    const key=input?'':APP.reelKey||'';
    const newFocus=next.focus||'verb';
    const clause=next.model.scenes[next.model.key]||cur;
-   if(changed||!s||!sequence&&!movingHost&&old?.model.key!==next.model.key){
+   if(changed||!s||!sequence&&old?.model.key!==next.model.key){
      voice.stopOrder();revision++;sequence=null;step=0;requested=false;resetFrame();
      const onlyCast=previous&&previous.sid!==cur.sid&&previous.verb===cur.verb&&previous.tense===cur.tense&&previous.neg===cur.neg&&previous.obj===cur.obj&&previous.iobj===cur.iobj;
      const timeChanged=previous&&previous.tense!==cur.tense;
@@ -210,19 +222,16 @@ export function createScene(root,failed,hit){
      // An action that finished before the user confirmed the sentence should be seen on completion.
      requested=false;clock=flash=last=0;focus='verb';s=clause;
    }else if(!movingHost&&(input&&old.focus!==newFocus||!input&&key&&key!==lastKey)){
-     data=next;focusPart(input?newFocus:key.split('.').at(-1),input?'m':key.split('.')[0]);
+     data=next;focusPart(input?newFocus:key.split('.').at(-1),input?clause.key:key.split('.')[0]);
    }
    data=next;lastKey=key;switchMount(target);
    if(target===host)host.dataset.drawing='meaning';else host.removeAttribute('data-drawing');
-   canvas.setAttribute('aria-label',next.model.signature+'　'+cur.title+'　'+(cur.gloss||cur.type.cue));
-   layer.dataset.tense=cur.tense;layer.dataset.verb=cur.verb;layer.dataset.who=cur.who||cur.subj;
-   layer.dataset.style=cur.rig?'cast':'concept';
    measure();if(!observer)resize();
  }
  function hide(){
    if(APP.view!=='play')voice.stop();else voice.stopOrder();
    cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
-   highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=null;
+   highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=shown=null;
    if(mount&&mount!==host)observer?.unobserve(mount);
    mount=null;
  }

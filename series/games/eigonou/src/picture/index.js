@@ -1,3 +1,4 @@
+import {mountNativeBars} from './nativeBars.js';
 import './picture.css';
 import {createTimeline} from './tenses.js';
 import {createOrbit} from './orbit.js';
@@ -113,8 +114,9 @@ function makeView(root){
  const examples={
    index:exampleHeads,
    entry:word=>ENV.core.useit.excOf(word),
-   useEntry(word,row){
-     if(disposed||APP.view!=='play'||APP.finished||sbM().subj||sbM().pred)return;
+   useEntry(word,row,replace=false){
+     if(disposed||APP.view!=='play'||APP.finished||!replace&&(sbM().subj||sbM().pred))return;
+     if(replace){steps.length=0;scene.stopVoice();orbit.reset(null)}
      SB.np={S:null,O:null,C:null};SB.r=SB.sub=SB.bd=SB.nxt=SB.pend=null;
      SB.beDef=false;APP.reelKey=APP.reelObjMemo=null;
      loadPlay(playExc({en:row.en,ja:row.ja,exc:row}));APP.excHead=word;sbDraw();
@@ -326,7 +328,7 @@ function makeView(root){
      if(mode==='first'&&orbit.supports(role,m)){
      if(d)d.focus=explicit&&previous?.identity===d.identity&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
      previous=d;
-     orbit.draw({panel,role,m,ready,d,stage,scene,guard,art,dataFor,previews,previewPic,
+     orbit.draw({api:examples,panel,role,m,ready,d,stage,scene,guard,art,dataFor,previews,previewPic,
        takeBack:canUndo()?takeBack:null,
        next:k=>el.querySelector('.orb-choice[data-orb="'+k+'"]:not([hidden])')?.click(),
        select,commit,redraw:()=>draw(slot,true),list:()=>select(role,'list'),
@@ -355,6 +357,8 @@ function makeView(root){
        const tools=element(panel,'div','pic-tools');
        if(m.pred){
          timeline.mount(tools,m);
+         if(ready)mountNativeBars(tools,{m,edit,guard,redraw:()=>draw(slot,true)});
+         button(bar,'','読上げ',guard(()=>scene.speak('manual',d)));
        }
      }else{scene.hide();panel.classList.add('is-start');strip.textContent='主役を選ぼう'}
      previous=d;
