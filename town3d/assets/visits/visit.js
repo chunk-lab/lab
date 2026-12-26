@@ -49,13 +49,19 @@ font:600 14px/1.5 'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;isolatio
 .tw-visit.conversing :is(.vh-tools,[data-do=view]){display:none}
 .tw-visit [data-do=view]{position:absolute;right:108px;top:max(12px,env(safe-area-inset-top));font-size:13px;padding:6px 9px}
 .tw-visit .vh-title{max-width:calc(100% - 164px)}
-.tw-visit.walking :is(.vh-base,.vh-pin,.vh-tools,.vh-title){display:none}
+.tw-visit.walking :is(.vh-caption,.vh-tools,.vh-title){display:none}
+.tw-visit.walking .vh-tray{padding:7px;background:#fffdf7e8;border-radius:17px}
+.tw-visit.walking .vh-row{gap:5px}
+.tw-visit.walking .vh-gap{margin-top:5px}
+.tw-visit.walking .vh-event{font-size:12px}
+.tw-visit.walking .vh-pin{pointer-events:none}
+.tw-visit.walking .vh-pin i{height:25px;width:25px;font-size:12px}
+.tw-visit .vh-tray .topics{display:grid;grid-template-columns:1fr 1fr}
+.tw-visit .topics button{font-size:13px}
+.tw-visit .vh-row .special{font-size:13px}
 .tw-visit.walking [data-do=view]{left:10px;right:auto}
 .tw-visit.walking .vh-top{justify-content:flex-end;pointer-events:none}
 .tw-visit.walking .vh-top button{pointer-events:auto}
-.tw-visit .walk-ui{display:none}
-.tw-visit.walking .walk-ui{display:flex;position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:12px;right:12px;justify-content:space-between;pointer-events:none}
-.tw-visit .walk-ui button{pointer-events:auto}
 .tw-visit .walk-hint{position:absolute;top:68px;width:100%;text-align:center;pointer-events:none;font-size:12px;color:white;text-shadow:0 1px 3px #000,0 0 4px #000}
 .tw-visit:not(.walking) .walk-hint{display:none}
 .tw-visit [hidden]{display:none!important}
@@ -178,7 +184,6 @@ export function openRoom(opts){
     '<div class="vh-top"><div class="vh-title"><small></small><b></b></div><button data-do="exit">街に戻る</button></div>'+
     '<div class="vh-tools"><button data-do="in" aria-label="近づく">＋</button><button data-do="out" aria-label="離れる">−</button><button data-do="reset">全体</button></div><button data-do="view">歩く</button>'+
     '<div class="walk-hint">下をなぞって歩く／上をなぞって見まわす／ピンチで近づく</div>'+
-    '<div class="walk-ui"><button data-do="talk">話す</button><button data-do="free">フリートーク</button></div>'+
     '<div class="vh-base" aria-live="polite"></div>';
    const $=s=>layer.querySelector(s),bottom=$('.vh-base'),stage=$('.vh-focus');
    $('.vh-title small').textContent=room.name+'の家　'+(hour<5||hour>=19?'夜':hour<11?'朝':hour<16?'昼':'夕方');
@@ -208,7 +213,7 @@ export function openRoom(opts){
    function enterWalk(){
      if(walkInput)return;
      walkDest=null;runToTalk=false;returnToWalk=false;
-     layer.classList.add('walking');viewButton.textContent='全体・小物';
+     layer.classList.add('walking');viewButton.textContent='全体';
      walkInput=createInput(stage,{onAction:()=>{}});
      cam.clearViewOffset();cam.fov=55;layout();
      hintTimer=setTimeout(()=>$('.walk-hint')?.remove(),6000);
@@ -222,6 +227,8 @@ export function openRoom(opts){
      player.update(dt,pace);
      followRoom(cam,aim.set(p.x,1.1,p.z),p.x,p.z,yaw,tilt,range);
      effects.cutaway(yaw);
+     cam.updateMatrixWorld();
+     projectPins();
    }
    let seen=memory.seen||0,visits=memory.visits||0,talkCount=0;
    const welcome=(weather==='rain'&&cloud)?'雨だ！　ほら、壁までぷくぷく。ちょっと狭くなったね〜！':visits?room.again:room.hello;
@@ -248,6 +255,7 @@ export function openRoom(opts){
    function line(text,buttons,title=room.name){
      for(const p of pins)p.el.hidden=true;
      bottom.innerHTML='<div class="vh-tray"><div class="vh-name"></div><div class="vh-desc"></div>'+row(buttons)+'</div>';
+     if(buttons.length===4)bottom.querySelector('.vh-row').classList.add('topics');
      $('.vh-name').textContent=title;$('.vh-desc').textContent=text;
      stop();speak(text);layout();
    }
@@ -281,8 +289,13 @@ export function openRoom(opts){
      obj.rotation.y+=diff*Math.min(1,dt*11);
      return Math.abs(diff);
    }
+   function pauseWalk(){
+     if(!walkInput)return;
+     returnToWalk=true;walkTap=null;leaveWalk();
+     aim.copy(me.position);aim.y=1.1;angle=Math.atan2(Math.sin(yaw),Math.cos(yaw));pitch=tilt;
+   }
    const person=()=>{
-     if(walkInput){returnToWalk=true;leaveWalk()}
+     pauseWalk();
      mode='talk';walking=false;walkDest=null;runToTalk=false;release();host.lookAt=null;
      const h=who.position,side=h.x>0?-1:1;
      look=side*.22;vertical=.19;
@@ -291,22 +304,39 @@ export function openRoom(opts){
      const q=room.chat;
      line(talkCount++?room.again:welcome,[btn('q0',q[0]),btn('q2',q[2]),btn('free','フリートーク','main'),btn('back','戻る')]);
    };
+   // Step aside only if the visitor is in front of the host or the discovery.
+   // Compare on the camera's horizontal axis once per selection, never per frame.
+   function makeSpace(x,z){
+     const cs=Math.cos(look),sn=Math.sin(look),p=me.position;
+     function blocks(u,v){
+       const dx=p.x-u,dz=p.z-v;
+       return dx*sn+dz*cs>-.1 && Math.abs(dx*cs-dz*sn)<.84;
+     }
+     if(!blocks(target.x,target.z)&&!blocks(x,z))return;
+     const side=target.x>0?-1:1;
+     const front=Math.max(.4,Math.min(1.9,target.z+.65));
+     const spot=target.x+(side*1.14+(front-target.z)*sn)/cs;
+     walkDest=new T.Vector3(Math.max(-1.45,Math.min(1.45,spot)),base,front);
+   }
    function inspect(i){
+     pauseWalk();
      selected=i;mode='item';idle=0;runToTalk=false;walkDest=null;
      const [label,pos,cue,,reply,q]=spots[i];
      walkActor(i);seen|=1<<i;store();sound('open');
      goal.set((pos[0]+target.x)*.5,Math.max(.886,pos[1]*.766),.5*(pos[2]+target.z));goalRatio=wide?1.526:1.755;
      look=room.stops[i][3]??-Math.sign(pos[0])*.269;vertical=.347;
-     line(reply,[btn('ask',q,'main'),btn('back','部屋を見る')],label+'  ・  '+room.name)
+     makeSpace(pos[0],pos[2]);
+     line(reply,[btn('ask',q,'main'),btn('back','戻る')],label+'  ・  '+room.name)
    }
    function special(){
      if(seen!==7)return;
+     pauseWalk();
      mode='secret';walking=true;runToTalk=false;walkDest=null;release();
      const [x,z,yaw,cx,cy,cz,zoom,orbit]=room.finale;
      target.set(x,base,z);heading=yaw;
      goal.set(cx,cy,cz);goalRatio=wide?zoom*.82:zoom;look=orbit;vertical=.316;
-     sound('wave');
-     line(room.secret[2],[btn('back','部屋を見る','main'),btn('talk','話す')],room.secret[0]+'  ・  '+room.name)
+     makeSpace(cx,cz);sound('wave');
+     line(room.secret[2],[btn('replay','もう一度見る','special'),btn('talk','話す'),btn('back','戻る','main')],room.secret[0]+'  ・  '+room.name)
    }
    function click(cmd){
      if(cmd==='view'){
@@ -315,7 +345,10 @@ export function openRoom(opts){
      }
      if(cmd==='exit')return exit();
      if(cmd==='in'||cmd==='out'){goalRatio=Math.max(.854,Math.min(2.9,goalRatio*(cmd==='in'?1.24:.807)));return}
-     if(cmd==='reset'||cmd==='back'){reset();if(returnToWalk)enterWalk();return}
+     if(cmd==='reset'||cmd==='back'){
+       const resume=cmd==='back'&&returnToWalk;
+       returnToWalk=false;reset();if(resume)enterWalk();return;
+     }
      if(cmd==='free'){
        const first=$('.vh-desc')?.textContent||welcome;
        if(mode!=='talk')person();
@@ -323,11 +356,15 @@ export function openRoom(opts){
        opts.chat(first,'いま自分の家「'+room.title+'」に相手を招いて二人で話している。部屋には'+spots.map(s=>s[0]).join('、')+'がある。');
        return;
      }
+     if(cmd==='replay'&&mode==='secret'){
+       if(!walking)effects.play(3);
+       stop();speak(room.secret[2]);return;
+     }
      if(cmd==='secret')return special();
      if(cmd==='talk')return person();
      if(/^s[0-2]$/.test(cmd))return inspect(+cmd[1]);
-     if(cmd==='ask'&&selected>=0){line(spots[selected][6],[btn('back','部屋を見る','main'),btn('talk','話す')]);return}
-     if(cmd==='q0'||cmd==='q2'){line(room.chat[+cmd[1]+1],[btn('talk','もっと話す'),btn('back','部屋を見る','main')]);return}
+     if(cmd==='ask'&&selected>=0){line(spots[selected][6],[btn('back','戻る','main'),btn('talk','話す')]);return}
+     if(cmd==='q0'||cmd==='q2'){line(room.chat[+cmd[1]+1],[btn('talk','もっと話す'),btn('back','戻る','main')]);return}
    }
    // A drag can suppress the next synthesized click on touch screens.
    const viewButton=$('[data-do=view]');
@@ -379,9 +416,17 @@ export function openRoom(opts){
      cameraDir.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
      cam.position.copy(aim).addScaledVector(cameraDir,distance/ratio);cam.lookAt(aim);
      cam.updateMatrixWorld();
-     if(mode==='home')for(const pin of pins){
+     if(mode==='home')projectPins();
+   }
+   function projectPins(){
+     for(const pin of pins){
        at.copy(pin.point).project(cam);
-       pin.el.style.left=(at.x*.5+.5)*W+'px';pin.el.style.top=((.5-at.y*.5)*H-22)+'px';
+       const x=(at.x*.5+.5)*W,y=(.5-at.y*.5)*H-22;
+       const off=at.z < -1||at.z>1||x<12||x>W-12||y<12||y>H-12;
+       if(pin.el.hidden!==off)pin.el.hidden=off;
+       if(off)continue;
+       if(x!==pin.x){pin.x=x;pin.el.style.left=x+'px'}
+       if(y!==pin.y){pin.y=y;pin.el.style.top=y+'px'}
      }
    }
    function tap(x,y){
@@ -397,18 +442,23 @@ export function openRoom(opts){
        lastTap=now;return;
      }
    }
-   let lastTap=-999,drag=null,pinch=null;const fingers=new Map();
+   let walkTap=null,lastTap=-999,drag=null,pinch=null;const fingers=new Map();
    const pair=()=>{
      const [a,b]=fingers.values();
      return {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}
    };
    stage.addEventListener('pointerdown',e=>{
-     if(walkInput)return;
+     if(walkInput){
+       // A marker shares the walking surface. Only a stationary single tap opens it.
+       walkTap=e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+       return;
+     }
      stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
      if(fingers.size===2){pinch={...pair(),zoom:goalRatio};drag=null}
      if(fingers.size===1)drag={x:e.clientX,y:e.clientY,angle:look,pitch:vertical,moved:false};
    },{signal});
    stage.addEventListener('pointermove',e=>{
+     if(walkTap&&Math.hypot(e.clientX-walkTap.x,e.clientY-walkTap.y)>7)walkTap=null;
      if(!fingers.has(e.pointerId))return;
      fingers.set(e.pointerId,e);
      if(pinch&&fingers.size===2){
@@ -424,6 +474,15 @@ export function openRoom(opts){
      if(drag.moved){look=drag.angle-dx*.008;vertical=Math.max(.22,Math.min(1.4,drag.pitch+dy*.005))}
    },{signal});
    const end=e=>{
+     if(walkTap?.id===e.pointerId){
+       walkTap=null;
+       if(walkInput&&e.type==='pointerup'){
+         const b=layer.getBoundingClientRect();
+         const i=pins.findIndex(p=>!p.el.hidden&&Math.hypot(e.clientX-b.left-p.x,e.clientY-b.top-p.y)<22);
+         if(i>=0)click('s'+i);
+       }
+       return;
+     }
      if(!fingers.delete(e.pointerId))return;
      if(drag&&!drag.moved&&e.type==='pointerup'){
        const b=layer.getBoundingClientRect();tap(e.clientX-b.left,e.clientY-b.top)
@@ -477,7 +536,7 @@ export function openRoom(opts){
    }
    reset();store();host.wave?.();aim.copy(goal);camera(1);
    $('.vh-event').textContent=welcome;speak(welcome);
-   enterWalk();walkFrame(0);renderer.render(scene,cam);raf=requestAnimationFrame(frame);
+   renderer.render(scene,cam);raf=requestAnimationFrame(frame);
    return close
  }catch(e){close();throw e}
 }
