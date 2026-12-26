@@ -1,3 +1,5 @@
+import { createInput } from '../../src/game/input.js';
+import { resolveWalk, stepRoom, followRoom } from '../../src/game/roomWalk.js';
 // Loaded only after accepting an invitation. Reuse the town WebGL context and the
 // two already-rigged actors. Do not keep a room scene, shader, or clock on return.
 const css=`
@@ -45,14 +47,17 @@ font:600 14px/1.5 'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;isolatio
 .tw-visit .vh-caption{padding:7px 13px;margin-bottom:9px;background:#322740de;border-radius:18px;color:white;text-align:center;width:fit-content;max-width:100%;margin-inline:auto;font-size:12px}
 .tw-visit .vh-gap{margin-top:9px}
 .tw-visit.conversing :is(.vh-tools,[data-do=view]){display:none}
-.tw-visit .pad{position:absolute;left:0;bottom:calc(100% + 7px);width:78px;height:78px;border:2px solid #fffc;background:#30294155;border-radius:50%;display:grid;place-items:center;touch-action:none}
-.tw-visit .pad i{border:2px solid white;width:38px;height:38px;border-radius:50%;background:#fff9;pointer-events:none}
-.tw-visit [data-do=view]{position:absolute;right:111px;top:max(12px,env(safe-area-inset-top));font-size:13px;padding:6px 9px}
-.tw-visit .vh-title{max-width:calc(100% - 168px)}
-.tw-visit.explore :is(.vh-base,.vh-pin,.vh-top,.vh-tools){display:none}
-.tw-visit.explore [data-do=view]{right:12px}
-.tw-visit .vh-caption{margin-left:86px;font-size:11px}
-@container (min-aspect-ratio:13/10){.tw-visit .pad{bottom:60px;left:calc(-100cqw + 100% + 26px)}}
+.tw-visit [data-do=view]{position:absolute;right:108px;top:max(12px,env(safe-area-inset-top));font-size:13px;padding:6px 9px}
+.tw-visit .vh-title{max-width:calc(100% - 164px)}
+.tw-visit.walking :is(.vh-base,.vh-pin,.vh-tools,.vh-title){display:none}
+.tw-visit.walking [data-do=view]{left:10px;right:auto}
+.tw-visit.walking .vh-top{justify-content:flex-end;pointer-events:none}
+.tw-visit.walking .vh-top button{pointer-events:auto}
+.tw-visit .walk-ui{display:none}
+.tw-visit.walking .walk-ui{display:flex;position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:12px;right:12px;justify-content:space-between;pointer-events:none}
+.tw-visit .walk-ui button{pointer-events:auto}
+.tw-visit .walk-hint{position:absolute;top:68px;width:100%;text-align:center;pointer-events:none;font-size:12px;color:white;text-shadow:0 1px 3px #000,0 0 4px #000}
+.tw-visit:not(.walking) .walk-hint{display:none}
 .tw-visit [hidden]{display:none!important}
 @container (max-height:650px){.tw-visit .vh-title{padding:6px 11px}.tw-visit .vh-tray{padding:9px}.tw-visit .vh-caption{display:none}.tw-visit .vh-desc{font-size:13px;line-height:1.4}.tw-visit .vh-top{top:5px}.tw-visit .vh-tools{top:53px}.tw-visit .vh-base{bottom:max(5px,env(safe-area-inset-bottom))}}
 @container (min-aspect-ratio: 13/10){.tw-visit .vh-base{right:max(11px,env(safe-area-inset-right));left:auto;transform:none;width:31%;min-width:196px}.tw-visit .vh-tools{top:auto;bottom:12px;left:max(9px,env(safe-area-inset-left));right:auto;flex-direction:row}.tw-visit .vh-top{left:max(10px,env(safe-area-inset-left));right:max(11px,env(safe-area-inset-right))}.tw-visit .vh-row button{font-size:12px}.tw-visit .vh-title b{font-size:15px}.tw-visit .vh-row{gap:4px}}
@@ -69,16 +74,18 @@ function assemble(T,scene,room,weather,hour,owned,actor,cleanup){
  for (const g of Object.values(geo)) owned.add(g);
  for (const m of [basic,solid,soft]) owned.add(m);
  const matrix=new T.Matrix4(), color=new T.Color(), effects=[];
+ const back=new T.Group();scene.add(back);
  const parts=[],walls=[],props=[],period=hour<5||hour>=19?2:hour>=16?1:0;
  for(const {batch,origin,tracks,held,putDown,hidden,wall} of room.groups){
    const group=new T.Group();parts.push(group);
    if(held){
      actor.add(group);group.visible=false;
      cleanup.push(()=>group.removeFromParent());
-   }else scene.add(group);
+   }else if(wall===2||origin?.[2]<-2.49)back.add(group);
+   else scene.add(group);
    if(held||putDown)props.push({group,held,putDown});
    if(hidden)group.visible=false;
-   if(wall)walls.push({wall,group});
+   if(wall&&wall!==2)walls.push({wall,group});
    if(origin) group.position.fromArray(origin);
    for(const [key,data] of Object.entries(batch)){
      const mesh=new T.InstancedMesh(geo[key],key==='a'?soft:key==='l'||key==='g'?basic:solid,data.length/13);
@@ -109,7 +116,10 @@ function assemble(T,scene,room,weather,hour,owned,actor,cleanup){
  }
  return {
    // Cut away only the facing side of the dollhouse when the camera swings past it.
-   cutaway(angle){for(const {wall,group} of walls)group.visible=wall*Math.sin(angle)<.344},
+   cutaway(angle){
+     back.visible=Math.cos(angle)>-.05;
+     for(const {wall,group} of walls)group.visible=wall*Math.sin(angle)<.05;
+   },
    prop(key){
      for(const {held,putDown,group} of props){
        group.visible=held?held===key:putDown!==key;
@@ -166,7 +176,9 @@ export function openRoom(opts){
    layer.removeAttribute('style');layer.style.cssText='position:absolute;inset:0;z-index:1500;touch-action:none';
    layer.innerHTML='<style>'+css+'</style><div class="vh-focus"></div>'+
     '<div class="vh-top"><div class="vh-title"><small></small><b></b></div><button data-do="exit">街に戻る</button></div>'+
-    '<div class="vh-tools"><button data-do="in" aria-label="近づく">＋</button><button data-do="out" aria-label="離れる">−</button><button data-do="reset">全体</button></div><button data-do="view">見回す</button>'+
+    '<div class="vh-tools"><button data-do="in" aria-label="近づく">＋</button><button data-do="out" aria-label="離れる">−</button><button data-do="reset">全体</button></div><button data-do="view">歩く</button>'+
+    '<div class="walk-hint">下をなぞって歩く／上をなぞって見まわす／ピンチで近づく</div>'+
+    '<div class="walk-ui"><button data-do="talk">話す</button><button data-do="free">フリートーク</button></div>'+
     '<div class="vh-base" aria-live="polite"></div>';
    const $=s=>layer.querySelector(s),bottom=$('.vh-base'),stage=$('.vh-focus');
    $('.vh-title small').textContent=room.name+'の家　'+(hour<5||hour>=19?'夜':hour<11?'朝':hour<16?'昼':'夕方');
@@ -179,29 +191,38 @@ export function openRoom(opts){
    const who=host.root,me=player.root,spots=room.spots,aim=new T.Vector3(),goal=new T.Vector3(),cameraDir=new T.Vector3();
    let W,H,wide,angle=0,pitch=.428,distance,ratio=1,goalRatio=1,look=0,vertical=.428,mode='home',selected=-1;
    let propPending=false,idle=0,heading=0,phase=-1,walking=false,action='',walkDest=null,runToTalk=false,autoTime=0,moving=false;
-   let explore=false,stick=null,chat=null;
-   const stickGoal=new T.Vector3(),pad=document.createElement('div');
-   pad.className='pad';pad.innerHTML='<i></i>';pad.setAttribute('aria-label','移動スティック');
-   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-   function steer(e){
-     if(stick?.id!==e.pointerId)return;
-     const x=e.clientX-stick.x,y=e.clientY-stick.y,f=1/Math.max(26,Math.hypot(x,y));
-     stick.dx=x*f;stick.dy=y*f;
-     pad.firstChild.style.transform='translate('+stick.dx*22+'px,'+stick.dy*22+'px)';
+   let chat=null,walkInput=null,returnToWalk=false;
+   let yaw=.2,tilt=.3,range=4.2,pace=0,hintTimer;
+   const bounds={cols:6.48,rows:5.4};
+   const blocks=(room.groups[0].blockers||[]).map(b=>({
+     x0:b.x0+3.24,x1:b.x1+3.24,z0:b.z0+2.7,z1:b.z1+2.7
+   }));
+   const walkTo=(x,z)=>resolveWalk(x,z,bounds,blocks);
+   function leaveWalk(){
+     if(!walkInput)return;
+     clearTimeout(hintTimer);walkInput.dispose();walkInput=null;
+     layer.classList.remove('walking');viewButton.textContent='歩く';
+     me.visible=shadows[1].visible=true;cam.fov=37;pace=0;
    }
-   function halt(){
-     if(stick)walkDest=null;
-     stick=null;pad.firstChild.style.transform='';
+   cleanup.push(leaveWalk);
+   function enterWalk(){
+     if(walkInput)return;
+     walkDest=null;runToTalk=false;returnToWalk=false;
+     layer.classList.add('walking');viewButton.textContent='全体・小物';
+     walkInput=createInput(stage,{onAction:()=>{}});
+     cam.clearViewOffset();cam.fov=55;layout();
+     hintTimer=setTimeout(()=>$('.walk-hint')?.remove(),6000);
    }
-   pad.addEventListener('pointerdown',e=>{
-     if(stick)return;
-     const b=pad.getBoundingClientRect();
-     stick={id:e.pointerId,x:b.left+b.width/2,y:b.top+b.height/2};
-     pad.setPointerCapture(e.pointerId);runToTalk=false;walkDest=null;steer(e);
-   },{signal});
-   pad.addEventListener('pointermove',steer,{signal});
-   for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(stick?.id===e.pointerId)halt()},{signal});
-   window.addEventListener('blur',halt,{signal});
+   function walkFrame(dt){
+     const p=me.position;
+     let x=p.x+3.24,z=p.z+2.7,ry=me.rotation.y;
+     [x,z,ry,pace,yaw,tilt,range]=stepRoom(dt,walkInput.read(),walkTo,x,z,ry,pace,yaw,tilt,range);
+     p.set(x-3.24,base,z-2.7);me.rotation.y=ry;
+     me.visible=shadows[1].visible=range>1.9;
+     player.update(dt,pace);
+     followRoom(cam,aim.set(p.x,1.1,p.z),p.x,p.z,yaw,tilt,range);
+     effects.cutaway(yaw);
+   }
    let seen=memory.seen||0,visits=memory.visits||0,talkCount=0;
    const welcome=(weather==='rain'&&cloud)?'雨だ！　ほら、壁までぷくぷく。ちょっと狭くなったね〜！':visits?room.again:room.hello;
    const at=new T.Vector3(),heroEye=new T.Vector3(),target=new T.Vector3();
@@ -211,21 +232,21 @@ export function openRoom(opts){
    function homeView(){
      angle=Math.atan2(Math.sin(angle),Math.cos(angle));goal.set(0,.974,-.36);goalRatio=1;vertical=.428;look=0;
    }
-   function reset(){halt();
+   function reset(){leaveWalk();walkDest=null;
      if(mode==='talk'||mode==='secret'){release();phase=-1;walking=false}
      stop();runToTalk=false;mode='home';selected=-1;homeView();
      for(const [i,p] of pins.entries()){p.el.classList.toggle('seen',!!(seen&(1<<i)));p.el.hidden=false}
-     bottom.innerHTML='<div class="vh-caption">スティックか床タップで移動</div><div class="vh-tray">'+
+     bottom.innerHTML='<div class="vh-caption">ドラッグで回転　・　2本指で移動、拡大縮小</div><div class="vh-tray">'+
        '<div class="vh-row"><span class="vh-event"></span><small>'+[0,1,2].filter(i=>seen&1<<i).length+' / 3</small></div>'+
        row(spots.map((s,i)=>btn('s'+i,(i+1)+' '+s[0],seen&(1<<i)?'seen':'')),true)+
        row([btn('talk','話す','main'),btn('free','フリートーク','main'),...(seen===7?[btn('secret',room.secret[0],'special')]:[])],true)+'</div>';
-     bottom.append(pad);updateCaption();idle=0;layout();
+     updateCaption();idle=0;layout();
    }
    function updateCaption(){
      const c=$('.vh-event');if(c)c.textContent=phase<0?'気になる小物をタップ':spots[phase][3];
    }
    function line(text,buttons,title=room.name){
-     halt();for(const p of pins)p.el.hidden=true;
+     for(const p of pins)p.el.hidden=true;
      bottom.innerHTML='<div class="vh-tray"><div class="vh-name"></div><div class="vh-desc"></div>'+row(buttons)+'</div>';
      $('.vh-name').textContent=title;$('.vh-desc').textContent=text;
      stop();speak(text);layout();
@@ -261,6 +282,7 @@ export function openRoom(opts){
      return Math.abs(diff);
    }
    const person=()=>{
+     if(walkInput){returnToWalk=true;leaveWalk()}
      mode='talk';walking=false;walkDest=null;runToTalk=false;release();host.lookAt=null;
      const h=who.position,side=h.x>0?-1:1;
      look=side*.22;vertical=.19;
@@ -288,14 +310,12 @@ export function openRoom(opts){
    }
    function click(cmd){
      if(cmd==='view'){
-       if(!explore)reset();
-       explore=!explore;layer.classList.toggle('explore',explore);
-       $('[data-do=view]').textContent=explore?'戻る':'見回す';
-       homeView();layout();return;
+       if(walkInput){reset();return}
+       reset();enterWalk();return;
      }
      if(cmd==='exit')return exit();
      if(cmd==='in'||cmd==='out'){goalRatio=Math.max(.854,Math.min(2.9,goalRatio*(cmd==='in'?1.24:.807)));return}
-     if(cmd==='reset'||cmd==='back'){reset();return}
+     if(cmd==='reset'||cmd==='back'){reset();if(returnToWalk)enterWalk();return}
      if(cmd==='free'){
        const first=$('.vh-desc')?.textContent||welcome;
        if(mode!=='talk')person();
@@ -318,9 +338,9 @@ export function openRoom(opts){
    function layout(){
      layer.classList.toggle('conversing',mode==='talk');
      W=layer.clientWidth||1;H=layer.clientHeight||1;wide=W/H>=1.3;
+     if(walkInput){cam.aspect=W/H;cam.updateProjectionMatrix();return}
      let cx=wide?.332:.5,cy=.5-Math.min(57/H,.091);
      distance=Math.max(wide?12.36:11.4,(wide?16.45:11.213)*H/W);
-     if(explore){cx=cy=.5;distance=Math.max(13.8,14.3*H/W)}
      if(mode==='talk'){
        const bounds=layer.getBoundingClientRect();
        let top=0,end=H;
@@ -354,20 +374,18 @@ export function openRoom(opts){
    panels.observe(layer.parentElement,{childList:true});cleanup.push(()=>panels.disconnect());
    for(const e of ['resize','scroll'])window.visualViewport?.addEventListener(e,layout,{signal});
    function camera(dt){
-     const f=Math.min(1,dt*6);angle+=(look-angle)*f;// Rise above the solid back wall on the far side of the orbit.
-     const elevation=Math.max(vertical,Math.max(0,-Math.cos(angle))*1.19);
-     pitch+=(elevation-pitch)*f;ratio+=(goalRatio-ratio)*f;
+     const f=Math.min(1,dt*6);angle+=(look-angle)*f;pitch+=(vertical-pitch)*f;ratio+=(goalRatio-ratio)*f;
      aim.lerp(goal,f);effects.cutaway(angle);
      cameraDir.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
      cam.position.copy(aim).addScaledVector(cameraDir,distance/ratio);cam.lookAt(aim);
      cam.updateMatrixWorld();
-     if(mode==='home'&&!explore)for(const pin of pins){
+     if(mode==='home')for(const pin of pins){
        at.copy(pin.point).project(cam);
        pin.el.style.left=(at.x*.5+.5)*W+'px';pin.el.style.top=((.5-at.y*.5)*H-22)+'px';
      }
    }
    function tap(x,y){
-     if(mode!=='home'||explore||stick)return;
+     if(mode!=='home'||walkInput)return;
      const px=(x/W-.5)*2,py=(.5-y/H)*2;
      const h=who.position;at.copy(h);at.y+=cloud?.413:.782;at.project(cam);
      const cx=(at.x-px)*W*.5,cy=(at.y-py)*H*.5;
@@ -378,36 +396,35 @@ export function openRoom(opts){
        }else{me.rotation.y=Math.atan2(h.x-me.position.x,h.z-me.position.z);goal.copy(h);goal.y=.905;goalRatio=1.41}
        lastTap=now;return;
      }
-     at.set(px,py,.5).unproject(cam).sub(cam.position);
-     if(at.y>=-.01)return;
-     at.multiplyScalar(-cam.position.y/at.y).add(cam.position);
-     if(Math.abs(at.x)>3.2||Math.abs(at.z)>2.689)return;
-     walkDest=new T.Vector3(clamp(at.x,-1.46,1.46),base,clamp(at.z,-1.03,2.27));
-     runToTalk=false;
    }
    let lastTap=-999,drag=null,pinch=null;const fingers=new Map();
-   const gap=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1};
+   const pair=()=>{
+     const [a,b]=fingers.values();
+     return {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}
+   };
    stage.addEventListener('pointerdown',e=>{
-     e.stopPropagation();stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
-     if(fingers.size===2){pinch={gap:gap(),start:goalRatio};drag=null}
-     else if(fingers.size===1)drag={x:e.clientX,y:e.clientY,angle:look,pitch:vertical,moved:false}
+     if(walkInput)return;
+     stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
+     if(fingers.size===2){pinch={...pair(),zoom:goalRatio};drag=null}
+     if(fingers.size===1)drag={x:e.clientX,y:e.clientY,angle:look,pitch:vertical,moved:false};
    },{signal});
    stage.addEventListener('pointermove',e=>{
      if(!fingers.has(e.pointerId))return;
      fingers.set(e.pointerId,e);
-     if(pinch&&fingers.size===2)goalRatio=Math.max(.854,Math.min(2.9,pinch.start*gap()/pinch.gap));
+     if(pinch&&fingers.size===2){
+       const c=pair(),k=distance/goalRatio*2*Math.tan(19*Math.PI/180)/H;
+       const dx=c.x-pinch.x,dy=c.y-pinch.y,cs=Math.cos(look),sn=Math.sin(look);
+       goal.x=Math.max(-3.24,Math.min(3.24,goal.x-k*(cs*dx+sn*dy)));
+       goal.z=Math.max(-2.7,Math.min(2.7,goal.z+k*(sn*dx-cs*dy)));
+       pinch.x=c.x;pinch.y=c.y;goalRatio=Math.max(.45,Math.min(3.2,pinch.zoom*c.d/pinch.d));return;
+     }
      if(!drag)return;
      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-     if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
-     if(drag.moved){
-       look=drag.angle-dx*.009;
-       const tilt=drag.pitch+dy*.006;
-       vertical=clamp(tilt,-.058,1.568);
-       if(mode==='home')goal.y=.974+clamp(.18-tilt,0,1.23);
-     }
+     if(Math.hypot(dx,dy)>8)drag.moved=true;
+     if(drag.moved){look=drag.angle-dx*.008;vertical=Math.max(.22,Math.min(1.4,drag.pitch+dy*.005))}
    },{signal});
    const end=e=>{
-     fingers.delete(e.pointerId);
+     if(!fingers.delete(e.pointerId))return;
      if(drag&&!drag.moved&&e.type==='pointerup'){
        const b=layer.getBoundingClientRect();tap(e.clientX-b.left,e.clientY-b.top)
      }
@@ -444,24 +461,23 @@ export function openRoom(opts){
        if(action==='roll')who.rotation.z=.171*Math.sin(autoTime*3);else who.rotation.z=0
      }
      if(propPending&&autoTime>=.273){effects.prop(action);propPending=false}
-     me.visible=shadows[1].visible=true;
-     if(stick){
-       const {dx,dy}=stick,c=Math.cos(angle),sn=Math.sin(angle),p=me.position;
-       walkDest=Math.hypot(dx,dy)<.15?null:stickGoal.set(
-         clamp(p.x+.5*(dx*c+dy*sn),-1.46,1.46),base,clamp(p.z+.5*(dy*c-dx*sn),-1.03,2.27));
+     if(walkInput)walkFrame(dt);
+     else{
+       const running=runToTalk;
+       moving=walkDest&&approach(me,walkDest,dt,running?1.74:1.26);
+       if(!moving){walkDest=null;turn(me,Math.atan2(who.position.x-me.position.x,who.position.z-me.position.z),dt);if(running)person()}
+       player.update(dt,moving==='walk'?(running?3.18:2.34):0);
+       camera(dt);
      }
-     const running=runToTalk;
-     moving=walkDest&&approach(me,walkDest,dt,running?1.74:1.26);
-     if(!moving){walkDest=null;turn(me,Math.atan2(who.position.x-me.position.x,who.position.z-me.position.z),dt);if(running)person()}
      if(mode==='talk')host.lookAt=heroEye.set(me.position.x,1.19,me.position.z);
      else host.lookAt=null;
-     host.update(dt,speed);player.update(dt,moving==='walk'?(running?3.18:2.34):0);
+     host.update(dt,speed);
      shadows[0].position.set(who.position.x,base+.008,who.position.z);shadows[1].position.set(me.position.x,base+.008,me.position.z);
-     effects.tick(dt);camera(dt);renderer.render(scene,cam);
+     effects.tick(dt);renderer.render(scene,cam);
    }
    reset();store();host.wave?.();aim.copy(goal);camera(1);
    $('.vh-event').textContent=welcome;speak(welcome);
-   renderer.render(scene,cam);raf=requestAnimationFrame(frame);
+   enterWalk();walkFrame(0);renderer.render(scene,cam);raf=requestAnimationFrame(frame);
    return close
  }catch(e){close();throw e}
 }

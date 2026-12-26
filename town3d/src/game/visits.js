@@ -43,6 +43,7 @@ export function visits({root, residents, env, me, renderer, input, audio, hud, s
         if(e.key==='Escape'){e.stopImmediatePropagation();hud.closePanel()}
         return;
       }
+      if (layer.classList.contains('walking') && /^(Arrow(Up|Down|Left|Right)|Key[WASD]|Shift(Left|Right))$/.test(e.code)) return;
       if (e.key === 'Escape') controller.abort();
       if (!e.target.closest?.('button') || !['Enter',' '].includes(e.key)) e.stopImmediatePropagation();
     };

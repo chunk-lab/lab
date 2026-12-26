@@ -1,3 +1,4 @@
+import { resolveWalk, stepRoom, followRoom } from '../game/roomWalk.js';
 // ショップ(家具を買う)と、あなたの家(家具を置く)。データは src/game/furniture.js
 import * as THREE from 'three';
 import { confirmPay } from '../ui/pay.js';
@@ -720,32 +721,17 @@ export const homeApp = {
         blockers.push({ x0: p.gx / U + bx, x1: (p.gx + w) / U - bx, z0: p.gz / U + bz, z1: (p.gz + d) / U - bz });
       }
     }
-    function walkTo(nx, nz) {
-      const rm = cur(), R = 0.33;
-      nx = clamp(nx, R + 0.05, rm.cols - R - 0.05); nz = clamp(nz, R + 0.05, rm.rows - R - 0.05);
-      for (let it = 0; it < 2; it++) for (const b of blockers) {
-        const cx = clamp(nx, b.x0, b.x1), cz = clamp(nz, b.z0, b.z1), dx = nx - cx, dz = nz - cz, d = Math.hypot(dx, dz);
-        if (d < R) { if (d > 1e-4) { nx = cx + dx / d * R; nz = cz + dz / d * R; } else { nx = b.x0 - R; } }   // めりこんだら外へ
-      }
-      return [clamp(nx, R + 0.05, rm.cols - R - 0.05), clamp(nz, R + 0.05, rm.rows - R - 0.05)];
-    }
+    function walkTo(nx, nz) { return resolveWalk(nx, nz, cur(), blockers); }
+    const standForWalk = () => { standUp(); return [wx,wz]; };
     function updateWalk(dt) {
       const inp = wInput.read();
-      wyaw -= inp.camDX * 0.006; wpitch = clamp(wpitch + inp.camDY * 0.004, 0.04, 1.3); wdist = clamp(wdist + inp.zoom * 0.6, 1.5, 9);
-      const mag = Math.min(1, Math.hypot(inp.mx, inp.my)), target = mag > 0.05 && !wPose ? (inp.run ? 5.5 : 3.2) * Math.max(mag, 0.4) : 0;
-      if (wPose && mag > 0.3) standUp();   // 動こうとしたら、立つ
-      wspeed += (target - wspeed) * Math.min(1, dt * 10);
-      if (mag > 0.05 && !wPose) {
-        const sn = Math.sin(wyaw), cs = Math.cos(wyaw), vx = (inp.mx * cs + inp.my * sn) / mag, vz = (-inp.mx * sn + inp.my * cs) / mag;
-        let d = Math.atan2(vx, vz) - wry; d = Math.atan2(Math.sin(d), Math.cos(d)); wry += d * Math.min(1, dt * 12);
-        [wx, wz] = walkTo(wx + vx * wspeed * dt, wz + vz * wspeed * dt);
-      }
+      [wx, wz, wry, wspeed, wyaw, wpitch, wdist] =
+        stepRoom(dt, inp, walkTo, wx, wz, wry, wspeed, wyaw, wpitch, wdist, wPose, standForWalk);
       if (gch) guestUpdate(dt);
       wme.root.position.set(wx, wPose ? wy : 0, wz); wme.root.rotation.y = wry; wme.update(dt, wspeed); wme.root.visible = wdist > 1.9;
       const look = new THREE.Vector3(wx, 1.1, wz), op = wpitch;
       if (wPose) { const lie = wme.pose === 'lie'; const mx = gPose ? (wx + gx) / 2 : wx, mz = gPose ? (wz + gz) / 2 : wz, k = lie ? 0.1 : 0.7; look.set(mx + Math.sin(wyaw) * k, lie ? wy : 0.6 + wy * 0.5, mz + Math.cos(wyaw) * k); }   // すわる・ねるときは、2人が画面の上のほうに見えるように
-      cam.position.set(wx + Math.sin(wyaw) * Math.cos(op) * wdist, 1.1 + Math.sin(op) * wdist, wz + Math.cos(wyaw) * Math.cos(op) * wdist);
-      cam.lookAt(look);
+      followRoom(cam, look, wx, wz, wyaw, op, wdist);
       cv.dataset.wp = wx.toFixed(2) + ',' + wz.toFixed(2);
       // 近くに座れる・寝られる家具があれば、ボタンを出す
       const near = wPose ? wPose.p : seatNear(), door = !wPose && !near ? doorNear() : null;

@@ -15,7 +15,10 @@ export function workshop(p){
   const [floor,wall,trim,accent,rug,bg]=p;
   const groups=[],labels=[],sky=[];
   let mat=new Matrix4(),batch={};
-  groups.push({batch});
+  groups.push({batch,blockers:[]});
+  // Partition the back wall and its decoration once at build time.
+  const rear={batch:{},wall:2};
+  groups.push(rear);
   function local(x,y,z,yaw,fn,scale=1){
     const old=mat;
     mat=mat.clone().multiply(transform(x,y,z,scale,scale,scale,yaw));fn();mat=old;
@@ -30,14 +33,21 @@ export function workshop(p){
   function shape(type,c,x,y,z,w,h,d,ry=0,rz=0,rx=0){
     const a=mat.clone().multiply(transform(x,y,z,w,h,d,ry,rz,rx)).elements;
     if(!Number.isFinite(c)||!a.every(Number.isFinite))throw Error('bad '+type+' at '+[x,y,z]);
-    (batch[type]??=[]).push(c,...[0,1,2,4,5,6,8,9,10,12,13,14].map(i=>round(a[i])));
+    const dest=batch===groups[0].batch && a[14]<-2.34 && a[13]>.04 ? rear.batch : batch;
+    (dest[type]??=[]).push(c,...[0,1,2,4,5,6,8,9,10,12,13,14].map(i=>round(a[i])));
   }
   const box=(...a)=>shape('b',...a),ball=(...a)=>shape('s',...a),cyl=(...a)=>shape('c',...a),ring=(...a)=>shape('r',...a);
   const lit=(...a)=>shape('l',...a),glow=(...a)=>shape('g',...a),cone=(...a)=>shape('v',...a);
-  function shade(x,z,w,d,y=.006){shape('a',0x36132b,x,y,z,w,.002,d);shape('a',0x351e31,x,y+.001,z,w*.74,.002,d*.77)}
+  function shade(x,z,w,d,y=.006){
+    // 家具の接地面を制作時に部屋の座標へ変換する。
+    const center = new Vector3(x,0,z).applyMatrix4(mat), m=mat.elements;
+    const dx=(Math.abs(m[0])*w+Math.abs(m[8])*d)*.37;
+    const dz=(Math.abs(m[2])*w+Math.abs(m[10])*d)*.37;
+    groups[0].blockers.push({x0:round(center.x-dx),x1:round(center.x+dx),z0:round(center.z-dz),z1:round(center.z+dz)});
+    shape('a',0x36132b,x,y,z,w,.002,d);shape('a',0x351e31,x,y+.001,z,w*.74,.002,d*.77)}
   function sign(x,y,z,w,h,text,fg=ink,bg=paper,turn=0){
     const pos=new Vector3(x,y,z).applyMatrix4(mat);
-    labels.push([text,fg,bg,...pos.toArray().map(round),w,h,turn,groups.findIndex(g=>g.batch===batch)]);
+    labels.push([text,fg,bg,...pos.toArray().map(round),w,h,turn,batch===groups[0].batch&&pos.z< -2.31?1:groups.findIndex(g=>g.batch===batch)]);
   }
   function star(x,y,z,r,c=gold){
     for(let i=0;i<5;i++){const a=i*tau/5;cone(c,x-Math.sin(a)*r*.6,y+Math.cos(a)*r*.6,z,r*.9,r*.98,r*.24,0,a)}
@@ -163,6 +173,8 @@ export function workshop(p){
     box(ink,x,y,z,w,h,.091);lit(c,x,y,z+.052,w-.09,h-.1,.024)
   }
   function windowAt(x,y,w,h,night=false,curtains=true){
+    const prev=batch;
+    batch=rear.batch;
     local(x,y,-2.6,0,()=>{
       box(trim,0,0,0,w+.16,h+.14,.126);
       // Negative palette keys are baked day, dusk and night swatches.
@@ -179,7 +191,8 @@ export function workshop(p){
         cyl(mix(accent,paper,.24*a),s*(w*.485-.09*a),0,.21+(a%2)*.043,.156,h+.25,.168);
         box(gold,s*(w*.485-.095*a),-.224,.304,.133,.068,.032)
       }
-    })
+    });
+    batch=prev;
   }
   function room(style){
     const {night=false,skyRoom=false,tatami=false,window=true,stone=false}=style;
