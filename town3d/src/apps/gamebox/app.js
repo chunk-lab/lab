@@ -11,6 +11,7 @@ import bowling from './games/bowling.js';
 import darts from './games/darts.js';
 import { snow3d, fishvs, golf, frisbee, backOf } from './games/launchers.js';
 import listen from './games/listen.js';
+import shopkeep from './games/shopkeep.js';
 import tug from './games/tug.js';
 import shiritori from './games/shiritori.js';
 import sniper from './games/sniper.js';
@@ -20,7 +21,7 @@ import party from './games/party.js';
 import boxes from './games/boxes.js';
 import billiards from './games/billiards.js';
 
-export const EN_GAMES = [chunksort, wordrace, listen, tug, shiritori, sniper, race];   // チャンクボックスは英語のゲームだけ
+export const EN_GAMES = [shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race];   // チャンクボックスは英語のゲームだけ
 import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
 const CARDS = { id: 'cards', title: 'カード対戦', icon: '🃏', desc: 'ハッタリ男爵・ミイ・ゴンと勝負' };   // カフェから引っ越し(中身は chunkcards)
 export const PLAY_GAMES = [billiards, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)

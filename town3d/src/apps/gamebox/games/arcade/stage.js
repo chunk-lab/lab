@@ -188,7 +188,7 @@ export function mount(host,game) {
     }else if(!count){go=Math.max(0,go-dt);e.t+=dt;if(!e.done)state.tick?.(dt);}
     for(let i=FX.length-1;i>=0;i--){const z=FX[i];z.life-=dt;
       if(z.life<=0){FX.splice(i,1);continue;}z.x+=z.vx*dt;z.y+=z.vy*dt;if(!z.text)z.vy+=400*dt;}
-    S.begin();box(0,0,S.W,S.H,'#0b1129');
+    S.begin();if(state.clear)g.clearRect(0,0,S.W,S.H);else box(0,0,S.W,S.H,'#0b1129');   // clear: うしろに3Dの画面を置くゲーム(店番)
     for(let s=0;s<=(two?1:0);s++){
       g.save();g.translate(e.left,e.top);g.scale(e.scale,e.scale);
       if(s){g.translate(360,0);g.rotate(Math.PI);}
