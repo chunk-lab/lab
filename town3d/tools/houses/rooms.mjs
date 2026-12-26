@@ -58,10 +58,10 @@ const finales={
  gon:[1.164,-.675,-.702,.623,.932,-1.089,1.825,.181],
  suna:[-.105,-.838,-.681,-.46,1.337,-1.245,1.602,-.336],
 };
-export function furnish(id) {
- const a=workshop(palettes[id]);
+export function furnish(id,catalog) {
+ const a=workshop(palettes[id],id,catalog);
  const {groups,labels,sky:skies,bg,accent,trim,wall,local,moving,shape,box,ring,cone,sign,lit,glow,ball,cyl,shade,star,woodtop,room,
-    table,dresser,plant,lamp,cup,book,pages,shelf,pillow,sofa,plush,cake,frame,matRound,screen,windowAt,lights}=a;
+    table,dresser,plant,lamp,cup,book,pages,shelf,pillow,sofa:drawSofa,plush,cake,frame,matRound,screen,windowAt,lights}=a;
  const move=(prop,values,trigger,sec=1)=>[[prop,sec,values,trigger]];
  const toss=(x,y,z,i,fn)=>moving(x,y,z,move('position.y',[0,.24,0,.1,0],i,.86),fn);
  const reveal=(x,y,z,dx,fn)=>moving(x,y,z,move('position.x',[0,dx*.13,dx*.88,dx],3,1.09),fn);
@@ -77,15 +77,18 @@ export function furnish(id) {
    for(let k=0;k<3;k++)for(let j=0;j<10;j++)lit(rgb?(k===1?sky:pink):paper,x-.399+.089*j,.83,z+.123+.071*k,.076,.013,.05);
    ball(milk,x+.65,.818,z+.204,.156,.083,.188)
  }
+ const {piece}=a;
+ const sofa=(x,z,w,c,key='sofa')=>piece(key,x,z,w,.89,{sit:.538},()=>drawSofa(x,z,w,c));
+ const loose=(key,draw)=>{moving(0,0,0,[],draw).seatProp='resident.'+id+'.'+key};
  const chair=(x,z,c=accent)=>local(x,0,z,-.25,()=>sofa(0,0,1.07,c));
- const bed=(x,z,c=accent)=>{
+ const bed=(x,z,c=accent)=>piece("bed",x,z,1.57,2.12,{lie:.78},()=>{
    shade(x,z,1.87,2.36);box(trim,x,.32,z,1.52,.32,2.12);
    for(let d of [-1,1])for(let e of [-1,1])box(trim,x+d*.667,.18,z+e*.96,.135,.36,.134);
    box(trim,x,.72,z-.997,1.57,1.114,.168);
    box(paper,x,.568,z,1.476,.24,2.046);
    box(c,x,.683,z+.31,1.512,.191,1.46);
    box(milk,x,.766,z-.34,1.538,.077,.191);ball(paper,x,.795,z-.68,1.068,.261,.472)
- };
+ });
  const papers=(x,y,z)=>{
    for(let i=0;i<4;i++){
      box(i===3?paper:0xf6d488,x,y+.009+i*.014,z,.515,.013,.391,.1*i-.21);
@@ -112,7 +115,18 @@ export function furnish(id) {
    box(ink,x,y+.086,z+.07,.026,.188,.022);box(ink,x+.068,y,z+.07,.15,.03,.024)
  };
  if(id==='sora'){
-   room({});computer(-2.03,-1.79,false);
+   room({window:false,stone:true});
+   // Pixel skyline above the couch and a segmented game mat.
+   box(0x203960,0,2.087,-2.577,2.04,1.736,.109);
+   for(let j=0;j<9;j++){
+     const h=.23+((j*7)%5)*.132;
+     box(blue,(j-4)*.211,1.38+h/2,-2.502,.199,h,.063);
+     for(let i=0;i<3;i++)if(i*.174+.14<h)lit(i%2?light:mint,(j-4)*.211,1.474+.174*i,-2.459,.067,.069,.018);
+   }
+   for(let i=-2;i<=2;i++)for(let j=0;j<3;j++)if(Math.abs(i)+j<4&&!(j===2&&!i))
+     lit(pink,i*.108,2.423+j*.108,-2.485,.108,.108,.067);
+   box(0x245798,0,.01,.63,3.57,.025,2.376);
+   for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)box((i+j)%2?sky:0x77d1ec,i*.687,.029,.63+j*.747,.664,.014,.72);computer(-2.03,-1.79,false);
    sign(-2.03,1.44,-1.84,1.264,.47,'PLAY   02',milk,blue);
    toss(-2.05,.86,-1.552,0,()=>{ball(ink,0,0,0,.38,.113,.226);for(let i of [-1,1])ball(i>0?gold:pink,i*.1,.046,0,.055,.045,.055)}).putDown="controller";
    shelf(2.26,-2.28,1.54,3);plant(2.62,1.69,-2.19,.58);
@@ -128,7 +142,10 @@ export function furnish(id) {
    moving(2.27,.78,-.88,move('rotation.z',[0,1.42,3.08],3),()=>box(0xffefd5,.165,.097,0,.329,.019,.44))
  }
  if(id==='koharu'){
-   room({});shelf(-2.28,-2.278,1.483,5);table(-2.14,-1.08);papers(-2.326,.763,-1.15);book(-1.628,.763,-1.027,.4,blue);
+   room({window:false});
+   windowAt(-.248,2.266,2.28,1.018,false,false);
+   for(let j=0;j<3;j++)box(trim,-.242,2.791-.124*j,-2.382,2.427,.088,.046);
+   for(let j=0;j<4;j++)box([milk,pink,light,mint][j],-.875+j*.389,1.433,-2.565,.29,.335,.024,0,.08*j-.1);shelf(-2.28,-2.278,1.483,5);table(-2.14,-1.08);papers(-2.326,.763,-1.15);book(-1.628,.763,-1.027,.4,blue);
    computer(2.034,-1.713,true);
    for(let k=0;k<2;k++){
      const x=1.5+k*1.12;
@@ -138,13 +155,13 @@ export function furnish(id) {
    moving(1.51,1.204,-1.735,move('scale.x',[.16,.5,.8,1],1,1.28),()=>lit(pink,.531,0,0,1.06,.04,.024));
    lights(2.046,2.84,-2.45,1.746);
    dresser(0,-2.137,1.929,.71);plant(.67,.79,-2.12,.52);clock(-.53,1.089,-2.02);
-   local(-2.48,0,.983,.42,()=>{sofa(0,0,1.122,blue);book(0,.56,.159,.48,paper)});
+   local(-2.48,0,.983,.42,()=>{sofa(0,0,1.122,blue);loose("sofa",()=>book(0,.56,.159,.48,paper))});
    table(2.306,.26,1.32,.89,.6);cup(2,.61,.279,leaf,true);
    toss(2.56,.614,.306,2,()=>{cyl(paper,0,.02,0,.39,.052,.385);shape('shade',0xffca5d,0,.144,0,.273,.22,.273);cyl(wood,0,.252,0,.17,.027,.17)});
    moving(2.03,1.93,-2.013,move('position.y',[0,.25,.41],3),()=>{star(0,0,0,.205);star(.44,.06,0,.12);star(-.44,.06,0,.12)})
  }
  if(id==='hana'){
-   room({});bed(-2.209,-1.24);plush(-2.174,.782,-1.344,0xf5c575,.983);lights(-1.82,2.85,-2.323,2.445);
+   room({});bed(-2.209,-1.24);loose("bed",()=>plush(-2.174,.782,-1.344,0xf5c575,.983));lights(-1.82,2.85,-2.323,2.445);
    notice(2.123,2.082,-2.477,1.823,1.426,0xb27957);
    for(let j=0;j<2;j++)for(let i=0;i<3;i++){
      let x=1.589+i*.534,y=2.385-j*.57;frame(x,y,-2.368,.432,.47,[mint,sky,pink,gold,blue,milk][j*3+i]);ball(berry,x,y+.21,-2.29,.063,.063,.07)
@@ -169,9 +186,10 @@ export function furnish(id) {
    }
    woodtop(0,.058,-2.025,6.34,.86,trim);
    local(-2.21,0,-.71,.08,()=>{
+     piece("kotatsu",0,0,1.8,1.296,{top:.581},()=>{
      shade(0,0,2.23,1.657);
      for(let j=0;j<3;j++)box([accent,berry,accent][j],0,.134+.112*j,0,1.8-.067*j,.161,1.296-.074*j);
-     woodtop(0,.521,0,1.666,1.15,0x774739);cup(-.394,.59,.112,0x9ab779,true);
+     woodtop(0,.521,0,1.666,1.15,0x774739)});cup(-.394,.59,.112,0x9ab779,true);
      cyl(paper,.224,.6,.117,.45,.027,.45);
      for(let i=0;i<3;i++)ball([pink,paper,mint][i],.088+i*.141,.694,.117,.145,.14,.145);
      box(wood,.271,.685,.117,.733,.018,.018)
@@ -181,7 +199,7 @@ export function furnish(id) {
      for(let s of [-1,1])ball(ink,s*.034,-.012,.08,.024,.024,.021)
    });
    dresser(2.249,-1.50,1.49,.58);plant(1.929,.649,-1.326,.66,true);
-   lamp(2.48,0,.315,1.128);box(accent,2.449,.094,1.581,1,.162,.924);
+   lamp(2.48,0,.315,1.128);piece("zabuton",2.449,1.581,1,.924,{sit:.175},()=>box(accent,2.449,.094,1.581,1,.162,.924));
    // Sky at -2.518, sash at -2.488. Keep the arc between these two planes.
    moving(.02,1.79,-2.505,move('scale.y',[.001,.85,1,1,1,.001],3,6),()=>{
      for(let k=0;k<5;k++)for(let j=0;j<30;j++){
@@ -191,7 +209,12 @@ export function furnish(id) {
    }).hidden=true
  }
  if(id==='luna'){
-   room({night:true});
+   room({night:true,window:false});
+   ball(0x152352,0,2.101,-2.565,1.918,1.912,.14);
+   ring(gold,0,2.101,-2.448,1.954,1.954,.325);
+   glow(milk,.341,2.422,-2.433,.52,.52,.053);
+   ball(0x152352,.45,2.48,-2.394,.449,.449,.057);
+   for(let i=0;i<6;i++)star(-.573+i*.174,2.195+.408*Math.sin(i*1.2),-2.393,.048,light);
    bed(-2.198,-1.231,0x714bc0);pillow(-2.13,1.03,-1.906,0xfe98bd);
    for(let i=0;i<13;i++)star(-2.824+(i%5)*.292,.804,-1.39+Math.floor(i/5)*.368,.058,light);
    for(let i=0;i<3;i++)moving(-2.541+i*.314,.055,-.58,move('position.z',[0,.124,.612,1.071],3,1.33),()=>book(0,0,.1,.389,[berry,pink,milk][i],.21*i));
@@ -212,9 +235,17 @@ export function furnish(id) {
    matRound(-2.343,1.29,1.402,1.217,0x9e649c);pillow(-2.452,.317,1.193,accent)
  }
  if(id==='tetsu'){
-   room({});shelf(-2.242,-2.286,1.794,5);shelf(2.211,-2.293,1.8,5);
+   room({window:false,stone:true});
+   // A low bookcase below the sunset rather than two full-height stacks.
+   windowAt(.57,1.984,3.42,1.802,false,false);
+   shelf(-2.242,-2.286,1.794,5);shelf(2.211,-2.293,1.8,2);
+   for(let j=-2;j<=2;j++){
+     box(j%2?0x6b8671:0x517766,0,.014,.58+j*.51,3.52,.019,.5);
+     for(let k of [-1,1])box(light,1.584*k,.026,.58+j*.51,.04,.006,.52)
+   };
    for(let s of [-1,1])local(s*2.256,0,-.517,-s*.316,()=>{
-     sofa(0,0,1.352,s===1?0xd7a25b:0x478774);book(0,.573,.15,.4,s===1?leaf:gold)
+     const key=s===1?'amber':'green';
+     sofa(0,0,1.352,s===1?0xd7a25b:0x478774,key);loose(key,()=>book(0,.573,.15,.4,s===1?leaf:gold))
    });
    table(0,-2.02,1.824,.939,.705);pages(0,.716,-2);lamp(.699,.71,-1.98,.583);
    plant(-2.484,0,1.443,1.18);
@@ -251,7 +282,12 @@ export function furnish(id) {
    moving(-2.237,1.518,-1.066,move('rotation.z',[0,.177,-.157,0],0,1.123),()=>star(0,0,0,.141))
  }
  if(id==='shiori'){
-   room({});shelf(-2.195,-2.293,1.831,5);shelf(2.198,-2.293,1.826,5);
+   room({window:false});
+   windowAt(0,1.848,1.902,1.846,false,true);
+
+   // Brass library ladder on the far right.
+   for(const x of [2.255,2.87])box(gold,x,1.392,-1.887,.057,2.85,.07,0,0,-.102);
+   for(let i=0;i<7;i++)box(trim,2.563,.268+.37*i,-1.766-.037*i,.627,.068,.076);piece("library",-2.195,-2.293,1.831,.48,{},()=>shelf(-2.195,-2.293,1.831,5));shelf(2.198,-2.293,1.826,5);
    local(-2.833,0,-.871,1.571,()=>shelf(0,0,1.804,4));
    chair(2.371,-.679);lamp(2.757,0,.386,1.53);
    table(-.04,-1.997,1.899,.85,.682);cup(-.582,.703,-2.004,0xbc94be,true);pages(.095,.696,-2);
@@ -273,12 +309,15 @@ export function furnish(id) {
    }).hidden=true
  }
  if(id==='maru'){
-   room({stone:true});notice(-2.069,1.997,-2.483,1.958,1.803);
+   room({stone:true,window:false});
+   windowAt(0,2.31,1.814,.995,false,false);
+   for(let i=0;i<5;i++)box(trim,0,1.2+i*.1,-2.545,1.91,.079,.101);
+   notice(-2.069,1.997,-2.483,1.958,1.803);
    for(let i=0;i<4;i++){
      const x=-2.753+i*.44;
      box(wood,x,1.98,-2.34,.086,.788,.066,0,.094);box(i===1?gold:ink,x,2.349,-2.31,.295,.136,.099)
    }
-   table(-2.069,-1.569,1.951,1.156,.793);
+   piece("workbench",-2.069,-1.569,1.951,1.156,{top:.793},()=>table(-2.069,-1.569,1.951,1.156,.793));
    for(let k=0;k<3;k++)box([light,wood,0xcc8053][k],-2.11,.857+k*.076,-1.667,1.393,.069,.236,.123*k);
    moving(-1.714,.846,-1.332,[],()=>{
      box(wood,0,.284,0,.076,.555,.074);box(ink,0,.557,0,.39,.146,.127)
@@ -303,12 +342,13 @@ export function furnish(id) {
    ring(paper,0,3.262,-.66,2.96,2.04,.98,0,0,1.571);
    for(let i=0;i<5;i++)moving(-2.468+i*1.22,2.214+i%2*.363,-1.947,move('position.y',[0,.262,0],null,2.871+i*.171),()=>star(0,0,0,.138+i%2*.044));
    local(-1.993,0,-1.058,0,()=>{
-     cyl(paper,0,.26,0,2.039,.196,1.866);shape('shade',0xffcd53,0,.656,0,1.759,.651,1.615);
-     cyl(0xbf613d,0,1.017,0,1.188,.124,1.084);
+     piece("pudding",0,0,2.039,1.866,{top:1.079},()=>{
+     shade(0,0,2.29,2.1);cyl(paper,0,.26,0,2.039,.196,1.866);shape('shade',0xffcd53,0,.656,0,1.759,.651,1.615);
+     cyl(0xbf613d,0,1.017,0,1.188,.124,1.084)});
      toss(-.252,1.109,-.182,0,()=>{ball(milk,0,.086,0,.602,.272,.522);ball(berry,0,.276,0,.19,.199,.19)})
    });
    local(2.082,0,-.913,.06,()=>{
-     ball(milk,0,.394,0,1.683,.816,1.523);ball(sky,0,.62,0,1.474,.432,1.319);
+     shade(0,0,1.95,1.8);ball(milk,0,.394,0,1.683,.816,1.523);ball(sky,0,.62,0,1.474,.432,1.319);
      // Pack bubbles with the same beat into one pair of instanced draws.
      for(let k=0;k<4;k++)moving(0,.831,0,move('position.y',[0,.254+k*.13,0],null,1.77+k*.23),()=>{
        for(let i=k;i<13;i+=4){
@@ -330,9 +370,11 @@ export function furnish(id) {
    for(let i=0;i<5;i++)cyl(i%2?0x92253d:berry,(i-2)*.418,1.556,-2.385,.593,3.092,.377);
    star(0,2.593,-1.88,.32);
    local(0,.07,-1.64,0,()=>{
-     box(gold,0,1.102,-.33,1.442,2.168,.23);box(berry,0,1.107,-.194,1.266,1.969,.159);sofa(0,.22,1.623,accent);
+     piece("throne",0,.22,1.623,1.1,{sit:.538},()=>{
+     box(gold,0,1.102,-.33,1.442,2.168,.23);box(berry,0,1.107,-.194,1.266,1.969,.159);drawSofa(0,.22,1.623,accent);
      for(let i=-1;i<2;i++)for(let j=0;j<3;j++)ball(gold,.309*i,1.232+j*.324,-.087,.058,.058,.054);
      for(let i of [-1,1]){cyl(gold,i*.68,1.088,-.241,.084,2.215,.09);ball(gold,i*.68,2.197,-.243,.201,.207,.202)}
+     });
    });
    shelf(-2.16,-2.17,1.662,3,trim,false);
    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
@@ -354,7 +396,7 @@ export function furnish(id) {
    room({window:false});lights(0,3.012,-2.201,5.99,18);
    notice(.064,1.941,-2.431,2.601,1.401,milk);sign(.064,2.219,-2.342,1.99,.386,'本日のお題',berry,milk);
    for(let i=0;i<3;i++){box([sky,pink,light][i],-.621+i*.676,1.673,-2.343,.538,.408,.045,0,i*.172-.176);ball(berry,-.642+i*.676,1.795,-2.302,.065,.065,.04)}
-   sofa(-2.132,-1.528,1.766,pink);for(let j=0;j<3;j++)toss(-2.635+j*.484,.557,-1.479,0,()=>plush(0,0,0,[light,0xaf7c5c,paper][j],.819));
+   sofa(-2.132,-1.528,1.766,pink);for(let j=0;j<3;j++)toss(-2.635+j*.484,.557,-1.479,0,()=>plush(0,0,0,[light,0xaf7c5c,paper][j],.819)).seatProp="resident.choco.sofa";
    for(let i=0;i<3;i++){
      const x=1.672+i*.431;
      cyl(ink,x,.592,-1.296,.049,1.178,.049);cyl(ink,x,.034,-1.296,.323,.069,.321);
@@ -367,13 +409,21 @@ export function furnish(id) {
    moving(0,-.686,-1.793,move('position.y',[0,1.44,1.86,1.4,1.73],3,1.535),()=>{box(ink,0,0,0,1.074,.529,.372);sign(0,0,.213,.938,.398,'一本！',gold,berry)})
  }
  if(id==='mii'){
-   room({});mugrack(-2.137,-2.08);
+   room({window:false,stone:true});
+   windowAt(.05,2.095,2.242,1.554,false,false);
+   for(let i=-4;i<=4;i++){
+     const color=i%2?0xb04b3c:milk;
+     box(color,.059+.274*i,2.894,-2.241,.275,.099,.72,0,0,.29);
+     ball(color,.059+.274*i,2.736,-1.915,.277,.289,.074)
+   }
+   matRound(-.34,.383,3.35,2.818,0xd6a162);
+   cyl(0xffdda3,-.34,.055,.383,2.721,.007,2.293);mugrack(-2.137,-2.08);
    box(0xa55234,-2.39,1.347,-1.996,.768,.776,.484);box(ink,-2.39,1.217,-1.781,.554,.424,.222);cup(-2.388,.953,-1.624,paper,true);
    cyl(gold,-2.44,1.664,-1.692,.056,.551,.056,0,1.57);
    sofa(.09,-1.897,2.054,accent);pillow(.582,.832,-1.89,light,.13);
    table(2.215,-1.224,1.607,1.099,.682);cards(1.662,.699,-1.178,5);cup(2.693,.715,-1.521,milk);
    for(let i=0;i<3;i++)toss(1.601+i*.24,.718,-.94,1,()=>box(berry,0,0,0,.201,.026,.146));
-   local(-2.429,0,.42,.24,()=>{sofa(0,0,1.351,0xffbd89);lamp(-.393,0,-.773,1.38)});
+   local(-2.429,0,.42,.24,()=>{sofa(0,0,1.351,0xffbd89,"chair");lamp(-.393,0,-.773,1.38)});
    matRound(2.37,1.275,1.313,1.53,berry);cyl(trim,2.247,.126,1.586,.574,.184,.574);
    ring(gold,2.247,.224,1.586,.5,.5,.41,0,0,1.571);
    ball(0x394f78,2.247,.545,1.586,.594,.59,.594);
@@ -402,7 +452,7 @@ export function furnish(id) {
    }).putDown="search";
    box(0x578572,-2.369,.453,.198,1.226,.876,.838);sign(-2.372,.481,.645,1.054,.345,'落とし物',ink,paper);
    for(let k=0;k<3;k++)hat(-2.566+k*.231,.902,.164,[pink,accent,leaf][k]);
-   table(2.352,.527,1.449,1.21,.564);
+   piece("display",2.352,.527,1.449,1.21,{top:.564},()=>table(2.352,.527,1.449,1.21,.564));
    box(trim,2.352,.654,.532,1.394,.136,1.078);
    box(paper,2.352,.728,.532,1.353,.019,1.043);
    for(let i=0;i<6;i++)moving(1.881+i%3*.387,.757,.291+Math.floor(i/3)*.539,
@@ -418,11 +468,14 @@ export function furnish(id) {
  if(id==='suna'){
    room({window:false,stone:true});windowAt(.313,1.751,3.588,2.229,false,false);
    for(let i=0;i<8;i++)box(0x9abac1,-2.803,.358+i*.347,-2.479,.628,.036,.067);
+   piece("futon",-2.299,-.872,1.265,2.807,{lie:.315},()=>{
    box(0x48717d,-2.299,.123,-.872,1.263,.22,2.807);box(0xe4dfc9,-2.299,.235,-.567,1.264,.16,2.231);
    ball(paper,-2.289,.317,-1.801,1.069,.239,.645);box(0xa7b7ac,-2.303,.331,.215,1.265,.072,.313);
+   });shade(-2.299,-.872,1.53,3.34);
    table(1.957,-1.311,1.349,.927,.55,0x99694a);
    for(let s of [-1,1]){
-     box(s===1?0x466579:0x959379,1.951+s*.863,.106,-.436,.729,.19,.73,s*.13);ball(wood,1.951+s*.863,.197,-.437,.073,.033,.073)
+     piece(s===1?"indigo":"moss",1.951+s*.863,-.436,.729,.73,{sit:.201},()=>{
+     box(s===1?0x466579:0x959379,1.951+s*.863,.106,-.436,.729,.19,.73,s*.13);ball(wood,1.951+s*.863,.197,-.437,.073,.033,.073)})
    }
    moving(1.924,.619,-1.346,[],()=>{
      ball(0x267d91,0,0,0,.352,.128,.206);cyl(0x267d91,.143,0,.113,.077,.189,.072,0,.48,1.571);
@@ -486,5 +539,25 @@ export function furnish(id) {
    for(let j=0;j<4;j++)box(id==='koharu'?blue:paper,0,-.046+.037*j,-.081+.042*j,.245,.016,.014,0,.149);
    if(id==='koharu')ring(berry,.114,.043,.043,.096,.093,.045,0,0,.686)
  });
- return {groups,labels,sky:skies,bg,stops:stops[id],finale:finales[id]};
+ // Individual seats for the studio, workshop, cloud and museum.
+ if(id==='hikari')piece('vanity',-2.31,1.72,.82,.82,{sit:.53},()=>{
+   shade(-2.31,1.72,1,1);cyl(gold,-2.31,.05,1.72,.61,.072,.61);
+   cyl(gold,-2.31,.27,1.72,.103,.41,.103);cyl(berry,-2.31,.442,1.72,.81,.176,.81);
+   ring(gold,-2.31,.415,1.72,.81,.81,.041,0,0,1.571)
+ });
+ if(id==='maru')piece('cypress',-2.32,0.57,1.18,.72,{sit:.49},()=>{
+   shade(-2.32,0.57,1.39,.88);
+   for(const side of [-1,1])box(trim,-2.32+side*.419,.21,0.57,.138,.42,.61);
+   for(let i=-1;i<=1;i++)box(i?0xffd188:0xf2b974,-2.32,.431,0.57+i*.234,1.18,.118,.226)
+ });
+ if(id==='chunkkun')piece('mochi',-2.25,1.69,1.31,1,{sit:.444},()=>{
+   shade(-2.25,1.69,1.4,1.1);ball(paper,-2.25,.222,1.69,1.31,.444,1);
+   for(let i=-1;i<=1;i++)ball(i?milk:paper,-2.25+.35*i,.43,1.42,.533,.451,.472)
+ });
+ if(id==='gon')piece('button',-2.29,1.743,.93,.93,{sit:.51},()=>{
+   shade(-2.29,1.743,1.05,1.05);cyl(wood,-2.29,.204,1.743,.612,.407,.612);
+   cyl(leaf,-2.29,.449,1.743,.93,.123,.93);
+   for(let i of [-1,1])for(let j of [-1,1])cyl(ink,-2.29+.095*i,.51,1.743+.095*j,.101,.009,.101)
+ });
+ return {furniture:a.furniture,groups,labels,sky:skies,bg,stops:stops[id],finale:finales[id]};
 }

@@ -11,7 +11,7 @@ export const C={paper:0xfff6df,wood:0xac6044,dark:0x593a43,gold:0xffbc48,leaf:0x
 const {paper,wood,dark,gold,leaf,light,sky,pink,berry,ink,blue,milk,mint}=C;
 const mix=(a,b,f)=>new Color(a).lerp(new Color(b),f).getHex();
 
-export function workshop(p){
+export function workshop(p, owner, catalog){
   const [floor,wall,trim,accent,rug,bg]=p;
   const groups=[],labels=[],sky=[];
   let mat=new Matrix4(),batch={};
@@ -30,9 +30,29 @@ export function workshop(p){
     groups.push(group);
     mat=mat.clone().setPosition(0,0,0);fn();mat=old;batch=prev;return group;
   }
+  // The shop can request local-space meshes at build time. A visit only
+  // carries placement data and the original instanced room batches.
+  const furniture=[];
+  let capture=null;
+  function piece(key,x,z,w,d,pose,draw){
+    const id='resident.'+owner+'.'+key;
+    if(furniture.some(f=>f.id===id))throw Error('duplicate piece '+id);
+    const m=mat.clone().multiply(transform(x,0,z,1,1,1,0)), e=m.elements;
+    const spec={id,w,d,...pose};
+    furniture.push({...spec,x:round(e[12]),z:round(e[14]),lift:round(e[13]),yaw:round(Math.atan2(e[8],e[10]))});
+    if(catalog){
+      const model={...spec,batch:{}};
+      catalog.push(model);capture={inverse:m.invert(),model};
+    }
+    draw();capture=null;
+  }
   function shape(type,c,x,y,z,w,h,d,ry=0,rz=0,rx=0){
     const a=mat.clone().multiply(transform(x,y,z,w,h,d,ry,rz,rx)).elements;
     if(!Number.isFinite(c)||!a.every(Number.isFinite))throw Error('bad '+type+' at '+[x,y,z]);
+    if(capture){
+      const b=capture.inverse.clone().multiply(new Matrix4().fromArray(a)).elements;
+      (capture.model.batch[type]??=[]).push(c,...[0,1,2,4,5,6,8,9,10,12,13,14].map(i=>round(b[i])));
+    }
     const dest=batch===groups[0].batch && a[14]<-2.34 && a[13]>.04 ? rear.batch : batch;
     (dest[type]??=[]).push(c,...[0,1,2,4,5,6,8,9,10,12,13,14].map(i=>round(a[i])));
   }
@@ -232,6 +252,6 @@ export function workshop(p){
       if(i+1<count)box(wood,px+w/(count-1)*.5,py+.058,z,w/(count-1)+.016,.017,.02,0,-Math.cos(u*Math.PI)*.135);
     }
   }
-  return {groups,labels,sky,bg,accent,trim,wall,local,moving,shape,box,ring,cone,sign,lit,glow,ball,cyl,shade,star,woodtop,room,
+  return {piece,furniture,groups,labels,sky,bg,accent,trim,wall,local,moving,shape,box,ring,cone,sign,lit,glow,ball,cyl,shade,star,woodtop,room,
     table,dresser,plant,lamp,cup,book,pages,shelf,pillow,sofa,plush,cake,frame,matRound,screen,windowAt,lights}
 }

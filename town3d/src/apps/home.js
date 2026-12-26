@@ -1,3 +1,4 @@
+import { restOn, floorRest, standPoint, followGuest, linkHands } from '../game/roomLife.js';
 import { resolveWalk, stepRoom, followRoom } from '../game/roomWalk.js';
 // ショップ(家具を買う)と、あなたの家(家具を置く)。データは src/game/furniture.js
 import * as THREE from 'three';
@@ -745,23 +746,10 @@ export const homeApp = {
     }
     function guestUpdate(dt) {
       if (gBubT > 0 && (gBubT -= dt) <= 0) { gBub?.remove(); gBub = null; }
-      let sp = 0;
-      if (gPose) { gx = gPose.x; gz = gPose.z; gry = gPose.ry; }
-      else {
-        const tx = wx + Math.cos(wry) * 0.62, tz = wz - Math.sin(wry) * 0.62, [cx, cz] = walkTo(tx, tz), free = Math.hypot(cx - tx, cz - tz) < 0.06;
-        if (gHold && !free) gHold = false; else if (!gHold && free && Math.hypot(gx - tx, gz - tz) < 1.6) { gHold = true; gK = 0; }
-        const ox = gx, oz = gz;
-        if (gHold) { gK = Math.min(1, gK + dt * 2.5); const k = gK < 1 ? 1 - Math.exp(-dt * 8) : 1; gx += (tx - gx) * k; gz += (tz - gz) * k; gry = wry; }
-        else {   // 手をはなしているときは、うしろについてくる
-          const bx = wx - Math.sin(wry) * 0.9, bz = wz - Math.cos(wry) * 0.9, d = Math.hypot(bx - gx, bz - gz);
-          if (d > 0.3) { const v = Math.min(d * 3, 4) * dt; [gx, gz] = walkTo(gx + (bx - gx) / d * v, gz + (bz - gz) / d * v); gry = Math.atan2(bx - ox, bz - oz); }
-        }
-        sp = Math.hypot(gx - ox, gz - oz) / Math.max(dt, 1e-3);
-      }
+      let sp; [gx, gz, gry, gHold, gK, sp] = followGuest(dt, walkTo, wx, wz, wry, gx, gz, gry, gHold, gK, gPose);
       gch.pose = gPose ? gPose.pose : null; gch.seatH = gPose ? gPose.seatH : null; gch.lieKind = gPose ? gPose.kind : null;
       gch.root.position.set(gx, gPose ? gPose.y : 0, gz); gch.root.rotation.y = gry;
-      if ((gHold && !wPose) || (gPose && wPose)) { holdP.set((wx + gx) / 2, gPose ? gPose.y + (gPose.pose === 'lie' ? 0.12 : 0.55) : 0.66, (wz + gz) / 2); gch.holdTo = holdP; gch.holdArm = 0; wme.holdTo = holdP; wme.holdArm = 1; }
-      else { gch.holdTo = null; wme.holdTo = null; }
+      linkHands(holdP, wme, gch, wx, wz, gx, gz, wPose, gPose, gHold);
       gch.update(dt, sp < 0.08 ? 0 : sp);
     }
     // となりにすわる/ねる(自分の左)
@@ -771,11 +759,7 @@ export const homeApp = {
       gPose = { x: wx + cs * 0.6, z: wz - sn * 0.6, ry: wry, y, pose, seatH, kind };
     }
     function floorLie() {   // 家具がなくても、床にゴロゴロ
-      const sn = Math.sin(wry), cs = Math.cos(wry);
-      if (gch) { [wx, wz] = walkTo(wx - cs * 0.3, wz + sn * 0.3); }
-      // 頭はうしろへのびるので、2人とも頭までへやの中に入るように、ずらす
-      for (let k = 0; k < 3; k++) for (const [ox, oz] of [[0, 0], [-Math.sin(wry) * 1.3, -Math.cos(wry) * 1.3], ...(gch ? [[cs * 0.6, -sn * 0.6], [cs * 0.6 - Math.sin(wry) * 1.3, -sn * 0.6 - Math.cos(wry) * 1.3]] : [])]) { const [ax, az] = walkTo(wx + ox, wz + oz); wx += ax - (wx + ox); wz += az - (wz + oz); }
-      wy = wme.hasLay ? 0.02 : 0.14; wPose = { p: null, floor: true, stand: [0, 0.6], yaw: wry, cx: wx, cz: wz }; wme.pose = 'lie'; wme.lieKind = 'goro'; wspeed = 0; wyaw = wry; wpitch = 0.95; wdist = 3.0;
+       [wx, wz, wy, wPose] = floorRest(walkTo, wx, wz, wry, wme, gch); wspeed = 0; wyaw = wry; wpitch = 0.95; wdist = 3.0;
       guestPose('lie', wme.hasLay ? 0.02 : 0.14, undefined, 'goro');
       if (gch) guestSay(GL('goro'));
     }
@@ -822,20 +806,13 @@ export const homeApp = {
     }
     // 家具に座る/寝る(家具のむきに合わせる)。立つときは、家具の前(ベッドは横)へ
     function takePose(p) {
-      const it = ITEM[p.id], [w, d] = size(p), cx = (p.gx + w / 2) / U, cz = (p.gz + d / 2) / U, yaw = -p.r * Math.PI / 2, sn = Math.sin(yaw), cs = Math.cos(yaw);
-      let lx = (wx - cx) * cs - (wz - cz) * sn, lz;
-      const pair = gch && (it.lie || it.w / 2 - 0.5 >= 0.3);   // お客さんと2人:自分は右、お客さんは左
-      if (it.sit) { const lim = Math.max(0, it.w / 2 - 0.5); lx = pair ? -0.3 : clamp(lx, -lim, lim); lz = -0.02; } else { lx = pair ? -0.3 : 0; lz = 0.8; }
-      wx = cx + lx * cs + lz * sn; wz = cz - lx * sn + lz * cs; wry = yaw;
-      wy = (Y[p.uid] || 0) + (it.sit ? 0 : it.lie + (wme.hasLay ? 0 : 0.14)); wme.seatH = it.sit ? it.sit : null;
-      wPose = { p, lx, stand: it.sit ? [lx, it.d / 2 + 0.6] : [it.w / 2 + 0.55, 0.3], yaw, cx, cz };
-      wme.pose = it.sit ? 'sit' : 'lie'; wme.lieKind = 'sleep'; wspeed = 0; if (it.lie) { wyaw = wry; wpitch = 0.95; wdist = 3.0; }
+      const it = ITEM[p.id], [w, d] = size(p), cx = (p.gx + w / 2) / U, cz = (p.gz + d / 2) / U, yaw = -p.r * Math.PI / 2;
+      let pair; [wx, wz, wry, wy, wPose, pair] = restOn(p, it, cx, cz, yaw, Y[p.uid] || 0, wx, wz, wme, gch); wspeed = 0; if (it.lie) { wyaw = wry; wpitch = 0.95; wdist = 3.0; }
       if (pair) { guestPose(it.sit ? 'sit' : 'lie', wy, it.sit, 'sleep'); guestSay(GL(it.sit ? 'sit' : 'lie')); }
     }
     function standUp() {
       if (!wPose) return;
-      const { stand, yaw, cx, cz } = wPose, sn = Math.sin(yaw), cs = Math.cos(yaw);
-      [wx, wz] = walkTo(cx + stand[0] * cs + stand[1] * sn, cz - stand[0] * sn + stand[1] * cs);
+      [wx, wz] = standPoint(wPose, walkTo);
       wPose = null; wme.pose = null; wme.seatH = null; wy = 0;
       if (gPose) { gPose = null; gHold = false; gK = 0; gx = wx + Math.cos(wry) * 0.62; gz = wz - Math.sin(wry) * 0.62; [gx, gz] = walkTo(gx, gz); }
     }

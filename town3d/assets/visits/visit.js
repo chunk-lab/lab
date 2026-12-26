@@ -1,3 +1,4 @@
+import { restOn, floorRest, standPoint, followGuest, linkHands } from '../../src/game/roomLife.js';
 import { createInput } from '../../src/game/input.js';
 import { resolveWalk, stepRoom, followRoom } from '../../src/game/roomWalk.js';
 // Loaded only after accepting an invitation. Reuse the town WebGL context and the
@@ -21,14 +22,12 @@ font:600 14px/1.5 'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;isolatio
 .tw-visit button:active{filter:brightness(.88)}
 .tw-visit button:focus-visible{outline:3px solid #028f83}
 .tw-visit .vh-focus{position:absolute;inset:0;touch-action:none;background:linear-gradient(180deg,#3919461a,transparent 19%,transparent 68%,#39194612)}
-.tw-visit .vh-top,.tw-visit .vh-tools,.tw-visit .vh-row{display:flex;align-items:center;gap:7px}
+.tw-visit .vh-top,.tw-visit .vh-row{display:flex;align-items:center;gap:7px}
 .tw-visit .vh-top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;align-items:flex-start;justify-content:space-between}
 .tw-visit .vh-title{color:var(--ink);border-radius:19px;background:#fffdf7f5;box-shadow:var(--shadow);padding:10px 15px 11px;line-height:1.35;max-width:calc(100% - 96px)}
 .tw-visit .vh-title b{font-size:clamp(14px,4.5cqw,19px);display:block;letter-spacing:.02em}
 .tw-visit .vh-title small{font-size:12px;font-weight:bold;color:var(--sea)}
-.tw-visit .vh-tools{position:absolute;right:12px;top:max(72px,calc(61px + env(safe-area-inset-top)));flex-direction:column}
-.tw-visit .vh-tools button{padding:4px 8px;font-size:19px}
-.tw-visit .vh-tools [data-do=reset]{font-size:13px}
+
 .tw-visit .vh-pin{position:absolute;transform:translate(-50%,-50%);padding:0;background:transparent;box-shadow:none;color:#302344;display:grid;place-items:center}
 .tw-visit .vh-pin i{height:30px;width:30px;background:#ffda6b;border:3px solid white;border-radius:50%;display:grid;place-content:center;box-shadow:0 3px 8px #48233f5c;font-style:normal}
 .tw-visit .vh-pin::after{content:"";position:absolute;top:35px;width:2px;height:9px;background:white;box-shadow:0 1px 1px #27133655}
@@ -44,12 +43,8 @@ font:600 14px/1.5 'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;isolatio
 .tw-visit .vh-row .special{background:#ffdd82;color:#543422;font-size:14px}
 .tw-visit .vh-desc{margin:6px 0 10px;font-size:clamp(14px,3.95cqw,17px);font-weight:600;line-height:1.58}
 .tw-visit .vh-name{font-size:13px;color:var(--sea);font-weight:bold}
-.tw-visit .vh-caption{padding:7px 13px;margin-bottom:9px;background:#322740de;border-radius:18px;color:white;text-align:center;width:fit-content;max-width:100%;margin-inline:auto;font-size:12px}
 .tw-visit .vh-gap{margin-top:9px}
-.tw-visit.conversing :is(.vh-tools,[data-do=view]){display:none}
-.tw-visit [data-do=view]{position:absolute;right:108px;top:max(12px,env(safe-area-inset-top));font-size:13px;padding:6px 9px}
-.tw-visit .vh-title{max-width:calc(100% - 164px)}
-.tw-visit.walking :is(.vh-caption,.vh-tools,.vh-title){display:none}
+.tw-visit .vh-title{max-width:calc(100% - 102px)}
 .tw-visit.walking .vh-tray{padding:7px;background:#fffdf7e8;border-radius:17px}
 .tw-visit.walking .vh-row{gap:5px}
 .tw-visit.walking .vh-gap{margin-top:5px}
@@ -59,14 +54,13 @@ font:600 14px/1.5 'Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif;isolatio
 .tw-visit .vh-tray .topics{display:grid;grid-template-columns:1fr 1fr}
 .tw-visit .topics button{font-size:13px}
 .tw-visit .vh-row .special{font-size:13px}
-.tw-visit.walking [data-do=view]{left:10px;right:auto}
-.tw-visit.walking .vh-top{justify-content:flex-end;pointer-events:none}
+.tw-visit.walking .vh-top{pointer-events:none}
 .tw-visit.walking .vh-top button{pointer-events:auto}
-.tw-visit .walk-hint{position:absolute;top:68px;width:100%;text-align:center;pointer-events:none;font-size:12px;color:white;text-shadow:0 1px 3px #000,0 0 4px #000}
-.tw-visit:not(.walking) .walk-hint{display:none}
+.tw-visit .vh-life{position:absolute;top:calc(82px + env(safe-area-inset-top));right:12px;gap:6px;display:flex}
+.tw-visit .vh-life button{font-size:13px;padding:5px 12px}
+.tw-visit:not(.walking) .vh-life{display:none}
 .tw-visit [hidden]{display:none!important}
-@container (max-height:650px){.tw-visit .vh-title{padding:6px 11px}.tw-visit .vh-tray{padding:9px}.tw-visit .vh-caption{display:none}.tw-visit .vh-desc{font-size:13px;line-height:1.4}.tw-visit .vh-top{top:5px}.tw-visit .vh-tools{top:53px}.tw-visit .vh-base{bottom:max(5px,env(safe-area-inset-bottom))}}
-@container (min-aspect-ratio: 13/10){.tw-visit .vh-base{right:max(11px,env(safe-area-inset-right));left:auto;transform:none;width:31%;min-width:196px}.tw-visit .vh-tools{top:auto;bottom:12px;left:max(9px,env(safe-area-inset-left));right:auto;flex-direction:row}.tw-visit .vh-top{left:max(10px,env(safe-area-inset-left));right:max(11px,env(safe-area-inset-right))}.tw-visit .vh-row button{font-size:12px}.tw-visit .vh-title b{font-size:15px}.tw-visit .vh-row{gap:4px}}
+@container (min-aspect-ratio: 13/10){.tw-visit .vh-base{right:max(11px,env(safe-area-inset-right));left:auto;transform:none;width:31%;min-width:196px}.tw-visit .vh-top{left:max(10px,env(safe-area-inset-left));right:max(11px,env(safe-area-inset-right))}.tw-visit .vh-row button{font-size:12px}.tw-visit .vh-title b{font-size:15px}.tw-visit .vh-row{gap:4px}}
 `;
 
 function assemble(T,scene,room,weather,hour,owned,actor,cleanup){
@@ -126,6 +120,9 @@ function assemble(T,scene,room,weather,hour,owned,actor,cleanup){
      back.visible=Math.cos(angle)>-.05;
      for(const {wall,group} of walls)group.visible=wall*Math.sin(angle)<.05;
    },
+   occupy(id){
+     room.groups.forEach((data,i)=>{if(data.seatProp)parts[i].visible=data.seatProp!==id});
+   },
    prop(key){
      for(const {held,putDown,group} of props){
        group.visible=held?held===key:putDown!==key;
@@ -148,9 +145,9 @@ function assemble(T,scene,room,weather,hour,owned,actor,cleanup){
 
 function borrow(ch,scene,at,angle){
  const obj=ch.root, parent=obj.parent, pos=obj.position.clone(),rot=obj.quaternion.clone(),visible=obj.visible;
- const state={};for(const k of ['pose','seatH','lookAt','holdTo','dancing','rideScale','snapScale','_sp'])state[k]=ch[k];
+ const state={};for(const k of ['pose','seatH','lieKind','holdArm','lookAt','holdTo','dancing','rideScale','snapScale','_sp'])state[k]=ch[k];
  scene.add(obj);obj.visible=true;obj.position.fromArray(at);obj.rotation.set(0,angle,0);
- ch.pose=ch.lookAt=ch.holdTo=null;ch.dancing=false;ch._sp=0;ch.stopMotion?.();
+ ch.pose=ch.seatH=ch.lieKind=ch.lookAt=ch.holdTo=null;ch.dancing=false;ch._sp=0;ch.stopMotion?.();
  return ()=>{obj.removeFromParent();parent?.add(obj);obj.position.copy(pos);obj.quaternion.copy(rot);obj.visible=visible;Object.assign(ch,state)};
 }
 
@@ -172,8 +169,8 @@ export function openRoom(opts){
    const effects=assemble(T,scene,room,weather,hour,owned,host.root,cleanup);
    const cloud=room.id==='chunkkun',base=cloud?.085:.061;
    if(cloud)cleanup.push(()=>{host.snapScale=true;host.update(0,0)});
-   cleanup.push(borrow(host,scene,[-.36,base,-.391],.267));
-   cleanup.push(borrow(player,scene,[.71,base,1.548],-2.67));
+   cleanup.push(borrow(host,scene,[-.77,base,-.391],.267));
+   cleanup.push(borrow(player,scene,[.08,base,1.42],-2.67));
    cleanup.push(host.visitClips?.(room.clips));
    const shadowGeo=new T.CylinderGeometry(.5,.5,1,27);
    const shadowMat=new T.MeshBasicMaterial({transparent:true,opacity:.2,color:0x46213d,depthWrite:false});
@@ -182,8 +179,8 @@ export function openRoom(opts){
    layer.removeAttribute('style');layer.style.cssText='position:absolute;inset:0;z-index:1500;touch-action:none';
    layer.innerHTML='<style>'+css+'</style><div class="vh-focus"></div>'+
     '<div class="vh-top"><div class="vh-title"><small></small><b></b></div><button data-do="exit">街に戻る</button></div>'+
-    '<div class="vh-tools"><button data-do="in" aria-label="近づく">＋</button><button data-do="out" aria-label="離れる">−</button><button data-do="reset">全体</button></div><button data-do="view">歩く</button>'+
-    '<div class="walk-hint">下をなぞって歩く／上をなぞって見まわす／ピンチで近づく</div>'+
+    '<div class="vh-life"><button data-do="rest" hidden></button><button data-do="floor">ゴロゴロ</button>'+
+    (cloud?'':'<button data-do="hand">手をつなぐ</button>')+'</div>'+
     '<div class="vh-base" aria-live="polite"></div>';
    const $=s=>layer.querySelector(s),bottom=$('.vh-base'),stage=$('.vh-focus');
    $('.vh-title small').textContent=room.name+'の家　'+(hour<5||hour>=19?'夜':hour<11?'朝':hour<16?'昼':'夕方');
@@ -195,9 +192,9 @@ export function openRoom(opts){
    });
    const who=host.root,me=player.root,spots=room.spots,aim=new T.Vector3(),goal=new T.Vector3(),cameraDir=new T.Vector3();
    let W,H,wide,angle=0,pitch=.428,distance,ratio=1,goalRatio=1,look=0,vertical=.428,mode='home',selected=-1;
-   let propPending=false,idle=0,heading=0,phase=-1,walking=false,action='',walkDest=null,runToTalk=false,autoTime=0,moving=false;
-   let chat=null,walkInput=null,returnToWalk=false;
-   let yaw=.2,tilt=.3,range=4.2,pace=0,hintTimer;
+   let propPending=false,idle=0,heading=0,phase=-1,walking=false,action='',walkDest=null,autoTime=0,moving=false;
+   let chat=null,walkInput=null;
+   let yaw=0,tilt=.39,range=9,pace=0;
    const bounds={cols:6.48,rows:5.4};
    const blocks=(room.groups[0].blockers||[]).map(b=>({
      x0:b.x0+3.24,x1:b.x1+3.24,z0:b.z0+2.7,z1:b.z1+2.7
@@ -205,30 +202,97 @@ export function openRoom(opts){
    const walkTo=(x,z)=>resolveWalk(x,z,bounds,blocks);
    function leaveWalk(){
      if(!walkInput)return;
-     clearTimeout(hintTimer);walkInput.dispose();walkInput=null;
-     layer.classList.remove('walking');viewButton.textContent='歩く';
+     walkInput.dispose();walkInput=null;
+     layer.classList.remove('walking');
      me.visible=shadows[1].visible=true;cam.fov=37;pace=0;
    }
    cleanup.push(leaveWalk);
    function enterWalk(){
      if(walkInput)return;
-     walkDest=null;runToTalk=false;returnToWalk=false;
-     layer.classList.add('walking');viewButton.textContent='全体';
+     walkDest=null;
+     layer.classList.add('walking');
      walkInput=createInput(stage,{onAction:()=>{}});
      cam.clearViewOffset();cam.fov=55;layout();
-     hintTimer=setTimeout(()=>$('.walk-hint')?.remove(),6000);
+   }
+   const floorPoint=(x,z)=>{
+     const [u,v]=walkTo(x+3.24,z+2.7);
+     return [u-3.24,v-2.7];
+   };
+   const handPoint=new T.Vector3(),restButton=$('[data-do=rest]'),handButton=$('[data-do=hand]'),floorButton=$('[data-do=floor]');
+   let pose=null,partner=null,linked=false,holding=false,blend=0,near=null;
+   function actions(){
+     const p=me.position;
+     let best=.8;
+     near=null;
+     if(!pose)for(const f of room.furniture||[]){
+       if(!f.sit&&!f.lie)continue;
+       const dx=p.x-f.x,dz=p.z-f.z,c=Math.cos(f.yaw),s=Math.sin(f.yaw);
+       const d=Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-f.w/2),Math.max(0,Math.abs(dx*s+dz*c)-f.d/2));
+       if(d<best){best=d;near=f}
+     }
+     const label=pose?'立つ':near?.lie?'寝る':near?'座る':'';
+     if(restButton.textContent!==label){restButton.textContent=label;restButton.hidden=!label}
+     if(floorButton.hidden!==!!pose)floorButton.hidden=!!pose;
+     if(handButton){
+       if(handButton.hidden!==!!pose)handButton.hidden=!!pose;
+       const label=linked?'手を離す':'手をつなぐ';
+       if(handButton.textContent!==label)handButton.textContent=label;
+     }
+   }
+   function unlink(){
+     linked=holding=false;blend=0;host.holdTo=player.holdTo=null;
+     idle=0;
+   }
+   function stand(){
+     if(pose){
+       const [x,z]=standPoint(pose,floorPoint);
+       me.position.set(x,base,z);
+       player.pose=player.lieKind=player.seatH=null;
+       if(partner){
+         host.pose=host.lieKind=host.seatH=null;
+         const [u,v]=floorPoint(x+Math.cos(pose.yaw)*.62,z-Math.sin(pose.yaw)*.62);
+         who.position.set(u,base,v);
+       }
+       pose=partner=null;effects.occupy(null);unlink();actions();
+     }
+     return [me.position.x,me.position.z];
+   }
+   function rest(f){
+     const p=me.position;
+     let x=p.x,z=p.z,ry=me.rotation.y,y,pair=!cloud;
+     const gap=f ? .6 : .88;
+     if(f)[x,z,ry,y,pose,pair]=restOn(f,f,f.x,f.z,f.yaw,f.lift,x,z,player,pair);
+     else [x,z,y,pose]=floorRest(floorPoint,x,z,ry,player,pair,gap);
+     unlink();pace=0;release();walking=false;phase=-1;
+     if(pair){
+       partner={x:x+gap*Math.cos(ry),z:z-gap*Math.sin(ry),ry,y,pose:player.pose,kind:player.lieKind,seatH:player.seatH};
+       host.pose=partner.pose;host.seatH=partner.seatH;host.lieKind=partner.kind;
+       who.position.set(partner.x,base+y,partner.z);who.rotation.y=ry;
+     }
+     p.set(x,base+y,z);me.rotation.y=ry;
+     if(player.pose==='lie'){yaw=ry;tilt=.95;range=3}
+     effects.occupy(f?.id);actions();
    }
    function walkFrame(dt){
-     const p=me.position;
-     let x=p.x+3.24,z=p.z+2.7,ry=me.rotation.y;
-     [x,z,ry,pace,yaw,tilt,range]=stepRoom(dt,walkInput.read(),walkTo,x,z,ry,pace,yaw,tilt,range);
-     p.set(x-3.24,base,z-2.7);me.rotation.y=ry;
+     const p=me.position,h=who.position;
+     let x=p.x,z=p.z,ry=me.rotation.y;
+     [x,z,ry,pace,yaw,tilt,range]=stepRoom(dt,walkInput.read(),floorPoint,x,z,ry,pace,yaw,tilt,range,pose,stand);
+     p.set(x,pose?p.y:base,z);me.rotation.y=ry;
      me.visible=shadows[1].visible=range>1.9;
+     let speed=0;
+     if(linked||partner){
+       [h.x,h.z,who.rotation.y,holding,blend,speed]=followGuest(dt,floorPoint,x,z,ry,h.x,h.z,who.rotation.y,holding,blend,partner);
+       linkHands(handPoint,player,host,x,z,h.x,h.z,pose,partner,holding,base);
+     }
      player.update(dt,pace);
-     followRoom(cam,aim.set(p.x,1.1,p.z),p.x,p.z,yaw,tilt,range);
-     effects.cutaway(yaw);
-     cam.updateMatrixWorld();
-     projectPins();
+     aim.set(x,1.1,z);
+     if(pose){
+       const lie=player.pose==='lie',k=lie?.1:.7;
+       aim.set((partner?(x+h.x)/2:x)+Math.sin(yaw)*k,lie?p.y:.6+p.y*.5,(partner?(z+h.z)/2:z)+Math.cos(yaw)*k);
+     }
+     followRoom(cam,aim,x,z,yaw,tilt,range);
+     effects.cutaway(yaw);cam.updateMatrixWorld();projectPins();actions();
+     return speed<.08?0:speed;
    }
    let seen=memory.seen||0,visits=memory.visits||0,talkCount=0;
    const welcome=(weather==='rain'&&cloud)?'雨だ！　ほら、壁までぷくぷく。ちょっと狭くなったね〜！':visits?room.again:room.hello;
@@ -236,18 +300,16 @@ export function openRoom(opts){
    const store=()=>save({...memory,visits:visits+1,seen});
    const row=(buttons,gap=false)=>'<div class="vh-row'+(gap?' vh-gap':'')+'">'+buttons.join('')+'</div>';
    const btn=(cmd,name,classes='')=>'<button class="'+classes+'" data-do="'+cmd+'">'+name+'</button>';
-   function homeView(){
-     angle=Math.atan2(Math.sin(angle),Math.cos(angle));goal.set(0,.974,-.36);goalRatio=1;vertical=.428;look=0;
-   }
-   function reset(){leaveWalk();walkDest=null;
-     if(mode==='talk'||mode==='secret'){release();phase=-1;walking=false}
-     stop();runToTalk=false;mode='home';selected=-1;homeView();
+   function reset(){
+     walkDest=null;
+     if(mode==='talk'||mode==='secret'){if(!partner)release();phase=-1;walking=false}
+     stop();mode='home';selected=-1;goalRatio=1;
      for(const [i,p] of pins.entries()){p.el.classList.toggle('seen',!!(seen&(1<<i)));p.el.hidden=false}
-     bottom.innerHTML='<div class="vh-caption">ドラッグで回転　・　2本指で移動、拡大縮小</div><div class="vh-tray">'+
+     bottom.innerHTML='<div class="vh-tray">'+
        '<div class="vh-row"><span class="vh-event"></span><small>'+[0,1,2].filter(i=>seen&1<<i).length+' / 3</small></div>'+
        row(spots.map((s,i)=>btn('s'+i,(i+1)+' '+s[0],seen&(1<<i)?'seen':'')),true)+
        row([btn('talk','話す','main'),btn('free','フリートーク','main'),...(seen===7?[btn('secret',room.secret[0],'special')]:[])],true)+'</div>';
-     updateCaption();idle=0;layout();
+     updateCaption();idle=0;enterWalk();actions();layout();
    }
    function updateCaption(){
      const c=$('.vh-event');if(c)c.textContent=phase<0?'気になる小物をタップ':spots[phase][3];
@@ -291,16 +353,28 @@ export function openRoom(opts){
    }
    function pauseWalk(){
      if(!walkInput)return;
-     returnToWalk=true;walkTap=null;leaveWalk();
+     walkTap=null;leaveWalk();
      aim.copy(me.position);aim.y=1.1;angle=Math.atan2(Math.sin(yaw),Math.cos(yaw));pitch=tilt;
    }
    const person=()=>{
      pauseWalk();
-     mode='talk';walking=false;walkDest=null;runToTalk=false;release();host.lookAt=null;
-     const h=who.position,side=h.x>0?-1:1;
-     look=side*.22;vertical=.19;
-     walkDest=new T.Vector3(h.x+side*(cloud?1.48:1.24),base,Math.min(2.14,h.z+.49));
-     goal.set((h.x+walkDest.x)/2,.91,(h.z+walkDest.z)/2);
+     mode='talk';walking=false;walkDest=null;unlink();if(!partner)release();host.lookAt=null;
+     if(pose){
+       const p=me.position;
+       if(!partner){
+         const [x,z]=floorPoint(p.x+(p.x>0?-1:1)*1.15,p.z+.56);
+         target.set(x,base,z);heading=Math.atan2(p.x-x,p.z-z);walking=true;
+       }
+       const h=partner?who.position:target;
+       look=pose.yaw;vertical=player.pose==='lie'?.84:.21;
+       goal.set((p.x+h.x)/2,p.y+(player.pose==='lie'?.19:.67),(p.z+h.z)/2-(player.pose==='lie'?.53:0));
+     }else{
+       const h=who.position,side=h.x>0?-1:1;
+       look=side*.22;vertical=.19;
+       const [x,z]=floorPoint(h.x+side*(cloud?1.48:1.24),h.z+.49);
+       walkDest=new T.Vector3(x,base,z);
+       goal.set((h.x+x)/2,.91,(h.z+z)/2);
+     }
      const q=room.chat;
      line(talkCount++?room.again:welcome,[btn('q0',q[0]),btn('q2',q[2]),btn('free','フリートーク','main'),btn('back','戻る')]);
    };
@@ -319,8 +393,8 @@ export function openRoom(opts){
      walkDest=new T.Vector3(Math.max(-1.45,Math.min(1.45,spot)),base,front);
    }
    function inspect(i){
-     pauseWalk();
-     selected=i;mode='item';idle=0;runToTalk=false;walkDest=null;
+     stand();unlink();pauseWalk();
+     selected=i;mode='item';idle=0;walkDest=null;
      const [label,pos,cue,,reply,q]=spots[i];
      walkActor(i);seen|=1<<i;store();sound('open');
      goal.set((pos[0]+target.x)*.5,Math.max(.886,pos[1]*.766),.5*(pos[2]+target.z));goalRatio=wide?1.526:1.755;
@@ -330,8 +404,8 @@ export function openRoom(opts){
    }
    function special(){
      if(seen!==7)return;
-     pauseWalk();
-     mode='secret';walking=true;runToTalk=false;walkDest=null;release();
+     stand();unlink();pauseWalk();
+     mode='secret';walking=true;walkDest=null;release();
      const [x,z,yaw,cx,cy,cz,zoom,orbit]=room.finale;
      target.set(x,base,z);heading=yaw;
      goal.set(cx,cy,cz);goalRatio=wide?zoom*.82:zoom;look=orbit;vertical=.316;
@@ -339,21 +413,20 @@ export function openRoom(opts){
      line(room.secret[2],[btn('replay','もう一度見る','special'),btn('talk','話す'),btn('back','戻る','main')],room.secret[0]+'  ・  '+room.name)
    }
    function click(cmd){
-     if(cmd==='view'){
-       if(walkInput){reset();return}
-       reset();enterWalk();return;
-     }
      if(cmd==='exit')return exit();
-     if(cmd==='in'||cmd==='out'){goalRatio=Math.max(.854,Math.min(2.9,goalRatio*(cmd==='in'?1.24:.807)));return}
-     if(cmd==='reset'||cmd==='back'){
-       const resume=cmd==='back'&&returnToWalk;
-       returnToWalk=false;reset();if(resume)enterWalk();return;
+     if(cmd==='back')return reset();
+     if(cmd==='floor'&&!pose)return rest(null);
+     if(cmd==='rest')return pose?stand():near&&rest(near);
+     if(cmd==='hand'){
+       if(linked)unlink();
+       else {release();walking=false;phase=-1;linked=true}
+       actions();return;
      }
      if(cmd==='free'){
        const first=$('.vh-desc')?.textContent||welcome;
        if(mode!=='talk')person();
        stop();
-       opts.chat(first,'いま自分の家「'+room.title+'」に相手を招いて二人で話している。部屋には'+spots.map(s=>s[0]).join('、')+'がある。');
+       opts.chat(first,'いま自分の家「'+room.title+'」に相手を招いて二人で話している。部屋には'+spots.map(s=>s[0]).join('、')+'がある。'+(pose?(partner?'二人で':'相手は')+(pose.floor?'床でゴロゴロしている。':pose.p.lie?'横になっている。':'座っている。') :''));
        return;
      }
      if(cmd==='replay'&&mode==='secret'){
@@ -366,16 +439,11 @@ export function openRoom(opts){
      if(cmd==='ask'&&selected>=0){line(spots[selected][6],[btn('back','戻る','main'),btn('talk','話す')]);return}
      if(cmd==='q0'||cmd==='q2'){line(room.chat[+cmd[1]+1],[btn('talk','もっと話す'),btn('back','戻る','main')]);return}
    }
-   // A drag can suppress the next synthesized click on touch screens.
-   const viewButton=$('[data-do=view]');
-   viewButton.addEventListener('pointerup',e=>{
-     if(e.button===0)click('view');
-   },{signal});
-   layer.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-do]');if(b&&(b!==viewButton||!ev.detail))click(b.dataset.do)},{signal});
+   layer.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-do]');if(b)click(b.dataset.do)},{signal});
    function layout(){
-     layer.classList.toggle('conversing',mode==='talk');
+
      W=layer.clientWidth||1;H=layer.clientHeight||1;wide=W/H>=1.3;
-     if(walkInput){cam.aspect=W/H;cam.updateProjectionMatrix();return}
+     if(walkInput){cam.fov=Math.max(55,Math.atan(.329*H/W)*360/Math.PI);cam.aspect=W/H;cam.updateProjectionMatrix();return}
      let cx=wide?.332:.5,cy=.5-Math.min(57/H,.091);
      distance=Math.max(wide?12.36:11.4,(wide?16.45:11.213)*H/W);
      if(mode==='talk'){
@@ -412,11 +480,19 @@ export function openRoom(opts){
    for(const e of ['resize','scroll'])window.visualViewport?.addEventListener(e,layout,{signal});
    function camera(dt){
      const f=Math.min(1,dt*6);angle+=(look-angle)*f;pitch+=(vertical-pitch)*f;ratio+=(goalRatio-ratio)*f;
+     if(mode==='talk'){
+       // Keep both speakers framed during the approach, including a single chair.
+       goal.x=(me.position.x+who.position.x)/2;
+       goal.z=(me.position.z+who.position.z)/2-(player.pose==='lie'?.53:0);
+       const span=Math.hypot(me.position.x-who.position.x,me.position.z-who.position.z);
+       ratio=Math.min(ratio,distance*.64*W/H*(wide&&!chat?.62:1)/(span+1.26));
+       if(chat){angle=look;pitch=vertical;aim.copy(goal)}
+     }
      aim.lerp(goal,f);effects.cutaway(angle);
      cameraDir.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
      cam.position.copy(aim).addScaledVector(cameraDir,distance/ratio);cam.lookAt(aim);
      cam.updateMatrixWorld();
-     if(mode==='home')projectPins();
+
    }
    function projectPins(){
      for(const pin of pins){
@@ -429,49 +505,12 @@ export function openRoom(opts){
        if(y!==pin.y){pin.y=y;pin.el.style.top=y+'px'}
      }
    }
-   function tap(x,y){
-     if(mode!=='home'||walkInput)return;
-     const px=(x/W-.5)*2,py=(.5-y/H)*2;
-     const h=who.position;at.copy(h);at.y+=cloud?.413:.782;at.project(cam);
-     const cx=(at.x-px)*W*.5,cy=(at.y-py)*H*.5;
-     if(Math.abs(cx)<Math.max(24,ratio*W*.06)&&Math.abs(cy)<Math.max(36,ratio*W*.115)){
-       const now=performance.now();
-       if(now-lastTap<450){
-         runToTalk=true;walking=false;walkDest=new T.Vector3(h.x,base,Math.max(.802,h.z+1.05));
-       }else{me.rotation.y=Math.atan2(h.x-me.position.x,h.z-me.position.z);goal.copy(h);goal.y=.905;goalRatio=1.41}
-       lastTap=now;return;
-     }
-   }
-   let walkTap=null,lastTap=-999,drag=null,pinch=null;const fingers=new Map();
-   const pair=()=>{
-     const [a,b]=fingers.values();
-     return {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}
-   };
+   let walkTap=null;
    stage.addEventListener('pointerdown',e=>{
-     if(walkInput){
-       // A marker shares the walking surface. Only a stationary single tap opens it.
-       walkTap=e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
-       return;
-     }
-     stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
-     if(fingers.size===2){pinch={...pair(),zoom:goalRatio};drag=null}
-     if(fingers.size===1)drag={x:e.clientX,y:e.clientY,angle:look,pitch:vertical,moved:false};
+     walkTap=walkInput&&e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
    },{signal});
    stage.addEventListener('pointermove',e=>{
      if(walkTap&&Math.hypot(e.clientX-walkTap.x,e.clientY-walkTap.y)>7)walkTap=null;
-     if(!fingers.has(e.pointerId))return;
-     fingers.set(e.pointerId,e);
-     if(pinch&&fingers.size===2){
-       const c=pair(),k=distance/goalRatio*2*Math.tan(19*Math.PI/180)/H;
-       const dx=c.x-pinch.x,dy=c.y-pinch.y,cs=Math.cos(look),sn=Math.sin(look);
-       goal.x=Math.max(-3.24,Math.min(3.24,goal.x-k*(cs*dx+sn*dy)));
-       goal.z=Math.max(-2.7,Math.min(2.7,goal.z+k*(sn*dx-cs*dy)));
-       pinch.x=c.x;pinch.y=c.y;goalRatio=Math.max(.45,Math.min(3.2,pinch.zoom*c.d/pinch.d));return;
-     }
-     if(!drag)return;
-     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-     if(Math.hypot(dx,dy)>8)drag.moved=true;
-     if(drag.moved){look=drag.angle-dx*.008;vertical=Math.max(.22,Math.min(1.4,drag.pitch+dy*.005))}
    },{signal});
    const end=e=>{
      if(walkTap?.id===e.pointerId){
@@ -483,11 +522,6 @@ export function openRoom(opts){
        }
        return;
      }
-     if(!fingers.delete(e.pointerId))return;
-     if(drag&&!drag.moved&&e.type==='pointerup'){
-       const b=layer.getBoundingClientRect();tap(e.clientX-b.left,e.clientY-b.top)
-     }
-     pinch=null;drag=null
    };
    for(const type of ['pointerup','pointercancel'])stage.addEventListener(type,end,{signal});
    for(const type of ['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'])layer.addEventListener(type,e=>e.stopPropagation(),{signal});
@@ -497,18 +531,18 @@ export function openRoom(opts){
      raf=requestAnimationFrame(frame);
      if(document.hidden||opts.suspended()||now-last<(lite?31:15))return;
      const dt=Math.min(.067,(now-last)*.001);last=now;idle+=dt;autoTime+=dt;
-     if(mode==='home'&&!runToTalk&&idle>(phase<0?3.85:8.4))walkActor((phase+1)%3);
+     if(mode==='home'&&!pose&&!linked&&idle>(phase<0?3.85:8.4))walkActor((phase+1)%3);
      let speed=0;
-     if(walking){
+     if(!linked&&!partner&&walking){
        const step=approach(who,target,dt,1.18);
        // The rig plays one walk cycle per second at an input of 2.2.
        if(step==='walk')speed=2.2;
        else if(!step&&turn(who,heading,dt)<.08){
          walking=false;
          if(mode==='secret'){perform(room.secret[1]);effects.play(3)}
-         else {perform(spots[phase][2]);effects.play(phase)}
+         else if(mode!=='talk'){perform(spots[phase][2]);effects.play(phase)}
        }
-     } else {
+     } else if(!linked&&!partner){
        const angle=mode==='talk'?Math.atan2(me.position.x-who.position.x,me.position.z-who.position.z)*.72:
          phase<0&&mode!=='secret'?0:heading;
        turn(who,angle+(action==='spin'?.913*Math.sin(2.707*autoTime):0),dt)
@@ -520,21 +554,20 @@ export function openRoom(opts){
        if(action==='roll')who.rotation.z=.171*Math.sin(autoTime*3);else who.rotation.z=0
      }
      if(propPending&&autoTime>=.273){effects.prop(action);propPending=false}
-     if(walkInput)walkFrame(dt);
+     if(walkInput)speed=walkFrame(dt);
      else{
-       const running=runToTalk;
-       moving=walkDest&&approach(me,walkDest,dt,running?1.74:1.26);
-       if(!moving){walkDest=null;turn(me,Math.atan2(who.position.x-me.position.x,who.position.z-me.position.z),dt);if(running)person()}
-       player.update(dt,moving==='walk'?(running?3.18:2.34):0);
+       moving=walkDest&&approach(me,walkDest,dt,1.26);
+       if(!moving&&!pose){walkDest=null;turn(me,Math.atan2(who.position.x-me.position.x,who.position.z-me.position.z),dt);}
+       player.update(dt,moving==='walk'?2.34:0);
        camera(dt);
      }
-     if(mode==='talk')host.lookAt=heroEye.set(me.position.x,1.19,me.position.z);
+     if(mode==='talk'&&!partner)host.lookAt=heroEye.set(me.position.x,1.19,me.position.z);
      else host.lookAt=null;
      host.update(dt,speed);
      shadows[0].position.set(who.position.x,base+.008,who.position.z);shadows[1].position.set(me.position.x,base+.008,me.position.z);
      effects.tick(dt);renderer.render(scene,cam);
    }
-   reset();store();host.wave?.();aim.copy(goal);camera(1);
+   reset();store();host.wave?.();walkFrame(0);
    $('.vh-event').textContent=welcome;speak(welcome);
    renderer.render(scene,cam);raf=requestAnimationFrame(frame);
    return close
