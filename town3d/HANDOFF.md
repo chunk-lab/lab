@@ -93,5 +93,9 @@
 - (2026-12-10) 一緒に行動している住人(follow)は、話しかけたとき以外こちらを見ない。町の外の「遠くの箱のビル」40個をやめて、大きなアパート(gapt1・高さ22〜34m)を14こ、町を囲むように置いた(city.js の FAR_APTS。バスの来る西はあける)。
 - (2026-12-11) 配置モードに「町の外」: 上空から見下ろす視点にして(霧も遠くへ)、▲▼◀▶・寄る・引く・選んだ物へ で見る場所を動かす。歩ける所の外の物(遠くのアパートなど)もダブルタップで選んで、動かす・回す・大きさ・消すができる。
 - (2026-12-13) 噴水の皿からこぼれる水のカーテン: 光の筋が上へ流れて見えていたので、上から下へ流れる向きにした(上の弧の筋とは別の動きにした)。
-- (2026-12-27) カフェで英会話(お試し): チャンクボックスのタイル。入口 src/apps/gamebox/games/cafetalk.js、本体 src/apps/gamebox/cafetalk/(brain.js=受け答え、entry.js=画面・声・3D)。AIなし。言い方を足すときは brain.js だけ直し、`node --test tests/cafetalk.test.mjs` を通す。店員役(ミイ)は仮。やめるときは、この2つと app.js の cafeOpen・build.mjs の1行を外すだけ。
-- (2026-12-27) カフェの練習: 中身と判定は cafetalk/practice.js(PHRASES=相手の定番、FRAMES=自分の言い回し)、会話の目的は brain.js の MISSIONS。ほかの場面も同じ形で増やす。正解のあと「つぎへ進む途中」(entry.js の moving)は、ボタンで wait を消さないこと(消すと止まる)。
+- (2026-12-28) 英会話 シチュエーション練習(36場面): チャンクボックスのタイル。入口 src/apps/gamebox/games/cafetalk.js、本体 src/apps/gamebox/cafetalk/(entry.js=場面の一覧と読み込み、play.js=画面と声、world.js=3D、kits.js=場面の中身を同じ形にそろえる、scene.js=台本の会話と判定、brain.js・practice.js=カフェだけの受け答え)。AIなし。選択式にしない。
+  - 場面の台本は cafetalk/scenes/*.txt。書き方は cafetalk/parse.js の先頭。足りない行があると、組み立てが止まる。通じる言い方を足すときは A の行に言葉を足すだけ。直したら `node --test tests/scenetalk.test.mjs tests/cafetalk.test.mjs`。
+  - 台本は組み立ての時に1場面ずつ dist/cafetalk/s/<id>.json になる(tools/talks.mjs)。起動時は何も読まない。一覧で選んだ場面の台本・住人1人・背景1枚だけを読む。
+  - 背景 assets/cafetalk/bg/*.webp は、前もって作った絵。作り直すときは tools/talkbg/shoot.mjs。屋外は「建物:新しい」の町を撮る(古い見た目の町の素材は使わない。ユーザーの指示)。屋内は tools/talkbg/rooms.mjs(住人宅と同じ部品)。
+  - 正解のあと「つぎへ進む途中」(play.js の moving)は、ボタンで wait を消さないこと(消すと止まる)。手をふる動き(wave)は、顔の近くだと手が目をかくすので使わない。
+- (2026-12-28) 今スラ！のレッスン(話す・書く=make.js、読む・聞く=story.js)は app.js から外し、開いた時に g/chunkchunk/lesson.js を読む(入口 series/games/chunkchunk/src/lesson.js)。レッスンの文章を app.js に戻さないこと。

@@ -1,0 +1,294 @@
+# decide | 🍽️ | 意見が分かれた | 話し合う・語る | choco | cafeout | 友だち
+> お昼に何を食べるか、決まらない! うまく話し合おう。
+@ what
+Q I'm starving! What do you want to eat? = おなかぺこぺこ! 何が食べたい?
+W starving は「うえている」。hungry を大げさに言った言葉だよ。
+R I feel like eating pizza. = ピザの気分かな。
+R I feel like having something spicy. = 何か、からい物の気分かな。
+A pizza|spicy|curry|pasta|noodles|ramen|sushi|burger|sandwich|rice|feel like|want|chinese|italian|something|soup|meat|fish|chicken|salad|bread|soba|udon|steak|tacos|japanese|korean|thai|fast food|anything|mexican|omelet|cake|beef|hot|light|sweet => Hmm, but I had that yesterday. = うーん、それ昨日食べたんだよね。
+T 今の気分を言おう
+@ sushi
+Q How about sushi? It's healthy! = おすしは、どう? 体にいいよ!
+W healthy は「健康な、体にいい」。How about 〜? で案を出しているよ。
+R I see what you mean, but it's expensive. = 分かるけど、高いよ。
+R That's a good idea! = いい考えだね!
+A see what|but|expensive|far|not|don't|hmm|$n|rather => That's true. = たしかにね。
+A good|$y|idea|love|like|sounds => Oh wait, the sushi place is closed today! = あっ、待って。おすし屋さん、今日は休みだ! | x
+T いったん受け止めてから、自分の意見を言おう
+@ choose
+Q Then, pasta or curry? You choose. = じゃあ、パスタかカレー。きみが決めて。
+W choose は「選ぶ」。You choose. で「あなたが決めて」。
+R It's up to you. = きみに任せるよ。
+R Let's have curry. = カレーにしよう。
+A up to you|either|you (choose|decide)|don't mind|anything => Okay, then curry it is! = よし、じゃあカレーで決まり!
+A curry|pasta|let's|i'll|want|first|like => Great choice! = いいね!
+T 任せるか、選ぶかしよう
+@ where
+Q Should we eat here or take it to the park? = ここで食べる? それとも、公園に持って行く?
+W take it to 〜 で「〜へ持って行く」。
+R I feel like eating outside. = 外で食べたい気分だな。
+R It's cold. Let's eat here. = 寒いよ。ここで食べよう。
+A outside|park|out|sunny|nice day|take it|picnic|bench|weather|nature|go => Perfect! It's such a nice day. = 最高! 天気もいいしね。
+A here|inside|cold|hot|in|rain|windy => Yeah, let's stay warm. = うん、あったかい所がいいね。
+T 外か中か、気分を言おう
+F I feel like 〜ing. = 〜したい気分です。 | want to より、軽い「なんとなく、そんな気分」。
+C I feel like *eating pizza*. = ピザを食べたい気分です。
+S 🚶 散歩する | I feel like *taking a walk|going for a walk*. = 散歩したい気分です。
+S 🏠 家にいる | I feel like *staying home*. = 家にいたい気分です。
+N 🎤 楽しい日! 歌いたいな | I feel like *singing*. = 歌いたい気分です。
+F I see what you mean, but 〜. = 言いたいことは分かるけど、〜。 | いきなり No と言わないで、まず受け止める。
+C I see what you mean, but *it's expensive*. = 分かるけど、高いよ。
+S 📏 遠い | I see what you mean, but *it's too far|it's far*. = 分かるけど、遠いよ。
+S ⏰ 時間がない | I see what you mean, but *we don't have time*. = 分かるけど、時間がないよ。
+N 🏕️「冬でもキャンプは楽しいよ!」でも寒い… | I see what you mean, but *it's cold|it's too cold*. = 分かるけど、寒いよ。
+F It's up to you. = きみに任せるよ。 | 「あなた次第」。相手に決めてもらう時に。
+C It's up to you. = きみに任せるよ。
+N 🎬「どっちの映画にする?」どちらでもいいな | It's up to you. = きみに任せるよ。
+M 気分を言って、おすしはやんわり反対し、あとは任せよう | what sushi choose | what:今の気分, sushi:受け止めて反対, choose:任せる
+M からい物に決めて、食べる場所も決めよう | what#2 sushi choose#2 where | what:今の気分, choose:カレーにする, where:食べる場所
+B Let's go! = 行こう!
+
+# movie | 🎬 | 映画の感想を言い合う | 話し合う・語る | luna | cinema | 友だち
+> 映画が終わったところ。友だちと感想を話そう。
+@ how
+Q So, how did you like the movie? = それで、映画はどうだった?
+W How did you like 〜? は、終わったものの感想を聞く言い方。How was it? でもOK。
+R It was great! I loved the music. = すごくよかった! 音楽が好きだったな。
+R I guess it was okay. = まあまあ、だったかな。
+A guess|okay|so so|not|boring|too long|didn't|bad|terrible|hate|sleepy|slept|difficult|didn't understand => Oh, really? = えっ、そう?
+A great|good|loved?|liked?|amazing|fun|interesting|wonderful|beautiful|music|awesome|best|favorite|cool|exciting|moving|funny|nice|perfect|enjoyed|actor|scary|story => I loved it, too! = わたしも大好きだった!
+T よかった・まあまあ・いまいち、を言おう
+@ end
+Q The ending was so surprising, right? = 最後、すごくびっくりしたよね?
+W right? は、文の終わりにつけて「だよね?」と、同意を求める言葉。
+R Exactly! I almost cried. = まさにそう! 泣きそうになったよ。
+R How come he didn't tell her? = なんで、彼は言わなかったのかな?
+A exactly|$y|cried|surpris(ed|ing)|right|totally|true|agree|i know|me too|wow|shocked|amazing|cry|tears|same|really => Me too! I cried a lot. = わたしも! いっぱい泣いちゃった。
+A how come|why|didn't|don't understand|he|she => Maybe he was afraid. = こわかったのかもね。
+T 「まさに!」と同意するか、ふしぎに思ったことを聞こう
+@ sad
+Q I love sad movies! How about you? = 悲しい映画って大好き! あなたは?
+W sad movies で「悲しい映画」。英語では「どんな映画が好き?」を What kind of movies do you like? と聞くよ。
+R I'm sick of sad movies. = 悲しい映画は、もううんざり。
+R I like funny movies better. = おもしろい映画のほうが好き。
+A sick of|don't|not really|funny|comedy|action|better|happy|tired of|prefer|scary|romance|horror|hate|too sad|anime => Ha ha, okay! Next time, let's watch a comedy. = あはは、分かった! つぎは、コメディを見よう。
+A me too|i do|love|like|$y => Really? Then I know a good one! = 本当? じゃあ、いいのを知ってるよ!
+T 好きか、もう十分か、正直に言おう
+@ next
+Q Is this story true, do you think? = この話って、本当のことだと思う?
+W 文の終わりの do you think? は「〜だと思う?」。先に聞きたいことを言えるから、便利だよ。
+R I guess so. = たぶんね。
+R How come you ask? = どうして、そう聞くの?
+A guess|think|maybe|probably|$y|$n|don't|hope|could|might|fiction|true|real|check|possibly => I'll look it up at home. = 家で調べてみるね。
+A how come|why => Because it felt so real! = だって、すごく本物みたいだったもん!
+T 「たぶんね」と、軽く答えてみよう
+F Exactly! = まさに、それ! | 相手の言ったことに、ぴったり同じ気持ちの時に。
+C Exactly! = まさに、それ!
+N 🗣️「このお店、安いし、おいしいよね!」 | Exactly! = まさに、それ!
+F How come 〜? = なんで、〜なの? | Why より、くだけた言い方。うしろは、ふつうの文のままでいいから、かんたん。
+C How come *you didn't call*? = なんで、電話しなかったの?
+S 😄 そんなにうれしい | How come *you're so happy*? = なんで、そんなにうれしそうなの?
+S 🧥 上着を着ていない | How come *you don't have a coat|you're not wearing a coat*? = なんで、上着を着ていないの?
+N 🍰「ケーキは食べない」と言う友だちに | How come *you don't eat cake|you don't like cake*? = なんで、ケーキを食べないの?
+F I guess 〜. = たぶん、〜かな。 | think より自信がない時に。「まあ、そうかな」という感じ。
+C I guess *it was okay*. = まあまあ、だったかな。
+S 🙆 あなたが正しい | I guess *you're right*. = たぶん、きみが正しいかな。
+S 🌧️ 雨が降りそう | I guess *it will rain*. = たぶん、雨が降るかな。
+N 🚪 ノックしても返事がない。留守かな | I guess *nobody is home|he's not home|she's not home|no one is home*. = たぶん、だれもいないのかな。
+F I'm sick of 〜. = 〜は、もううんざり。 | 強い言葉だから、友だちや家族に使おう。
+C I'm sick of *sad movies*. = 悲しい映画は、もううんざり。
+S 🌧️ この雨 | I'm sick of *this rain*. = この雨は、もううんざり。
+S 🍛 カレー | I'm sick of *curry*. = カレーは、もううんざり。
+N ⏳ 病院で、もう2時間も待っている | I'm sick of *waiting*. = 待つのは、もううんざり。
+M よかった所を話して、友だちと同じ気持ちだと伝えよう | how end sad | how:感想, end:同意する, sad:好みを言う
+M まあまあだった映画の、ふしぎな所を話そう | how#2 end#2 next | how:感想, end:なんで?と聞く, next:たぶんね
+B That was fun! = 楽しかったね!
+
+# memory | 🌅 | 経験を話す | 話し合う・語る | tetsu | parkeve | 話し相手
+> 公園のベンチで、おたがいの経験を話そう。
+@ trip
+Q Tell me, have you ever been to another country? = ねえ、外国へ行ったことは、あるかい?
+W have been to 〜 で「〜へ行ったことがある」。ever は「今までに」。
+R No, I've never been abroad. = いいえ、外国へ行ったことはありません。
+R Yes, I've been to Korea. = はい、韓国へ行ったことがあります。
+A never|$n|haven't|not yet => Then your first trip will be special. = なら、最初の旅は、特別なものになるね。
+A $y|been|went|korea|china|america|hawaii|taiwan|france|canada|australia|once|twice|times|england|london|italy|germany|spain|thailand|singapore|guam|vietnam|india|one|two|three|five|many => How wonderful! = なんて、すてきなんだ!
+T 行ったことがあるか、ないかを言おう
+@ you
+Q I once lived in a small village by the sea. = わたしは昔、海辺の小さな村に住んでいたんだ。
+W once は「かつて、昔」。「1回」の意味もあるよ。
+R Have you ever seen a whale? = くじらを見たことは、ありますか?
+R That sounds nice. What was it like? = すてきですね。どんな所でしたか?
+A have you|ever|whale|dolphin|swim|fish|see|seen => Yes! It was as big as a bus. = ああ! バスと同じくらい、大きかったよ。
+A nice|like|how|what|why|beautiful|wow|great|interesting|cool|fun|really|amazing|sounds|miss|did|was|where|food => It was quiet, and the stars were beautiful. = 静かで、星がきれいだったよ。
+T Have you ever 〜? で、聞き返してみよう
+@ best
+Q What's your best memory? = いちばんの思い出は、なんだい?
+W memory は「思い出」。best は good のいちばん上だったね。
+R My best memory is a trip with my family. = いちばんの思い出は、家族との旅行です。
+R I saw a beautiful sunset with my friend. = 友だちと、きれいな夕日を見たことです。
+A family|friends?|trip|school|sea|mountain|birthday|sunset|summer|dog|cat|festival|saw|went|played|won|when => That's a treasure for life. = それは、一生の宝物だね。
+* 3 => Thank you for sharing that. = 話してくれて、ありがとう。
+T 短くていいから、思い出を1つ話そう
+@ dream
+Q Is there anything you've never done, but want to do? = まだしたことがなくて、してみたいことは、あるかい?
+W you've never done は「あなたが一度もしたことがない」。anything のうしろに、説明を貼った形だね。
+R I've never seen snow. I want to see it. = 雪を見たことがないんです。見てみたいです。
+R I've never tried skiing. = スキーを、したことがありません。
+A never|want to|see|try|tried|ski(ing)?|travel|fly|snow|visit|climb|learn|someday => I hope you can do it someday. = いつか、できるといいね。
+* 3 => I hope you can do it someday. = いつか、できるといいね。
+T 一度もしたことがないことを言おう
+F Have you ever 〜? = 〜したことは、ありますか? | 相手の経験を聞く時に。話が、どんどん広がるよ。
+C Have you ever *been to Kyoto*? = 京都へ行ったことは、ありますか?
+S 🍣 すしを食べる | Have you ever *eaten sushi|had sushi|tried sushi*? = すしを食べたことは、ありますか?
+S 🐎 馬に乗る(ridden) | Have you ever *ridden a horse*? = 馬に乗ったことは、ありますか?
+N 🌟 有名な人に会ったことがあるか、聞いてみよう(met) | Have you ever *met a famous person|met someone famous|seen a famous person*? = 有名な人に会ったことは、ありますか?
+F I've never 〜. = 一度も、〜したことがありません。 | 「まだ、したことがない」。はずかしがらずに言えば、話のたねになるよ。
+C I've never *been abroad*. = 外国へ行ったことが、ありません。
+S ❄️ 雪を見る(seen) | I've never *seen snow*. = 雪を見たことが、ありません。
+S ⛷️ スキーをする(tried) | I've never *tried skiing|skied*. = スキーをしたことが、ありません。
+N 🎬 みんなが話している、あの映画。じつは見ていない | I've never *seen it|watched it|seen that movie|seen the movie*. = 見たことが、ありません。
+M 行ったことがない国の話と、してみたいことを話そう | trip you#2 dream | trip:経験を答える, you:くわしく聞く, dream:してみたいこと
+M 相手の経験を聞いて、自分の思い出も話そう | trip#2 you best | trip:経験を答える, you:経験を聞く, best:思い出
+B Thank you for the lovely talk. = すてきな話を、ありがとう。
+
+# town | 🏘️ | 自分の町を案内する | 話し合う・語る | suna | street | 旅の人
+> 旅の人が、おすすめを聞いてきた。あなたの町を紹介しよう!
+@ day
+Q I have one day in this town. What should I do? = この町で、1日あるんだ。何をしたらいいかな?
+W What should I do? は「何をするのがいい?」。相談する時の、いちばん便利な聞き方だよ。
+R You should visit the park. = 公園へ行くといいよ。
+R You should try the cafe. = カフェに行ってみるといいよ。
+A should|park|cafe|library|beach|shrine|museum|visit|try|go to|walk|recommend|cinema|eat|see|go|shopping|restaurant|temple|pond|ride|take|zoo|market|river|mountain|castle|sea|enjoy|school => Oh, that sounds great! = おお、よさそうだね!
+T You should 〜 で、すすめよう
+@ when
+Q When is the best time to go there? = そこへは、いつ行くのがいちばんいい?
+W the best time to 〜 で「〜するのに、いちばんいい時」。
+R It depends on the weather. = 天気によるよ。
+R In the morning. It's quiet. = 朝だよ。静かなんだ。
+A depends|weather|season|day => I see. It's sunny today, so it's perfect! = なるほど。今日は晴れだから、ばっちりだ!
+A morning|afternoon|evening|night|sunset|spring|summer|now|noon|early|any(time)?|before|after|today|o'clock|nine|ten|weekdays?|weekends?|autumn|fall|winter|april|always|lunch => Okay, I'll go then! = よし、その時間に行くよ!
+T 時間を言うか、「〜による」と答えよう
+@ bring
+Q Should I bring anything? = 何か、持って行ったほうがいい?
+W bring は「持って来る・持って行く」。相手のいる所や、話題の場所へ持って行く時に使うよ。
+R You might want to bring a jacket. = 上着を持って行くと、いいかもしれないよ。
+R You might want to take some water. = お水を持って行くと、いいかもしれないよ。
+A jacket|coat|water|umbrella|hat|camera|money|might|should|snack|shoes|cold|hot|phone|bag|towel|map|drink|food|sunscreen|sunglasses|comfortable|take|need|lunch|sandwich => Good point. Thanks for telling me! = なるほど。教えてくれて、ありがとう!
+A $n|nothing|don't => Great, easy! = それは楽だ!
+T やんわりと、持ち物をすすめよう
+@ food
+Q And how much is lunch around here? = このあたりのお昼って、いくらくらい?
+W around here は「このあたりで」。
+R It depends on the restaurant. = お店によるよ。
+R About ten dollars. = 10ドルくらいだよ。
+A depends|restaurant|shop|place => Of course! I'll look around. = そうだよね! いろいろ見てみるよ。
+A dollars?|yen|about|cheap|expensive|\d+|ten|five|hundred|thousand|cost|around|less|more|seven|eight|twenty|fifteen|bucks => That's not bad! = 悪くないね!
+T だいたいの値段か、「お店による」と答えよう
+F You should 〜. = 〜するといいよ。 | 命令ではなくて「おすすめ!」の気持ち。
+C You should *visit the park*. = 公園へ行くといいよ。
+S 🍰 このケーキを食べてみる | You should *try this cake*. = このケーキ、食べてみるといいよ。
+S 📖 この本を読む | You should *read this book*. = この本、読むといいよ。
+N 😪 つかれている友だちに。早くねるといいよ | You should *go to bed early|sleep early|go to bed*. = 早くねるといいよ。
+F You might want to 〜. = 〜したほうが、いいかもしれないよ。 | should より、ずっとやわらかい。おせっかいにならない言い方。
+C You might want to *bring a jacket*. = 上着を持って行くと、いいかもしれないよ。
+S 📞 先に電話する | You might want to *call first*. = 先に電話したほうが、いいかもしれないよ。
+S ⏰ 早く出る | You might want to *leave early*. = 早く出たほうが、いいかもしれないよ。
+N 🌧️ 空が暗くなってきた。出かける友だちに | You might want to *take an umbrella|bring an umbrella*. = かさを持って行くと、いいかもしれないよ。
+F It depends on 〜. = 〜によるよ。 | はっきり決まらない時に。「場合による」と言いたい時は It depends. だけでOK。
+C It depends on *the weather*. = 天気によるよ。
+S 📅 日 | It depends on *the day*. = 日によるよ。
+S 💰 値段 | It depends on *the price*. = 値段によるよ。
+N 🧑「この映画、おもしろい?」好みは人によるよね | It depends on *the person|the people|you*. = 人によるよ。
+M 公園をすすめて、いい時間と持ち物を教えよう | day when bring | day:おすすめ, when:〜による, bring:持ち物
+M カフェをすすめて、朝がいいことと、お昼の値段を教えよう | day#2 when#2 bring#2 food | day:おすすめ, when:いい時間, food:お昼の値段
+B I love this town already! = もう、この町が大好きになったよ!
+
+# news | 😲 | びっくりニュースを伝える | 話し合う・語る | hana | street | 友だち
+> すごいニュースがある! 早く友だちに話したい!
+@ hey
+Q Hi! You look excited! = やあ! なんだか、わくわくしてるね!
+W excited は「わくわくしている」。exciting は「わくわくさせる」だから、自分の気持ちには excited だよ。
+R You know what? I saw a famous singer! = ねえ、聞いて。有名な歌手を見たの!
+R You know what? I won a trip! = ねえ、聞いて。旅行が当たったの!
+A you know what|guess what|saw|won|singer|trip|famous|news|got|met|happened|listen|found|guess|believe|today|passed|something => What? No way! = えっ? うそでしょ!
+* 4 => What? No way! = えっ? うそでしょ!
+T You know what? と切り出して、ニュースを言おう
+@ where
+Q Are you serious? When did that happen? = 本気で言ってる? いつのこと?
+W Are you serious? は「まじめに言ってる?」→「本当に?」。happen は「起こる」。
+R Just now, at the station! = たった今、駅で!
+R Yesterday! I still can't believe it. = 昨日! まだ信じられないの。
+A now|yesterday|today|morning|ago|station|last|just|night|week|minutes|hours?|months?|before|street|there|day|this => Wow! That's crazy! = わあ! すごすぎる!
+T いつ、どこで、を言おう
+@ sure
+Q Do you think it's really true? = 本当だと思う?
+W really true と重ねると「本当に、本当?」という感じ。
+R I doubt it's a lie. = うそじゃないと思うよ。
+R Yes! Look at this picture. = うん! この写真を見て。
+A doubt|picture|photo|look|$y|true|sure|real|video|really|of course|saw|promise|believe|trust|check|lie|seriously|it is => Oh wow, you're right! = うわあ、本当だ!
+T 自信を持って答えよう
+@ tell
+Q Will anyone believe us? = みんな、信じてくれるかな?
+W anyone は「だれか」。Will 〜? で「〜してくれるかな?」と、これからのことを聞いているよ。
+R I doubt it. But it's true! = どうかなあ。でも、本当だもんね!
+R Of course they will! = もちろん、信じてくれるよ!
+A doubt|$n|maybe not|don't think|probably not => Ha ha, probably not! = あはは、たぶん無理だね!
+A $y|will|show|picture|believe|think so|maybe|hope|they|everyone|probably|some|friends => Let's tell everyone! = みんなに話そう!
+T 信じてくれるか、どうか、答えよう
+F You know what? = ねえ、聞いて。 | 話を切り出す合図。これを言うと、相手がこっちを見てくれるよ。
+C You know what? I won! = ねえ、聞いて。勝ったの!
+S 🔑 かぎを見つけた | You know what? I found my key! = ねえ、聞いて。かぎを見つけたの!
+N 🐱 ねこを飼いはじめた(got a cat) | You know what? I got a cat! = ねえ、聞いて。ねこを飼いはじめたの!
+F I doubt 〜. = 〜じゃないと思う。 | 「うたがわしいな」。don't think より、もう少し強いよ。
+C I doubt *it's true*. = 本当じゃないと思う。
+S 🌧️ 雨が降る | I doubt *it will rain*. = 雨は降らないと思う。
+S 🚶 彼が来る | I doubt *he will come|he'll come*. = 彼は来ないと思う。
+N 🏪 もう夜の11時。お店は開いてるかな | I doubt *it's open|the shop is open*. = 開いていないと思う。
+M 有名人を見たニュースを、話して信じてもらおう | hey where sure#2 | hey:ニュースを言う, where:いつ・どこで, sure:写真を見せる
+M 旅行が当たった! みんなの反応も話そう | hey#2 where#2 tell | hey:ニュースを言う, where:いつ, tell:信じてくれるかな
+B This is so exciting! = わくわくするね!
+
+# advice | 💭 | 悩みの相談に乗る | 話し合う・語る | mii | library | 友だち
+> 友だちが、なやんでいる。話を聞いて、アドバイスしよう。
+@ what
+Q Can I ask you something? = ちょっと、聞いてもいい?
+W 相談を始める時の決まり文句。「何か聞いてもいい?」と、先に相手の時間をもらうんだ。
+R Sure. What's up? = もちろん。どうしたの?
+R Of course. What's wrong? = もちろん。どこか悪いの?
+A $y|what|go ahead|wrong|anything|tell|happy|listen|how|help|matter|happened|i can => I want to quit my job, but I'm scared. = 仕事をやめたいんだけど、こわいの。
+T 「もちろん。どうしたの?」と聞いてあげよう
+@ why
+Q I want to become a baker. Is that strange? = パン屋さんになりたいの。変かな?
+W become は「〜になる」。strange は「変な」。
+R No! That makes sense. You love bread. = ううん! なるほどね。パンが大好きだもんね。
+R Not at all. It's a great dream! = ぜんぜん。すてきな夢だよ!
+A makes sense|$n|not at all|great|dream|nice|good|cool|love|wonderful|cute|best|delicious|bread|like|understand|wow|amazing|sounds|interesting|fun|idea|perfect|okay => Really? Thank you. = 本当? ありがとう。
+T 「なるほど、分かるよ」と受け止めてあげよう
+@ do
+Q What would you do if you were me? = もし、あなたがわたしだったら、どうする?
+W If you were me で「もし、あなたがわたしなら」。本当のことではないから、were を使うよ。
+R If I were you, I'd start on weekends. = わたしなら、週末に始めるかな。
+R If I were you, I'd talk to a baker. = わたしなら、パン屋さんに話を聞くかな。
+A if i were|start|weekends?|talk|ask|try|save|study|would|i'd|practice|first|slowly|quit|think|wait|do it|keep|work|learn|school|follow|money|family|change => On weekends... That's a really good idea! = そうか…それ、すごくいい考え!
+* 4 => Hmm, I never thought of that! = うーん、それは考えたことがなかった!
+T If I were you, I'd 〜 で、アドバイスしよう
+@ fail
+Q But what if I fail? = でも、失敗したら、どうしよう?
+W What if 〜? は「もし〜だったら、どうしよう?」。心配な気持ちを言う形だよ。
+R You can always try again. = いつでも、またやってみればいいよ。
+R That makes sense, but don't worry. = その気持ちは分かるけど、心配しないで。
+A try again|always|don't worry|okay|fine|you can|help|learn|makes sense|won't|believe|never|nothing|good|best|life|experience|support|no problem|happens|hope|not fail => You're right. I'll give it a try! = そうだね。やってみる!
+T 気持ちを受け止めて、背中をおしてあげよう
+F If I were you, I'd 〜. = わたしなら、〜するかな。 | 「〜しなさい」と言わずに、アドバイスできるよ。
+C If I were you, I'd *talk to her*. = わたしなら、彼女に話すかな。
+S 🛌 今日は休む | If I were you, I'd *rest today|take a rest today*. = わたしなら、今日は休むかな。
+S 👟 白いほうを買う | If I were you, I'd *buy the white one|get the white one*. = わたしなら、白いほうを買うかな。
+N 😠 友だちとけんかした人に。謝るのがよさそう(say sorry) | If I were you, I'd *say sorry|apologize*. = わたしなら、謝るかな。
+F That makes sense. = なるほど、納得。 | 理由を聞いて「それなら分かる」という時に。
+C That makes sense. = なるほど、納得。
+N 🚌「道がこむから、電車で行くんだ」 | That makes sense. = なるほど、納得。
+N 💤「昨日ねてないから、もう帰るね」 | That makes sense. = なるほどね。
+M 話を受け止めて、「わたしなら」とアドバイスしよう | what why do | what:話を聞く, why:受け止める, do:アドバイス
+M 夢をほめて、失敗をこわがる友だちをおうえんしよう | what#2 why#2 do#2 fail | what:話を聞く, why:夢をほめる, do:アドバイス, fail:おうえんする
+B Thanks. I feel so much better! = ありがとう。すごく気が楽になった!

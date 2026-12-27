@@ -2,7 +2,7 @@
    書き方は make.js の台本と同じ（g・b＝会話／bd＝カードの絵／A・D・E・B・T＝練習／sum＝まとめ）。部品は make.js から渡す。
    役割キーの追加：J＝つなぐ合図（and・because・than など）／P＝貼る合図（who）／X＝小さい合図（not・don't・Do・as）
    別の正解（alt）は、その場で作らず、ここに書いておく。o＝カードの番号の並び、t＝そのときの英文
-   英文は「いつもの話」（現在の形）だけで作ってある（時と気持ちは第4章 make_ch4.js） */
+   英文は「いつもの話」（現在の形）で作ってある。時と気持ち（第4章 make_ch4.js）と質問・打ち消しをつなぐのは 6a-4b だけ */
 export function chapters56({ g, b, bd, A, D, E, B, T, sum }) {
   const BOSS = { k: "notice", t: "ここからボス戦！\nカードの中に、使わない言葉（ダミー）が混ざっているよ。\nいらないカードは、使わずに残しておこう。" };
   const HJ = "日本語のまま、英語の順番に並べよう\n（説明は、人・物のうしろに貼る）";
@@ -249,6 +249,37 @@ export function chapters56({ g, b, bd, A, D, E, B, T, sum }) {
     D("あなたはいつ勉強するの？",["W:When|いつ|聞きたいこと","X:do|〜する？|質問の合図","S:you","V:勉強する"],{en:"When do you study?",words:[["勉強する","study"]]}),
     sum("聞きたいこと ＋ do ＋ 主役 ＋ どうしてる？")]},
 
+  {id:"6a-4b",name:"合図が、時と気持ちも引き受ける",coin:5,help:"いちばん前（か、not の前）の合図が、時と気持ちを引き受ける。動きは、元の形だよ",steps:[
+    g("考える","ねえ、「好きだった？」とか「泳げる？」って聞きたい時は？ また、新しい形を覚えるの？"),
+    b("喜ぶ","それがね、覚えなくていいんだ。形は、もう知っているものだけだよ"),
+    bd(["X:Do|〜する？|質問の合図","S:you","V:like","O:music"],{cap:"Do you like music?　音楽は好き？"}),
+    b("普通","まず、いつもの質問。Do が、いちばん前で「質問だよ」って知らせていたね"),
+    bd(["X:Did|〜した？|質問の合図","S:you","V:like","O:the movie|その映画|人・物"],{cap:"Did you like the movie?　その映画は、好きだった？"}),
+    b("ひらめく","終わったことを聞く時は、Do を Did に変えるだけ。うしろは、1文字も変わらないよ"),
+    g("驚く","ほんとだ！ liked じゃなくて、like のまま！"),
+    b("普通","「終わった」は、Did が引き受けたからね。Does が s を持っていったのと、同じことだよ"),
+    g("ひらめく","前に出る合図が、時も運んでくれるんだ！"),
+    b("喜ぶ","そう！ だから、Did になれば、主役が he でも they でも、ずっと Did でいいんだよ"),
+    bd(["S:Tom","X:didn't|〜しなかった|打ち消し","V:eat","O:lunch|昼ごはん|人・物"],{cap:"Tom didn't eat lunch.　トムは昼ごはんを食べなかった"}),
+    b("普通","打ち消しも同じ。don't が didn't になるだけで、動きは eat のまま。ate にはしないよ"),
+    bd(["X:Can|できる？|質問の合図","S:Tom","V:swim"],{cap:"Can Tom swim?　トムは泳げる？"}),
+    b("ひらめく","気持ちの言葉は、それ自体が合図になれる。だから do は呼ばないで、can を前に出すだけ"),
+    g("考える","じゃあ、「泳げない」は……can に not をつける？"),
+    b("喜ぶ","正解！ can't だよ。合図の言葉は、いつも同じ2つの場所に来るんだ"),
+    bd([],{table:[["いつも","Do you 〜?","X"],["終わった","Did you 〜?","X"],["できる","Can you 〜?","X"],["するつもり","Will you 〜?","X"]],cap:"変わるのは、最初の1語だけ"}),
+    g("喜ぶ","聞く時も、最初の1語で「いつの話か」が分かるね！"),
+    b("普通","What や Where も、その前に乗せるだけ。What did you eat? で「何を食べたの？」だよ"),
+    B("","you like the movie?",["Do","Did","Are"],"Did",{ctx:"（その映画は、好きだった？）",hint:"いつの話かな？",wrong:"もう終わったことを聞くから、Did だよ"}),
+    B("Did she","yesterday?",["sing","sang","sings"],"sing",{ctx:"（彼女は、昨日歌ったの？）",hint:"どれが入る？",wrong:"「終わった」は Did が引き受けたから、動きは元の形だよ"}),
+    B("Tom","swim.",["can't","doesn't","isn't"],"can't",{ctx:"（トムは泳げない）",hint:"気持ちの言葉は、それ自体が合図だよ",wrong:"「できる」を打ち消すから、can't だよ"}),
+    A("その映画は、好きだった？",["X:Did|〜した？|質問の合図","S:you","V:like","O:the movie|その映画|人・物"],{dummy:["liked"],hint:HQ+"\n"+H1}),
+    A("トムは昼ごはんを食べなかった",["S:Tom","X:didn't|〜しなかった|打ち消し","V:eat","O:lunch|昼ごはん|人・物"],{dummy:["ate"],hint:H1}),
+    A("ミカはピアノを弾けるの？",["X:Can|できる？|質問の合図","S:Mika","V:play","O:the piano"],{dummy:["Does"],hint:HQ+"\n"+H1}),
+    A("あなたは昨日、何を食べたの？",["O:What|何を|聞きたいこと","X:did|〜した？|質問の合図","S:you","V:eat","W:yesterday|昨日|いつ"],{hint:"聞きたいことから始めよう"}),
+    D("彼女は、どこで歌ったの？",["W:Where|どこで|聞きたいこと","X:did|〜した？|質問の合図","S:she","V:歌う"],{en:"Where did she sing?",words:[["歌う","sing"]]}),
+    g("喜ぶ","新しい順番は、ひとつも出てこなかった！"),
+    sum("時も気持ちも、前の合図が引き受ける。動きは、元の形")]},
+
   {id:"6a-5",name:"ボス：カフェで会話しよう",coin:20,boss:true,help:HELPQ,steps:[
     b("喜ぶ","ボス戦は、会話だよ。カフェで友だちと話しているつもりで、文を作ってみよう"),
     g("喜ぶ","わくわくする！ いらっしゃいませ〜！"),
@@ -332,6 +363,6 @@ export function chapters56({ g, b, bd, A, D, E, B, T, sum }) {
   return { CH5, CH6 };
 }
 /* カードの上に出す意味（make.js の MEAN に足す分） */
-export const MEAN56 = {"S:Ken":"ケン","S:We":"私たち","S:we":"私たち","S:he":"彼","S:it":"（天気など）","S:It":"（天気など）","S:you":"あなた","S:This":"これ","S:your sister":"あなたの妹","V:dances":"踊る","V:sleeps":"寝る","V:stay":"いる","V:rains":"雨が降る","V:rains,":"雨が降る","V:smile":"笑顔になる","V:have":"いる・持つ","V:has":"いる・持つ","V:know":"知っている","V:teaches":"教える","V:like":"好き","V:run":"走る","V:eat":"食べる","V:read":"読む","V:live":"住む","V:drink":"飲む","V:drinks":"飲む","V:come":"来る","V:Is":"〜だ","V:Are":"〜だ","O:coffee":"コーヒーを","O:tea":"お茶を","O:books":"本を","O:the piano":"ピアノを","C:cold":"寒い","C:cold,":"寒い","C:old":"古い","C:tired":"疲れている","C:busy":"忙しい","C:sweet":"甘い","C:my sister":"私の妹","C:my teacher":"私の先生","C:book":"本","C:song":"歌"};
+export const MEAN56 = {"S:Ken":"ケン","S:We":"私たち","S:we":"私たち","S:he":"彼","S:it":"（天気など）","S:It":"（天気など）","S:you":"あなた","S:This":"これ","S:your sister":"あなたの妹","V:dances":"踊る","V:sleeps":"寝る","V:stay":"いる","V:rains":"雨が降る","V:rains,":"雨が降る","V:smile":"笑顔になる","V:have":"いる・持つ","V:has":"いる・持つ","V:know":"知っている","V:teaches":"教える","V:like":"好き","V:run":"走る","V:eat":"食べる","V:read":"読む","V:live":"住む","V:drink":"飲む","V:swim":"泳ぐ","V:play":"弾く","V:drinks":"飲む","V:come":"来る","V:Is":"〜だ","V:Are":"〜だ","O:coffee":"コーヒーを","O:tea":"お茶を","O:books":"本を","O:the piano":"ピアノを","C:cold":"寒い","C:cold,":"寒い","C:old":"古い","C:tired":"疲れている","C:busy":"忙しい","C:sweet":"甘い","C:my sister":"私の妹","C:my teacher":"私の先生","C:book":"本","C:song":"歌"};
 /* 種類の名前 → 文法用語（make.js の GRAM に足す分） */
 export const GRAM56 = {"つなぐ合図":"接続詞","貼る合図":"関係代名詞","打ち消し":"否定","質問の合図":"助動詞","聞きたいこと":"疑問詞","くらべる":"比較"};

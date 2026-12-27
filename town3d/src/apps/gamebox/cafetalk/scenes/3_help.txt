@@ -1,0 +1,204 @@
+# sick | 🤒 | 体の具合を説明する | 困った・助ける | shiori | clinic | 受付の人
+> なんだか調子が悪い。病院の受付で、どんな具合か伝えよう。
+@ what
+Q Hello. What brings you here today? = こんにちは。今日は、どうされましたか?
+W 「何が、あなたをここへ連れてきましたか?」が元の形。病院では「どうしましたか?」の意味だよ。
+R I have a headache. = 頭が痛いです。
+R I have a stomachache. = おなかが痛いです。
+A headache|head|stomach(ache)?|fever|cold|throat|cough|hurts?|pain|sick|back|tooth(ache)?|feel|dizzy|terrible|bad|nose|runny|eyes?|ear|leg|arm|foot|hand|well|tired|injur(y|ed)|cut|burn|aches? => I see. That sounds tough. = そうですか。つらいですね。
+T I have a 〜 で、具合を伝えよう
+? Where does it hurt? = どこが、痛みますか?
+@ since
+Q When did it start? = いつから、ですか?
+W start は「始まる」。When did it start? で「いつ始まりましたか?」。
+R It's been two days since it started. = 始まってから、2日たちます。
+R It started this morning. = 今朝からです。
+A days?|since|morning|yesterday|last night|week|today|ago|hours?|night|monday|sunday|months?|years?|two|three|weekend|evening|noon|just now|weeks?|tuesday|wednesday|thursday|friday|saturday => Okay, I'll write that down. = はい、書いておきますね。
+T いつからか、伝えよう
+@ need
+Q The doctor will see you soon. Do you need anything? = もうすぐ先生がみます。何か、いりますか?
+W see は、病院では「みる」の意味。The doctor will see you で「先生がみてくれます」。
+R I need some water. = お水がほしいです。
+R I need to lie down. = 横になりたいです。
+A water|lie|sit|rest|blanket|restroom|bathroom|toilet|need|medicine|cold|pillow|chair|mask|tissues?|paper => Of course. Just a moment. = もちろん。少々お待ちください。
+A $n|fine|$t => Okay. Please have a seat. = わかりました。どうぞ、おかけください。 | x
+T 必要な物を言おう
+@ allergy
+Q Do you have any allergies? = アレルギーは、ありますか?
+W allergies は「アレルギー」。英語では「アレジーズ」に近い音だよ。
+R No, I don't. = いいえ、ありません。
+R Yes, I'm allergic to eggs. = はい、卵のアレルギーがあります。
+A $n|don't|none|nothing => All right. = わかりました。
+A $y|allergic|eggs?|milk|nuts?|medicine|i do|dogs?|cats?|pollen|peanuts?|shrimp|soba|hay => Thank you for telling me. = 教えてくれて、ありがとうございます。
+T あるか、ないかを答えよう
+F I have a 〜. = 〜です。(体の具合) | 痛みや熱は、「持っている(have)」と言うよ。
+C I have a *headache*. = 頭が痛いです。
+S 🤒 熱 | I have a *fever*. = 熱があります。
+S 🤧 かぜ | I have a *cold*. = かぜをひいています。
+N 😣 食べすぎて、おなかが… | I have a *stomachache*. = おなかが痛いです。
+F It's been 〜 since 〜. = 〜してから、〜たちます。 | どのくらい時間がたったかを、まとめて言えるよ。
+C It's been *two days* since *it started*. = 始まってから、2日たちます。
+S 🗼 日本に来て1年 | It's been *a year* since *I came to Japan*. = 日本に来てから、1年たちます。
+N 📞 最後に話してから、1週間 | It's been *a week* since *we talked|we last talked*. = 話してから、1週間たちます。
+F I need 〜. = 〜が必要です。 | want より強い、「ないとこまる」気持ち。
+C I need *some water*. = お水が必要です。
+S 💊 薬 | I need *some medicine*. = 薬が必要です。
+S 🛏️ 休み(rest) | I need *some rest*. = 休みが必要です。
+N 🙏 重くて、ひとりでは運べない | I need *your help|some help|help*. = 助けが必要です。
+M 頭が痛いことと、いつからかを伝えよう | what since need | what:具合, since:いつから, need:必要な物
+M おなかの具合を伝えて、アレルギーにも答えよう | what#2 since#2 need#2 allergy#2 | what:具合, need:横になりたい, allergy:アレルギー
+B Take care! = お大事に!
+
+# lost | 👛 | 落とし物をした | 困った・助ける | choco | desk | 案内所の人
+> かばんがない! 案内所で、見つかっていないか聞いてみよう。
+@ what
+Q Hi! What can I do for you? = こんにちは! どうしました?
+W What can I do for you? は「あなたのために、何ができますか?」。受付や案内所で聞く言葉だよ。
+R I think I lost my bag. = かばんを、なくしたみたいです。
+R I just lost my wallet. = たった今、さいふをなくしました。
+A lost|bag|wallet|phone|umbrella|key|hat|find|left|missing|passport|camera|jacket|coat|gloves|book|watch|help|looking => Oh no! Let me help you. = たいへん! いっしょに探しましょう。
+T なくした物を伝えよう
+@ where
+Q Where did you last see it? = 最後に見たのは、どこですか?
+W last は「最後に」。物をなくした時に、かならず聞かれる質問だよ。
+R I think I left it on the bus. = バスに、置いてきたと思います。
+R I just had it at the cafe. = さっき、カフェでは持っていました。
+A bus|cafe|train|park|station|restaurant|shop|store|left|bench|taxi|school|toilet|restroom|room|hotel|table|street|home|office|library|beach|seat|think|maybe => Okay, I'll call them. = わかりました。電話してみますね。
+A don't (know|remember)|not sure => That's okay. = 大丈夫ですよ。 | x
+T 置いてきた場所を、思い出して言おう
+@ like
+Q Can you describe it? = どんな物か、教えてもらえますか?
+W describe は「くわしく説明する」。色・大きさ・形を言えばOK。
+R It's a small brown bag. = 小さい茶色のかばんです。
+R It's black, and my name is inside. = 黒くて、中に名前が書いてあります。
+A brown|black|red|blue|green|white|pink|yellow|small|big|leather|name|inside|old|new|gr[ae]y|purple|gold|silver|long|short|round|square|it has|with|cards?|money|key|paper|like|iphone|plastic|cat => Got it. = わかりました。
+T 色や大きさを言おう
+@ found
+Q Good news! Someone found it! = いい知らせです! 見つかりましたよ!
+W found は find(見つける)の過去の形。Someone は「だれか」。
+R Really? Thank you so much! = 本当? どうもありがとう!
+R That's great! Where is it? = よかった! どこにありますか?
+A $t|really|great|good|wow|happy|glad|awesome|relief|relieved|perfect|amazing|yes => You're very lucky! = とても、ついてますね!
+A where|when|can i|get it|pick => It's at the bus station. = バスの駅にあります。
+T よろこびと、お礼を伝えよう
+F I think 〜. = 〜だと思います。 | 自信がなくても大丈夫。頭につけるだけで、言いきらない形になるよ。
+C I think *I lost my bag*. = かばんを、なくしたと思います。
+S 🚌 バスに置いてきた | I think *I left it on the bus*. = バスに置いてきたと思います。
+S 🌧️ 雨が降りそう | I think *it will rain|it's going to rain*. = 雨が降ると思います。
+N 🤔 この映画、おもしろかった! 友だちにすすめよう | I think *you will like it|you'll like it*. = 気に入ると思うよ。
+F I just 〜. = たった今、〜しました。 | just は「ちょうど今」。過去の形といっしょに使うよ。
+C I just *lost my wallet*. = たった今、さいふをなくしました。
+S 🏠 家に着いた | I just *got home*. = たった今、家に着きました。
+S 🍽️ 食べた | I just *ate lunch|had lunch*. = たった今、お昼を食べました。
+N 📱「もう起きた?」と電話が来た。今起きたところ | I just *woke up|got up*. = たった今、起きました。
+M バスに置いてきたかばんを、見つけてもらおう | what where like found | what:なくした物, where:置いてきた場所, like:どんな物か
+M さいふをなくした! カフェに電話してもらおう | what#2 where#2 like#2 found#2 | what:なくした物, where:最後に見た場所, found:受け取る場所
+B Take care of your things! = 持ち物に、気をつけてくださいね!
+
+# phone | 📱 | スマホの調子が悪い | 困った・助ける | gon | center | お店の人
+> スマホが、うまく動かない。お店の人にみてもらおう。
+@ what
+Q Hey! What's wrong with your phone? = やあ! スマホ、どうしたの?
+W What's wrong with 〜? で「〜は、どこが悪いの?」。人に使うと「どうしちゃったの?」と責める感じにもなるから、物に使おう。
+R I'm having trouble charging my phone. = スマホの充電が、うまくできないんです。
+R I'm having trouble connecting to Wi-Fi. = Wi-Fiに、うまくつながらないんです。
+A trouble|charg(e|ing)|connect(ing)?|wi-?fi|battery|slow|broken|work|screen|turn|sound|internet|open|start|freez(e|es|ing)|frozen|died?|dead|off|hot|button|can't|won't|doesn't|problem|crack(ed)?|touch => Hmm, let me take a look. = うーん、ちょっと見せて。
+T こまっていることを伝えよう
+@ when
+Q Did you drop it or anything? = 落としたり、したかな?
+W or anything は「〜とか、何か」。drop は「落とす」。
+R No, I didn't. = いいえ、していません。
+R Yes, I dropped it yesterday. = はい、昨日落としました。
+A $n|didn't|not => Okay, that's good. = なら、よかった。
+A $y|dropped|drop|did|water|fell => Ah, that might be the reason. = ああ、それが原因かも。
+T 落としたかどうか、答えよう
+@ update
+Q When did you last update it? = 最後に更新したのは、いつ?
+W update は「新しくする」。スマホのソフトを、新しい版にすることだよ。
+R I forgot to update it. = 更新するのを、忘れていました。
+R I updated it last week. = 先週、更新しました。
+A forgot|never|don't (know|remember)|long time|haven't|$n => That's probably it! Let me update it for you. = たぶん、それだ! 更新してあげるよ。
+A last|week|yesterday|today|month|ago|updated|just => Hmm, then let's try turning it off and on. = うーん、じゃあ電源を入れ直してみよう。
+T 忘れていたなら、正直に言おう
+@ save
+Q Before I start, did you save your photos? = 始める前に、写真は保存した?
+W save は「保存する」。人を「助ける」という意味もあるよ。
+R Oh, I forgot to save them! = あ、保存するのを忘れてた!
+R Yes, I did. = はい、しました。
+A forgot|$n|not yet|didn't|wait => No problem. Let's save them first. = 大丈夫。先に保存しよう。
+A $y|did|saved|have => Perfect. = ばっちりだ。
+T 保存したか、忘れたかを答えよう
+@ fixed
+Q There! It's working now. = ほら! 動くようになったよ。
+W work は、機械なら「ちゃんと動く」の意味だよ。
+R Wow, thank you! How much is it? = わあ、ありがとう! いくらですか?
+R You're a lifesaver! = 本当に助かりました!
+A $t|how much|great|wow|lifesaver|amazing|awesome|perfect|how|cost|good|nice|happy|cool => It's free. Have a good one! = お代は、いらないよ。よい一日を!
+T お礼を言おう
+F I'm having trouble 〜ing. = 〜するのに、こまっています。 | うまくできない時に。trouble のあとは 〜ing だよ。
+C I'm having trouble *charging my phone*. = スマホの充電に、こまっています。
+S 😴 ねむる | I'm having trouble *sleeping*. = なかなか、ねむれません。
+S 🔎 ホテルを見つける | I'm having trouble *finding my hotel*. = ホテルが、なかなか見つかりません。
+N 👂 電話の声が、よく聞こえない | I'm having trouble *hearing you*. = 声が、よく聞こえません。
+F I forgot to 〜. = 〜するのを、忘れました。 | 「やるはずだったのに、していない」時に。
+C I forgot to *save it*. = 保存するのを、忘れました。
+S 🔒 ドアにかぎをかける | I forgot to *lock the door*. = ドアにかぎをかけるのを、忘れました。
+S 📞 あなたに電話する | I forgot to *call you*. = 電話するのを、忘れました。
+N 🛒 買い物から帰ったら、牛乳がない! | I forgot to *buy milk|buy some milk|get milk*. = 牛乳を買うのを、忘れました。
+M 充電できないことを伝えて、直してもらおう | what when update fixed | what:充電できない, update:更新を忘れた, fixed:お礼
+M Wi-Fiにつながらない! 写真も守ろう | what#2 when#2 save fixed#2 | what:Wi-Fiのこと, when:落とした, save:写真の保存
+B Come back anytime! = いつでも、また来てよ!
+
+# guide | 🧭 | 道にまよった人を助ける | 困った・助ける | hikari | plaza | 旅行に来た人
+> 地図を見て、こまっている人がいる。今度は、あなたが助ける番!
+@ hi
+Q Hmm... where am I? This map is so confusing! = うーん…ここ、どこ? この地図、すごく分かりにくい!
+W confusing は「ややこしい」。Where am I? は「(わたしは)どこにいるの?」だから、「ここはどこ?」になるよ。
+R Would you like some help? = お手伝いしましょうか?
+R Are you okay? = 大丈夫ですか?
+A help|ok|okay|lost|can i|where|hi|hello|excuse|$y|need|looking|map|hey|problem|this is|show => Oh, yes please! Thank you! = あっ、お願いします! ありがとう!
+T 「お手伝いしましょうか?」と声をかけよう
+@ where
+Q I'm trying to get to the library. = 図書館へ行きたいんです。
+W get to 〜 で「〜に着く」。trying to がつくと「行こうとしているんだけど…」という感じ。
+R I'll show you the way. = 道を案内しますよ。
+R Go straight and turn right. = まっすぐ行って、右に曲がってください。
+A show|take you|come|follow|with you|i'll|let's|go with|together|guide|same way|going there|know => Really? You're so kind! = 本当? なんて親切なの!
+A straight|right|left|turn|over there|next|near|behind|blocks?|building|that way|this way|corner => Straight, and then right. Got it! = まっすぐ行って、右。わかった!
+T いっしょに行くか、行き方を教えよう
+@ far
+Q Is it far from here? = ここから、遠いですか?
+W far は「遠い」。近い時は It's close. や It's near. と言うよ。
+R No, it's just five minutes. = いいえ、たった5分です。
+R It's a little far. You can take a bus. = 少し遠いです。バスに乗れますよ。
+A $n|minutes?|close|near|not far|short|just|five|ten|two|three|walk|meters|quick => Oh, that's great! = あ、よかった!
+A far|bus|taxi|long|$y|train => I see. I'll take the bus, then. = なるほど。じゃあ、バスにします。
+T 近いか遠いか、教えてあげよう
+@ photo
+Q This town is so pretty! Is there anything I should see? = すてきな町ですね! 見たほうがいい所は、ありますか?
+W anything I should see は「わたしが見るべき何か」。おすすめを聞く言い方だよ。
+R The park is beautiful. = 公園が、きれいですよ。
+R Would you like me to take your picture? = 写真を、とりましょうか?
+A park|cafe|school|library|shrine|pond|beach|cinema|fountain|beautiful|nice|should|recommend|temple|museum|mountain|sea|garden|street|tower|castle|river|market|you should|visit|go to => Sounds lovely! I'll go there. = すてき! 行ってみます。
+A picture|photo|would you like => Oh, yes please! Thank you! = あっ、お願いします! ありがとう!
+T おすすめの場所を教えるか、写真をとってあげよう
+@ thanks
+Q Thank you so much for your help! = 助けてくれて、本当にありがとう!
+W Thank you for 〜 で「〜を、ありがとう」。返事は、You're welcome. のほかに、いろいろあるよ。
+R You're welcome. Have fun! = どういたしまして。楽しんでね!
+R No problem. Enjoy your trip! = 気にしないで。よい旅を!
+A welcome|no problem|pleasure|enjoy|have (fun|a)|don't mention|anytime|bye|good luck|of course|sure|okay|see you|take care|glad|happy|nice => You too! Bye! = あなたもね! バイバイ!
+T 「どういたしまして」と返そう
+F Would you like 〜? = 〜は、いかがですか? | 人に、ていねいにすすめる時に。Do you want 〜? より、やさしい感じ。
+C Would you like *some help*? = お手伝いしましょうか?
+S 🍵 お茶 | Would you like *some tea*? = お茶は、いかがですか?
+S 🪑 わたしの席 | Would you like *my seat*? = わたしの席、どうぞ。
+N 🍪 クッキーを焼いた。おとなりさんにも | Would you like *some cookies|a cookie*? = クッキーは、いかがですか?
+F I'll 〜. = わたしが、〜しますよ。 | その場で「やるよ」と決めた時に。申し出にぴったり。
+C I'll *show you the way*. = 道を案内しますよ。
+S 📞 タクシーを呼ぶ | I'll *call a taxi*. = タクシーを呼びますよ。
+S 🚪 ドアを開ける | I'll *open the door|get the door*. = ドアを開けますよ。
+N 🧳 重そうな荷物。持ってあげよう | I'll *carry your bag|carry it|help you|carry that*. = 荷物、持ちますよ。
+M 声をかけて、図書館まで案内しよう | hi where far thanks | hi:声をかける, where:案内する, thanks:どういたしまして
+M 行き方を教えて、写真もとってあげよう | hi#2 where#2 far#2 photo#2 thanks#2 | where:行き方, far:遠いか近いか, photo:写真をとる
+B What a kind town! = なんて、やさしい町なの!

@@ -1,0 +1,196 @@
+# way | 🗺️ | 道を聞く | 移動・旅行 | gon | street | 町の人
+> 駅へ行きたいのに、道が分からない。近くの人に聞いてみよう。
+@ ask
+Q Hi! You look a little lost. Are you okay? = やあ! 少しまよってるみたいだけど、大丈夫?
+W You look 〜 は「〜に見える」。lost は「道にまよった」だよ。
+R Do you know where the station is? = 駅がどこか、知っていますか?
+R Excuse me, I'm looking for the library. = すみません、図書館を探しています。
+A where|station|library|looking for|how do i|get to|lost|find|hotel|help|cafe|park|restaurant|museum|bank|going to|go to|map|problem => Sure, I know the way! = うん、道を知ってるよ!
+T 行きたい場所を聞こう
+? Where do you want to go? = どこへ行きたいの?
+@ dir
+Q Go straight, and turn left at the corner. = まっすぐ行って、角を左に曲がって。
+W go straight は「まっすぐ行く」、turn left / right は「左/右に曲がる」。道案内は、この3つで足りるよ。
+R Sorry, can you say that again? = すみません、もう一度言ってもらえますか?
+R Turn left at the corner. Got it! = 角を左ですね。わかりました!
+A again|sorry|slow(ly|er)?|pardon|repeat|once more => No problem. Go straight, then turn left. = いいよ。まっすぐ行って、それから左。
+A left|straight|corner|got it|ok|okay|$t|$y|turn => That's right! = そのとおり!
+T 聞き取れなかったら聞き返す。分かったら、くり返して確認しよう
+@ time
+Q It's next to a big park. You can't miss it! = 大きな公園のとなりだよ。すぐ分かるよ!
+W You can't miss it は「見のがすはずがない」→「すぐ分かるよ」。道案内の決まり文句。
+R How long does it take to get there? = そこまで、どのくらいかかりますか?
+R Is it far from here? = ここから遠いですか?
+A how long|far|minutes?|take|walk|time|near|close|meters|blocks => About ten minutes on foot. = 歩いて10分くらいだよ。
+A $t|great|$y|ok|got it => It's about ten minutes on foot. = 歩いて10分くらいだからね。 | x
+T どのくらい時間がかかるか、聞いてみよう
+@ bus
+Q There's also a bus. Do you want to take it? = バスもあるよ。乗る?
+W take は、乗り物に「乗る」の意味でも使うよ。take a bus / take a taxi。
+R Do you know where the bus stop is? = バス停がどこか、知っていますか?
+R That's okay. I'll walk. = 大丈夫。歩きます。
+A bus|stop|where|$y|take|ride|love => It's right behind you! = すぐうしろだよ!
+A walk|$n|that's (ok|okay)|foot|fine => Good idea. It's a nice day! = いいね。天気もいいしね!
+T バス停の場所を聞くか、「歩く」と言おう
+F Do you know where 〜 is? = 〜がどこか、知っていますか? | Where is 〜? より、ていねいな聞き方だよ。
+C Do you know where *the station* is? = 駅がどこか、知っていますか?
+S 🚻 トイレ | Do you know where *the restroom|the bathroom|the toilet* is? = トイレがどこか、知っていますか?
+S 🏦 銀行 | Do you know where *the bank* is? = 銀行がどこか、知っていますか?
+N 🔑 自分のかぎが見つからない。家族に聞こう | Do you know where *my key* is? = わたしのかぎがどこか、知ってる?
+F How long does it take to 〜? = 〜するのに、どのくらいかかりますか? | 時間を聞く時に。距離よりも、時間を聞くほうが分かりやすいよ。
+C How long does it take to *get there*? = そこまで、どのくらいかかりますか?
+S ✈️ 空港へ行く | How long does it take to *get to the airport*? = 空港まで、どのくらいかかりますか?
+S 🍰 ケーキを作る | How long does it take to *make a cake*? = ケーキを作るのに、どのくらいかかりますか?
+N 🏫 毎日、学校まで歩いている友だちに | How long does it take to *walk to school*? = 学校まで歩くと、どのくらいかかるの?
+F Can you say that again? = もう一度、言ってもらえますか? | 聞き取れないのは、ふつうのこと。これが言えれば、会話は止まらないよ。
+C Can you say that again? = もう一度、言ってもらえますか?
+N 📢 電車の音で、聞こえなかった | Can you say that again? = もう一度、言ってもらえますか?
+M 駅までの道と、かかる時間を聞こう | ask dir time | ask:駅の場所, dir:聞き返す, time:かかる時間
+M 図書館への道を聞いて、バス停も教えてもらおう | ask#2 dir#2 time#2 bus | ask:図書館の場所, dir:くり返して確認, bus:バス停の場所
+B Good luck! = 気をつけてね!
+
+# train | 🚃 | 乗りまちがえた | 移動・旅行 | suna | bus | となりの人
+> あれ? 知らない景色。乗りまちがえたみたい。となりの人に聞こう。
+@ this
+Q Hi. Is everything okay? You look worried. = やあ。大丈夫? 心配そうだね。
+W Is everything okay? は「全部うまくいってる?」。こまっていそうな人への、やさしい声かけだよ。
+R I think I'm on the wrong train. = 電車を、まちがえたみたいです。
+R Does this train go to the city? = この電車は、街へ行きますか?
+A wrong|train|mistake|go to|city|lost|where|does this|line|beach|right train|going|go|airport|confused|don't know => Oh no. This one goes to the beach. = あらら。これは、海へ行くよ。
+T 乗りまちがえた、と伝えよう
+@ where
+Q Where are you trying to go? = どこへ行こうとしているの?
+W try to 〜 で「〜しようとする」。Where are you going? より「本当は、どこへ?」という感じ。
+R I have to go to the city. = 街へ行かないといけないんです。
+R I'm going to the airport. = 空港へ行くところです。
+A city|airport|town|station|have to|going to|want|need|tokyo|home|school|park|museum|beach|hotel|green|center|downtown|shibuya|kyoto|osaka => I see. Don't worry, it's easy. = なるほど。大丈夫、かんたんだよ。
+T 行きたい場所を言おう
+@ how
+Q You just need to change trains. = 乗りかえれば、大丈夫だよ。
+W change trains で「電車を乗りかえる」。降りる電車と乗る電車、2つあるから trains と s がつくよ。
+R How do I get to the city from here? = ここから街へは、どうやって行けばいいですか?
+R Where do I change? = どこで乗りかえますか?
+A how|where|which|get to|change|platform|line|train|what|next => Get off at the next stop, and take the blue line. = つぎの駅で降りて、青い線に乗って。
+T 行き方を聞こう
+@ next
+Q The next stop is Green Park. That's your stop! = つぎは、グリーンパーク。そこで降りてね!
+W stop は「止まる」だけでなく「駅・バス停」の意味もあるよ。
+R I have to get off here. Thank you so much! = ここで降りないと。本当にありがとう!
+R Do I need a new ticket? = 新しいきっぷが、いりますか?
+A get off|$t|here|$y|got it|ok => You're welcome! = どういたしまして!
+A ticket|pay|need|money => No, you can use the same one. = いいえ、同じのが使えるよ。
+T お礼を言うか、きっぷのことを聞こう
+F How do I 〜? = どうやって〜すればいいですか? | やり方も、行き方も、これで聞けるよ。
+C How do I *get to the city*? = 街へは、どうやって行けばいいですか?
+S 🎫 きっぷを買う | How do I *buy a ticket*? = きっぷは、どうやって買えばいいですか?
+S 📷 これを使う | How do I *use this*? = これは、どうやって使えばいいですか?
+N 🚪 ドアが開かない。電車のドアの開け方は? | How do I *open the door*? = ドアは、どうやって開ければいいですか?
+F I have to 〜. = 〜しないといけません。 | 自分の気持ちに関係なく「やらなきゃ」という時に。
+C I have to *get off here*. = ここで降りないといけません。
+S 🏠 もう帰る | I have to *go home now*. = もう帰らないといけません。
+S 📝 宿題をする | I have to *do my homework*. = 宿題をしないといけません。
+N ⏰ 明日は朝5時に出発 | I have to *get up early tomorrow|wake up early tomorrow*. = 明日は、早く起きないといけません。
+M 街へ行く電車に、乗りかえよう | this where how next | this:まちがえたと言う, where:行き先, how:行き方を聞く
+M 空港へ急ごう。きっぷのことも聞いておこう | this#2 where#2 how#2 next#2 | this:行き先を確かめる, where:空港, next:きっぷのこと
+B Have a safe trip! = よい旅を!
+
+# bag | 🧳 | 荷物が出てこない | 移動・旅行 | koharu | desk | 空港の係の人
+> 空港に着いたのに、スーツケースが出てこない! 係の人に伝えよう。
+@ what
+Q Good evening. How can I help you? = こんばんは。どうされましたか?
+W How can I help you? は、受付での決まり文句。「どのように、お手伝いできますか?」だよ。
+R I can't find my suitcase. = スーツケースが見つかりません。
+R My bag didn't come out. = かばんが、出てきませんでした。
+A can't find|suitcase|bag|luggage|baggage|lost|missing|come out|didn't|arrive(d)?|where|find|not here => I'm sorry to hear that. Let's find it. = それは、おこまりですね。探しましょう。
+T 荷物が見つからない、と伝えよう
+? Did you lose something? = 何か、なくされましたか?
+@ flight
+Q Which flight were you on? = どの便に、乗っていましたか?
+W Which flight は「どの便」。flight number は「便名」、チケットに書いてあるよ。
+R I was on flight 204 from Tokyo. = 東京からの204便です。
+R Here's my ticket. = これが、チケットです。
+A flight|from|tokyo|osaka|\d+|ticket|here|number|japan|two|jal|ana|airlines?|london|paris|hawaii|think|one|three|four|five|six|seven|eight|nine|ten|zero => Thank you. Let me check. = ありがとうございます。確認しますね。
+T 便名か、どこから来たかを言おう
+@ look
+Q What does it look like? = どんな見た目ですか?
+W What does it look like? で「どんな見た目?」。What's it like? は「どんな感じ?」で、中身も聞く言い方だよ。
+R It's a big red suitcase. = 大きな赤いスーツケースです。
+R It's black, and it has a blue ribbon. = 黒くて、青いリボンがついています。
+A red|black|blue|green|white|silver|big|small|yellow|pink|brown|ribbon|name|stickers?|gr[ae]y|purple|orange|gold|navy|hard|soft|old|new|medium|wheels|tag|square => Okay, that's very helpful. = はい、とても助かります。
+T 色や大きさを伝えよう
+@ where
+Q We'll send it to you. Where are you staying? = お送りします。どちらに、お泊まりですか?
+W stay は「泊まる」の意味でも使うよ。Where are you staying? は旅行でよく聞かれる。
+R I'm staying at the Star Hotel. = スターホテルに泊まっています。
+R At my friend's house. Here's the address. = 友だちの家です。これが住所です。
+A hotel|house|staying|friend|address|home|here|apartment|parents|place|airport|street|near|downtown|with => Perfect. = わかりました。
+T 泊まる場所を伝えよう
+@ call
+Q We'll call you when we find it. = 見つかったら、お電話します。
+W call は「電話する」。when we find it は「見つけた時に」。
+R Here's my number, just in case. = 念のため、わたしの番号です。
+R How long will it take? = どのくらい、かかりますか?
+A number|phone|just in case|here|email|call|$t|$y => Great, thank you. We'll do our best. = ありがとうございます。がんばって探します。
+A how long|when|today|tomorrow|take|time => Usually one or two days. = ふつうは、1日か2日です。
+T 電話番号をわたすか、かかる時間を聞こう
+F I can't find 〜. = 〜が見つかりません。 | 探しているけど、まだ見つからない時に。
+C I can't find *my suitcase*. = スーツケースが見つかりません。
+S 📱 スマホ | I can't find *my phone*. = スマホが見つかりません。
+S 🎫 チケット | I can't find *my ticket*. = チケットが見つかりません。
+N 🚪 ホテルで、自分の部屋が分からなくなった | I can't find *my room*. = 部屋が見つかりません。
+F 〜, just in case. = 念のため、〜。 | 「もしもの時のために」。文の最後に、そっとつけるだけ。
+C Here's *my number*, just in case. = 念のため、わたしの番号です。
+S ☂️ かさを持って行く | I'll take *an umbrella*, just in case. = 念のため、かさを持って行きます。
+S 📋 コピーを取る | I'll make *a copy*, just in case. = 念のため、コピーを取ります。
+N 🧥 夜は寒いかも。上着を持って行こう | I'll bring *a jacket|a coat*, just in case. = 念のため、上着を持って行きます。
+M 赤いスーツケースを、ホテルに送ってもらおう | what flight look where | what:見つからない, look:見た目, where:泊まる場所
+M 黒いかばんを探してもらい、番号をわたしておこう | what#2 flight#2 look#2 call | what:出てこない, look:見た目, call:番号をわたす
+B Please don't worry. We'll find it! = ご心配なく。見つけますよ!
+
+# hotel | 🏨 | ホテルの部屋がおかしい | 移動・旅行 | baron | hotel | ホテルの人
+> 部屋がちょっと変。フロントに来て、伝えよう。
+@ front
+Q Good evening! Is there a problem with your room? = こんばんは! お部屋に、何か問題がありましたか?
+W Is there a problem with 〜? で「〜に問題がありますか?」。with のうしろに、気になる物を置くよ。
+R The shower won't turn off. = シャワーが、止まらないんです。
+R The air conditioner won't work. = エアコンが、動かないんです。
+A won't|shower|air|conditioner|ac|water|door|tv|light|cold|hot|work|broken|wifi|wi-fi|window|noisy|noise|dirty|smells?|towels?|toilet|bed|key|bath|sink|heater|problem|yes|doesn't|can't|isn't|leak(s|ing)?|lamp => Oh dear, I'm terribly sorry. = なんと、大変申し訳ありません。
+T 何がおかしいか、伝えよう
+? What's wrong with your room? = お部屋の、何がおかしいですか?
+@ room
+Q What's your room number? = お部屋の番号は?
+W 305 は three oh five。0 は「オー」と読むことが多いよ。
+R It's room 305. = 305号室です。
+R Three oh five. = 305です。
+A \d+|room|one|two|three|four|five|six|seven|eight|nine|oh => Thank you. = ありがとうございます。
+T 部屋の番号を、数字で言おう
+@ fix
+Q I'll send someone up right away. = すぐに、係の者を行かせます。
+W send someone up は「だれかを上の階へ行かせる」。right away は「すぐに」。
+R Is it OK if I wait here? = ここで待っていても、いいですか?
+R Is it OK if I change rooms? = 部屋をかえても、いいですか?
+A wait|here|lobby|sit|how long|when|stay => Of course! Please have a seat. = もちろん! どうぞ、おかけください。
+A change|another|different|move|new room => Certainly. I'll find you a better room. = かしこまりました。もっといい部屋を探します。
+A $t|$y => It won't take long. = 長くは、かかりません。 | x
+T ここで待つか、部屋をかえてもらうか、聞いてみよう
+@ else
+Q Is there anything else I can do for you? = ほかに、何かできることはありますか?
+W Anything else? の、とてもていねいな形。I can do for you で「わたしが、あなたのためにできること」。
+R Is it OK if I check out at noon? = お昼にチェックアウトしても、いいですか?
+R No, that's all. Thank you. = いいえ、それだけです。ありがとう。
+A check ?out|noon|late|breakfast|towels?|is it (ok|okay)|can i|could|12 => Absolutely. No extra charge! = もちろん。追加料金は、いただきません!
+A $n|that's all|$t => Very good. = かしこまりました。
+T お願いがあれば聞いてみよう。なければ「それだけです」
+F 〜 won't 〜. = 〜が、どうしても〜しない。 | 機械にも使えるよ。「言うことを聞いてくれない」という感じ。
+C The shower won't *turn off*. = シャワーが、どうしても止まりません。
+S 🚪 ドアが開かない | The door won't *open*. = ドアが、どうしても開きません。
+S 🪟 窓が閉まらない | The window won't *close|shut*. = 窓が、どうしても閉まりません。
+N 🚗 車のエンジンが、かからない(start) | The car won't *start*. = 車が、どうしても動きません。
+F Is it OK if I 〜? = 〜しても、いいですか? | Can I 〜? より、相手を気づかう聞き方だよ。
+C Is it OK if I *wait here*? = ここで待っていても、いいですか?
+S 🪟 窓を開ける | Is it OK if I *open the window*? = 窓を開けても、いいですか?
+S 📷 写真をとる | Is it OK if I *take a picture|take a photo*? = 写真をとっても、いいですか?
+N 🪑 となりの席が空いている。すわりたい | Is it OK if I *sit here*? = ここにすわっても、いいですか?
+M シャワーのことを伝えて、ロビーで待たせてもらおう | front room fix | front:シャワーが変, room:部屋の番号, fix:待っていいか聞く
+M 部屋をかえてもらって、おそめのチェックアウトもたのもう | front#2 room#2 fix#2 else | front:エアコンが変, fix:部屋をかえる, else:昼までいる
+B Enjoy your stay! = どうぞ、ごゆっくり!

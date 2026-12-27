@@ -1,0 +1,369 @@
+# call | ☎️ | 電話で伝言を頼む | 仕事・電話 | baron | office | 電話の相手
+> 電車がおくれて、会議に間に合わない。会社に電話しよう。
+@ hello
+Q Hello, Star Company. How may I help you? = はい、スター社です。ご用件は?
+W How may I help you? は How can I help you? の、もっとていねいな形。電話の受付でよく聞くよ。
+R Hello. Can I speak to Ms. Brown? = もしもし。ブラウンさんと、お話しできますか?
+R Hi, this is Ken. Is Ms. Brown there? = もしもし、ケンです。ブラウンさんは、いますか?
+A speak|talk|brown|there|this is|is she|is he|ms|mr|mister|miss|connect|calling|manager => I'm sorry, she's in a meeting right now. = すみません、今、会議中です。
+T だれと話したいか、伝えよう
+@ message
+Q Would you like to leave a message? = 伝言を、のこしますか?
+W leave a message で「伝言をのこす」。「あとでかけ直す」は I'll call back later. だよ。
+R Yes, please. I'm going to be late. = はい、お願いします。おくれそうなんです。
+R Could you tell her I'm going to be late? = おくれると、伝えてもらえますか?
+A late|tell|message|going to|$y|meeting|please|train|delay(ed)?|minutes => Sure. I'll write it down. = はい。書いておきます。
+A $n|call back|later => Okay. Please call again anytime. = わかりました。いつでもおかけください。 | x
+T 「おくれる」と伝えよう
+@ time
+Q How late will you be? = どのくらい、おくれますか?
+W How late で「どのくらいおそく」。How long、How far と同じ仲間だね。
+R I'm going to be about twenty minutes late. = 20分くらい、おくれそうです。
+R I'm going to arrive at ten. = 10時に着く予定です。
+A minutes?|hours?|half|ten|twenty|thirty|fifteen|\d+|o'clock|arrive|eleven|nine|late|one|two|five|forty|around|about|soon|quarter => Got it. = わかりました。
+T 時間を言おう
+@ number
+Q May I have your phone number? = お電話番号を、いただけますか?
+W May I have 〜? は「〜をいただけますか?」。名前や番号を、ていねいに聞く時に。
+R Sure. It's 555-0123. = はい。555-0123です。
+R She has my number. = 番号は、ごぞんじです。
+A \d+|number|five|zero|oh|one|has|knows|my|it's|here|two|three|four|six|seven|eight|nine|already|$y => Thank you. I'll give her the message. = ありがとうございます。お伝えします。
+T 番号を、数字で言おう
+F Can I speak to 〜? = 〜さんと、お話しできますか? | 電話で、だれかにかわってもらう時に。
+C Can I speak to *Ms. Brown*? = ブラウンさんと、お話しできますか?
+S 👩‍🏫 先生 | Can I speak to *the teacher|my teacher*? = 先生と、お話しできますか?
+N 😠 商品に問題が! 店長(the manager)と話したい | Can I speak to *the manager*? = 店長と、お話しできますか?
+F I'm going to 〜. = 〜する予定です。 | もう決まっていること、そうなりそうなことに。その場で決めた時は I'll を使うよ。
+C I'm going to *be late*. = おくれそうです。
+S 👵 祖母をたずねる | I'm going to *visit my grandmother*. = 祖母をたずねる予定です。
+S 📖 今夜、勉強する | I'm going to *study tonight*. = 今夜は、勉強する予定です。
+N 🚗 来月、ついに車を買う! | I'm going to *buy a car*. = 車を買う予定です。
+M ブラウンさんに、20分おくれると伝えてもらおう | hello message time | hello:だれと話したいか, message:伝言, time:どのくらいおくれるか
+M 名乗って伝言をたのみ、番号も伝えよう | hello#2 message#2 time#2 number | hello:名乗る, message:伝言をたのむ, time:着く時間, number:電話番号
+B Thank you for calling! = お電話ありがとうございました!
+
+# online | 💻 | オンラインで声が途切れる | 仕事・電話 | koharu | office | 画面の向こうの人
+> オンラインの打ち合わせ中。声が途切れて、よく聞こえない!
+@ hear
+Q Hello? Can you... me? The meeting is... Fri... = もしもし? 聞こ…ますか? 会議は…きん…
+W Can you hear me? は「わたしの声が聞こえますか?」。オンラインでは、最初にかならず聞く言葉だよ。
+R Sorry, you're breaking up. = すみません、声が途切れています。
+R I can't hear you very well. = よく聞こえません。
+A breaking up|can't hear|hear you|again|sorry|sound|voice|connection|pardon|cutting|hear|louder|freez(e|ing)|frozen|slow|bad|internet|wi-?fi|problem|what|quiet|muted?|microphone => Oh, sorry! Is this better? = あっ、すみません! これで、どうですか?
+T 聞こえにくいことを伝えよう
+@ better
+Q I moved closer to the Wi-Fi. = Wi-Fiの近くに、移動しました。
+W move closer to 〜 で「〜の近くへ動く」。
+R Yes, much better. Thank you. = はい、ずっといいです。ありがとう。
+R It's better, but could you speak louder? = よくなりましたが、もう少し大きな声で話せますか?
+A louder|loud|still|not|speak|up => Is this okay? Great, let's start. = これで大丈夫? よし、始めましょう。
+A better|good|$y|hear|$t|fine|great => Great! Let's start. = よかった! 始めましょう。
+T よくなったか、まだかを伝えよう
+@ date
+Q So, the meeting has been moved up. = それで、会議は前にずれました。
+W move up は、予定なら「早める」。反対の「おくらせる」は push back。
+R What do you mean by "moved up"? = moved up って、どういう意味ですか?
+R Do you mean it's earlier? = 早くなった、ということですか?
+A mean|moved up|earlier|what is|what does|sorry|what|understand|pardon|when|changed?|early|thursday|sooner|before => I mean it's earlier. It's on Thursday now. = 早くなった、という意味です。木曜になりました。
+A ok|okay|i see|$y => It's on Thursday now, not Friday. = 金曜ではなくて、木曜になりました。 | x
+T 分からない言葉は、すぐに聞こう
+@ check
+Q Please send me the file by then. = それまでに、ファイルを送ってください。
+W by then は「その時までに」。by は「〜までに(しめきり)」、until は「〜までずっと」。
+R Do you mean by Thursday? = 木曜まで、ということですか?
+R Do you mean the sales file? = 売上のファイルのこと、ですか?
+A mean|thursday|which|file|when|by|what|until|deadline|day|friday|today|tomorrow|sales|report|who|where|how => Yes, exactly! = はい、そのとおりです!
+A ok|okay|sure|$y|will => Thank you! By Thursday, please. = ありがとう! 木曜までに、お願いします。 | x
+T Do you mean 〜? で、確認しよう
+F What do you mean by 〜? = 〜とは、どういう意味ですか? | 相手の使った言葉が分からない時に。What do you mean? だけだと、おこって聞こえることもあるよ。
+C What do you mean by *"moved up"*? = moved up とは、どういう意味ですか?
+S ⏳ soon(もうすぐ) | What do you mean by *"soon"*? = soon とは、いつごろのことですか?
+S 🌶️ hot | What do you mean by *"hot"*? = hot とは、どういう意味ですか?
+N 🤔「あの人は special だ」と言われた。どういう意味? | What do you mean by *"special"*? = special とは、どういう意味ですか?
+F Do you mean 〜? = 〜ということですか? | 分かったつもりにならずに、確かめる時に。
+C Do you mean *it's earlier*? = 早くなった、ということですか?
+S 📅 つぎの月曜 | Do you mean *next Monday*? = つぎの月曜、ということですか?
+S 🙋 わたし | Do you mean *me*? = わたしのこと、ですか?
+N 🏪「あそこの店」と言われた。カフェのことかな? | Do you mean *the cafe*? = カフェのこと、ですか?
+M 聞こえないと伝えて、分からない言葉の意味を聞こう | hear better date | hear:聞こえにくい, better:よくなった, date:意味を聞く
+M 大きな声をたのんで、しめきりを確かめよう | hear#2 better#2 date#2 check | hear:聞こえにくい, better:もっと大きく, check:しめきりを確かめる
+B Great work. See you Thursday! = おつかれさま。木曜に会いましょう!
+
+# favor | 📦 | 手伝いを頼む | 仕事・電話 | maru | center | 仕事の仲間
+> 荷物が多すぎて、ひとりでは終わらない。仲間に頼もう。
+@ busy
+Q Hey, how's it going? You look busy. = やあ、調子はどう? いそがしそうだね。
+W How's it going? は「調子どう?」。仕事中でも友だちにも使える、軽い声かけだよ。
+R Could you help me with these boxes? = この箱、手伝ってもらえますか?
+R I need some help. Are you free now? = 手伝いがほしいんです。今、時間ありますか?
+A help|hand|could you|can you|boxes|free|carry|busy|favou?r|a lot|too (much|many)|heavy|time|need|please|move|would you|lift => Sure! What do you want me to do? = もちろん! 何をすればいい?
+T 手伝ってほしいと言おう
+@ what
+Q Which ones should I carry? = どれを運べばいい?
+W Which ones は「どれ(いくつか)」。1つなら Which one だよ。
+R The big ones, please. = 大きいのを、お願いします。
+R Could you put them over there? = あそこに置いてもらえますか?
+A big|small|red|blue|heavy|these|those|there|here|this|that|all|put|by|near|ones?|one|box(es)?|over|first|white|green|yellow|black|light|both|everything|any|left|right|desk|door|room|table|two|three|top => Okay, no problem! = うん、まかせて!
+T どれを、どこへ、を伝えよう
+@ alone
+Q Wow, did you carry all of these by yourself? = うわ、これ全部ひとりで運んだの?
+W by yourself で「あなたひとりで」。自分のことなら by myself。
+R Yes, I managed to do it. = はい、何とかできました。
+R No, I managed to get some help. = いいえ、何とか手伝ってもらえました。
+A managed|$y|did|somehow|hard|tired|$n|help|myself|alone|almost|half|only|barely|finally|two|friend|easy|really => That's amazing! = すごいなあ!
+T 「何とかできた」と言ってみよう
+@ done
+Q All done! That was heavy! = 終わった! 重かった!
+W That was 〜 で「〜だったね」。終わったことの感想に。
+R Thank you so much. I owe you one. = 本当にありがとう。借りができたね。
+R You're a big help. Let me buy you a coffee. = 大助かりです。コーヒーをおごらせて。
+A owe|$t|help|coffee|lunch|buy|great|appreciate|good job|drink|treat|sorry|really|best|dinner|juice|nice|strong|saved|tea|love => Anytime! That's what friends are for. = いつでもどうぞ! おたがいさまだよ。
+T お礼と「借りができた」を伝えよう
+F I owe you one. = 借りができたね。 | 「今度は、わたしが助けるね」という気持ちの、お礼の言葉。
+C Thanks. I owe you one. = ありがとう。借りができたね。
+N 📝 ノートを見せてもらって、助かった! | Thanks. I owe you one. = ありがとう。借りができたね。
+F I managed to 〜. = 何とか、〜できました。 | むずかしかったけど、がんばってできた時に。could より、苦労が伝わるよ。
+C I managed to *finish it*. = 何とか、終わらせました。
+S 🚃 電車に間に合う(catch) | I managed to *catch the train*. = 何とか、電車に間に合いました。
+S 🎫 チケットを手に入れる | I managed to *get a ticket|get the ticket|get tickets*. = 何とか、チケットを手に入れました。
+N 🔑 1時間探して、やっと、かぎが見つかった | I managed to *find my key|find it|find the key*. = 何とか、かぎを見つけました。
+M 箱を運ぶのを手伝ってもらい、お礼を言おう | busy what done | busy:手伝いをたのむ, what:どれを運ぶか, done:お礼
+M ひとりでがんばったことを話して、コーヒーをおごろう | busy#2 what#2 alone done#2 | busy:手伝いをたのむ, alone:何とかできた, done:お礼
+B Let's take a break! = 休けいしよう!
+
+# dayoff | 🏖️ | 休みをもらう | 仕事・電話 | shiori | office | 上司の人
+> 金曜に、休みを取りたい。ていねいに相談しよう。
+@ ask
+Q Come in! What can I do for you? = どうぞ! どうしました?
+W Come in! は「入って!」。部屋に来た人に言う言葉だよ。
+R I'm thinking of taking Friday off. = 金曜に、休みを取ろうかと思っています。
+R Is it OK if I take a day off? = 1日、休みを取ってもいいですか?
+A off|friday|holiday|vacation|day|take|leave|rest|break|days|week|time|go home|early|monday|tomorrow|absent|request => I see. Is everything okay? = なるほど。何か、ありましたか?
+T 休みを取りたい、と相談しよう
+@ why
+Q Do you have any plans? = 何か、予定があるんですか?
+W 責めているのではなく、軽く聞いているだけ。言いたくなければ、Just some family things. でOK。
+R I'm thinking of visiting my parents. = 両親をたずねようかと思っています。
+R I'm worried about my grandmother. = 祖母のことが、心配なんです。
+A visit(ing)?|parents|family|trip|rest|travel|friend|wedding|moving|home|doctor|dentist|test|exam|birthday|concert|relax|date|school|kids?|son|daughter => That sounds nice. = いいですね。
+A worried|sick|hospital|grandmother|grandfather|mother|father|health => Oh, I'm sorry. Please take care of your family first. = それは心配ですね。ご家族を、いちばんに。
+* 3 => I understand. = わかりました。
+T 理由を、短く言おう
+@ work
+Q What about the report? = レポートは、どうなりますか?
+W What about 〜? は「〜については、どうなの?」。気になることを聞く時に。
+R I can finish it, as long as I start today. = 今日始めれば、終わらせられます。
+R I'm worried about the report, too. Can Mika help me? = わたしも、レポートが心配です。ミカに手伝ってもらえますか?
+A finish|as long as|today|tomorrow|thursday|done|already|will|before|start|ready|no problem|don't worry|send|almost|tonight|finished|complete|next week|monday => Great. I trust you. = すばらしい。信じていますよ。
+A help|worried|someone|can|ask|mika => Good idea. I'll ask her. = いい考えですね。わたしから聞いてみます。
+T 仕事をどうするか、伝えよう
+@ ok
+Q Then it's fine. Enjoy your day off! = なら、大丈夫です。休みを楽しんで!
+W day off で「休みの日」。take a day off で「1日休む」。
+R Thank you very much! = 本当にありがとうございます!
+R Thank you. You can call me anytime, as long as it's urgent. = ありがとうございます。急ぎなら、いつでも電話してください。
+A $t|call|appreciate|great|happy|you too|see you|yes|okay|promise|enjoy|really|bye|good|nice => Of course. See you on Monday! = もちろん。月曜に会いましょう!
+T お礼を言おう
+F I'm thinking of 〜ing. = 〜しようかなと、思っています。 | まだ決めていない時に。相談を、やわらかく切り出せるよ。
+C I'm thinking of *taking Friday off*. = 金曜に、休みを取ろうかと思っています。
+S 📱 新しいスマホを買う | I'm thinking of *buying a new phone|getting a new phone*. = 新しいスマホを買おうかと思っています。
+S 🇫🇷 フランス語を学ぶ | I'm thinking of *learning French|studying French*. = フランス語を学ぼうかと思っています。
+N 🏠 今の部屋は、せまい。引っこそうかな(moving) | I'm thinking of *moving|moving to a new house*. = 引っこそうかと思っています。
+F 〜 as long as 〜. = 〜してくれるなら、〜でいいよ。 | 「この条件さえ、守られれば」という時に。
+C I can finish it, as long as *I start today*. = 今日始めれば、終わらせられます。
+S ☀️ 晴れていれば | We can go, as long as *it's sunny|it is sunny*. = 晴れていれば、行けるよ。
+S 🔙 返してくれるなら | You can use it, as long as *you give it back|you return it*. = 返してくれるなら、使っていいよ。
+N 🎵 静かにしてくれるなら、ここにいてもいいよ | You can stay, as long as *you're quiet|you are quiet*. = 静かにしてくれるなら、いてもいいよ。
+F I'm worried about 〜. = 〜が、心配です。 | 人にも、物ごとにも使えるよ。
+C I'm worried about *my grandmother*. = 祖母のことが、心配です。
+S 📝 テスト | I'm worried about *the test*. = テストが、心配です。
+S 👤 あなた | I'm worried about *you*. = あなたのことが、心配です。
+N 🌀 台風が来ているけど、明日の旅行は… | I'm worried about *the trip|my trip|the weather*. = 旅行が、心配です。
+M 両親をたずねるために、金曜の休みをもらおう | ask why work ok | ask:休みの相談, why:理由, work:仕事をどうするか, ok:お礼
+M 祖母が心配なことを話して、レポートは手伝ってもらおう | ask#2 why#2 work#2 ok | ask:休みの相談, why:心配なこと, work:手伝いをたのむ
+B Have a good rest! = ゆっくり休んでくださいね!
+
+# noise | 🔊 | となりの音がうるさい | 言いにくいこと | gon | door | おとなりさん
+> おとなりの音楽が、夜おそくまで聞こえる。感じよく伝えよう。
+@ hi
+Q Oh, hi! What's up? = あ、こんばんは! どうしたの?
+W What's up? は「どうしたの?」。用事があって来た人にも使うよ。
+R Actually, the music is a little loud. = じつは、音楽が少し大きいんです。
+R Hi. Actually, I can't sleep. = こんばんは。じつは、ねむれないんです。
+A actually|loud|music|noise|noisy|sleep|sound|quiet|hear|late|night|tv|party|turn|volume|guitar|piano|singing|can't|problem => Oh no! Is it that loud? = えっ! そんなに大きい?
+T Actually で、やわらかく切り出そう
+? Is it about the music? = 音楽の、ことかな?
+@ loud
+Q I closed all my windows... = 窓は、全部閉めたんだけどな…。
+W close は「閉める」。過去の形は closed だよ。
+R I can hear it even if I close my windows. = わたしの窓を閉めても、聞こえるんです。
+R Actually, the walls are thin. = じつは、かべがうすいんです。
+A even if|hear|walls?|thin|still|windows?|actually|too|but|little|through|room|sorry|loud|turn|down|night|every|sleep|small|bit => I didn't know that. I'm so sorry! = 知らなかった。本当にごめん!
+T 「〜しても、聞こえる」と伝えよう
+@ ask
+Q What time do you usually go to bed? = いつも、何時にねるの?
+W usually は「ふだんは」。go to bed は「ねる(ふとんに入る)」。
+R Around eleven. Could you turn it down after ten? = 11時ごろです。10時をすぎたら、小さくしてもらえますか?
+R At ten. I have to get up early. = 10時です。早起きしないといけなくて。
+A ten|eleven|nine|twelve|midnight|\d+|early|turn (it )?down|after|around|night|before|one|two|late|baby|quiet|stop|please|morning|half => Okay, I'll turn it off by ten. = 分かった。10時までに、止めるよ。
+T ねる時間と、お願いを言おう
+@ nice
+Q Thanks for telling me nicely. = やさしく言ってくれて、ありがとう。
+W nicely は「感じよく」。言い方をほめてもらえたね!
+R Thank you for understanding. = 分かってくれて、ありがとう。
+R Actually, I like your music! = じつは、あなたの音楽、好きなんです!
+A $t|understand(ing)?|like|music|good|no problem|night|welcome|nice|$y|you too|see you|sleep|neighbou?rs?|friends?|mind|worry|sorry|bye|kind => Ha ha, thanks! Good night! = あはは、ありがとう! おやすみ!
+T お礼を言って、気持ちよく終わろう
+F Actually, 〜. = じつは、〜。 | 言いにくいことや、相手の思っていることとちがう話を、やわらかく始める言葉。
+C Actually, *the music is loud*. = じつは、音楽が大きいんです。
+S 🥛 牛乳が苦手 | Actually, *I don't like milk*. = じつは、牛乳が苦手なんです。
+S 💼 今日が最後の日 | Actually, *today is my last day*. = じつは、今日が最後の日なんです。
+N 🎂「誕生日、来週だよね?」いや、今日なんだ | Actually, *it's today|my birthday is today*. = じつは、今日なんです。
+F 〜 even if 〜. = たとえ〜でも、〜。 | 「そうなったとしても、変わらない」時に。
+C I can hear it even if *I close the window*. = 窓を閉めても、聞こえるんです。
+S 🌧️ 雨でも | I'll go even if *it rains*. = 雨が降っても、行くよ。
+S 💸 高くても | I'll buy it even if *it's expensive*. = 高くても、買うよ。
+N 😵 つかれていても、毎日英語を勉強する! | I study every day even if *I'm tired*. = つかれていても、毎日勉強するよ。
+M 音楽のことを伝えて、夜は小さくしてもらおう | hi loud ask nice | hi:やわらかく切り出す, loud:聞こえると伝える, ask:お願い, nice:お礼
+M ねむれないことを伝えて、最後は仲良く終わろう | hi#2 loud#2 ask#2 nice#2 | hi:ねむれない, ask:ねる時間, nice:仲良く終わる
+B See you around! = またね!
+
+# mistake | 📝 | まちがいを伝える | 言いにくいこと | baron | cafein | 仕事の相手
+> 相手の言っていることが、ちがうみたい。はずかしい思いをさせずに伝えよう。
+@ time
+Q So, we'll meet at four tomorrow, right? = では、明日は4時ですな?
+W right? は「〜ですよね?」。ちがう時は、ここで言わないと、そのまま決まってしまうよ。
+R I'm sure it's three o'clock. = 3時のはずですよ。
+R It looks like there's a mistake. It's three. = まちがいが、あるみたいです。3時ですよ。
+A three|3|i'm sure|mistake|wrong|not four|$n|looks like|think|early|o'clock|check|actually|earlier|schedule|email => Oh! Let me check... You're right! = おお! 確認しよう…きみの言うとおりだ!
+A $y|four|4 => Hmm, wait. My note says three... = ん、待てよ。メモには3時とあるぞ… | x>time
+T 正しい時間は、3時。やさしく伝えよう
+@ bill
+Q And here is the bill for you. Forty dollars. = そして、これが会計です。40ドル。
+W bill は「会計の紙」。check と言う人もいるよ。
+R It looks like the total is wrong. = 合計が、ちがうみたいです。
+R I'm sure we had two coffees, not three. = コーヒーは、3つじゃなくて2つのはずです。
+A wrong|total|mistake|looks like|sure|two|not|check|again|expensive|coffees?|only|didn't|too|high|one|three|cake|order(ed)?|different|much|twenty|thirty|excuse|strange|really|think|price => Good heavens, you have sharp eyes! = なんと、よく気がつきましたな!
+T It looks like 〜 で「〜みたいです」と、やわらかく言おう
+@ name
+Q Thank you, Mr. Tanaka! = ありがとう、タナカさん!
+W 名前をまちがえられた時こそ、明るく直すのがコツ。
+R Actually, my name is Suzuki. = じつは、スズキなんです。
+R It's okay. It's Suzuki. = 大丈夫ですよ。スズキです。
+A suzuki|name|actually|not|i'm|it's|call me => Oh, I'm terribly sorry! = これは、大変失礼しました!
+T じつは、あなたは「スズキ」さん。明るく直そう
+@ fine
+Q I made so many mistakes today... = 今日は、まちがいばかりだ…。
+W make a mistake で「まちがえる」。do ではなく make を使うよ。
+R Don't worry. It happens. = 気にしないで。よくあることです。
+R I'm sure you're just tired. = きっと、つかれているだけですよ。
+A worry|happens|fine|okay|tired|sure|everyone|no problem|all right|me too|don't|good|rest|problem|human|work|hard|help|cheer|sleep|relax|busy|great => You are very kind! = なんて、やさしいんだ!
+T 相手を、安心させてあげよう
+F It looks like 〜. = 〜みたいです。 | 言いきらないから、まちがいを伝える時も、きつくならないよ。
+C It looks like *the total is wrong*. = 合計が、ちがうみたいです。
+S 🌧️ 雨が降りそう | It looks like *it's going to rain|it will rain|rain*. = 雨が降りそうです。
+S 🔒 閉まっている | It looks like *it's closed*. = 閉まっているみたいです。
+N 🚌 バス停に、だれもいない。もう行っちゃった? | It looks like *the bus left|we missed the bus|the bus is gone|I missed the bus*. = バスは、もう行ったみたいです。
+F I'm sure 〜. = きっと、〜です。 | 自信がある時に。相手を安心させる時にも使えるよ。
+C I'm sure *it's three o'clock*. = きっと、3時です。
+S 🙆 あなたが正しい | I'm sure *you're right*. = きっと、あなたが正しいです。
+S 😊 彼女は気に入る | I'm sure *she'll like it|she will like it|she will love it*. = きっと、彼女は気に入ります。
+N 🏆 試合の前の友だちに。きっと勝てるよ | I'm sure *you'll win|you will win|you can win*. = きっと、勝てるよ。
+M 時間と会計のまちがいを、やわらかく伝えよう | time bill fine | time:正しい時間, bill:合計がちがう, fine:安心させる
+M 名前もまちがえられた! 明るく直して、はげまそう | time#2 bill#2 name fine#2 | time:正しい時間, name:名前を直す, fine:はげます
+B Until tomorrow, at three! = では明日、3時に!
+
+# leave | 👋 | 長い話を切り上げる | 言いにくいこと | baron | plaza | 話の長い人
+> 話が、なかなか終わらない! 感じよく切り上げて、帰ろう。
+@ story
+Q ...and then, I caught a fish as big as a car! = …そしてな、車ほどもある魚を、つかまえたのだ!
+W as big as 〜 で「〜と同じくらい大きい」。大げさな話の時に、よく出てくる形だよ。
+R Wow, that's amazing! = わあ、すごいですね!
+R Really? As big as a car? = 本当に? 車くらい大きい?
+A wow|amazing|really|great|big|car|no way|interesting|cool|incredible|fish|where|how|dinner|eat|true|i see|lucky|funny|no|fun|nice|oh|hmm|photo|picture|truck|delicious|when|believe|good|surprised|unbelievable => Yes! And that was just the beginning! = そうとも! しかも、それはまだ始まりなのだ!
+T まずは、ひとこと反応しよう
+@ way
+Q Let me tell you about my next adventure! = つぎの冒険の話をしよう!
+W Let me 〜 は「わたしに〜させて」→「〜しましょう」。話を始める時にも使うよ。
+R By the way, what time is it now? = ところで、今何時ですか?
+R By the way, I was going to go to the bank. = ところで、銀行へ行くところだったんです。
+A by the way|time|clock|bank|was going to|have to|late|go|sorry|need|should|must|next time|busy|appointment|meet|train|bus|excuse|but|later|home|dinner|hungry => Hm? It's almost five. = ん? もうすぐ5時だ。
+T By the way で、話をかえよう
+@ go
+Q Oh, but the best part is coming! = おっと、これから、いちばんいい所なのに!
+W the best part は「いちばんいい部分」。
+R I was going to stay longer, but I have to go. = もっといるつもりだったんですが、行かないといけません。
+R Anyway, I should get going. = とにかく、そろそろ行きますね。
+A have to|get going|should go|anyway|leave|late|sorry|must|going to|go|time|train|home|bus|next|another|later|tomorrow|busy|meeting|appointment|but|work|dinner => Oh, so soon? What a pity. = おお、もう行くのか? 残念だ。
+T そろそろ行く、と言おう
+@ bye
+Q Will you come again to hear my story? = また、話を聞きに来てくれるかね?
+W Will you 〜? で「〜してくれる?」。
+R Of course! It was nice talking to you. = もちろん! お話しできて、楽しかったです。
+R Sure! See you next time. = はい! また今度。
+A of course|$y|nice|next time|see you|love|fun|again|soon|will|enjoy(ed)?|stor(y|ies)|interesting|later|bye|tomorrow|week|someday|maybe|take care|$t => Splendid! = すばらしい!
+T 気持ちよく、別れよう
+F Anyway, 〜. = とにかく、〜。 | 話を終わらせたり、元の話にもどしたりする合図。
+C Anyway, *I should get going*. = とにかく、そろそろ行きますね。
+S 🙏 ありがとう | Anyway, *thank you|thanks|thank you for your help*. = とにかく、ありがとう。
+S 📞 あとで電話する | Anyway, *I'll call you later*. = とにかく、あとで電話するね。
+N 🌙 長電話。もうおそいから、ねないと | Anyway, *I should go to bed|I have to go to bed|I should sleep*. = とにかく、もうねるね。
+F By the way, 〜. = ところで、〜。 | 話題を、さらっとかえる時に。
+C By the way, *what time is it*? = ところで、今何時?
+S 👗 そのドレス、すてき | By the way, *I like your dress|I love your dress*. = ところで、そのドレスすてきだね。
+S 🍽️ もうお昼は食べた? | By the way, *did you have lunch|did you eat lunch|have you had lunch*? = ところで、お昼は食べた?
+N 📛 ずっと話していたのに、名前を知らない! | By the way, *what's your name|what is your name*? = ところで、お名前は?
+F I was going to 〜, but 〜. = 〜するつもりだったけど、〜。 | 予定が変わったことを、やわらかく伝えられるよ。
+C I was going to *stay longer*, but *I have to go*. = もっといるつもりだったけど、行かないと。
+S 🍳 料理するつもりが、つかれていた | I was going to *cook*, but *I was tired*. = 料理するつもりだったけど、つかれていたんだ。
+S 📞 電話するつもりが、忘れた | I was going to *call you*, but *I forgot*. = 電話するつもりだったけど、忘れたんだ。
+N 🏃 走るつもりだったのに、雨が降ってきた | I was going to *run|go running|go for a run*, but *it rained|it started raining|it was raining*. = 走るつもりだったけど、雨が降ったんだ。
+M ひとこと反応して、話をかえて、感じよく帰ろう | story way go bye | story:反応する, way:話をかえる, go:そろそろ行く, bye:気持ちよく別れる
+M 銀行へ行く予定を言って、切り上げよう | story#2 way#2 go#2 bye#2 | story:反応する, way:予定を言う, go:切り上げる
+B Farewell, my friend! = さらばだ、わが友よ!
+
+# think | 🤔 | 言葉が出ない時の時間かせぎ | 言いにくいこと | sora | library | 質問する人
+> むずかしい質問が、つぎつぎに来る。だまらずに、時間をかせごう!
+@ food
+Q Quick question! What's your favorite food? = 急に質問! いちばん好きな食べ物は?
+W favorite は「いちばん好きな」。もう「いちばん」の意味が入っているから、most はつけないよ。
+R Let me think... I like curry. = ええと…カレーが好きです。
+R That's a good question. Maybe sushi. = いい質問ですね。おすし、かな。
+A let me|think|well|hmm|maybe|curry|sushi|pizza|ramen|cake|rice|good question|like|see => Nice! You didn't stop talking! = いいね! だまらなかったね!
+T だまる前に、Let me think. と言ってみよう
+@ why
+Q Why do you like it? = どうして、好きなの?
+W Why 〜? と聞かれたら、Because 〜 で答える。思いつかなければ、まず時間をかせごう。
+R Well... because it's delicious. = そうですね…おいしいからです。
+R I like it because it's hot. I mean, spicy. = 熱いから。というか、からいからです。
+A because|well|mean|delicious|good|hot|spicy|easy|taste|mother|cheap|think|let me|it's => I see! That's a good reason. = なるほど! いい理由だね。
+* 3 => I see! = なるほど!
+T 言いまちがえても、I mean で言い直せば大丈夫
+@ word
+Q What do you do when you can't find the right word? = ぴったりの言葉が出てこない時は、どうする?
+W the right word は「ぴったりの言葉」。right は「正しい、ちょうどいい」。
+R I use easy words. I mean, simple words. = やさしい言葉を使います。つまり、かんたんな言葉。
+R Let me think... I use my hands! = ええと…手を使います!
+A easy|simple|words?|hands?|gestures?|mean|think|explain|dictionary|ask|smile|draw => Wow, that's really smart! = わあ、それはかしこいね!
+* 3 => That's a good way! = いい方法だね!
+T 知っている言葉で、言いかえてみよう
+@ last
+Q Last one! What will you do tomorrow? = 最後! 明日は、何をする?
+W What will you do? は、これからのことを聞く形。What are you going to do? でも、ほとんど同じ。
+R Let me see... I'll meet my friend. = ええと…友だちに会います。
+R I'll go to work. I mean, school. = 仕事に行きます。じゃなくて、学校。
+A let me|i'll|will|going to|meet|go|work|school|study|sleep|think|mean|nothing|home|play|watch => Great! You kept talking the whole time! = すごい! ずっと話しつづけられたね!
+* 2 => Great! You kept talking the whole time! = すごい! ずっと話しつづけられたね!
+T Let me see. も「ええと」の意味で使えるよ
+F Let me think. = ちょっと考えさせて。 | だまってしまう前に、これを言うだけで、待ってもらえるよ。Let me see. も同じ。
+C Let me think. = ちょっと考えさせて。
+N 🍨「どのアイスにする?」うーん、まよう… | Let me think. = ちょっと考えさせて。
+N 🗓️「来週の金曜、空いてる?」すぐには分からない | Let me think. = ちょっと考えさせて。
+F I mean, 〜. = つまり、〜。というか、〜。 | 言いまちがえた時や、言い直したい時に。はじめから言い直さなくていいよ。
+C I'll go on Monday. I mean, *Tuesday*. = 月曜に行くよ。じゃなくて、火曜。
+S 🔢 10じゃなくて12 | It's ten dollars. I mean, *twelve dollars|twelve*. = 10ドルです。じゃなくて、12ドル。
+S 👩 兄じゃなくて姉 | She's my brother. I mean, *my sister|sister*. = 兄です。じゃなくて、姉です。
+N ⏰「8時に会おう」と言ったけど、本当は9時 | Let's meet at eight. I mean, *nine|at nine|nine o'clock*. = 8時に会おう。じゃなくて、9時。
+M だまらずに、質問に答えつづけよう | food why last | food:時間をかせぐ, why:理由を言う, last:明日のこと
+M 言いまちがえても、I mean で言い直そう | food#2 why#2 word last#2 | why:言い直す, word:言いかえる, last:言い直す
+B You're ready for any question! = もう、どんな質問も大丈夫だね!

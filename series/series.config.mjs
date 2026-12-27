@@ -12,7 +12,7 @@ export const GAMES = {
   punichunk: [],   // 全部 app.js / app.css に入る
   cards: [['games/chunkchunk/assets/img/chara', 'g/chunkchunk/img/chara']],   // 案内の2人の顔（ほかのゲームと同じ場所に置く）
   stream: [['games/stream/data', 'g/stream'], ['games/stream/assets', 'g/stream']],
-  chunkchunk: [['games/chunkchunk/assets', 'g/chunkchunk']],   // 本体は app.js / app.css に入る。レッスンの2人の絵だけ別ファイル
+  chunkchunk: [{ bundle: 'games/chunkchunk/src/lesson.js', out: 'g/chunkchunk/lesson.js' }, ['games/chunkchunk/assets', 'g/chunkchunk']],   // 本体は app.js / app.css に入る。レッスン(文章が多い)と2人の絵は、開いたときに読む別ファイル
   library: [],
   listen: [],     // ランダムチャンク（聞き取り。ストミンの長文データを使う）   // 図書館（本の一覧。ストミンの長文データ g/stream を使う）
   eigonou: [{ bundle: 'games/eigonou/src/main.js', out: 'g/eigonou/eigo.js' }, ['games/chunkchunk/assets/img/chara', 'g/chunkchunk/img/chara']],   // 大きいので、開いたときに読み込む別ファイル（eigo.js / eigo.css）

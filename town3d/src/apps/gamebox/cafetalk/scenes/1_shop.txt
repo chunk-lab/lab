@@ -1,0 +1,226 @@
+# fit | 👕 | 服屋で試着 | 買う・食べる | yuzu | boutique | 店員さん
+> 気になるTシャツを見つけた。店員さんに話しかけられたよ。
+@ look
+Q Hi there! Are you looking for anything special? = いらっしゃいませ! 何かお探しですか?
+W anything special は「特に何か」。買う物が決まっているか、軽く聞く声かけだよ。見るだけなら、そう言ってOK。
+R I'm looking for a blue T-shirt. = 青いTシャツを探しています。
+R I'm just looking, thanks. = 見ているだけです。ありがとう。
+A just looking|only looking|browsing|looking around|no thank(s| you)|i'm (good|fine)|not really => Sure, take your time. = どうぞ、ごゆっくり。
+A looking for|want|need|do you have|shirts?|blue|t|dress|pants|jacket|shoes|hats?|skirt|coat|clothes|something|present|gift|yes|yeah => Great! They're right over here. = いいですね! こちらにありますよ。
+T 探している物を言うか、「見ているだけ」と伝えよう
+? Do you want something, or are you just looking? = 何かほしいですか? それとも、見ているだけですか?
+@ size
+Q What size do you need? = サイズは、どれにしますか?
+W need は「必要」。What size do you wear?(ふだん着ているサイズは?)と聞かれることもあるよ。
+R Medium, please. = Mでお願いします。
+R Do you have this in large? = これのLはありますか?
+A small|medium|large|big(ger)?|size|m|l|s|free|extra|any|don't know|not sure|same|usually|this => Let me check. Yes, here you are! = 確認しますね。はい、ありました!
+T small / medium / large で答えよう
+@ out
+Q Oh, I'm sorry. We don't have that in blue. = ああ、ごめんなさい。その青は、ないんです。
+W have A in B で「AのB(色・サイズ)がある」。in のあとに、色やサイズが入るよ。
+R Do you have this in black? = これの黒はありますか?
+R That's okay. I'll take the white one. = 大丈夫です。白いのにします。
+A do you have|black|white|red|green|gray|grey|another|other|take|colou?rs? => Yes, we do! Here it is. = はい、ありますよ! どうぞ。
+A $y|$n|never mind|$t => No problem. How about this one? = わかりました。こちらはいかがですか? | x
+T ほかの色があるか、聞いてみよう
+@ try
+Q Would you like to try it on? = 試着してみますか?
+W try on で「着てみる」。くつや帽子にも使えるよ。
+R Yes, please. Can I try this on? = はい。これ、試着してもいいですか?
+R No, thanks. I'll just take it. = いいえ。このまま買います。
+A $n|just take|don't need => Sure, no problem. = わかりました。 | x
+A $y|try|where|fitting|can i => Of course! The fitting room is over there. = もちろん! 試着室はあちらです。
+T 試着したいと伝えよう
+@ fit
+Q So, how does it fit? = どうですか、サイズは合いますか?
+W fit は「大きさがぴったり合う」。似合うかどうかは How does it look? と聞くよ。
+R It's a little too big. = 少し大きすぎます。
+R It's perfect. I love it! = ぴったりです。気に入りました!
+A too|big|small|tight|loose|long|short|smaller|bigger => Okay, let me get you another size. Here, this one is better. = 別のサイズをお持ちしますね。はい、こちらのほうがいいですよ。
+A perfect|good|great|well|love|like|fine|fits?|$y|okay|nice|comfortable|cool|beautiful => It looks great on you! = とてもお似合いですよ!
+T 大きい・小さい・ぴったり、のどれかを伝えよう
+@ pay
+Q Will that be cash or card? = お支払いは、現金ですか? カードですか?
+W Will that be 〜? は「〜になりますか?」。お店の人が、ていねいに確認する時の言い方だよ。
+R Card, please. = カードでお願いします。
+R Can I pay in cash? = 現金で払えますか?
+A cash|card|credit|phone|visa|pay|here|by|money|both => Thank you very much! = ありがとうございます!
+T cash か card で答えよう
+@ sale
+Q By the way, all T-shirts are half price today! = そうそう、今日はTシャツが全部、半額ですよ!
+W half price で「半額」。20% off なら「20%引き」だよ。
+R Thanks. I'll think about it. = ありがとう。考えてみます。
+R Really? How much is this one? = 本当? これは、いくらですか?
+A think|maybe|later|$t|$n|come back => Of course. Let me know if you need any help. = もちろん。何かあれば、声をかけてくださいね。
+A how much|really|price|wow|nice|$y => It's only ten dollars today. = 今日はたったの10ドルです。 | x
+T 感じよく「考えてみます」と言って、お店を出よう
+F I'm looking for 〜. = 〜を探しています。 | お店でも、人や場所を探す時にも使えるよ。
+C I'm looking for *a blue T-shirt*. = 青いTシャツを探しています。
+S 🧢 帽子 | I'm looking for *a hat*. = 帽子を探しています。
+S 👟 くつ | I'm looking for *some shoes*. = くつを探しています。
+N 🎁 友だちへのプレゼントを買いに来た | I'm looking for *a present for my friend*. = 友だちへのプレゼントを探しています。
+F Do you have this in 〜? = これの〜は、ありますか? | 形は気に入ったけど、色やサイズを変えたい時に。
+C Do you have this in *black*? = これの黒は、ありますか?
+S 🔴 赤 | Do you have this in *red*? = これの赤は、ありますか?
+S 📏 Sサイズ | Do you have this in *small*? = これのSは、ありますか?
+N 🤏 小さくて入らない! | Do you have this in *a bigger size|a larger size*? = これの、もっと大きいサイズはありますか?
+F It's a little too 〜. = ちょっと〜すぎます。 | a little をつけると、やわらかく言えるよ。
+C It's a little too *big*. = ちょっと大きすぎます。
+S 🤏 小さい | It's a little too *small*. = ちょっと小さすぎます。
+S 📏 長い | It's a little too *long*. = ちょっと長すぎます。
+N 💸 すてきだけど、値段が… | It's a little too *expensive*. = ちょっと高すぎます。
+M 青いTシャツを試着して、ぴったりのを買おう | look size try fit pay | look:青いTシャツ, try:試着する, fit:サイズを変える, pay:支払う
+M ほしい色がない! ほかの色を聞いて買おう | look out fit#2 pay#2 | look:Tシャツ, out:ほかの色を聞く, pay:支払う
+M 見るだけで、感じよくお店を出よう | look#2 sale | look:見ているだけ, sale:やんわり断る
+B Have a great day! = よい一日を!
+
+# back | 🔁 | 買った物を返品する | 買う・食べる | maru | center | 店員さん
+> 昨日買ったランプが、つかない! お店に持ってきたよ。
+@ help
+Q Hello! How can I help you today? = こんにちは! 今日は、どうされましたか?
+W How can I help you? は「どのようにお手伝いできますか?」。お店や受付の、いちばん基本の声かけだよ。
+R I'd like to return this lamp. = このランプを返品したいです。
+R There's something wrong with this lamp. = このランプ、何か変なんです。
+A return|give .* back|refund|bring|exchange|wrong|broken|lamp|work|problem|question|help|bought|change => Oh, I see. = ああ、そうなんですね。
+T 返品したい(return)と伝えよう
+? Would you like to buy something, or return something? = お買い物ですか? 返品ですか?
+@ what
+Q What seems to be the problem? = どうしましたか?
+W seem to be は「〜のようだ」。What's the problem? より、やわらかい聞き方だよ。
+R There's something wrong with the switch. = スイッチが、何か変なんです。
+R It doesn't work. = 動かないんです。
+A wrong|switch|work|broken|broke|light|turn on|button|noise|on|stop(ped)?|doesn't|can't|won't|bad|scratch(ed)?|crack(ed)?|too => Oh no, I'm sorry about that. = それは、申し訳ありません。
+T どこがおかしいか、伝えよう
+@ receipt
+Q Do you have the receipt? = レシートは、お持ちですか?
+W receipt は「レシート」。p は読まないで「リシート」と言うよ。
+R Yes, here it is. = はい、これです。
+R I'm sorry, I lost it. = ごめんなさい、なくしました。
+A here|$y|i do|i have => Thank you. = ありがとうございます。
+A lost|$n|don't|can't|forgot => That's okay. I can check with your card. = 大丈夫です。カードで確認できますよ。
+T あるなら Here it is、なければ正直に伝えよう
+@ choose
+Q Would you like a refund, or a new one? = 返金しますか? それとも、新しい物に?
+W refund は「返金」。exchange(交換)と、セットで覚えよう。
+R I'd rather have a refund. = できれば、返金がいいです。
+R I'd rather have a new one. = できれば、新しいのがいいです。
+A refund|money|cash|back|return => Sure. I'll put it back on your card. = わかりました。カードにお戻ししますね。
+A new|another|exchange|change|same|replace|one => Of course! Here's a new one. = もちろん! 新しいのをどうぞ。
+T refund(返金)か new one(新しいの)を選ぼう
+F There's something wrong with 〜. = 〜が、何か変です。 | どこがどう悪いか分からなくても、これで伝わるよ。
+C There's something wrong with *this lamp*. = このランプ、何か変です。
+S 📱 わたしのスマホ | There's something wrong with *my phone*. = わたしのスマホ、何か変です。
+S 🚲 この自転車 | There's something wrong with *this bike*. = この自転車、何か変です。
+N 🚿 シャワーから、お湯が出たり出なかったり | There's something wrong with *the shower*. = シャワーが、何か変です。
+F I'd rather 〜. = どちらかと言えば、〜したいです。 | 2つあるうち「こっちのほうがいいな」と、やわらかく選ぶ時に。
+C I'd rather *have a refund*. = どちらかと言えば、返金がいいです。
+S 🏠 家にいる | I'd rather *stay home*. = どちらかと言えば、家にいたいです。
+S 🚶 歩く | I'd rather *walk*. = どちらかと言えば、歩きたいです。
+N ☕🫖 コーヒーもあるけど、紅茶の気分 | I'd rather *have tea|drink tea*. = どちらかと言えば、紅茶がいいです。
+M こわれたランプを返して、お金をもどしてもらおう | help what receipt choose | help:返品したい, what:こわれている所, choose:返金をたのむ
+M レシートをなくしたけど、新しい物にかえてもらおう | help#2 what#2 receipt#2 choose#2 | help:何か変, receipt:なくしたと言う, choose:新しい物
+B Sorry again for the trouble! = ご迷惑を、おかけしました!
+
+# wrong | 🍝 | 頼んだ料理とちがう | 買う・食べる | mii | cafein | お店の人
+> 運ばれてきた料理が、頼んだ物とちがう。感じよく伝えよう。
+@ here
+Q Here's your chicken salad. Enjoy! = チキンサラダです。どうぞ!
+W Enjoy! は「楽しんで!」。食べ物を出す時は「めしあがれ」の意味になるよ。
+R I'm afraid this isn't what I ordered. = すみませんが、これは頼んだ物とちがうようです。
+R Excuse me, I ordered soup. = すみません、スープを頼みました。
+A afraid|order(ed)?|wrong|not mine|isn't|not what|didn't|mistake|different|excuse me|sorry|but|not => Oh, I'm so sorry! = まあ、申し訳ありません!
+T 頼んだ物とちがう、と伝えよう
+? Is everything okay? = 何か、ありましたか?
+@ what
+Q What did you order? = 何を、ご注文でしたか?
+W did you 〜? は「〜しましたか?」。過去のことを聞く形だね。
+R I ordered soup instead of salad. = サラダじゃなくて、スープを頼みました。
+R I ordered the pasta. = パスタを頼みました。
+A soup|pasta|pizza|sandwich|curry|fish|steak|burger|instead|order(ed)?|salad|noodles|rice|chicken|beef|hamburger|omelet|spaghetti|asked => I see. I'll bring it right away. = わかりました。すぐにお持ちします。
+T 頼んだ料理の名前を言おう
+@ rice
+Q It comes with bread. Is that okay? = パンがついてきますが、よろしいですか?
+W come with 〜 で「〜がついてくる」。セットの説明で、よく出てくるよ。
+R Can I have rice instead of bread? = パンの代わりに、ライスにできますか?
+R Yes, that's fine. = はい、大丈夫です。
+A rice|instead|salad|potatoes|fries|change|no bread => Sure, no problem. = はい、大丈夫ですよ。
+A $y|that's|fine|good|like|love => Great! = かしこまりました! | x
+T パンでいいか、ライスにかえてもらうか、伝えよう
+@ wait
+Q It'll take about five minutes. Do you mind waiting? = 5分ほどかかります。お待ちいただけますか?
+W Do you mind 〜ing? は「〜するのは、いやですか?」。だから、OKなら No, not at all.(いいえ、ぜんぜん)と答えるよ。
+R Not at all. Take your time. = ぜんぜん大丈夫です。ごゆっくり。
+R I'm afraid I'm in a hurry. = すみませんが、急いでいます。
+A not at all|$n|don't mind|take your time|no problem|$y|that's|can wait => Thank you for understanding. = ご理解ありがとうございます。
+A hurry|time|can't|late|afraid|soon => Okay, I'll make it quick! = はい、大急ぎで作ります!
+T 待てるか、急いでいるかを伝えよう
+F I'm afraid 〜. = 残念ですが、〜です。 | 言いにくいことの前につけると、やわらかくなるよ。「こわい」ではないんだ。
+C I'm afraid *this isn't mine*. = すみませんが、これはわたしのではないです。
+S 🍲 スープが冷たい | I'm afraid *the soup is cold*. = すみませんが、スープが冷たいです。
+S 🙅 行けない | I'm afraid *I can't go*. = 残念ですが、行けません。
+N ⏰ もう帰らないといけない | I'm afraid *I have to go|I have to leave*. = 残念ですが、もう行かないといけません。
+F 〜 instead of 〜 = 〜の代わりに | いらないほうを instead of のうしろに置くよ。
+C Can I have *rice instead of bread*? = パンの代わりに、ライスをもらえますか?
+S 🫖 コーヒーじゃなくて紅茶 | Can I have *tea instead of coffee*? = コーヒーの代わりに、紅茶をもらえますか?
+S 🥗 ポテトじゃなくてサラダ | Can I have *salad instead of fries*? = ポテトの代わりに、サラダをもらえますか?
+N 🚌 タクシーは高いから、バスで行こう | Let's take *the bus instead of a taxi*. = タクシーの代わりに、バスで行こう。
+M 頼んだスープを、感じよく持ってきてもらおう | here what wait | here:ちがうと伝える, what:頼んだ物, wait:待てるか答える
+M 急いでいる! パンをライスにかえて、早く作ってもらおう | here#2 what#2 rice wait#2 | here:ちがうと伝える, rice:ライスにかえる, wait:急いでいる
+B I'll be right back! = すぐに、もどります!
+
+# hair | 💇 | 美容院で好みを伝える | 買う・食べる | luna | salon | 美容師さん
+> 今日は気分を変えたい。どんな髪にするか、相談しよう。
+@ today
+Q Hi! So, what are we doing today? = こんにちは! さて、今日はどうしますか?
+W we を使って「いっしょに、どうしましょうか」と聞く、美容院らしい言い方だよ。
+R I want to try something new. = 何か新しいことを、してみたいです。
+R Just a trim, please. = 少し切るだけで、お願いします。
+A new|different|change|try|short(er)?|cut|colou?r|haircut|style|straight|perm|bob|picture|photo => Oh, that sounds fun! = わあ、楽しそう!
+A trim|little|just|same|usual => Sure, nice and easy. = はい、かんたんですね。
+T したいことを、大まかに伝えよう
+@ much
+Q How much would you like to take off? = どのくらい切りますか?
+W take off は「取りのぞく」。髪なら「切る」、服なら「ぬぐ」の意味になるよ。
+R I want to keep it long. = 長いままにしたいです。
+R About three centimeters, please. = 3センチくらい、お願いします。
+A keep|long|little|not too|a bit|don't|same|ends|bit => Got it. I'll only cut the ends. = わかりました。毛先だけ切りますね。
+A short|centimet(er|re)s?|cm|inch(es)?|one|two|three|\d+|half|a lot|here|shoulders?|four|five => Okay, sounds good. = はい、いいですね。
+T 長さを伝えよう
+@ bangs
+Q What about your bangs? Shorter, or leave them? = 前髪は、どうしますか? 短くします? そのまま?
+W bangs は「前髪」。leave は「そのままにしておく」だよ。
+R I'm not sure about my bangs. What do you think? = 前髪は、まよっています。どう思いますか?
+R Leave them, please. = そのままで、お願いします。
+A not sure|think|don't know|recommend|maybe|you => I think a little shorter would look great. = 少し短いのが、すてきだと思いますよ。
+A leave|same|as (it|they)|don't|no|short(er)?|cut|longer|long|fine|good => Okay! = わかりました!
+T まよっているなら、相談してみよう
+@ color
+Q Have you ever thought about coloring your hair? = 髪を染めようと思ったことは、ありますか?
+W Have you ever 〜? で「今までに〜したことは?」。thought about は「〜について考えた」。
+R I'm not sure about the color. Maybe next time. = 色は、ちょっと自信がないです。また今度。
+R Yes! I want to go lighter. = はい! 明るくしたいです。
+A not sure|next time|maybe|$n|never|work|school => No problem. It's just an idea. = 大丈夫。ただの提案です。
+A $y|light(er)?|brown|want|blond|red|pink|dark(er)? => Great! Let me show you some colors. = いいですね! 色を見せますね。
+T 染めたいか、今回はやめるか、伝えよう
+@ done
+Q All done! What do you think? = できました! いかがですか?
+W All done! は「全部おわり!」。done は「終わった」の意味だよ。
+R I love it! Thank you. = 気に入りました! ありがとう。
+R Could you cut a little more here? = ここを、もう少し切ってもらえますか?
+A love|like|great|perfect|nice|good|beautiful|wow|$t|cool|cute|amazing|awesome|happy => I'm so happy you like it! = 気に入ってもらえて、うれしいです!
+A more|here|short(er)?|could you|can you|little => Of course. There you go! = もちろん。はい、できました!
+T 感想を言うか、直してほしい所を伝えよう
+F I want to 〜. = 〜したいです。 | 自分のしたいことを、はっきり言う時に。
+C I want to *try something new*. = 何か新しいことを、してみたいです。
+S 💇 髪を短く切る | I want to *cut my hair short*. = 髪を短く切りたいです。
+S 🗼 東京へ行く | I want to *go to Tokyo*. = 東京へ行きたいです。
+N 📏 切りすぎないで! 長いままがいい | I want to *keep it long*. = 長いままにしたいです。
+F I'm not sure about 〜. = 〜は、ちょっとまよっています。 | はっきり No と言わずに、「うーん」という気持ちを伝えられるよ。
+C I'm not sure about *the color*. = 色は、ちょっとまよっています。
+S 📅 日にち | I'm not sure about *the date*. = 日にちは、ちょっとはっきりしません。
+S 👗 このドレス | I'm not sure about *this dress*. = このドレスは、ちょっとまよっています。
+N 💰 いいお店だけど、値段が気になる | I'm not sure about *the price*. = 値段が、ちょっと気になります。
+M 長いままで、少しだけ新しくしてもらおう | today much bangs done | today:新しいことをしたい, much:長いまま, bangs:前髪の相談
+M 3センチ切って、色は今度にしよう | today#2 much#2 color done#2 | much:長さ, color:やんわり断る, done:もう少し切ってもらう
+B See you next time! = また来てくださいね!

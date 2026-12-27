@@ -9,11 +9,10 @@ import { firstRun } from '../../core/firstrun.js';
 import html from './src/view.html';
 import { LOGO } from '../../core/logos.js';
 import './src/cc.css';
+import { versioned } from '../../core/host.js';
 import { ENV, init_engine, loadSettings, S, nextRun, clearPop, readTextAloud } from './src/engine.js';
 import { sfx, preloadSfx, stopSfxVoice, initSfx } from './src/sfx.js';
 import { initBgm } from './src/bgm.js';
-import { createMake } from './src/make.js';
-import { createStory } from './src/story.js';
 import { init_texts, initShared, openMyTexts } from './src/texts.js';
 import { init_rank } from './src/rank.js';
 import { initTitle, showTitle } from './src/title.js';
@@ -27,11 +26,16 @@ function migrate(store) {
   store.set('_migrated', 1);
 }
 
+// レッスンの本体と文章は、ここで初めて読む(起動の時には読まない)
+const lessonCss = href => new Promise(ok => { if (document.querySelector('link[data-ct="cc-lesson"]')) return ok(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = versioned(href); l.dataset.ct = 'cc-lesson'; l.onload = l.onerror = () => ok(); document.head.appendChild(l); });
+
 export default {
   id: 'chunkchunk', name: '今スラ！', right: 'game:chunkchunk',
   async mount(el, ctx) {
     const face = ctx.opts.face || 'arcade';
     if (!document.querySelector('link[data-ct="cc"]')) { const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = FONT; lk.dataset.ct = 'cc'; document.head.appendChild(lk); }
+    await Promise.all([ctx.loadScript(ctx.base + 'lesson.js'), lessonCss(ctx.base + 'lesson.css')]);
+    const { createMake, createStory } = window.__CCLESSON;
     Object.assign(ENV, { root: el, ctx, core: ctx.core, offs: [] });
     migrate(ctx.store);
     el.classList.add('ct-cc'); el.innerHTML = html;

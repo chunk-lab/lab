@@ -1,0 +1,450 @@
+# meet | 👋 | 初対面の自己紹介 | 友だち | hikari | plaza | 初めて会う人
+> 広場で、初めて会う人に話しかけられた。自己紹介しよう。
+@ hi
+Q Hi! I don't think we've met. I'm Hikari. = こんにちは! はじめまして、ですよね。ヒカリです。
+W I don't think we've met. は「まだ会ったことがないと思う」。初対面の人に話しかける時の、自然な言い方だよ。
+R Hi, I'm Ken. Nice to meet you. = こんにちは、ケンです。はじめまして。
+R Nice to meet you. I'm Mika. = はじめまして。ミカです。
+A nice to|meet you|i'm|my name|i am|hi|hello|call me|nice|pleasure|good to|great to => Nice to meet you, too! = こちらこそ、はじめまして!
+T 名前と「はじめまして」を言おう
+@ from
+Q So, where are you from? = それで、ご出身は?
+W Where are you from? は「どこの出身?」。国でも町でも、どちらで答えてもいいよ。
+R I'm from Osaka. How about you? = 大阪です。あなたは?
+R I'm from Japan. How about you? = 日本です。あなたは?
+A from|japan|osaka|tokyo|born|live|kyoto|hokkaido|nagoya|fukuoka => Oh, nice! I'm from a small town by the sea. = いいですね! わたしは、海の近くの小さな町です。
+* 2 => Oh, nice! I'm from a small town by the sea. = いいですね! わたしは、海の近くの小さな町です。
+T I'm from 〜 で答えて、How about you? と聞き返そう
+@ life
+Q How do you like living here? = ここでの生活は、どうですか?
+W How do you like 〜? は「〜はどうですか、気に入っていますか?」。感想を聞く言い方だよ。
+R I'm getting used to it. = だんだん慣れてきました。
+R I love it. The people are so kind. = 大好きです。みんな、とても親切で。
+A hard|difficult|busy|lonely|homesick|expensive|so so|not (?:easy|good|bad)|don't => I see. It takes time, right? = そうですか。慣れるまで、時間がかかりますよね。
+A used to|love|like|good|great|nice|fun|kind|fine|enjoy|comfortable|quiet|beautiful|convenient => I'm glad to hear that! = それは、よかった!
+* 3 => I see! = そうなんですね!
+T 慣れてきた、楽しい、など気持ちを言おう
+@ free
+Q What do you do in your free time? = ひまな時は、何をしていますか?
+W free time は「自由な時間」。What do you do? だけだと「お仕事は?」の意味になるから、気をつけて。
+R I like reading. How about you? = 本を読むのが好きです。あなたは?
+R I play the guitar. = ギターをひきます。
+A like|play|watch|read(ing)?|cook(ing)?|music|games?|movies?|sleep|walk|run|guitar|books?|enjoy|love => That's cool! I like singing. = いいですね! わたしは歌うのが好きです。
+* 2 => That sounds fun! = 楽しそう!
+T 好きなことを1つ言おう
+@ bye
+Q Well, it was really nice talking to you! = お話しできて、とても楽しかったです!
+W 別れぎわの決まり文句。初対面の時は meeting you、話したあとは talking to you だよ。
+R Nice talking to you, too. See you! = こちらこそ、楽しかったです。またね!
+R You too! See you around. = こちらこそ! またどこかで。
+A too|see you|bye|nice|same here|later|good|great|pleasure|enjoyed|$t|again|soon|take care|you => See you around! = また会いましょうね!
+T 「こちらこそ」と返して、別れよう
+F How about you? = あなたは? | 聞かれたら、これで聞き返す。会話が、いっきに続くようになるよ。
+C I'm from Osaka. How about you? = 大阪出身です。あなたは?
+S 🍣 すしが好き | I like sushi. How about you? = すしが好きです。あなたは?
+N 😊「元気?」と聞かれたら | I'm good. How about you? = 元気だよ。あなたは?
+F I'm getting used to 〜. = 〜に、慣れてきました。 | 「だんだん」の感じが出るよ。used to は「慣れている」。
+C I'm getting used to *this town*. = この町に、慣れてきました。
+S 💼 新しい仕事 | I'm getting used to *my new job*. = 新しい仕事に、慣れてきました。
+S 🌶️ からい食べ物 | I'm getting used to *spicy food*. = からい食べ物に、慣れてきました。
+N ⏰ 毎日5時起き。最初はつらかったけど… | I'm getting used to *getting up early|waking up early|it*. = 早起きに、慣れてきました。
+M 名前と出身を伝えて、相手のことも聞こう | hi from life bye | hi:あいさつ, from:出身, life:ここでの生活
+M 趣味の話をして、仲良くなろう | hi#2 from#2 free bye#2 | hi:あいさつ, from:出身, free:好きなこと
+B Bye! = バイバイ!
+
+# again | 🤗 | 久しぶりの再会 | 友だち | suna | park | 昔の友だち
+> 公園で、何年も会っていなかった友だちに、ばったり!
+@ wow
+Q Wait... is that you? It's been ages! = あれ…きみなの? すごく久しぶり!
+W It's been ages. は「何年もたったね」→「久しぶり」。Long time no see! も、同じように使うよ。
+R I can't believe it's you! = きみだなんて、信じられない!
+R Wow! Long time no see! = わあ! 久しぶり!
+A can't believe|long time|wow|ages|miss(ed)?|hi|hey|yes|great to|good to|nice to|how are|been|oh my|hello|really|glad|happy|surprised => It's so good to see you! = 会えて、すごくうれしいよ!
+T おどろきと、よろこびを伝えよう
+@ change
+Q You haven't changed at all! = きみ、ぜんぜん変わってないね!
+W haven't changed は「(前からずっと)変わっていない」。at all がつくと「ぜんぜん」。
+R You haven't changed, either. = きみも、変わってないね。
+R Really? I used to have long hair. = そう? 昔は、髪が長かったよ。
+A either|you|$t|same|too|haven't|really nice|young => Ha ha, thanks! = あはは、ありがとう!
+A used to|hair|older|really|changed|now => Oh, that's right! I remember! = あ、そうだった! 覚えてるよ!
+T 「きみも」と返すか、昔とのちがいを言おう
+@ old
+Q Do you still play soccer? = 今も、サッカーをしているの?
+W still は「今もまだ」。昔していたことを聞く時に、ぴったりの言葉だよ。
+R I used to play every day, but not now. = 昔は毎日していたけど、今はしてないよ。
+R Yes, I still play on weekends. = うん、今も週末にやってるよ。
+A used to|not now|not anymore|$n|stopped|busy => I know how it is. We're all busy. = 分かるよ。みんな、いそがしいよね。
+A $y|still|weekends?|sometimes|play|love|every => That's great! = すごいね!
+T 「昔は〜していた」と、言ってみよう
+@ leave
+Q Actually, I'm moving to another town next week. = じつは、来週ほかの町に引っこすんだ。
+W move は「動く」。住む所の話では「引っこす」の意味になるよ。
+R It's too bad you're leaving. = 行っちゃうなんて、残念だよ。
+R Really? Let's keep in touch. = 本当? これからも連絡を取り合おう。
+A too bad|sad|sorry|miss|oh no|leaving|touch|call|write|visit|really|where|good luck|wish|why|when|no way|seriously|surprised|take care|lonely|again|party|oh => Thanks. Let's keep in touch! = ありがとう。連絡を取り合おうね!
+T 残念な気持ちを伝えよう
+F I used to 〜. = 昔は、〜していました。 | 「今はしていない」という意味も、いっしょに伝わるよ。
+C I used to *play soccer*. = 昔は、サッカーをしていました。
+S 🏘️ この近くに住む | I used to *live near here*. = 昔は、この近くに住んでいました。
+S 🥕 にんじんがきらい | I used to *hate carrots*. = 昔は、にんじんがきらいでした。
+N 🎹 子どものころ、ピアノを習っていた | I used to *play the piano*. = 昔は、ピアノをひいていました。
+F I can't believe 〜. = 〜なんて、信じられない! | うれしい時も、がっかりした時も使えるよ。
+C I can't believe *it's you*. = きみだなんて、信じられない!
+S 📅 もう12月 | I can't believe *it's December*. = もう12月だなんて、信じられない!
+S 🏆 勝った | I can't believe *we won*. = 勝ったなんて、信じられない!
+N 🍰 楽しみにしていたケーキを、食べられちゃった | I can't believe *you ate it|you ate my cake*. = 食べちゃったなんて、信じられない!
+F It's too bad 〜. = 〜なんて、残念。 | 「かわいそうに」「残念だね」と、気持ちによりそう言葉。
+C It's too bad *you're leaving*. = 行っちゃうなんて、残念だよ。
+S 🙅 来られない | It's too bad *you can't come*. = 来られないなんて、残念だよ。
+S 🌧️ 雨が降っている | It's too bad *it's raining*. = 雨だなんて、残念だよ。
+N 🏪 行きたかったお店が、閉まっている | It's too bad *it's closed|the shop is closed*. = 閉まっているなんて、残念だよ。
+M 再会をよろこんで、昔の話をしよう | wow change#2 old | wow:おどろき, change:昔の自分, old:昔していたこと
+M 引っこす友だちに、気持ちを伝えよう | wow#2 change old#2 leave | wow:久しぶり!, change:きみも同じ, leave:残念な気持ち
+B It was so nice to see you! = 会えて、本当によかった!
+
+# invite | 📅 | 誘って、日時を決める | 友だち | hana | cafeout | 友だち
+> 週末がひまになった。友だちを誘ってみよう!
+@ hey
+Q Hey! What's up? = やあ! どうしたの?
+W What's up? は「どうしたの?」「元気?」。友だちどうしの、軽いあいさつだよ。
+R Do you want to see a movie this weekend? = 今週末、映画を見に行かない?
+R Do you want to have lunch together? = いっしょに、お昼を食べない?
+A want to|movie|lunch|dinner|weekend|together|go|let's|free|how about|picnic|would you|shopping|eat|play|watch|see|coffee|tea|tomorrow|tonight|saturday|sunday|come|karaoke|party|are you|hang out|drive|trip => Oh, that sounds fun! = わあ、楽しそう!
+T 友だちを誘おう
+? Do you want to do something together? = いっしょに、何かする?
+@ day
+Q When is good for you? = いつがいい?
+W good for you は「あなたにとって、つごうがいい」。When are you free? も、同じ意味だよ。
+R How about Saturday afternoon? = 土曜の午後は、どう?
+R How about Sunday morning? = 日曜の朝は、どう?
+A saturday|sunday|friday|monday|tuesday|wednesday|thursday|tomorrow|today|tonight|weekend|afternoon|morning|evening|next|week|weekends?|noon => Let me see... Yes, I'm free then! = ええと…うん、その時間は空いてるよ!
+A any(time)?|either|you => Then, how about Saturday? = じゃあ、土曜はどう?
+T How about 〜? で、日を出してみよう
+@ where
+Q Great! Should we meet at the station or at the cafe? = いいね! 駅で会う? それとも、カフェ?
+W Should we 〜? は「〜しようか?」。shall we より、ふだんの会話でよく使うよ。
+R Either is fine. = どっちでもいいよ。
+R Let's meet at the cafe. = カフェで会おう。
+A either|both|up to you|any|you choose => Then let's meet at the station! = じゃあ、駅で会おう!
+A cafe|station|let's|meet => Okay, sounds good! = うん、いいよ!
+T 場所を選ぶか、「どっちでも」と言おう
+@ time
+Q What time? = 何時にする?
+W 短く What time? だけでOK。答える時は at をつけて、At two. だよ。
+R Let's meet at two. = 2時に会おう。
+R How about ten thirty? = 10時半は、どう?
+A one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|thirty|o'clock|\d+(:\d+)?|morning|afternoon|evening|half|around|after => Perfect! I can't wait! = ばっちり! 待ちきれない!
+T 時間を言おう
+F Do you want to 〜? = 〜しない? | 友だちを、気軽に誘う時に。「〜したいですか?」と聞くのではないよ。
+C Do you want to *see a movie|watch a movie*? = 映画を見に行かない?
+S 🎾 テニスをする | Do you want to *play tennis*? = テニスしない?
+S 🍜 ラーメンを食べる | Do you want to *eat ramen|have ramen*? = ラーメン食べない?
+N 🌸 天気がいい。公園へ誘おう | Do you want to *go to the park*? = 公園へ行かない?
+F How about 〜? = 〜は、どう? | 案を出す時に。物でも、日にちでも、そのまま入れるだけ。
+C How about *Saturday afternoon*? = 土曜の午後は、どう?
+S 🍕 ピザ | How about *pizza*? = ピザは、どう?
+S 📅 明日 | How about *tomorrow*? = 明日は、どう?
+N 🎬「何を見る?」こわいのは苦手。コメディがいいな | How about *a comedy*? = コメディは、どう?
+F Let's 〜. = 〜しよう! | もう、やる気になっている時に。
+C Let's *meet at the cafe*. = カフェで会おう!
+S 🏠 帰る | Let's *go home*. = 帰ろう!
+S 😌 休む(take a break) | Let's *take a break*. = 休もう!
+N 📸 みんなそろった! 写真をとろう | Let's *take a picture|take a photo*. = 写真をとろう!
+F Either is fine. = どっちでもいいよ。 | 2つから選ぶ時に「どちらでも大丈夫」。I don't care. は、つめたく聞こえるから注意。
+C Either is fine. = どっちでもいいよ。
+N ☕🫖「コーヒーと紅茶、どっちがいい?」 | Either is fine. = どっちでもいいよ。
+M 映画に誘って、日と時間を決めよう | hey day where time | hey:誘う, day:日を決める, where:場所, time:時間
+M お昼に誘って、カフェで待ち合わせよう | hey#2 day#2 where#2 time#2 | hey:誘う, day:日を決める, where:場所, time:時間
+B See you then! = じゃあ、その時にね!
+
+# decline | 🙏 | 誘いをやんわり断る | 友だち | choco | park | 友だち
+> 友だちが誘ってくれた。でも、行けない。気持ちよく断ろう。
+@ party
+Q Hey! I'm having a party tonight. Can you come? = ねえ! 今夜、パーティーをするんだ。来られる?
+W have a party で「パーティーをひらく」。Can you come? は「来られる?」。
+R I'd love to, but I'm busy tonight. = 行きたいんだけど、今夜はいそがしいんだ。
+R I'd love to, but I have to work. = 行きたいんだけど、仕事があるんだ。
+A love to|but|busy|can't|sorry|work|unfortunately|afraid|$n|plans?|have to|tired|wish|another|next|already|sick => Oh, that's too bad. = ああ、残念だな。
+A $y|come => Really? But you look tired. Are you sure? = 本当? でも、つかれてそうだよ。大丈夫? | x>party
+T まず「行きたい」、それから理由を言おう
+@ why
+Q What are you doing tonight? = 今夜は、何をするの?
+W 今していることの形で「(もう決まっている)予定」を聞いているよ。
+R I'm supposed to help my mother. = 母を手伝うことになっているんだ。
+R I'm supposed to study for a test. = テストの勉強をすることになっているんだ。
+A supposed|help|study|work|test|mother|family|homework|have to|going to|finish|visit|meet|clean => I see. That's important. = そうか。それは大事だね。
+* 3 => I see. = そうなんだ。
+T 「〜することになっている」と、予定を言おう
+@ sad
+Q Everyone will be there. It'll be so much fun! = みんな来るよ。すごく楽しいよ!
+W so much fun の fun は「楽しいこと」。It was fun! のように、そのまま使えるよ。
+R I wish I could go. = 行けたら、いいのになあ。
+R Sounds fun! Say hi to everyone. = 楽しそう! みんなによろしくね。
+A wish|could|say hi|fun|sad|miss|sounds|sorry|enjoy|have (fun|a)|next time|really|too bad|love|want|i know|nice|great => I know. We'll miss you! = うん。きみがいないと、さびしいよ!
+T 本当は行きたい気持ちを伝えよう
+@ next
+Q Well, how about next Friday, then? = じゃあ、つぎの金曜はどう?
+W then は、文の終わりにつくと「それじゃあ」。
+R Maybe some other time. = また今度ね。
+R Friday is perfect! = 金曜なら、ばっちり!
+A maybe|other time|another time|not sure|check|busy|can't|$n => No problem! Just let me know. = 大丈夫! また教えてね。
+A friday|perfect|$y|free|love|good|great|i can|see you|what time|next week => Yay! See you on Friday! = やった! 金曜にね!
+T 行けるなら Yes、まだ分からないなら「また今度」
+F I'd love to, but 〜. = すごく行きたいんだけど、〜。 | 先に「行きたい」と言うから、いやな感じがしないよ。
+C I'd love to, but *I'm busy tonight*. = 行きたいんだけど、今夜はいそがしいんだ。
+S 💼 仕事がある | I'd love to, but *I have to work*. = 行きたいんだけど、仕事があるんだ。
+S 😪 つかれている | I'd love to, but *I'm tired*. = 行きたいんだけど、つかれているんだ。
+N 🤧 誘われたけど、かぜをひいている | I'd love to, but *I have a cold|I'm sick*. = 行きたいんだけど、かぜなんだ。
+F Maybe some other time. = また今度ね。 | はっきり断らずに、ドアを開けておく言い方。
+C Maybe some other time. = また今度ね。
+N 🎤 カラオケに誘われた。今日は、そんな気分じゃない | Maybe some other time. = また今度ね。
+F I'm supposed to 〜. = 〜することになっています。 | 約束やルールで、決まっている時に。have to より、おだやか。
+C I'm supposed to *help my mother*. = 母を手伝うことになっています。
+S 🏥 病院へ行く | I'm supposed to *go to the hospital*. = 病院へ行くことになっています。
+S 👥 友だちに会う | I'm supposed to *meet my friend*. = 友だちに会うことになっています。
+N 🕕 家のルールで、6時までに帰る | I'm supposed to *be home by six|go home by six*. = 6時までに帰ることになっています。
+F I wish I could 〜. = 〜できたら、いいのになあ。 | 「本当はできない」という、残念な気持ち。
+C I wish I could *go*. = 行けたら、いいのになあ。
+S 🕊️ 飛ぶ | I wish I could *fly*. = 飛べたら、いいのになあ。
+S 🛌 もっとねる | I wish I could *sleep more*. = もっとねむれたら、いいのになあ。
+N 🇫🇷 フランスの映画。言葉が分かったらなあ | I wish I could *speak French|understand French*. = フランス語が話せたら、いいのになあ。
+M 理由を言って、また今度にしてもらおう | party why sad next | party:断る, why:予定を言う, sad:行きたい気持ち, next:また今度
+M 今夜は断って、金曜に約束しよう | party#2 why#2 sad#2 next#2 | party:断る, why:予定を言う, next:金曜に約束
+B Take care! = またね!
+
+# late | ⏰ | 遅刻して謝る | 友だち | mii | cinema | 友だち
+> 待ち合わせに、30分もおくれた! まず謝ろう。
+@ sorry
+Q There you are! I've been waiting for thirty minutes. = やっと来た! 30分も待ってたんだよ。
+W There you are! は「あ、いた!」。探していた人や、待っていた人が来た時の言葉だよ。
+R I'm so sorry for being late. = おくれて、本当にごめん。
+R Sorry for making you wait. = 待たせて、ごめんね。
+A sorry|apologi[sz]e|my bad|late|forgive|excuse => It's okay... but what happened? = いいけど…何があったの?
+T まず、おくれたことを謝ろう
+@ why
+Q Did you oversleep again? = また、ねぼうしたの?
+W oversleep は「ねすごす」。over(こえて)+ sleep(ねる)だよ。
+R No, I ended up taking the wrong bus. = ちがうよ、バスをまちがえちゃったんだ。
+R Yes, I ended up sleeping until ten. = うん、10時までねちゃったんだ。
+A bus|train|wrong|lost|traffic|missed|forgot|$n|work|meeting|walk|rain|clock => Oh, I see. That happens. = そうだったんだ。そういうこともあるよね。
+A $y|slept|sleep(ing)?|overslept|alarm|until => Ha ha, I knew it! = あはは、やっぱり!
+T 何があったか、正直に言おう
+@ call
+Q Why didn't you call me? I was worried! = どうして電話してくれなかったの? 心配したよ!
+W Why didn't you 〜? は「どうして〜しなかったの?」。ちょっと責める感じの言い方だよ。
+R I didn't mean to worry you. = 心配させるつもりは、なかったんだ。
+R My phone died. = スマホの電池が切れちゃって。
+A didn't mean|worry|sorry|phone|battery|died|forgot|couldn't|busy|left|dead|forget|driving|running|train|signal|home|can't|no time => Okay, okay. I'm not angry. = 分かった、分かった。おこってないよ。
+T 「そんなつもりじゃなかった」と伝えよう
+@ movie
+Q The movie already started. What should we do? = 映画、もう始まっちゃった。どうしようか?
+W already は「もう」。What should we do? は「どうしたらいい?」と相談する言い方。
+R Let me buy you lunch. = お昼を、おごらせて。
+R Let's see the next one. = つぎの回を見よう。
+A lunch|buy|coffee|dinner|cake|ice cream|treat|my treat|eat => Deal! I'm hungry! = 決まり! おなかすいた!
+A next|another|wait|later|see|watch|let's|go|shopping|cafe|walk|other|talk|start => Good idea! = いい考え!
+T つぎの案を出すか、おわびに何かしてあげよう
+F Sorry for 〜ing. = 〜して、ごめんなさい。 | 何を謝っているか、はっきり伝わるよ。for のあとは 〜ing。
+C Sorry for *being late*. = おくれて、ごめんなさい。
+S 📞 夜おそくに電話する | Sorry for *calling so late|calling late*. = おそくに電話して、ごめんなさい。
+S 😵 忘れる | Sorry for *forgetting*. = 忘れて、ごめんなさい。
+N 🧍 友だちを待たせちゃった | Sorry for *making you wait|keeping you waiting*. = 待たせて、ごめんなさい。
+F I ended up 〜ing. = 結局、〜してしまいました。 | 「そのつもりじゃなかったのに、こうなった」時に。
+C I ended up *taking the wrong bus*. = 結局、バスをまちがえてしまいました。
+S 🛍️ 3つも買う | I ended up *buying three*. = 結局、3つも買ってしまいました。
+S 🚶 歩いて帰る | I ended up *walking home*. = 結局、歩いて帰りました。
+N 📺 勉強するつもりが、ずっとテレビを… | I ended up *watching TV*. = 結局、テレビを見てしまいました。
+F I didn't mean to 〜. = 〜するつもりは、なかったんです。 | わざとじゃない、と伝えたい時に。
+C I didn't mean to *worry you*. = 心配させるつもりは、なかったんです。
+S 💥 こわす | I didn't mean to *break it*. = こわすつもりは、なかったんです。
+S 😲 おどろかす(surprise) | I didn't mean to *surprise you*. = おどろかすつもりは、なかったんです。
+N 😢 ひとことで、友だちを傷つけてしまった(hurt) | I didn't mean to *hurt you*. = 傷つけるつもりは、なかったんです。
+M 謝って、理由を話して、お昼をおごろう | sorry why call movie | sorry:謝る, why:理由, call:わざとじゃない, movie:おわび
+M ねぼうを正直に言って、つぎの回を見よう | sorry#2 why#2 call#2 movie#2 | sorry:謝る, why:正直に言う, movie:つぎの案
+B Come on, let's go! = さあ、行こう!
+
+# gift | 🎁 | プレゼントをもらう | 友だち | hana | homein | 友だち
+> 今日はあなたの誕生日。友だちが、プレゼントを持って来てくれた!
+@ give
+Q Happy birthday! This is for you. = お誕生日おめでとう! これ、あなたに。
+W This is for you. は、プレゼントをわたす時の決まり文句。
+R Wow, for me? Thank you so much! = わあ、わたしに? 本当にありがとう!
+R You shouldn't have! Thank you. = そんな、いいのに! ありがとう。
+A $t|for me|wow|shouldn't|really|kind|sweet|happy|nice|present|gift|great|love|open|can i|oh => You're welcome! Go ahead, open it! = どういたしまして! ほら、開けてみて!
+T よろこびとお礼を伝えよう
+@ open
+Q I hope you like it. = 気に入ってくれると、いいな。
+W I hope 〜 は「〜だといいな」。プレゼントをわたす時に、よくそえる言葉だよ。
+R It's beautiful! I love it. = きれい! 気に入ったよ。
+R A blue scarf! It's my favorite color. = 青いマフラー! 大好きな色だよ。
+A love|like|beautiful|cute|great|nice|perfect|favorite|wonderful|pretty|amazing|scarf|good|happy|cool|$t|wanted|lovely => I'm so happy to hear that! = そう言ってもらえて、すごくうれしい!
+T 中を見て、感想を言おう
+@ thanks
+Q I remembered that you like blue. = 青が好きって、覚えてたんだ。
+W remember は「覚えている」。forget(忘れる)の反対だよ。
+R Thanks for remembering! = 覚えていてくれて、ありがとう!
+R I'm glad you remembered. = 覚えていてくれて、うれしいよ。
+A $t|glad|happy|remember(ed|ing)?|sweet|kind|really|love|nice|wow|yes|great => Of course! We're friends! = もちろん! 友だちだもん!
+T 覚えていてくれたことに、お礼を言おう
+@ cake
+Q Oh, and I made a cake, too! = それと、ケーキも作ったの!
+W make の過去の形が made。料理やお菓子には make や bake を使うよ。
+R I'm glad you came today. = 今日、来てくれてうれしいよ。
+R Thanks for making a cake! Let's eat it together. = ケーキを作ってくれて、ありがとう! いっしょに食べよう。
+A glad|$t|together|wow|eat|great|happy|love|share|delicious|let's|yummy|yourself|made|really|can't wait|looks|good|nice|amazing|best|sweet|try|hungry|cake => Me too! Let's eat! = わたしも! 食べよう!
+T うれしい気持ちを伝えて、いっしょに食べよう
+F I'm glad 〜. = 〜で、よかった。うれしいです。 | ほっとした時や、うれしい時に。happy より、しみじみした感じ。
+C I'm glad *you came*. = 来てくれて、うれしいです。
+S 👍 気に入ってくれた | I'm glad *you like it*. = 気に入ってくれて、よかったです。
+S 🏠 家にいる | I'm glad *I'm home|to be home*. = 家に帰れて、よかったです。
+N 🚑 けがをした友だちが、大丈夫だと分かった | I'm glad *you're okay|you are fine*. = 大丈夫で、よかったです。
+F Thanks for 〜ing. = 〜してくれて、ありがとう。 | 何がうれしかったのかまで、伝えられるよ。
+C Thanks for *remembering*. = 覚えていてくれて、ありがとう。
+S 🤝 手伝う | Thanks for *helping me*. = 手伝ってくれて、ありがとう。
+S 🚶 来る | Thanks for *coming*. = 来てくれて、ありがとう。
+N ⏳ おくれたのに、待っていてくれた | Thanks for *waiting*. = 待っていてくれて、ありがとう。
+M お礼を言って、よろこびを伝えよう | give open thanks | give:お礼, open:感想, thanks:覚えていてくれたお礼
+M ケーキのお礼も言って、いっしょに食べよう | give#2 open#2 thanks#2 cake#2 | give:お礼, open:感想, cake:ケーキのお礼
+B Happy birthday again! = もう一度、おめでとう!
+
+# cheer | 🌧️ | 落ちこんだ友だちをはげます | 友だち | yuzu | parkeve | 友だち
+> 友だちが、元気がない。話を聞いて、はげまそう。
+@ what
+Q Hey... I had a really bad day. = ねえ…今日は、本当についてない日だったの。
+W have a bad day で「ついてない日をすごす」。反対は have a good day。
+R What happened? = 何があったの?
+R Are you okay? = 大丈夫?
+A what|happened|okay|ok|wrong|tell me|matter|sorry|why|happen|oh no|how|hear|really|no|bad|talk|listen|going on => I failed my driving test again. = また、運転の試験に落ちちゃった。
+T 何があったのか、聞いてあげよう
+@ sorry
+Q This was my third time. I feel so stupid. = これで3回目なの。自分が、ばかみたい。
+W I feel 〜 で「〜な気分」。stupid は、自分を責める強い言葉だよ。
+R I'm sorry to hear that. = それは、つらかったね。
+R You're not stupid. You worked so hard. = ばかじゃないよ。すごく、がんばったじゃない。
+A sorry|tough|hard|not stupid|you're not|bad|smart|worked|tried|understand|don't|no|never|cheer up|it's okay|okay|fine|next|again|try|difficult|hear|happens|best|great|proud|everyone => Thank you... = ありがとう…。
+T まず、気持ちによりそってあげよう
+@ worry
+Q Everyone is waiting for me to pass. I feel bad. = みんな、わたしが受かるのを待ってるの。申し訳なくて。
+W feel bad は「気分が悪い」だけでなく「申し訳なく思う」の意味でも使うよ。
+R Don't worry about it. = 気にしなくていいよ。
+R Take your time. = ゆっくりで、いいんだよ。
+A don't worry|worry|no one|nobody|take your time|okay|fine|slow|rush|mind|relax|never mind|don't|no problem|best|happy|understand|enough|pressure|proud|they => You're right. I shouldn't rush. = そうだね。あせっちゃだめだね。
+T 「気にしないで」と言ってあげよう
+@ next
+Q Do you think I can do it next time? = つぎは、できると思う?
+W Do you think 〜? で「〜だと思う?」。背中をおしてほしい時の聞き方だね。
+R Of course! You'll be fine. = もちろん! 大丈夫だよ。
+R Yes, I'll help you practice. = うん、練習を手伝うよ。
+A fine|$y|can do|you will|you'll|believe|help|practice|try|good|think so|i know|luck|pass|next|you can|will => Thanks. I feel much better now! = ありがとう。すごく元気が出た!
+T 「大丈夫だよ」と、背中をおしてあげよう
+F I'm sorry to hear that. = それは、つらかったね。 | この sorry は「ごめん」ではなくて「気のどくに思う」。
+C I'm sorry to hear that. = それは、つらかったね。
+N 😢「テストに落ちちゃった」 | I'm sorry to hear that. = それは、つらかったね。
+N 🤒「母が病気なんだ」 | I'm sorry to hear that. = それは、心配だね。
+F You'll be 〜. = 〜になるよ。大丈夫。 | 先のことを「きっと大丈夫」と言ってあげる形。
+C You'll be *fine*. = 大丈夫だよ。
+S 🌟 すばらしい | You'll be *great*. = きっと、うまくいくよ。
+N 🎤 発表の前。きんちょうしている友だちに | You'll be *fine|okay|great*. = 大丈夫だよ。
+F Don't worry about 〜. = 〜は、気にしないで。 | 相手の心配を、軽くしてあげる言葉。
+C Don't worry about *it*. = 気にしないで。
+S 💰 お金 | Don't worry about *the money|money*. = お金のことは、気にしないで。
+S 🧹 かたづけ(the dishes) | Don't worry about *the dishes*. = お皿のことは、気にしないで。
+N 🥤「ジュースをこぼしちゃった! ごめん!」 | Don't worry about *it*. = 気にしないで。
+M 話を聞いて、気持ちによりそおう | what sorry worry | what:話を聞く, sorry:よりそう, worry:気にしないで
+M ばかじゃないよ、と伝えて、つぎの挑戦をおうえんしよう | what#2 sorry#2 worry#2 next | sorry:はげます, worry:ゆっくりでいい, next:おうえんする
+B You're a good friend. = あなたは、いい友だちだね。
+
+# congrats | 🎉 | いい知らせを祝う | 友だち | koharu | plaza | 友だち
+> 友だちが、うれしそうに走ってきた。いっしょによろこぼう!
+@ news
+Q Guess what! I got the job! = ねえ、聞いて! 仕事が決まったの!
+W Guess what! は「当ててみて!」が元の意味。「ねえ、聞いて!」と話を切り出す言葉だよ。
+R Congratulations! Good for you! = おめでとう! よかったね!
+R Wow! That's amazing! = わあ! すごい!
+A congrat(s|ulations)?|good for you|amazing|great|wow|awesome|happy|proud|well done|fantastic|really|good|nice|cool|excellent|best|wonderful|perfect|yay|i knew => Thank you! I'm so happy! = ありがとう! すごくうれしい!
+T 「おめでとう!」と、いっしょによろこぼう
+@ hard
+Q I studied every night for six months. = 半年間、毎晩勉強したの。
+W for six months で「6か月の間」。長さを言う時は for だよ。
+R I'm so proud of you. = あなたを、ほこりに思うよ。
+R You worked really hard. = 本当に、がんばったね。
+A proud|hard|worked|great|amazing|deserve|knew|good|did|done|wow|best|nice|cool|incredible|really|well|smart|effort|happy|long|congrat(s|ulations)? => That means a lot to me. = そう言ってもらえると、すごくうれしい。
+T がんばりを、ほめてあげよう
+@ start
+Q I start next Monday! = つぎの月曜から、始まるの!
+W もう決まっている予定は、未来のことでも、いつもの形(I start)で言えるよ。
+R I can't wait to hear about it. = 話を聞くのが、待ちきれないよ。
+R Are you nervous? = きんちょうしてる?
+A wait|hear|nervous|excited|good luck|great|soon|wow|ready|luck|fun|first day|best|enjoy|really|cool|nice|good|happy|monday|do your => A little nervous, but very excited! = 少しきんちょうするけど、わくわくしてる!
+T 楽しみな気持ちを伝えよう
+@ party
+Q Let's celebrate this weekend! = 週末、お祝いしようよ!
+W celebrate は「お祝いする」。誕生日にも、合格にも使えるよ。
+R Yes! I can't wait to celebrate with you. = うん! いっしょにお祝いするのが、待ちきれない。
+R Let me make a cake! = わたしが、ケーキを作るよ!
+A $y|wait|cake|cook|let's|party|dinner|love|when|where|restaurant|eat|great|good|idea|sounds|pizza|drink|sushi|saturday|sunday|what|home|house|buy|bring|fun|make => You're the best! = あなたって、最高!
+T 楽しみだと伝えるか、何か準備しようと言おう
+F Good for you! = よかったね! えらい! | 相手のいい知らせを、いっしょによろこぶ言葉。
+C Good for you! = よかったね!
+N 🏃「今日から、毎朝走ることにしたんだ」 | Good for you! = えらいね!
+N 💯「テストで100点だった!」 | Good for you! = よかったね!
+F I'm proud of 〜. = 〜を、ほこりに思います。 | がんばった人に言うと、とてもよろこばれるよ。
+C I'm proud of *you*. = あなたを、ほこりに思うよ。
+S 👥 わたしたちのチーム | I'm proud of *our team|my team*. = わたしたちのチームを、ほこりに思います。
+S 🇯🇵 わたしの町 | I'm proud of *my town*. = わたしの町を、ほこりに思います。
+N 🪞 むずかしいことを、やりとげた。自分をほめよう | I'm proud of *myself*. = 自分を、ほこりに思います。
+F I can't wait to 〜. = 〜するのが、待ちきれない! | すごく楽しみな時に。looking forward to より、くだけた感じ。
+C I can't wait to *see you*. = 会うのが、待ちきれない!
+S 🍽️ 食べる | I can't wait to *eat*. = 食べるのが、待ちきれない!
+S 🎁 開ける | I can't wait to *open it*. = 開けるのが、待ちきれない!
+N ✈️ 明日から、ハワイ旅行! | I can't wait to *go to Hawaii|go*. = ハワイへ行くのが、待ちきれない!
+M お祝いして、がんばりをほめよう | news hard start | news:おめでとう, hard:がんばりをほめる, start:楽しみだと言う
+M おどろいて、お祝いの約束をしよう | news#2 hard#2 party | news:おどろく, hard:がんばりをほめる, party:お祝いの約束
+B Thank you so much! = 本当にありがとう!
+
+# makeup | 🕊️ | けんかのあとの仲直り | 友だち | gon | parkeve | 友だち
+> 昨日、友だちとけんかをしてしまった。ちゃんと話して、仲直りしよう。
+@ talk
+Q ...Hey. You wanted to talk? = …やあ。話があるって?
+W You wanted to talk? は、ふつうの文の終わりを上げて聞く形。友だちとの会話では、よく使うよ。
+R Yes. I'm sorry about yesterday. = うん。昨日は、ごめんね。
+R I want to say sorry. = 謝りたいんだ。
+A sorry|yesterday|apologi[sz]e|talk|fight|$y|about|feel|last night|want|need => ...I see. = …そうか。
+T 昨日のことを、謝ろう
+@ why
+Q You didn't answer my messages. Are you still angry? = メッセージに、返事がなかったけど。まだ、おこってる?
+W still は「まだ」。answer は「答える」、メッセージなら「返事をする」。
+R It's not that I'm angry. I was just sad. = おこっているんじゃないよ。ただ、悲しかったんだ。
+R No, I just needed some time. = ううん、少し時間がほしかっただけ。
+A not that|just|sad|time|$n|not angry|didn't know|thinking|busy|only|needed|scared|nervous|hurt|sorry|tired => I didn't know that. I'm sorry, too. = 知らなかった。ぼくも、ごめん。
+A $y|angry => I understand. I'm sorry. = 分かるよ。ごめん。 | x
+T おこっているんじゃなくて、本当はどんな気持ち?
+@ thing
+Q So... what was wrong? = それで…何が、いけなかったのかな?
+W What was wrong? は「何が悪かった?」。責めているのではなく、分かりたくて聞いているよ。
+R The thing is, you forgot my birthday. = じつはね、誕生日を忘れられたんだ。
+R The thing is, I felt alone. = じつはね、ひとりぼっちな気がしたんだ。
+A thing is|birthday|forgot|alone|lonely|late|said|felt|promise|because|hurt|didn't|angry|sad|listen|lied?|laughed|waited|broke|money|call => Oh no. I'm so sorry. I really forgot. = うわ、本当にごめん。すっかり忘れてた。
+* 4 => I see. I'm sorry. I didn't notice. = そうか。ごめん、気づかなかった。
+T 「じつはね」と、理由を話そう
+@ friends
+Q Can we still be friends? = まだ、友だちでいられる?
+W Can we still 〜? で「まだ〜できる?」。
+R Of course! You're my best friend. = もちろん! いちばんの友だちだよ。
+R Yes. Let's forget about it. = うん。もう忘れよう。
+A of course|$y|friends?|always|forget|best|hope|want|love|still|together|happy|sorry|let's => I'm so glad. Let's get some ice cream! = よかった。アイスを食べに行こう!
+T 仲直りの言葉を言おう
+F It's not that 〜. = 〜というわけじゃないよ。 | かんちがいされた時に。うしろに It's just 〜(ただ〜なだけ)をつけると、本当の気持ちが伝わるよ。
+C It's not that *I'm angry*. = おこっているわけじゃないよ。
+S 🍽️ おいしくない | It's not that *I don't like it*. = きらいなわけじゃないよ。
+S ⏰ いそがしい | It's not that *I'm busy*. = いそがしいわけじゃないよ。
+N 🎁 高い物がほしいんじゃない。気持ちがうれしいんだ | It's not that *I want something expensive|I want expensive things*. = 高い物がほしいわけじゃないよ。
+F The thing is, 〜. = じつはね、〜なんだ。 | 大事な理由や、言いにくい事情を、切り出す時に。
+C The thing is, *you forgot my birthday*. = じつはね、誕生日を忘れられたんだ。
+S 💰 お金がない | The thing is, *I have no money|I don't have money*. = じつはね、お金がないんだ。
+S 😴 つかれている | The thing is, *I'm really tired|I'm tired*. = じつはね、すごくつかれているんだ。
+N 🏊「海へ行こう!」と誘われたけど、泳げない | The thing is, *I can't swim*. = じつはね、泳げないんだ。
+M 謝って、本当の気持ちを話して、仲直りしよう | talk why thing friends | talk:謝る, why:本当の気持ち, thing:理由を話す, friends:仲直り
+M さびしかったことを伝えて、水に流そう | talk#2 why#2 thing#2 friends#2 | talk:謝る, thing:さびしかった, friends:仲直り
+B Friends again! = これで、仲直りだね!
