@@ -5,7 +5,8 @@
  ・保存：localStorage "ccs-make"（どこまで進んだか、称号）。コインは Wallet に入れる
  ・入口：MakeTut.open()  ※コンテンツのシートから呼ぶ */
 /* 街での使い方：const mk = createMake({ store, Wallet, sfx, onOpen, onClose })。開く＝mk.open()、片づけ＝mk.destroy() */
-import { chapters45, MEAN45, GRAM45 } from './make_ch45.js';
+import { chapter4 } from './make_ch4.js';
+import { chapters56, MEAN56, GRAM56 } from './make_ch56.js';
 export function createMake(HOST){
   const Wallet=HOST.Wallet;
   const MakeTut=(()=>{
@@ -875,164 +876,34 @@ export function createMake(HOST){
     g("喜ぶ","長い文も、パーツに分ければ作れるんだね！"),
     b("普通","そう。どこを詳しくしたいかを考えて、前か後ろか、つなぎ言葉がいるかを決める。それだけだよ"),
     g("考える","このあとは、何をやるの？"),
-    b("ひらめく","このあとは、チャンクどうしをつなぐよ。and や because を使って、もっと長い話にしていくんだ"),
+    b("ひらめく","次は、「どうしてる？」の中身だよ。昨日のことや、これからのこと、「できる」みたいな気持ちも、言えるようになるんだ"),
     sum("土台に、ちょい足しと場面を足していけば、長い文も作れる")]}
   ];
-  /* ---------- 時制（中級者向け・いまは非表示。1章1時制で、いずれ作る）---------- */
-  const TENSE_LATER=[
-  {id:"t-1",name:"いつもの話と、今まさに",coin:5,steps:[
-    g("考える","ねえ、「どうしてる？」って、いつも1語なの？"),
-    b("普通","いい質問。実は、2語以上でひとかたまりになることもあるんだ"),
-    bd(["S:Mika","V:sings"],{cap:"Mika sings.　ミカは歌う"}),
-    b("普通","Mika sings. これは、「どうしてる？」が1語だね"),
-    b("普通","日本語は、「歌う」「歌っている」「歌った」と、後ろの形を変えて、時を伝えるよね"),
-    g("考える","うん。語尾が変わるね"),
-    b("ひらめく","英語は、「どうしてる？」のところに、小さい言葉を足したり、形を変えたりして、時や気持ちを伝えるんだ"),
-    b("普通","この、「どうしてる？」のひとかたまりを、これから作っていくよ"),
-    bd(["S:Tom","V:runs"],{cap:"Tom runs.　トムは（いつも）走る"}),
-    b("普通","まずは「いつもの話」。ふだんからそうしていることや、くり返していることを言う時だよ"),
-    b("普通","Tom runs. は「トムは（いつも）走る」。1-1 で出てきた動きの s も、この「いつもの話」の形なんだ"),
-    g("考える","ひとりの人・物の時だけ、s がつくんだったね"),
-    b("喜ぶ","そう。I や you や they の時は、s なしで run だよ"),
-    b("普通","次は「今まさに」。今、やっている最中のことを言う時だよ"),
-    bd(["S:Mika","V:is|いま|合図","V:singing|歌っている|動き"],{grp:[1,2],cap:"Mika is singing.　ミカは今、歌っている"}),
-    b("普通","Mika is singing. 「どうしてる？」は、is と singing の2語で、ひとかたまりなんだ"),
-    g("驚く","さっきの is は「＝」だったのに、また出てきた！"),
-    b("ひらめく","そう。is は「＝」の合図。「ミカ ＝ 歌っている最中」って、今の様子を言っているんだ"),
-    b("普通","動きの言葉の後ろに ing をつけると、「〜している最中」になるよ"),
-    g("考える","is は、主役によって形が変わるんだったよね？"),
-    bd(["S:They","V:are|いま|合図","V:singing|歌っている|動き"],{grp:[1,2],cap:"They are singing.　彼らは今、歌っている"}),
-    b("普通","そう。I なら am、they なら are。1-2 の表のとおりだよ"),
-    b("普通","どこまでが「どうしてる？」か迷ったら、主役のすぐ後ろから、動きの言葉までを、ひとかたまりで見るんだ"),
-    g("ひらめく","is singing は、主役のすぐ後ろに、続いてるね！"),
-    G("Tom runs.","いつもの話",["いつもの話","今まさに"]),
-    G("Mika is singing.","今まさに",["いつもの話","今まさに"]),
-    G("Birds fly.","いつもの話",["いつもの話","今まさに"]),
-    G("They are eating.","今まさに",["いつもの話","今まさに"]),
-    B("She","lunch every day.",["eat","eats"],"eats",{ctx:"（ふだんからそうしている・ひとりの人）",hint:"どっちが入る？",wrong:"ひとりの人・物の「いつもの話」は、動きに s がつくよ"}),
-    B("Tom","a song now.",["sings","is singing"],"is singing",{ctx:"（今まさに歌っている最中）",hint:"どっちが入る？",wrong:"今、やっている最中のことは、is ＋ ing だよ"}),
-    A("ミカは今、歌っている",["S:Mika","V:is|いま|合図","V:singing|歌っている|動き"]),
-    A("彼らは今、食べている",["S:They","V:are|いま|合図","V:eating|食べている|動き"]),
-    A("トムは毎日走る",["S:Tom","V:runs","W:every day|毎日|いつ"]),
-    D("ケンは今、読んでいる",["S:Ken","V:is|いま|合図","V:読んでいる|読んでいる|動き"],{en:"Ken is reading.",words:[["読んでいる","reading"]]}),
-    sum("いつもの話 ＝ ひとりの時は s ／ 今まさに ＝ is（am・are）＋ ing")]},
-
-  {id:"t-2",name:"もう終わったこと",coin:5,steps:[
-    b("普通","次は「もう終わったこと」。過ぎたことを言う時だよ"),
-    bd(["S:Mika","V:sang|歌った|終わった"],{cap:"Mika sang.　ミカは歌った"}),
-    b("普通","Mika sang. 「ミカは歌った」。sings が、sang に形を変えたよ"),
-    g("考える","is みたいな小さい言葉は、つけないの？"),
-    b("ひらめく","つけないよ。「もう終わった」は、「どうしてる？」の1語の形が変わるだけなんだ"),
-    bd(["S:Ken","V:played|遊んだ|終わった","O:tennis"],{arrow:"out",cap:"Ken played tennis.　ケンはテニスをした"}),
-    b("普通","多くの動きは、最後に ed をつけるだけ。play は played、walk は walked だよ"),
-    g("考える","形が変わる言葉は、ほかにもあるの？"),
-    b("普通","あるよ。sing は sang、eat は ate、run は ran。形が変わるものは、少しずつ覚えようね"),
-    g("焦る","覚えられるかな……"),
-    b("喜ぶ","今は間違えてもいいよ。順番が合っていれば、話は通じるからね"),
-    b("普通","終わったことの話では、「いつ」を足した場面も、よく使うよ。yesterday（昨日）とかね"),
-    bd(["S:Mika","V:sang|歌った|終わった","W:yesterday|昨日|いつ"],{cap:"Mika sang yesterday.　ミカは昨日歌った"}),
-    g("ひらめく","場面は、後ろに足すんだね"),
-    G("Mika sang.","もう終わった",["いつもの話","今まさに","もう終わった"]),
-    G("Tom runs.","いつもの話",["いつもの話","今まさに","もう終わった"]),
-    G("Ken played tennis.","もう終わった",["いつもの話","今まさに","もう終わった"]),
-    G("They are eating.","今まさに",["いつもの話","今まさに","もう終わった"]),
-    B("Ken","tennis yesterday.",["plays","played","is playing"],"played",{ctx:"（昨日の、もう終わった話）",hint:"どれが入る？",wrong:"終わったことは、動きの形が変わるよ（play → played）"}),
-    B("Mika","a song now.",["sang","is singing"],"is singing",{ctx:"（今まさに歌っている最中）",hint:"どっちが入る？",wrong:"今、やっている最中のことは、is ＋ ing だよ"}),
-    A("ケンはテニスをした",["S:Ken","V:played|遊んだ|終わった","O:tennis"]),
-    A("ミカは昨日歌った",["S:Mika","V:sang|歌った|終わった","W:yesterday|昨日|いつ"],{alt:[{o:[2,0,1],t:["Yesterday,","Mika","sang"]}]}),
-    D("トムは昨日走った",["S:Tom","V:走った|走った|終わった","W:yesterday|昨日|いつ"],{en:"Tom ran yesterday.",words:[["走った","ran"]],alt:[{o:[2,0,1],t:["Yesterday,","Tom","ran"]}]}),
-    sum("もう終わった ＝ 動きの形が変わる（ed など）")]},
-
-  {id:"t-3",name:"今につながる",coin:5,steps:[
-    b("普通","次は「今につながる」。過去にしたことが、今も残っている時に使うよ"),
-    bd(["S:I","V:cleaned|掃除した|終わった","O:my room|私の部屋を"],{arrow:"out",cap:"I cleaned my room.　部屋を掃除した"}),
-    b("普通","I cleaned my room. 「部屋を掃除した」。これは、掃除した時の話だけだね"),
-    bd(["S:I","V:have|持っている|合図","V:cleaned|掃除した|動き","O:my room|私の部屋を"],{grp:[1,2],cap:"I have cleaned my room.　部屋を掃除した（今もきれい）"}),
-    b("ひらめく","I have cleaned my room. 「掃除した」ことが、今のきれいな部屋につながっているんだ"),
-    g("考える","have って、「持っている」だよね？"),
-    b("普通","そう。「掃除した、という結果を、今持っている」と考えると分かりやすいよ"),
-    bd(["S:She","V:has|持っている|合図","V:cleaned|掃除した|動き","O:her room|彼女の部屋を"],{grp:[1,2],cap:"She has cleaned her room."}),
-    b("普通","ひとりの人・物の時は、have が has に変わるよ。ここは、いつもの話の s と同じ考え方だね"),
-    b("普通","もうひとつの使い方が、「〜したことがある」。今までの経験を言う時だよ"),
-    bd(["S:She","V:has|持っている|合図","V:visited|訪れた|動き","O:Osaka"],{grp:[1,2],cap:"She has visited Osaka.　彼女は大阪に行ったことがある"}),
-    g("驚く","行ったことがある、という経験を、今の彼女が持っているのね！"),
-    b("喜ぶ","その通り。形は「have ＋ 〜した形」。〜した形は、過去と同じ形のことが多いよ"),
-    g("考える","同じじゃない言葉も、あるの？"),
-    b("普通","あるよ。eat は ate じゃなくて eaten、のようにね。ここも、少しずつ覚えれば大丈夫"),
-    G("I cleaned my room.","もう終わった",["もう終わった","今につながる","今まさに"]),
-    G("I have cleaned my room.","今につながる",["もう終わった","今につながる","今まさに"]),
-    G("She has visited Osaka.","今につながる",["もう終わった","今につながる","今まさに"]),
-    G("Mika is singing.","今まさに",["もう終わった","今につながる","今まさに"]),
-    B("She","visited Osaka.",["has","have","is"],"has",{ctx:"（大阪に行ったことがある・ひとりの人）",hint:"どれが入る？",wrong:"ひとりの人・物のときは has だよ"}),
-    B("I","cleaned my room.",["have","has","am"],"have",{ctx:"（掃除した。今もきれい）",hint:"どれが入る？",wrong:"I のときは have だよ"}),
-    A("私は部屋を掃除した（今もきれい）",["S:I","V:have|持っている|合図","V:cleaned|掃除した|動き","O:my room|私の部屋を"]),
-    A("彼女は大阪に行ったことがある",["S:She","V:has|持っている|合図","V:visited|訪れた|動き","O:Osaka"]),
-    D("私は大阪に行ったことがある",["S:I","V:have|持っている|合図","V:訪れた|訪れた|動き","O:Osaka"],{en:"I have visited Osaka.",words:[["訪れた","visited"]]}),
-    sum("今につながる ＝ have（has）＋ 〜した形")]},
-
-  {id:"t-4",name:"気持ちを乗せる",coin:5,steps:[
-    b("普通","最後は「気持ちを乗せる」。できる、するつもり、かもしれない、みたいな気持ちを足す時だよ"),
-    bd(["S:She","V:can|できる|気持ち","V:sing|歌う|動き"],{grp:[1,2],cap:"She can sing.　彼女は歌える"}),
-    b("普通","She can sing. 「彼女は歌える」。can が、「できる」という気持ちを乗せているよ"),
-    g("考える","あれ？ sing に s がついてない！"),
-    b("ひらめく","気持ちの言葉のあとは、動きは元の形のままなんだ。s も ed も ing も、つけないよ"),
-    b("普通","気持ちの言葉は、「どうしてる？」のひとかたまりの、一番前に置くんだ"),
-    bd(["S:Tom","V:will|するつもり|気持ち","V:run|走る|動き"],{grp:[1,2],cap:"Tom will run.　トムは走るつもりだ"}),
-    b("普通","will は「するつもり」。これから先のことを、気持ちといっしょに言うんだ"),
-    bd(["S:Mika","V:might|かもしれない|気持ち","V:sing|歌う|動き"],{grp:[1,2],cap:"Mika might sing.　ミカは歌うかもしれない"}),
-    b("普通","might は「かもしれない」。気持ちが違うと、言葉も変わるよ"),
-    bd([],{table:[["できる","can"],["するつもり","will"],["かもしれない","might"]],cap:"気持ち → 言葉"}),
-    g("考える","気持ちの言葉は、この3つ？"),
-    b("普通","まずは、この3つで大丈夫。ほかにもあるけど、考え方は同じだよ"),
-    G("She can sing.","気持ちを乗せる",["今まさに","今につながる","気持ちを乗せる"]),
-    G("Tom will run.","気持ちを乗せる",["今まさに","今につながる","気持ちを乗せる"]),
-    G("She has visited Osaka.","今につながる",["今まさに","今につながる","気持ちを乗せる"]),
-    G("Mika is singing.","今まさに",["今まさに","今につながる","気持ちを乗せる"]),
-    B("She can","well.",["sing","sings","singing"],"sing",{ctx:"（上手に歌える）",hint:"どれが入る？",wrong:"気持ちの言葉のあとは、動きは元の形だよ"}),
-    B("Tom will","tomorrow.",["run","runs","ran"],"run",{ctx:"（明日、走るつもり）",hint:"どれが入る？",wrong:"気持ちの言葉のあとは、動きは元の形だよ"}),
-    A("彼女は歌える",["S:She","V:can|できる|気持ち","V:sing|歌う|動き"]),
-    A("トムは走るつもりだ",["S:Tom","V:will|するつもり|気持ち","V:run|走る|動き"]),
-    A("ミカは歌うかもしれない",["S:Mika","V:might|かもしれない|気持ち","V:sing|歌う|動き"]),
-    D("ケンは泳げる",["S:Ken","V:can|できる|気持ち","V:泳ぐ|泳ぐ|動き"],{en:"Ken can swim.",words:[["泳ぐ","swim"]]}),
-    sum("気持ちを乗せる ＝ can・will・might ＋ 動きの元の形")]},
-
-  {id:"t-5",name:"ボス：「どうしてる？」チャンクを作ろう",coin:20,boss:true,steps:[
-    bd([],{table:[["いつもの話","plays"],["今まさに","is playing"],["もう終わった","played"],["今につながる","has played"],["気持ちを乗せる","can play"]],cap:"play を使うと"}),
-    b("喜ぶ","じゃあ最後に、日本語を見て、「どうしてる？」のひとかたまりを作ってみよう"),
-    g("ひらめく","いつもの話か、今まさにか、終わったか、今につながるか、気持ちか、考えるんだね"),
-    {k:"notice",t:"ここからボス戦！\nカードの中に、使わない言葉（ダミー）が混ざっているよ。\nいらないカードは、使わずに残しておこう。"},
-    A("ケンは今、テニスをしている",["S:Ken","V:is|いま|合図","V:playing|している|動き","O:tennis"],{dummy:["plays"]}),
-    A("ミカは昨日歌った",["S:Mika","V:sang|歌った|終わった","W:yesterday|昨日|いつ"],{dummy:["is"],alt:[{o:[2,0,1],t:["Yesterday,","Mika","sang"]}]}),
-    A("彼女は大阪に行ったことがある",["S:She","V:has|持っている|合図","V:visited|訪れた|動き","O:Osaka"],{dummy:["have"]}),
-    A("トムは走るつもりだ",["S:Tom","V:will|するつもり|気持ち","V:run|走る|動き"],{dummy:["runs"]}),
-    A("私の友だちは毎日歌う",["F:My|私の|だれの","S:friend","V:sings","W:every day|毎日|いつ"],{dummy:["is"],alt:[{o:[3,0,1,2],t:["Every day,","my","friend","sings"]}]}),
-    g("喜ぶ","できた！ 「どうしてる？」のひとかたまりの中身が、分かってきた！"),
-    b("普通","時も、気持ちも、「どうしてる？」のところで伝える。それが、英語の作り方なんだ"),
-    g("考える","ねえ、場面のほうは？ in や at みたいなのが、まだ残ってるよね"),
-    b("ひらめく","それは次の 3c。場面チャンクの中身を作っていくよ"),
-    sum("「どうしてる？」チャンク ＝ 時や気持ちを、ここで伝える")]}
-  ];
-
   LESSONS3.forEach(l=>l.nums=true);
-  const {CH4:LESSONS4,CH5:LESSONS5}=chapters45({g,b,bd,A,D,E,B,T,sum});   // 第4・5章の台本は make_ch45.js
-  const ALL=LESSONS.concat(LESSONS2,LESSONS3,LESSONS4,LESSONS5);
+  const LESSONS4=chapter4({g,b,bd,G,A,D,B,sum});   // 第4章（時と気持ち）の台本は make_ch4.js
+  const {CH5:LESSONS5,CH6:LESSONS6}=chapters56({g,b,bd,A,D,E,B,T,sum});   // 第5・6章の台本は make_ch56.js
+  const ALL=LESSONS.concat(LESSONS2,LESSONS3,LESSONS4,LESSONS5,LESSONS6);
 
   const CHAPTERS=[
     {n:1,name:"土台をつくる",sub:"主役 → どうしてる？ → どこに向く？",lessons:LESSONS,coin:30,title:"土台ビルダー",frame:"土台"},
     {n:2,name:"土台を膨らませる",sub:"前ちょい足し ＋ 詳しくしたいもの ＋ 後ろちょい足し",lessons:LESSONS2,coin:30,title:"ちょい足し名人",frame:"ちょい足し"},
     {n:3,name:"チャンクの中身をつくる",sub:"3a つなぎ言葉 → 3b 場面 → 3c 動き → 3d 人・物 → 3e ふりかえり",lessons:LESSONS3,coin:30,title:"チャンク職人",frame:"チャンク"},
-    {n:4,name:"チャンクをつなぐ",sub:"4a and / because / when → 4b 説明をペタッと貼る",lessons:LESSONS4,coin:30,title:"つなぎの達人",frame:"つなぎ"},
-    {n:5,name:"実際に使う",sub:"5a 打ち消す・たずねる → 5b くらべる",lessons:LESSONS5,coin:30,title:"おしゃべりマスター",frame:"おしゃべり"}];
+    {n:4,name:"時と気持ちを乗せる",sub:"いつも・今・終わった・今につながる・できる",lessons:LESSONS4,coin:30,title:"時のチャンク使い",frame:"時"},
+    {n:5,name:"チャンクをつなぐ",sub:"5a and / because / when → 5b 説明をペタッと貼る",lessons:LESSONS5,coin:30,title:"つなぎの達人",frame:"つなぎ"},
+    {n:6,name:"実際に使う",sub:"6a 打ち消す・たずねる → 6b くらべる",lessons:LESSONS6,coin:30,title:"おしゃべりマスター",frame:"おしゃべり"}];
 
   /* ---------- 保存 ---------- */
-  function load(){try{let x=HOST.store.get("make");if(x==null){try{x=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){x={}}}x=x||{};const o={done:x.done||{},ch:x.ch||{},titles:x.titles||[],v:4};
+  function load(){try{let x=HOST.store.get("make");if(x==null){try{x=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){x={}}}x=x||{};const o={done:x.done||{},ch:x.ch||{},titles:x.titles||[],v:5};
     if(!x.v){delete o.done["1-4"];delete o.done["1-5"];o.ch={}}
     if(x.v===3){   // 並びかえ：第2章は 2-4→2-1, 2-1→2-2, 2-2→2-3, 2-3→2-4。第3章は 3c→3a, 3d→3b, 3b→3c, 3a→3d
       const M={"2-4":"2-1","2-1":"2-2","2-2":"2-3","2-3":"2-4","3c":"3a","3d":"3b","3b":"3c","3a":"3d"},d={};
       Object.keys(o.done).forEach(k=>{const m=k.match(/^(2-\d|3[a-e])(.*)$/);if(!m||!M[m[1]]){d[k]=1;return}d[M[m[1]]+m[2]]=1});o.done=d;
       if(o.ch[2]&&!LESSONS2.every(l=>d[l.id]))delete o.ch[2];delete o.ch[3]}
-    else if(x.v!==4){Object.keys(o.done).forEach(k=>{if(/^3/.test(k))delete o.done[k]});delete o.ch[3]}   // 3b の中身を作りかえたので、やり直し   // 文型を5つに分けたので、4〜6番めは、もう一度やり直し
-    return o}catch(e){return {done:{},ch:{},titles:[],v:4}}}
+    else if(!(x.v>=4)){Object.keys(o.done).forEach(k=>{if(/^3/.test(k))delete o.done[k]});delete o.ch[3]}   // 3b の中身を作りかえたので、やり直し   // 文型を5つに分けたので、4〜6番めは、もう一度やり直し
+    if(x.v&&x.v<5){   // 第4章に「時と気持ち」が入り、つなぐ＝第5章、実際に使う＝第6章になった。進めた分は、新しい番号へ引き継ぐ
+      const d={};Object.keys(o.done).forEach(k=>{d[/^t-/.test(k)?"4"+k.slice(1):/^4[ab]/.test(k)?"5"+k.slice(1):/^5[ab]/.test(k)?"6"+k.slice(1):k]=1});o.done=d;
+      if(o.ch[5])o.ch[6]=1;if(o.ch[4])o.ch[5]=1;else delete o.ch[5];delete o.ch[4]}
+    return o}catch(e){return {done:{},ch:{},titles:[],v:5}}}
   function save(){try{HOST.store.set("make",st)}catch(e){}}
   let st=load();
 
@@ -1205,7 +1076,7 @@ body.nogram .gmT{display:none}
   function showList(){
     cur=null;
     const ch=CHAPTERS.map(c=>{
-      const open=c.n===1||st.ch[c.n-1];
+      const open=c.n===1||st.ch[c.n-1]||(c.lessons&&c.lessons.some(l=>st.done[l.id]));   // 前の章の間に新しい章が入っても、もう始めた章は閉じない
       if(!c.lessons||!open)return `<div class="mkCh lock"><h3>第${c.n}章　${esc(c.name)}</h3><div class="sub">${esc(c.sub)}</div><div class="sub">🔒 ${!c.lessons?"もうすぐ公開":"前の章をクリアすると開きます"}</div></div>`;
       let nxt=true;
       const ls=c.lessons.map(l=>{
@@ -1247,12 +1118,12 @@ body.nogram .gmT{display:none}
   /* 文法用語の併記（だいたい同じ。カードの上のふちに、小さく）。種類・役割の名前から引く */
   const GRAM={"主役":"主語","どうしてる？":"動詞","相手":"目的語","誰に":"間接目的語","どんな感じ？":"補語","前ちょい足し":"修飾","後ろちょい足し":"修飾","場面":"副詞（句）",
     "どんな":"形容詞","だれの":"所有","どこの":"修飾","どんなふうに":"副詞","どれくらい":"副詞","いつ":"時","どこ":"場所","ジャンル":"無冠詞","具体的":"a","それ！":"the","つなぎ言葉":"前置詞","向かう先":"前置詞"};
-  Object.assign(GRAM,GRAM45);
+  Object.assign(GRAM,GRAM56);
   const gramOf=cat=>GRAM[String(cat||"").replace(/^[①②③]/,"")]||"";
   const gmHtml=cat=>{const g=gramOf(cat);return g?`<em class="gmT">${esc(g)}</em>`:""};
   const topHtml=m=>m?`<i class="mnT">${esc(m)}</i>`:"";
   const MEAN={"I:me":"私に","O:me":"私を","I:you":"あなたに","S:You":"あなた","S:I":"私","S:She":"彼女","S:she":"彼女","S:Tom":"トム","S:Mika":"ミカ","S:Birds":"鳥","S:birds":"鳥","S:Kids":"子どもたち","S:Music":"音楽","S:He":"彼","V:found":"思った","O:the book":"その本を","C:interesting":"面白い","S:cat":"ねこ","S:The cat":"そのねこ","S:the cat":"そのねこ","S:friend":"友だち","O:Tom":"トムを","O:music":"音楽を","O:flowers":"花を","O:English":"英語を","V:am":"〜だ","V:is":"〜だ","V:are":"〜だ","V:arrives":"到着する","V:calls":"呼ぶ","V:fly":"飛ぶ","V:gives":"くれる","V:likes":"好き","V:makes":"〜にする","V:ran":"走った","V:runs":"走る","V:sing":"歌う","V:sings":"歌う","V:teach":"教える","V:eats":"食べる","V:reads":"読む","V:walks":"歩く","C:happy":"幸せ","C:kind":"優しい","C:smile":"笑顔","C:tall":"背が高い","C:sleepy":"眠い","C:smart":"頭がいい","O:lunch":"昼ごはんを","O:ramen":"ラーメンを","O:presents":"プレゼントを","O:book":"本を","V:sleep":"眠る","V:sleeps":"眠る","V:like":"好き","S:cats":"ねこ","S:Ken":"ケン","S:Cats":"ねこ","S:They":"彼ら","V:waits":"待つ","V:goes":"行く","O:tennis":"テニスを","O:Osaka":"大阪を"};
-  const meanOf=(r,t)=>MEAN[r+":"+t]||MEAN45[r+":"+t]||"";
+  const meanOf=(r,t)=>MEAN[r+":"+t]||MEAN56[r+":"+t]||"";
   const ctrCls=c=>c==="ジャンル"?" cg":c==="具体的"?" ca":c==="それ！"?" cT":"";   // 第3章：輪郭の見せ方（点線＝ぼんやり／実線＝輪郭／二重＝それ！）
   let EQFIRST=false;   // ＝に入れかわる演出は、その絵を最初に出した時だけ動かす
   function chipHtml(c,i,s){const {r,t,sub:sub0}=tk(c);const jp=isJp(t);

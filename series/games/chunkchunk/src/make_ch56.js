@@ -1,9 +1,9 @@
-/* 文を作るレッスン（話す・書く）の 第4章「チャンクをつなぐ」・第5章「実際に使う」の台本。
+/* 文を作るレッスン（話す・書く）の 第5章「チャンクをつなぐ」・第6章「実際に使う」の台本。
    書き方は make.js の台本と同じ（g・b＝会話／bd＝カードの絵／A・D・E・B・T＝練習／sum＝まとめ）。部品は make.js から渡す。
    役割キーの追加：J＝つなぐ合図（and・because・than など）／P＝貼る合図（who）／X＝小さい合図（not・don't・Do・as）
    別の正解（alt）は、その場で作らず、ここに書いておく。o＝カードの番号の並び、t＝そのときの英文
-   まだ時制（t-1〜t-5）を公開していないので、英文は「いつもの話」（現在の形）だけで作る */
-export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
+   英文は「いつもの話」（現在の形）だけで作ってある（時と気持ちは第4章 make_ch4.js） */
+export function chapters56({ g, b, bd, A, D, E, B, T, sum }) {
   const BOSS = { k: "notice", t: "ここからボス戦！\nカードの中に、使わない言葉（ダミー）が混ざっているよ。\nいらないカードは、使わずに残しておこう。" };
   const HJ = "日本語のまま、英語の順番に並べよう\n（説明は、人・物のうしろに貼る）";
   const H1 = "使わないカードが、1枚あるよ";
@@ -14,8 +14,8 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
   const HELPC = "土台（主役 → どうしてる？ → どんな感じ？）を先に作って、くらべる相手は最後だよ";
   const HB = "空いているところに入る合図は、どれ？";
 
-  const CH4 = [
-  {id:"4a-1",name:"文と文を、つなぐ",coin:5,help:HELP4,steps:[
+  const CH5 = [
+  {id:"5a-1",name:"文と文を、つなぐ",coin:5,help:HELP4,steps:[
     g("考える","文は作れるようになったけど、1つずつだと、なんだかブツブツ切れてる感じがするの"),
     b("普通","いいところに気づいたね。ここからは、文と文をつないでいくよ"),
     bd(["S:Mika","V:sings"],{cap:"Mika sings.　ミカは歌う"}),
@@ -41,7 +41,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("ミカは忙しい、だから急ぐ",["S:Mika","V:is","C:busy","J:so|だから|つなぐ合図","S:she","V:急ぐ"],{en:"Mika is busy, so she hurries.",words:[["急ぐ","hurries"]]}),
     sum("土台 ＋ つなぐ合図（and・but・so）＋ もう1つの土台")]},
 
-  {id:"4a-2",name:"理由を言う",coin:5,help:HELP4,steps:[
+  {id:"5a-2",name:"理由を言う",coin:5,help:HELP4,steps:[
     b("普通","次は「理由」。because を使うよ"),
     bd(["S:I","V:stay","R:home|家に|どこ"],{cap:"I stay home.　私は家にいる"}),
     g("考える","「なんで？」って、聞きたくなるね"),
@@ -65,7 +65,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("疲れているから、トムは寝る",["S:Tom","V:sleeps","J:because|なぜなら|つなぐ合図","S:he","V:is","C:疲れている"],{en:"Tom sleeps because he is tired.",words:[["疲れている","tired"]],alt:[{o:[2,3,4,5,0,1],t:["Because","he","is","tired,","Tom","sleeps"]}]}),
     sum("言いたいことが先、理由はあと。「because ＋ 土台」は、まるごと前にも出せる")]},
 
-  {id:"4a-3",name:"「〜する時」「もし〜なら」",coin:5,help:HELP4,steps:[
+  {id:"5a-3",name:"「〜する時」「もし〜なら」",coin:5,help:HELP4,steps:[
     b("普通","because と同じ使い方をする合図が、あと2つあるよ。when と if だ"),
     bd(["S:I","V:smile","J:when|〜する時|つなぐ合図","S:she","V:sings"],{cap:"I smile when she sings.　彼女が歌う時、私は笑顔になる"}),
     b("普通","when は「〜する時」。いつの話かを、土台まるごと1つで言うんだ"),
@@ -84,7 +84,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("眠い時、トムはコーヒーを飲む",["S:Tom","V:飲む","O:coffee","J:when|〜する時|つなぐ合図","S:he","V:is","C:sleepy"],{en:"Tom drinks coffee when he is sleepy.",words:[["飲む","drinks"]],alt:[{o:[3,4,5,6,0,1,2],t:["When","he","is","sleepy,","Tom","drinks","coffee"]}]}),
     sum("when（〜する時）・if（もし〜なら）＋ 土台。うしろでも、前でもOK")]},
 
-  {id:"4a-4",name:"ボス：土台と土台をつなごう",coin:20,boss:true,help:HELP4,steps:[
+  {id:"5a-4",name:"ボス：土台と土台をつなごう",coin:20,boss:true,help:HELP4,steps:[
     bd([],{table:[["そして","and","J"],["でも","but","J"],["だから","so","J"],["なぜなら","because","J"],["〜する時","when","J"],["もし〜なら","if","J"]],cap:"つなぐ合図"}),
     b("喜ぶ","つなぐ合図が、6つそろったよ。どれも「合図 ＋ 土台」。使い方は、もう分かるよね"),
     g("ひらめく","次に来る話を考えて、合図を選べばいいんだね！"),
@@ -98,7 +98,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     b("普通","次は、人や物に、長い説明を貼っていくよ"),
     sum("合図のうしろは、いつもの土台。言いたいことから先に作ろう")]},
 
-  {id:"4b-1",name:"人に、説明をペタッと貼る",coin:5,help:HELPP,steps:[
+  {id:"5b-1",name:"人に、説明をペタッと貼る",coin:5,help:HELPP,steps:[
     bd(["O:a friend|友だち|人・物","R:from Osaka|大阪の|どこの"],{arrow:"add:1>0",cap:"a friend from Osaka　大阪の友だち"}),
     b("普通","前に、from Osaka をうしろに足したよね。長めの説明は、うしろだった"),
     g("考える","じゃあ「歌う友だち」みたいに、動きで説明したい時は、どうするの？"),
@@ -117,7 +117,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("私は、速く泳ぐ男の子を知っている",["S:I","V:know","O:a boy|男の子|人・物","P:who|その人は|貼る合図","V:泳ぐ","R:fast|速く|どんなふうに"],{en:"I know a boy who swims fast.",words:[["泳ぐ","swims"]]}),
     sum("人 ＋ who ＋ どうしてる？　説明は、人のすぐうしろに貼る")]},
 
-  {id:"4b-2",name:"物に、説明をペタッと貼る",coin:5,help:HELPP,steps:[
+  {id:"5b-2",name:"物に、説明をペタッと貼る",coin:5,help:HELPP,steps:[
     b("普通","次は、物に貼ってみよう"),
     bd(["O:the song|その歌|人・物","S:I","V:like"],{grp:[0,2],cap:"the song I like　私が好きな歌"}),
     g("驚く","え、合図の言葉がないよ！？"),
@@ -137,7 +137,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("私は、ミカが焼くケーキが好き",["S:I","V:like","O:the cake|そのケーキ|人・物","S:Mika","V:焼く"],{en:"I like the cake Mika bakes.",words:[["焼く","bakes"]]}),
     sum("人・物 ＋ 主役 ＋ どうしてる？　合図なしで、そのまま貼れる")]},
 
-  {id:"4b-3",name:"主役に、説明を貼る",coin:5,help:HELPP,steps:[
+  {id:"5b-3",name:"主役に、説明を貼る",coin:5,help:HELPP,steps:[
     b("普通","貼れるのは、「相手」だけじゃないよ。主役にも貼れるんだ"),
     bd(["S:The song|その歌|①主役","V:is","C:old"],{cap:"The song is old.　その歌は古い"}),
     b("普通","この The song に、さっきの I like を貼ると……"),
@@ -155,8 +155,8 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("ミカが作るケーキは甘い",["S:The cake|そのケーキ|人・物","S:Mika","V:makes|作る|どうしてる？","V:is","C:甘い"],{en:"The cake Mika makes is sweet.",words:[["甘い","sweet"]]}),
     sum("［主役 ＋ 説明］で1つの枠。本物の「どうしてる？」は、そのあと")]},
 
-  {id:"4b-4",name:"ボス：つないで、貼って、長い文を作ろう",coin:20,boss:true,help:HELPP,steps:[
-    b("喜ぶ","第4章のボス戦だよ。つなぐのも、貼るのも、全部使って、長い文を作ってみよう"),
+  {id:"5b-4",name:"ボス：つないで、貼って、長い文を作ろう",coin:20,boss:true,help:HELPP,steps:[
+    b("喜ぶ","第5章のボス戦だよ。つなぐのも、貼るのも、全部使って、長い文を作ってみよう"),
     BOSS,
     A("私には、毎日走る友だちがいる",["S:I","V:have","O:a friend|友だち|人・物","P:who|その人は|貼る合図","V:runs","W:every day|毎日|いつ"],{dummy:["but"]}),
     A("トムは、ミカが作る昼ごはんを食べる",["S:Tom","V:eats","O:the lunch|その昼ごはん|人・物","S:Mika","V:makes|作る|どうしてる？"],{dummy:["it"]}),
@@ -170,8 +170,8 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     sum("つなぐ時は合図 ＋ 土台、説明は人・物のすぐうしろ")]}
   ];
 
-  const CH5 = [
-  {id:"5a-1",name:"「〜じゃない」「〜なの？」",coin:5,help:HELPQ,steps:[
+  const CH6 = [
+  {id:"6a-1",name:"「〜じゃない」「〜なの？」",coin:5,help:HELPQ,steps:[
     b("普通","ここからは、会話でよく使う形だよ。まずは「〜じゃない」と「〜なの？」"),
     bd(["S:She","V:is","C:tall"],{cap:"She is tall.　彼女は背が高い"}),
     b("普通","「だよ！文」を「〜じゃない」にする時は、is のすぐうしろに not を置くだけ"),
@@ -191,7 +191,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("トムは怒っていない",["S:Tom","V:is","X:not|〜ない|打ち消し","C:怒っている"],{en:"Tom is not angry.",words:[["怒っている","angry"]]}),
     sum("〜じゃない ＝ is のうしろに not ／ 〜なの？ ＝ is を、いちばん前に")]},
 
-  {id:"5a-2",name:"動きを打ち消す",coin:5,help:HELPQ,steps:[
+  {id:"6a-2",name:"動きを打ち消す",coin:5,help:HELPQ,steps:[
     b("普通","今度は、動きの文。「好きじゃない」「走らない」だよ"),
     bd(["S:I","V:like","O:coffee"],{cap:"I like coffee.　私はコーヒーが好き"}),
     b("普通","動きの文には、is がないよね。だから、not といっしょに、do を呼んでくるんだ"),
@@ -211,7 +211,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("ミカは朝ごはんを食べない",["S:Mika","X:doesn't|〜しない|打ち消し","V:eat","O:朝ごはん"],{en:"Mika doesn't eat breakfast.",words:[["朝ごはん","breakfast"]]}),
     sum("don't（doesn't）＋ 動きの元の形。s は、doesn't に引っこしする")]},
 
-  {id:"5a-3",name:"動きの文で、たずねる",coin:5,help:HELPQ,steps:[
+  {id:"6a-3",name:"動きの文で、たずねる",coin:5,help:HELPQ,steps:[
     b("普通","動きの文で質問する時も、do に手伝ってもらうよ"),
     bd(["X:Do|〜する？|質問の合図","S:you","V:like","O:music"],{cap:"Do you like music?　音楽は好き？"}),
     b("ひらめく","Do を、いちばん前に置くだけ。うしろは、いつもの土台のままなんだ"),
@@ -228,7 +228,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("ミカはピアノを弾くの？",["X:Does|〜する？|質問の合図","S:Mika","V:弾く","O:the piano"],{en:"Does Mika play the piano?",words:[["弾く","play"]]}),
     sum("Do（Does）＋ いつもの土台？　動きは、元の形")]},
 
-  {id:"5a-4",name:"何？ どこ？ いつ？",coin:5,help:"聞きたいことが、いちばん前。そのあとは、さっきの質問と同じ順番だよ",steps:[
+  {id:"6a-4",name:"何？ どこ？ いつ？",coin:5,help:"聞きたいことが、いちばん前。そのあとは、さっきの質問と同じ順番だよ",steps:[
     b("普通","「はい・いいえ」じゃなくて、中身を聞きたい時もあるよね"),
     bd(["X:Do|〜する？|質問の合図","S:you","V:like","Q:？"],{cap:"あなたは ？ が好き？"}),
     b("普通","この、分からないところを What（何）に変えて……"),
@@ -249,7 +249,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("あなたはいつ勉強するの？",["W:When|いつ|聞きたいこと","X:do|〜する？|質問の合図","S:you","V:勉強する"],{en:"When do you study?",words:[["勉強する","study"]]}),
     sum("聞きたいこと ＋ do ＋ 主役 ＋ どうしてる？")]},
 
-  {id:"5a-5",name:"ボス：カフェで会話しよう",coin:20,boss:true,help:HELPQ,steps:[
+  {id:"6a-5",name:"ボス：カフェで会話しよう",coin:20,boss:true,help:HELPQ,steps:[
     b("喜ぶ","ボス戦は、会話だよ。カフェで友だちと話しているつもりで、文を作ってみよう"),
     g("喜ぶ","わくわくする！ いらっしゃいませ〜！"),
     BOSS,
@@ -262,7 +262,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     b("普通","聞いて、答えて、理由も言えたね。次は、くらべる言い方だよ"),
     sum("質問は合図が先、答えはいつもの土台")]},
 
-  {id:"5b-1",name:"「〜より、もっと」",coin:5,help:HELPC,steps:[
+  {id:"6b-1",name:"「〜より、もっと」",coin:5,help:HELPC,steps:[
     b("普通","次は、くらべる言い方。「もっと背が高い」だよ"),
     bd(["S:Ken","V:is","C:taller|もっと背が高い|くらべる"],{cap:"Ken is taller.　ケンのほうが背が高い"}),
     b("普通","tall のうしろに er をつけると、「もっと」が入るんだ"),
@@ -280,7 +280,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("ミカはトムより速く走る",["S:Mika","V:runs","R:もっと速く|くらべる","J:than|〜より|くらべる合図","O:Tom|トム|くらべる相手"],{en:"Mika runs faster than Tom.",words:[["もっと速く","faster"]]}),
     sum("もっと ＝ er（長い言葉は more）。くらべる相手は、than でうしろに足す")]},
 
-  {id:"5b-2",name:"「いちばん」",coin:5,help:HELPC,steps:[
+  {id:"6b-2",name:"「いちばん」",coin:5,help:HELPC,steps:[
     b("普通","2人をくらべたら、次は「いちばん」だね"),
     bd(["S:Ken","V:is","C:the tallest|いちばん背が高い|くらべる"],{cap:"Ken is the tallest.　ケンがいちばん背が高い"}),
     b("普通","「いちばん」は、うしろに est をつけるよ。前には the もつくんだ"),
@@ -298,7 +298,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("これは、いちばんよい歌だ",["S:This","V:is","C:the best|いちばんよい|くらべる","C:歌"],{en:"This is the best song.",words:[["歌","song"]]}),
     sum("いちばん ＝ the 〜est（長い言葉は the most）。「どの中で」は、うしろに足す")]},
 
-  {id:"5b-3",name:"「同じくらい」",coin:5,help:HELPC,steps:[
+  {id:"6b-3",name:"「同じくらい」",coin:5,help:HELPC,steps:[
     b("普通","くらべ方の最後は「同じくらい」だよ"),
     bd(["S:Mika","V:is","X:as|同じくらい|くらべる合図","C:tall","X:as|〜と|くらべる合図","O:Ken|ケン|くらべる相手"],{cap:"Mika is as tall as Ken.　ミカは、ケンと同じくらい背が高い"}),
     b("ひらめく","as で、はさむんだ。1つ目の as が「同じくらい」、2つ目の as が「〜と」だよ"),
@@ -314,7 +314,7 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     D("このかばんは、本と同じくらい軽い",["S:This bag|このかばん|主役","V:is","X:as|同じくらい|くらべる合図","C:軽い","X:as|〜と|くらべる合図","O:a book|本|くらべる相手"],{en:"This bag is as light as a book.",words:[["軽い","light"]]}),
     sum("同じくらい ＝ as ＋ 元の形 ＋ as。not をつけると「〜ほど、…じゃない」")]},
 
-  {id:"5b-4",name:"ボス：自分の言葉で話そう",coin:20,boss:true,help:"質問なら合図が先。ふつうの文なら、言いたいことの土台が先だよ",steps:[
+  {id:"6b-4",name:"ボス：自分の言葉で話そう",coin:20,boss:true,help:"質問なら合図が先。ふつうの文なら、言いたいことの土台が先だよ",steps:[
     b("喜ぶ","いよいよ、最後のボス戦！ 歌が好きな友だちと、話しているつもりで作ってみよう"),
     g("普通","どんな長い文でも、土台からだよね"),
     BOSS,
@@ -329,9 +329,9 @@ export function chapters45({ g, b, bd, A, D, E, B, T, sum }) {
     b("普通","そう。単語は、これから少しずつ増やせばいい。順番は、もう君のものだよ"),
     sum("主役 → どうしてる？ → 足す → つなぐ。あとは、どんどん話してみよう！")]}
   ];
-  return { CH4, CH5 };
+  return { CH5, CH6 };
 }
 /* カードの上に出す意味（make.js の MEAN に足す分） */
-export const MEAN45 = {"S:Ken":"ケン","S:We":"私たち","S:we":"私たち","S:he":"彼","S:it":"（天気など）","S:It":"（天気など）","S:you":"あなた","S:This":"これ","S:your sister":"あなたの妹","V:dances":"踊る","V:sleeps":"寝る","V:stay":"いる","V:rains":"雨が降る","V:rains,":"雨が降る","V:smile":"笑顔になる","V:have":"いる・持つ","V:has":"いる・持つ","V:know":"知っている","V:teaches":"教える","V:like":"好き","V:run":"走る","V:eat":"食べる","V:read":"読む","V:live":"住む","V:drink":"飲む","V:drinks":"飲む","V:come":"来る","V:Is":"〜だ","V:Are":"〜だ","O:coffee":"コーヒーを","O:tea":"お茶を","O:books":"本を","O:the piano":"ピアノを","C:cold":"寒い","C:cold,":"寒い","C:old":"古い","C:tired":"疲れている","C:busy":"忙しい","C:sweet":"甘い","C:my sister":"私の妹","C:my teacher":"私の先生","C:book":"本","C:song":"歌"};
+export const MEAN56 = {"S:Ken":"ケン","S:We":"私たち","S:we":"私たち","S:he":"彼","S:it":"（天気など）","S:It":"（天気など）","S:you":"あなた","S:This":"これ","S:your sister":"あなたの妹","V:dances":"踊る","V:sleeps":"寝る","V:stay":"いる","V:rains":"雨が降る","V:rains,":"雨が降る","V:smile":"笑顔になる","V:have":"いる・持つ","V:has":"いる・持つ","V:know":"知っている","V:teaches":"教える","V:like":"好き","V:run":"走る","V:eat":"食べる","V:read":"読む","V:live":"住む","V:drink":"飲む","V:drinks":"飲む","V:come":"来る","V:Is":"〜だ","V:Are":"〜だ","O:coffee":"コーヒーを","O:tea":"お茶を","O:books":"本を","O:the piano":"ピアノを","C:cold":"寒い","C:cold,":"寒い","C:old":"古い","C:tired":"疲れている","C:busy":"忙しい","C:sweet":"甘い","C:my sister":"私の妹","C:my teacher":"私の先生","C:book":"本","C:song":"歌"};
 /* 種類の名前 → 文法用語（make.js の GRAM に足す分） */
-export const GRAM45 = {"つなぐ合図":"接続詞","貼る合図":"関係代名詞","打ち消し":"否定","質問の合図":"助動詞","聞きたいこと":"疑問詞","くらべる":"比較"};
+export const GRAM56 = {"つなぐ合図":"接続詞","貼る合図":"関係代名詞","打ち消し":"否定","質問の合図":"助動詞","聞きたいこと":"疑問詞","くらべる":"比較"};
