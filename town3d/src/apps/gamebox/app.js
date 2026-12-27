@@ -12,6 +12,7 @@ import darts from './games/darts.js';
 import { snow3d, fishvs, golf, frisbee, backOf } from './games/launchers.js';
 import listen from './games/listen.js';
 import shopkeep from './games/shopkeep.js';
+import cafetalk from './games/cafetalk.js';
 import tug from './games/tug.js';
 import shiritori from './games/shiritori.js';
 import sniper from './games/sniper.js';
@@ -21,7 +22,7 @@ import party from './games/party.js';
 import boxes from './games/boxes.js';
 import billiards from './games/billiards.js';
 
-export const EN_GAMES = [shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race];   // チャンクボックスは英語のゲームだけ
+export const EN_GAMES = [shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race, cafetalk];   // チャンクボックスは英語のゲームだけ
 import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
 const CARDS = { id: 'cards', title: 'カード対戦', icon: '🃏', desc: 'ハッタリ男爵・ミイ・ゴンと勝負' };   // カフェから引っ越し(中身は chunkcards)
 export const PLAY_GAMES = [billiards, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)
@@ -241,8 +242,16 @@ export const gameboxApp = {
       });
       cur = { stop() { clearTimeout(closeTimer); if (header) header.style.display = previous; game.stop(); } };
     }
+    // カフェで英会話(お試し): 相手と競わないので、対戦の準備は出さない。回数の制限もなし
+    function cafeOpen() {
+      clear(); ctx.setTitle(cafetalk.title);
+      const host = document.createElement('div'); host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; root.appendChild(host);
+      cur = cafetalk.start({ host, sfx, start: () => act(cafetalk), learn: d => ctx.emit('learn', d), exit: () => home(),
+        finish(sec) { act(null); ctx.emit('done', { play: 'gamebox.en', game: cafetalk.id, min: Math.round(sec / 6) / 10 }); } });
+    }
     function setup(G) {
       if (G === race) return raceMenu();
+      if (G === cafetalk) return cafeOpen();
       const saved = st.get('opt:' + G.id) || {};
       let opp = HANA ? 'hana' : saved.opp && saved.opp !== 'hana' ? saved.opp : 'mii', opts = {};
       for (const o of G.options || []) opts[o.key] = saved[o.key] ?? o.def;

@@ -19,6 +19,8 @@ fs.writeFileSync('dist/town.js', js);
 await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/chunkrace/race.js' });
 // 店番も、開いたときだけ読む
 await build({ entryPoints:['src/apps/gamebox/shopkeep/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/shopkeep/game.js' });
+// カフェの英会話(お試し)も、開いたときだけ読む
+await build({ entryPoints:['src/apps/gamebox/cafetalk/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/cafetalk/game.js' });
 if (SPLIT) {
   const v = await build({ stdin: { contents: "import * as T from 'three'; window.__THREE = T;", resolveDir: process.cwd(), loader: 'js' }, bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
   fs.writeFileSync('dist/three.js', v.outputFiles[0].text);
