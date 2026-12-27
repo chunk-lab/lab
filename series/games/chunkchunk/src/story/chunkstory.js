@@ -1,3 +1,4 @@
+import { MORE } from './chapters_more.js';
 /* ChunkStory（読む方のチュートリアル）— 持ち運び用 JS
    中身：① CS_ASSETS（絵の登録）② CS_STORY（台本）③ ChunkStory（仕組み）
    使い方は chunkstory_notes.md を参照。 */
@@ -213,7 +214,7 @@ window.CS_STORY = {
         { s:"The man / I met | lives / in Tokyo.", ja:"わたしが会った男の人は東京に住んでいる。" }
       ] } },
 
-  { no:7, title:"全体のマップ", sub:"エンディング", unlock:"free",
+  { no:7, title:"全体のマップ", sub:"基本のまとめ", unlock:"free",
     steps:[
       {fx:"bg", key:"room"},
       {fx:"show", l:"girl:normal", r:"boy:normal"},
@@ -232,6 +233,8 @@ window.CS_STORY = {
       ] } }
   ]
 };
+
+window.CS_STORY.chapters.push(...MORE);   // 第8〜11章の台本は chapters_more.js
 
 /* 説明は、基本1文ずつ表示する（短い文どうしはひとまとめ）。「。！？」で区切り、『』「」（）の中では区切らない */
 function splitSay(t){

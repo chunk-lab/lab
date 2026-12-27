@@ -54,7 +54,7 @@ export function createGuide(core, deps = {}) {
     ch.scrollTop = 0;
     // 下にまだ続きがあるときだけ「▼ まだあるよ」(ちょうど画面の切れ目で区切れて、気づかないことがあるので)
     let more = ov.querySelector('.gd-down'); if (!more) { more = document.createElement('div'); more.className = 'gd-down'; more.textContent = '▼ 下に まだあるよ'; ov.appendChild(more); }
-    const upd = () => { const r = ch.getBoundingClientRect(); more.style.top = (r.bottom - 30) + 'px'; more.classList.toggle('on', ov.classList.contains('asking') && ch.scrollHeight - ch.scrollTop - ch.clientHeight > 8); };
+    const upd = () => { if (!ov) return; const r = ch.getBoundingClientRect(); more.style.top = (r.bottom - 30) + 'px'; more.classList.toggle('on', ov.classList.contains('asking') && ch.scrollHeight - ch.scrollTop - ch.clientHeight > 8); };
     ch.onscroll = upd; requestAnimationFrame(upd); setTimeout(upd, 300);
     return new Promise((res, rej) => {
       pend = { rej, tap: null };
@@ -72,6 +72,11 @@ export function createGuide(core, deps = {}) {
     { id: 'pos', title: '品詞ってなに?', run: mPos },
     { id: 'chunk', title: 'チャンクで読む', run: mChunk },
     { id: 'box', title: 'いろんなゲームで鍛える', run: mBox },
+    { id: 'idiom', title: '2語でひとつの言葉', run: mIdiom },
+    { id: 'listen', title: '聞くときも、かたまりで', run: mListen },
+    { id: 'swap', title: '知ってる単語で言いかえる', run: mSwap },
+    { id: 'speak', title: 'まねして、声に出す', run: mSpeak },
+    { id: 'review', title: '忘れても大丈夫', run: mReview },
   ];
   const markDone = id => { const s = mst(); if (!s.done.includes(id)) { s.done.push(id); s.day = dayKey(); st.set('method', s); } };
   const nextM = () => { const s = mst(); return METHOD.find(m => !s.done.includes(m.id)) || null; };
@@ -95,7 +100,7 @@ export function createGuide(core, deps = {}) {
     if (c) return;
     away(); let saved = false;
     const off = core.events.on((game, name) => { if (game === 'eigonou' && name === 'word') saved = true; });
-    core.openGame('eigonou');
+    core.openGame('eigonou', { view: 'words' });   // 行き先を指定して開く(英ラボの「はじめての練習」と重なって、この案内が出なくなるのを防ぐ)
     const E = s => document.querySelector('.ct-eigo ' + s), vis = s => { const el = E(s); return !!el && !el.hidden; };
     const t0 = Date.now(); while (!E('.nav [data-v="words"]') && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 300));
     if (!E('.nav [data-v="words"]')) { off(); return; }
@@ -106,7 +111,7 @@ export function createGuide(core, deps = {}) {
       { w: 'b', t: '「＋ ことばを登録する」を押してね。', sel: '.ct-eigo [data-reg]', wait: () => vis('[data-view="reg"]') },
       { w: 'b', t: '「英語」と「日本語」に、覚えたい単語を入れてね。\n思いつかなければ、a latte(ラテ)でもいいよ。', sel: '.ct-eigo .regf', wait: () => saved || (val('#rEn') && val('#rJa') && !['rEn', 'rJa'].includes((document.activeElement || {}).id)) },
       { w: 'b', t: 'どこで使う言葉かは、自動で決まるよ。\n下の「この言葉を登録してゲームで使う」を押してね。', sel: '#rSave', wait: () => saved },
-      { w: 'b', f: 'joy', t: '登録できた!\nつぎは、下の「つくる」を押してみて。', sel: '.ct-eigo .nav [data-v="make"]', wait: () => vis('[data-view="make"]') },
+      { w: 'b', f: 'joy', t: '登録できた!\nつぎは、下の「つくる」を押してみて。', sel: '.ct-eigo .nav [data-v="make"]', wait: () => vis('[data-view="play"]') },
       { w: 'b', t: '言葉が入る場所をタップすると、登録した単語を選べるよ。\nいろいろ組み合わせて、文を作ってみてね!' },
       { w: 'b', f: 'idea', t: '覚える → 使う。\nこれが、単語を自分のものにするコツだよ!' },
     ], { face: () => SORA, names: { b: 'そら' }, onDone: ok => { off(); if (ok || saved) markDone('word'); } });
@@ -146,6 +151,112 @@ export function createGuide(core, deps = {}) {
     markDone('box');
     const c = await ask('sora', '「たまには、いっしょに遊ぼうね! いま行ってみる?」', [{ t: '遊んでみる', main: true }, { t: 'またあとで' }]);
     if (c === 0 && deps.openTownApp) { away(); deps.openTownApp('gamebox'); }
+  }
+  // 声を1回流してから聞く。「もう一度聞く」を押すと、流し直して同じ質問にもどる → 選んだ番号(もう一度聞くは数えない)
+  const voice = (en, rate) => { try { core.speech.speak(en, { rate: rate || 1, manual: true }); } catch (e) { } };
+  async function hear(en, text, opts, rate) {
+    for (;;) {
+      voice(en, rate);
+      const i = await ask('sora', text, [{ t: '🔊 もう一度聞く' }, ...opts]);
+      if (i) { try { core.speech.stop(); } catch (e) { } return i - 1; }
+    }
+  }
+  const until = async f => { const t0 = Date.now(); while (!f() && Date.now() - t0 < 30000) await new Promise(r => setTimeout(r, 300)); return !!f(); };
+  const soraCoach = (steps, onDone) => runCoach(steps, { face: () => SORA, names: { b: 'そら' }, onDone });
+  async function mIdiom() {
+    await say('sora', '「look は『見る』。for は『〜のために』。\nじゃあ、look for は、どんな意味だと思う?」');
+    const a = await ask('sora', '「I look for my key.」', [{ t: 'かぎを さがす' }, { t: 'かぎのために 見る' }]);
+    await say('sora', a === 0 ? '「正解! look for で『さがす』。\n2語だけど、ひとつの言葉なんだ」' : '「そう思うよね。でも、look for で『さがす』。\n1語ずつ訳すと、分からなくなっちゃうんだ」');
+    await say('sora', '「こういうのは、かたまりのまま覚えるのがコツ。\nチャンクと同じだね」');
+    await say('sora', '「それと、うしろの小さい言葉には、イメージがあるよ。\nup なら『上へ』。get up は、体が上へ → 起きる!」');
+    const b = await ask('sora', '「じゃあ、stand up は?」', [{ t: '立ち上がる' }, { t: 'すわる' }]);
+    await say('sora', b === 0 ? '「正解! 体が上へ行くから、立ち上がる」' : '「おしい! up は『上へ』。体が上へ行くから、立ち上がる、だよ」');
+    markDone('idiom');
+    if (!has('eigonou')) return;
+    const c = await ask('sora', '「英ラボに、このかたまりの練習があるよ。\n1問、やってみよう!」', [{ t: 'やってみる', main: true }, { t: 'またあとで' }]);
+    if (c) return;
+    away(); core.openGame('eigonou', { view: 'prac', pmode: 'pv' });
+    if (!await until(() => document.querySelector('#prac .propts'))) return;
+    const P = s => document.querySelector('#prac ' + s);
+    soraCoach([
+      { w: 'b', t: '日本語を見て、うしろに入る小さい言葉を選んでね。\nまちがえても、選び直せるよ。', sel: '#prac .propts', wait: () => !!P('.prres.ok') },
+      { w: 'b', f: 'joy', t: 'できた! 下に、その言葉のイメージが出ているよ。\n意味は、このイメージといっしょに覚えてね。', sel: '#prac .prres.ok' },
+      { w: 'b', t: '「つぎへ」で、どんどん進めるよ。\nまちがえた言葉は、少しあとで、もう一度出てくるからね!', sel: '#prNext' },
+    ]);
+  }
+  async function mListen() {
+    await say('sora', '「英語を聞くとき、ぜんぶ聞き取ろうとしてない?」');
+    await say('sora', '「じつは、ぜんぶ聞こえなくても大丈夫。\n聞こえた『かたまり』だけで、話はけっこう分かるんだ」');
+    const a = await hear('I get up at seven every day.', '「聞いてみて。何時に起きるって言ってた?」', [{ t: '7時' }, { t: '11時' }]);
+    await say('sora', a === 0 ? '「そう! at seven だけ聞こえれば、答えられるよね」' : '「おしい! at seven って言ってたよ。\nこの短いかたまりだけ、つかまえればいいんだ」');
+    await say('sora', '「I get up / at seven / every day.\nわたしは起きる / 7時に / 毎日」');
+    await say('sora', '「声も、このかたまりごとに聞こえてくるよ。\n来た順に、ひとつずつ受け取ればOK!」');
+    const b = await hear('My brother plays soccer in the park.', '「もう1つ。どこでサッカーをしてるって?」', [{ t: '学校で' }, { t: '公園で' }]);
+    await say('sora', b === 1 ? '「正解! in the park。いい耳だね!」' : '「おしい! in the park(公園で)って言ってたよ。\n何回でも聞き直していいからね」');
+    markDone('listen');
+    if (!has('listen')) return;
+    const c = await ask('sora', '「かたまりを聞くゲーム『ランダムチャンク』があるよ。\n1回やってみる?」', [{ t: 'やってみる', main: true }, { t: 'またあとで' }]);
+    if (c) return;
+    away(); core.openGame('listen');
+    if (!await until(() => document.querySelector('.ls [data-start]'))) return;
+    const L = s => document.querySelector('.ls ' + s);
+    soraCoach([
+      { w: 'b', t: 'むずかしさを選んで、「はじめる」を押してね。\n迷ったら、初級がおすすめ。', sel: '.ls [data-start]', wait: () => !!L('.ls-opts') },
+      { w: 'b', t: '声だけを聞いて、意味を選んでね。\n「もう一度聞く」や「ゆっくり」も、使っていいよ。', sel: '.ls .ls-opts', wait: () => !!L('[data-next]') },
+      { w: 'b', f: 'joy', t: '答えたら、声をまねして言ってみよう。\n自分で言えるかたまりは、聞こえるようになるよ!' },
+    ]);
+  }
+  async function mSwap() {
+    await say('sora', '「話していて、言いたい単語が出てこない!\nそんなとき、どうする?」');
+    await say('sora', '「だまっちゃうのは、もったいない。\n知ってる単語で、言いかえればいいんだ」');
+    const a = await ask('sora', '「『歯医者さん』が出てこない! どれなら伝わる?」', [{ t: 'a tooth doctor(歯の お医者さん)' }, { t: 'a big tooth(大きな歯)' }]);
+    await say('sora', a === 0 ? '「それなら伝わる! 本当は dentist だけど、\nそれは、あとで覚えればいいよね」' : '「それだと、大きな歯の話になっちゃう!\na tooth doctor(歯のお医者さん)なら、伝わるよ」');
+    await say('sora', '「長い日本語も同じ。そのまま英語にしないで、\n先に、かんたんな日本語に直すんだ」');
+    const b = await ask('sora', '「『彼は料理の腕前がすばらしい』。\nかんたんに言うと?」', [{ t: '彼は 上手に 料理する' }, { t: '彼は 腕が 長い' }]);
+    await say('sora', b === 0 ? '「そう! He cooks well. これで、ちゃんと伝わるよ」' : '「あはは、それはちがう話! 『上手に料理する』だから、\nHe cooks well. これで、ちゃんと伝わるよ」');
+    markDone('swap');
+    await say('sora', '「完璧な英語より、伝わる英語。\n短くていいから、どんどん言ってみよう!」');
+    if (!has('eigonou')) return;
+    const c = await ask('sora', '「英ラボで、短い文を1つ作ってみない?」', [{ t: 'やってみる', main: true }, { t: 'またあとで' }]);
+    if (c) return;
+    away(); let made = false;
+    const off = core.events.on((game, name) => { if (game === 'eigonou' && name === 'clear') made = true; });
+    core.openGame('eigonou', { view: 'words' });   // 行き先を指定して開く(英ラボの「はじめての練習」と重なって、この案内が出なくなるのを防ぐ)
+    const E = s => document.querySelector('.ct-eigo ' + s), vis = s => { const el = E(s); return !!el && !el.hidden; };
+    if (!await until(() => E('.nav [data-v="make"]'))) { off(); return; }
+    soraCoach([
+      { w: 'b', t: '下の「つくる」を押してね。', sel: '.ct-eigo .nav [data-v="make"]', wait: () => vis('[data-view="play"]') },
+      { w: 'b', t: '空いている場所をタップして、知ってる言葉だけで作ってみて。\nできたら「完成」を押してね。', wait: () => made },
+      { w: 'b', f: 'joy', t: 'できた! 短くても、りっぱな英語だよ。\nこの調子で、言えることをふやしていこう!' },
+    ], off);
+  }
+  async function mSpeak() {
+    await say('sora', '「見て分かる英語と、口から出る英語は、べつもの。\nだから、声に出すのが大事なんだ」');
+    await say('sora', '「いっしょにやってみよう! 声が流れるから、\nすぐあとに、まねして言ってね。小さい声でもOK」');
+    const ok = [{ t: '言えた!', main: true }];
+    await hear('I went', '「まずは、ここだけ。\nI went(わたしは行った)」', ok, .85);
+    await hear('I went to the park', '「1つふやすよ。\nI went / to the park(公園に)」', ok, .85);
+    await hear('I went to the park with my friend.', '「さいごまで!\nI went / to the park / with my friend.(友だちと)」', ok, .85);
+    await hear('I went to the park with my friend.', '「しあげは、ふつうの速さで。\nI went / to the park / with my friend.」', ok);
+    markDone('speak');
+    await say('sora', '「言えたね! かたまりを1つずつふやすと、\n長い文も、すらすら言えるようになるよ」');
+    await say('sora', '「発音は、きれいじゃなくて大丈夫。\n区切る場所が合っていれば、ちゃんと伝わるんだ」');
+    if (!core.to3D) return;
+    const c = await ask('sora', '「言えるようになったら、町のみんなに話しかけてみて。\nいま、町へ行ってみる?」', [{ t: '町へ行く', main: true }, { t: 'またあとで' }]);
+    if (c === 0) { away(); core.to3D(); }
+  }
+  async function mReview() {
+    const k = await ask('sora', '「昨日覚えた単語、今日はもう忘れてた…\nそんなこと、ない?」', [{ t: 'ある!' }, { t: 'しょっちゅう…' }]);
+    await say('sora', k === 0 ? '「だよね。ぼくもあるよ」' : '「大丈夫、みんなそうだよ」');
+    await say('sora', '「忘れるのは、ふつうのこと。\n忘れかけたころに、また会う。それで、覚えていくんだ」');
+    const a = await ask('sora', '「じゃあ、合わせて20分勉強するなら、どっちがいい?」', [{ t: '1日で 20分' }, { t: '5分ずつ 4日' }]);
+    await say('sora', a === 1 ? '「そう! 日を分けると、何回も会えるから、\n忘れにくくなるんだ」' : '「20分もがんばれるのは、えらい!\nでも、日を分けたほうが、何回も会えて、忘れにくいよ」');
+    await say('sora', '「このアプリでは『今日のふりかえり』で、\nその日に会った言葉を、カードで見直せるよ」');
+    await say('sora', '「『まだ』にした言葉は、また別の日に出てくる。\nだから、安心して忘れていいんだ」');
+    markDone('review');
+    if (!core.review) return;
+    const c = await ask('sora', '「今日のぶんを、見てみる?」', [{ t: '見てみる', main: true }, { t: 'またあとで' }]);
+    if (c === 0) { away(); core.review.open({ mode: 'today' }); }
   }
   // ---- そら: レッスン ----
   async function lessons() {

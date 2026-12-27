@@ -5,12 +5,13 @@
  ・保存：localStorage "ccs-make"（どこまで進んだか、称号）。コインは Wallet に入れる
  ・入口：MakeTut.open()  ※コンテンツのシートから呼ぶ */
 /* 街での使い方：const mk = createMake({ store, Wallet, sfx, onOpen, onClose })。開く＝mk.open()、片づけ＝mk.destroy() */
+import { chapters45, MEAN45, GRAM45 } from './make_ch45.js';
 export function createMake(HOST){
   const Wallet=HOST.Wallet;
   const MakeTut=(()=>{
   const KEY="ccs-make";
   const FACE={普通:"normal",喜ぶ:"joy",驚く:"surprise",落ち込む:"sad",焦る:"panic",考える:"think",ひらめく:"idea"};
-  const ROLE={S:"主役",V:"どうしてる？",C:"どんな感じ？",O:"相手",I:"誰に",F:"前ちょい足し",R:"後ろちょい足し",W:"場面"};
+  const ROLE={S:"主役",V:"どうしてる？",C:"どんな感じ？",O:"相手",I:"誰に",F:"前ちょい足し",R:"後ろちょい足し",W:"場面",J:"つなぐ合図",P:"貼る合図",X:"合図"};
   const TARGETS=["主役","どうしてる？","相手","文ぜんたい"];   // T：ちょい足しが詳しくしている場所
   const TYPES=["ただする文","だよ！文","何するの？文","はいどうぞ！文","関係あるよ文"];
   const TYPE_SUB={"ただする文":"〇〇がする！","だよ！文":"〇〇は〜だよ！","何するの？文":"〇〇が、何をする？","はいどうぞ！文":"誰かに、何かを渡す","関係あるよ文":"相手が、どうなる？"};
@@ -1013,14 +1014,15 @@ export function createMake(HOST){
   ];
 
   LESSONS3.forEach(l=>l.nums=true);
-  const ALL=LESSONS.concat(LESSONS2,LESSONS3);
+  const {CH4:LESSONS4,CH5:LESSONS5}=chapters45({g,b,bd,A,D,E,B,T,sum});   // 第4・5章の台本は make_ch45.js
+  const ALL=LESSONS.concat(LESSONS2,LESSONS3,LESSONS4,LESSONS5);
 
   const CHAPTERS=[
     {n:1,name:"土台をつくる",sub:"主役 → どうしてる？ → どこに向く？",lessons:LESSONS,coin:30,title:"土台ビルダー",frame:"土台"},
     {n:2,name:"土台を膨らませる",sub:"前ちょい足し ＋ 詳しくしたいもの ＋ 後ろちょい足し",lessons:LESSONS2,coin:30,title:"ちょい足し名人",frame:"ちょい足し"},
     {n:3,name:"チャンクの中身をつくる",sub:"3a つなぎ言葉 → 3b 場面 → 3c 動き → 3d 人・物 → 3e ふりかえり",lessons:LESSONS3,coin:30,title:"チャンク職人",frame:"チャンク"},
-    {n:4,name:"チャンクをつなぐ",sub:"and / because / 説明をペタッと貼る"},
-    {n:5,name:"実際に使う",sub:"話す・書く"}];
+    {n:4,name:"チャンクをつなぐ",sub:"4a and / because / when → 4b 説明をペタッと貼る",lessons:LESSONS4,coin:30,title:"つなぎの達人",frame:"つなぎ"},
+    {n:5,name:"実際に使う",sub:"5a 打ち消す・たずねる → 5b くらべる",lessons:LESSONS5,coin:30,title:"おしゃべりマスター",frame:"おしゃべり"}];
 
   /* ---------- 保存 ---------- */
   function load(){try{let x=HOST.store.get("make");if(x==null){try{x=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){x={}}}x=x||{};const o={done:x.done||{},ch:x.ch||{},titles:x.titles||[],v:4};
@@ -1036,7 +1038,7 @@ export function createMake(HOST){
 
   /* ---------- 画面 ---------- */
   const css=document.createElement("style");
-  css.textContent=`.mkApp{--jp:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;--en:"Lexend","Segoe UI",system-ui,sans-serif;--cS:#7cc4ff;--cV:#ff8f8f;--cO:#8ee6a8;--cI:#6fe0d8;--cC:#ffb870;--cP:#d6a8ff;--cT:#ffd166;--cM:#e6ecf5;--cX:#9fb0c6}
+  css.textContent=`.mkApp{--jp:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;--en:"Lexend","Segoe UI",system-ui,sans-serif;--cS:#7cc4ff;--cV:#ff8f8f;--cO:#8ee6a8;--cI:#6fe0d8;--cC:#ffb870;--cP:#d6a8ff;--cT:#ffd166;--cM:#e6ecf5;--cX:#9fb0c6;--cJ:#4fb8a6}
 
 .mkApp{position:fixed;inset:0;z-index:75;background:linear-gradient(180deg,#d4efff 0%,#eef7ff 45%,#ffeef8 100%);color:#27344f;display:flex;flex-direction:column;font-family:var(--jp);overflow:hidden}
 .mkApp{--cF:#b184f0;--cR:#d98be0;--cW:#f0b43c}
@@ -1047,7 +1049,7 @@ export function createMake(HOST){
 .mkPg{font-size:12px;color:#5b6d8c;min-width:44px;text-align:right}
 .mkBar{height:5px;background:rgba(255,255,255,.7);margin:0 12px;border-radius:3px;overflow:hidden;flex:none}
 .mkBar i{display:block;height:100%;background:linear-gradient(90deg,#7cc4ff,#ff8fc4);width:0;transition:width .3s}
-.mkBoard{flex:none;height:190px;box-sizing:border-box;overflow:visible;margin:8px 12px 0;padding:12px 8px 8px;background:rgba(255,255,255,.88);border-radius:18px;box-shadow:0 2px 10px rgba(60,90,140,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.mkBoard{flex:none;min-height:190px;box-sizing:border-box;overflow:visible;margin:8px 12px 0;padding:12px 8px 8px;background:rgba(255,255,255,.88);border-radius:18px;box-shadow:0 2px 10px rgba(60,90,140,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .mkRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;position:relative}
 .mkRow.ar{padding-bottom:46px}
 .mkRow.ar2{padding-bottom:66px}
@@ -1126,7 +1128,7 @@ body.nogram .gmT{display:none}
 .mkQ .mkRow{margin:2px 0}
 .mkArr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .mkArr span{background:#fff;border:2px solid #cfd9ea;border-radius:12px;padding:6px 9px;font:800 13px var(--jp)}
-.mkChars{flex:none;height:160px;display:flex;justify-content:space-between;align-items:flex-end;padding:4px 10px 0;position:relative}
+.mkChars{flex:0 1 160px;min-height:64px;display:flex;justify-content:space-between;align-items:flex-end;padding:4px 10px 0;position:relative}
 .mkC{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;transition:transform .25s,opacity .25s,filter .25s}
 .mkC img{max-height:100%;max-width:100%;width:auto;aspect-ratio:1/1;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(40,60,100,.25))}
 .mkC.b img{transform:scaleX(-1)}
@@ -1138,7 +1140,7 @@ body.nogram .gmT{display:none}
 .mkName.g{background:#ff7fb7}.mkName.b{background:#5aa9ff}
 .mkTxt{white-space:pre-line;font-size:16px;line-height:1.7;font-weight:700;margin-top:6px}
 .mkNext{position:absolute;right:12px;bottom:8px;color:#5aa9ff;font-size:14px;animation:mkBlink 1.2s infinite}
-.mkQt{height:190px;margin-top:8px!important;box-sizing:border-box;justify-content:center;gap:5px;padding:8px 12px}.mkQt.big{height:auto;min-height:190px}.mkQb{margin-top:4px!important;min-height:104px;box-sizing:border-box;justify-content:center}
+.mkQt{min-height:190px;margin-top:8px!important;box-sizing:border-box;justify-content:center;gap:5px;padding:8px 12px}.mkQb{margin-top:4px!important;position:relative;z-index:1;min-height:104px;box-sizing:border-box;justify-content:center}
 .mkQ{flex:none;margin:6px 12px 0;padding:12px 12px 14px;background:rgba(255,255,255,.93);border-radius:18px;box-shadow:0 2px 12px rgba(60,90,140,.2);display:flex;flex-direction:column;gap:10px}
 .mkQ .jp{font-size:19px;font-weight:800;text-align:center}
 .mkQ .tag{font-size:11px;color:#fff;background:#8a9bb8;border-radius:8px;padding:2px 8px;align-self:center}
@@ -1223,7 +1225,7 @@ body.nogram .gmT{display:none}
     cur={lesson,i:0,miss:0,t0:Date.now()};
     root.innerHTML=`<div class="mkTop"><button id="mkX">← 一覧</button><div class="mkTtl">${esc(lesson.id)}　${esc(lesson.name)}</div><div class="mkPg" id="mkPg"></div></div>
       <div class="mkBar"><i id="mkBarI"></i></div>
-      <div id="mkMain" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
+      <div id="mkMain" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto"></div>`;
     root.querySelector("#mkX").onclick=()=>{showList()};
     boardState=null;FACES={g:"普通",b:"普通"};
     step();
@@ -1245,11 +1247,12 @@ body.nogram .gmT{display:none}
   /* 文法用語の併記（だいたい同じ。カードの上のふちに、小さく）。種類・役割の名前から引く */
   const GRAM={"主役":"主語","どうしてる？":"動詞","相手":"目的語","誰に":"間接目的語","どんな感じ？":"補語","前ちょい足し":"修飾","後ろちょい足し":"修飾","場面":"副詞（句）",
     "どんな":"形容詞","だれの":"所有","どこの":"修飾","どんなふうに":"副詞","どれくらい":"副詞","いつ":"時","どこ":"場所","ジャンル":"無冠詞","具体的":"a","それ！":"the","つなぎ言葉":"前置詞","向かう先":"前置詞"};
+  Object.assign(GRAM,GRAM45);
   const gramOf=cat=>GRAM[String(cat||"").replace(/^[①②③]/,"")]||"";
   const gmHtml=cat=>{const g=gramOf(cat);return g?`<em class="gmT">${esc(g)}</em>`:""};
   const topHtml=m=>m?`<i class="mnT">${esc(m)}</i>`:"";
   const MEAN={"I:me":"私に","O:me":"私を","I:you":"あなたに","S:You":"あなた","S:I":"私","S:She":"彼女","S:she":"彼女","S:Tom":"トム","S:Mika":"ミカ","S:Birds":"鳥","S:birds":"鳥","S:Kids":"子どもたち","S:Music":"音楽","S:He":"彼","V:found":"思った","O:the book":"その本を","C:interesting":"面白い","S:cat":"ねこ","S:The cat":"そのねこ","S:the cat":"そのねこ","S:friend":"友だち","O:Tom":"トムを","O:music":"音楽を","O:flowers":"花を","O:English":"英語を","V:am":"〜だ","V:is":"〜だ","V:are":"〜だ","V:arrives":"到着する","V:calls":"呼ぶ","V:fly":"飛ぶ","V:gives":"くれる","V:likes":"好き","V:makes":"〜にする","V:ran":"走った","V:runs":"走る","V:sing":"歌う","V:sings":"歌う","V:teach":"教える","V:eats":"食べる","V:reads":"読む","V:walks":"歩く","C:happy":"幸せ","C:kind":"優しい","C:smile":"笑顔","C:tall":"背が高い","C:sleepy":"眠い","C:smart":"頭がいい","O:lunch":"昼ごはんを","O:ramen":"ラーメンを","O:presents":"プレゼントを","O:book":"本を","V:sleep":"眠る","V:sleeps":"眠る","V:like":"好き","S:cats":"ねこ","S:Ken":"ケン","S:Cats":"ねこ","S:They":"彼ら","V:waits":"待つ","V:goes":"行く","O:tennis":"テニスを","O:Osaka":"大阪を"};
-  const meanOf=(r,t)=>MEAN[r+":"+t]||"";
+  const meanOf=(r,t)=>MEAN[r+":"+t]||MEAN45[r+":"+t]||"";
   const ctrCls=c=>c==="ジャンル"?" cg":c==="具体的"?" ca":c==="それ！"?" cT":"";   // 第3章：輪郭の見せ方（点線＝ぼんやり／実線＝輪郭／二重＝それ！）
   let EQFIRST=false;   // ＝に入れかわる演出は、その絵を最初に出した時だけ動かす
   function chipHtml(c,i,s){const {r,t,sub:sub0}=tk(c);const jp=isJp(t);
@@ -1398,7 +1401,7 @@ body.nogram .gmT{display:none}
       draw();
       go.onclick=()=>{
         if(done){cur.i++;boardState=null;step();return}
-        const given=slots.map(c=>c.id);let ok=given.every((id,i)=>id===i);   // 正解のカードは 0..n-1 の番号
+        const given=slots.map(c=>c.id);const same=(x,y)=>x===y||tk(toks[x]).t===tk(toks[y]).t;let ok=given.every((id,i)=>same(id,i));   // 正解のカードは 0..n-1 の番号（as … as のように同じ文字のカードは、どちらでもよい）
         let alt=null;   // 別の正解の並び（場面を最初に置く、など）。o＝カードの番号の並び、t＝そのときの英文
         if(!ok&&s.alt){alt=s.alt.find(a=>given.length===a.o.length&&given.every((id,i)=>id===a.o[i]))||null;ok=!!alt}
         if(ok){

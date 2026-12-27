@@ -1,4 +1,4 @@
-/* チャンクストーリー（読む・聞く方のチュートリアル）。7章：主役→＝/うごき→土台→順番→おまけタグ→説明シール→全体マップ
+/* チャンクストーリー（読む・聞く方のチュートリアル）。11章：主役→＝/うごき→土台→順番→おまけタグ→説明シール→全体マップ→つなぐ→シールの続き→質問・打ち消し→くらべる（8章〜は story/chapters_more.js）
    中身は src/story/（chunkstory.js＝台本と仕組み、chunkstory.css＝見た目。クラス名は全部 cs- 付き）。
    街での使い方：const st = createStory({ base, store, report, onOpen, onClose })。開く＝st.open()、片づけ＝st.destroy()
    進み具合はこのゲームのセーブ（key: story）。報酬（コイン等）は、数字が決まるまでは付けず、できごと（story_clear など）を知らせるだけ */
