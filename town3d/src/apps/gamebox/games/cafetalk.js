@@ -16,7 +16,7 @@ const load = () => window.CafeTalk ? Promise.resolve(window.CafeTalk) : flight |
   s.onload = () => window.CafeTalk ? ok(window.CafeTalk) : no(Error('cafetalk')); s.onerror = () => { s.remove(); no(Error('cafetalk')); }; document.head.appendChild(s);
 }).catch(e => { flight = null; throw e; }));
 export default {
-  id: 'cafetalk', en: 1, title: 'カフェで英会話', icon: '☕', desc: 'お試し版。声で注文してみよう',
+  id: 'cafetalk', en: 1, title: 'カフェで英会話', icon: '☕', desc: 'お試し版。言い回しを練習して、声で注文しよう',
   start({ host, ...o }) {
     let game, live = true; const info = document.createElement('div');
     info.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:900;background:#fff3df;z-index:2'; host.appendChild(info);

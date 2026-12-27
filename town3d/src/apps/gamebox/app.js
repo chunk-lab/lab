@@ -246,7 +246,7 @@ export const gameboxApp = {
     function cafeOpen() {
       clear(); ctx.setTitle(cafetalk.title);
       const host = document.createElement('div'); host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; root.appendChild(host);
-      cur = cafetalk.start({ host, sfx, start: () => act(cafetalk), learn: d => ctx.emit('learn', d), exit: () => home(),
+      cur = cafetalk.start({ host, sfx, start: () => act(cafetalk), learn: d => ctx.emit('learn', d), exit: () => home(), memo: { get: () => st.get('cafe') || {}, set: v => st.set('cafe', v) },
         finish(sec) { act(null); ctx.emit('done', { play: 'gamebox.en', game: cafetalk.id, min: Math.round(sec / 6) / 10 }); } });
     }
     function setup(G) {
