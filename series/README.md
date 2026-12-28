@@ -36,6 +36,11 @@ export default {
 
 ## 共通の辞書と読む画面
 - 前置詞・副詞のコアイメージ：`core/coreimg.js`（41語・全アプリ共通）。形は `core/coreimg_data.js` の1か所だけで、`tools/coreimg.py` が `data/coreimg/preposition-core.pdf` から作る。アプリごとに別の前置詞の絵を描かない。単語の意味を見せる所では `coreImg(言葉)` を置く（41語以外は空）。
+- **動くコアイメージ（共通の素材）**：`core/coremotion.js`（同じ41語）。図を貼るだけでなく、動きで意味を見せる所はこれを使う。アプリごとに別の動きを作らない。
+  - 使い方：`coreMove('with')`＝くり返し動く。`coreMove('with',{once:1})`＝読んだ瞬間に1回だけ動いて最後の形で止まる。画像ファイルでほしいときは `data/coreimg/motion/<語>.svg`（`<img>` でも動く。空白は `-`）。
+  - 決まり：青い玉＝注目するもの、灰色＝基準、うすい玉・点線の丸＝もといた所。前半で動き、後半は最後の形で止まる。with＝離れた2つの玉が寄ってきて、くっつき、楕円で囲まれる。
+  - off だけはPDFから変えた：板の上から山なりにピョンとはみ出す（真上に離れると up と見分けがつかないため）。止まった図も同じ形。
+  - 直すとき：動きは `tools/coremotion.mjs` の表、止まった図は `tools/coreimg.py`。`coremotion_data.js` と `motion/` は自動で作るので手で直さない。位置・時間は前もって決めた数字の CSS だけで、アプリでは計算しない。
 - 辞書：`tools/build_dict.py` が `data/dict/` の チャンクチャンクの2000語（手直し済み・最優先）＋約1万語＋英語脳アプリの辞書（約2.9万語）＋熟語 を1つにまとめて `core/dict/data.js` を作る（組み立てのたびに自動）。意味を直すときは材料のほうを直す。
 - 読む画面：`core.reader.open(story, opts)`。チャンクの色・単語/チャンクのタップ（発音＋品詞・意味）・訳・読み上げ・範囲の問題と選択肢の問題・答え合わせ・全文の読み上げ。中身は `core/reader.js`、見た目は `core/reader.css`、文の書き方と採点は `core/chunk.js`。
 - 単語ドリルのカード（短い訳）は、同じ材料から `games/stream/tools/build_words2.py` が作る（長文で引く意味とドリルの訳は分けてある）。

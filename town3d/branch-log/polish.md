@@ -1,6 +1,15 @@
 # polish
 
 - ブランチ　polish
+- 土台　polish @ a9a2a0d606a12e6e090feafda77fd5d963e1c3db
+- 最終更新　2026-12-28 17:00:45（日本時間）
+- 内容　コアイメージ41語の「動き」を全アプリ共通の素材として追加（series/core/coremotion.js の coreMove、1語1ファイルの series/data/coreimg/motion/*.svg、作る道具 series/tools/coremotion.mjs）。off の図は up と区別するため、山なりにはみ出す形へ変更（止まった図も）。使い方は series/README.md。各画面はまだ止まった図のまま。
+- 状態　統合アプリの組み立てOK。41語のコマ割りを目で確認。画面への組み込みは未。実機は未確認。
+- 計算　check_calc.mjs で今回の追加分は0(出る4か所は以前からの釣り・glbchar)。
+
+## 前回
+
+- ブランチ　polish
 - 土台　polish @ e3ed0a801429fec9147e33a1f11f7373552639fb
 - 最終更新　2026-12-28 16:04:56（日本時間）
 - 内容　前置詞・副詞のコアイメージ41語（ユーザーのPDF）を全アプリ共通の1セットにした（series/core/coreimg.js・coreimg_data.js）。読む画面の単語タップ、勉強ノート、フラッシュカード、使ってみる、カードの解説、英ラボの単語クイズと位置の選択、ことばノート、そら君ノート、住人との会話の単語選択、英語の釣りの答え合わせに表示。41語にない言葉では何も出ない。
