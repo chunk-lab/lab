@@ -1,3 +1,4 @@
+import {COREMOTION} from '../../../../core/coremotion_data.js';
 // All maps use the same 112 x 64 field in the chooser and the sentence.
 // Warm = subject / moving part. Cool = reference or existing situation.
 const tea='#117965',sky='#ceebdf',sun='#df6322',ink='#254568',red='#c24445',paper='#fffdf5';
@@ -215,6 +216,13 @@ const prefixes='in front of|on top of|across from|along with|instead of|in spite
 const adjectives=new Set('quiet loud fast slow gentle happy sad kind beauty polite fun awake sweet comfort embarrass unique regular exact fresh old high low big small long strong bright shine dark easy important different difference equal soft hot cold clean dirty empty safe dangerous danger clear near far'.split(' '));
 const start=new RegExp('^('+prefixes+')\\b','i');
 const inside=new RegExp('\\s('+prefixes+')\\s','i');
+// 前置詞・副詞は、全アプリ共通の動くコアイメージ(core/coremotion.js)の言葉に直す。ない言葉(near / behind など)は空
+export function coreWord(pre,phrase=''){
+ const k=String(pre||'').toLowerCase();
+ if(k==='for'&&/^for (?:me|us)\b/i.test(phrase))return 'for me';
+ const w=({onto:'on','out of':'out',out:'out',round:'around',towards:'toward','away from':'away',throughout:'through'})[k]||(Object.hasOwn(aliases,k)?aliases[k]:k);
+ return Object.hasOwn(COREMOTION,w)?w:'';
+}
 export function descriptor(s,opts){
  const parts=s.tokens.filter(a=>!opts.hidden?.has(a.role));
  const candidates=[...parts].reverse();
@@ -222,6 +230,8 @@ export function descriptor(s,opts){
  if(active&&(opts.sequence||active.role!=='verb'))candidates.unshift(active);
  for(const p of candidates){
    const en=p.en.toLowerCase().replace(/[.,!?]+$/,'');
+   // pleased with… / good at… は、形容詞は人や物の絵に出ているので、下の段には前置詞のコアを出す
+   if(p.role==='state'&&!start.test(en)){const pre=inside.exec(en)?.[1],core=coreWord(pre,en);if(core&&pre!=='of')return {p,en,pre,core,phrase:en}}
    if(['state','manner','freq','intens'].includes(p.role)&&
      (lex.has(en.replace(/^(?:very|too|so|really|quite|rather|extremely|much|more|most|unusually) /,''))||Object.hasOwn(count,en)))return {p,en};
    if(/^(subj|obj|thing|state|manner|freq|intens)$/.test(p.role)){
@@ -240,6 +250,7 @@ export function descriptor(s,opts){
    let pre=(first||p.role==='state'&&start.test(en)?start:/^(subj|obj|thing|state)$/.test(p.role)?inside:null)?.exec(en)?.[1];
    if(!pre&&p.role==='verb'&&s.verb==='phrase'&&/^(jump|walk|run|climb|fall|fly|swim|go|come|move|ride|travel|step|drive|turn|flow|roll)$/.test(s.word))pre=en.match(/\b(across|through|past|off|onto|into|out of|along|around|towards?)$/)?.[1];
    if(!pre)continue;
+   const core=coreWord(pre,en);
    const duration=/\b(years?|months?|days?|minutes?|hours?|weeks?|seconds?|a long time|a while)\b/.test(en);
    const time=p.role==='time'||duration||/^(at (night|noon|dawn|midnight)|on (sun|mon|tue|wed|thu|fri|sat)|in (the (morning|evening|afternoon)|\d{4}))/.test(en);
    if(pre==='for'&&duration)pre='span';
@@ -248,10 +259,10 @@ export function descriptor(s,opts){
    if(time&&pre==='on')pre='date';
    if(pre==='by'&&time)pre='deadline';
    if(pre==='at'&&time)pre='instant';
-   if(pre==='by'&&p.role==='manner'||pre==='with'&&/\b(hands?|tool|knife|pen|spoon|pencil|scissors|brush)\b/.test(en))return {p,en:'use'};
-   if(pre==='of'&&/\bmade of\b/.test(en))return {p,en:'build'};
-   if(pre==='from'&&/\b(clay|wood|milk|wheat|metal|paper|flour|cotton)\b/.test(en))return {p,en:'change'};
-   return {p,en,pre,time};
+   if(pre==='by'&&p.role==='manner'||pre==='with'&&/\b(hands?|tool|knife|pen|spoon|pencil|scissors|brush)\b/.test(en))return {p,en:'use',core,phrase:en};
+   if(pre==='of'&&/\bmade of\b/.test(en))return {p,en:'build',core,phrase:en};
+   if(pre==='from'&&/\b(clay|wood|milk|wheat|metal|paper|flour|cotton)\b/.test(en))return {p,en:'change',core,phrase:en};
+   return {p,en,pre,time,core,phrase:en};
  }
 }
 export function detail(g,a,x,y,d,t){

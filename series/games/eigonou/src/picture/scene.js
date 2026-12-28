@@ -1,3 +1,4 @@
+import {coreMove} from '../../../../core/coremotion.js';
 import {planPlayback,closingScenes,overview,createTrail,orderSpeed,speedPicker} from './playback.js';
 import {createOrderText} from './orderText.js';
 import {ENV} from '../env.js';
@@ -47,6 +48,20 @@ export function createScene(root,failed,hit){
      refreshSound?.();
    }
  });
+ // 前置詞・副詞は共通のコアイメージ。前もって作った動き(CSS)を重ねて置き、言葉が変わったときだけ入れかえる
+ const cores={},coreSeen=new Set();
+ function placeCore(slot,word,phrase,x,y,width){
+   if(!word)return false;
+   let c=cores[slot];
+   if(!c){c=cores[slot]={node:document.createElement('div'),key:'',box:''};c.node.className='lab-core';c.node.setAttribute('aria-hidden','true');layer.insertBefore(c.node,canvas.nextSibling)}
+   coreSeen.add(slot);
+   const key=[revision,word,phrase].join('|'),box=[x,y,width].map(Math.round).join('|');
+   if(c.key!==key){c.key=key;c.node.innerHTML=coreMove(word,{once:1})}
+   if(c.box!==box){c.box=box;c.node.style.cssText=`left:${x}px;top:${y}px;width:${width}px`}
+   if(c.node.hidden)c.node.hidden=false;
+   return true;
+ }
+ function clearCores(){for(const slot in cores)if(!coreSeen.has(slot)&&cores[slot].key){cores[slot].key='';cores[slot].node.hidden=true;cores[slot].node.innerHTML=''}}
  let requested=false;
  const playButton=document.createElement('button');
  playButton.type='button';playButton.className='lab-run';
@@ -144,9 +159,10 @@ export function createScene(root,failed,hit){
    const content=!sequence&&s.key==='m'&&!s.obj&&!s.neg&&!s.passive&&
      /^(like|love|enjoy|want|hope|plan|decide|need|try|start|begin|learn|prefer)$/.test(s.word)
        ?data.model.scenes.comp:null;
-   hits.length=0;
+   hits.length=0;coreSeen.clear();
    if(closing)overview(g,w,h,closing,data.model,hits,labPaint,hasTimeBar);
-   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),core:mount===host?placeCore:null,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   clearCores();
    const progress=sequence?(step+clock)/sequence.length:clock;
    if(sequence){const mode=quick?'through':'order';if(layer.dataset.playback!==mode)layer.dataset.playback=mode}
    else if(layer.dataset.playback)delete layer.dataset.playback;

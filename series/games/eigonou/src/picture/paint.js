@@ -1,4 +1,4 @@
-import {concept,relation,descriptor,detail} from './concept.js';
+import {concept,relation,descriptor,detail,coreWord} from './concept.js';
 import {goal,target,locationPin,application} from './links.js';
 import {regionalSpeech,peopleSetting,actorSetting,objectSetting,pirateHat} from './qualified.js';
 import {reaction} from './reaction.js';
@@ -210,6 +210,7 @@ export const labPaint=(()=>{
      if(s.neg||s.question)label(s.neg?'×':'?',w*.955,base,13,s.neg?red:inkT,15);
    }
    function space(x,y,d,what,p){
+     if(opts.core?.('mid',coreWord(what,focus==='sobj'?s.sobj:s.place),focus==='sobj'?s.sobj:s.place,x,y,d*1.15))return;
      relation(g,what,x,y,d,p);
    }
    function members(names,x,y,radius){
@@ -1209,9 +1210,9 @@ export const labPaint=(()=>{
      const kin=to&&/\b(grandmother|grandfather|grandma|grandpa|mother|father|mom|dad|brother|sister|daughter|son|aunt|uncle)$/.test(cue.en)&&profile(cue.en.slice(3));
      const recipient=to&&(s.locationCast?.[0]||(kin&&(kin.woman?'she':'he')));
      if(recipient){
-       detail(g,cue,x-w*.25,y,sz*.78,progress);
+       if(!opts.core?.('shelf',cue.core,cue.phrase,w*.19,y,Math.min(w*.29,sz*.95)))detail(g,cue,x-w*.25,y,sz*.78,progress);
        avatar(recipient,x-w*.086,y,sz*.17,true,kin||s.wardrobe?.place?.[0]);
-     }else detail(g,cue,x-w*.20,y,sz,progress);
+     }else if(!opts.core?.('shelf',cue.core,cue.phrase,w*.235,y,Math.min(w*.38,sz*1.05)))detail(g,cue,x-w*.20,y,sz,progress);
      pill(text,x+w*.20,y,teal,w*.51,focus===cue.p.role,Math.min(14,shelf*.24));
      mark(cue.p.role,x,y,w*.43,shelf*.44);
    }

@@ -1,6 +1,15 @@
 # polish
 
 - ブランチ　polish
+- 土台　polish @ 91d720e37e66cdfcdb1153d95f13916b163d4c3f
+- 最終更新　2026-12-29 01:30:15（日本時間）
+- 内容　英ラボの例文の絵で、下の段（と、位置を中央に描く形）の前置詞・副詞の図を、共通の動くコアイメージ（core/coremotion）に替えた。言葉が来たときに1回動いて止まる。pleased with… / good at… のように形容詞に続く前置詞でも出す。共通の41語にない near / behind / outside / past / in front of は今までの図のまま。
+- 状態　スマホ幅Chromiumで、語順再生を9文（for through with from on in at without to）確認。全文は見ていない。実機は未確認。自動テストは前回と同じ（落ちる2件は以前から）。
+- 計算　動きは前もって作ったCSSを出すだけで、足した計算はない。置く場所は、元の絵が決めた画面の大きさに合わせて入れる。check_calc.mjs は町だけの点検で、英ラボは対象外。
+
+## 前回
+
+- ブランチ　polish
 - 土台　polish @ b597ba1342615bf700ce1bdb21dfa3fe4bd139b7
 - 最終更新　2026-12-29 00:33:12（日本時間）
 - 内容　英ラボに「絵で組み立てる画面」（試用21。codex/eigolabo-picture @ 79e95b1 を合流）と、物・店・町などが主語の have 118場面の絵の直し（試用22。picture/paint.js の heldInside）を入れた。初回の案内（episode-practice.js）は、語のタブがしまわれて押す所を見失っていたので、主役と動きを変える間だけ開く。例文の鍵（セットの解放）は今まで通り。前の「骨組み」の画面は … のメニューから使える。
