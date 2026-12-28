@@ -1,0 +1,207 @@
+{
+"on": [
+"<path d=\"M78.5 9.3L84.8 9.3C85.8 9.3 86.6 10.1 86.6 11.1L86.6 66.9C86.6 67.9 85.8 68.7 84.8 68.7L78.5 68.7C77.5 68.7 76.7 67.9 76.7 66.9L76.7 11.1C76.7 10.1 77.5 9.3 78.5 9.3Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M76.7 39C76.7 45.5 71.5 50.7 65.1 50.7C58.6 50.7 53.4 45.5 53.4 39C53.4 32.5 58.6 27.3 65.1 27.3C71.5 27.3 76.7 32.5 76.7 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"接触",
+"進行中・バス・日付・曜日"
+],
+"off": [
+"<path d=\"M22.4 51.6L117.6 51.6C118.6 51.6 119.4 52.4 119.4 53.4L119.4 60.6C119.4 61.6 118.6 62.4 117.6 62.4L22.4 62.4C21.4 62.4 20.6 61.6 20.6 60.6L20.6 53.4C20.6 52.4 21.4 51.6 22.4 51.6Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M77.2 22.8C77.2 26.8 74 30 70 30C66 30 62.8 26.8 62.8 22.8C62.8 18.8 66 15.6 70 15.6C74 15.6 77.2 18.8 77.2 22.8Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M70 38.1L70 32.7\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M73.3 38.1L70 32.7L66.7 38.1\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"完全に離れている",
+""
+],
+"in": [
+"<path d=\"M33.6 17.4L86.6 17.4L106.4 30L106.4 60.6L53.4 60.6L33.6 48Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M33.6 17.4L53.4 30L106.4 30M53.4 30L53.4 60.6\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M86.6 17.4L86.6 48L106.4 60.6M33.6 48L86.6 48\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-dasharray=\"3.6 3.6\"/><path d=\"M78.5 41.7C78.5 45.7 75.3 48.9 71.3 48.9C67.4 48.9 64.2 45.7 64.2 41.7C64.2 37.7 67.4 34.5 71.3 34.5C75.3 34.5 78.5 37.7 78.5 41.7Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"立体的な空間の中",
+"車・〜後・月・年・季節"
+],
+"at": [
+"<path d=\"M70 14.3L70 63.7\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-dasharray=\"3.6 3.6\"/><path d=\"M43 39.4L97 39.4\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-dasharray=\"3.6 3.6\"/><path d=\"M76.3 39.4C76.3 42.9 73.5 45.7 70 45.7C66.5 45.7 63.7 42.9 63.7 39.4C63.7 36 66.5 33.2 70 33.2C73.5 33.2 76.3 36 76.3 39.4Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"点",
+"時刻(6時、12時など)"
+],
+"by": [
+"<path d=\"M60.6 18.8L97.4 18.8C98.4 18.8 99.2 19.6 99.2 20.6L99.2 57.4C99.2 58.4 98.4 59.2 97.4 59.2L60.6 59.2C59.6 59.2 58.8 58.4 58.8 57.4L58.8 20.6C58.8 19.6 59.6 18.8 60.6 18.8Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M53.4 41.2C53.4 44.7 50.6 47.5 47.1 47.5C43.6 47.5 40.8 44.7 40.8 41.2C40.8 37.8 43.6 35 47.1 35C50.6 35 53.4 37.8 53.4 41.2Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"近く・そば・直前",
+"直前まで・強調・手段・方法・〜までには(それ以前ならいつでも)"
+],
+"beside": [
+"<path d=\"M45.3 17.9L77.6 17.9C78.6 17.9 79.4 18.7 79.4 19.7L79.4 58.3C79.4 59.3 78.6 60.1 77.6 60.1L45.3 60.1C44.3 60.1 43.5 59.3 43.5 58.3L43.5 19.7C43.5 18.7 44.3 17.9 45.3 17.9Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M96.5 39.4C96.5 43.4 93.3 46.6 89.3 46.6C85.4 46.6 82.1 43.4 82.1 39.4C82.1 35.5 85.4 32.3 89.3 32.3C93.3 32.3 96.5 35.5 96.5 39.4Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"そばにいる",
+""
+],
+"above": [
+"<path d=\"M53.8 46.2L86.2 46.2C87.2 46.2 88 47 88 48L88 59.7C88 60.7 87.2 61.5 86.2 61.5L53.8 61.5C52.8 61.5 52 60.7 52 59.7L52 48C52 47 52.8 46.2 53.8 46.2Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M78.1 23.7C78.1 27.7 74.9 30.9 70.9 30.9C66.9 30.9 63.7 27.7 63.7 23.7C63.7 19.7 66.9 16.5 70.9 16.5C74.9 16.5 78.1 19.7 78.1 23.7Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"位置関係で上",
+""
+],
+"below": [
+"<path d=\"M53.8 16.1L86.2 16.1C87.2 16.1 88 16.9 88 17.9L88 29.6C88 30.6 87.2 31.4 86.2 31.4L53.8 31.4C52.8 31.4 52 30.6 52 29.6L52 17.9C52 16.9 52.8 16.1 53.8 16.1Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M78.1 54.7C78.1 58.7 74.9 61.9 70.9 61.9C66.9 61.9 63.7 58.7 63.7 54.7C63.7 50.8 66.9 47.5 70.9 47.5C74.9 47.5 78.1 50.8 78.1 54.7Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"位置関係で下",
+""
+],
+"over": [
+"<path d=\"M42.1 37.7L97.9 37.7C98.9 37.7 99.7 38.5 99.7 39.5L99.7 68.2C99.7 69.2 98.9 70 97.9 70L42.1 70C41.1 70 40.3 69.2 40.3 68.2L40.3 39.5C40.3 38.5 41.1 37.7 42.1 37.7Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M15.2 45.7C51.7 8 88.3 8 124.8 45.7C127.3 48.2 127.3 52.3 124.8 54.7C122.4 57.2 118.3 57.2 115.8 54.7C85.3 23 54.7 23 24.2 54.7C21.7 57.2 17.6 57.2 15.2 54.7C12.7 52.3 12.7 48.2 15.2 45.7Z\" fill=\"#247dcc\" fill-opacity=\"0.12\" stroke=\"#247dcc\" stroke-width=\"1.08\" stroke-opacity=\"0.65\"/>",
+"上から全体を覆う",
+"出来事を乗り越える・半分・支配・一通り・出来事→結果"
+],
+"under": [
+"<path d=\"M34.9 12.9L105.1 12.9C106.1 12.9 106.9 13.7 106.9 14.7L106.9 21.9C106.9 22.9 106.1 23.7 105.1 23.7L34.9 23.7C33.9 23.7 33.1 22.9 33.1 21.9L33.1 14.7C33.1 13.7 33.9 12.9 34.9 12.9Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M33.1 23.7L106.9 23.7L119.4 65.1L20.6 65.1Z\" fill=\"#247dcc\" fill-opacity=\"0.12\" stroke=\"#247dcc\" stroke-width=\"1.08\" stroke-opacity=\"0.65\"/><path d=\"M76.3 46.2C76.3 49.7 73.5 52.5 70 52.5C66.5 52.5 63.7 49.7 63.7 46.2C63.7 42.7 66.5 39.9 70 39.9C73.5 39.9 76.3 42.7 76.3 46.2Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"下に及ぶ範囲",
+"支配・影響"
+],
+"within": [
+"<path d=\"M117.6 39C117.6 54.9 96.3 67.8 70 67.8C43.7 67.8 22.4 54.9 22.4 39C22.4 23.1 43.7 10.2 70 10.2C96.3 10.2 117.6 23.1 117.6 39Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M93.4 46.2C93.4 50.2 90.1 53.4 86.2 53.4C82.2 53.4 79 50.2 79 46.2C79 42.2 82.2 39 86.2 39C90.1 39 93.4 42.2 93.4 46.2Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"ある範囲の中",
+""
+],
+"for": [
+"<path d=\"M36 39L98 3.9C110.3 25.7 110.3 52.3 98 74.1Z\" fill=\"#247dcc\" fill-opacity=\"0.12\" stroke=\"#247dcc\" stroke-width=\"1.08\" stroke-opacity=\"0.65\"/><path d=\"M48.5 35.4L80.9 35.4L80.9 29.1L99.8 39L80.9 48.9L80.9 42.6L48.5 42.6Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M42.3 39C42.3 42.5 39.4 45.3 36 45.3C32.5 45.3 29.7 42.5 29.7 39C29.7 35.5 32.5 32.7 36 32.7C39.4 32.7 42.3 35.5 42.3 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"ある方向へ広がる",
+"目的・目標・交換・期間の間ずっと"
+],
+"to": [
+"<path d=\"M13.8 39C13.8 41 12.2 42.6 10.2 42.6C8.2 42.6 6.6 41 6.6 39C6.6 37 8.2 35.4 10.2 35.4C12.2 35.4 13.8 37 13.8 39Z\" fill=\"#69737c\"/><path d=\"M21 35.4L96.5 35.4\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M21 42.6L96.5 42.6\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M89.3 28.2L102.8 39L89.3 49.8\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M102.8 23.7L133.4 23.7L133.4 54.3L102.8 54.3Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"行き着く先(到達点)",
+""
+],
+"toward": [
+"<path d=\"M22.8 39C22.8 42 20.4 44.4 17.4 44.4C14.4 44.4 12 42 12 39C12 36 14.4 33.6 17.4 33.6C20.4 33.6 22.8 36 22.8 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M26.4 39L83 39\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M77.7 42.3L83 39L77.7 35.7\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M110.9 26.4L126.2 26.4C127.2 26.4 128 27.2 128 28.2L128 49.8C128 50.8 127.2 51.6 126.2 51.6L110.9 51.6C109.9 51.6 109.1 50.8 109.1 49.8L109.1 28.2C109.1 27.2 109.9 26.4 110.9 26.4Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/>",
+"ただの方向",
+""
+],
+"from": [
+"<path d=\"M48 39C48 47.9 40.7 55.2 31.8 55.2C22.9 55.2 15.6 47.9 15.6 39C15.6 30.1 22.9 22.8 31.8 22.8C40.7 22.8 48 30.1 48 39Z\" fill=\"#247dcc\" fill-opacity=\"0.12\" stroke=\"#247dcc\" stroke-width=\"1.08\" stroke-opacity=\"0.65\"/><path d=\"M38.1 39C38.1 42.5 35.3 45.3 31.8 45.3C28.3 45.3 25.5 42.5 25.5 39C25.5 35.5 28.3 32.7 31.8 32.7C35.3 32.7 38.1 35.5 38.1 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M44.4 39L124.4 39\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M119 42.3L124.4 39L119 35.7\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"起点から離れる",
+"起点に焦点"
+],
+"away": [
+"<path d=\"M20.6 38.1L60.2 38.1C61.2 38.1 62 38.9 62 39.9L62 66.9C62 67.9 61.2 68.7 60.2 68.7L20.6 68.7C19.6 68.7 18.8 67.9 18.8 66.9L18.8 39.9C18.8 38.9 19.6 38.1 20.6 38.1Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M46.7 53.4C46.7 57.4 43.5 60.6 39.5 60.6C35.5 60.6 32.3 57.4 32.3 53.4C32.3 49.4 35.5 46.2 39.5 46.2C43.5 46.2 46.7 49.4 46.7 53.4Z\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-dasharray=\"3.6 3.6\"/><path d=\"M44.9 47.1C66.5 2.1 96.1 22.8 120.4 75.9\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M115.2 72.3L120.4 75.9L121.2 69.6\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"特定の物・場所・人から離れる",
+"不在・減少"
+],
+"beyond": [
+"<path d=\"M67.3 37.2L67.3 69.6\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26 57C26 60 23.5 62.4 20.6 62.4C17.6 62.4 15.2 60 15.2 57C15.2 54 17.6 51.6 20.6 51.6C23.5 51.6 26 54 26 57Z\" fill=\"#69737c\"/><path d=\"M28.6 53.4C54.4 8.4 82 8.4 111.3 53.4\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M105.7 50.7L111.3 53.4L111.2 47.1\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M124.8 57C124.8 60 122.4 62.4 119.4 62.4C116.5 62.4 114 60 114 57C114 54 116.5 51.6 119.4 51.6C122.4 51.6 124.8 54 124.8 57Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"境界線を越える",
+""
+],
+"up": [
+"<path d=\"M27.7 66.9L112.3 66.9\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M75.4 59.7C75.4 62.7 73 65.1 70 65.1C67 65.1 64.6 62.7 64.6 59.7C64.6 56.7 67 54.3 70 54.3C73 54.3 75.4 56.7 75.4 59.7Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M70 50.7L70 11.1\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M73.3 16.5L70 11.1L66.7 16.5\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"上昇",
+"不足を補う・完全に・接近"
+],
+"down": [
+"<path d=\"M27.8 67.3L112.2 67.3\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M75.4 16.1C75.4 19.1 73 21.5 70 21.5C67 21.5 64.6 19.1 64.6 16.1C64.6 13.1 67 10.7 70 10.7C73 10.7 75.4 13.1 75.4 16.1Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M70 25.1L70 62.8\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M66.7 57.5L70 62.8L73.3 57.5\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"下降",
+"完全に・消失・停止"
+],
+"against": [
+"<path d=\"M86.6 10.7L86.6 67.3\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M15.6 39.5L79.4 39.5\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M74.1 42.7L79.4 39.5L74.1 36.2\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M124.4 39.5L91.1 39.5\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M96.5 36.2L91.1 39.5L96.5 42.7\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"向かい合う力",
+"止まっているものでもよい"
+],
+"into": [
+"<path d=\"M57.4 60.1L57.4 14.3L83.5 26L83.5 71.8\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M57.4 14.3L38.5 6.2L38.5 50.2L57.4 60.1Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M45.7 30.5C45.7 31.5 44.9 32.3 43.9 32.3C42.9 32.3 42.1 31.5 42.1 30.5C42.1 29.5 42.9 28.7 43.9 28.7C44.9 28.7 45.7 29.5 45.7 30.5Z\" fill=\"#69737c\"/><path d=\"M132.9 33.2C132.9 44.6 128.1 53.8 122.1 53.8C116.2 53.8 111.3 44.6 111.3 33.2C111.3 21.7 116.2 12.5 122.1 12.5C128.1 12.5 132.9 21.7 132.9 33.2Z\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-dasharray=\"3.6 3.6\"/><path d=\"M17.9 61.9C17.9 64.9 15.5 67.3 12.5 67.3C9.5 67.3 7.1 64.9 7.1 61.9C7.1 58.9 9.5 56.5 12.5 56.5C15.5 56.5 17.9 58.9 17.9 61.9Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M20.6 60.1L122.1 33.2\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M117.8 37.7L122.1 33.2L116.1 31.4\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"中に入り込む",
+"扉の向こうの別世界・変化"
+],
+"out": [
+"<path d=\"M16.1 11.6L70.9 11.6C71.9 11.6 72.7 12.4 72.7 13.4L72.7 64.6C72.7 65.6 71.9 66.4 70.9 66.4L16.1 66.4C15.1 66.4 14.3 65.6 14.3 64.6L14.3 13.4C14.3 12.4 15.1 11.6 16.1 11.6Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M47.5 38.5C47.5 41.5 45.1 43.9 42.1 43.9C39.2 43.9 36.7 41.5 36.7 38.5C36.7 35.6 39.2 33.2 42.1 33.2C45.1 33.2 47.5 35.6 47.5 38.5Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M52 38.5L125.7 38.5\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120.4 41.8L125.7 38.5L120.4 35.3\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"中から外へ出る",
+"出現・強調・最後まで(完全に)・逸脱・中断"
+],
+"through": [
+"<path d=\"M28.7 19.2L114.9 19.2C120.9 19.2 125.7 28.1 125.7 39C125.7 49.9 120.9 58.8 114.9 58.8L28.7 58.8C22.7 58.8 17.9 49.9 17.9 39C17.9 28.1 22.7 19.2 28.7 19.2Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M39.4 39C39.4 49.9 34.6 58.8 28.7 58.8C22.7 58.8 17.9 49.9 17.9 39C17.9 28.1 22.7 19.2 28.7 19.2C34.6 19.2 39.4 28.1 39.4 39Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M125.7 39C125.7 49.9 120.9 58.8 114.9 58.8C109 58.8 104.2 49.9 104.2 39C104.2 28.1 109 19.2 114.9 19.2C120.9 19.2 125.7 28.1 125.7 39Z\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-dasharray=\"3.6 3.6\"/><path d=\"M10.7 39C10.7 41.5 8.7 43.5 6.2 43.5C3.7 43.5 1.7 41.5 1.7 39C1.7 36.5 3.7 34.5 6.2 34.5C8.7 34.5 10.7 36.5 10.7 39Z\" fill=\"#69737c\"/><path d=\"M11.6 39L45.7 39\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M45.7 39L67.3 39\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M77.2 39C77.2 42 74.8 44.4 71.8 44.4C68.8 44.4 66.4 42 66.4 39C66.4 36 68.8 33.6 71.8 33.6C74.8 33.6 77.2 36 77.2 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M79 39L138.3 39\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M133 42.3L138.3 39L133 35.7\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"入る→通過する→抜ける",
+"トンネル(入口は含まない)・過程・経験・終了・克服・完全に"
+],
+"across": [
+"<path d=\"M30.4 16.5L127.5 16.5L109.6 61.5L12.5 61.5Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.35\" stroke-linejoin=\"round\"/><path d=\"M26 39C26 41.5 23.9 43.5 21.5 43.5C19 43.5 17 41.5 17 39C17 36.5 19 34.5 21.5 34.5C23.9 34.5 26 36.5 26 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M27.7 39L118.5 39\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M113.2 42.3L118.5 39L113.2 35.7\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"端から端まで横切る",
+"交差・幅"
+],
+"along": [
+"<path d=\"M7.1 51.6C39.4 12 75.4 64.2 134.7 20.1\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M8.9 59.7C41.2 20.1 77.2 72.3 136.5 28.2\" stroke=\"#69737c\" stroke-width=\"1.53\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12.5 39C12.5 41.5 10.5 43.5 8 43.5C5.5 43.5 3.5 41.5 3.5 39C3.5 36.5 5.5 34.5 8 34.5C10.5 34.5 12.5 36.5 12.5 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M14.3 34.5C43 5.7 79.9 50.7 125.7 10.2\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M123.9 16.2L125.7 10.2L119.5 11.3\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"平行に沿って進む",
+"一緒・仲が良い"
+],
+"about": [
+"<path d=\"M112.2 39C112.2 53.9 93.3 66 70 66C46.7 66 27.8 53.9 27.8 39C27.8 24.1 46.7 12 70 12C93.3 12 112.2 24.1 112.2 39Z\" fill=\"#247dcc\" fill-opacity=\"0.12\" stroke=\"#247dcc\" stroke-width=\"1.08\" stroke-opacity=\"0.65\"/><path d=\"M77.2 39C77.2 43 74 46.2 70 46.2C66 46.2 62.8 43 62.8 39C62.8 35 66 31.8 70 31.8C74 31.8 77.2 35 77.2 39Z\" fill=\"#69737c\"/><path d=\"M46.6 29.1C46.6 31.1 45 32.7 43 32.7C41 32.7 39.4 31.1 39.4 29.1C39.4 27.1 41 25.5 43 25.5C45 25.5 46.6 27.1 46.6 29.1Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M97 50.7C97 52.7 95.4 54.3 93.4 54.3C91.4 54.3 89.8 52.7 89.8 50.7C89.8 48.7 91.4 47.1 93.4 47.1C95.4 47.1 97 48.7 97 50.7Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M106 24.6C106 26.6 104.3 28.2 102.4 28.2C100.4 28.2 98.8 26.6 98.8 24.6C98.8 22.6 100.4 21 102.4 21C104.3 21 106 22.6 106 24.6Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/><path d=\"M58.3 57C58.3 59 56.7 60.6 54.7 60.6C52.7 60.6 51.1 59 51.1 57C51.1 55 52.7 53.4 54.7 53.4C56.7 53.4 58.3 55 58.3 57Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.35\"/>",
+"〜の周辺",
+""
+],
+"around": [
+"<path d=\"M77.4 37.9C77.4 42.3 73.7 46 69.3 46C64.8 46 61.2 42.3 61.2 37.9C61.2 33.4 64.8 29.8 69.3 29.8C73.7 29.8 77.4 33.4 77.4 37.9Z\" fill=\"#69737c\"/><path d=\"M70.2 9.1C85.4 9.1 99.2 16.1 105 26.9C110.9 37.6 107.7 50 96.9 58.2C86.1 66.4 69.8 68.9 55.7 64.4C41.6 60 32.4 49.5 32.4 37.9\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M35.7 43.2L32.4 37.9L29.1 43.2\" stroke=\"#247dcc\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"周辺をぐるっと回る",
+"円・時計・角を曲がる"
+],
+"between": [
+"<path d=\"M22.1 18.5L44.4 18.5C45.3 18.5 46.1 19.3 46.1 20.2L46.1 57.8C46.1 58.7 45.3 59.5 44.4 59.5L22.1 59.5C21.2 59.5 20.4 58.7 20.4 57.8L20.4 20.2C20.4 19.3 21.2 18.5 22.1 18.5Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-linejoin=\"round\"/><path d=\"M95.6 18.5L117.8 18.5C118.8 18.5 119.6 19.3 119.6 20.2L119.6 57.8C119.6 58.7 118.8 59.5 117.8 59.5L95.6 59.5C94.7 59.5 93.9 58.7 93.9 57.8L93.9 20.2C93.9 19.3 94.7 18.5 95.6 18.5Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-linejoin=\"round\"/><path d=\"M46.1 38.1L93.9 38.1\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-dasharray=\"3.422222 3.422222\"/><path d=\"M76.8 38.1C76.8 41.9 73.8 45 70 45C66.2 45 63.2 41.9 63.2 38.1C63.2 34.4 66.2 31.3 70 31.3C73.8 31.3 76.8 34.4 76.8 38.1Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"両側が明確なものの間",
+""
+],
+"among": [
+"<path d=\"M62.3 18.5C62.3 21.3 60 23.6 57.2 23.6C54.3 23.6 52.1 21.3 52.1 18.5C52.1 15.7 54.3 13.4 57.2 13.4C60 13.4 62.3 15.7 62.3 18.5Z\" fill=\"#69737c\"/><path d=\"M90.5 18.5C90.5 21.3 88.2 23.6 85.4 23.6C82.5 23.6 80.3 21.3 80.3 18.5C80.3 15.7 82.5 13.4 85.4 13.4C88.2 13.4 90.5 15.7 90.5 18.5Z\" fill=\"#69737c\"/><path d=\"M52.1 39C52.1 41.8 49.8 44.1 46.9 44.1C44.1 44.1 41.8 41.8 41.8 39C41.8 36.2 44.1 33.9 46.9 33.9C49.8 33.9 52.1 36.2 52.1 39Z\" fill=\"#69737c\"/><path d=\"M98.2 41.6C98.2 44.4 95.9 46.7 93.1 46.7C90.2 46.7 87.9 44.4 87.9 41.6C87.9 38.7 90.2 36.4 93.1 36.4C95.9 36.4 98.2 38.7 98.2 41.6Z\" fill=\"#69737c\"/><path d=\"M65.7 59.5C65.7 62.3 63.4 64.6 60.6 64.6C57.8 64.6 55.5 62.3 55.5 59.5C55.5 56.7 57.8 54.4 60.6 54.4C63.4 54.4 65.7 56.7 65.7 59.5Z\" fill=\"#69737c\"/><path d=\"M90.5 58.7C90.5 61.5 88.2 63.8 85.4 63.8C82.5 63.8 80.3 61.5 80.3 58.7C80.3 55.8 82.5 53.5 85.4 53.5C88.2 53.5 90.5 55.8 90.5 58.7Z\" fill=\"#69737c\"/><path d=\"M79.4 38.1C79.4 41.9 76.3 45 72.6 45C68.8 45 65.7 41.9 65.7 38.1C65.7 34.4 68.8 31.3 72.6 31.3C76.3 31.3 79.4 34.4 79.4 38.1Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"ごちゃごちゃしたものの間",
+""
+],
+"as": [
+"<path d=\"M44.4 39C44.4 45.1 39.4 50.1 33.3 50.1C27.1 50.1 22.1 45.1 22.1 39C22.1 32.9 27.1 27.9 33.3 27.9C39.4 27.9 44.4 32.9 44.4 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M58.9 34.7L81.1 34.7\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M58.9 43.3L81.1 43.3\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M117.9 39C117.9 45.1 112.9 50.1 106.7 50.1C100.6 50.1 95.6 45.1 95.6 39C95.6 32.9 100.6 27.9 106.7 27.9C112.9 27.9 117.9 32.9 117.9 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"イコール",
+""
+],
+"with": [
+"<path d=\"M115.3 39C115.3 51.7 95 62.1 70 62.1C45 62.1 24.7 51.7 24.7 39C24.7 26.3 45 15.9 70 15.9C95 15.9 115.3 26.3 115.3 39Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-linejoin=\"round\"/><path d=\"M64.9 39C64.9 43.7 61 47.5 56.3 47.5C51.6 47.5 47.8 43.7 47.8 39C47.8 34.3 51.6 30.5 56.3 30.5C61 30.5 64.9 34.3 64.9 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M92.2 39C92.2 43.7 88.4 47.5 83.7 47.5C79 47.5 75.1 43.7 75.1 39C75.1 34.3 79 30.5 83.7 30.5C88.4 30.5 92.2 34.3 92.2 39Z\" fill=\"#69737c\"/>",
+"一緒にいる",
+"〜に対して・一方通行・対立"
+],
+"of": [
+"<path d=\"M62.4 39L83.4 24.3C77 15.1 65.3 11.2 54.7 14.6C44 17.9 36.8 27.8 36.8 39C36.8 50.2 44 60.1 54.7 63.4C65.3 66.8 77 62.9 83.4 53.7Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-linejoin=\"round\"/><path d=\"M76.1 39L97.1 24.3C103.2 33.1 103.2 44.9 97.1 53.7Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"全体と一部分のつながり",
+"所有・分離(一部がつながる)・同じ材質"
+],
+"without": [
+"<path d=\"M51.6 39C51.6 43.7 47.8 47.5 43.1 47.5C38.4 47.5 34.5 43.7 34.5 39C34.5 34.3 38.4 30.5 43.1 30.5C47.8 30.5 51.6 34.3 51.6 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M105.5 39C105.5 45.6 100.1 51 93.5 51C86.9 51 81.5 45.6 81.5 39C81.5 32.4 86.9 27 93.5 27C100.1 27 105.5 32.4 105.5 39Z\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-dasharray=\"3.422222 3.422222\"/><path d=\"M84.1 29.6L102.9 48.4\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"一緒にいない",
+""
+],
+"besides": [
+"<path d=\"M48.6 39C48.6 44.7 44 49.3 38.4 49.3C32.7 49.3 28.1 44.7 28.1 39C28.1 33.3 32.7 28.7 38.4 28.7C44 28.7 48.6 33.3 48.6 39Z\" fill=\"#69737c\"/><path d=\"M62.3 39L79.4 39\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M70.9 30.5L70.9 47.5\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M111.9 39C111.9 44.7 107.3 49.3 101.6 49.3C96 49.3 91.4 44.7 91.4 39C91.4 33.3 96 28.7 101.6 28.7C107.3 28.7 111.9 33.3 111.9 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"プラス・加える",
+""
+],
+"aside from": [
+"<path d=\"M21.7 18.9L69.6 18.9C70.5 18.9 71.3 19.7 71.3 20.6L71.3 57.4C71.3 58.3 70.5 59.1 69.6 59.1L21.7 59.1C20.8 59.1 20 58.3 20 57.4L20 20.6C20 19.7 20.8 18.9 21.7 18.9Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-linejoin=\"round\"/><path d=\"M49.1 38.6C49.1 41.4 46.8 43.7 43.9 43.7C41.1 43.7 38.8 41.4 38.8 38.6C38.8 35.7 41.1 33.4 43.9 33.4C46.8 33.4 49.1 35.7 49.1 38.6Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M54.2 38.6L107.2 38.6\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M102.1 41.7L107.2 38.6L102.1 35.4\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 38.6C120 41.4 117.7 43.7 114.9 43.7C112 43.7 109.7 41.4 109.7 38.6C109.7 35.7 112 33.4 114.9 33.4C117.7 33.4 120 35.7 120 38.6Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"起点からサイドに離す",
+""
+],
+"apart from": [
+"<path d=\"M25.1 18.9L73 18.9C73.9 18.9 74.7 19.7 74.7 20.6L74.7 57.4C74.7 58.3 73.9 59.1 73 59.1L25.1 59.1C24.2 59.1 23.4 58.3 23.4 57.4L23.4 20.6C23.4 19.7 24.2 18.9 25.1 18.9Z\" fill=\"#edf0f2\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-linejoin=\"round\"/><path d=\"M61 28.3L73 28.3C73.9 28.3 74.7 29.1 74.7 30L74.7 45.4C74.7 46.4 73.9 47.1 73 47.1L61 47.1C60.1 47.1 59.3 46.4 59.3 45.4L59.3 30C59.3 29.1 60.1 28.3 61 28.3Z\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-dasharray=\"3.422222 3.422222\"/><path d=\"M102.9 28.3L114.9 28.3C115.8 28.3 116.6 29.1 116.6 30L116.6 45.4C116.6 46.4 115.8 47.1 114.9 47.1L102.9 47.1C101.9 47.1 101.2 46.4 101.2 45.4L101.2 30C101.2 29.1 101.9 28.3 102.9 28.3Z\" fill=\"#247dcc\" fill-opacity=\"0.12\"/><path d=\"M102.9 28.3L114.9 28.3C115.8 28.3 116.6 29.1 116.6 30L116.6 45.4C116.6 46.4 115.8 47.1 114.9 47.1L102.9 47.1C101.9 47.1 101.2 46.4 101.2 45.4L101.2 30C101.2 29.1 101.9 28.3 102.9 28.3Z\" stroke=\"#247dcc\" stroke-width=\"1.026667\" stroke-opacity=\"0.65\"/><path d=\"M80.7 37.7L96.9 37.7\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M91.8 40.8L96.9 37.7L91.8 34.6\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"起点から一部分が離れる",
+""
+],
+"until": [
+"<path d=\"M12.7 42.4L124.7 42.4\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M117.8 42.4L127.3 42.4\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M122.2 45.5L127.3 42.4L122.2 39.3\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M23 42.4L103.3 42.4\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M103.3 22.8L103.3 55.2\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M27.3 42.4C27.3 44.8 25.4 46.7 23 46.7C20.6 46.7 18.7 44.8 18.7 42.4C18.7 40.1 20.6 38.1 23 38.1C25.4 38.1 27.3 40.1 27.3 42.4Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"基準となる時点までずっと",
+""
+],
+"during": [
+"<path d=\"M12.7 39L124.7 39\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M117.9 39L127.3 39\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M122.2 42.1L127.3 39L122.2 35.9\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M26.4 27L111.9 27C112.8 27 113.6 27.8 113.6 28.7L113.6 49.3C113.6 50.2 112.8 51 111.9 51L26.4 51C25.5 51 24.7 50.2 24.7 49.3L24.7 28.7C24.7 27.8 25.5 27 26.4 27Z\" fill=\"#247dcc\" fill-opacity=\"0.12\" stroke=\"#247dcc\" stroke-width=\"1.026667\" stroke-opacity=\"0.65\"/><path d=\"M80.3 39C80.3 42.3 77.6 45 74.3 45C71 45 68.3 42.3 68.3 39C68.3 35.7 71 33 74.3 33C77.6 33 80.3 35.7 80.3 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/>",
+"途中のどこか",
+""
+],
+"since": [
+"<path d=\"M12.7 45.4L124.7 45.4\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M117.9 45.4L127.3 45.4\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M122.2 48.5L127.3 45.4L122.2 42.3\" stroke=\"#69737c\" stroke-width=\"1.454444\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M39.2 45.4C39.2 48.7 36.6 51.4 33.3 51.4C30 51.4 27.3 48.7 27.3 45.4C27.3 42.1 30 39.4 33.3 39.4C36.6 39.4 39.2 42.1 39.2 45.4Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M40.9 45.4L122.1 45.4\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M117 48.5L122.1 45.4L117 42.3\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M33.3 33.4L29.8 26.6M39.2 34.3L44.4 28.3M25.6 36L17.9 33.4\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"起点からずっと続く",
+"原因・キッカケ"
+],
+"after": [
+"<path d=\"M117.4 39C117.4 43.7 113.6 47.5 108.9 47.5C104.2 47.5 100.3 43.7 100.3 39C100.3 34.3 104.2 30.5 108.9 30.5C113.6 30.5 117.4 34.3 117.4 39Z\" fill=\"#69737c\"/><path d=\"M36.2 39C36.2 42.8 33.2 45.8 29.4 45.8C25.6 45.8 22.6 42.8 22.6 39C22.6 35.2 25.6 32.2 29.4 32.2C33.2 32.2 36.2 35.2 36.2 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M38.8 39L89.2 39\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M84.1 42.1L89.2 39L84.1 35.9\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"後ろから追いかける",
+""
+],
+"before": [
+"<path d=\"M122.6 39C122.6 44.7 118 49.3 112.3 49.3C106.6 49.3 102 44.7 102 39C102 33.3 106.6 28.7 112.3 28.7C118 28.7 122.6 33.3 122.6 39Z\" stroke=\"#69737c\" stroke-width=\"1.283333\" stroke-dasharray=\"3.422222 3.422222\"/><path d=\"M32.8 39C32.8 43.2 29.4 46.7 25.1 46.7C20.9 46.7 17.4 43.2 17.4 39C17.4 34.8 20.9 31.3 25.1 31.3C29.4 31.3 32.8 34.8 32.8 39Z\" fill=\"#247dcc\" stroke=\"#247dcc\" stroke-width=\"1.283333\"/><path d=\"M100.3 39L34.5 39\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M39.6 35.9L34.5 39L39.6 42.1\" stroke=\"#247dcc\" stroke-width=\"2.138889\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+"今を基準に過去を見る",
+""
+]
+}

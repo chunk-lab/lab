@@ -1,5 +1,5 @@
-# PDF「前置詞コアイメージ」の線画を、そのまま共通データにする（形は変えない。0.1単位に丸めるだけ）
-# 使い方: python3 -I series/tools/coreimg.py series/data/coreimg/preposition-core.pdf series/core/coreimg_data.js
+# PDF「前置詞コアイメージ」の線画を、そのまま材料のデータにする（形は変えない。0.1単位に丸めるだけ）
+# 使い方: python3 -I series/tools/coreimg.py series/data/coreimg/preposition-core.pdf series/data/coreimg/from_pdf.json
 import re,sys,subprocess,json,tempfile,os
 pdf,out=sys.argv[1:3];K=1/1.5278
 ROW={1:[(195,308),(430,520),(685,785),(932,1032)],2:[(195,310),(452,548),(668,768)],3:[(195,310),(450,545),(668,770)],4:[(210,300),(388,478),(624,698),(858,920),(1068,1112)]}
@@ -76,16 +76,5 @@ for pg in ROW:
         assert w not in res;res[w]=o
         bw=max(l[4] for l in L)-min(l[2] for l in L);bh=max(l[5] for l in L)-min(l[3] for l in L);assert bw<=139 and bh<=77,(w,bw,bh)
 assert set(res)==set(T),set(T)^set(res)
-# ユーザーの希望でPDFから形を変えた語。off: PDFは真上に離れる形で up と同じに見えるため、板の上から山なりにはみ出す形にした(2026-12-28)
-_P='<path d="%s" stroke="#247dcc" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>'
-CHANGED={'off':'<path d="M13.8 51.6L87 51.6C88 51.6 88.8 52.4 88.8 53.4L88.8 60.6C88.8 61.6 88 62.4 87 62.4L13.8 62.4C12.8 62.4 12 61.6 12 60.6L12 53.4C12 52.4 12.8 51.6 13.8 51.6Z" fill="#edf0f2" stroke="#69737c" stroke-width="1.35" stroke-linejoin="round"/>'
- '<path d="M59.2 43.6C59.2 47.6 56 50.8 52 50.8C48 50.8 44.8 47.6 44.8 43.6C44.8 39.6 48 36.4 52 36.4C56 36.4 59.2 39.6 59.2 43.6Z" stroke="#69737c" stroke-width="1.35" stroke-dasharray="3.6 3.6"/>'
- +_P%'M54 33C64 5 92 2 109 33'+_P%'M103.6 30L109 33L109.3 26.8'+
- '<path d="M124.7 49.5C124.7 53.5 121.5 56.7 117.5 56.7C113.5 56.7 110.3 53.5 110.3 49.5C110.3 45.5 113.5 42.3 117.5 42.3C121.5 42.3 124.7 45.5 124.7 49.5Z" fill="#247dcc" stroke="#247dcc" stroke-width="1.35"/>'}
-res.update(CHANGED)
-js='''/* 前置詞・副詞のコアイメージ 41語（自動で作ったデータ。手で直さない）
-   元: ユーザーの「前置詞コアイメージ.pdf」。作り直し: python3 -I series/tools/coreimg.py series/data/coreimg/preposition-core.pdf series/core/coreimg_data.js
-   青 = 注目するもの・動き、灰色 = 基準になるもの・範囲。[絵(viewBox 0 0 140 78), コア, 広がる意味] */
-export const COREIMG = {
-'''+''.join(f"  {json.dumps(w)}: [{json.dumps(res[w])}, {json.dumps(T[w][0],ensure_ascii=False)}, {json.dumps(T[w][1],ensure_ascii=False)}],\n" for w in T)+'};\n'
-open(out,'w',encoding='utf8').write(js);print(len(res),'語',len(js)//1024,'KB')
+# 出力は「PDFのままの図」。アプリで使う図(coreimg_data.js)と動きは、これを材料に tools/coremotion.mjs が作る
+json.dump({w:[res[w],T[w][0],T[w][1]] for w in T},open(out,'w',encoding='utf8'),ensure_ascii=False,indent=0);print(len(res),'語')
