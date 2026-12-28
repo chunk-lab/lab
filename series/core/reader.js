@@ -90,7 +90,7 @@ export function createReader(core) {
       const [main, ...rest] = [...e.pos].sort((x, y) => rk(x[0]) - rk(y[0]));
       const P = dict.POSN, base = e.w.toLowerCase() !== clean.toLowerCase() ? `<small class="riBase">（元の形 ${esc(e.w)}${e.neg ? '＋not' : ''}）</small>` : '';
       return `<div><span class="posTag">${P[main[0]] || main[0]}</span> <b>${esc(clean)}</b>${base}${ja ? ` ＝ ${esc(main[1])}` : ''}`
-        + (rest.length ? `<div class="riNote">ほかに：${rest.map(([t, m]) => (P[t] || t) + (ja ? `（${esc(m)}）` : '')).join('、')}</div>` : '') + phH + coreImg(clean, ja ? {} : { ja: 0 }) + '</div>';
+        + (rest.length ? `<div class="riNote">ほかに：${rest.map(([t, m]) => (P[t] || t) + (ja ? `（${esc(m)}）` : '')).join('、')}</div>` : '') + phH + coreImg(clean, {pos:main[0],meaning:main[1],ja:ja?1:0}) + '</div>';
     }
     function infoUI() {
       const el = $('info'); if (view() !== 'read') { el.innerHTML = ''; el.hidden = true; return; }

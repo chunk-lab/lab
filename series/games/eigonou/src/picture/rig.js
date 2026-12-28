@@ -36,7 +36,11 @@ const rig = (() => {
     let St = (C - W) / (1 - W), [dt, ht, qt] = b(St, E ? [[0, rt - M * W, -_(pt), pt], [0.16, -59, -58, 1.1], [0.32, -56, -84, 1.3], [0.5, -16, -66, 0.98], [0.68, 34, -67, 0.5], [0.86, 51, -39, 0.08], [1, rt, -_(bt), bt]] : [[0, rt - M * W, -_(pt), pt], [0.19, -52, -49, 0.65], [0.35, -30, -51, 0.48], [0.61, 17, -36, -0.01], [0.81, 40, -30, -0.19], [0.92, 44, -25, -0.24], [1, rt, -_(bt), bt]]);
     return [dt, i(-_(qt), ht), qt];
   }
-  function I(C, E, W = "flower", M = false) {
+  function I(C, E, W = 'flower', M = false) {
+    if(tracks)return frame(C,E,W,M);
+    return solve(C,E,W,M);
+  }
+  function solve(C, E, W = "flower", M = false) {
     let rt = C === "walk", pt = C === "run", bt = rt || pt, St = C === "kick", dt = C === "give", ht = C === "hold", qt = 2 * E % 1, Lt = n(E * e), re = 0.025, Se = 0.02, ve = [0, -124 + 1.3 * Lt], Ct = [[-20, -18, 0], [18, -18, 0]], hn = [], fa = 0, qo = 0, Gi = null, Tn = 0, Kt = (Rt, Wt, _t = "loose", De = 0.96) => ({ a: Rt, b: Wt, kind: _t, rot: De });
     if (hn = [Kt(0.15, 0.17), Kt(-0.37, 0.35)], bt) {
       let Rt = pt ? 0.15 : 0.3, Wt = a(2 * e * (qt - Rt));
@@ -572,7 +576,19 @@ const rig = (() => {
     oe(kind, 0, 0, 0, tint);
     h.restore();
   }
-  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, motion, mood, moods, seconds: P, shape: L, sizes: v, select: O };
+  // Developer previews without a bundle and the offline sampler use I.
+  const tracks=typeof __EIGO_POSES__==='undefined'?null:__EIGO_POSES__;
+  function frame(verb,time,item='flower',partner=false){
+    const basic=verb==='idle'||verb==='walk'||verb==='run';
+    const name=basic?verb:verb+item+(partner?'2':'');
+    const frames=tracks[name];
+    if(!frames)return solve(verb,time,item,partner);
+    const phase=time>1?time%1:time<0?0:time;
+    // Callers set gaze, mood, clothing etc. Keep the shared frame immutable.
+    const pose=tracks.stops[name]?.[phase]||frames[Math.round(phase*100)];
+    return {...pose,t:time};
+  }
+  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, flight:tracks?.flight, motion, mood, moods, seconds: P, shape: L, sizes: v, select: O };
 })();
 export {
   rig

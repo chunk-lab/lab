@@ -337,8 +337,7 @@ export const labPaint=(()=>{
          disk(p.where,p.py,62*p.sz,people[p.person]||teal,3*p.sz);
        }
      }
-     function propAt(ph){
-       const obj=pose(verb,ph).prop;
+     function propAt(ph,obj=pose(verb,ph).prop){
        return [(giving?center:x)+obj.x*zoom,floor+obj.y*zoom,obj.rot];
      }
      const objectSize=({apple:36,stone:38,pebble:28,can:45}[s.item]||54)*zoom;
@@ -349,8 +348,7 @@ export const labPaint=(()=>{
        // The ball never teleports before foot contact. Sample the same bouncing path as the pose.
        const route=visible('place')?s.preposition:'';
        const goal=/goal/.test(s.place)&&!!route;
-       const curve=(pt,t)=>{
-         const arc=Math.sin(Math.PI*t);
+       const curve=(pt,t,arc=Math.sin(Math.PI*t))=>{
          if(route==='over')pt[1]=floor-27*zoom-area*.69*arc;
          else if(route==='into')pt[1]=floor-27*zoom-area*.21*arc;
          else if(s.item==='stone'||s.item==='pebble')pt[1]=floor-25*zoom+(pt[1]-floor+25*zoom)*.36;
@@ -358,7 +356,9 @@ export const labPaint=(()=>{
          return pt;
        };
        const points=[];
-       for(let i=0;i<=34;i++)points.push(curve(propAt(.5+i/68),i/34));
+       const flight=rig.flight?.[shapes.has(s.item)?s.item:'box'];
+       if(flight)for(const sample of flight)points.push(curve(propAt(null,sample),null,sample.arc));
+       else for(let i=0;i<=34;i++)points.push(curve(propAt(.5+i/68),i/34));
        let maxX=w*.88,dist=Math.min(w*.34,Math.max(0,maxX-points[0][0]));
        let stretch=1+Math.max(0,dist/(points[34][0]-points[0][0])-1)*.96;
        const factor=route==='toward'?.54:route==='into'?.89:route==='across'?.94:route==='over'?.9:0;
@@ -733,7 +733,7 @@ export const labPaint=(()=>{
        const apply=s.word==='apply'&&/\bfor\b/i.test(s.displayVerb);
        const targetArt=obj&&s.obj&&(s.art?.obj||art(s.obj,s.actors[1]));
        const preview=targetArt?(a,b,v)=>icon(targetArt,a,b,v*.9):null;
-       const simple=!!(hold&&preview&&concept(g,"have",eventX,cy,eventSize,p,preview))||!!(s.state&&obj&&raised&&!s.degree&&!event.scene&&!spatial&&concept(g,s.tokens.find(a=>a.role==='state')?.en,eventX,cy,eventSize,p))||!s.state&&path!=='space'&&!apply&&!hold&&(!event.scene||early)&&
+       const simple=opts.verbCore?.(eventX,cy,eventSize,obj,raised)||!!(hold&&preview&&concept(g,"have",eventX,cy,eventSize,p,preview))||!!(s.state&&obj&&raised&&!s.degree&&!event.scene&&!spatial&&concept(g,s.tokens.find(a=>a.role==='state')?.en,eventX,cy,eventSize,p))||!s.state&&path!=='space'&&!apply&&!hold&&(!event.scene||early)&&
          !/^(?:take|give|put|have|be|get|turn|lead|make|pick)$/.test(s.word)&&
          concept(g,s.word,eventX,cy,Math.min(eventSize*1.18,raised?w*.65:pair?w*.52:w*.29),neg?0:opts.sequence&&focus==='verb'?effect:p,preview);
        const drawn=simple|| (apply?(application(g,eventX,cy,eventSize,p),true):hold?drawMark(g,s.cast.length?'have':'include',eventX,cy+(middlePin?8:0),eventSize*.83,p)

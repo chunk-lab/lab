@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {poseData} from './tools/poses.mjs';
 /* シリーズの組み立て：node build.mjs [アプリ名…]  （なしなら全部）
    → dist/<アプリ>/index.html（Web版・スマホ版の元）と dist/<アプリ>/artifact.html（Claudeの公開ページ用）
    アプリとゲームの組み合わせは series.config.mjs */
@@ -39,9 +40,10 @@ for (const id of apps) {
   for (const g of app.games) for (const f of GAMES[g]) {
     if (Array.isArray(f)) { copy(f[0], path.join(out, f[1])); continue; }
     // { bundle: 入口, out: 公開先 } … 開いたときに読み込む別ファイル（大きいゲームを app.js に入れないため）。見た目は同じ名前の .css に出る
-    await esbuild.build({ entryPoints: [path.join(ROOT, f.bundle)], bundle: true, format: 'iife', target: 'es2020', outfile: path.join(out, f.out), loader: { '.html': 'text' }, logLevel: 'warning', logOverride: { 'duplicate-object-key': 'silent' }, legalComments: 'none', minify: true });
+    await esbuild.build({ define:f.bundle==='games/eigonou/src/main.js'?{__EIGO_POSES__:JSON.stringify(poseData())}:{}, entryPoints: [path.join(ROOT, f.bundle)], bundle: true, format: 'iife', target: 'es2020', outfile: path.join(out, f.out), loader: { '.html': 'text' }, logLevel: 'warning', logOverride: { 'duplicate-object-key': 'silent' }, legalComments: 'none', minify: true });
   }
   // 開いたときに読み込むファイル(g/ の中の .js)は、中身が変わったときだけ名前の印が変わる → 変わっていないファイルは読み直さない
+  await esbuild.build({entryPoints:[path.join(ROOT,'core/verbLibrary.js')],bundle:true,format:'iife',minify:true,target:'es2020',outfile:path.join(out,'g/verbcore.js')});
   const hashes = {}; const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else if (/\.(js|css)$/.test(e.name)) hashes[r] = createHash('sha1').update(fs.readFileSync(path.join(d, e.name))).digest('hex').slice(0, 8); } };
   if (fs.existsSync(path.join(out, 'g'))) walk(path.join(out, 'g'), 'g');
   walk(path.join(out, 'core', 'dict'), 'core/dict');

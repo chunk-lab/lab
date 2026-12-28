@@ -7,6 +7,7 @@ import {pens} from './paper.js';
 const smooth=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
 const lerp=(a,b,t)=>a+(b-a)*t;
 function reach(pose,id,upper,forearm,amount){
+ pose.arms=pose.arms.slice(); // Isolate this reach from the shared playback frame.
  const base=pose.arms[id].p;
  // Interpolate shoulder and local angles, preserving the length of both
  // segments. The hand follows the forearm through the embrace.

@@ -683,7 +683,7 @@ export function context2(s){
  if(v==='exist'&&c.includes('fancy'))scene(evolve('💭','🏰'));
  if(v==='expand')scene(enlarge(item()||'🖼️'));
  if(v==='experience'&&/growth/.test(o))scene(enlarge('📈'));
- if(v==='explain')scene(note);
+ if(v==='explain'){scene(note);r.genericNote=note}
  if(v==='explode')scene(sparks);
  if(v==='export')scene(send(item()||'📦'));
  if(v==='expose'&&o.includes('brick'))scene(uncover('🧱',true));

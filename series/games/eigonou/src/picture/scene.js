@@ -1,3 +1,5 @@
+import {loadVerbs} from '../../../../core/verbView.js';
+import {verbSlot,drawVerb} from './verbSlot.js';
 import {coreMove} from '../../../../core/coremotion.js';
 import {planPlayback,closingScenes,overview,createTrail,orderSpeed,speedPicker} from './playback.js';
 import {createOrderText} from './orderText.js';
@@ -50,18 +52,39 @@ export function createScene(root,failed,hit){
  });
  // 前置詞・副詞は共通のコアイメージ。前もって作った動き(CSS)を重ねて置き、言葉が変わったときだけ入れかえる
  const cores={},coreSeen=new Set();
- function placeCore(slot,word,phrase,x,y,width){
-   if(!word)return false;
+ let slotData=null;
+ function coreNode(slot){
    let c=cores[slot];
    if(!c){c=cores[slot]={node:document.createElement('div'),key:'',box:''};c.node.className='lab-core';c.node.setAttribute('aria-hidden','true');layer.insertBefore(c.node,canvas.nextSibling)}
    coreSeen.add(slot);
+   return c;
+ }
+ function placeVerb(x,y,width,visible,raised){
+   if(!slotData||!window.__csVerbs)return false;
+   const c=coreNode('action');
+   c.node.hidden=false;
+   if(c.x!==x||c.y!==y||c.width!==width||c.raised!==raised){
+     c.x=x;c.y=y;c.width=width;c.raised=raised;
+     c.node.classList.toggle('lab-verb-large',raised);
+     c.node.style.cssText=`left:${x}px;top:${y}px;width:${width}px`;
+   }
+   if(c.key!==revision||c.source!==s||!c.node.firstChild||visible&&slotData.item&&!c.attached){
+     const token=sequence?.[step];
+     drawVerb(c,s,slotData,window.__csVerbs,revision,
+       allowMotion()&&clock<1&&(!token||token.role==='verb'),token?token.duration/speed:seconds(),visible);
+   }
+   return true;
+ }
+ function placeCore(slot,word,phrase,x,y,width){
+   if(!word)return false;
+   const c=coreNode(slot);
    const key=[revision,word,phrase].join('|'),box=[x,y,width].map(Math.round).join('|');
    if(c.key!==key){c.key=key;c.node.innerHTML=coreMove(word,{once:1})}
    if(c.box!==box){c.box=box;c.node.style.cssText=`left:${x}px;top:${y}px;width:${width}px`}
    if(c.node.hidden)c.node.hidden=false;
    return true;
  }
- function clearCores(){for(const slot in cores)if(!coreSeen.has(slot)&&cores[slot].key){cores[slot].key='';cores[slot].node.hidden=true;cores[slot].node.innerHTML=''}}
+ function clearCores(){for(const slot in cores)if(!coreSeen.has(slot)&&cores[slot].key!==''){cores[slot].key='';cores[slot].source=null;cores[slot].node.hidden=true;cores[slot].node.innerHTML=''}}
  let requested=false;
  const playButton=document.createElement('button');
  playButton.type='button';playButton.className='lab-run';
@@ -127,6 +150,11 @@ export function createScene(root,failed,hit){
    // The selected clause may change without remounting the scene (a ribbon
    // tap, adding an infinitive, or stepping through the spoken sentence).
    if(shown!==s){
+     slotData=verbSlot(s);
+     if(slotData&&!window.__csVerbs){
+       const source=s;
+       loadVerbs().then(lib=>{if(lib&&source===s)render()});
+     }
      layer.dataset.clause=s.key;layer.dataset.place=s.place||'';shown=s;
      layer.dataset.tense=s.tense;layer.dataset.verb=s.verb;layer.dataset.who=s.who||s.subj;
      layer.dataset.style=s.rig?'cast':'concept';
@@ -161,7 +189,7 @@ export function createScene(root,failed,hit){
        ?data.model.scenes.comp:null;
    hits.length=0;coreSeen.clear();
    if(closing)overview(g,w,h,closing,data.model,hits,labPaint,hasTimeBar);
-   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),core:mount===host?placeCore:null,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),verbCore:slotData?placeVerb:null,core:mount===host?placeCore:null,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    clearCores();
    const progress=sequence?(step+clock)/sequence.length:clock;
    if(sequence){const mode=quick?'through':'order';if(layer.dataset.playback!==mode)layer.dataset.playback=mode}
@@ -298,7 +326,7 @@ export function createScene(root,failed,hit){
    if(!data)return;
    voice.stopOrder();stopTrail();
    let next=data.model.scenes[key]||data.model.scenes.m;
-   if(next!==s||role==='verb'){clock=0;requested=intent;resetFrame()}
+   if(next!==s||role==='verb'){revision++;clock=0;requested=intent;resetFrame()}
    s=next;focus=role||'verb';flash=0;last=0;
    render();schedule();
  }
@@ -356,7 +384,7 @@ export function createScene(root,failed,hit){
    if(APP.view!=='play')voice.stop();else voice.stopOrder();
    cancelAnimationFrame(frame);cancelAnimationFrame(scaleId);frame=last=0;layer.hidden=true;requested=false;
    root.querySelector('.top .lab-swipe-tip')?.remove();
-   presentation(false);highlight(null);host.removeAttribute('data-drawing');revision++;data=s=sequence=shown=null;
+   presentation(false);highlight(null);host.removeAttribute('data-drawing');revision++;slotData=null;coreSeen.clear();clearCores();data=s=sequence=shown=null;
    if(mount&&mount!==host)observer?.unobserve(mount);
    mount=null;
  }
@@ -369,6 +397,7 @@ export function createScene(root,failed,hit){
    if(!ev.target.matches?.('.lab-speed')||!sequence||quick)return;
    // Mobile TTS has no live rate control. Restart just this chunk so the
    // drawing, its label and the spoken phrase change speed together.
+   if(sequence[step]?.role==='verb')revision++;
    speed=Number(ev.target.value)||1;resetFrame();clock=flash=0;
    voice.order(sequence[step],schedule,true,speed);
    render();schedule();

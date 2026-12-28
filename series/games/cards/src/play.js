@@ -426,7 +426,7 @@ import { TUT } from './tutorial.js';
           body = '<h2>' + (idx + 1) + '. ' + r.n + (r.m ? '<small>' + r.m + '</small>' : '') + '</h2><div class="cks">' + line(idx) + '</div>' +
             '<div class="big"><b>' + ch.text + '</b>' + (ch.ja ? '<span>' + ch.ja + '</span>' : '') + '</div>' +
             (r.d ? '<p class="lead">' + (ch.cl === 'second' ? '(2つ目の文)' : ch.cl === 'front' ? '(前おきの文の中)' : '') + r.d + '</p>' : '') +
-            (notes.length ? '<ul class="wn">' + notes.map(function (n) { return '<li><div class="wh"><b>' + n.w + '</b><i>' + n.pos + '</i>' + (n.auto === true ? '<u>置き忘れ</u>' : n.auto === 'form' ? '<u>選びなおし</u>' : n.auto === 'rule' ? '<u class="ru">自動で変わる形</u>' : '') + '</div>' + n.txt + (n.pos === '前置詞' ? coreImg(n.w) : '') + '</li>'; }).join('') + '</ul>' : '');
+            (notes.length ? '<ul class="wn">' + notes.map(function (n) { return '<li><div class="wh"><b>' + n.w + '</b><i>' + n.pos + '</i>' + (n.auto === true ? '<u>置き忘れ</u>' : n.auto === 'form' ? '<u>選びなおし</u>' : n.auto === 'rule' ? '<u class="ru">自動で変わる形</u>' : '') + '</div>' + n.txt + coreImg(n.w,{pos:n.pos,meaning:n.txt}) + '</li>'; }).join('') + '</ul>' : '');
           btn = idx + 1 < chs.length ? 'つぎのチャンクへ' : 'まとめへ';
         } else {
           var pts = []; chs.forEach(function (ch) { wordNotes(ch, R0).forEach(function (n) { if (n.auto === true || n.auto === 'form') pts.push('<li><b>' + n.w + '</b>(' + n.pos + ')</li>'); }); });

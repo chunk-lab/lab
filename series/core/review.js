@@ -115,7 +115,7 @@ export function createReview(core) {
           const w = items[idx];
           go(`<h3>フラッシュカード <small>${idx + 1}/${items.length}</small></h3>
             <p class="cs-note">右へチョン=覚えてる / 左へチョン=まだ / タップでめくる</p>
-            <div class="rv-card" id="rv-c"><div class="f"><b>${esc(w.en)}</b>${w.pos ? `<small>${esc(w.pos)}</small>` : ''}<span class="b" hidden>${esc(w.ja || '(意味の記録なし)')}${w.multi > 1 ? `<em>ほかの意味もあるよ(＋${w.multi - 1})</em>` : ''}${coreImg(w.en)}</span></div></div>
+            <div class="rv-card" id="rv-c"><div class="f"><b>${esc(w.en)}</b>${w.pos ? `<small>${esc(w.pos)}</small>` : ''}<span class="b" hidden>${esc(w.ja || '(意味の記録なし)')}${w.multi > 1 ? `<em>ほかの意味もあるよ(＋${w.multi - 1})</em>` : ''}${coreImg(w.en,{pos:w.pos,meaning:w.ja})}</span></div></div>
             <div class="rv-two"><button class="cs-btn rv-no" id="rv-x">← まだ</button><button class="cs-btn rv-ok" id="rv-o">覚えてる →</button></div>
             <div class="rv-two"><button class="cs-btn" id="rv-c2">意味はわかるけど、言えない</button></div>
             ${idx > (stepCards.pre || 0) ? '<button class="cs-btn" id="rv-b">↩ ひとつ もどる</button>' : '<button class="cs-btn" id="rv-qt">すぐ単語力テストをする</button>'}`, () => {

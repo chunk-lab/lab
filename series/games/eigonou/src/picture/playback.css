@@ -41,3 +41,5 @@
 .ct-eigo .elab-rig-scene .lab-core{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
 .ct-eigo .elab-rig-scene .lab-core[hidden]{display:none}
 .ct-eigo .elab-rig-scene .lab-core svg{display:block;width:100%;height:auto;overflow:visible}
+.ct-eigo .elab-rig-scene .lab-core[data-verb] svg{overflow:hidden}
+.ct-eigo .elab-rig-scene .lab-verb-large{transform:translate(-50%,-50%) scale(1.32)}

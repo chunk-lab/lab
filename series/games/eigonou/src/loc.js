@@ -1,5 +1,5 @@
 import { LEX, N, P, predV } from './engine.js';
-import { coreSvg, hasCore } from '../../../core/coreimg.js';
+import { coreSvg } from '../../../core/coreimg.js';
 import { APP, LV, esc, ico, mutate, pick } from './play.js';
 // ================= 位置のまとまり（on the table / under the tree …） =================
 // 「位置 × 名詞」から自動でチャンクを作る。1つずつ登録しない。
@@ -58,7 +58,8 @@ export function locOpts(c, forState){
 // 共通の41語にない言葉（next to / behind / in front of / near / across from）だけ、同じ色でここに描く
 export function locIcon(p){
  const en=POSN[p]?POSN[p].en:p;   // across from は across とは別の言葉
- if(hasCore(en)) return coreSvg(en,'15 3 110 72','class="locic" width="44" height="29"');
+ const prep=coreSvg(en,'15 3 110 72','class="locic" width="44" height="29"');
+ if(prep)return prep;
  const box='<rect x="11" y="8" width="12" height="9" rx="1" fill="#edf0f2" stroke="#697380" stroke-width="1.2"/>';
  const ball=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||2.8}" fill="#247dcc"/>`;
  const B={
