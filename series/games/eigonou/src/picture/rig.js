@@ -1,3 +1,6 @@
+import {propSizes} from './propsCatalog.js';
+import {tracks} from './poseBank.js';
+import {gestureKey,gestures} from './motionCatalog.js';
 import {jumpPose} from './jump.js';
 const rig = (() => {
   let t = Math.PI, e = 2 * t, { sin: n, cos: a, min: i, max: o, sqrt: r, abs: s, hypot: l, atan2: d, acos: p } = Math, u = (C, E = 0, W = 1) => o(E, i(W, C)), f = (C, E, W) => C + (E - C) * W;
@@ -26,7 +29,7 @@ const rig = (() => {
     let [pt, bt] = g(E, C), St = u(l(pt, bt), s(W - M) + 1e-3, W + M - 1e-3), dt = d(bt, pt), ht = dt + rt * p(u((St * St + W * W - M * M) / (2 * W * St), -1, 1));
     return [C, m(C, [W * a(ht), W * n(ht)]), m(C, [St * a(dt), St * n(dt)])];
   }
-  let v = { ball: [26, 26], box: [27, 24], apple: [17, 17], flower: [5, 7], book: [27, 19] }, P = { idle: 3.7, walk: 2.36, run: 1.48, kick: 2.5, hold: 3, give: 3.55 }, L = { thigh: 56, shin: 55, upper: 41, fore: 37, spine: 68, neck: 14 }, _ = (C) => o(18 * a(C) + 28 * n(C), 18 * a(C) - 11 * n(C), 16);
+  let v = propSizes, P = { idle: 3.7, walk: 2.36, run: 1.48, kick: 2.5, hold: 3, give: 3.55 }, L = { thigh: 56, shin: 55, upper: 41, fore: 37, spine: 68, neck: 14 }, _ = (C) => o(18 * a(C) + 28 * n(C), 18 * a(C) - 11 * n(C), 16);
   function lt(C, E) {
     let W = E ? 0.32 : 0.6, M = E ? 236 : 148, rt = E ? 38 : 40, pt = E ? 0.73 : 0.61, bt = E ? -0.1 : -0.2;
     if (C < W) {
@@ -139,6 +142,11 @@ const rig = (() => {
   };
   const moods=Object.freeze([...Object.keys(expressions),...Object.keys(similar)]);
   function mood(word, phase=1){
+    if(!tracks)return solveMood(word,phase);
+    const key=similar[word]||word;
+    return moods.includes(word)?sample('face:'+key,u(phase)):I('idle',u(phase));
+  }
+  function solveMood(word, phase=1){
     const time=u(phase), pose=I('idle',time);
     if(!moods.includes(word)||!time)return pose;
     word=similar[word]||word;
@@ -177,73 +185,75 @@ const rig = (() => {
   // Work in the original skeleton's local coordinates. One gesture drives
   // every character, including a mirrored actor in a passive clause.
   function motion(type, time, expression) {
-    const {icon,path,move:v}=type;
+    const key=gestureKey(type);
+    if(key==='walk'||key==='run')return I(key,time);
+    if(key.startsWith('face:'))return mood(key.slice(5),time);
+    const q=tracks?sample(key,time):solveGesture(key,time);
+    if(key==='heart')q.mood=type.path==='away'?'upset':'kind';
+    if(key!=='smile'&&!q.mood&&moods.includes(expression))q.mood=expression;
+    return q;
+  }
+  function solveGesture(v,time){
     if(v==='smile'||v==='grin'){
       const q=I('idle',time);
       if(time>.12)q.mood='happy';
       q.head-=.085*n(t*time);q.gaze=.28;
       return q;
     }
-    const face=({laugh:'happy',giggle:'happy',smile:'happy',cry:'sad',weep:'sad',
-      frown:'upset',rest:'relaxed',chill:'relaxed',relax:'relaxed',celebrate:'excited',
-      welcome:'kind',greet:'kind',panic:'afraid',regret:'sad',worry:'afraid'})[v];
-    if(face)return mood(face,time);
-    if(['steps','fast'].includes(icon)&&!['crawl','creep','sneak'].includes(v))
-      return I(icon==='fast'||v==='jog'||v==='hurry'?'run':'walk',time);
     const q=I('idle',time),reach=A(.02,.52,time),swing=n(e*time*2),beat=swing*reach,
       peak=n(t*time),clap=(1-a(e*time*3))*.5,up=A(.15,.78,time);
     let lean=0,head=0,lift=0,dip=0,foot=0,hand=null,other=null,grip='open';
-    if(moods.includes(expression))q.mood=expression;
     if(['sit','stand','squat','kneel'].includes(v)){
       const amount=v==='stand'?1-up:up;
       dip=amount*(v==='kneel'?49:42);foot=amount*(v==='kneel'?-32:46);
       lean=.2*peak;hand=[35,63];other=[48,60];
       if(v==='sit'||v==='stand')q.chair=true;
-    }else if(icon==='jump'||v==='exercise'||v==='dance'){
+    }else if(['jump','leap','skip','hop','dance'].includes(v)){
       return jumpPose(q,v,time,{L,H,m,k,w,sole:_});
-    }else if(v==='sleep'||v==='lie'||v==='faint'){
+    }else if(v==='sleep'){
       lean=.34*up;head=.52*up;dip=29*up;hand=[44,-12];other=[44,-8];q.mood='tired';
-    }else if(v==='wake'||v==='stretch'||v==='cheer'){
+    }else if(v==='stretch'){
       lean=-.12*peak;head=-.22*peak;hand=[-38,-64];other=[42,-60];q.mood='happy';
-    }else if(v==='wave'||v==='wavehand'){
+    }else if(v==='wave'){
       hand=[58+beat*18,-24];q.mood='kind';
     }else if(v==='clap'){
       hand=[45+22*clap,-8];other=[86-19*clap,-8];
-    }else if(v==='bow'||v==='crawl'||v==='creep'||v==='pick'||v==='lift'||v==='sneak'){
+    }else if(v==='bend'){
       lean=.58*peak;dip=34*peak;hand=[28,65];other=[40,60];head=.39*peak;
-    }else if(v==='nod'||v==='agree'){head=.22*beat}
+    }else if(v==='nod'){head=.22*beat}
     else if(v==='swim'){
       lean=.36;hand=[69*a(e*time),-54*swing];other=[-68*a(e*time),54*swing];
-    }else if(icon==='phone'||icon==='ear'||v==='listen'){
+    }else if(v==='listen'){
       hand=[-29,-24];head=-.1*reach;
-    }else if(icon==='mouth'||icon==='cup'||icon==='nose'||icon==='breath'){
+    }else if(v==='sip'||v==='eat'){
       const sip=A(0,.48,time)*(1-A(.71,1,time));
-      hand=[63-28*sip,22-46*sip];grip='grip';head=icon==='cup'?-.12*sip:.14*sip;
-    }else if(icon==='eye'||icon==='lens'||icon==='camera'){
+      hand=[63-28*sip,22-46*sip];grip='grip';head=v==='sip'?-.12*sip:.14*sip;
+    }else if(v==='look'||v==='photo'){
       hand=[56,-39];head=.14*beat;lean=.17*reach;
       if(v==='photo')other=[65,-37];
-    }else if(icon==='thought'||icon==='ask'||v==='wait'){
+    }else if(v==='think'){
       hand=[24,-16];head=.16*peak;other=[4,35];
-    }else if(icon==='heart'||v==='hug'){
-      hand=[22,9];other=[-8,20];q.mood=path==='away'?'upset':'kind';
-    }else if(icon==='book'||icon==='pen'||v==='type'){
+    }else if(v==='heart'){
+      hand=[22,9];other=[-8,20];
+    }else if(v==='read'){
       hand=[47+10*beat,17+7*beat];other=[56,24];grip='grip';head=.29*reach;
       lean=.13*reach;
-    }else if(icon==='chat'||icon==='sound'||icon==='note'||icon==='talk'){
+    }else if(v==='talk'){
       hand=[67,-8+17*beat];other=[48,36];head=-.09*beat;
-    }else if(icon==='arc'||icon==='ball'||icon==='clash'){
+    }else if(v==='throw'){
       const thrust=A(.32,.58,time);hand=[-45+127*thrust,-43+29*thrust];
       lean=.26*peak*(2*thrust-1);grip='fist';
-    }else if(['clean','food','cut','tool','blocks','press','mix','plus','crack'].includes(icon)){
+    }else if(v==='work'){
       hand=[54+14*beat,28+19*beat];other=[51,31];lean=.18*reach;grip='grip';
-    }else if(['shield','stop','wall'].includes(icon)){
+    }else if(v==='stop'){
       hand=[70,-24];other=[86,-8];lean=-.1*reach;
-    }else if(['hand','parcel','box','arrow','cart','link','coin','bag','dot','drop','shirt'].includes(icon)){
-      const am=path==='in'?1-up:up;
-      hand=[32+30*am,path==='down'?57*up:9];other=[42+36*am,16];grip='support';lean=.15*peak;
-    }else if(icon==='pulse'){
+    }else if(v==='in'||v==='out'||v==='down'){
+      const am=v==='in'?1-up:up;
+      hand=[32+30*am,v==='down'?57*up:9];other=[42+36*am,16];grip='support';lean=.15*peak;
+    }else if(v==='pulse'){
       hand=[58,22+23*beat];lean=.09*beat;head=.16*beat;
-    }else{hand=[57,26-30*peak];head=.12*peak}
+    }else if(v==='gesture'){hand=[57,26-30*peak];head=.12*peak}
+    else throw Error('Missing motion: '+v);
     q.gaze=.55*reach;q.head+=head;q.lean+=lean;
     q.hip=[-18*lean,q.hip[1]+dip-lift];
     const local=(x,y)=>m(q.hip,k([x,y],q.lean));
@@ -577,18 +587,27 @@ const rig = (() => {
     h.restore();
   }
   // Developer previews without a bundle and the offline sampler use I.
-  const tracks=typeof __EIGO_POSES__==='undefined'?null:__EIGO_POSES__;
+  function sample(key,time){
+    const clip=tracks.actions[key];
+    const fixed=clip.stops?.[time];
+    const frame=fixed||clip.frames[Math.min(clip.frames.length-1,Math.round(Math.max(0,time)*clip.steps))];
+    return {...frame,t:time};
+  }
+  const author=tracks?null:{gestures,faces:Object.keys(expressions),solveGesture,solveMood};
   function frame(verb,time,item='flower',partner=false){
     const basic=verb==='idle'||verb==='walk'||verb==='run';
     const name=basic?verb:verb+item+(partner?'2':'');
     const frames=tracks[name];
-    if(!frames)return solve(verb,time,item,partner);
+    if(!frames)return {...frame('idle',time),verb,partner};
     const phase=time>1?time%1:time<0?0:time;
     // Callers set gaze, mood, clothing etc. Keep the shared frame immutable.
-    const pose=tracks.stops[name]?.[phase]||frames[Math.round(phase*100)];
+    const fixed=tracks.stops[name]?.[phase];
+    const index=Math.round(phase*100);
+    if(verb==='kick'&&!fixed&&tracks.kicker)return {...tracks.kicker[index],prop:frames[index],t:time};
+    const pose=fixed||frames[index];
     return {...pose,t:time};
   }
-  return { person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, flight:tracks?.flight, motion, mood, moods, seconds: P, shape: L, sizes: v, select: O };
+  return { sample:tracks?sample:null, author, person: labPerson, symbol: labSymbol, display: cn, icon: Ii, pose: I, flight:tracks?.flight, motion, mood, moods, seconds: P, shape: L, sizes: v, select: O };
 })();
 export {
   rig

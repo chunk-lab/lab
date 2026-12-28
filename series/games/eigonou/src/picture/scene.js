@@ -189,7 +189,7 @@ export function createScene(root,failed,hit){
        ?data.model.scenes.comp:null;
    hits.length=0;coreSeen.clear();
    if(closing)overview(g,w,h,closing,data.model,hits,labPaint,hasTimeBar);
-   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),verbCore:slotData?placeVerb:null,core:mount===host?placeCore:null,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
+   else labPaint(g,w,h,{...s,focus:show,content},phase,moving?flash:1,{source:s,hits,hidden,bilingual,captionInset:captions.inset,choosing,position,hasTimeBar,full:mount===host||!!mount.closest?.('.orb'),verbCore:slotData?placeVerb:null,core:mount===host?placeCore:null,sequence,previous,step,count:sequence?.length,playWidth:mount!==host&&hasAction&&!mount?.closest?.('.orb')?67:0});
    clearCores();
    const progress=sequence?(step+clock)/sequence.length:clock;
    if(sequence){const mode=quick?'through':'order';if(layer.dataset.playback!==mode)layer.dataset.playback=mode}

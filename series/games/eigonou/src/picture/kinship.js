@@ -18,6 +18,38 @@ function reach(pose,id,upper,forearm,amount){
  const p0=base[0],p1=step(p0,elbow,rig.shape.upper),p2=step(p1,wrist,rig.shape.fore);
  pose.arms[id]={p:[p0,p1,p2],rot:wrist,kind:'loose'};
 }
+// The gesture is local to the skeleton. Distance and scale belong to the
+// viewport, so a new participant does not require another animation.
+export function pairPose(mode,p){
+   const imagine=mode==='wish',taller=mode==='tall',close=imagine?0:p;
+   const hug=smooth((close-.13)*1.7);
+   const apart=(1-hug)*94;
+   const left=rig.pose(close>0&&close<.7?'walk':'idle',p*1.27%1);
+   const right=rig.pose('idle',p);
+   if(imagine){
+     left.head=.17;left.gaze=.8;right.head=-.18;
+     reach(left,1,1.43,-.93,.85);
+     reach(right,0,.45,-.6,.61);
+   }else{
+     const fold=smooth(close*2.4);
+     left.head=.16+.2*hug;right.head=-.19+.26*hug;
+     left.gaze=.6;right.gaze=-.4;
+     left.mood=right.mood=hug>.75?'relaxed':null;
+     reach(left,0,.25,.8,fold);
+     reach(right,0,.26,-.18,fold);
+     reach(left,1,lerp(.93,taller?1.03:.55,hug),lerp(.09,taller?.38:-.46,hug),fold);
+     reach(right,1,.48,lerp(-.2,taller?-.32:-.35,hug),fold);
+   }
+   return {left,right,hug,apart,pulse:18*Math.sin(Math.PI*hug),size:.82+.14*Math.sin(2*Math.PI*close)};
+}
+export function pointerPose(p){
+ const lift=smooth(p*3.8),turn=Math.sin(p*6.28);
+ const body=rig.pose('idle',p);
+ body.gaze=.62;body.head=-.065+.085*turn;
+ reach(body,1,.6,-.58+.18*turn,.72+.28*lift);
+ body.arms[1].kind="grip";
+ return {body,turn};
+}
 export function embrace(g,s,{w,top,area,floor,phase:p,visible,atTime,mark,pill,placeInTime}){
  const given=s.word==='give'&&/\bhug\b/i.test(s.obj)&&s.receivers.length===1;
  if(!given&&s.word!=='hug')return false;
@@ -39,26 +71,11 @@ export function embrace(g,s,{w,top,area,floor,phase:p,visible,atTime,mark,pill,p
    g.restore();
  }
  function pair(x,y,k,close,dream){
-   const hug=smooth((close-.13)*1.7);
-   const apart=(1-hug)*94;
+   const mode=!dream&&imagine?'wish':a>b+.12?'tall':'level';
+   const {left,right,hug,apart,pulse,size}=rig.sample
+     ?rig.sample(mode,p):pairPose(mode,p);
    const distance=((Math.abs(a-b)>.12?70:87)+apart)*k;
    const ax=x-distance*.5,bx=x+distance*.5;
-   const left=rig.pose(close>0&&close<.7?'walk':'idle',p*1.27%1);
-   const right=rig.pose('idle',p);
-   if(!dream&&imagine){
-     left.head=.17;left.gaze=.8;right.head=-.18;
-     reach(left,1,1.43,-.93,.85);
-     reach(right,0,.45,-.6,.61);
-   }else{
-     const fold=smooth(close*2.4);
-     left.head=.16+.2*hug;right.head=-.19+.26*hug;
-     left.gaze=.6;right.gaze=-.4;
-     left.mood=right.mood=hug>.75?'relaxed':null;
-     reach(left,0,.25,.8,fold);
-     reach(right,0,.26,-.18,fold);
-     reach(left,1,lerp(.93,a>b+.12?1.03:.55,hug),lerp(.09,a>b+.12?.38:-.46,hug),fold);
-     reach(right,1,.48,lerp(-.2,b<a-.12?-.32:-.35,hug),fold);
-   }
    o(ax,y+1,49*k*a,7*k,shade);o(bx,y+1,48*k*b,7*k,shade);
    draw(lead,pa,left,ax,y,a*k,1,'back');
    const hands=y-(pb?.baby?60*k*hug:0);
@@ -70,8 +87,8 @@ export function embrace(g,s,{w,top,area,floor,phase:p,visible,atTime,mark,pill,p
      mark(second,bx,hands-194*k*b,54*k*b,76*k*b);
    }
    if(hug>.35){
-     g.save();g.translate(x+59*k,y-k*(Math.max(a,b)*273+18*Math.sin(Math.PI*hug)));
-     const u=(.82+.14*Math.sin(2*Math.PI*close))*k;g.scale(u,u);
+     g.save();g.translate(x+59*k,y-k*(Math.max(a,b)*273+pulse));
+     const u=size*k;g.scale(u,u);
      f('#e34b53','M0 17C-48 -13 -12 -35 0 -16C12 -35 48 -13 0 17');g.restore();
    }
    return [ax,bx];
@@ -115,7 +132,7 @@ export function lesson(g,s,{w,top,area,floor,tall,phase:p,visible,atTime,mark,pi
  const k=Math.min(w/445,area/365),m=top+area*.5,y=m+147*k;
  const center=w*.716,x=w*atTime(.19,.23,.28),u=center-102*k,base=m-128*k;
  const stroke=clinic?'#788fa0':'#ad6539';
- const lift=smooth(p*3.8),turn=Math.sin(p*6.28);
+
  g.save();
  for(let i of [-1,1]){
    const a=center+i*85*k;
@@ -129,10 +146,7 @@ export function lesson(g,s,{w,top,area,floor,tall,phase:p,visible,atTime,mark,pi
  r(u+113*k,base+202*k,25*k,7*k,clinic?'#b12e49':'#fff9ec',3*k);
  o(center,base+105*k,85*k,85*k,'#fffdf0');
  icon(image,center,base+105*k,133*k);
- const body=rig.pose('idle',p);
- body.gaze=.62;body.head=-.065+.085*turn;
- reach(body,1,.6,-.58+.18*turn,.72+.28*lift);
- body.arms[1].kind="grip";
+ const {body,turn}=rig.sample?rig.sample('pointer',p):pointerPose(p);
  const [ax,by]=body.arms[1].p[2];
  const a=ax+10,b=by-4;
  g.translate(x,y);g.scale(k,k);

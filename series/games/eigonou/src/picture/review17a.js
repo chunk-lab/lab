@@ -164,6 +164,9 @@ const actor=(id,move,older=false)=>panel(({g,t,o,put,swing})=>{
  const q=move==='walk'?rig.pose('walk',t):rig.motion({move},t,move==='bow'?'sad':'');
  q.elder=older;
  if(move==='balance'){
+   // The balance pose edits both arms and the far leg locally.
+   q.legs=[q.legs[0],{...q.legs[1]}];
+   q.arms=q.arms.map(arm=>({...arm}));
    q.legs[1].p=[q.legs[1].p[0],[53,-99],[28,-51]];
    q.arms.forEach((arm,j)=>{
      const side=j?1:-1;

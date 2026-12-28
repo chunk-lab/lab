@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import {poseData} from './tools/poses.mjs';
+import {bankPlugin} from './tools/poses.mjs';
+import {checkPicture} from './tools/pictureGuard.mjs';
 /* シリーズの組み立て：node build.mjs [アプリ名…]  （なしなら全部）
    → dist/<アプリ>/index.html（Web版・スマホ版の元）と dist/<アプリ>/artifact.html（Claudeの公開ページ用）
    アプリとゲームの組み合わせは series.config.mjs */
@@ -13,6 +14,7 @@ const copy = (src, dest) => {
   else { fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(s, d); }
 };
 const REV = (() => { try { return String(process.env.LAB_REV || execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()).slice(0, 7); } catch (e) { return ''; } })();   // 版の番号(コミットの番号)。画面に出す
+const poses=bankPlugin();
 const BUILD = Date.now().toString(36);   // 組み立てのたびに変わる印。ブラウザが古いファイルを使い続けないよう、読み込むファイル名の後ろにつける
 const want = process.argv.slice(2), apps = want.length ? want : Object.keys(APPS);
 execFileSync('node', [path.join(ROOT, 'tools_check_names.mjs')], { stdio: 'inherit' });   // 町と外側で名前がかぶっていたら、ここで止める
@@ -40,7 +42,9 @@ for (const id of apps) {
   for (const g of app.games) for (const f of GAMES[g]) {
     if (Array.isArray(f)) { copy(f[0], path.join(out, f[1])); continue; }
     // { bundle: 入口, out: 公開先 } … 開いたときに読み込む別ファイル（大きいゲームを app.js に入れないため）。見た目は同じ名前の .css に出る
-    await esbuild.build({ define:f.bundle==='games/eigonou/src/main.js'?{__EIGO_POSES__:JSON.stringify(poseData())}:{}, entryPoints: [path.join(ROOT, f.bundle)], bundle: true, format: 'iife', target: 'es2020', outfile: path.join(out, f.out), loader: { '.html': 'text' }, logLevel: 'warning', logOverride: { 'duplicate-object-key': 'silent' }, legalComments: 'none', minify: true });
+    const picture=f.bundle==='games/eigonou/src/main.js';
+    const result=await esbuild.build({ metafile:picture, plugins:[poses], entryPoints: [path.join(ROOT, f.bundle)], bundle: true, format: 'iife', target: 'es2020', outfile: path.join(out, f.out), loader: { '.html': 'text' }, logLevel: 'warning', logOverride: { 'duplicate-object-key': 'silent' }, legalComments: 'none', minify: true });
+    if(picture)checkPicture(result.metafile);
   }
   // 開いたときに読み込むファイル(g/ の中の .js)は、中身が変わったときだけ名前の印が変わる → 変わっていないファイルは読み直さない
   await esbuild.build({entryPoints:[path.join(ROOT,'core/verbLibrary.js')],bundle:true,format:'iife',minify:true,target:'es2020',outfile:path.join(out,'g/verbcore.js')});

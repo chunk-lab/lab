@@ -3,7 +3,7 @@ import {locationPin} from './links.js';
 // moving scenery and water. Use the same clock for a held playback frame.
 const clamp=x=>Math.max(0,Math.min(1,x));
 function ease(a,b,x){const p=clamp((x-a)/(b-a));return p*p*(3-2*p)}
-function clock(move,time){
+export function clock(move,time){
  const n=move==='skip'?3:move==='hop'||move==='dance'?2:1;
  const step=Math.min(n-1,Math.floor(clamp(time)*n));
  const t=clamp(time*n-step),a=.253,b=.737,u=clamp((t-a)/(b-a));
@@ -61,7 +61,7 @@ export function jumpAction(g,s,scene){
  if(!s.cast.length&&!animal&&!who||s.iobj||s.obj&&!(animal&&/\btable\b/.test(s.obj)))return false;
  const place=(s.obj?visible('obj')&&s.obj:visible('place')&&s.place)||'';
  const pool=/pool|pond|water|sea|river/i.test(place),garden=/garden|park|field/i.test(place);
- const t=s.neg?0:phase,{u,advance,flight,land}=clock(v,t);
+ const t=s.neg?0:phase,{u,advance,flight,land}=rig.sample?rig.sample(v,t).air:clock(v,t);
  const center=w*atTime(.37,.5,.63),shadow=(x,y,r)=>{
    disk(x,y+1,r*(1-.34*flight),flight>.3?'#74421922':'#64380f35',r*.123);
  };

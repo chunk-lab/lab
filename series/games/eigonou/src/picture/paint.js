@@ -1,3 +1,4 @@
+import {layoutFor} from './layout.js';
 import {concept,relation,descriptor,detail,coreWord} from './concept.js';
 import {goal,target,locationPin,application} from './links.js';
 import {regionalSpeech,peopleSetting,actorSetting,objectSetting,pirateHat} from './qualified.js';
@@ -227,40 +228,46 @@ export const labPaint=(()=>{
      const many=s.cast.length>1,verb=visible('verb')?s.verb:'idle',running=['walk','run'].includes(verb);
      const giving=verb==='give',kicking=verb==='kick',holding=verb==='hold',need=giving||holding||kicking;
      const openItem=visible('obj')&&!s.pending,them=visible('iobj')&&!!s.other;
-     const origin=s.who==='they'&&(!giving||s.other!=='i');
-     // Keep the feet over the selected period. Leave room ahead for the
-     // recipient, the striking leg and the flight of a ball.
-     const span=many?(kicking?203:169):0;
-     const marker=origin?Math.min(42,w*.115):0;
-     const pad=marker+4;
-     const half=span/2;
-     const direction=visible('place')&&s.preposition==='from'?-1:1;
-     // Allow for the ponytail on whichever side of the group she stands.
-     const hair=/^she/.test(s.cast[many?1:0]);
-     const back=hair?145:kicking?112:running?87:80;
-     const lead=giving?184+(/^she/.test(s.other)?137:77):kicking?194:running?119:holding?118:84;
-     // Keep the destination beyond the front foot for the entire stride.
-     const end=bus?w*.783:w;
-     const room=end-pad-6;
-     const aim=giving?atTime(.2,.434,.58):kicking?atTime(.2,.47,.635):
-       running?atTime(.245,.5,.765):holding?atTime(.2,.5,.735):anchor/w;
-     const closeUp=many?(giving?562:kicking?573:running?561:454):(giving?404:kicking?429:running?376:294);
-     const maxZoom=full?w/closeUp:w/(many?giving?710:kicking?755:running?790:590:giving?516:kicking?614:running?523:435);
-     const before=(direction===-1&&running?lead:back)+half;
-     const after=(direction===-1&&running?back:lead)+half;
-     const zoom=Math.min((area-3)*(slope?.67:1)/329,maxZoom,
-       room/(before+after+(running?112:full&&kicking?60:0)),
-       full?Infinity:Math.min((w-5-w*aim)/after,Math.max(w*.17,w*aim-pad)/before*(many?1.14:1.07)));
+     const layout=layoutFor(opts.source||s,'actors',w,top,area,position,full,tall,verb,visible('place'),()=>{
+       const origin=s.who==='they'&&(!giving||s.other!=='i');
+       // Keep the feet over the selected period. Leave room ahead for the
+       // recipient, the striking leg and the flight of a ball.
+       const span=many?(kicking?203:169):0;
+       const marker=origin?Math.min(42,w*.115):0;
+       const pad=marker+4;
+       const half=span/2;
+       const direction=visible('place')&&s.preposition==='from'?-1:1;
+       // Allow for the ponytail on whichever side of the group she stands.
+       const hair=/^she/.test(s.cast[many?1:0]);
+       const back=hair?145:kicking?112:running?87:80;
+       const lead=giving?184+(/^she/.test(s.other)?137:77):kicking?194:running?119:holding?118:84;
+       // Keep the destination beyond the front foot for the entire stride.
+       const end=bus?w*.783:w;
+       const room=end-pad-6;
+       const aim=giving?atTime(.2,.434,.58):kicking?atTime(.2,.47,.635):
+         running?atTime(.245,.5,.765):holding?atTime(.2,.5,.735):anchor/w;
+       const closeUp=many?(giving?562:kicking?573:running?561:454):(giving?404:kicking?429:running?376:294);
+       const maxZoom=full?w/closeUp:w/(many?giving?710:kicking?755:running?790:590:giving?516:kicking?614:running?523:435);
+       const before=(direction===-1&&running?lead:back)+half;
+       const after=(direction===-1&&running?back:lead)+half;
+       const zoom=Math.min((area-3)*(slope?.67:1)/329,maxZoom,
+         room/(before+after+(running?112:full&&kicking?60:0)),
+         full?Infinity:Math.min((w-5-w*aim)/after,Math.max(w*.17,w*aim-pad)/before*(many?1.14:1.07)));
+       if(zoom<=0)return {zoom};
+       const teamSpace=span*zoom;
+       const left=pad+before*zoom,right=end-5-after*zoom;
+       // Anchor the END of a walk/run. The future preview only takes the
+       // opening stride, so give it a short lead-in on the future side.
+       const stride=running?Math.min(w*.143,(right-left)*.49):0;
+       const group=fit(w*aim,left+(direction>0?stride:0),right-(direction<0?stride:0));
+       const travel=running?Math.min(w*.246,direction>0?group-left:right-group):0;
+       const base=group+teamSpace/2;
+       const center=giving?base+92*zoom:group;
+       const cycles=running?Math.max(1,Math.round(travel/zoom/(verb==='walk'?296:472))):1;
+       return {origin,marker,direction,zoom,teamSpace,group,travel,base,center,cycles};
+     });
+     const {origin,marker,direction,zoom,teamSpace,group,travel,base,center,cycles}=layout;
      if(zoom<=0)return;
-     const teamSpace=span*zoom;
-     const left=pad+before*zoom,right=end-5-after*zoom;
-     // Anchor the END of a walk/run. The future preview only takes the
-     // opening stride, so give it a short lead-in on the future side.
-     const stride=running?Math.min(w*.143,(right-left)*.49):0;
-     const group=fit(w*aim,left+(direction>0?stride:0),right-(direction<0?stride:0));
-     const travel=running?Math.min(w*.246,direction>0?group-left:right-group):0;
-     const base=group+teamSpace/2;
-     const center=giving?base+92*zoom:group;
      if(verb==='idle'&&s.verb==='idle'){
        const side=base>w*.6?-1:1;
        arrow(base+side*zoom*88,mid,base+side*zoom*140,mid,'#317ea8',2,true);
@@ -273,7 +280,6 @@ export const labPaint=(()=>{
      const pairKick=many&&kicking&&s.item==='ball'&&!s.pending&&!neg&&!future;
      const phase=pairKick?clamp((displayPhase-.4)/.6):displayPhase;
      const passTime=clamp(displayPhase/.46);
-     const cycles=running?Math.max(1,Math.round(travel/zoom/(verb==='walk'?296:472))):1;
      const x=running?base-direction*travel*(1-phase)*(future?.23:1):base;
 
      const actorX=x-teamSpace;
@@ -355,16 +361,24 @@ export const labPaint=(()=>{
          else if(s.item==='can')pt[1]=floor-23*zoom+(pt[1]-floor+23*zoom)*.6;
          return pt;
        };
-       const points=[];
-       const flight=rig.flight?.[shapes.has(s.item)?s.item:'box'];
-       if(flight)for(const sample of flight)points.push(curve(propAt(null,sample),null,sample.arc));
-       else for(let i=0;i<=34;i++)points.push(curve(propAt(.5+i/68),i/34));
-       let maxX=w*.88,dist=Math.min(w*.34,Math.max(0,maxX-points[0][0]));
-       let stretch=1+Math.max(0,dist/(points[34][0]-points[0][0])-1)*.96;
-       const factor=route==='toward'?.54:route==='into'?.89:route==='across'?.94:route==='over'?.9:0;
-       if(factor)stretch=(w*factor+(1-factor)*points[0][0]-points[0][0])/(points[34][0]-points[0][0]);
-       else if(s.item==='stone'||s.item==='pebble')stretch*=.73;
-       else if(s.item==='can')stretch*=.81;
+       if(!layout.flight){
+         const points=[];
+         const flight=rig.flight?.[shapes.has(s.item)?s.item:'box'];
+         if(flight)for(const sample of flight)points.push(curve(propAt(null,sample),null,sample.arc));
+         else for(let i=0;i<=34;i++)points.push(curve(propAt(.5+i/68),i/34));
+         let maxX=w*.88,dist=Math.min(w*.34,Math.max(0,maxX-points[0][0]));
+         let stretch=1+Math.max(0,dist/(points[34][0]-points[0][0])-1)*.96;
+         const factor=route==='toward'?.54:route==='into'?.89:route==='across'?.94:route==='over'?.9:0;
+         if(factor)stretch=(w*factor+(1-factor)*points[0][0]-points[0][0])/(points[34][0]-points[0][0]);
+         else if(s.item==='stone'||s.item==='pebble')stretch*=.73;
+         else if(s.item==='can')stretch*=.81;
+         // Do not scale the contact point itself. Only shorten the flight when
+         // a future action starts nearer the right edge.
+         stretch=Math.min(stretch,(w-7-objectSize*.61-points[0][0])/Math.max(1,points[34][0]-points[0][0]));
+         for(let i=0;i<points.length;i++)points[i][0]=points[0][0]+(points[i][0]-points[0][0])*stretch;
+         layout.flight={points,stretch};
+       }
+       const {points,stretch}=layout.flight;
        if(goal){
          const netX=points[0][0]+.74*(w-points[0][0]);
          box(netX,floor-area*.5,w-netX-4,area*.51,'#fff8',2,'#24756c',2);
@@ -377,10 +391,6 @@ export const labPaint=(()=>{
        }
        if(route)mark('place',w*.81,mid,w*.2,area*.47);
        if(s.pending&&!neg)arrow(points[0][0]+12,floor-33*zoom,Math.min(w-15,points[0][0]+w*.22),floor-area*.35,gold,2.3,true);
-       // Do not scale the contact point itself. Only shorten the flight when
-       // a future action starts nearer the right edge.
-       stretch=Math.min(stretch,(w-7-objectSize*.61-points[0][0])/Math.max(1,points[34][0]-points[0][0]));
-       for(let i=0;i<points.length;i++)points[i][0]=points[0][0]+(points[i][0]-points[0][0])*stretch;
        const end=points.at(-1);
        if(!neg){
          if(forecast||phase>.44||focus==='place')line(points,inkT+'7d',1.8,[3,4]);
@@ -452,21 +462,25 @@ export const labPaint=(()=>{
    let middlePin=0;
    function diagram(){
      const flip=s.passive;
-     // On portrait screens give the central action a row of its own.
-     // Preserve speaker / receiver order and past–present–future offsets.
-     const roomy=!s.layout&&!s.emerge&&s.form!=='exist'&&
-       !(s.cast.length&&!s.art?.subj&&s.state&&!s.place&&!s.iobj&&!flip)&&
-       !!(s.obj||s.iobj||s.place)&&s.degree!=='more'&&s.degree!=='as'&&s.degree!=='most',raised=tall&&roomy;
-     const pair=tall&&!raised&&!s.obj&&!s.place&&!s.iobj&&!s.layout&&!s.emerge;
-     const a=pair&&!flip?w*atTime(.204,.24,.287):raised?w*(flip?atTime(.68,.754,.8):atTime(.2,.246,.32)):flip?w*atTime(.58,.71,.84):w*atTime(.16,.29,.42);
-     const b=raised?w*(flip?atTime(.18,.235,.28):atTime(.72,.765,.82)):flip?w*atTime(.14,.17,.22):w*atTime(.78,.83,.86);
-     const m=(a+b)/2;
+     const layout=layoutFor(opts.source||s,'diagram',w,top,area,position,full,tall,null,null,()=>{
+       // On portrait screens give the central action a row of its own.
+       // Preserve speaker / receiver order and past–present–future offsets.
+       const roomy=!s.layout&&!s.emerge&&s.form!=='exist'&&
+         !(s.cast.length&&!s.art?.subj&&s.state&&!s.place&&!s.iobj&&!flip)&&
+         !!(s.obj||s.iobj||s.place)&&s.degree!=='more'&&s.degree!=='as'&&s.degree!=='most',raised=tall&&roomy;
+       const pair=tall&&!raised&&!s.obj&&!s.place&&!s.iobj&&!s.layout&&!s.emerge;
+       const a=pair&&!flip?w*atTime(.204,.24,.287):raised?w*(flip?atTime(.68,.754,.8):atTime(.2,.246,.32)):flip?w*atTime(.58,.71,.84):w*atTime(.16,.29,.42);
+       const b=raised?w*(flip?atTime(.18,.235,.28):atTime(.72,.765,.82)):flip?w*atTime(.14,.17,.22):w*atTime(.78,.83,.86);
+       const m=(a+b)/2;
+       const cy=raised?top+area*.27:mid+area*.03;
+       const row=raised?top+area*.736:cy;
+       const d=raised?Math.min(w*.58,area*.48):Math.min(w*.245,area*.92);
+       const size=raised?Math.min(w*.223,area*.246):tall?Math.min(w*.212,area*.36):Math.min(47,d*.62);
+       return {roomy,raised,pair,a,b,m,cy,row,d,size};
+     });
+     const {roomy,raised,pair,a,b,m,cy,row,d,size}=layout;
      const hasVerb=visible('verb')||s.form==='exist';
      if(short&&s.place&&visible('place')&&!s.state)middlePin=m;
-     const cy=raised?top+area*.27:mid+area*.03;
-     const row=raised?top+area*.736:cy;
-     const d=raised?Math.min(w*.58,area*.48):Math.min(w*.245,area*.92);
-     const size=raised?Math.min(w*.223,area*.246):tall?Math.min(w*.212,area*.36):Math.min(47,d*.62);
      const kind=s.type.path,ac=inkT;
      const p=neg?0:future?.42*flow:flow;
      const subj=flip?!!s.subj&&visible('by'):visible('subj');
@@ -573,9 +587,14 @@ export const labPaint=(()=>{
      // 主語の絵の中から点線の丸が開き、その中に目的語が見える。
      const heldInside=full&&area>64&&roomy&&!flip&&!neg&&s.word==='have'&&s.type.possession&&!s.type.scene&&!s.cast.length&&!/\bfamil(?:y|ies)\b/i.test(s.subj)&&!!s.obj&&!s.iobj&&!s.state;
      if(heldInside&&subj){
-       const A=Math.min(w*.44,area*.60),ax=w*atTime(.266,.292,.32),ay=top+area*.645;
-       const R=Math.min(w*.212,area*.30),bx=w*.755,by=top+Math.max(R+4,area*.33)+(s.question||s.modal?Math.min(16,area*.06):0);
-       const rx=ax+A*.17,ry=ay-A*.10,r=A*.125;
+       if(!layout.inside){
+         const A=Math.min(w*.44,area*.60),ax=w*atTime(.266,.292,.32),ay=top+area*.645;
+         const R=Math.min(w*.212,area*.30),bx=w*.755,by=top+Math.max(R+4,area*.33)+(s.question||s.modal?Math.min(16,area*.06):0);
+         const rx=ax+A*.17,ry=ay-A*.10,r=A*.125;
+         const angle=Math.atan2(by-ry,bx-rx)+Math.PI/2;
+         layout.inside={A,ax,ay,R,bx,by,rx,ry,r,dx:Math.cos(angle),dy:Math.sin(angle)};
+       }
+       const {A,ax,ay,R,bx,by,rx,ry,r,dx,dy}=layout.inside;
        const open=!hasVerb?0:opts.sequence?(focus==='verb'?ease(effect):1):ease(p*1.9);
        const fill=!obj?0:opts.sequence?(focus==='obj'?ease(effect):1):ease(p*2-.95);
        placeInTime(ax);
@@ -583,10 +602,10 @@ export const labPaint=(()=>{
        inScene(g,{signature:s.subj},()=>node(ax,'',s.actors[0],s.cast,false,people[s.who]||blue,ay,1,'subj',s.subj,A/(1.28*.94)*(quantity(s.subj)>=2&&quantity(s.subj)<=4?.8:1)));
        pill(s.subj.replace(/^./,z=>z.toUpperCase()),Math.max(ax,w*.235),floor+8,people[s.who]||blue,w*.44,focusS);
        if(hasVerb){
-         const cx=rx+(bx-rx)*open,cyy=ry+(by-ry)*open,cr=r+(R-r)*open,q=Math.atan2(cyy-ry,cx-rx)+Math.PI/2;
+         const cx=rx+(bx-rx)*open,cyy=ry+(by-ry)*open,cr=r+(R-r)*open;
          g.save();g.globalAlpha*=.34*open;g.beginPath();
-         g.moveTo(rx+r*Math.cos(q),ry+r*Math.sin(q));g.lineTo(cx+cr*Math.cos(q),cyy+cr*Math.sin(q));
-         g.lineTo(cx-cr*Math.cos(q),cyy-cr*Math.sin(q));g.lineTo(rx-r*Math.cos(q),ry-r*Math.sin(q));
+         g.moveTo(rx+r*dx,ry+r*dy);g.lineTo(cx+cr*dx,cyy+cr*dy);
+         g.lineTo(cx-cr*dx,cyy-cr*dy);g.lineTo(rx-r*dx,ry-r*dy);
          g.closePath();g.fillStyle='#58b3a0';g.fill();g.restore();
          disk(rx,ry,r,'#ffffff66');g.save();g.setLineDash([5,4]);g.beginPath();g.arc(rx,ry,r,0,7);g.strokeStyle=teal;g.lineWidth=2.4;g.stroke();g.restore();
          disk(cx,cyy,cr,white);

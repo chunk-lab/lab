@@ -1,0 +1,143 @@
+{
+  "adjuncts.js": {
+    "Math.cos": 1,
+    "Math.sin": 1,
+    "requestAnimationFrame": 1,
+    "Math.hypot": 1,
+    "Math.atan2": 1
+  },
+  "cast17.js": {
+    "Math.sin": 10,
+    "Math.cos": 8
+  },
+  "concept.js": {
+    "Math.atan2": 1,
+    "Math.cos": 13,
+    "Math.sin": 20
+  },
+  "context1.js": {
+    "Math.atan2": 1,
+    "Math.cos": 7,
+    "Math.sin": 10,
+    "Math.sqrt": 1
+  },
+  "context2.js": {
+    "Math.atan2": 1,
+    "Math.cos": 11,
+    "Math.sin": 16
+  },
+  "context3.js": {
+    "Math.sin": 17,
+    "Math.atan2": 1,
+    "Math.cos": 4
+  },
+  "context4.js": {
+    "Math.sin": 7,
+    "Math.cos": 3
+  },
+  "event.js": {
+    "Math.sin": 15,
+    "Math.atan2": 1,
+    "Math.cos": 6
+  },
+  "identity.js": {
+    "Math.cos": 1,
+    "Math.sin": 1
+  },
+  "jump.js": {
+    "Math.sin": 2
+  },
+  "kinship.js": {
+    "Math.atan2": 3,
+    "Math.sin": 6,
+    "Math.cos": 3
+  },
+  "marks.js": {
+    "Math.sin": 1
+  },
+  "modalWheel.js": {
+    "Math.hypot": 2,
+    "Math.atan2": 1
+  },
+  "orbit.js": {
+    "requestAnimationFrame": 2,
+    "Math.atan2": 1,
+    "Math.hypot": 9,
+    "Math.sin": 1,
+    "Math.cos": 1
+  },
+  "paint.js": {
+    "Math.atan2": 2,
+    "Math.hypot": 1,
+    "Math.cos": 6,
+    "Math.sin": 18
+  },
+  "property.js": {
+    "Math.cos": 1,
+    "Math.sin": 1
+  },
+  "props17.js": {
+    "Math.sin": 6,
+    "Math.cos": 6
+  },
+  "qualified.js": {
+    "Math.sin": 4
+  },
+  "reaction.js": {
+    "Math.sin": 2,
+    "Math.atan2": 1
+  },
+  "review17a.js": {
+    "Math.atan2": 1,
+    "Math.cos": 1,
+    "Math.sin": 3
+  },
+  "review17b.js": {
+    "Math.sin": 8,
+    "Math.cos": 3
+  },
+  "review17c.js": {
+    "Math.sin": 5,
+    "Math.cos": 1
+  },
+  "review17d.js": {
+    "Math.sin": 5,
+    "Math.cos": 6
+  },
+  "rig.js": {
+    "Math.exp": 1,
+    "Math.sin": 5
+  },
+  "scene.js": {
+    "requestAnimationFrame": 3
+  },
+  "stagecraft.js": {
+    "Math.cos": 1,
+    "Math.sin": 4
+  },
+  "storyScenes.js": {
+    "Math.sin": 7,
+    "Math.cos": 1
+  },
+  "storybook.js": {
+    "Math.cos": 1,
+    "Math.sin": 1
+  },
+  "stroke.js": {
+    "Math.hypot": 4,
+    "Math.atan2": 1
+  },
+  "thingMotion.js": {
+    "Math.sin": 3,
+    "Math.cos": 2
+  },
+  "travel.js": {
+    "Math.atan2": 1,
+    "Math.cos": 1,
+    "Math.sin": 2
+  },
+  "world17.js": {
+    "Math.sin": 8,
+    "Math.cos": 1
+  }
+}

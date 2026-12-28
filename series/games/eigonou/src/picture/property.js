@@ -4,7 +4,7 @@ import {rig} from './rig.js';
 import {nounArt} from './nounArt.js';
 
 // One image lookup for the word list, property previews and finished scene.
- const shapes=new Set(['box','flower','apple','book','ball']);
+import {shapes} from './propsCatalog.js';
  const artMemo=new Map();
  function art(v,raw){
    const text=String(v||'').toLowerCase(),id=text+'|'+(raw?.id||'')+'|'+(raw?.ja||'')+'|'+(raw?.e||'');
