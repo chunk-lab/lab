@@ -3,7 +3,7 @@
    coreMove('with')                → くり返し動く絵（1周3.4秒。前半で動き、後半は止まって見せる）
    coreMove('with', {once:1})      → 言葉を読んだ瞬間に1回だけ動き、最後の形で止まる（約0.8秒で動き終わる）
    coreMove('with', {attr:'…'})    → svg に付ける大きさや class
-   前もって書き出した CSS を出すだけ。計算・画像の読み込み・毎コマの処理はない。「動きを減らす」設定の端末では、最後の形で止まる。
+   前もって書き出した CSS を出すだけ。計算・画像の読み込み・毎コマの処理はない。動きそのものが教材なので、端末の「視差効果を減らす」がオンでも動く。
    1語1ファイルの画像がほしいとき: series/data/coreimg/motion/<語>.svg（空白は - 。<img> でもそのまま動く） */
 import { COREMOTION } from './coremotion_data.js';
 const key = w => String(w == null ? '' : w).trim().toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/\s+/g, ' ');

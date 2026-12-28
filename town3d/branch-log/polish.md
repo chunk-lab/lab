@@ -1,6 +1,15 @@
 # polish
 
 - ブランチ　polish
+- 土台　polish @ 2d1f5ad8886ce8106c45aea8b2cfd166bf6719b9
+- 最終更新　2026-12-28 17:02:52（日本時間）
+- 内容　動くコアイメージを、端末の「視差効果を減らす」がオンでも動くように直した（動きそのものが教材のため）。
+- 状態　設定をオンにした Chromium で動くことを確認。実機は未確認。
+- 計算　check_calc.mjs で今回の追加分は0(出る4か所は以前からの釣り・glbchar)。
+
+## 前回
+
+- ブランチ　polish
 - 土台　polish @ a9a2a0d606a12e6e090feafda77fd5d963e1c3db
 - 最終更新　2026-12-28 17:00:45（日本時間）
 - 内容　コアイメージ41語の「動き」を全アプリ共通の素材として追加（series/core/coremotion.js の coreMove、1語1ファイルの series/data/coreimg/motion/*.svg、作る道具 series/tools/coremotion.mjs）。off の図は up と区別するため、山なりにはみ出す形へ変更（止まった図も）。使い方は series/README.md。各画面はまだ止まった図のまま。

@@ -3,7 +3,8 @@
    できる物: series/core/coremotion_data.js（アプリ用） と series/data/coreimg/motion/<語>.svg（1語1ファイルの素材）
    位置・時間は全部ここで決めて数字にする。アプリは出すだけで、計算しない。
    表の書き方: [部品の名前, [図の部品の番号…] か 足す絵, [[時刻%, {x,y=ずらす量, s/sx/sy=大きさ, r=傾き, o=濃さ, d=線をかいた割合, c=左から見せた割合, m=変形}, 次までの緩急]…], 中心]
-   1周の前半で動き、後半は止めて見せる。最後のコマ＝動かないときの図。 */
+   1周の前半で動き、後半は止めて見せる。最後のコマ＝止まったときの形。
+   動きそのものが教材なので、端末の「視差効果を減らす」がオンでも動かす（2026-12-28。ユーザーの端末で止まって見えたため）。 */
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
 const src = fs.readFileSync(path.join(root, 'core/coreimg_data.js'), 'utf8');
@@ -122,7 +123,7 @@ for (const w of Object.keys(IMG)) {
     style += `.${cls}{animation:${cls} var(--cm-t,3.4s) ease-in-out var(--cm-n,infinite) both${org ? `;transform-origin:${org[0]}px ${org[1]}px` : ''}${has('d') ? ';stroke-dasharray:1 2' : ''}}@keyframes ${cls}{${K.join('')}}`;
   }
   own.forEach((_, i) => { if (!used.has(i)) bad.push(`${w}: 部品 ${i} を使っていない`) });
-  out[w] = `<style>${style}@media(prefers-reduced-motion:reduce){[class^="${id}-"]{animation-delay:-99s!important;animation-iteration-count:1!important}}</style>${body}`;
+  out[w] = `<style>${style}</style>${body}`;
 }
 for (const w of Object.keys(W)) if (!IMG[w]) bad.push(w + ': 41語にない');
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
