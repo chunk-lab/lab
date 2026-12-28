@@ -78,7 +78,7 @@ W.during = [['t', [0, 1, 2], [[0, {}], [100, {}]]], ['c', [3], [[0, { sx: 0, o: 
 const GAP = 5.5, HEAD = line('M-5.3 -3.3L0 0L-5.3 3.3');
 const seg = (a, b) => t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 function travel(fn, r, o = {}) {
-  const a = o.a ?? S, b = o.b ?? E, R = route(fn), T = R.len, s0 = (o.r0 ?? r) + (o.g0 ?? 4), end = T - r - GAP, A = R.at(0), Z = R.at(1), H = R.at(end / T), N = o.n || 18, pts = [], col = o.c || BL;
+  const a = o.a ?? S, b = o.b ?? E, R = route(fn), T = R.len, s0 = (o.r0 ?? r) + (o.g0 ?? 4), end = T - r - GAP, A = R.at(0), Z = R.at(1), H = R.at(end / T), N = o.n || 14, pts = [], col = o.c || BL;
   const straight = Math.abs((Z[0] - A[0]) * (H[1] - A[1]) - (Z[1] - A[1]) * (H[0] - A[0])) < .01, n = straight ? 1 : 30;
   for (let i = 0; i <= n; i++) { const p = R.at((s0 + (end - s0) * i / n) / T); pts.push(f(p[0]) + ' ' + f(p[1])) }
   const at0 = { x: A[0] - Z[0], y: A[1] - Z[1] }, h0 = R.at(s0 / T), B = [[0, at0], ...(o.pre || []).map(([t, v, e]) => [t, { ...at0, ...v }, e])], L = [[0, { d: 0, o: 0 }]], Q = [[0, { x: h0[0] - H[0], y: h0[1] - H[1], r: h0[2] - H[2], o: 0 }]];
@@ -101,6 +101,8 @@ W.up = [['w', [0], fix], ...travel(seg([70, 59.7], [70, 7.2]), 5.4)];
 W.down = [['w', [0], fix], ...travel(seg([70, 7.2], [70, 61.1]), 5.4)];
 W.toward = [['p', [3], fix], ...travel(seg([14, 39], [86, 39]), 5.4)];
 W.from = [['r', `<circle cx="21" cy="39" r="16.2" fill="${BL}" fill-opacity="0.12" stroke="${BL}" stroke-opacity="0.65" stroke-width="1.08"/>`, [[0, { s: .3, o: 0 }], [3, { s: .3, o: 0 }, POP], [14, { s: 1, o: 1 }], [100, {}]], [21, 39]], ...travel(seg([21, 39], [131, 39]), 5.4, { a: 14, b: 52, r0: 6.3, g0: 5, startK: [[0, {}], [100, {}]] })];
+for (const k of W.from.at(-1)[2]) k[1].o = .3; // 大事なのは「どこから出てきたか」。出ていった〇はうすくする（2026-12-28 ユーザーの希望）
+W.from = [W.from[0], W.from[4], W.from[2], W.from[3], W.from[1]]; // もとの〇を一番手前に
 W.away = [['p', [0], fix], ...travel(bez([[39.5, 53.4], [56, -8], [100, 0], [125, 62]]), 7, { so: 1, s1: .8, start: '<circle cx="39.5" cy="53.4" r="7.2" stroke="#69737c" stroke-width="1.35" stroke-dasharray="3.6 3.6"/>' })];
 W.beyond = [['w', [0], fix], ...travel(bez([[17, 57], [42, -2], [98, -2], [123, 57]]), 5.4, { so: 1, start: ball(17, 57, 5.4, GR) })];
 { const D = []; for (let i = 0; i <= 9; i++) { const u = i / 9, q = ez(u), a = -1.381 + 2.381 * q, m = -1.0476 * (1 - q); D.push([4 + 18 * u, { m: `matrix(${f(a)},${f(m)},0,1,${f(57.4 - 57.4 * a)},${f(-57.4 * m)})` }, LIN]) } D.push([100, {m: 'matrix(1,0,0,1,0,0)'}]);
@@ -121,7 +123,7 @@ W.after = [['r', [0], [[0, { x: -58 }], [S, { x: -58 }, IO], [44, { x: 11 }], [5
 W.before = [['n', [0], [[0, { s: .7, o: .3 }], [4, { s: .7, o: .3 }, POP], [14, { s: 1.12, o: 1 }], [20, {}], [100, {}]], [112.3, 39]], ...travel(seg([112.3, 39], [18, 39]), 7.2, { a: 20, b: 54, r0: 10.3, g0: 3, so: 0 })];
 delete W._apex;
 
-const css = (o) => { const t = []; if (o.m) t.push(o.m); else { t.push(`translate(${f(o.x || 0)}px,${f(o.y || 0)}px)`); if (o.r !== undefined) t.push(`rotate(${f(o.r)}deg)`); t.push(`scale(${f(o.sx ?? o.s ?? 1)},${f(o.sy ?? o.s ?? 1)})`) } return t.join(' ') };
+const css = (o, k) => { if (o.m) return o.m; const t = []; if (!k || k.xy) t.push(`translate(${f(o.x || 0)}px,${f(o.y || 0)}px)`); if (o.r !== undefined) t.push(`rotate(${f(o.r)}deg)`); if (!k || k.s || !t.length) t.push(`scale(${f(o.sx ?? o.s ?? 1)}${(o.sy ?? o.s ?? 1) === (o.sx ?? o.s ?? 1) ? '' : ',' + f(o.sy ?? o.s ?? 1)})`); return t.join(' ') };
 const split = s => s.match(/<[a-z]+ [^>]*\/>/g) || [];
 const out = {}, STILL = {}, bad = [];
 for (const w of Object.keys(IMG)) {
@@ -130,14 +132,14 @@ for (const w of Object.keys(IMG)) {
   let body = '', style = '', still = '';
   for (const [n, what, frames, org] of parts) {
     const idx = Array.isArray(what) ? what : null; idx?.forEach(i => { if (!own[i]) bad.push(`${w}: 部品 ${i} がない`); used.add(i) });
-    let g = idx ? idx.map(i => own[i]).join('') : what; const has = k => frames.some(([, o]) => k in o), move = frames.some(([, o]) => ['x', 'y', 's', 'sx', 'sy', 'r', 'm'].some(k => k in o)), rot = has('r');
+    let g = idx ? idx.map(i => own[i]).join('') : what; const has = k => frames.some(([, o]) => k in o), move = frames.some(([, o]) => ['x', 'y', 's', 'sx', 'sy', 'r', 'm'].some(k => k in o)), rot = frames.some(([, o]) => o.r), use = { xy: has('x') || has('y'), s: has('s') || has('sx') || has('sy') };
     { const z = frames.at(-1)[1], T = move ? css(z) : '', id0 = /^translate\(0px,0px\)( rotate\(0deg\))? scale\(1,1\)$|^matrix\(1,0,0,1,0,0\)$/.test(T), op = z.o ?? 1;
       if (op > 0 && !(has('c') && z.c === 0)) { const tr = !move || id0 ? '' : `translate(${f((z.x || 0) + (org ? org[0] : 0))} ${f((z.y || 0) + (org ? org[1] : 0))}) scale(${f(z.sx ?? z.s ?? 1)} ${f(z.sy ?? z.s ?? 1)})${org ? ` translate(${-org[0]} ${-org[1]})` : ''}`; still += tr || op < 1 ? `<g${tr ? ` transform="${tr}"` : ''}${op < 1 ? ` opacity="${op}"` : ''}>${g}</g>` : g } }
     if (has('d')) g = g.replace(/<path /g, '<path pathLength="1" ');
     if (!move && !has('o') && !has('d') && !has('c')) { body += g; continue }
     const cls = `${id}-${n}`; let last = -1;
     const K = frames.map(([t, o, e]) => { if (t <= last) t = last + .01; last = t; const p = [];
-      if (move) p.push('transform:' + css(rot ? { r: 0, ...o } : o)); if (has('o')) p.push('opacity:' + f(o.o ?? 1)); if (has('d')) p.push('stroke-dashoffset:' + f(1 - (o.d ?? 1))); if (has('c')) p.push(`clip-path:inset(-9px ${f(100 - (o.c ?? 100))}% -9px -9px)`); if (e && t < 100) p.push('animation-timing-function:' + e);
+      if (move) p.push('transform:' + css(rot ? { r: 0, ...o } : { ...o, r: undefined }, use)); if (has('o')) p.push('opacity:' + f(o.o ?? 1)); if (has('d')) p.push('stroke-dashoffset:' + f(1 - (o.d ?? 1))); if (has('c')) p.push(`clip-path:inset(-9px ${f(100 - (o.c ?? 100))}% -9px -9px)`); if (e && t < 100) p.push('animation-timing-function:' + e);
       return `${f(t)}%{${p.join(';')}}` });
     if (last !== 100 || frames[0][0] !== 0) bad.push(`${w}.${n}: 0% か 100% がない`);
     body += `<g class="${cls}">${g}</g>`;

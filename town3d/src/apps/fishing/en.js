@@ -16,7 +16,7 @@ import { vch, VCH } from '../../game/voucher.js';
 import { wxStrip } from '../../game/weather.js';
 import { localLearn } from './learnrec.js';
 import { sortReel } from './sortreel.js';
-import { coreImg } from '../../../../series/core/coreimg.js';
+import { coreImg, hasCore } from '../../../../series/core/coreimg.js';
 
 export const PERFECT_C = 2;          // 続けて何回正解で「完璧」
 export const GAPS = { 1: 1, 2: 4, 3: 10 };   // 問題が出る間隔(秒):はやい/ふつう/ゆっくり(ポンド画面で選ぶ)
@@ -205,7 +205,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         sfx.play(ok ? 'coin' : 'early');
         if (q.ja && ok) say(q.en);
         emitLearn(q.w[0], q.w[2]);
-        setTimeout(() => { ov.remove(); busy = false; res(ok); }, ok ? 450 : 1400);
+        setTimeout(() => { ov.remove(); busy = false; res(ok); }, ok ? 450 : hasCore(q.w[0]) ? 2600 : 1400);   // コアイメージが出る語は、動き終わるまで見せる
       };
       const tm = setTimeout(() => fin(null), time * 1000);
       ov.onclick = e => { if (Date.now() - t0 < 700) return; if (e.target.closest('[data-sp]')) { say(q.en); return; } const b = e.target.closest('[data-i]'); if (b) fin(+b.dataset.i); };
