@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>動く動詞コアイメージ</title>
+<meta name="claude:search" content="英語のよく使う動詞104語のコアを一言で決め、A案の絵柄の人と物の短い動きで見せる一覧。get は枠の中に至る、take は手を出して取る、run はぐるぐる回す。もう1つのタブでは、単語の絵と文字の意味を語順どおりに出して7つの例文を再生する。直したい語に印を付けてコピーできる。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1f5fae,#0f2547);--ink:#1c3048;--sub:#53657a;--hot:#ffc93d;--fix:#d8453c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:500 16px/1.45 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;font-weight:800;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:12px 12px 96px}[hidden]{display:none!important}
+.off *{animation-play-state:paused!important}
+</style></head><body><main>
+<style>
+header{display:grid;gap:10px;margin-bottom:12px}h1{margin:0;font-size:23px;font-weight:800;line-height:1.2}
+.seg{display:flex;background:#ffffff2e;border-radius:14px;padding:3px;max-width:420px}.seg button{flex:1;background:none;color:#fff;min-height:46px;border-radius:11px}.seg [aria-pressed=true]{background:#fff;color:var(--ink)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,164px),1fr));gap:10px}
+.g h2{grid-column:1/-1;margin:8px 0 0;font-size:17px;font-weight:800}.c{position:relative;background:#fff9ea;color:var(--ink);border-radius:18px;padding:6px 8px 10px;text-align:center;display:block;width:100%;font-weight:500}
+svg{display:block;width:100%;height:auto}.c b{display:block;font-size:20px;font-weight:800;line-height:1.15}.c span{display:block;text-wrap:balance;font-size:13px;font-weight:700;color:var(--sub);line-height:1.35}
+.c.x{box-shadow:0 0 0 4px var(--fix)}.c.x::after{content:"直す";position:absolute;top:8px;right:8px;background:var(--fix);color:#fff;font-size:13px;font-weight:800;padding:2px 9px;border-radius:10px}
+</style>
+<header><h1>動く動詞コアイメージ</h1><div class="seg" role="group" aria-label="表示"><button data-t="verbs" aria-pressed="true">動詞 104語</button><button data-t="sents" aria-pressed="false">文に使うと</button></div></header>
+<section id="verbs"><div id="list" class="g"></div></section>
+<style>
+#sents{max-width:560px;margin:auto}#pick{width:100%;font:inherit;font-weight:700;font-size:16px;color:var(--ink);background:#fff;border:0;border-radius:14px;min-height:46px;padding:0 10px}
+#en{margin:10px 0;font-size:clamp(20px,5.6vw,27px);font-weight:800;line-height:1.35;text-align:center;min-height:2.7em;display:flex;flex-wrap:wrap;gap:0 .3em;justify-content:center;align-content:center}#en button{background:none;color:#fff;font-weight:800;border-radius:9px;padding:0 5px}#en.run button{opacity:.4}#en.run .past{opacity:1}#en.run .now{opacity:1;background:var(--hot);color:#3a2500}
+#stage{background:#fff9ea;color:var(--ink);border-radius:22px;height:min(74vw,330px);display:grid;grid-template-rows:1fr auto;padding:10px;overflow:hidden}
+#figs{display:flex;align-items:center;justify-content:center;gap:4px;min-height:0}#figs>*{flex:0 1 auto;height:100%;max-width:100%}#figs svg{width:auto;height:100%;aspect-ratio:140/78;min-width:0}#figs.two svg{flex:1 1 60%;height:auto;max-height:100%;width:60%}#figs svg.n{aspect-ratio:1;flex:0 1 auto;max-width:100%}#figs.two svg.n{flex:0 1 38%;width:38%}
+#mean{font-size:clamp(24px,7.4vw,36px);font-weight:800;line-height:1.2;text-align:center;color:#1d5fa8}#mean.only{align-self:center;font-size:clamp(34px,11vw,54px);grid-row:1/3}#figs.pop,#mean.pop{animation:pp .16s cubic-bezier(.3,1.5,.5,1)}@keyframes pp{from{transform:scale(.8)}}
+#row{display:flex;gap:6px;margin-top:10px}#row>div{flex:1 1 0;background:#ffffff24;border-radius:12px;padding:4px;min-height:74px;display:grid;align-content:center;justify-items:center;text-align:center;font-size:13px;font-weight:800;line-height:1.2;opacity:.3}#row>.on{opacity:1;background:#fff;color:var(--ink)}#row .f{display:flex;justify-content:center;align-items:center;gap:2px;width:100%}#row svg{width:100%;max-width:84px}#row svg.n{max-width:46px}#row .f.two svg{width:64%}#row .f.two svg.n{width:34%}
+#ja{min-height:3em;margin:12px 0 0;text-align:center;font-weight:700}.ctl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;margin-top:8px}.ctl button{background:#fff;color:var(--ink);border-radius:14px;min-height:54px}#play{background:var(--hot)!important;color:#3a2500!important;font-size:18px}
+</style>
+<section id="sents" hidden><select id="pick" aria-label="文を選ぶ"></select><div id="en" lang="en"></div><div id="stage"><div id="figs"></div><div id="mean"></div></div><div id="row"></div><p id="ja"></p><div class="ctl"><button id="prev" aria-label="前の文">‹</button><button id="play">▶ 再生</button><button id="next" aria-label="次の文">›</button></div></section>
+</main>
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0d2c57;padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700}#bar button{background:var(--hot);color:#3a2500;border-radius:14px;min-height:46px;padding:0 18px}
+dialog{border:0;border-radius:24px;padding:14px;width:min(560px,94vw);background:#fff9ea;color:var(--ink);text-align:center}dialog::backdrop{background:#071a35cc}
+#big b{display:block;font-size:40px;font-weight:800;line-height:1.1}#big p{margin:4px 0;font-size:19px;font-weight:800}#big small{font-size:15px;color:var(--sub)}
+.act{display:grid;grid-template-columns:56px 1fr 1fr 56px;gap:8px;margin-top:12px}.act button{min-height:52px;border-radius:14px;background:#e6eef7;color:var(--ink);padding:0 6px}#fix[aria-pressed=true]{background:var(--fix);color:#fff}
+</style>
+<div id="bar"><span id="msg" role="status"></span><button id="copy">結果をコピー</button></div>
+<dialog id="dlg" aria-label="大きく見る"><div id="big"></div><div class="act"><button id="pv" aria-label="前の語">‹</button><button id="fix" aria-pressed="false">直す</button><button id="close">閉じる</button><button id="nx" aria-label="次の語">›</button></div></dialog>
+<script src="data.js"></script>
+<script>document.body.insertAdjacentHTML('afterbegin',DEFS);{
+const $=i=>document.getElementById(i),KEY='coreverb-12';let bad={},cur=0;try{bad=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const svg=s=>`<svg viewBox="0 0 140 78" fill="none" aria-hidden="true">${s}</svg>`;
+$('list').innerHTML=VERBS.map((m,i)=>(i===0?'<h2>今回直した語</h2>':i===FLAGN?'<h2>ほかの語</h2>':'')+`<button class="c off" data-i="${i}">${svg(m[3])}<b lang="en"${m[0].length>10?' style="font-size:16px"':''}>${m[0]}</b><span>${m[1]}</span></button>`).join('');
+const io=new IntersectionObserver(L=>L.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));document.querySelectorAll('.c').forEach(c=>io.observe(c));
+function marks(){document.querySelectorAll('.c').forEach(c=>c.classList.toggle('x',!!bad[VERBS[c.dataset.i][0]]));const n=Object.keys(bad).length;$('msg').textContent=n?`直す語 ${n}`:'直したい語だけ押す'}
+function big(i){cur=(i+VERBS.length)%VERBS.length;const m=VERBS[cur];$('big').innerHTML=svg(m[3])+`<b lang="en"${m[0].length>10?' style="font-size:26px"':''}>${m[0]}</b><p>${m[1]}</p><small>${m[2]}</small>`;$('fix').setAttribute('aria-pressed',!!bad[m[0]]);if(!$('dlg').open)$('dlg').showModal()}
+$('list').onclick=e=>{const c=e.target.closest('.c');if(c)big(+c.dataset.i)};
+$('pv').onclick=()=>big(cur-1);$('nx').onclick=()=>big(cur+1);$('close').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('fix').onclick=()=>{const w=VERBS[cur][0];if(bad[w])delete bad[w];else bad[w]=1;try{localStorage.setItem(KEY,JSON.stringify(bad))}catch{}$('fix').setAttribute('aria-pressed',!!bad[w]);marks()};
+$('copy').onclick=async()=>{const w=Object.keys(bad);try{await navigator.clipboard.writeText('動詞コアイメージ 結果\n直す: '+(w.join('、')||'なし'));$('msg').textContent='コピーしました'}catch{$('msg').textContent='コピーできません。語を書いて教えてください'}};
+// ---- 文に使うと ----
+let s=0,tm=0,tab='verbs';
+const fig=(a,once)=>{const f=FIG[a];return f[0]==='n'?`<svg class="n" viewBox="${f[2]}" fill="none" aria-hidden="true">${f[1]}</svg>`:`<svg viewBox="0 0 140 78" fill="none" aria-hidden="true" style="${once}">${f[1]}</svg>`};
+const ONE='--cm-n:1;--cm-t:2s',END='--cm-n:1;--cm-t:.01s';
+function step(i){const C=SENT[s][2],[en,f,ja]=C[i],F=$('figs'),M=$('mean');F.hidden=!f.length;F.className=f.length>1?'two':'';F.innerHTML=f.map(a=>fig(a,ONE)).join('');M.textContent=ja;M.className=f.length?'':'only';void F.offsetWidth;F.classList.add('pop');M.classList.add('pop');
+ [...$('en').children].forEach((b,k)=>{b.classList.toggle('now',k===i);b.classList.toggle('past',k<i)});const d=$('row').children[i];d.className='on';d.innerHTML=(f.length?`<div class="f${f.length>1?' two':''}">${f.map(a=>fig(a,END)).join('')}</div>`:'')+(ja?`<span>${ja}</span>`:'')}
+function play(){clearTimeout(tm);const C=SENT[s][2];$('en').className='run';$('ja').textContent='';$('row').innerHTML=C.map(()=>'<div></div>').join('');$('play').textContent='もう一度';let i=0;const go=()=>{step(i);tm=setTimeout(()=>{if(++i<C.length)go();else{$('en').className='';[...$('en').children].forEach(b=>b.classList.remove('now'));$('ja').textContent=SENT[s][1]}},C[i][1].length?1900:1300)};go()}
+function open(i){s=(i+SENT.length)%SENT.length;$('pick').value=s;$('en').innerHTML=SENT[s][2].map((c,k)=>`<button data-k="${k}">${c[0]}</button>`).join('');play()}
+$('pick').innerHTML=SENT.map((x,i)=>`<option value="${i}">${x[0]}. ${x[2].map(c=>c[0]).join(' ')}</option>`).join('');
+$('pick').onchange=e=>open(+e.target.value);$('prev').onclick=()=>open(s-1);$('next').onclick=()=>open(s+1);$('play').onclick=play;$('en').onclick=e=>{const b=e.target.closest('button');if(b){clearTimeout(tm);$('en').className='run';step(+b.dataset.k)}};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('verbs').hidden=tab!=='verbs';$('sents').hidden=tab!=='sents';$('bar').hidden=tab!=='verbs';clearTimeout(tm);scrollTo(0,0);if(tab==='sents')open(s)});
+marks();
+}</script></body></html>
