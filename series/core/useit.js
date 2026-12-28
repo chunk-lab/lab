@@ -4,6 +4,7 @@
    3. AIで例文3つと短いお話を作る：有料会員は月の回数、超えたら(無料会員は最初から)ダイヤ */
 import { ECON } from './economy.js';
 import { loadScript } from './host.js';
+import { coreImg, hasCore } from './coreimg.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 読む画面の形式「S:My grandmother=私の祖母は | V:lives=…」から英語だけを取り出す
 export const plainEn = s => String(s || '').replace(/^@\w /, '').split(' | ').map(u => u.replace(/^[A-Z]:/, '').replace(/=.*$/, '').replace(/#.*$/, '')).join(' ').replace(/\s+/g, ' ').trim();
@@ -156,7 +157,7 @@ export function createUseit(core) {
           const list = await find(key, lesson);
           if (n !== revision || !ov.isConnected) return;
           found = list;
-          ul.innerHTML = list.length ? list.map(sent).join('') : '<li class="cs-note">例文が見つかりませんでした。別の言葉でも試してね。</li>';
+          ul.innerHTML = (hasCore(key) ? `<li>${coreImg(key)}</li>` : '') + (list.length ? list.map(sent).join('') : '<li class="cs-note">例文が見つかりませんでした。別の言葉でも試してね。</li>');
           bindList(ul, list);
           if (lesson && list.length) {
             q('[data-step]').textContent = '「聞いてまねる」を押して、声に出してみよう！';

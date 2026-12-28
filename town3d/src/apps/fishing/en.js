@@ -16,6 +16,7 @@ import { vch, VCH } from '../../game/voucher.js';
 import { wxStrip } from '../../game/weather.js';
 import { localLearn } from './learnrec.js';
 import { sortReel } from './sortreel.js';
+import { coreImg } from '../../../../series/core/coreimg.js';
 
 export const PERFECT_C = 2;          // 続けて何回正解で「完璧」
 export const GAPS = { 1: 1, 2: 4, 3: 10 };   // 問題が出る間隔(秒):はやい/ふつう/ゆっくり(ポンド画面で選ぶ)
@@ -200,7 +201,7 @@ export function createEnglish({ root, ctx, sfx, sheet, artCanvas, FISHBY, toast,
         const ok = i != null && q.choices[i] === q.ans, bs = ov.querySelectorAll('.qc button');
         bs.forEach((b, k) => { if (q.choices[k] === q.ans) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); b.disabled = true; });
         bar.style.transition = 'none';
-        ov.querySelector('.res').innerHTML = ok ? '<span style="color:#3aa067">⭕ せいかい!</span>' : `<span style="color:#e0556b">${i == null ? '⏰ 時間切れ' : '❌ ざんねん'}</span> ・ ${esc(q.w[0])} = ${esc(q.w[2])}`;
+        ov.querySelector('.res').innerHTML = ok ? '<span style="color:#3aa067">⭕ せいかい!</span>' : `<span style="color:#e0556b">${i == null ? '⏰ 時間切れ' : '❌ ざんねん'}</span> ・ ${esc(q.w[0])} = ${esc(q.w[2])}${coreImg(q.w[0])}`;
         sfx.play(ok ? 'coin' : 'early');
         if (q.ja && ok) say(q.en);
         emitLearn(q.w[0], q.w[2]);

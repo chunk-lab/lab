@@ -1,6 +1,7 @@
 // AIまわりの画面:つなぎかた(キー取得の案内つき)と、住人とのおしゃべり
 import { PROVIDERS } from '../core/ai.js';
 import { portrait, charColor } from './portraits.js';
+import { coreImg } from '../../../series/core/coreimg.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -116,7 +117,7 @@ export function openChat({ hud, name, role, first, ask, onClose, bus, getEn, set
   };
   const showTools = () => {
     const txt = words.slice(sel.a, sel.b + 1).map(w => w.textContent).join(' ');
-    tools.innerHTML = `<span class="tw-seltxt">${esc(txt)}</span><button class="tw-btn main" data-a="savesel">${sel.a === sel.b ? '単語' : 'フレーズ'}をほぞん</button><button class="tw-btn" data-a="savesent">文ごとほぞん</button><button class="tw-btn" data-a="unsel">×</button>`;
+    tools.innerHTML = `<span class="tw-seltxt">${esc(txt)}</span><button class="tw-btn main" data-a="savesel">${sel.a === sel.b ? '単語' : 'フレーズ'}をほぞん</button><button class="tw-btn" data-a="savesent">文ごとほぞん</button><button class="tw-btn" data-a="unsel">×</button>${coreImg(txt)}`;
     tools.hidden = false;
   };
   const pick = w => {

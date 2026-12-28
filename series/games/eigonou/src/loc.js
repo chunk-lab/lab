@@ -1,4 +1,5 @@
 import { LEX, N, P, predV } from './engine.js';
+import { coreSvg, hasCore } from '../../../core/coreimg.js';
 import { APP, LV, esc, ico, mutate, pick } from './play.js';
 // ================= 位置のまとまり（on the table / under the tree …） =================
 // 「位置 × 名詞」から自動でチャンクを作る。1つずつ登録しない。
@@ -36,23 +37,21 @@ export function locOpts(c, forState){
  });
  return O;
 }
-// 位置の小さな絵（箱とボール）
+// 位置の小さな絵。at on in under around は共通のコアイメージ（core/coreimg.js）。
+// 共通の41語にない言葉（next to / behind / in front of / near / across from）だけ、同じ色でここに描く
 export function locIcon(p){
- const box='<rect x="5" y="8" width="12" height="7" rx="1.5" fill="#f2d7a6" stroke="#8a6a3a" stroke-width="1.2"/>';
- const ball=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||2.8}" fill="#df3f35"/>`;
+ const en=POSN[p]?POSN[p].en:p;   // across from は across とは別の言葉
+ if(hasCore(en)) return coreSvg(en,'15 3 110 72','class="locic" width="44" height="29"');
+ const box='<rect x="11" y="8" width="12" height="9" rx="1" fill="#edf0f2" stroke="#697380" stroke-width="1.2"/>';
+ const ball=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r||2.8}" fill="#247dcc"/>`;
  const B={
-  at: box+ball(21,13)+'<path d="M18 6l3 3 3-3" stroke="#df3f35" fill="none" stroke-width="1.3"/>',
-  on: box+ball(11,5),
-  in: ball(11,12)+'<rect x="5" y="8" width="12" height="7" rx="1.5" fill="rgba(242,215,166,.55)" stroke="#8a6a3a" stroke-width="1.2"/>',
-  under: '<rect x="4" y="5" width="14" height="2.5" rx="1" fill="#f2d7a6" stroke="#8a6a3a" stroke-width="1"/><path d="M5.5 7.5v8M16.5 7.5v8" stroke="#8a6a3a" stroke-width="1.2"/>'+ball(11,13),
-  next: box+ball(20,12),
-  behind: ball(14,8.5)+box,
-  front: box+ball(10,15,3.4),
-  near: box+ball(21.5,13,2.3)+'<path d="M17.5 17h3" stroke="#9aa0bf" stroke-dasharray="1 1"/>',
-  across: box+'<path d="M17.5 4v16" stroke="#9aa0bf" stroke-dasharray="2 1.5"/>'+ball(21,11.5,2.3),
-  around: box+'<ellipse cx="11" cy="11.5" rx="9.5" ry="7" fill="none" stroke="#9aa0bf" stroke-dasharray="2 1.5"/>'+ball(2,11,2.2),
+  next: box+ball(26.5,12.5),
+  behind: ball(20,8.5)+box,
+  front: box+ball(16,15.5,3.4),
+  near: box+ball(30,13,2.6)+'<path d="M24.5 13h2" stroke="#697380" stroke-dasharray="1 1"/>',
+  across: box+'<path d="M25.5 4v17" stroke="#697380" stroke-dasharray="2 1.5"/>'+ball(30.5,12.5,2.6),
  };
- return `<svg class="locic" viewBox="0 0 24 22" width="24" height="22">${B[p]||box}</svg>`;
+ return `<svg class="locic" viewBox="0 0 37 24" width="44" height="29" fill="none">${B[p]||box}</svg>`;
 }
 // 絵の中：名詞の絵を、位置に合わせて主語のまわりに置く
 export function locScene(add, info, ax, ay){

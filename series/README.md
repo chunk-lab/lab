@@ -35,6 +35,7 @@ export default {
 - コイン・課題・レベル・ステータスのために、ゲームは「何をしたか」を `ctx.report` で知らせるだけ（中身のルールは共通部品が決める。数字はこれから相談）。
 
 ## 共通の辞書と読む画面
+- 前置詞・副詞のコアイメージ：`core/coreimg.js`（41語・全アプリ共通）。形は `core/coreimg_data.js` の1か所だけで、`tools/coreimg.py` が `data/coreimg/preposition-core.pdf` から作る。アプリごとに別の前置詞の絵を描かない。単語の意味を見せる所では `coreImg(言葉)` を置く（41語以外は空）。
 - 辞書：`tools/build_dict.py` が `data/dict/` の チャンクチャンクの2000語（手直し済み・最優先）＋約1万語＋英語脳アプリの辞書（約2.9万語）＋熟語 を1つにまとめて `core/dict/data.js` を作る（組み立てのたびに自動）。意味を直すときは材料のほうを直す。
 - 読む画面：`core.reader.open(story, opts)`。チャンクの色・単語/チャンクのタップ（発音＋品詞・意味）・訳・読み上げ・範囲の問題と選択肢の問題・答え合わせ・全文の読み上げ。中身は `core/reader.js`、見た目は `core/reader.css`、文の書き方と採点は `core/chunk.js`。
 - 単語ドリルのカード（短い訳）は、同じ材料から `games/stream/tools/build_words2.py` が作る（長文で引く意味とドリルの訳は分けてある）。

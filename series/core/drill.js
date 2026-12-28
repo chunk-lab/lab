@@ -5,6 +5,7 @@
    ノートの一覧・登録・書き出しは、この画面の「言葉の一覧」から。 */
 import { KINDS } from './notebook.js';
 import { loadScript } from './host.js';
+import { coreImg } from './coreimg.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DAY = 864e5;
 const IV = { unk: [1, 2, 4, 7, 14, 30, 60], cant: [2, 4, 8, 16, 30, 60] };   // 正解が続くたびに広げる間隔(日)
@@ -147,7 +148,7 @@ export function createDrill(core) {
     m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
       const c = b.dataset.c; mut(x, curIt); if (c === 'off') { nb.sr(x.id, { s: 'off', at: Date.now() }); core.ui.toast('外しました(一覧から戻せます)'); return step(); }
       nb.sr(x.id, { s: c, box: 0, n: 0, w: 0, ok: 0, last: 0, due: Date.now() + 0.7 * DAY });   // 見せたばかりなので、すぐには出さない(あしたまた出る)
-      const mm = sub(`<section class="cs-panel dr-card"><small>${c === 'unk' ? 'この意味です' : '言えるように、声に出してみよう'}</small><h2>${esc(x.en)}</h2><p style="font-size:20px">${esc(x.ja)} <small data-pos style="color:#789"></small></p>
+      const mm = sub(`<section class="cs-panel dr-card"><small>${c === 'unk' ? 'この意味です' : '言えるように、声に出してみよう'}</small><h2>${esc(x.en)}</h2><p style="font-size:20px">${esc(x.ja)} <small data-pos style="color:#789"></small></p>${coreImg(x.en)}
         <div class="dr-row"><button class="cs-btn" data-say>🔊 きく</button><button class="cs-btn" data-eg>例文を見る</button></div><div data-egl></div><div class="dr-row"><button class="cs-btn" data-back>← もどる</button><button class="cs-btn cs-go cs-big" data-next>つぎへ</button></div></section>`);
       fillPos(x, mm);
       core.speech.speak(x.en);
@@ -168,7 +169,7 @@ export function createDrill(core) {
       mut(x, it); nb.sr(x.id, advance(x.sr, ok)); stat[ok ? 'ok' : 'ng']++; if (!ok && !it.rq) Q.push({ id: x.id, t: 'q', rq: 1 });
       if (ok || toEn) try { core.speech.speak(x.en); } catch (e) { }
       const fb = m.querySelector('[data-fb]');
-      fb.innerHTML = `<p style="font-size:17px"><b>${ok ? '⭕ せいかい' : '✖ ざんねん'}</b><br>${esc(x.en)} <small data-pos style="color:#789"></small> = ${esc(x.ja)}</p>
+      fb.innerHTML = `<p style="font-size:17px"><b>${ok ? '⭕ せいかい' : '✖ ざんねん'}</b><br>${esc(x.en)} <small data-pos style="color:#789"></small> = ${esc(x.ja)}</p>${coreImg(x.en)}
         <div class="dr-row"><button class="cs-btn" data-say2>🔊</button><button class="cs-btn" data-eg>例文を見る</button><button class="cs-btn" data-off>外す</button></div><div data-egl></div>
         <div class="dr-row"><button class="cs-btn" data-back>← もどる</button><button class="cs-btn cs-go cs-big" data-next>つぎへ</button></div>`;
       fillPos(x, fb); fb.querySelector('[data-back]').onclick = back; m.querySelectorAll('.dr-card > [data-back]').forEach(z => z.remove());

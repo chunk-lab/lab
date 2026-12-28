@@ -4,6 +4,7 @@ import { WQ_TSV } from './wq_data.js';
 import { mySet, buildItem } from './addword.js';
 import { esc } from './play.js';
 import { PR, pracStore, prNew } from './prac.js';
+import { coreImg } from '../../../core/coreimg.js';
 // ================= れんしゅう：単語の一問一答 =================
 // 英→日 / 日→英 を切りかえ。10問単位。級は設定の「単語のレベル」と同じもの。
 // 終わったら、まちがえた語にチェックを付けてマイセットへ。まちがえたままの語だけ、もう一度もできる。
@@ -101,7 +102,7 @@ function render() {
     <div class="wq-q ${ej ? 'en' : ''}">${esc(ej ? w.en : w.ja)}</div>
     <button class="chip" id="wqSay">🔊 もう一度きく</button>
     <div class="wq-opts">${q.opts.map((o, j) => { const cls = done ? (o === w ? 'ok' : j === WQ.pick ? 'ng' : '') : ''; return `<button class="wq-o ${ej ? '' : 'en'} ${cls}" data-wo="${j}">${esc(ej ? o.ja : o.en)}</button>`; }).join('')}</div>
-    ${done ? `<div class="prres ${WQ.res[WQ.res.length - 1].ok ? 'ok' : 'ng'}">${WQ.res[WQ.res.length - 1].ok ? '⭕' : '❌'} <b class="en">${esc(w.en)}</b> ＝ ${esc(w.ja)}</div><button class="wide" id="wqNext">${WQ.i + 1 >= WQ.list.length ? '結果を見る ▶' : 'つぎへ ▶'}</button>` : ''}</section>`;
+    ${done ? `<div class="prres ${WQ.res[WQ.res.length - 1].ok ? 'ok' : 'ng'}">${WQ.res[WQ.res.length - 1].ok ? '⭕' : '❌'} <b class="en">${esc(w.en)}</b> ＝ ${esc(w.ja)}</div>${coreImg(w.en)}<button class="wide" id="wqNext">${WQ.i + 1 >= WQ.list.length ? '結果を見る ▶' : 'つぎへ ▶'}</button>` : ''}</section>`;
   } else {
     const ok = WQ.res.filter(r => r.ok).length, ng = WQ.res.filter(r => !r.ok);
     h += `<section class="wq"><h3>結果</h3><div class="wq-score">${ok} / ${WQ.res.length}</div>`;

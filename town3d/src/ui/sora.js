@@ -2,6 +2,7 @@
 // 長いので、ふきだしではなく全画面のノートで見せる。タブで分けて、各タブは最初は3つだけ(「もっと見る」で全部)。
 // 聞いたことは、この端末の中に残す(あとで見返せる)。
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { coreImg } from '../../../series/core/coreimg.js';
 const KEY = 'soraNote', MAXH = 40, FIRST = 3;
 const TABS = [['ex', '例文'], ['scene', '場面'], ['diff', 'ちがい'], ['study', '練習']];
 
@@ -87,7 +88,7 @@ export function openSoraNote(o) {
     if (!cur) { body.innerHTML = `<div class="sn-empty">使いたい単語や表現を入れてね。<br>例文・使う場面・似た表現とのちがい・練習のしかたを、そら君がまとめるよ。<br><br>例:「apparently」「気をつけてね」「make sense」</div>`; return; }
     const d = cur.data, items = listOf(d, tab), n = more[tab] ? items.length : Math.min(FIRST, items.length);
     body.innerHTML = `<div class="sn-top"><div style="flex:1"><b>${esc(d.word || cur.q)}</b><br><span>${esc(d.ja)}</span></div><button class="tw-btn" data-a="word" style="padding:6px 10px;font-size:12px">＋ノート</button></div>
-      ${d.say ? `<div class="sn-say">そら「${esc(d.say)}」</div>` : ''}
+      ${coreImg(d.word || cur.q)}${d.say ? `<div class="sn-say">そら「${esc(d.say)}」</div>` : ''}
       <div class="sn-tabs">${TABS.map(([k, t]) => `<button class="tw-btn${k === tab ? ' on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>
       <div class="sn-list">${items.slice(0, n).map(it => it).join('') || '<div class="sn-empty">ここは、まとめがなかったよ</div>'}
         ${items.length > n ? `<button class="tw-btn sn-more" data-a="more">もっと見る(あと${items.length - n})</button>` : ''}

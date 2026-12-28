@@ -3,6 +3,7 @@
    - ポイント:今日のふりかえり=review(10) / 前回のふりかえり=prev(10)。忘れていた日は、7日に1回だけ特別にあげる
    - 1日のOK:メイン課題(必須)+ほかの課題(前回・それ以外の勉強・目標時間・ふりかえり)のうち3つ以上 */
 import { TOPS, CATS, FORCE_N, isChunk } from './daylog.js';
+import { coreImg } from './coreimg.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mm = s => { const m = Math.round(s / 60); return s > 0 && m === 0 ? '1分未満' : m + '分'; };
 const dayJa = k => { const [, m, d] = k.split('-'); return `${+m}月${+d}日`; };
@@ -114,7 +115,7 @@ export function createReview(core) {
           const w = items[idx];
           go(`<h3>フラッシュカード <small>${idx + 1}/${items.length}</small></h3>
             <p class="cs-note">右へチョン=覚えてる / 左へチョン=まだ / タップでめくる</p>
-            <div class="rv-card" id="rv-c"><div class="f"><b>${esc(w.en)}</b>${w.pos ? `<small>${esc(w.pos)}</small>` : ''}<span class="b" hidden>${esc(w.ja || '(意味の記録なし)')}${w.multi > 1 ? `<em>ほかの意味もあるよ(＋${w.multi - 1})</em>` : ''}</span></div></div>
+            <div class="rv-card" id="rv-c"><div class="f"><b>${esc(w.en)}</b>${w.pos ? `<small>${esc(w.pos)}</small>` : ''}<span class="b" hidden>${esc(w.ja || '(意味の記録なし)')}${w.multi > 1 ? `<em>ほかの意味もあるよ(＋${w.multi - 1})</em>` : ''}${coreImg(w.en)}</span></div></div>
             <div class="rv-two"><button class="cs-btn rv-no" id="rv-x">← まだ</button><button class="cs-btn rv-ok" id="rv-o">覚えてる →</button></div>
             <div class="rv-two"><button class="cs-btn" id="rv-c2">意味はわかるけど、言えない</button></div>
             ${idx > (stepCards.pre || 0) ? '<button class="cs-btn" id="rv-b">↩ ひとつ もどる</button>' : '<button class="cs-btn" id="rv-qt">すぐ単語力テストをする</button>'}`, () => {
