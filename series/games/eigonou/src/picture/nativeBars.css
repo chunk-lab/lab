@@ -1,0 +1,50 @@
+/* Only the container is different. The native timeline, subject pills,
+   modal rail and toggles keep their original order and interaction. */
+.ct-eigo #slot .pic-home .pic-tools:has(.lab-native){flex-direction:column;gap:0}
+.ct-eigo #slot .lab-native{
+ width:100%;min-width:0;margin-top:3px;user-select:none;-webkit-user-select:none;
+}
+.ct-eigo #slot .lab-native [role=button]{cursor:pointer;touch-action:none}
+.ct-eigo #slot .lab-native [aria-disabled=true]{cursor:default}
+.ct-eigo #slot .lab-native [role=button]:focus-visible{outline:2px solid #d97706;outline-offset:-2px}
+.ct-eigo #slot .lab-native .vcswap{margin:0;flex:none}
+.ct-eigo #slot .lab-native .vcswap span{padding:6px 4px}
+.ct-eigo #slot .lab-native .dk2 .dkmb .dkd{justify-content:center;flex:auto;min-height:30px;padding:0 1px;font-size:clamp(10px,3.18cqw,14px)}
+@container picker (height < 590px){
+ .ct-eigo #slot .lab-native .dk2{gap:3px}
+ .ct-eigo #slot .lab-native .dk2 :is(.dkr,.dkt,.dkmb,.dkbub){height:31px}
+ .ct-eigo #slot .lab-native .dk2 .dkpills .mbstop{height:31px!important}
+}
+@container picker (height < 570px){
+ .ct-eigo #slot .orb:has(.lab-native){gap:1px;padding:0}
+ .ct-eigo #slot .orb:has(.lab-native) .pic-top > *{height:30px;min-height:30px;margin:0}
+ .ct-eigo #slot .orb:has(.lab-native) .pic-line .pic-word{min-height:44px;font-size:17px;gap:1px;padding-block:1px}
+ .ct-eigo #slot .orb:has(.lab-native) .orb-field{min-height:220px}
+}
+/* Keep the timeline and every dictionary key in view while looking up a
+   replacement. The full controls stay on the picture and completion screens. */
+@container picker (height < 800px){
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native){gap:2px;padding-block:0}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) .pic-line{padding:0}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) .pic-tabs{padding:1px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) .pic-stage{min-height:76px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native):not(:has(.is-dict)) .pic-options{min-height:166px}
+}
+@container picker (height < 730px){
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) :is(.pic-tabs,.pic-top,.pic-footer) button{min-height:29px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) .pic-translate{max-height:18px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native):has(.is-dict) .pic-options{min-height:206px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) .pic-keys button{min-height:27px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) :is(.is-dict,.pic-keys){gap:2px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native) .is-dict .pic-grid{grid-template-rows:minmax(55px,1fr)}
+}
+@container picker (height < 646px){
+ .ct-eigo #slot .pic-home:not(.orb):has(.is-dict) .lab-native{display:none}
+}
+@container picker (height < 601px){
+ .ct-eigo #slot .pic-home:not(.orb) .lab-native{display:none}
+}
+@container picker (height < 578px){
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native):has(.is-dict) .pic-options{min-height:176px}
+ .ct-eigo #slot .pic-home:not(.orb):has(.lab-native){gap:1px}
+}

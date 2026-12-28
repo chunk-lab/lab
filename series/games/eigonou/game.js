@@ -3,6 +3,7 @@
    開いたときに g/eigonou/eigo.js（src/main.js から組み立てる）と eigo.css を読み込む。
    セーブ・読み上げは共通の部品。読み込み時に付けていた document の受け口やタイマーは、開いている間だけ動く（src/env.js）。 */
 import html from './src/view.html';
+import { versioned } from '../../core/host.js';
 import { runCoach } from '../../core/coach.js';
 import { firstRun, claimFirstRun } from '../../core/firstrun.js';
 import { mountEpisodeFrame } from './episode-frame.js';
@@ -30,7 +31,7 @@ export default {
     el.classList.add('ct-eigo');
     el.innerHTML = '<div class="eg-loading" style="display:grid;place-items:center;height:100%;font-weight:700;color:#6b7191">読み込み中…</div>';
     link(FONT, 'eigo-font');
-    await Promise.all([link(ctx.base + 'eigo.css', 'eigo'), ctx.loadScript(ctx.base + 'eigo.js')]);
+    await Promise.all([link(versioned(ctx.base + 'eigo.css'), 'eigo'), ctx.loadScript(ctx.base + 'eigo.js')]);
     if (SAVED) { el.innerHTML = ''; el.appendChild(SAVED); el.className = SAVED_CLS; SAVED = null; }
     else el.innerHTML = html;
     await window.__EIGONOU.start(el, ctx);

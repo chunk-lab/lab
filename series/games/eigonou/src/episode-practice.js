@@ -69,7 +69,9 @@ export function startEpisodePractice({ finish }) {
     if (completed) return;
     // 「つくる」で完成した文のときだけ案内する。ほかの画面(ことば・登録など)や、自分で組み立てに戻ったときは、案内を消して何もしない(画面を描き直さない＝入力を止めない)
     if (APP.view !== 'play' || !APP.finished) { if (key) { key = ''; clearTimeout(offT); hideAll(true); app.querySelectorAll('.ep-tutorial-target').forEach(e => e.classList.remove('ep-tutorial-target')); } return; }
-    if (!playing && subjDone() && predDone()) { playing = true; flash(); key = ''; hideAll(true); }
+    // 絵の画面では、語のタブは「＋ 文を変化させてあそぶ」の中にしまってある。主役と動きを変える間だけ、開いておく
+    if (!playing) { const box = app.id === 'app' ? app : q('#app'); if (box && box.classList.contains('lab-wide')) box.classList.add('lab-tools'); }
+    if (!playing && subjDone() && predDone()) { playing = true; { const box = app.id === 'app' ? app : q('#app'); if (box) box.classList.remove('lab-tools'); } flash(); key = ''; hideAll(true); }
     app.querySelectorAll('.ep-tutorial-target').forEach(e => e.classList.remove('ep-tutorial-target'));
     const f = playing ? findPlay() : find();
     if (!f) { hideAll(true); return; }

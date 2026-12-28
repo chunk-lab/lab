@@ -15,7 +15,24 @@ export function locPosOf(n){ const a=(LOCK[n.k]||[]).concat(n.plus||[]); return 
 export function locLvPos(n, lv){ lv=lv||(typeof LV==='function'?LV():6); const mx=lv>=3?3:lv; return locPosOf(n).filter(p=>POSN[p].lv<=mx); }
 // id：場所は lc_位置_名詞、be のあとは ls_位置_名詞
 export function locMake(pre, p, n){ const P=POSN[p], jn=n.ja+P.ja; return {id:pre+p+'_'+n.id, en:P.en+' '+n.en, to:(P.to||P.en)+' '+n.en, ja:jn+(p==='around'?'を':'で'), jat:jn+'へ', jn, e:n.e, loc:{p, n:n.id}}; }
+export const routeChoices = [
+ ['field','across the field','グラウンドを横切って','🏟️'],
+ ['toward','toward the goal','ゴールの方へ','🥅'],
+ ['goal','into the goal','ゴールの中へ','🥅'],
+ ['wall','over the wall','壁を越えて','🧱']
+].map(([key,en,ja,e])=>({id:'path_'+key,en,ja,to:en,jat:ja,jn:ja,e}));
+// Explicit motion paths remain addressable after loading a saved sentence.
+// They never enter the random location pool.
+export const motionPaths = [
+ ['through','the tunnel','トンネルを通り抜けて'],['through','the gate','門を通り抜けて'],
+ ['over','the box','箱を越えて'],['toward','the box','箱の方へ'],
+ ['to','the box','箱のところへ'],['out of','the box','箱の中から外へ'],
+ ['from','the box','箱から'],['across','the room','部屋を横切って']
+].map(([p,n,ja])=>{const en=p+' '+n;return {id:'motion_'+en.replaceAll(' ','_'),en,to:en,ja,jat:ja,jn:ja}});
 export function locRegister(L){
+ for(const p of motionPaths) L.idx['places:'+p.id]=p;
+ // Addressable by saved id. Keep these paths out of unrelated random place rolls.
+ for (const p of routeChoices) L.idx['places:'+p.id]=p;
  LOCN.forEach(n=>locPosOf(n).forEach(p=>{
   const pl=locMake('lc_',p,n); if(!L.idx['places:'+pl.id]){ L.places.push(pl); L.idx['places:'+pl.id]=pl; }
   const st=Object.assign(locMake('ls_',p,n),{jt:'raw'}); L.idx['states:'+st.id]=st;

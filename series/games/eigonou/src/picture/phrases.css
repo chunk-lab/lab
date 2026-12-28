@@ -1,0 +1,14 @@
+.ct-eigo #slot .phrase-pick{min-width:0;width:100%;display:block;touch-action:pan-y}
+.ct-eigo #slot .phrase-filter{display:grid;gap:4px;padding:3px 0 6px;background:#fff8e9}
+.ct-eigo #slot .phrase-tabs{display:flex;gap:3px}
+.ct-eigo #slot .phrase-tabs button{min-width:0;flex:1 0 auto;min-height:36px;padding:3px;font-size:12px;justify-content:center}
+.ct-eigo #slot .phrase-tabs button[aria-pressed=true]{background:#584180;border-color:#584180;color:white}
+.ct-eigo #slot .phrase-filter input{font:16px system-ui;color:#203458;width:100%;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:5px 8px;background:white;user-select:text;-webkit-user-select:text}
+.ct-eigo #slot .phrase-hits{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr));padding:1px 0 5px}
+.ct-eigo #slot .phrase-hits button{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;white-space:normal;min-height:51px;gap:2px;padding:5px 8px}
+.ct-eigo #slot .phrase-hits b{color:#ad3925;font-size:15px;overflow-wrap:anywhere}
+.ct-eigo #slot .phrase-hits [data-kind=be] b{color:#11684f}
+.ct-eigo #slot .phrase-hits [data-kind=frame] b{color:#68448d}
+.ct-eigo #slot .phrase-hits [data-kind=edge] b{color:#805005}
+.ct-eigo #slot .phrase-hits small{font-size:12px;font-weight:650;color:#425672}
+.ct-eigo #slot .phrase-hits .phrase-empty,.ct-eigo #slot .phrase-hits .phrase-next{grid-column:1/-1;align-items:center;padding:8px}

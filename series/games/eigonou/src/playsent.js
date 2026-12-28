@@ -148,6 +148,11 @@ export function loadPlay(p) {
   if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
   APP.excHead = null;
+  // A different example always opens on the whole picture, even when the
+  // last example was being edited. Keep edits to the same sentence intact.
+  APP.reelKey = APP.reelObjMemo = APP.hlSnap = APP.hlMark = null;
+  APP.finStage = 'ja'; APP.finBar = APP.finSm = false; APP.finScroll = 0;
+  ENV.root?.querySelector('#app')?.classList.remove('lab-tools');
   APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
   try { normalize(); } catch (e) { console.error(e); }
   go('make');
@@ -201,7 +206,7 @@ export async function runTry({ en, ja, cls, kind, x }, say) {
 }
 // 組み立て済みの例文(core/dict/exc)を、AIなしで「つくる」に入れる。枠は初期値をはぶいてあるので、初期値に重ねて元にもどすだけ
 // keep: 例文はレベルや時制の自動調整を受けずに、そのまま出す(さわったら外れる)
-const fillC = c => { const o = Object.assign(newClause(c.type), c, { subs: {}, keep: true }); for (const k in (c.subs || {})) { const s = c.subs[k]; o.subs[k] = s && s.c ? Object.assign({}, s, { c: fillC(s.c) }) : s; } return o; };
+export const fillC = c => { const o = Object.assign(newClause(c.type), c, { subs: {}, keep: true }); for (const k in (c.subs || {})) { const s = c.subs[k]; o.subs[k] = s && s.c ? Object.assign({}, s, { c: fillC(s.c) }) : s; } return o; };
 export function playExc(x) { const p = { words: x.exc.w, expr: x.en, en: x.en, ja: x.ja, clause: fillC(x.exc.c) }; savePlay(p); return p; }
 // 入力して「使ってみる」を押すだけの画面(単体で使える)
 export function openTry(pre) {

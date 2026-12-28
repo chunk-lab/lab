@@ -47,6 +47,12 @@ export function buildLex(extraSets){
  if(typeof LINKV!=='undefined') Object.entries(LINKV).forEach(([k,x])=>{ if(!L.verbs.find(v=>v.id==='__link_'+k)) L.verbs.push({id:'__link_'+k,en:x.en,past:x.past,pp:x.pp,ja:x.ja,jt:x.jt,fr:'intr',hidden:1}); });
  L.idx={}; ['people','things','verbs','states','manners','places','times'].forEach(k=>L[k].forEach(x=>L.idx[k+':'+x.id]=x));
  if(typeof locRegister==='function') locRegister(L);
+ // These static places can follow be in a subordinate clause, including
+ // after reloading a saved sentence. No extra rows in the adjective reel.
+ for(const p of L.places)if(!p.loc&&!p.hidden&&p.jn&&/^(here|there|at |in |on |by |near )/.test(p.en)){
+  const id='ls_adv_'+p.id;
+  L.idx['states:'+id]={...p,id,loc:1,jt:'raw',hidden:1};
+ }
  if(typeof ofRegister==='function') ofRegister(L);
  if(typeof applyEmojiFix==='function') applyEmojiFix(L); LEX=L; return L;
 }
@@ -59,7 +65,7 @@ export function nounObj(ref){ const n=N(ref); return n? (n.obj||n.en):''; }
 export function agrOf(ref){ const n=N(ref); if(!n) return {p:3,pl:0}; return {p:n.p||3, pl:n.pl?1:0}; }
 export function isPerson(ref){ const n=N(ref); return n && ref[0]==='p' && !n.animal && !n.thing; }
 export let PRED_PERSON;
-export function predHead(c){ try{ const s=predS(c); if(!s||!s.noun) return null; const w=String(s.en).replace(/^(a|an|the|my|your|his|her|our|their|this|that|these|those) /i,'').split(' ').pop(); const pp=P(w); const per=!!(pp&&!pp.animal&&!pp.thing)||PRED_PERSON.test(w)||/^r_/.test(String(s.id)); const id='pr_'+String(s.id).replace(/\W+/g,'_'); const o={id,en:s.en,ja:s.ja,p:3,pl:s.pl&&/s$/.test(String(s.en))&&!/^(a|an) /i.test(s.en)?1:0,hidden:1,pred:1}; if(!per) o.thing=1; LEX.idx[(per?'people:':'things:')+id]=o; return (per?'p:':'t:')+id; }catch(e){ return null; } }
+export function predHead(c){ try{ const s=predS(c); if(!s||!s.noun) return null; const w=String(s.en).replace(/^(a|an|the|my|your|his|her|our|their|this|that|these|those) /i,'').split(' ').pop(); const pp=P(w); const per=!!(pp&&!pp.animal&&!pp.thing)||PRED_PERSON.test(w)||/^r_/.test(String(s.id)); const id='pr_'+String(s.id).replace(/\W+/g,'_'); const plural=!!(s.pl&&(agrOf(c.subj).pl||/s$/.test(String(s.en))&&!/^(a|an) /i.test(s.en))); const o={id,en:plural?s.pl:s.en,ja:s.ja,p:3,pl:plural?1:0,hidden:1,pred:1}; if(!per) o.thing=1; LEX.idx[(per?'people:':'things:')+id]=o; return (per?'p:':'t:')+id; }catch(e){ return null; } }
 export let ALLTAGS;
 export function nounTags(ref){ const n=N(ref); if(!n) return []; if(n.typed) return ALLTAGS; if(ref[0]==='p') return n.animal?['animal','any']:(n.thing?['thing','any']:['person','any']); return (n.t||['thing']).concat(['any']); }
 
@@ -95,11 +101,45 @@ export function predV(c){ return c.pred && c.pred.k==='v' ? V(c.pred.id) : null;
 export let INTENS;
 export function attrJa(a){ return a.jt==='na'? a.ja+'な' : adjJa(a,'plain'); }
 export function withAdjEn(np, adj){ const m=np.match(/^(a|an)\s+(.*)$/i); if(m) return (/^[aeiou]/i.test(adj)?'an ':'a ')+adj+' '+m[2]; const d=np.match(/^(the|some|my|your|his|her|our|their|its)\s+(.*)$/i); if(d) return d[1]+' '+adj+' '+d[2]; return adj+' '+np; }
-export function predS(c){ const s = c.pred && c.pred.k==='s' ? ST(c.pred.id) : null; if(!s) return s;
+export function predS(c){ let s = c.pred && c.pred.k==='s' ? ST(c.pred.id) : null; if(!s) return s;
+ // The same state has a different sense with a container or a tangible subject.
+ // Keep the weather reading of "It is hot/cold" and personal feelings.
+ if(c.subj&&c.subj!=='p:it'&&(s.id==='full'||s.id==='hot'||s.id==='cold'||s.id==='x_thin')){
+  const n=N(c.subj);
+  if(n&&!n.animal&&(c.subj[0]==='t'||n.thing)){
+   if(s.id==='x_thin'){
+    if(/\b(?:book|notebook|textbook|dictionary|novel|magazine|paper|page|sheet)s?$/i.test(n.en))s={...s,ja:'薄い'};
+   }else if(s.id==='full')s={...s,ja:'いっぱい'};
+   else if(!/\b(?:weather|day|morning|night|summer|winter|spring|fall|autumn|room|city|town|outside|classroom|house|park|season)s?$/i.test(n.en))
+    s={...s,ja:s.id==='hot'?'熱い':'冷たい'};
+  }
+ }
  if(s.loc){ const al=typeof locAlive==='function'&&locAlive(c); return Object.assign({},s,{ja:s.jn+'に'+(al?'いる':'ある'),al}); }
+ if(s.noun && c.cpm && c.cpm.head===s.id){
+  const post=c.cpm, describe=en=>en+' '+post.en;
+  s={...s,en:describe(s.en),pl:s.pl&&describe(s.pl),ja:post.ja+s.ja};
+ }
  if(s.noun && c.adj && ST(c.adj)){ const a=ST(c.adj); return Object.assign({},s,{en:withAdjEn(s.en,a.en), pl:s.pl? a.en+' '+s.pl : s.pl, ja:attrJa(a)+s.ja}); }
  if(!s.noun && c.intens && !c.degree && INTENS[c.intens]){ const w=INTENS[c.intens]; return Object.assign({},s,{en:w[0]+' '+s.en, ja:w[1]+s.ja}); }
  return s; }
+
+// An adjective complement has an implicit subject for to / -ing. Keep it
+// across person, tense and polarity edits, detach it on predicate replacement.
+export function normalizeExtensions(m){
+ const adj=m.subs?.comp?.adjId, prep=m.prepObj;
+ if(adj&&(m.type!=='normal'||m.pred?.k!=='s'||adj!==m.pred.id||m.sobj))delete m.subs.comp;
+ if(prep&&(m.type!=='normal'||prep.adjId!==m.pred?.id||m.sobj))delete m.prepObj;
+ if(m.phrases){
+  for(const slot of Object.keys(m.phrases)){
+   if(m.type!=='normal'||m[slot]&&slot!=='manner')delete m.phrases[slot];
+  }
+  if(!Object.keys(m.phrases).length)delete m.phrases;
+ }
+ if(m.mintens&&(m.manner!==m.mintens.head||m.mdeg))delete m.mintens;
+ for(const [key,head] of [['spm',m.subj],['opm',m.obj],['cpm',m.pred?.k==='s'&&m.pred.id]]){
+  if(m[key]?.head&&m[key].head!==head)delete m[key];
+ }
+}
 
 // allowed tenses
 export function allowedTenses(c, ctx){
@@ -134,7 +174,9 @@ export function allowedModals(c){
   return true;
  });
 }
-export function needsObj(c){ const v=predV(c); if(v && c.type==='imp' && c.imp==='letme' && !c.useObj && ['see','know','think'].includes(v.id)) return false; return !!(v && (v.fr==='tr' || v.fr==='cl' || (v.fr==='both' && c.useObj) || (c.useObj && typeof vcOf==='function' && vcOf(v)))); }
+export function needsObj(c){ const v=predV(c);
+ if(c.adjGap&&c.vform==='to'&&!c.obj&&v?.id===c.adjGap)return false;
+ if(v && c.type==='imp' && c.imp==='letme' && !c.useObj && ['see','know','think'].includes(v.id)) return false; return !!(v && (v.fr==='tr' || v.fr==='cl' || (v.fr==='both' && c.useObj) || (c.useObj && typeof vcOf==='function' && vcOf(v)))); }
 
 // ================= VERB GROUP =================
 // returns tokens [{t,k}] k: 'mod','aux','main','lit','neg'
@@ -189,6 +231,18 @@ export function whWord(c, slot){
  if(slot==='obj') return (c.obj && isPerson(c.obj))?'who':'what';
  return {place:'where',time:'when',manner:'how',with:'who',action:'what',state:'how',why:'why'}[slot];
 }
+// A locative after a complement can be read as belonging to that complement.
+// Lead with the main setting. Keep directional arguments, phrasal verbs,
+// relative heads and an explicitly chosen opening in their original slots.
+function mainPlaceLead(c){
+ const sb=c.subs;
+ if(c.type!=='normal'||c.front||c.lead||c.pbare||c.q?.wh==='place'||sb?.relw?.slot==='place')return null;
+ if(!(sb?.comp||sb?.caus||['obj','pred'].includes(sb?.rel?.head)))return null;
+ const p=c.place?PL(c.place):c.phrases?.place;
+ if(!p||p.idm||c.place&&predV(c)?.motion)return null;
+ return /^(?:at|in|on|by|near|inside|outside|behind|beside|above|below|under|between|around|across from|next to|here|there|everywhere)\b/i.test(p.en)?p:null;
+}
+
 export function genClause(c, ctx){ let agr=null;
  // ctx: {kind:'main'|'conj'|'rel'|'purpose'|'comp', key, head, headAgr, conj}
  ctx = ctx||{kind:'main',key:'m'};
@@ -284,7 +338,7 @@ export function genClause(c, ctx){ let agr=null;
  // subject
  if((ctx.kind!=='rel' || ctx.gap==='o') && !ctx.inf && ctx.kind!=='purpose' && ctx.kind!=='part' && ctx.kind!=='caus' && !(ctx.kind==='comp' && c.vform) && !c.share){
   if(wh==='subj'){ /* wh already */ }
-  else if(subjRef){ const n=N(subjRef); const sa=(!c.passive&&c.sadj&&!n.pron)?ST(c.sadj):null; let sen=(ctx.kind==='main' && c.subs.rel && c.subs.rel.head==='subj' && !c.subs.rel.inf)? n.en : n.en; if(sa) sen=withAdjEn(sen,sa.en); if(c.spm) sen+=' '+c.spm.en; push('subj', sen, (c.spm?c.spm.ja:'')+(sa?attrJa(sa):'')+n.ja+((ctx.kind==='main'||(ctx.kind==='conj'&&CJ(ctx.conj)&&CJ(ctx.conj).back&&CJ(ctx.conj).kind!=='purpose'))?'は':'が'), c.passive?'obj':'subj','noun',{subject:1}); relAfter(c.passive?'obj':'subj'); }
+  else if(subjRef){ const n=N(subjRef); const sa=(!c.passive&&c.sadj&&!n.pron)?ST(c.sadj):null; let sen=n.en; if(sa) sen=withAdjEn(sen,sa.en); const post=c.passive?c.opm:c.spm; if(post) sen+=' '+post.en; push('subj', sen, (post?post.ja:'')+(sa?attrJa(sa):'')+n.ja+((ctx.kind==='main'||(ctx.kind==='conj'&&CJ(ctx.conj)&&CJ(ctx.conj).back&&CJ(ctx.conj).kind!=='purpose'))?'は':'が'), c.passive?'obj':'subj','noun',{subject:1}); relAfter(c.passive?'obj':'subj'); }
   else push('subj','',c.passive?'何が？':'誰が？',c.passive?'obj':'subj','noun',{hole:1,subject:1});
  }
  mainChunks(restL, agr);
@@ -317,7 +371,7 @@ export function genClause(c, ctx){ let agr=null;
   if(FA && m && m.role==='mainbe' && !pre.length) push('freq', FA.en, FA.ja, 'freq', 'adv');
   if(c.padv && m && m.role==='mainbe' && !pre.length){ const pa=MN(c.padv); if(pa) push('freq',pa.en,pa.ja,'freq','adv'); }
   } else if(!s) push('verb','', ctx.kind==='purpose'?'何をする？':({prog:'何してる？',past:'どうした？',pastprog:'何してた？',perf:'もう何した？',perfprog:'ずっと何してる？',pastperf:'その時もう何してた？',futprog:'その時何してる？',fut:'これから何する？'}[cc.tense]||'どうする？'),'pred','verb',{hole:1});
-  if(c.passive && c.subj){ push('by','by '+nounObj(c.subj), N(c.subj).ja+'に','subj','noun'); }
+  if(c.passive && c.subj){ push('by','by '+nounObj(c.subj)+(c.spm?' '+c.spm.en:''), (c.spm?.ja||'')+N(c.subj).ja+'に','subj','noun'); }
  }
  function objEtc(){
   if(!s && c.pred && c.pred.k==='s' && ((c.intens && INTENS[c.intens]) || (c.adj && ST(c.adj)))){ if(c.adj && ST(c.adj)) push('state',withAdjEn('a …',ST(c.adj).en),attrJa(ST(c.adj))+'…','state','adj'); else push('state',INTENS[c.intens][0]+' …',INTENS[c.intens][1]+'…','state','adv'); }
@@ -332,6 +386,7 @@ export function genClause(c, ctx){ let agr=null;
     const SPi = c.sobj && typeof SPREP!=='undefined' && SPREP[s.id] && N(c.sobj) ? SPREP[s.id] : null, idS = SPi ? {idm:1, idg:K+'.idm', idf:'be '+s.en+' '+SPi.p+' 〜', idj:(s.ja||'')} : null;   // be good at 〜 などは熟語
     if(c.nonly) t='not only '+t; push('state', t, adjJa(s,'plain')+ (c.degree==='very'?'（とても）':c.degree==='more'?'（もっと）':c.degree==='most'?'（いちばん）':''), 'state','adj', idS); if(s.noun) relAfter('pred');
     if(SPi) push('sobj', SPi.p+' '+nounObj(c.sobj), N(c.sobj).ja+SPi.jp, 'sobj','noun', Object.assign({idmw:SPi.p}, idS));
+    if(c.prepObj?.role==='sobj'&&!c.sobj)push('sobj',c.prepObj.en,c.prepObj.ja,'sobj','noun',{addedPrep:true});
     if(c.subs.comp && !c.sobj) out.push({key:K+'.sub:comp',sub:'comp',cat:'sub',pos:'conj'});
     if((c.degree==='more'||c.degree==='as') && c.than) push('than',(c.degree==='as'?'':'than ')+(c.tAux!=null?N(c.than).en+(c.tAux?' '+c.tAux:''):nounObj(c.than)), N(c.than).ja+(c.degree==='as'?'と同じくらい':'より'),'than','noun');
     if(c.degree==='most' && c.scope) push('scope',SCOPE[c.scope].en,SCOPE[c.scope].ja,'scope','adv');
@@ -358,7 +413,7 @@ export function genClause(c, ctx){ let agr=null;
  }
  function adv(){
  const AM=()=>{
-  if(c.manner && wh!=='manner'){ const m=MN(c.manner); let t=c.mtxt&&c.manner==='a_lot'?c.mtxt:m.en; const MC={fast:['faster','fastest'],hard:['harder','hardest'],well:['better','best'],a_lot:['more','most'],slowly:['more slowly','most slowly']}[m.id]; if(c.mdeg==='more') t=(c.mtxt&&c.manner==='a_lot')?c.mtxt:MC?MC[0]:'more '+m.en; else if(c.mdeg==='most') t='the '+(MC?MC[1]:'most '+m.en); else if(c.mdeg==='as') t='as '+(m.id==='a_lot'?'much':m.en)+' as'; push('manner',t,m.ja+(c.mdeg==='more'?'（もっと）':c.mdeg==='most'?'（いちばん）':''),'manner','adv',idmI('manner',m));
+  if(c.manner && wh!=='manner'){ const m=MN(c.manner); let t=c.mtxt&&c.manner==='a_lot'?c.mtxt:m.en; const MC={fast:['faster','fastest'],hard:['harder','hardest'],well:['better','best'],a_lot:['more','most'],slowly:['more slowly','most slowly']}[m.id]; if(c.mdeg==='more') t=(c.mtxt&&c.manner==='a_lot')?c.mtxt:MC?MC[0]:'more '+m.en; else if(c.mdeg==='most') t='the '+(MC?MC[1]:'most '+m.en); else if(c.mdeg==='as') t='as '+(m.id==='a_lot'?'much':m.en)+' as'; const intense=!c.mdeg&&INTENS[c.mintens?.id]; if(intense)t=intense[0]+' '+t; push('manner',t,(intense?intense[1]:'')+m.ja+(c.mdeg==='more'?'（もっと）':c.mdeg==='most'?'（いちばん）':''),'manner','adv',idmI('manner',m));
    if((c.mdeg==='more'||c.mdeg==='as') && c.mthan){ if(/^x:/.test(c.mthan)) push('mthan',mthanSpecial(c),'できるだけ','mthan','adv'); else push('mthan',(c.mdeg==='as'?'':'than ')+(c.tAux!=null?N(c.mthan).en+(c.tAux?' '+c.tAux:''):nounObj(c.mthan)),N(c.mthan).ja+(c.mdeg==='as'?'と同じくらい':'より'),'mthan','noun'); }
    if(c.mdeg==='most' && c.scope) push('scope',SCOPE[c.scope].en,SCOPE[c.scope].ja,'scope','adv'); }
  };
@@ -371,7 +426,13 @@ export function genClause(c, ctx){ let agr=null;
  const AT=()=>{
   if(c.time && wh!=='time' && !(FRT(c) && ctx.kind==='main' && !q)){ const t=TM(c.time); push('time',t.en,t.ja,'time','adv',idmI('time',t)); if(ctx.kind==='main' && c.subs.relw && c.subs.relw.slot==='time') out.push({key:K+'.sub:relw',sub:'relw',cat:'sub',pos:'conj'}); }
  };
- { const F={manner:AM,with:AW,place:AP,time:AT}; const ord=(c.aord||[]).filter(k=>F[k]); ['manner','with','place','time'].forEach(k=>{ if(!ord.includes(k)) ord.push(k); }); ord.forEach(k=>F[k]()); }
+ { const F={manner:AM,with:AW,place:AP,time:AT}; const ord=(c.aord||[]).filter(k=>F[k]); ['manner','with','place','time'].forEach(k=>{ if(!ord.includes(k)) ord.push(k); });
+  ord.forEach(k=>{
+    F[k]();
+    const extra=c.phrases?.[k];
+    if(extra&&k!==wh)push(k==='manner'&&c.manner?'prep':k,extra.en,extra.ja,k,'adv',{addedPrep:true});
+  });
+ }
   if(c.cmpw && !(c.cmpwF && ctx.kind==='main') && N(c.cmpw)) push('cmpw','compared with '+nounObj(c.cmpw),N(c.cmpw).ja+'とくらべると','cmpw','adv');
   // stranded preps
   if(wh==='obj' && v && v.prep) push('prep',v.prep,'','obj','adv',idmV());
@@ -385,6 +446,13 @@ export function genClause(c, ctx){ let agr=null;
  function relAfter(role){ if(ctx.kind==='main' && c.subs.rel && c.subs.rel.head===role) out.push({key:K+'.sub:rel',sub:'rel',cat:'sub',pos:'conj'}); }
  function finish(p){
   if(ctx.kind==='main'){
+   if(mainPlaceLead(c)){
+    const i=out.findIndex(x=>x.key==='m.place'&&!x.front);
+    if(i>0){
+     const [place]=out.splice(i,1);
+     out.unshift({...place,en:place.en+',',front:1});
+    }
+   }
    if(c.subs.conj){ const cj=CJ(c.subs.conj.conj); const node={key:'m.sub:conj',sub:'conj',cat:'sub',pos:'conj'}; if(c.subs.conj.front && !cj.back) out.unshift(node); else out.push(node); }
    if(c.subs.part){ out.unshift({key:'m.sub:part',sub:'part',cat:'sub',pos:'conj'}); }
    if(c.tagText){ push('tag',', '+c.tagText,'ね','tag','adv'); out.punct='?'; } else out.punct=p||'.';
@@ -397,7 +465,7 @@ export function indef(n){ if(n.ind) return n.ind; const e=n.en; if(/^the /.test(
 export function beJa(c){ let b='状態'; if(c.neg) b+='じゃない'; return ({past:b+'（だった）',perf:'ずっと'+b,fut:'これから'+b})[c.tense]||b; }
 export let POSS_EN, POSS_JA;
 export function objNP(c){ const r=objNP0(c)+(c.nm?' '+c.nm:'')+(c.opm?' '+c.opm.en:''); const a=c.oadj&&ST(c.oadj); return (a && r && !isPronRef(c.obj) && !(N(c.obj)||{}).bpart)? withAdjEn(r,a.en) : r; }
-export function objNP0(c){ const n=N(c.obj); if(!n) return ''; if(n.bpart){ return possOf(c.subj)+' '+n.en.replace(/^my /,''); } if(c.poss && c.obj[0]==='t' && !n.poss){ return (c.poss==='self'?possOf(c.subj):POSS_EN[c.poss])+' '+n.en.replace(/^(a|an|the|some|my|your)\s+/i,''); } return n.obj||n.en; }
+export function objNP0(c){ const n=N(c.obj); if(!n) return ''; if(c.obj==='t:tv'&&predV(c)?.id==='watch'&&!c.keep&&!c.poss&&!c.oadj&&!c.passive)return 'TV'; if(n.bpart){ return possOf(c.subj)+' '+n.en.replace(/^my /,''); } if(c.poss && c.obj[0]==='t' && !n.poss){ return (c.poss==='self'?possOf(c.subj):POSS_EN[c.poss])+' '+n.en.replace(/^(a|an|the|some|my|your)\s+/i,''); } return n.obj||n.en; }
 export function objJa(c){ const r=(c.opm?c.opm.ja:'')+objJa0(c)+(c.nm?'を'+c.nm:''); const a=c.oadj&&ST(c.oadj); return (a && r && !isPronRef(c.obj))? attrJa(a)+r : r; }
 export function objJa0(c){ const n=N(c.obj); if(n&&n.np) return n.ja+'\u0002'; if(!n) return ''; { const pv0=predV(c); if(pv0&&pv0.id==='listen'&&(isPerson(c.obj)||(n.pron&&!n.thing&&n.id!=='it'))) return n.ja+'の話'; } const my=(!c.poss && !n.bpart && c.subj!=='p:i' && /^my /i.test(String(n.en||'')) && !/^(mom|dad|grandma)$/.test(n.id) && !/^(わたし|自分)/.test(n.ja))?'わたしの':''; const pj=(typeof pairJa==='function'&&predV(c))?pairJa(predV(c).id,c.obj):null; return (c.poss && c.obj[0]==='t' && !n.poss? POSS_JA[c.poss]:'')+my+(pj?pj.n:n.ja); }
 export let SCOPE;
@@ -435,7 +503,7 @@ export function subChunks(S, kind){
  if(kind==='rel'){ const head = sb.head==='pred'?predHead(c):sb.head==='thing'?c.thing:sb.head==='subj'?(c.passive?c.obj:c.subj):c.obj; const nr=isNameRef(head); const r=genClause(sb.c,{kind:'rel',key:'rel',head,headAgr:agrOf(head),gap:sb.gap||'s',inf:sb.inf,pron:sb.pron||(nr?(isPerson(head)?'who':'which'):null)}); if(nr){ r.nr=1; } return r; }
  if(kind==='relw') return genClause(sb.c,{kind:'relw',key:'relw',word:sb.slot==='place'?'where':'when'});
  if(kind==='purpose') return genClause(sb.c,{kind:'purpose',key:'purpose',head:c.subj});
- if(kind==='comp') return genClause(sb.c,{kind:'comp',key:'comp',head:c.subj});
+ if(kind==='comp')return genClause(sb.adjId&&sb.c.vform?{...sb.c,subj:c.subj}:sb.c,{kind:'comp',key:'comp',head:c.subj});
  if(kind==='part') return genClause(sb.c,{kind:'part',key:'part',head:c.subj});
  if(kind==='caus'){ const mv=predV(c); return genClause(sb.c,{kind:'caus',key:'caus',head:c.obj,to:!!(mv&&mv.caus==='to'),ing:!!(mv&&mv.caus==='ing')}); }
  return [];
@@ -571,13 +639,13 @@ export function jaPred(c, ctx, o){
  if(m==='can' && c.q && c.q.req && !c.q.wh && tn==='pres' && c.subj==='p:you' && !c.passive && !aru && !/^(いる|ある)$/.test(vd)) return J.te+(n?'くれない':'くれる'); // Can you ...? はお願い：〜してもいい？
  if(m==='can' && c.canpos && !aru && !c.passive){ const pst=tn==='past'; return J.d+'ことが'+(n?(pst?'なかった':'ない'):(pst?'あった':'ある')); } // 「〜しうる」(可能性)の can は「〜ことがある」
  if(m==='can' && c.subj && c.subj[0]==='t' && !aru && !c.passive && !(N(c.subj)||{}).animal){ const pst=tn==='past'; return J.d+'ことが'+(n?(pst?'できなかった':'できない'):(pst?'できた':'できる')); } // 物が主語の can は「〜ことができる」
- if(m==='can' && /^(fall|fall_down|lose|forget|x_drop|c2_die)$/.test(v.id) && !aru && !c.passive){ const pst=tn==='past'; return (n?J.d+'はずが'+(pst?'なかった':'ない'):J.d+'こともあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 転ぶ・なくす＋can は能力でなく可能性
+ if(m==='can' && (v.weather||/^(fall|fall_down|lose|forget|x_drop|c2_die)$/.test(v.id)) && !aru && !c.passive){ const pst=tn==='past'; return (n?J.d+'はずが'+(pst?'なかった':'ない'):J.d+'こともあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 転ぶ・なくす＋can は能力でなく可能性
  if(m==='can' && vd==='いる' && !aru){ const pst=tn==='past'; return (n?'いるはずが'+(pst?'なかった':'ない'):'いることもあ'+(pst?'った':'る'))+(tn==='fut'?'だろう':''); } // 友人がいる＋can → いることもある
  if(m==='can' && aru){ const b=J.na; if(tn==='past') return b+(n?'ありえなかった':'ありえた'); return b+(n?'ありえない':'ありうる')+(tn==='fut'?'だろう':''); } // 問題がある＋can → ありうる（あれる は誤り）
  if(m==='can'){ const P=jconj(J.pot,'i'); if(tn==='past') return n?P.na+'なかった':P.ta; if(tn==='fut') return (n?P.na+'ない':P.d)+'だろう'; return n?P.na+'ない':P.d; }
  if(m==='want'){ const me=['p:i','p:we','p:you'].includes(c.subj); if(!me && ctx && ctx.kind!=='rel'){ const b=J.ms+'たがって'; return b+(tn==='past'?(n?'いなかった':'いた'):(n?'いない':'いる')); } const f= tn==='past'?(n?'pastneg':'past'):(n?'neg':'plain'); return iconj(J.ms+'た', f); }
  if(m==='haveto'){ if(n) return J.d+'必要はない'+(tn==='past'?'（なかった）':''); return J.na+'なきゃいけな'+(tn==='past'?'かった':'い')+(tn==='fut'?'だろう':''); }
- if(m==='could' && c.subj && c.subj[0]==='t' && !(N(c.subj)||{}).animal && !aru) return (n?J.na+'ない':J.d)+'可能性がある'; // 物が主語の could は「〜する可能性がある」
+ if(m==='could' && (v.weather||c.subj && c.subj[0]==='t' && !(N(c.subj)||{}).animal) && !aru) return (n?J.na+'ない':J.d)+'可能性がある'; // 物が主語の could は「〜する可能性がある」
  if(m==='could'){ const P=jconj(J.pot,'i'); return (n?P.na+'ない':P.d)+'かもしれない'; }
  if(m==='might'){ let b = tn==='prog'?(J.te+(n?'いない':'いる')): tn==='perf'?(n?J.na+'なかった':J.ta):(n?J.na+'ない':J.d); return b+'かもしれない'; }
  if(m==='should'){ if(tn==='perf') return (n?J.na+'なければよかった':J.ta+'ほうがよかった'); return n?J.na+'ないほうがいい':J.ta+'ほうがいい'; }
@@ -644,6 +712,8 @@ export function jaClause(c, ctx){
   pieces.push(jaPred(cc,ctx));
   return pieces.join('')+(q?'？':'');
  }
+ const startPlace=ctx.kind==='main'&&mainPlaceLead(c);
+ if(startPlace)pieces.push(startPlace.ja+'、');
  const sref = c.passive? c.obj : c.subj;
  const rel = ctx.rels||{};
  const myJa=(ref,role)=>{ const n=N(ref); if(role==='subj'||n.bpart||c.subj==='p:i'||!/^my /i.test(String(n.en||''))||/^(mom|dad|grandma|p:i)$/.test(n.id)||/^(わたし|自分)/.test(n.ja)) return ''; return 'わたしの'; }; // my の所有者は話し手のまま（主語がわたし以外なら「わたしの」）
@@ -652,7 +722,7 @@ export function jaClause(c, ctx){
  if((ctx.kind!=='rel'||ctx.gap==='o') && ctx.kind!=='purpose' && ctx.kind!=='part' && !(ctx.kind==='comp' && c.vform)){
   if(wh==='subj') pushEL((q.wj&&/ /.test(q.w||''))? (()=>{ let t=q.wj.replace('？',''); if(/(を|が)いくつ$/.test(t)) return 'いくつの'+t.replace(/(を|が)いくつ$/,'')+'が'; return t.replace(/[をが]$/,'')+'が'; })() : q.w==='which'?'どれが':(q.w==='what'||(c.subj&&c.subj[0]==='t'))?'何が':'誰が');
   else if(sref && c.modal==='shall' && c.q && ctx.kind==='main' && (sref==='p:i'||sref==='p:we')){ }
-  else if(sref && !c.share && !(sref==='p:it' && ((s && s.weather)||(v && v.weather)))) pieces.push((c.spm?c.spm.ja:'')+(!c.passive&&c.sadj&&ST(c.sadj)&&!(N(sref)||{}).pron?attrJa(ST(c.sadj)):'')+((N(sref)||{}).negpre||'')+nounJa(sref, c.passive?'obj':'subj')+((N(sref)||{}).negsuf||'')+(typeof (N(sref)||{}).negq==='string'?N(sref).negq:((N(sref)||{}).jtopic&&topic==='は'?'':(v&&v.sni&&!c.passive?(topic==='は'?'には':'に'):topic))));
+  else if(sref && !c.share && !(sref==='p:it' && ((s && s.weather)||(v && v.weather)||(ctx.adjAction&&!c.subs.comp?.c?.adjGap)))) pieces.push(((c.passive?c.opm:c.spm)?.ja||'')+(!c.passive&&c.sadj&&ST(c.sadj)&&!(N(sref)||{}).pron?attrJa(ST(c.sadj)):'')+((N(sref)||{}).negpre||'')+nounJa(sref, c.passive?'obj':'subj')+((N(sref)||{}).negsuf||'')+(typeof (N(sref)||{}).negq==='string'?N(sref).negq:((N(sref)||{}).jtopic&&topic==='は'?'':(v&&v.sni&&!c.passive?(topic==='は'?'には':'に'):topic))));
  }
  const MO=(c.padv&&(MN(c.padv)||{}).ja==='も')||(c.manner&&(MN(c.manner)||{}).ja==='も'); // also / too の「も」は主語につける
  if((c.freq==='also'||MO) && pieces.length){ pieces[pieces.length-1]=pieces[pieces.length-1].replace(/(は|が)$/,'も'); }
@@ -660,18 +730,22 @@ export function jaClause(c, ctx){
  if(FAJ && c.freq!=='never') pieces.push(FAJ); // 「ふだん7時に」: 頻度は時より前
  if(wh==='why') pieces.push('どうして');
  if(c.time) pieces.push(wh==='time'?(q.wj?q.wj.replace('？',''):'いつ'):(relwJa.time? relwJa.time+(TM(c.time).jn||'とき')+'に' : (TM(c.time).jas!=null?TM(c.time).jas:TM(c.time).ja))); else if(wh==='time') pieces.push(q.wj?q.wj.replace('？',''):'いつ');
- if(c.place||wh==='place'){ const p=c.place?PL(c.place):null; const pjx=(v&&c.obj&&typeof pairJa==='function')?pairJa(v.id,c.obj):null; const arr=v&&(/^(arrive|get_arrive|c2_land)$/.test(v.id)||(pjx&&pjx.v==='いる')); // 着く・着陸する／家族がいる：場所は「〜に」
+ if(c.place&&!startPlace||wh==='place'){ const p=c.place?PL(c.place):null; const pjx=(v&&c.obj&&typeof pairJa==='function')?pairJa(v.id,c.obj):null; const arr=v&&(/^(arrive|get_arrive|c2_land)$/.test(v.id)||(pjx&&pjx.v==='いる')); // 着く・着陸する／家族がいる：場所は「〜に」
  pieces.push(wh==='place'?(arr?'どこに':v&&v.motion?'どこへ':'どこで'):(relwJa.place? relwJa.place+p.jn+(arr?'に':v&&v.motion?'へ':'で') : arr&&p.jn?(v&&/^(arrive|get_arrive|c2_land)$/.test(v.id)&&p.jto?p.jto:p.jn)+'に' : (v&&v.motion?(c.place==='home'?'家に':p.jat):((c.pbare||(v&&v.id==='x_stay'))&&p.jn?p.jn+'に':p.ja)))); }
  if(c.with||wh==='with') pieces.push(wh==='with'?'誰と':withJa(c.with));
- if(c.passive && c.subj) pieces.push(N(c.subj).ja+'に');
+ if(c.phrases)for(const key of ['time','place','with','manner'])if(c.phrases[key]&&wh!==key&&!(startPlace&&key==='place'))pieces.push(c.phrases[key].ja);
+ if(c.prepObj&&wh!=='state'&&!c.sobj)pieces.push(c.prepObj.ja);
+ if(c.passive && c.subj) pieces.push((c.spm?.ja||'')+N(c.subj).ja+'に');
  if(ctx.purposeJa) pieces.push(ctx.purposeJa);
  if(FAJ && c.freq==='never') pieces.push('一度も'); if(c.only && !(c.obj&&v&&needsObj(c)&&!c.passive)) pieces.push('ただ'); if(c.padv){ const pa=MN(c.padv); if(pa && pa.ja!=='も') pieces.push(pa.ja); } if(c.quant) pieces.push(c.quant==='both'?'ふたりとも':'みんな');
  const SP = s && c.sobj && typeof SPREP!=='undefined' && SPREP[s.id] && N(c.sobj) ? SPREP[s.id] : null;
+ const ppState=s&&c.prepObj?.role==='sobj'&&SPREP[s.id]?.p===c.prepObj.p&&SPREP[s.id].ja?SPREP[s.id]:null;
  if(SP) pieces.push(N(c.sobj).ja+SP.jp);
  if(s && c.degree==='more' && c.than) pieces.push(N(c.than).ja+'より');
  if(s && c.degree==='as' && c.than) pieces.push(N(c.than).ja+'と同じくらい');
  if(s && c.degree==='most' && c.scope) pieces.push(SCOPE[c.scope].ja);
- if(s && ctx.compJa && !v) { const ic=c.subs&&c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?'かどうか':'か')+(/^(sure|certain|clear|true|obvious)$/.test(s.en)?'は':'が'):(s.clj!=null?s.clj:/^(sure|certain|clear|true|obvious)$/.test(s.en)?'ということは':'ことが'))); }
+ if(s && ctx.adjAction && !v)pieces.push(ctx.adjAction);
+ else if(s && ctx.compJa && !v) { const ic=c.subs&&c.subs.comp&&c.subs.comp.c; const qq=ic&&(ic.q||ic.cif); pieces.push(ctx.compJa+(qq?(ic.cif?'かどうか':'か')+(/^(sure|certain|clear|true|obvious)$/.test(s.en)?'は':'が'):(s.clj!=null?s.clj:/^(sure|certain|clear|true|obvious)$/.test(s.en)?'ということは':'ことが'))); }
  if(s && c.degree==='very') pieces.push(c.neg?'あまり':'とても');   // 否定の very は「あまり〜ない」
  if(s && c.degree==='most') pieces.push('いちばん');
  if(v && needsObj(c) && !c.passive && wh!=='action'){
@@ -683,11 +757,12 @@ export function jaClause(c, ctx){
   else if(c.obj){ if(v.dt && c.iobj) pieces.push(N(c.iobj).ja+(v.dt==='for'?'のために':'に')); { const pj=(typeof pairJa==='function')?pairJa(v.id,c.obj):null; pieces.push((rel.obj||'')+((rel.obj&&c.subs&&c.subs.rel&&c.subs.rel.inf)?objJa(c).replace(/^何か$/,'もの').replace(/^誰か$/,'人'):objJa(c))+(c.only?'だけ':'')+(pj?pj.p:(v.part||'を'))); } }
  }
  if(c.manner && c.mdeg){ if(c.mdeg==='more'&&c.mthan&&N(c.mthan)) pieces.push(N(c.mthan).ja+'より'); if(c.mdeg==='as'&&c.mthan) pieces.push(/^x:/.test(c.mthan)?'できるだけ':N(c.mthan).ja+'と同じくらい'); if(c.mdeg==='most'){ if(c.scope) pieces.push(SCOPE[c.scope].ja); pieces.push('いちばん'); } }
+ if(c.manner&&!c.mdeg&&wh!=='manner'&&INTENS[c.mintens?.id])pieces.push(INTENS[c.mintens.id][1]);
  if((c.manner&&(MN(c.manner)||{}).ja!=='も')||wh==='manner') pieces.push(wh==='manner'?(q.wj?q.wj.replace('？',''):'どんなふうに'):(c.manner==='a_lot'&&v&&v.stative?(c.mdeg==='more'?'もっと':'とても'):(c.mdeg==='more'&&c.mfree&&!c.mthan?'もっと':'')+MN(c.manner).ja));
  if(wh==='state'){ const sw=q&&q.w; const base=q&&q.wj?q.wj.replace('？',''):sw==='who'?'誰':sw==='what'?'何':null; pieces.push(base?(cc.tense==='past'?base+'だった':base):(cc.tense==='past'?'どうだった':'どう')); }
  else if(wh==='action'){ pieces.push('何を'); pieces.push(jaPred(cc,ctx,{doVerb:1})); }
  else if(v && v.caus && ctx.causJa) pieces.push(ctx.causJa.pred);
- else { const RP=(ctx.rels&&ctx.rels.pred&&s&&s.noun)?ctx.rels.pred:''; pieces.push(jaPred(cc,ctx, ((SP && SP.ja)||RP)? {sOverride:Object.assign({},s,{ja:RP+((SP&&SP.ja)||s.ja),jt:(SP&&SP.jt)||s.jt})} : undefined)); }
+ else { const RP=(ctx.rels&&ctx.rels.pred&&s&&s.noun)?ctx.rels.pred:'',override=SP||ppState; pieces.push(jaPred(cc,ctx, (override?.ja||RP)? {sOverride:Object.assign({},s,{ja:RP+(override?.ja||s.ja),jt:override?.jt||s.jt})} : undefined)); }
  let out=pieces.filter(Boolean).join('').replace(/を(でき(?:る|ない|た|なかった))(?!だけ)/,'が$1'); if(c.place&&c.subj!=='p:i'){ try{ if(/\bmy\b/i.test(PL(c.place).en)) out=out.replace('自分の','わたしの'); }catch(e){} } const cop=!!(predS(c) && !predV(c) && c.tense!=='past' && !c.modal);
  if(q && /だろう$/.test(out)) out = (q.wh? out.replace(/だろう$/,(s&&!v&&(s.noun||s.jt==='na')&&out.endsWith(s.ja+'だろう'))?'なのだろう':'のだろう') : out+'か'); // 静かなのだろう／遅刻なのだろう // 推量の疑問：だろうか？／どうして〜のだろう？
  if(q && /(予定|ところ|つもり)(ではない)?だ$/.test(out)) out=out.replace(/だ$/,'').replace(/ではない$/,'じゃない'); // 予定だ？→予定？
@@ -696,13 +771,41 @@ export function jaClause(c, ctx){
 export function sentenceJa(S){ const m0=S&&S.main; const st0=m0&&!m0.link&&predS(m0), pv0=m0&&predV(m0); const cop=(st0&&(st0.noun||st0.jt==='na'))||(pv0&&pv0.jaAdj&&pv0.jt==='na'); // 名詞・な形容詞の疑問は「〜だ？」でなく「〜？」
  if(m0 && ([m0.subj,m0.obj,m0.thing].some(r=>r&&(N(r)||{}).nq) || [m0.padv,m0.manner].some(r=>r&&(MN(r)||{}).nq))) S=Object.assign({},S,{main:Object.assign({},m0,{neg:!m0.neg})}); // nobody / nothing は「誰も〜ない」
  let j=dedupJa(sentenceJa0(S)).replace(/\u0002(を|が|に|は|も)?/g,'').replace(cop?/だ？$/:/^$/,cop?'？':'').replace(/(?<![んい])だ？/g,'？'); j=j.replace(/もう([^。、]*?)もう/,'もう$1'); j=j.replace(/((?:も|だけでなく)[^もをがは、。]+)も(?:を|が(?=好き|ほし|でき|わか|いる|ある|見え|聞こえ))/g,'$1も'); try{ if(S.main.tagText) j=j.replace(/[。？！]$/,'')+'よね？'; }catch(e){} return j; }
+function addedAdverbsJa(c){
+ return ['time','place','with','manner'].map(k=>c.phrases?.[k]?.ja||'').join('');
+}
+function shortAdverbsJa(c){
+ const v=predV(c),place=c.place?PL(c.place):null;
+ const where=place?(v?.motion?place.jat:v?.en==='live'?place.jn+'に':place.ja):'';
+ return (c.time?TM(c.time)?.ja||'':'')+where+(c.with?withJa(c.with):'')+
+   (c.manner?MN(c.manner)?.ja||'':'')+addedAdverbsJa(c);
+}
+// 'happy to see you' gives a reason. In 'happy living here', the
+// situation is ongoing alongside the state, not progressive tense.
+function adjActionJa(m,c){
+ const a=ST(m.pred.id)?.en,v=predV(c),s=predS({...c,subj:m.subj});
+ const extra=shortAdverbsJa(c);
+ if(s?.loc)return extra+s.jn+'に'+(s.al?'いられて':'あって');
+ if(s)return extra+adjJa(s,'ku')+(c.vform==='ing'?'いられて':'なれて');
+ if(!v)return '';
+ const [word,jt]=jaVerbOf(c),J=jconj(word,jt);
+ const target=c.obj?objJa(c):'', meet=/^(see|meet)$/.test(v.en)&&isPerson(c.obj);
+ const prefix=extra+
+  (meet?target+'に':target?target+(v.part||'を'):'');
+ if(c.vform==='ing')return prefix+(a==='busy'?J.d+'のに':J.te+'いて');
+ if(/^(easy|hard|difficult|impossible|possible|important|necessary|dangerous|safe|fun|nice|good|bad)$/.test(a))return prefix+J.d+(c.adjGap?'のが':'のは');
+ if(a==='ready')return prefix+J.d+'ための';
+ return prefix+(meet?'会えて':J.te);
+}
+
 export function sentenceJa0(S){
  const c=S.main, subs=c.subs; const ctx={kind:'main',rels:{}};
  if(subs.rel){ const rs=predS(subs.rel.c); ctx.rels[subs.rel.head]=jaClause(subs.rel.c,{kind:'rel',gap:subs.rel.gap,inf:subs.rel.inf}).replace(/[。？]$/,'').replace(/だ$/, rs&&rs.noun?'である':'な'); }
  if(subs.relw){ ctx.relw={[subs.relw.slot]: jaClause(subs.relw.c,{kind:'relw'}).replace(/[。？]$/,'').replace(/だ$/,'な')}; }
- if(subs.purpose){ const pv=predV(subs.purpose.c); const pc=subs.purpose.c; let pj=''; if(pv){ const J=jconj(pv.ja,pv.jt); pj=(pc.obj?N(pc.obj).ja+(pv.part||'を')+' ':'')+(pc.place?PL(pc.place).ja+' ':'')+(pc.manner&&MN(pc.manner)?MN(pc.manner).ja+' ':'')+(pc.neg?J.na+'ない':J.d)+'ために'; } else if(predS(pc)) pj=adjJa(predS(pc),'ku')+'なるために'; ctx.purposeJa=pj.replace(/ /g,''); }
- if(subs.comp){ if(subs.comp.c.vform && isVc(c)) ctx.vcJa=vcJa(c); else ctx.compJa=jaClause(subs.comp.c,{kind:'comp'}).replace(/[。？]$/,''); }
- if(subs.caus && predV(c) && predV(c).caus){ const mv=predV(c), sc=subs.caus.c, sv=predV(sc), ss=predS(sc); let pre=''; if(sc.obj && sv && needsObj(sc)) pre+=objJa(sc)+(sv.part||'を'); if(sc.place) pre+= sv&&sv.motion? (sc.place==='home'?'家に':PL(sc.place).jat) : PL(sc.place).ja; if(sc.manner) pre+=MN(sc.manner).ja;
+ if(subs.purpose){ const pv=predV(subs.purpose.c); const pc=subs.purpose.c; let pj=''; if(pv){ const J=jconj(...jaVerbOf(pc)); pj=(pc.obj?N(pc.obj).ja+(pv.part||'を')+' ':'')+shortAdverbsJa(pc)+(pc.neg?J.na+'ない':J.d)+'ために'; } else if(predS(pc)) pj=shortAdverbsJa(pc)+adjJa(predS(pc),'ku')+'なるために'; ctx.purposeJa=pj.replace(/ /g,''); }
+ if(subs.comp?.adjId&&subs.comp.c.vform)ctx.adjAction=adjActionJa(c,subs.comp.c);
+ else if(subs.comp){ if(subs.comp.c.vform && isVc(c)) ctx.vcJa=vcJa(c); else ctx.compJa=jaClause(subs.comp.c,{kind:'comp'}).replace(/[。？]$/,''); }
+ if(subs.caus && predV(c) && predV(c).caus){ const mv=predV(c), sc=subs.caus.c, sv=predV(sc), ss=predS(sc); let pre=addedAdverbsJa(sc); if(sc.obj && sv && needsObj(sc)) pre+=objJa(sc)+(sv.part||'を'); if(sc.place) pre+= sv&&sv.motion? (sc.place==='home'?'家に':PL(sc.place).jat) : PL(sc.place).ja; if(sc.manner) pre+=MN(sc.manner).ja;
   let helper=null, hjt='i', hadj=false;
   if(sv){ const vj=jaVerbOf(sc)||[sv.ja,sv.jt]; const J=jconj(vj[0],vj[1]);
    if(sc.neg){ const Jn=J.na+'ない'; helper = {caus_ask:Jn+'ように頼む', caus_tell:Jn+'ように言う', caus_want:J.na+'ないでほしい', caus_make:null}[mv.id]; if(helper==null) helper=undefined; }
@@ -714,7 +817,7 @@ export function sentenceJa0(S){
  let main=jaClause(c,ctx);
  if(c.cmpw && N(c.cmpw)) main=N(c.cmpw).ja+'とくらべると、'+main;
  if(c.lead){ const L=LEADF(c.lead); if(L) main=(c.leadXja||'')+L.ja+'、'+main; }
- if(subs.part){ const pc=subs.part.c, pv=predV(pc), ps=predS(pc); let pj=''; if(pv){ const vj=jaVerbOf(pc)||[pv.ja,pv.jt]; const J=jconj(vj[0],vj[1]); pj=(pc.obj?objJa(pc)+(pv.part||'を'):'')+(pc.place?PL(pc.place).ja.replace(/で$/,'を'):'')+(pc.manner?MN(pc.manner).ja:'')+J.ms+'ながら'; } else if(ps) pj=adjJa(ps,'ku').replace(/く$/,'くて').replace(/に$/,'で'); main=pj+'、'+main; }
+ if(subs.part){ const pc=subs.part.c, pv=predV(pc), ps=predS(pc); let pj=''; if(pv){ const vj=jaVerbOf(pc)||[pv.ja,pv.jt]; const J=jconj(vj[0],vj[1]); pj=(pc.obj?objJa(pc)+(pv.part||'を'):'')+J.ms+'ながら'; } else if(ps) pj=adjJa(ps,'ku').replace(/く$/,'くて').replace(/に$/,'で'); main=shortAdverbsJa(pc)+pj+'、'+main; }
  if(subs.conj){
   const cj=CJ(subs.conj.conj); let sc0=shareC(c,subs.conj.c); if(cj.id==='unless' && sc0) sc0=Object.assign({},sc0,{neg:!sc0.neg}); if(sc0 && [sc0.subj,sc0.obj,sc0.thing].some(r=>r&&(N(r)||{}).nq)) sc0=Object.assign({},sc0,{neg:!sc0.neg}); // none were left → 一つも残っていなかった if(cj.id==='nor' && sc0) sc0=Object.assign({},sc0,{neg:true}); // unless = 〜しないと
   if(['before','until'].includes(cj.id) && sc0 && /^past/.test(sc0.tense)) sc0=Object.assign({},sc0,{tense:sc0.tense==='pastprog'?'prog':sc0.tense==='pastperf'?'perf':'pres'}); // 「〜する前に」「〜するまで」は辞書形
@@ -762,6 +865,7 @@ export function mustDuty(c){ const v=predV(c); return c.tense==='pres' && !!v &&
 export function jconjTe(c,ctx,o){ const r=jaPred(Object.assign({},c,{modal:null,tense:'prog',neg:false}),ctx,o); return r.replace(/いる$/,''); }
 export function jconjNa(c,ctx,o){ const r=jaPred(Object.assign({},c,{modal:null,tense:'pres',neg:true}),ctx,o); return r.replace(/ない$/,''); }
 export function modalChunkJa(c){ const m=c.modal, t=c.tense, pst=t==='past', n=!!c.neg, first=c.subj==='p:i'||c.subj==='p:we';
+ if((m==='can'||m==='could')&&predV(c)?.weather)return m==='could'?(n?'〜しない可能性がある':'〜する可能性がある'):(n?'〜するはずがない':'〜することもある');
  const T={
   might: (pst?(n?'ひょっとしたら〜しなかったかも':'ひょっとしたら〜したかも'):(n?'ひょっとしたら〜しないかも':'ひょっとしたら〜かも')),
   may:   (pst?(n?'〜しなかったかもしれない':'〜したかもしれない'):(n?'〜しないかもしれない':'〜かもしれない')),

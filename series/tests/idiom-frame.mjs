@@ -125,7 +125,7 @@ test('単語集の例文で、熟語・慣用句の枠と確認カード', async
     const report = [];
     const checkBar = (label) => {
       const act = PL.APP.active === 'main' ? 'm' : PL.APP.active;
-      const ps = partsNow().filter(p => !p.subStart && !p.subEnd && p.clause === act);
+      const ps = partsNow().filter(p => !p.subStart && !p.subEnd && (PL.APP.finished || p.clause === act));   // 完成した文は、全部の節を並べて見せる
       const groups = [...new Set(ps.filter(p => p.idg).map(p => p.idg))];
       const fr = [...d.querySelectorAll('#chunks .idmw')];
       assert.equal(fr.length, groups.length, `${label}: 熟語の枠の数 ${fr.length} / 熟語 ${groups.length}`);
@@ -181,9 +181,9 @@ test('単語集の例文で、熟語・慣用句の枠と確認カード', async
       if (k === '従属節') {
         // 節を組み立てているとき:主節は折りたたみ、節の中の熟語だけが枠
         const sk = [...new Set(partsNow().filter(p => p.clause && p.clause !== 'm').map(p => p.clause))][0];
-        PL.APP.active = sk; PL.renderBar(); checkBar(`${k}(${found[k]}・節を組み立て中)`);
+        PL.APP.active = sk; PL.APP.finished = false; PL.renderBar(); checkBar(`${k}(${found[k]}・節を組み立て中)`);
         assert.ok(d.querySelector('#chunks .fold'), '主節は折りたたみ');
-        PL.APP.active = 'main'; PL.renderBar();
+        PL.APP.active = 'main'; PL.APP.finished = true; PL.renderBar();
       }
       if (d.querySelector('#chunks .ck[data-idg]')) tapCard(`${k}(${found[k]})`);
     }

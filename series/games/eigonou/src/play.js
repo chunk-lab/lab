@@ -1,9 +1,10 @@
+import './picture/finish.css';
 import { ENV } from './env.js';
 import { addSpecFor, openAddWord } from './addword.js';
 import { CEFR_LV } from './cefr_map.js';
 import { DB, REG, SET, autoExtra, makeItem, refreshLex, renderReg, renderSets, renderSettings, save, say, toast } from './common.js';
 import { CW_V } from './embed.js';
-import { CJ, CONJS, FRONTS, FRP, FRT, INTENS, LEADF, LEX, MD, MN, N, P, PARTICLE, PL, POSS_EN, PVBASE, REALMOD, SCOPE, ST, SUBJ_PRON, T, TENSES, TENSE_ORDER, TENSE_UI, TLVL, TM, V, WH_JA, adjJa, agrOf, allowedModals, allowedTenses, cap, fixTense, indef, isPerson, isPersonVerb, isPronRef, modalChunkJa, needsObj, newClause, nounTags, objNP, pp, predHead, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal, vform, withJa } from './engine.js';
+import { CJ, CONJS, FRONTS, FRP, FRT, INTENS, LEADF, LEX, MD, MN, N, P, PARTICLE, PL, POSS_EN, PVBASE, REALMOD, SCOPE, ST, SUBJ_PRON, T, TENSES, TENSE_ORDER, TENSE_UI, TLVL, TM, V, WH_JA, adjJa, agrOf, allowedModals, allowedTenses, cap, fixTense, indef, isPerson, isPersonVerb, isPronRef, modalChunkJa, needsObj, newClause, normalizeExtensions, nounTags, objNP, pp, predHead, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal, vform, withJa } from './engine.js';
 import { fukuBar, fukuBtn } from './fuku.js';
 import { I18N, applyI18n, tx } from './i18n.js';
 import { MPAT, SPREP } from './idioms.js';
@@ -113,7 +114,7 @@ export function exitSub(){ const kind=APP.active; if(kind==='main') return; if(!
  render(); }
 
 // ---------- mutation ----------
-export function snapshot(){ return JSON.stringify({S:APP.S,active:APP.active,lsub:APP.lsub,pass:APP.pass||{}}); }
+export function snapshot(){ return JSON.stringify({S:APP.S,active:APP.fuku?APP.fukuFrom||'main':APP.active,lsub:APP.lsub,pass:APP.pass||{}}); }
 export function mutate(fn, sp){ APP.addPick=false; APP.afterPick=null; APP.addMode=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.fixedOff={}; APP.rev={}; APP.grp={}; APP.others={}; APP.addPick=false; APP.basicMode=false; APP.flash=null; APP.hist.push(snapshot()); if(APP.hist.length>80) APP.hist.shift(); APP.finished=false;
  (function unkeep(c){ if(!c) return; delete c.keep; for(const k in (c.subs||{})) unkeep(c.subs[k]&&c.subs[k].c); })(APP.S&&APP.S.main);   // さわったら、例文の固定を外していつものきまりにもどす
  let _c0=null,_b0=[]; try{ _c0=AC(); _b0=['manner','with','place','time'].map(k=>_c0[k]); }catch(e){} fn(); try{ const c2=AC(); if(c2&&c2===_c0){ ['manner','with','place','time'].forEach((k,i)=>{ if(c2[k]&&c2[k]!==_b0[i]){ c2.aord=(c2.aord||[]).filter(x=>x!==k); c2.aord.push(k); } }); } }catch(e){} normalize(); startBeat(); render(); speakAfter(typeof sp==='function'?sp():sp); if(APP.afterPick){ const f=APP.afterPick; APP.afterPick=null; setTimeout(f,350); } }
@@ -146,15 +147,17 @@ export function normClause(c, kind, sb){ if(c.semi && !REALMOD.includes(c.modal)
  if(c.type!=='normal'){ c.passive=false; c.modal=null; if(c.type==='imp') c.q=null; }
  if(kind==='comp' && c.vform){ c.subj=null; c.modal=null; c.neg=false; c.passive=false; c.freq=null; if(!c.whTo) c.q=null; }
  fixTense(c,{kind});
+ normalizeExtensions(c);
 }
 export function normalize(){
  const m=APP.S.main;
  if(m._mt && m._mt!==m.tense){ for(const k in m.subs){ const sc=m.subs[k]&&m.subs[k].c; if(sc&&sc.rt&&sc.rt[m.tense]) sc.tense=sc.rt[m.tense]; } }   // ④ 主の文の時制を変えたら、つなぎの文も表(rt)どおりに合わせる
  m._mt=m.tense;
  normClause(m,'main');
+ if(APP.active!=='main'&&!m.subs[APP.active]) APP.active='main';
  const v=predV(m);
  if(m.keep){ for(const k in m.subs) normClause(m.subs[k].c,k,m.subs[k]); const c0=AC(); if(c0.pred) APP.lsub=c0.pred.k==='s'?'be':(c0.useObj||predV(c0).fr!=='intr'&&predV(c0).fr!=='both'?APP.lsub:'do'); return; }   // 読みこんだ例文(keep)は、そのままの形で出す
- if(m.subs.comp && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
+ if(m.subs.comp && !m.subs.comp.adjId && !(v && v.fr==='cl') && !(m.subs.comp.c.vform && vcOf(v) && !m.obj) && !(typeof CLADJ!=='undefined' && m.pred && m.pred.k==='s' && m.pred.id && ST(m.pred.id) && (CLADJ.test(String(ST(m.pred.id).en).toLowerCase())||ST(m.pred.id).cl))) delete m.subs.comp;
  if(m.subs.caus && !(v && v.caus && m.obj)) delete m.subs.caus;
  if(m.subs.rel){ const h=m.subs.rel.head; const ref = h==='thing'?(m.type==='exist'?m.thing:null):h==='pred'?predHead(m):h==='subj'?(m.passive?m.obj:m.subj):(m.passive?null:m.obj); if(!ref) delete m.subs.rel; }
  if(m.type!=='normal'){ if(!(m.type==='exist'&&m.subs.rel&&m.subs.rel.head==='thing')) delete m.subs.rel; if(m.type!=='imp') delete m.subs.purpose; if(!(m.type==='imp'&&predV(m)&&(predV(m).fr==='cl'||(m.subs.comp&&m.subs.comp.c&&m.subs.comp.c.vform&&vcOf(predV(m)))))) delete m.subs.comp; }
@@ -165,7 +168,9 @@ export function normalize(){
  const c=AC(); if(c.pred){ APP.lsub = c.pred.k==='s'?'be':(c.useObj||predV(c).fr!=='intr'&&predV(c).fr!=='both'?APP.lsub:'do'); }
 }
 export function speakAfter(sp){
- if(!sp) return;
+ // sbRef resolves a temporary noun phrase. The picture picker reads the actual
+ // selection once it has been applied to the real clause.
+ if(!sp||SB?.busy&&ENV.root?.querySelector('#slot.picture-mode')) return;
  if(SET().speak==='sentence' || sp==='sentence'){ say(sentenceText(APP.S)); return; }
  const parts=sentenceParts(APP.S).filter(p=>p.en && !p.hole);
  const ck = APP.active==='main'?'m':APP.active;
@@ -210,7 +215,7 @@ export function pick(cat, val){ APP.lastPick=cat;
    case 'sadj': c.sadj = c.sadj===val?null:val; break;
    case 'cmpw': c.cmpw = c.cmpw===val?null:val; c.cmpwF = !!(c.cmpw && APP.frontNext==='cmpw'); APP.frontNext=null; break;
    case 'with': c.with = c.with===val?null:val; break;
-   case 'place': c.place = c.place===val?null:val; if(c.place && ((free && APP.active==='main' && !(c.passive?c.obj:c.subj) && !c.q && c.type==='normal') || APP.frontNext==='place')) c.front='place'; APP.frontNext=null; break;
+   case 'place': if(c.place!==val)c.pbare=false; c.place = c.place===val?null:val; if(c.place && ((free && APP.active==='main' && !(c.passive?c.obj:c.subj) && !c.q && c.type==='normal') || APP.frontNext==='place')) c.front='place'; APP.frontNext=null; break;
    case 'time': c.time = c.time===val?null:val; if(c.time && ((free && APP.active==='main' && !(c.passive?c.obj:c.subj) && !c.q && c.type==='normal') || APP.frontNext==='time')) c.front='time'; APP.frontNext=null; break;
    case 'tense': c.tense=val; sp='vg'; break;
    case 'wh': { const m=APP.S.main; if(!m.q) m.q={wh:null}; m.q.wh=val; sp='sentence'; break; }
@@ -252,7 +257,7 @@ export function entry(k){
  if(k==='excl'){ mutate(()=>{ m.type='excl'; m.tense='pres'; }, null); APP.open='exadjL'; renderScene(); return; }
  if(k==='lets'||k==='please'||k==='impdo'||k==='letme'){ mutate(()=>{ m.type='imp'; m.imp=k==='impdo'?'do':k; if(k==='letme') m.neg=false; }, null); return; }
 }
-export function resetAll(){ APP.excHead=null; APP.hlSnap=null; APP.hlMark=null; APP.sayDone=false; APP.askOpen=false; APP.qbe=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.pass={}; APP.skipped={}; APP.tenseSet=false; APP.rev={}; APP.grp={}; APP.hist=[]; APP.S={main:newClause()}; APP.active='main'; APP.open=null; APP.lsub=null; APP.sideAuto=true; APP.page={}; APP.finished=false; APP.subjTab='who'; normalize(); render(); }
+export function resetAll(){ APP.pictureClause=APP.pictureOwner=APP.fuku=APP.fukuFrom=null; APP.excHead=null; APP.hlSnap=null; APP.hlMark=null; APP.sayDone=false; APP.askOpen=false; APP.qbe=false; if(APP.search){ APP.search=null; const sb=document.getElementById('srch'); if(sb) sb.remove(); } APP.pass={}; APP.skipped={}; APP.tenseSet=false; APP.rev={}; APP.grp={}; APP.hist=[]; APP.S={main:newClause()}; APP.active='main'; APP.open=null; APP.lsub=null; APP.sideAuto=true; APP.page={}; APP.finished=false; APP.subjTab='who'; normalize(); render(); }
 
 // ---------- chunk tap -> reopen category ----------
 export function chunkTap(cl, cat){
@@ -413,7 +418,8 @@ export function renderBar(){
  const actKey = APP.active==='main'?'m':APP.active;
  let html='';
  // 並べ方は bargroup.js(画面を触らない)。同じ熟語の続くかたまりは1つの枠＋札1つ(役割のかたまりの外にもう1つ枠＝二重)
- const { segs, texts } = groupBar(parts, actKey, cap);
+ const { segs, texts } = groupBar(parts, APP.finished?'all':actKey, cap);
+ bar.classList.toggle('finished-chunks', !!APP.finished);
  const chip = (p) => {
   const ck=p.clause, en=p.en;
   const cls=['ck','pos-'+p.pos]; if(p.hole) cls.push('hole'); if(APP.finished&&APP.diceKey===p.key) cls.push('dice'); if(isNegChunk(p)) cls.push('negc'); if(p.subject) cls.push('subject');
@@ -439,8 +445,17 @@ export function renderBar(){
  { const ht=$('#htTime'); if(ht) ht.onclick=()=>{ const tl=$('#tline'); tl.classList.add('flash'); setTimeout(()=>tl.classList.remove('flash'),900); };
    const hp=$('#htPre'); if(hp) hp.onclick=()=>{ APP.active='main'; APP.open = APP.open==='pre'?null:'pre'; APP.finished=false; render(); }; }
  bar.querySelectorAll('[data-key]').forEach(el=>{ const r0=rects[el.dataset.key]; if(!r0) return; const r1=el.getBoundingClientRect(); const dx=r0.left-r1.left, dy=r0.top-r1.top; if(Math.abs(dx)>2||Math.abs(dy)>2){ el.classList.remove('pop'); } });
- { const last=bar.querySelector('.ck:not(.hole):last-of-type')||bar.lastElementChild; const target=bar.querySelector('.ck.hole')||last; if(target) requestAnimationFrame(()=>{ bar.scrollLeft = Math.max(0, target.offsetLeft - bar.clientWidth*0.55); }); }
- bar.querySelectorAll('.ck').forEach(el=>el.onclick=()=>{ if(el.dataset.idg&&!(APP.idmOk||{})[el.dataset.idg]){ idmCard(el); return; } if(APP.finished&&APP.diceHook&&APP.diceHook(el)) return; const t=el.querySelector('.en'); if(t) say(t.textContent); chunkTap(el.dataset.cl, el.dataset.cat); });
+ if(APP.finished){
+   if(!bar.classList.contains('has-sentence'))bar.scrollLeft=0;
+   bar.classList.add('has-sentence');
+   const pick=bar.querySelector('.ck.dice');
+   if(pick)bar.scrollLeft+=pick.getBoundingClientRect().left+pick.offsetWidth/2-bar.getBoundingClientRect().left-bar.clientWidth/2;
+ } else {
+   bar.classList.remove('has-sentence');
+   const target=bar.querySelector('.ck.hole')||bar.querySelector('.ck:not(.hole):last-of-type')||bar.lastElementChild;
+   if(target)requestAnimationFrame(()=>{if(!APP.finished)bar.scrollLeft=Math.max(0,target.offsetLeft-bar.clientWidth*.55)});
+ }
+ bar.querySelectorAll('.ck').forEach(el=>el.onclick=()=>{ if(el.dataset.idg&&!(APP.idmOk||{})[el.dataset.idg]){ idmCard(el); return; } if(APP.finished){ APP.pictureClause=el.dataset.cl; APP.pictureOwner=APP.S.main; if(APP.diceHook&&APP.diceHook(el))return; } const t=el.querySelector('.en'); if(t) say(t.textContent); chunkTap(el.dataset.cl, el.dataset.cat); });
  bar.querySelectorAll('.fold').forEach(el=>el.onclick=()=>setActive(el.dataset.act==='m'?'main':el.dataset.act));
  const fin=$('#finish'); fin.disabled=!complete; fin.classList.toggle('ready',complete && !APP.finished);
  $('#barnote').textContent = parts.futNote? 'when / if の中では「これから」の話も現在形で言います' : '';
@@ -1181,14 +1196,28 @@ export function tenseNodes(add,c,kind){
  list.forEach(t=>{ const ok=al.includes(t); const lab=st?(TENSES[t].st||TENSES[t].lab):TENSES[t].lab; add('t-'+t,`<div class="tn ${c.tense===t?'on':''} ${ok?'':'off'}">${esc(lab)}</div>`, st?{past:14,perf:34,pres:58,fut:86}[t]:X[t], st?26:Y[t], {cls:'ui fb', tap: ok?()=>pick('tense',t):()=>toast(c.time?'「'+TM(c.time).ja+'」とは合わない形です':'この文では使えない形です')}); });
 }
 export function manageSideTimer(st){
- const want = st==='split' && !APP.open && APP.sideAuto && !AC().pred;
+ const want = !ENV.root?.classList.contains('slbuild') && st==='split' && !APP.open && APP.sideAuto && !AC().pred;
  if(want && !sideTimer){ sideTimer=setInterval(()=>{ if(!(APP.sideAuto && stageOf()==='split' && !APP.open)){ clearInterval(sideTimer); sideTimer=null; return; } APP.side = APP.side==='self'?'other':'self'; renderScene(); },2400); }
  if(!want && sideTimer){ clearInterval(sideTimer); sideTimer=null; }
 }
 export function finSubj(id){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if(m.subj===id) return; APP.hist.push(snapshot()); m.subj=id; try{ if(typeof sbReflSync==='function') sbReflSync(m); }catch(e){} normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
-export function finModal(id,quiet){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setModal(m,id); { const al=allowedTenses(m,{kind:'main'}); if(!al.includes(m.tense)) m.tense = al.includes('pres')?'pres' : al.includes('fut')?'fut' : al[0]; } normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
+// Shared mutations for the native finished panel and the inline picture controls.
+export function setBarModal(m,id){
+ // Only undo a move to the future that was caused by picking will.
+ // Keep an independently chosen tense, including a future time phrase.
+ if(m.modal==='will'&&id!=='will'){
+   if(m.tense==='fut')m.tense=m._beforeWill||'pres';
+   delete m._beforeWill;
+ }
+ if(id==='will'&&m.modal!=='will')m._beforeWill=m.tense;
+ setModal(m,id);
+ const al=allowedTenses(m,{kind:'main'});
+ if(!al.includes(m.tense)) m.tense=al.includes('pres')?'pres':al.includes('fut')?'fut':al[0];
+}
+export function toggleBar(m,k){ if(k==='neg') m.neg=!m.neg; else if(k==='pass') m.passive=!m.passive; else if(k==='vc'){ if(isVc(m)) m.subs.comp.c.vform = m.subs.comp.c.vform==='to'?'ing':'to'; } else m.q = m.q? null : {wh:null}; }
+export function finModal(id,quiet){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setBarModal(m,id); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
 export function passOk(m){ const v=predV(m); return !!(m.passive || (v && needsObj(m) && m.obj && v.fr!=='cl' && !v.nopass && !v.prep && !v.tail && m.type==='normal')); }
-export function finToggle(k){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; APP.hist.push(snapshot()); if(k==='neg') m.neg=!m.neg; else if(k==='pass') m.passive=!m.passive; else if(k==='vc'){ if(isVc(m)) m.subs.comp.c.vform = m.subs.comp.c.vform==='to'?'ing':'to'; } else m.q = m.q? null : {wh:null}; normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
+export function finToggle(k){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; APP.hist.push(snapshot()); toggleBar(m,k); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
 export function openFinish(){ try{ if(typeof qspClObj==='function') qspClObj(); }catch(e){} if(!sentenceComplete(APP.S)) return; try{ if(APP.excHead){ DB.excDone=DB.excDone||{}; if(!DB.excDone[APP.excHead]){ DB.excDone[APP.excHead]=1; save(); toast('✓「'+APP.excHead+'」できた！ 「ことば」に印が付きました'); } } }catch(e){} /* 単語集の語の例文を完成させた → 「やった」の印 */ try{ if(!APP.finished) ENV.ctx && ENV.ctx.report('clear',{play:'eigo.lab'}); }catch(e){} if(!APP.finished){ APP.hlSnap=null; APP.hlMark=null; } APP.reelKey=null; APP.finSm=false; APP.finStage='ja'; APP.finScroll=0; APP.finBar=false; clearTimeout(beatTimer); APP.beat=false; APP.finIdle=false; APP.finTried=false; APP.finished=true; APP.open=null; APP.finIdle=false; render(); armFin(); loadProps(); say(sentenceText(APP.S)); if(!window.SB_NOLOG){ DB.log.unshift({en:sentenceText(APP.S),ja:sentenceJa(APP.S),at:Date.now()}); DB.log=DB.log.slice(0,50); save(); } }
 export function renderZone(){ renderScene(); }
 
@@ -1432,7 +1461,7 @@ export function initGestures(){
 // ---------- idle hint: after 10 s, the areas + what to think about next ----------
 export let idleTimer, promptKey;
 // the prompt always comes first: at every new decision point show it; 10 s with no choice → open the options; 10 s idle → prompt again
-export function promptAreas(){ if(APP.view!=='play' || APP.search || APP.finished || APP.open || APP.beat) return []; return areasOf(AC(),APP.active,stageOf()); }
+export function promptAreas(){ if(ENV.root?.classList.contains("slbuild") || APP.view!=='play' || APP.search || APP.finished || APP.open || APP.beat) return []; return areasOf(AC(),APP.active,stageOf()); }
 export function dismissPrompt(){ clearTimeout(idleTimer); idleTimer=null; if(APP.idle){ APP.idle=false; renderIdle(); } }
 export function showPrompt(){ clearTimeout(idleTimer); APP.idle=true; renderIdle(); idleTimer=setTimeout(autoOpen,10000); }
 export function armIdle(){ clearTimeout(idleTimer); idleTimer=setTimeout(()=>{ idleTimer=null; if(APP.tlBusy){ armIdle(); return; } if(promptAreas().length) showPrompt(); },10000); }
@@ -1506,9 +1535,24 @@ export function updateTimeline(){
  
  el.querySelector('.tlock').textContent = c.time&&al.length<stops.length ? '「'+TM(c.time).ja+'」に合う所だけ動かせます' : '';
 }
+// The builder and completed sentence use the same ordered stops and hit areas.
+export function timelineTarget(el,c,clientX,target){
+ const r=el.querySelector('.track').getBoundingClientRect();
+ const x=(clientX-r.left)/r.width*100;
+ const allowed=allowedTenses(c,{kind:APP.active});
+ const ok=tlStops(c).filter(t=>allowed.includes(t));
+ const anchor=target?.closest?.('.tanc span');
+ if(anchor&&ok.includes(anchor.dataset.t))return anchor.dataset.t;
+ let best=null,distance=Infinity;
+ for(const t of ok){
+   const d=Math.abs(tlPos(c,t)-x);
+   if(d<distance){distance=d;best=t}
+ }
+ return best;
+}
 export function initTimeline(){
  const el=$('#tline'); let drag=false, startT=null;
- const snap=(clientX,clientY,tg)=>{ const r=el.querySelector('.track').getBoundingClientRect(); const x=(clientX-r.left)/r.width*100; const c=AC(); const al=allowedTenses(c,{kind:APP.active}); let best=null,bd=1e9; const ok=tlStops(c).filter(t=>al.includes(t)); const an=tg&&tg.closest?tg.closest('.tanc span'):null; if(an&&ok.includes(an.dataset.t)) best=an.dataset.t; if(!best) ok.forEach(t=>{ const d=Math.abs(tlPos(c,t)-x); if(d<bd){bd=d;best=t;} }); if(best && best!==c.tense){ c.tense=best; APP.tenseSet=true; normalize(); renderBar(); renderScene(); updateTimeline(); renderCanvasSentence(); if(APP.finished) say(sentenceText(APP.S)); if(navigator.vibrate) navigator.vibrate(8); } };
+ const snap=(clientX,clientY,tg)=>{ const c=AC(),best=timelineTarget(el,c,clientX,tg); if(best && best!==c.tense){ c.tense=best; APP.tenseSet=true; normalize(); renderBar(); renderScene(); updateTimeline(); renderCanvasSentence(); if(APP.finished) say(sentenceText(APP.S)); if(navigator.vibrate) navigator.vibrate(8); } };
  el.querySelector('.tmore').addEventListener('pointerdown',e=>e.stopPropagation());
  el.querySelector('.tmore').addEventListener('click',e=>{ e.stopPropagation(); APP.tlMore=true; updateTimeline(); renderBar(); });
  el.addEventListener('pointerdown',e=>{ resetIdle(); APP.tlBusy=true; if(e.target.closest('.tmore')) return; e.stopPropagation(); drag=true; startT=AC().tense; APP.hist.push(snapshot()); el.setPointerCapture(e.pointerId); el.classList.add('drag'); snap(e.clientX,e.clientY,e.target); });

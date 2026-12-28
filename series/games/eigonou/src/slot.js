@@ -1,3 +1,4 @@
+import {bindModalWheel,modalLabel} from './picture/modalWheel.js';
 import { set_renderScene, set_render } from './play.js';
 import { DB, SET, save, say, toast } from './common.js';
 import { allowedTenses, CJ, FRONTS, FRP, FRT, LEADF, LEX, MD, MN, MODALS, N, P, PL, ST, T, TM, V, agrOf, allowedModals, cap, genClause, needsObj, newClause, nounTags, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal } from './engine.js';
@@ -55,12 +56,12 @@ export function sbPickOpt(text){ const L=qbRes(text).filter(x=>!/^fr_/.test(x.id
 export function sbFeed(text){ const w=String(text).trim().split(/\s+/);
  if(w.length===2&&/^(these|those|this|that|my|your|his|her|our|their)$/i.test(w[0])){ const d=qbRes(w[0]).find(x=>/^fwdet_/.test(x.id)); if(d){ qbPick(d,true); const L=qbRes(w[1]).filter(x=>!/^fr_/.test(x.id)); if(L[0]){ qbPick(L[0],true); return true; } } }
  const o=sbPickOpt(text); if(o){ qbPick(o,true); return true; } return false; }
-export function sbRef(role,text){ const old=APP.S.main; let ref=null; SB.busy=true; window.SB_ANYOBJ=true;
+export function sbRef(role,text){ const old=APP.S.main, memo=APP.reelObjMemo; if(role==='O') APP.reelObjMemo=null; let ref=null; SB.busy=true; window.SB_ANYOBJ=true;
  try{ const tmp=newClause(); APP.S.main=tmp;
   if(role==='S'){ if(sbFeed(text)) ref=APP.S.main.subj; }
   else if(role==='O'){ const pv=(old.pred&&old.pred.k==='v')?old.pred.id:null; const vs=[pv,'see','eat','do','read','play'].filter((x,i,a)=>x&&a.indexOf(x)===i); for(const vid of vs){ try{ const t2=newClause(); APP.S.main=t2; reelSet('subj',t2,'p:i'); reelSet('verb',t2,vid); if(sbFeed(text)&&APP.S.main.obj){ ref=APP.S.main.obj; break; } }catch(e){} } }
   else { reelSet('subj',tmp,'p:he'); const bl=qbRes('is'); const b=bl.find(x=>x.en==='is'&&/^fw_is_/.test(x.id)&&!/ing/.test(x.id))||bl.find(x=>x.id==='qb_be'); if(b){ qbPick(b,true); if(sbFeed(text)){ const p=APP.S.main.pred; if(p&&p.k==='s') ref=p; } } }
- }catch(e){ ref=null; } finally{ APP.S.main=old; SB.busy=false; window.SB_ANYOBJ=false; }
+ }catch(e){ ref=null; } finally{ APP.S.main=old; APP.reelObjMemo=memo; SB.busy=false; window.SB_ANYOBJ=false; }
  return ref; }
 export function sbApply(role){ const np=sbNPd(role); const m=sbM(); if(!np.noun) return true; const txt=sbText(role,np); const ref=sbRef(role,txt);
  if(!ref){ toast('「'+txt+'」は読めませんでした（辞書にない語は「ことば登録」から）'); return false; }
@@ -131,7 +132,21 @@ export let SB_FRAMES;
 export let FRAME_SET;
 export function sbSetFrame(id){ const m=sbM(); if(!m.pred){ SB.pend=id; SB.nxt=null; sbDraw(); return; } SB.pend=null; APP.hist.push(snapshot()); setModal(m,id); if(m.modal!==id) toast('この動きとは組めません'); try{ normalize(); render(); }catch(e){} SB.nxt=null; sbDraw(); }
 export function sbAfterVerb(){ const m=sbM(); if(SB.pend){ const id=SB.pend; SB.pend=null; setModal(m,id); if(m.modal!==id) toast('この動きとは組めません'); } }
-export function sbBeSet(){ SB.np.O=null; SB.np.C=null; SB.beDef=true; sbDo(()=>{ const m=sbM(); const c=reelCands('state',Object.assign({},m,{subj:m.subj||'p:i',pred:{k:'s',id:(LEX.states.find(x=>!x.noun)||LEX.states[0]).id}})); reelSet('state',m,(c.find(x=>!(ST(x)||{}).noun))||c[0]); sbAfterVerb(); }); SB.beDef=true; SB.nxt='O'; sbDraw(); }
+export function sbBeSet(empty=false){
+ SB.np.O=null; SB.np.C=null; SB.beDef=true;
+ sbDo(()=>{
+  const m=sbM();
+  // The picture builder can display a linking verb with an empty complement.
+  // Classic reels keep their original initial value.
+  let state=null;
+  if(!empty){
+   const c=reelCands('state',Object.assign({},m,{subj:m.subj||'p:i',pred:{k:'s',id:(LEX.states.find(x=>!x.noun)||LEX.states[0]).id}}));
+   state=c.find(x=>!(ST(x)||{}).noun)||c[0];
+  }
+  reelSet('state',m,state); sbAfterVerb();
+ });
+ SB.beDef=true; SB.nxt='O'; sbDraw();
+}
 export function sbPickVerb(e){ const kind=e[3]; if(kind==='f'){ sbSetFrame(e[2]); return; } if(kind==='b'){ sbBeSet(); return; }
  if(kind==='s'){ SB.beDef=false; SB.np.C=null; SB.nxt='T'; sbDo(()=>{ reelSet('state',sbM(),e[2]); sbAfterVerb(); }); return; }
  SB.nxt=null; sbDo(()=>{ reelSet('verb',sbM(),e[2]); sbAfterVerb(); const v=predV(sbM()); SB.nxt=(v&&needsObj(sbM()))?'O':(SB.lv>=3?'T':null); }); }
@@ -211,7 +226,7 @@ export function sbCells0(r){ const m=sbM(), role=sbRoleOf(r); const out=[];
  if(r==='L'){ const f=m.lead&&LEADF(m.lead), t=m.time&&FRT(m)&&TM(m.time); return {cells:[{k:'lead',t:'つなぎ',v:f?f.en:'',cl:''},{k:'ltime',t:'いつ',v:t?t.en:'',cl:''}],main:'lead'}; }
  if(r==='T'){ const p=m.place&&PL(m.place), t=m.time&&!FRT(m)&&TM(m.time); return {cells:[{k:'place',t:'どこで',v:p?p.en:'',cl:''},{k:'time',t:'いつ',v:t?t.en:'',cl:''}],main:'place'}; }
  return {cells:[],main:null}; }
-export function sbSetIobj(ref){ SB.np.O=SB.np.O; sbDo(()=>{ const mm=sbM(); mm.iobj=ref||null; if(ref) mm.dts=mm.obj?'pp':'oo'; }); }
+export function sbSetIobj(ref,keepOrder=false){ sbDo(()=>{ const mm=sbM(); const editing=keepOrder&&!!mm.iobj; mm.iobj=ref||null; if(ref&&!editing) mm.dts=mm.obj?'pp':'oo'; }); }
 export function sbIsDt(){ const m=sbM(), v=predV(m); return !!(v&&v.dt&&sbRole()==='O'); }
 export function sbIobjBar(){ const m=sbM(); const OBJ={i:'me',he:'him',she:'her',we:'us',they:'them'}; const cur=String(m.iobj||'').replace(/^p:/,'');
  let h='<div class="slbar"><div class="auxcap'+(m.iobj?'':' nudge')+'">だれに</div>';
@@ -261,6 +276,9 @@ export function sbGuide(){ const t=sbNextTab(); const m=sbM();
  if(t==='V') return SB.r==='V'?'動きを選ぼう！<small>be・慣用句・入力のどれか</small>':'次は ②動き（どうする）を選ぼう！';
  if(t==='O'){ const st=m.pred&&m.pred.k==='s'; return SB.r==='O'?'つづきを選ぼう！<small>'+(st?'どんな？ または だれ／なに？':'だれを／なにを')+'</small>':(st?'次は ③つづき（どう？）を選ぼう！':'次は ③つづき（なにを）を選ぼう！'); }
  if(sbSkelDone()) return '骨組みができた！<small>前提・文末や ＋ で足したり、「完成」で絵を見よう</small>'; return ''; }
+// Optional visual picker. Keep the native editor available even if its renderer fails.
+let pictureSlot;
+export function setPictureSlot(view){ pictureSlot=view; }
 export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) return; const fin=APP.finished; ENV.root.classList.toggle('slbuild',!fin); el.hidden=!!fin;
  let bk=document.getElementById('slback');
  if(fin){ if(!bk){ bk=document.createElement('div'); bk.id='slback'; bk.innerHTML='<button id="slbb">◀ 骨組みに戻る</button><button id="slbr">🔄 ランダム</button><button id="slbd">✅ 決定</button>'; el.parentNode.appendChild(bk);
@@ -270,6 +288,13 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
     if(APP.finStage==='ja'){ APP.finStage=(typeof LV==='function'&&LV()>=3)?'bar':'word'; try{ render(); }catch(e){} sbDraw(); return; }
     sbReset(); }; }
   bk.querySelector('#slbb').classList.toggle('blink',!!SB.blinkBack); bk.querySelector('#slbd').textContent=(APP.finStage==='ja')?'✅ 決定':'↺ 最初から'; sbLabel(); return; } if(bk) bk.hidden=true; sbCtl(false);
+ // 「副」の候補は本来の canvas に載る。表示中はスロットを重ねない。
+ if(APP.fuku){ ENV.root.classList.remove('slbuild'); el.hidden=true; return; }
+ if(pictureSlot?.draw(el)){
+   if(APP.pictureOwner!==APP.S.main){ APP.pictureOwner=APP.S.main; APP.pictureClause='m'; }
+   return;
+ }
+ APP.pictureOwner=APP.pictureClause=null;
  SB.acts=[]; if(SB.r&&!sbShown(SB.r)) SB.r=null;
  let can=false; try{ can=sentenceComplete(APP.S)&&!SB.beDef; }catch(e){}
  SB.anyEars=['S','V','O'].some(x=>sbEars(x)); SB.skDone=sbSkelDone(); const g=sbGroups(); let ja=''; try{ if(can) ja=sentenceJa(APP.S); }catch(e){}
@@ -292,7 +317,7 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
  el.querySelectorAll('.slx').forEach(b=>b.onclick=()=>{ const role=sbRoleOf(SB.r); const np=sbNPd(role); np.adj=np.adj.filter(a=>a!==b.dataset.x); if(np.noun) sbApply(role); try{ render(); }catch(e){} sbDraw(); });
  el.querySelector('#slrand').onclick=sbRandom; el.querySelector('#slmode').onclick=()=>{ SET().rmode=sbFun()?'normal':'fun'; try{ save(); }catch(e){} sbDraw(); toast(sbFun()?'おもしろモード：なんでも組み合わせ':'ふつうモード：自然な文だけ'); }; el.querySelector('#slclr').onclick=sbClear;
  el.querySelector('#sldone').onclick=()=>{ try{ if(sentenceComplete(APP.S)) sbOpen(); }catch(e){} sbDraw(); };
- el.scrollTop=sc; }
+ el.scrollTop=sc; pictureSlot?.offer(el); }
 export function sbReset(){ const snap=JSON.stringify(APP.S), np=JSON.stringify(SB.np); APP.finished=false; sbClear(); try{ render(); }catch(e){}
  let u=document.getElementById('slundo'); if(u) u.remove(); u=document.createElement('div'); u.id='slundo'; u.innerHTML='消しました <button>↩ もどす</button>'; ENV.root.appendChild(u);
  u.querySelector('button').onclick=()=>{ u.remove(); try{ Object.keys(APP.S).forEach(k=>delete APP.S[k]); Object.assign(APP.S,JSON.parse(snap)); SB.np=JSON.parse(np); }catch(e){} try{ sbOpen(); }catch(e){} try{ render(); }catch(e){} sbDraw(); };
@@ -342,7 +367,7 @@ export function sbCompact(){ document.querySelectorAll('.slsk .ck.slend:not(.hol
 
 // ---- 完成後の操作帯（ドック）：英文の語をえらぶ → その語の操作だけ出す。片手（下側）で届く。戻したいときは SB_DOCK=false ----
  
-export let DK_MB;
+
 export function dkAct(fn){ SB.dk.push(fn); return SB.dk.length-1; }
 export function dkLab(ps){ const t=ps.map(p=>p.en).join(' '); return t.length>16?t.slice(0,15)+'…':t; }
 export function dkWordMatch(lab,q){ const l=String(lab).toLowerCase(); return l.split(/\s+/).some(w=>w.startsWith(q)); }
@@ -352,15 +377,27 @@ export function dkKind(sel){ const m=sbM(); if(sel==='S') return 'subj'; return 
 export function dkCands(kind){ const m=sbM(); const cur=kind==='subj'?m.subj:kind==='state'?(m.pred&&m.pred.id):m.obj; let L=[]; try{ L=reelCands(kind,m)||[]; }catch(e){} return L.filter(x=>x&&x!==cur); }
 export function dkSugHtml(kind,q){ q=String(q||'').toLowerCase().trim(); let L=dkCands(kind); if(q) L=L.filter(r=>dkWordMatch(reelLabel(kind,r),q)); else L=L.filter(r=>/^t:/.test(r)).concat(L.filter(r=>!/^t:/.test(r))).slice(0,3);
  return L.slice(0,3).map(r=>'<span class="mbstop dksg1" data-ref="'+sbEsc(r)+'"><b>'+sbEsc(reelLabel(kind,r))+'</b></span>').join(''); }
-export function sbDockHtml(m){ SB.dk=[]; const mb=(id)=>id?MD(id).en:'ー';
- const cur=String(m.subj||'').replace(/^p:/,''); const SG=[['i','you','he','she','we','they'],['it','this','that','these','those']].find(x=>x.includes(cur))||['i','you','he','she','we','they']; const pv=predV(m), ps=predS(m);
- const al=allowedModals(m).map(x=>x.id); const mc=m.modal||null; const ci=Math.max(0,DK_MB.findIndex(x=>x[0]===mc));
- let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(DK_MB[ci][1])+'</small></div>';
+export function dkModalRail(m){
+ const active=modalLabel(m.modal);
+ const value=active?m.modal:'助動詞';
+ return '<button type="button" class="mw-trigger" aria-label="助動詞を選ぶ'+(active?'　'+m.modal:'')+'"'+(active?' data-chosen':'')+'><b>'+value+'</b></button>';
+}
+// 絵の画面では完成画面のイベント表を触らず、同じ部品を編集操作に結び直す。
+export function sbDockHtml(m,inline=false){
+ if(!inline) SB.dk=[];
+ const wire=(key,fn)=>inline?'data-control="'+key+'"':'data-dk="'+dkAct(fn)+'"';
+ const mb=(id)=>id?MD(id).en:'ー';
+ const cur=String(m.subj||'').replace(/^p:/,'');
+ const people=['i','you','he','she','we','they'],things=['it','this','that','these','those'];
+ const SG=things.includes(cur)||/^t:/.test(m.subj)?things:people;
+ const pv=predV(m), ps=predS(m);
+ const mc=m.modal||null;
+ let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(modalLabel(mc)||'ふつう')+'</small></div>';
  // 1) 主語バー
- h+='<div class="dkr"><span class="dklab n">だれが</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" data-dk="'+dkAct(()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'"><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
- // 2) 助動詞バー（なぞると変わる）＋ 否定・疑問・受身
- const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" data-dk="'+dkAct(()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'">'+lab+'</span>';
- h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+'<div class="dkmb"><i class="dkln"></i>'+DK_MB.map((x,i)=>'<span class="dkd '+(i===ci?'on ':'')+((x[0]===null||al.includes(x[0]))?'':'off')+'" data-i="'+i+'">'+(x[0]||'ー')+'</span>').join('')+'</div></div>';
+ h+='<div class="dkr"><span class="dklab n">'+(SG===things?'何が':'だれが')+'</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(m.than==='p:'+id||m.mthan==='p:'+id) ok=false; if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" '+wire('p:'+id,()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
+ // 2) 助動詞の円 ＋ 否定・疑問・受身
+ const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" '+wire(k,()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'>'+lab+'</span>';
+ h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+dkModalRail(m)+'</div>';
  return h+'</div>'; }
 
 
@@ -375,8 +412,11 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  let pn=document.getElementById('dkpanel'); if(!pn){ pn=document.createElement('div'); pn.id='dkpanel'; pn.hidden=true; pn.innerHTML='<div id="dkbars"></div><div id="dkmenu">＋ メニューを開く</div>'; app.appendChild(pn); pn.querySelector('#dkmenu').onclick=e=>{ e.stopPropagation(); sbFinHide(); }; }
  let st=document.getElementById('dkstrip'); if(!st){ st=document.createElement('div'); st.id='dkstrip'; st.textContent='＋ 文を変化させてあそぶ'; cv.appendChild(st); st.onclick=e=>{ e.stopPropagation(); const f=APP.reelFA&&APP.reelFA.jaok; if(f) f(); }; st.addEventListener('pointerdown',e=>e.stopPropagation()); }
  const tl=document.getElementById('tline'), bars=pn.querySelector('#dkbars');
- if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb); if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,pn.querySelector('#dkmenu')); }
- else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv) cv.appendChild(tl); }
+ if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb);
+  const m=APP.S.main;
+  bindModalWheel(bars.querySelector('.mw-trigger'),m,id=>{if(APP.finished&&APP.S.main===m&&(m.modal||null)!==id)finModal(id)});
+  if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,bars); }
+ else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv&&(fin||!tl.closest('.lab-timebar'))) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。
  const batch=app.querySelector('.eg-btpill'), dock=open?pn:cv.parentElement;
  if(batch && batch.parentElement!==dock) dock.appendChild(batch);
@@ -488,7 +528,7 @@ window.SB_AUTOHIDE=false;
  onDoc('pointerdown',()=>clearTimeout(tm),true);
  onDoc('pointerup',e=>{ if(!window.SB_AUTOHIDE||!APP.finished||APP.finStage==='ja') return; const t=e.target&&e.target.closest?e.target:null; if(!t) return; if(t.closest('#tline')) arm(300); else if(t.closest('.finbar,.subjbar')) arm(3000); },true); })();
 if(document.readyState!=='loading') setTimeout(sbInit,0); else onDoc('DOMContentLoaded',()=>setTimeout(sbInit,0));
-(function(){ let st=null, sup=false; const BARS='.slbar,.subjbar,.mbrow';
+(function(){ let st=null, sup=false; const BARS='.slbar,.subjbar:not(.lab-native .subjbar),.mbrow';
  const pill=(el)=>el&&el.closest?el.closest('.mbstop'):null; const barOf=(el)=>el&&el.closest?el.closest(BARS):null;
  const live=(b)=>!!(b&&APP.finished&&b.matches('.subjbar,.mbrow')); const kind=(b)=>b.matches('.mbrow')?'m':b.matches('.subjbar')?'s':'k';
  const key=(q)=>q.dataset.fa||q.dataset.a||q.textContent;
@@ -514,15 +554,9 @@ if(document.readyState!=='loading') setTimeout(sbInit,0); else onDoc('DOMContent
 onTick(()=>{ SB.pf=!SB.pf; document.querySelectorAll('.slsk .ck.nxt.faint').forEach(e=>e.classList.toggle('pof',SB.pf)); },1500);
 window.SB_DOCK=true;
 SB.dk=[];
-DK_MB = [[null,'ふつう'],['might','ひょっと'],['may','かも'],['will','きっと'],['must','ちがいない'],['could','できるかも'],['can','できる'],['should','ほうが']];
 onDoc('click',e=>{ const t=e.target.closest&&e.target.closest('[data-dk]'); if(t&&SB.dk[+t.dataset.dk]){ e.stopPropagation(); SB.dk[+t.dataset.dk](); return; } const s=e.target.closest&&e.target.closest('.dksg1'); if(s){ const k=s.parentNode&&s.parentNode.dataset.sg; if(k) dkApply(k,s.dataset.ref); } },true);
 onDoc('input',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('dkinp')){ const b=e.target.parentNode.querySelector('.dksg'); if(b) b.innerHTML=dkSugHtml(e.target.dataset.k,e.target.value); } });
 onDoc('keydown',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('dkinp')&&e.key==='Enter'){ const k=e.target.dataset.k, q=e.target.value.trim(); if(!q) return; const f=e.target.parentNode.querySelector('.dksg1'); if(f){ dkApply(k,f.dataset.ref); return; } if(k==='obj'){ const ref=sbRef('O',sbText('O',{noun:q,det:'auto',adj:[]})); if(ref){ dkApply('obj',ref); return; } } toast('「'+q+'」は読めませんでした（ことば登録へ）'); } });
-(function(){ let on=false, cap=false; const pick=(x)=>{ const ps=[...document.querySelectorAll('.dkmb .dkd')]; if(!ps.length) return -1; let best=-1,bd=1e9; ps.forEach((p,i)=>{ const r=p.getBoundingClientRect(); const c=(r.left+r.right)/2; const d=(x>=r.left&&x<=r.right)?0:Math.abs(x-c); if(d<bd){ bd=d; best=i; } }); return best; };
- const go=(x)=>{ const i=pick(x); if(i<0) return; const m=sbM(); const al=allowedModals(m).map(y=>y.id); const id=DK_MB[i][0]; if(id!==null&&!al.includes(id)) return; if((m.modal||null)===id) return; finModal(id,true); };
- onDoc('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.dkmb')){ on=true; APP.dkDrag=true; const d=document.querySelector('.dk2'); if(d) d.classList.add('drag'); go(e.clientX); } },true);
- onDoc('pointermove',e=>{ if(!on) return; if(!cap){ cap=true; try{ document.getElementById('scene').setPointerCapture(e.pointerId); }catch(x){} } go(e.clientX); },true);
- const up=()=>{ if(!on) return; on=false; cap=false; APP.dkDrag=false; const d=document.querySelector('.dk2'); if(d) d.classList.remove('drag'); }; onDoc('pointerup',up,true); onDoc('pointercancel',up,true); })();
 (function(){ const o=renderScene; set_renderScene(function(){ const r=o.apply(this,arguments); try{ dkSync(); }catch(e){} return r; }); })();
 SB_CATS = [['cond','条件'],['idm','慣用句'],['col','口語'],['plc','どこで'],['tm','いつ']];
 SB_XL = [['me','わたし'],['you','あなた'],['him','彼'],['her','彼女'],['us','わたしたち'],['them','彼ら'],['the weather','天気'],['the news','ニュース'],['the teacher','先生'],['my mom','母'],['the map','地図']];
