@@ -33,7 +33,7 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
    b.type='button';b.dataset.role=id;
    b.className='pic-word'+(key?'':' blank');
    b.setAttribute('aria-pressed',String(now));
-   if(now){active=b;b.setAttribute('aria-current','step')}
+   if(now){b.dataset.prompt=prompts[id]||roleName[id]||'';active=b;b.setAttribute('aria-current','step')}
    if(key)b.dataset.labKey=key;
    const label=document.createElement('small'),word=document.createElement('b');
    label.textContent=title;word.textContent=en;

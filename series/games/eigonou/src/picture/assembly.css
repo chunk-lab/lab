@@ -1,0 +1,76 @@
+.ct-eigo #slot .assembly{position:relative;isolation:isolate}
+.ct-eigo #slot .assembly .role-row{display:flex;align-items:center;gap:4px;flex:none;min-width:0}
+.ct-eigo #slot .assembly .role-row .pic-line{min-width:0;flex:1;scroll-padding:6px;padding-block:2px}
+.ct-eigo #slot .assembly .role-row .pic-finish{flex:none;width:44px;height:46px;border-radius:50%;background:#12715f;color:#fff;font-size:22px;border:0;box-shadow:0 3px #064e43}
+.ct-eigo #slot .assembly .role-row .pic-word[aria-current]{background:var(--role);color:white;box-shadow:inset 0 -4px #0002}
+.ct-eigo #slot .assembly .role-row .pic-word.blank:only-child small{background:#fff2;font-size:15px}
+.ct-eigo #slot .assembly .role-row .pic-word[aria-current] small{font-size:14px}
+.ct-eigo #slot .assembly .role-row .pic-word.arriving{opacity:.52}
+.ct-eigo #slot .assembly .role-flight{
+ position:absolute;z-index:120;pointer-events:none;display:grid;place-content:center;gap:3px;max-width:92%;min-width:46%;
+ text-align:center;padding:10px 18px 14px;border-radius:19px;color:white;background:var(--role);
+ box-shadow:inset 0 -5px #0002,0 5px 18px #35466833;border:2px solid #fff9;line-height:1.24
+}
+.role-flight strong{font-size:clamp(23px,7.2vw,31px)}
+.role-flight small{font-size:15px;font-weight:800}
+.ct-eigo #slot .assembly button.role-skip{position:absolute;z-index:121;right:2px;background:#fff;color:#244064;min-height:34px}
+.ct-eigo #slot .assembly .scene-surface{display:flex;flex-direction:column;flex:1;min-height:0;position:relative;isolation:isolate}
+.ct-eigo #slot .assembly .scene-tools{position:absolute;inset:0;pointer-events:none;z-index:20}
+.ct-eigo #slot .assembly .scene-tools button{
+ position:absolute;pointer-events:auto;touch-action:none;padding:0;display:grid;place-items:center;
+ width:46px;height:46px;box-shadow:none;border:0;background:transparent;border-radius:50%;filter:drop-shadow(0 2px 1px #42351735)
+}
+.ct-eigo #slot .assembly .scene-tools svg{display:block;width:42px;height:42px}
+.ct-eigo #slot .assembly .scene-tools button>*{pointer-events:none}
+.ct-eigo #slot .assembly .scene-tools .quick-lookup{right:5px;bottom:6px;transform:rotate(-6deg)}
+.ct-eigo #slot .assembly .scene-tools .scene-star{right:6px;top:5px}
+.ct-eigo #slot .assembly .scene-tools .scene-back{left:4px;top:4px;background:#fffc}
+.ct-eigo #slot .assembly .scene-tools .scene-back svg{width:29px;height:29px}
+.ct-eigo #slot .assembly .scene-tools .story-adjust{left:5px;bottom:6px;background:#fff;width:64px;height:40px;border-radius:16px}
+.ct-eigo #slot .assembly .scene-tools .story-adjust canvas{display:none}
+.ct-eigo #slot .assembly .scene-choices:not([hidden]){
+ position:absolute;inset:0;z-index:35;display:flex;flex-direction:column;align-items:stretch;gap:9px;
+ background:#fff9e9ed;backdrop-filter:blur(4px);border-radius:20px;padding:7px 10px 14px;overflow:auto;overscroll-behavior:contain
+}
+.ct-eigo #slot .assembly .scene-choices .scene-close{align-self:flex-end;border-radius:50%;width:42px;min-height:42px;font-size:22px}
+.ct-eigo #slot .assembly .scene-choices .pic-footer{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;gap:8px;margin-block:auto;align-content:center
+}
+.ct-eigo #slot .assembly .scene-choices .pic-footer button:not(.in-menu){
+ display:flex;flex-direction:column;justify-content:center;align-items:center;height:auto;min-height:78px;padding:6px 2px;
+ background:#fffefa;white-space:normal;overflow-wrap:anywhere;line-height:1.18;font-size:14px;color:#244067;border-radius:18px;border:1px solid #eadfc9
+}
+.ct-eigo #slot .assembly .scene-choices .pic-footer button[data-suggest]{background:#e5f6ed;border-color:#9bcebc}
+.ct-eigo #slot .assembly .scene-choices .pic-footer button.predicted{border:2px solid #248675}
+.ct-eigo #slot .assembly .scene-choices .route-art{width:68px;height:49px;object-fit:contain}
+.ct-eigo #slot .assembly .scene-choices .picture-player{flex:none}
+.ct-eigo #slot .assembly .scene-choices .player-translation{white-space:normal}
+.ct-eigo #slot .assembly .scene-choices[hidden],.ct-eigo #app:has(#slot .assembly) .top.tidy .quick-example,
+.ct-eigo #app:not(:has(#slot:not([hidden]) .assembly)) .eg-commands .orb-undo,
+.ct-eigo #app.lab-wide .eg-commands .orb-undo,.ct-eigo .eg-page-top .orb-undo{display:none!important}
+.ct-eigo #app .top .eg-commands .orb-undo{border-radius:13px;font-weight:bold;color:#265478;background:white;padding:4px 7px;min-height:39px;font-size:14px;border:1px solid #dce2e8}
+.ct-eigo #slot .assembly .role-flight{width:max-content}
+.ct-eigo #slot .assembly .role-skip{transform:translateX(-50%);width:65px;right:auto}
+.ct-eigo #slot .assembly .pending-role{flex:none;justify-content:center;align-items:center;white-space:nowrap}
+.ct-eigo #slot .assembly .scene-choices .pic-footer{height:auto}
+.ct-eigo #slot .assembly .scene-choices .petals button:not(.in-menu){border-radius:44px;box-shadow:0 3px 0 #8c744123}
+.ct-eigo #slot .assembly .scene-choices .petals:has(>:nth-child(7))>:nth-child(5){grid-column:3}
+.ct-eigo #slot .assembly .scene-choices .petals:has(>:nth-child(7)):not(:has(>:nth-child(8)))>:nth-child(7){grid-column:3}
+.ct-eigo #slot .assembly .scene-choices .petals:has(>:nth-child(7)){gap:12px 5px}
+.ct-eigo #slot .assembly .scene-surface:has(.routed) .scene-star{top:9%}
+.ct-eigo #slot .assembly .scene-surface:has(.orb-again) .orb-again{left:2px;right:auto}
+.ct-eigo #slot .assembly .scene-surface .orb-controls [data-orb=ing]{left:68%!important}
+.ct-eigo #slot .assembly .scene-surface .orb-controls .object-link{max-width:24%}
+.ct-eigo #slot .assembly .scene-surface .orb-controls .object-link[data-direction="3"]{top:84%!important}
+.ct-eigo #slot .assembly .scene-surface:has(.discover,.expanded) .scene-tools{visibility:hidden}
+.ct-eigo #slot .assembly .in-sheet .orb-hint{padding-inline:49px}
+.ct-eigo #slot .assembly .in-sheet .follow-content{padding-bottom:52px}
+.ct-eigo #slot .assembly .in-sheet .scene-tools .quick-lookup{background:#fffefa}
+.ct-eigo #slot .assembly .in-sheet:has(.story-rail) .scene-tools .quick-lookup{bottom:32%}
+.ct-eigo #slot .assembly .in-sheet .follow-content{top:51px}
+.ct-eigo #slot .assembly .in-sheet .orb-hint{min-height:49px}
+.ct-eigo #slot .assembly .role-row .pic-word[hidden]{display:none}
+.ct-eigo #slot .assembly:not(.orb)>.scene-tools{top:53px}
+.ct-eigo #slot .assembly:not(.orb) .pic-translate{min-height:50px;display:grid;place-items:center;margin-inline:48px}
+.ct-eigo #slot .assembly:not(.orb) .pic-options{padding-bottom:50px}
+.ct-eigo #slot .assembly .scene-tools button.scene-back{display:flex}

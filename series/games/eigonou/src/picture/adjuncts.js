@@ -198,7 +198,7 @@ function phrase(m,head,adj,box,edit,initial,scope){
  const step=clauseMenu(box),prefix=head?.en||adj?.en||'';
  function start(){
    const rows=rank(Object.entries(relations).filter(([p])=>accepts(p)).map(([p,ja])=>[p,'〜'+ja,p]),best);
-   step(prefix||(location?'場所・方向':'前置詞'),location?'どこで・どこへ？':'どうつなぐ？',rows,p=>target(p),null,false,relationPreview);
+   step('prep',prefix||(location?'場所・方向':'前置詞'),location?'どこで・どこへ？':'どうつなぐ？',rows,p=>target(p),null,false,relationPreview);
  }
  function target(p,one){
    const forAction=adj&&permitsActor(m,adj.en,p);
@@ -210,13 +210,13 @@ function phrase(m,head,adj,box,edit,initial,scope){
    const people=rows.filter(([,,x])=>person(x));
    const back=one?()=>target(p):start;
    const chooseRows=(subset,note)=>{
-     step(title,note,subset,choose,()=>target(p,one),true);
+     step('O',title,note,subset,choose,()=>target(p,one),true);
    };
    function describe(){
      const attrs=LEX.states.filter(a=>!a.noun&&!a.loc&&!a.hidden&&!a.typed&&/^[a-z]+$/.test(a.en)).map(a=>[a.en,a.ja,a]);
      rank(attrs,['big','small','new','old','red','blue','hot','cold','good','long','quiet','beautiful','young','happy']);
-     step(title,'どんな？',attrs,a=>{
-       step(title+' '+a.en,'なに？',nouns.concat(people.filter(([,,x])=>!N(x.ref)?.pron)).map(([en,ja,x])=>{
+     step('C',title,'どんな？',attrs,a=>{
+       step('O',title+' '+a.en,'なに？',nouns.concat(people.filter(([,,x])=>!N(x.ref)?.pron)).map(([en,ja,x])=>{
          const desc={en:withAdjEn(en,a.en),ja:attrJa(a)+ja};
          return [desc.en,desc.ja,desc];
        }),choose,describe);
@@ -247,7 +247,7 @@ function phrase(m,head,adj,box,edit,initial,scope){
    if(!forAction&&!adj&&!head&&prepOrder(p)==='time'&&when.length){
      const first=rows[0]?.[2]==='ing'?1:0;rows.splice(first,0,...when.splice(0,4));
    }
-   step(title,one?'もうひとつは？':'だれ・なに？',rows.concat(when),choose,back,true);
+   step('O',title,one?'もうひとつは？':'だれ・なに？',rows.concat(when),choose,back,true);
    prepPad(box,p,{
      8:()=>target(p,one),0:describe,1:()=>chooseRows(people,'だれ？'),2:()=>chooseRows(nouns,'なにを基準に？'),
      6:when.length?()=>chooseRows(when,'いつ？'):null,
@@ -350,13 +350,13 @@ function nominal(m,h,form,box,edit){
  }
  const best=/book|letter|story|article/.test(h.en)?[to?'read':'written']:/(cake|apple|pizza|food|bread)/.test(h.en)?[to?'eat':'made']:[];
  function start(){
-   step(h.en+(to?' to':''),to?'何をするための？':'どうされた？',rank(rows,[...best,...first]),(id,word)=>{
+   step('V',h.en+(to?' to':''),to?'何をするための？':'どうされた？',rank(rows,[...best,...first]),(id,word)=>{
      const v=V(id);
      if(to){edit(()=>post(m,h,{en:'to '+word,ja:v.ja+'ための'}));return}
      const people=targets('by').filter(([, ,x])=>x.ref&&isPerson(x.ref));
      rank(people,['me','you','him','her','my father','my mother']);
      people.unshift(['このまま','動作主なし',null]);
-     step(h.en+' '+word,'だれが？',people,x=>edit(()=>{
+     step('S',h.en+' '+word,'だれが？',people,x=>edit(()=>{
        const en=word+(x?' by '+x.en:'');
        const ja=x?x.ja+'が'+jconj(v.ja,v.jt).ta:jconj(v.ja,v.jt).pas.replace(/る$/,'た');
        post(m,h,{en,ja});
@@ -386,7 +386,7 @@ export function adjunctActions(m,kind){
    for(const [form,label,ex] of [['to','これからすること','to read'],['ing','している','running'],['ed','された','written by …'],['prep','名詞 ＋ 前置詞','in / of / with …']]){
      add('noun-'+form,label,hs[0].en+' '+ex,(box,edit)=>{
        if(hs.length===1)nominal(m,hs[0],form,box,edit);
-       else clauseMenu(box)('名詞','どれを説明する？',hs.map(h=>[h.en,{S:'主役',O:'対象',C:'何・だれ'}[h.role],h]),h=>{
+       else clauseMenu(box)('noun','名詞','どれを説明する？',hs.map(h=>[h.en,{S:'主役',O:'対象',C:'何・だれ'}[h.role],h]),h=>{
          box.replaceChildren();nominal(m,h,form,box,edit);
        });
      });
@@ -406,7 +406,7 @@ export function adjunctActions(m,kind){
    add('adv-intens','副詞を強める','very '+manner.en,(box,edit)=>{
      const rows=['very','really','quite','too','so','pretty','rather','extremely'].map(id=>[INTENS[id][0]+' '+manner.en,INTENS[id][1]+manner.ja,id]);
      if(m.mintens)rows.unshift([manner.en,manner.ja,null]);
-     clauseMenu(box)(manner.en,'どの程度？',rows,id=>edit(()=>{
+     clauseMenu(box)('M',manner.en,'どの程度？',rows,id=>edit(()=>{
        m.mintens=id&&{id,head:m.manner};m.mdeg=m.mthan=null;
      }));
    });

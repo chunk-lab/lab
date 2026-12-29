@@ -1,3 +1,4 @@
+import {createAssembly} from './assembly.js';
 import {mountDictionary} from './dictionary.js';
 import {concept} from "./concept.js";
 import {swatch,sketch} from './paper.js';
@@ -69,6 +70,7 @@ export function mountPicture(root){
    cache=null,disposed=false,slot,inCommit=false,err=false,oldSentence=null;
  const enabled=()=>!disposed&&ENV.editor?.mode==='picture';
  const orbit=createOrbit();
+ const assembly=createAssembly();
  const timeline=createTimeline(root,()=>draw(slot,true),edit);
  function edit(fn,spoken='edit',text='',advance=false){
    const step=remember();inCommit=true;
@@ -140,6 +142,7 @@ export function mountPicture(root){
      .then(row=>{if(row)examples.useEntry(word,row)}).catch(()=>{if(!disposed)toast('例文を読み込めませんでした')});
  }
  function leave(){
+   assembly.clear();
    orbit.cancel();timeline.dispose();scene?.dispose();scene=null;
    slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove();
    root.querySelector('.eg-recover')?.remove();err=false;
@@ -403,7 +406,7 @@ export function mountPicture(root){
        clear:sbReset,
        finish:()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}
      });
-     dictionary();
+     dictionary();assembly.mount(panel,canUndo()?takeBack:null);
      return true;
    }
    const bar=element(panel,'div','pic-top');
@@ -453,7 +456,7 @@ export function mountPicture(root){
        composeStage({panel,foot:end,top:bar,field,controls:panel.querySelector('.orb-bar'),btn:button,ready,role,page:'list'});
        if(mode==='dict')field.scrollTop=field.scrollHeight;
      }
-     dictionary();
+     dictionary();assembly.mount(panel,canUndo()?takeBack:null);
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
      return true;
    }catch(e){failed(e);return false}
@@ -475,13 +478,13 @@ export function mountPicture(root){
  function sync(){
    if(disposed)return;
    if(err||!enabled()||APP.view!=='play'||APP.fuku){orbit.cancel();timeline.dispose();scene?.hide();return}
-   if(APP.finished){if(!scene)scene=createScene(root,failed,hit);scene.update()}
+   if(APP.finished){assembly.clear();if(!scene)scene=createScene(root,failed,hit);scene.update()}
  }
  return {draw,leave,replace,canUndo,takeBack,stop:()=>scene?.stopVoice(),
    selectRole:(r,kind)=>select(r||role||nextRole(),kind),
-   suspend(){orbit.cancel();timeline.dispose();scene?.stopVoice();scene?.hide()},
+   suspend(){assembly.clear();orbit.cancel();timeline.dispose();scene?.stopVoice();scene?.hide()},
    sync:guard(sync),openExamples(){
    if(disposed||APP.view!=='play')return;
    labExamples(examples,root);
- },dispose(){timeline.dispose();orbit.dispose();disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
+ },dispose(){assembly.clear();timeline.dispose();orbit.dispose();disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
 }

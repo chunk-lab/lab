@@ -49,6 +49,8 @@ export function renderSettings(){
  <section><h3>文のレベル</h3><p class="note">レベルが上がると、使える文の形が増えます。</p>${seg('slv',[['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','何でも']])}<p class="note">${esc(SLV_DESC[+S.slv||3]||'')}</p></section>
  <section><h3>単語のレベル</h3><p class="note">選んだ級までの単語が中心に出ます。よく使う単語ほど出やすくなります。</p>${seg('level',[[1,'3級まで'],[2,'準2級まで'],[3,'2級まで'],[4,'それ以上も']])}<p class="note">英検の級との対応はおおよその目安です（CEFR A1≒3級、A2≒準2級、B1≒2級）。</p></section>
  <section><h3>候補の言葉</h3><p class="note">音声と、上にできていく文はいつも英語です。</p>${seg('lang',[['ja','日本語'],['en','English'],['both','両方']])}</section>
+ <section><h3>役割を組み立てる演出</h3>${seg('assembly',[['slow','じっくり'],['normal','標準'],['off','なし']])}
+ ${tg('joinSound','タブがはまる音')}${tg('joinTouch','タブがはまる振動（対応端末）')}</section>
  <section><h3>選んだあと、動きを見せる時間</h3>${seg('beat',[['long','たっぷり'],['mid','ふつう'],['off','なし']])}</section>
  <details><summary>つづき予測のデータと利用条件</summary>
  <p>UD English Web Treebank 2.17 の文法注釈を語・構文別に集計しました。原文は含みません。集計表は CC BY-SA 4.0 で提供します。</p>
@@ -346,7 +348,7 @@ export let SLV_DESC;
 /* 読み込んだあと1回だけ、ファイルの順番どおりに動かす（main.js が呼ぶ） */
 export function init_common(){
 STORE_KEY = 'eigonou_v1';
-DEF_SETTINGS = {level:2,casual:false,canvasJa:true,preview:true,lang:'both',kModal:true,kNeg:true,kQ:true,tabsFirst:false,speak:'chunk',rate:0.9,beat:'mid',slv:'3',adv:false};
+DEF_SETTINGS = {level:2,casual:false,canvasJa:true,preview:true,lang:'both',kModal:true,kNeg:true,kQ:true,tabsFirst:false,speak:'chunk',rate:0.9,assembly:'normal',joinSound:true,joinTouch:false,beat:'mid',slv:'3',adv:false};
 DB = {settings:Object.assign({},DEF_SETTINGS), sets:[{id:'my1',name:'マイセット',on:true,items:[],sentences:[],published:false}], community:{}, ratings:{}, points:0, log:[]};
 try{ let d=ENV.store.get('db'); if(d==null){ const raw=localStorage.getItem(STORE_KEY); if(raw){ d=JSON.parse(raw); ENV.store.set('db', d); } } if(d){ DB=Object.assign(DB,d); DB.settings=Object.assign({},DEF_SETTINGS,d.settings||{}); if(!DB.settings._v3){ DB.settings.preview=true; DB.settings._v3=1; } } }catch(e){}
 COMMUNITY = [

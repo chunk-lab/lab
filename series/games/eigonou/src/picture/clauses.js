@@ -52,7 +52,7 @@ export function clauseMenu(box){
    b.type='button';b.onclick=fn;if(cls)b.className=cls;
    en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
  }
- function step(title,prompt,rows,choose,back,allowText=false,illustrate,extra,alternate){
+ function step(role,title,prompt,rows,choose,back,allowText=false,illustrate,extra,alternate){
    grid.replaceChildren();
    const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
    if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
@@ -77,7 +77,7 @@ export function clauseMenu(box){
      return {hits,extension};
    }
    // A nested picker owns the unfinished clause, including its insertion point.
-   grid.dictionary={prompt,extra,find(q){
+   grid.dictionary={role,title,prompt,extra,find(q){
      const {hits,extension}=matches(q);
      const result=hits.map(([en,ja,id,base])=>({en,ja,key:typeof base==='string'&&base||en.toLowerCase(),raw:id?.raw||id?.place,run:()=>choose(id,en)}));
      if(extension)result.unshift(extension);
@@ -109,6 +109,7 @@ export function clauseMenu(box){
      else btn('ほかの動き','動詞を選び直す',back);
    }
    input.oninput=draw;draw();box.scrollTop=0;
+   grid.dispatchEvent(new CustomEvent('rolechange',{bubbles:true}));
  }
  return step;
 }
@@ -175,7 +176,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
        if(en===q)return [en,ja,{id,tense:other},word];
      }
    }
-   step(title,'どうする？',list,(id,en)=>{
+   step('V',title,'どうする？',list,(id,en)=>{
      if(typeof id==='object'){c.tense=id.tense;id=id.id}
      else if(finite)c.tense=shape;
      const prefix=title+' '+en;
@@ -197,13 +198,13 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
        if(id==='play')sortTop(rows,['t:soccer','t:baseball','t:tennis','t:piano']);
        if(generic&&!m.prepObj?.actor&&!x.prep&&!x.tail&&/^(easy|hard|difficult|simple|safe|dangerous|impossible|tough)$/.test(adj?.en))rows.unshift(['このまま','主役が対象',null]);
        else if(x.fr==='both')rows.unshift(['このまま','目的語なし',null]);
-       step(prefix,'だれ・なにを？',rows,r=>{c.obj=r;c.useObj=!!r;if(!r&&generic&&!x.prep&&!x.tail)c.adjGap=id;finish()},()=>verbs(title,back),false,null,'O');
+       step('O',prefix,'だれ・なにを？',rows,r=>{c.obj=r;c.useObj=!!r;if(!r&&generic&&!x.prep&&!x.tail)c.adjGap=id;finish()},()=>verbs(title,back),false,null,'O');
      }else if(c.whTo&&c.q.wh==='place')finish();
      else if(x.motion||(adj||commit)&&/^(live|stay|work|study|sit|stand|sleep|wait|play|run|walk|swim)$/.test(x.en)){
        const rows=options('P',c).rows.map(row=>[row.en,row.ja,row]);
        rankPlaces(rows,x.motion);
        rows.unshift(['このまま',x.motion?'行き先なし':'場所なし',null]);
-       step(prefix,x.motion?'どこへ？':'どこで？',rows,row=>{applyPlace(c,row);finish()},()=>verbs(title,back));
+       step('P',prefix,x.motion?'どこへ？':'どこで？',rows,row=>{applyPlace(c,row);finish()},()=>verbs(title,back));
      }else finish();
    },back,false,null,'V',finite&&kind==='comp'&&main?.id!=='wish'?alternate:null);
  }
@@ -219,12 +220,12 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
      rows.splice(1,0,...places.slice(0,4));rows.push(...places.slice(4));
      for(const n of LEX.states)if(n.noun&&!n.hidden&&stateFitsSubj(ctx,n))rows.push([n.en,n.ja,n.id]);
    }
-   step(title,caus?'どんな？':'どんな・どこに？',rows,id=>{c.pred={k:'s',id};finish()},back);
+   step('C',title,caus?'どんな？':'どんな・どこに？',rows,id=>{c.pred={k:'s',id};finish()},back);
  }
  function subjects(title,back){
    const optional=kind==='comp'&&main&&!c.cif&&!back&&!adj;
    const label=()=>optional&&!c.that?title.replace(/that$/,'').trim():title;
-   step(label(),'だれ・なにが？',people(false),(ref,en)=>{c.subj=ref;verbs((label()+' '+en).trim(),()=>subjects(title,back))},back);
+   step('S',label(),'だれ・なにが？',people(false),(ref,en)=>{c.subj=ref;verbs((label()+' '+en).trim(),()=>subjects(title,back))},back);
    // Use the existing heading. Omitting that is optional, never a mandatory step.
    if(optional){
      const b=box.querySelector('.pic-clauses .degree-title');
@@ -241,7 +242,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
      const rows=CONJS.filter(x=>!x.conc&&!['ifx','butalso','nor','i_nomatterwhat'].includes(x.id))
        .map(x=>[x.en,x.ja,x.id]);
      sortTop(rows,['and','but','because','when','if','so','or','before','after','while']);
-     step('＋ 文','どうつなぐ？',rows,(id,en)=>{
+     step('join','＋ 文','どうつなぐ？',rows,(id,en)=>{
        sub.conj=id;sub.front=false;
        c.tense=['i_eversince','i_thelasttime','i_lasttime'].includes(id)||m.tense.startsWith('past')?'past':'pres';
        subjects(en,start);
@@ -257,14 +258,14 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
        if(state)states(title,back);else verbs(title,back);
      };
      if(m.obj||m.iobj)next(m.obj||m.iobj);
-     else step(main.en,'だれを？',people(true,m.subj),ref=>next(ref,start));
+     else step('O',main.en,'だれを？',people(true,m.subj),ref=>next(ref,start));
    }else{
      const next=(ref,back)=>{
        actor=ref;c.cif=main?.whOnly?1:null;c.that=!c.cif;
        if(main?.id==='wish')c.tense='past';
        subjects((actor?nounObj(actor)+' ':'')+(c.cif?'if':'that'),back);
      };
-     if(main?.dt&&!m.obj&&!m.iobj)step(main.en,'だれに？',people(true,m.subj),ref=>next(ref,start));
+     if(main?.dt&&!m.obj&&!m.iobj)step('R',main.en,'だれに？',people(true,m.subj),ref=>next(ref,start));
      else next(main?.dt?(m.obj||m.iobj):null);
    }
  }

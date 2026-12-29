@@ -27,7 +27,12 @@ async function check(browser,app,width){
  await page.goto('http://lab.local/?intro=0',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>!!window.launchLab,null,{timeout:30000});
  if(app==='town')await page.evaluate(()=>window.launchLab());
- const tap=s=>page.locator(s).tap();
+ const tap=async s=>{
+   const button=page.locator(s);
+   if(await page.locator('.scene-choices[hidden]').locator(s).count()&&!await button.isVisible())
+     await page.locator('.scene-star').tap();
+   await button.tap();
+ };
  let order;
  async function menu(key){
    await tap('.eg-more');
@@ -45,6 +50,7 @@ async function check(browser,app,width){
  await page.waitForSelector('[data-orb=i]',{timeout:30000});
  if(app==='town')await page.waitForSelector('.md-preload',{state:'hidden',timeout:60000});
  await draft(/だれ/);
+ assert.equal(await page.locator('.pic-footer:visible,.picture-player:visible,.next-options:visible').count(),0);
  if(process.env.EIGOLAB_GUM){
    if(width===360){
      const data=require('node:child_process').execFileSync('python3',[path.join(__dirname,'eigolabo-sample.py'),process.env.EIGOLAB_GUM]);
@@ -61,6 +67,22 @@ async function check(browser,app,width){
    await tap('.quick-lookup');await page.locator('#slot input:visible').last().fill(word);await pick(word);
  };
  const suggest=key=>tap('[data-suggest="'+key+'"]');
+ if(width===320){
+   await tap('.scene-star');await tap('.scene-choices .pic-browse');
+   assert.equal(await page.locator('#app>.nav:visible').count(),0);
+   await tap('.scene-tools .scene-back');await page.waitForSelector('[data-orb=i]');
+   await menu('settings');await tap('[data-k=assembly][data-v=slow]');
+   await menu('make');await orb('i');await page.waitForSelector('.role-flight');
+   await tap('.role-skip');assert.equal(await page.locator('.role-flight').count(),0);
+   await orb('be');await orb('happy');await suggest('adj-to');
+   await page.waitForSelector('.pending-role[data-role=V]');await lookup('help');
+   await page.waitForSelector('.pending-role[data-role=O]');await lookup('you');
+   await menu('settings');await tap('[data-k=assembly][data-v=off]');
+   await menu('make');await tap('.eg-restart');await orb('i');
+   assert.equal(await page.locator('.role-flight').count(),0);
+   await tap('.orb-undo');await draft(/だれ/);
+   await menu('settings');await tap('[data-k=assembly][data-v=normal]');await menu('make');
+ }
  const adjective=async (subject,w)=>{await orb(subject);await orb('be');await lookup(w)};
  const verb=async w=>{await orb('i');await orb('do');await lookup(w)};
  // Exercise each continuation through the visible picker. Looking only at
@@ -191,7 +213,7 @@ async function check(browser,app,width){
  await tap('.pic-finish');await page.waitForSelector('#app.lab-wide');
  assert.match(await page.locator('#app').innerText(),/わたしが英語を勉強するのは大切だ/);
  await tap('.eg-restart');
- await verb('want');await page.waitForSelector('[data-suggest=vc-to]');
+ await verb('want');await tap('.scene-star');await page.waitForSelector('[data-suggest=vc-to]');
  await pick('人を選ぶ');await pick('him');await suggest('caus-to');await pick('run');
  await draft(/want.*him.*to.*run/s);
  await tap('.eg-restart');await verb('enjoy');await suggest('vc-ing');await pick('running');
@@ -199,7 +221,7 @@ async function check(browser,app,width){
  await tap('.eg-restart');await adjective('i','good');await suggest('first-prep');
  await pick('…ing');await pick('running');await pick('このまま');await draft(/good.*at running/s);
  await tap('.eg-restart');await orb('i');await page.waitForSelector('.mw-bubble');
- await orb('be');await orb('happy');await page.waitForSelector('[data-suggest=adj-to]');
+ await orb('be');await orb('happy');await page.waitForSelector('[data-suggest=adj-to]',{state:'attached'});
  await tap('.pic-finish');await page.getByText(/文を変化させて/).first().tap();
  const bar=page.locator('#dkpanel .dkmb');await bar.waitFor();
  assert.ok(await bar.evaluate(b=>b.scrollWidth<=b.clientWidth&&Array.from(b.children).every(x=>x.scrollWidth<=x.clientWidth+1)));

@@ -6,9 +6,13 @@ const results=[];
 for(const [sentence,lemma,past,syntax] of cases){
  const stats=await page.evaluate(async ([sentence,lemma,past,syntax])=>{
    let count=0,stage='subject';
-   const all=s=>[...document.querySelectorAll(s)].filter(b=>b.getClientRects().length&&!b.disabled);
+   const all=s=>[...document.querySelectorAll(s)].filter(b=>(b.getClientRects().length||b.closest('.scene-choices[hidden]')&&b.matches('.follow-next,.story-adjust,[data-suggest]'))&&!b.disabled);
    const find=s=>all(s)[0];
-   const click=b=>{if(!b)throw Error(stage);count++;b.click()};
+   const click=b=>{if(!b)throw Error(stage);if(b.closest('.scene-choices[hidden]')){
+     const star=find('.scene-star');if(!star)throw Error(stage);star.click();count++;
+   }
+   if(!b.getClientRects().length)throw Error(stage);
+   count++;b.click()};
    const input=(b,x)=>{if(!b)throw Error(stage);b.value=x;b.dispatchEvent(new Event('input',{bubbles:true}));count++};
    const line=()=>all('.pic-line .pic-word:not(.blank)>b').map(b=>b.innerText).join(' ').replace(/\s+([.?!])/g,'$1').trim();
    const hit=word=>all('.pic-clauses button:not(.degree-title),.story-rail button').find(b=>b.querySelector('b')?.textContent.toLowerCase()===word.toLowerCase());
