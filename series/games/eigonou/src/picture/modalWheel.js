@@ -87,7 +87,7 @@ export function bindModalWheel(trigger,m,accept,opts={}){
    if(!ev.isPrimary||ev.button!==0)return;
    ev.preventDefault();ev.stopPropagation();show(ev);
  };
- trigger.onclick=ev=>{ev.stopPropagation();if(!ev.detail)show()};
+ trigger.onclick=ev=>{ev.stopPropagation();if(!ev.detail&&!ev.pointerType)show()};
 }
 function openWheel(trigger,m,accept,opts,ev){
  closeModalWheel();
@@ -213,7 +213,7 @@ function openWheel(trigger,m,accept,opts,ev){
    const b=e.target.closest('[data-modal-choice]');if(b)drag(e,false,b);
  });
  for(const b of [...options,erase]){
-   b.onclick=e=>{if(!e.detail)commit(b)};
+   b.onclick=e=>{if(!e.detail&&!e.pointerType)commit(b)};
    b.onfocus=()=>{if(!tracking)aim(b)};
  }
  window.addEventListener('pointermove',move,optsEvent);

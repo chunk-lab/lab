@@ -1566,7 +1566,7 @@ PVS = [
  PV('find','out',{fr:'tr',sep:1,ja:'つきとめる',jt:'i',e:'💡',an:'jump',t:['tell','thing'],mean:'見つけて外へ出す → 知る・わかる',syn:'discover'}),
  PV('work','out',{fr:'intr',ja:'運動する',jt:'s',e:'🏋️',an:'jump',mean:'最後まで動かす → 運動する・うまくいく',syn:'exercise'}),
  PV('hang','on',{fr:'intr',ja:'ちょっと待つ',jt:'g',e:'✋',an:'bob',mean:'くっついたまま → 待つ・がんばる',syn:'wait'}),
- PV('hang','up',{fr:'intr',ja:'電話を切る',jt:'g',e:'📵',an:'reach',mean:'（受話器を）上に掛ける → 電話を切る'}),
+ PV('hang','up',{fr:'both',sep:1,t:['device','thing'],ja:'電話を切る',jt:'g',e:'📵',an:'reach',mean:'（受話器を）上に掛ける → 電話を切る'}),
  PV('show','up',{fr:'intr',ja:'現れる',jt:'i',e:'🎉',an:'wave',mean:'上に姿を見せる → 現れる',syn:'appear'}),
  PV('have','fun',{idiom:1,p:'idiom',fr:'intr',ja:'楽しむ',jt:'g',e:'🥳',an:'dance',mean:'決まった言い方：楽しく過ごす',syn:'enjoy'}),
  PV('have','lunch',{idiom:1,p:'idiom',fr:'intr',ja:'昼ごはんを食べる',jt:'i',e:'🍱',an:'mouth',mean:'決まった言い方：昼ごはんを食べる',syn:'eat'}),

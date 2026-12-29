@@ -64,10 +64,10 @@ export function sbRef(role,text){ const old=APP.S.main, memo=APP.reelObjMemo; if
   else { reelSet('subj',tmp,'p:he'); const bl=qbRes('is'); const b=bl.find(x=>x.en==='is'&&/^fw_is_/.test(x.id)&&!/ing/.test(x.id))||bl.find(x=>x.id==='qb_be'); if(b){ qbPick(b,true); if(sbFeed(text)){ const p=APP.S.main.pred; if(p&&p.k==='s') ref=p; } } }
  }catch(e){ ref=null; } finally{ APP.S.main=old; APP.reelObjMemo=memo; SB.busy=false; window.SB_ANYOBJ=false; }
  return ref; }
-export function sbApply(role){ const np=sbNPd(role); const m=sbM(); if(!np.noun) return true; const txt=sbText(role,np); const ref=sbRef(role,txt);
+export function sbApply(role,prepared=null){ const np=sbNPd(role); const m=sbM(); if(!np.noun) return true; const txt=sbText(role,np); const ref=prepared||sbRef(role,txt);
  if(!ref){ toast('「'+txt+'」は読めませんでした（辞書にない語は「ことば登録」から）'); return false; }
  APP.hist.push(snapshot());
- if(role==='S') reelSet('subj',m,ref); else if(role==='O'){ m.obj=ref; m.useObj=true; m.freeObj=true; reelFix(m); } else { m.pred=ref; reelFix(m); }
+ if(role==='S') reelSet('subj',m,ref); else if(role==='O'){ if(prepared){m.oadj=m.poss=null} m.obj=ref; m.useObj=true; m.freeObj=true; reelFix(m); } else { m.pred=ref; reelFix(m); }
  if(np.post){ const k=role==='S'?'spm':'opm'; if(role!=='C') m[k]={en:np.post.en,ja:np.post.ja}; }
  try{ sbSyncC(); normalize(); }catch(e){} return true; }
 export function sbSyncC(){ const m=sbM(), np=SB.np.C; if(np&&np.noun&&m.pred&&m.pred.k==='s'&&(ST(m.pred.id)||{}).noun){ const ref=sbRef('C',sbText('C',np)); if(ref) m.pred=ref; } }
@@ -133,7 +133,7 @@ export let SB_FRAMES;
 export let FRAME_SET;
 export function sbSetFrame(id){ const m=sbM(); if(!m.pred){ SB.pend=id; SB.nxt=null; sbDraw(); return; } SB.pend=null; APP.hist.push(snapshot()); setModal(m,id); if(m.modal!==id) toast('この動きとは組めません'); try{ normalize(); render(); }catch(e){} SB.nxt=null; sbDraw(); }
 export function sbAfterVerb(){ const m=sbM(); if(SB.pend){ const id=SB.pend; SB.pend=null; setModal(m,id); if(m.modal!==id) toast('この動きとは組めません'); } }
-export function sbBeSet(empty=false){
+export function sbBeSet(empty=false,link=null){
  SB.np.O=null; SB.np.C=null; SB.beDef=true;
  sbDo(()=>{
   const m=sbM();
@@ -144,7 +144,7 @@ export function sbBeSet(empty=false){
    const c=reelCands('state',Object.assign({},m,{subj:m.subj||'p:i',pred:{k:'s',id:(LEX.states.find(x=>!x.noun)||LEX.states[0]).id}}));
    state=c.find(x=>!(ST(x)||{}).noun)||c[0];
   }
-  reelSet('state',m,state); sbAfterVerb();
+  m.link=link; reelSet('state',m,state); sbAfterVerb();
  });
  SB.beDef=true; SB.nxt='O'; sbDraw();
 }

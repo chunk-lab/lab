@@ -1,8 +1,12 @@
 // Resolve the small, stable shelves against today's native vocabulary (including user sets).
 // Never use the example corpus as a whitelist. Opening a shelf does not edit APP.S.
-import {LEX, MD, N, V, predV, needsObj, setModal} from '../engine.js';
+import {toast} from '../common.js';
+import {verbLinks} from '../patterns.js';
+import {fwBakeEntry} from '../qfw.js';
+import {LINKV} from '../vocab_a1.js';
+import {attrJa,INTENS,LEX, MD, N, V, predV, needsObj, setModal} from '../engine.js';
 import {APP,objFits,verbFitsSubj} from '../play.js';
-import {SB,sbM,sbFr,sbNP0,sbApply,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
+import {SB,sbM,sbFr,sbNP0,sbDetOk,sbApply,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
 import {routeChoices,motionPaths} from '../loc.js';
 import {reelSet,reelFix,reelCands} from '../reel.js';
 import {BIGX,bigAdd,bigMake} from '../bigdict.js';
@@ -66,13 +70,22 @@ export const slotKey={S:'subj',V:'verb',O:'obj',R:'iobj',P:'place',T:'time',M:'m
 export const slotRole={subj:'S',verb:'V',obj:'O',iobj:'R',place:'P',time:'T',manner:'M',state:'C',lead:'L',aux:'V',neg:'V',qaux:'V',by:'S',freq:'M'};
 const field={S:['S','noun'],V:['V','verb'],O:['O','noun'],C:['O','noun'],R:['O','iobj'],P:['T','place'],T:['T','time'],M:['V','vpost'],L:['L','lead']};
 export function verb(){return predV(sbM())?.en?.toLowerCase()||''}
+export function linkSense(v){
+ return v&&!v.tail&&!v.prep&&!v.caus&&Object.hasOwn(LINKV,v.en)?v.en:null;
+}
+function linkProfile(link){
+ if(!link)return;
+ if(link==='taste')return 'delicious sweet hot good bitter sour cold bad';
+ if(link==='sound'||link==='seem')return 'good interesting easy great bad strange difficult nice';
+ if(link==='feel')return 'happy excited better warm sad tired sick worried';
+}
 export function nextRole(){
  const m=sbM();
  if(!m.subj)return 'S';
  if(!m.pred||SB.pend)return 'V';
  if(SB.beDef)return 'C';
  if(!takesObject(m))return 'more';
- if(predV(m).id==='give'&&!m.iobj&&!m.obj)return 'R';
+ if(predV(m).dt==='to'&&predV(m).fr==='tr'&&!m.passive&&!m.iobj&&!m.obj)return 'R';
  if(!m.obj)return 'O';
  return 'more';
 }
@@ -91,10 +104,46 @@ export function applyPlace(m,row){
 }
 export function choose(role,row,target=sbM()){
  const m=sbM(),[r,k]=field[role];
+ // A linking verb may also take a direct object. Resolve that sense
+ // before the state picker can silently turn the verb back into be.
+ if(role==='C'&&m.link&&m.link!=='become'&&!row.intensity&&row.register!=='states'&&
+    (row.np||!LEX.states.some(s=>!s.noun&&s.en===row.en))){
+   const action=dictionaryWord('V',m.link);
+   const noun=row.np?nounQuery('O',row.key,[]):dictionaryWord('O',row.key);
+   const base=noun?.base||noun;
+   if(!base?.ref||!['tr','both'].includes(action?.raw.fr)){
+     toast('この動詞に続けるようすを選んでください');return false;
+   }
+   if(base.register)bigAdd(base.register,base.raw);
+   const ref=noun.np?fwBakeEntry(base.ref,noun.np.det,false,noun.modifier):base.ref;
+   if(!ref)return false;
+   bigAdd(action.register,action.raw);
+   SB.beDef=false;SB.np.C=null;SB.np.O=noun.np||null;
+   sbDo(()=>{
+     m.link=null;m.pred={k:'v',id:action.raw.id};
+     m.useObj=m.freeObj=true;m.obj=ref;m.oadj=m.poss=null;
+     reelFix(m);
+   });
+   return;
+ }
+ if(row.intensity&&role==='C'){
+   if(row.register)bigAdd(row.register,row.raw);
+   SB.beDef=false;SB.np.C=null;
+   sbDo(()=>{
+     reelSet('state',m,row.raw.id);
+     m.intens=row.intensity;m.degree=m.than=m.scope=null;
+   });
+   return;
+ }
  if(row.np){
    const prev=SB.np[role];
    SB.np[role]=row.np;
-   if(!sbApply(role)){SB.np[role]=prev;return false}
+   let ref=null;
+   if(row.base){
+     if(row.base.register)bigAdd(row.base.register,row.base.raw);
+     ref=fwBakeEntry(row.base.ref,row.np.det,false,row.modifier);
+   }
+   if(!sbApply(role,ref)){SB.np[role]=prev;return false}
    if(role==='C')SB.beDef=false;
    return;
  }
@@ -127,7 +176,7 @@ export function choose(role,row,target=sbM()){
      if((ref===m.iobj&&['p:i','p:you'].includes(ref))||(ref==='p:we'&&m.iobj==='p:i'))m.iobj=null;
    });
  }else if(role==='R')sbSetIobj(row.data[2],true);
- else if(role==='V'&&row.data[3]==='b')sbBeSet(true);
+ else if(role==='V'&&row.data[3]==='b')sbBeSet(true,row.link);
  else if(role==='V'&&row.data[3]==='f'&&!m.pred){
    sbDo(()=>{SB.pend=null;setModal(m,row.data[2]);reelFix(m)});
  }
@@ -218,6 +267,11 @@ export function options(role,target=sbM()){
    }
    if(role==='C'){
      traits=subjectTraits(m.subj);
+     const profile=linkProfile(m.link);
+     if(profile){
+       const keys=profile.split(' ');
+       traits={...traits,title:'どんな感じ？',keys,default:keys[0]};
+     }
      const allowed=new Set(LEX.states.filter(x=>!x.noun).map(x=>x.en.toLowerCase()));
      traits.keys=traits.keys.map(k=>allowed.has(k)&&labels.has(k)?k:'');
      if(!traits.keys.includes(traits.default))traits.default=traits.keys.find(Boolean);
@@ -239,12 +293,30 @@ export function options(role,target=sbM()){
    const base={...m,subj:m.subj||'p:i'};
    for(const x of sbVerbList(base,'')){
      const v=V(x[2]);
+     // Registering a dictionary sense must not change the default
+     // choice next time the learner picks the same linking verb.
+     if(v.big&&linkSense(v)&&!frame)continue;
      if(!compatibleFrame(m,v))continue;
      add([...x,'v'],v);
    }
    if(!frame){
      for(const v of LEX.verbs)if(v.fr==='cl'&&!v.hidden&&!labels.has(v.en.toLowerCase())&&verbFitsSubj(base,v)&&compatibleFrame(m,v))
        add([v.en,v.ja,v.id,'v'],v);
+     // When a word also has an ordinary verb sense, keep that entry
+     // and offer the linking sense from the same continuation menu.
+     for(const [word,x] of Object.entries(LINKV)){
+       if(labels.has(word))continue;
+       // Preserve the particle and preposition paths of a dictionary
+       // verb even if only its linking sense is in the small lexicon.
+       const ordinary=verbLinks[word]&&dictionaryWord('V',word);
+       if(ordinary&&verbFitsSubj(base,ordinary.raw)&&compatibleFrame(m,ordinary.raw)){
+         const item=add(ordinary.data,ordinary.raw);
+         if(item)item.register=ordinary.register;
+         continue;
+       }
+       const row=add([word,x.lab,'__link_'+word,'b']);
+       row.link=word;
+     }
      add(['be','ようす・状態','__be','b']);
      for(const id of SB_FRAMES){const x=MD(id);if(x?.en)add([x.en,x.ja,id,'f'])}
      for(const x of LEX.states)if(!x.noun&&x.en)add(['be '+x.en,x.ja,x.id,'s'],x);
@@ -301,13 +373,38 @@ export function dictionaryWord(role,word){
 // Never treat an arbitrary sentence as a dictionary entry.
 function nounQuery(role,input,rows){
  if(!['S','O','C'].includes(role)||!input.includes(' '))return;
- const match=/^(a|an|the|my|your|his|her|our|their|this|that|these|those|no|some|every) (?:([a-z]+) )?([a-z]+)$/.exec(input);
+ const match=/^(a few|a little|a|an|the|my|your|his|her|our|their|this|that|these|those|no|some|every|each|many|much|several|both) ((?:[a-z]+ ){0,3})([a-z]+)$/.exec(input);
  if(!match)return;
- const [,det,adj,noun]=match;
+ const [,det,mods,noun]=match;
+ const adj=mods.trim()?mods.trim().split(' '):[];
  const entry=rows.find(r=>r.key===noun&&!r.person)||dictionaryWord('O',noun);
- const attr=adj&&LEX.states.find(s=>!s.noun&&!s.loc&&s.en===adj);
- if(!entry||adj&&!attr)return;
- return {key:input,en:input,ja:entry.ja,raw:entry.raw,data:[input,entry.ja],np:{...sbNP0(),noun,det,adj:adj?[adj]:[]}};
+ if(!entry||entry.raw?.pron||!sbDetOk(det,noun))return;
+ // Resolve every modifier before committing. Keep a single native noun
+ // reference, including its tags, for rendering, edits and saved sentences.
+ const attrs=[];
+ for(const [i,a] of adj.entries()){
+   const state=LEX.states.find(s=>!s.noun&&!s.loc&&s.en===a)||dictionaryWord('C',a)?.raw;
+   if(a==='very'&&adj[i+1]&&dictionaryWord('C',adj[i+1])){attrs.push('とても');continue}
+   if(state)attrs.push(attrJa(state));
+   else{
+     const modifier=i===adj.length-1&&dictionaryWord('O',a);
+     if(modifier?.register!=='things')return;
+     attrs.push(modifier.ja);
+   }
+ }
+ const modifier=adj.length?{en:adj.join(' '),id:adj.join('_'),attr:attrs.join('')}:null;
+ const base=role!=='C'&&entry.ref?entry:null;
+ return {key:input,en:input,ja:attrs.join('')+entry.ja,raw:entry.raw,data:[input,entry.ja],base,modifier,np:{...sbNP0(),noun,det,adj}};
+}
+// A typed modifier uses the same two editable fields as the visual picker.
+function modifiedState(input){
+ for(const [id,[word,ja]] of Object.entries(INTENS)){
+   if(!input.startsWith(word+' '))continue;
+   const a=input.slice(word.length+1);
+   const raw=LEX.states.find(s=>!s.noun&&!s.loc&&!s.hidden&&s.en===a);
+   const entry=raw?{raw}:dictionaryWord('C',a);
+   if(entry)return {...entry,key:input,en:input,ja:ja+entry.raw.ja,intensity:id,data:[input,ja+entry.raw.ja]};
+ }
 }
 export function search(rows,input,role){
  const exact=[],front=[],inside=[],letters=new Set();
@@ -320,7 +417,7 @@ export function search(rows,input,role){
    if(row.key===input)exact.push(row);else if(row.key.startsWith(input))front.push(row);else inside.push(row);
  }
  if(role&&!exact.length){
-   const row=nounQuery(role,input,rows)||dictionaryWord(role,input);
+   const row=role==='C'&&modifiedState(input)||nounQuery(role,input,rows)||dictionaryWord(role,input);
    if(row&&(role!=='V'||compatibleFrame(sbM(),row.raw)&&verbFitsSubj(sbM(),row.raw)))exact.push(row);
  }
  return {hits:exact.concat(front,inside),letters};

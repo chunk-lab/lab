@@ -25,7 +25,7 @@ async function check(browser,app,width){
    localStorage.setItem('eigo.build.visual.1','classic');
  });
  await page.goto('http://lab.local/?intro=0',{waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>!!window.launchLab);
+ await page.waitForFunction(()=>!!window.launchLab,null,{timeout:30000});
  if(app==='town')await page.evaluate(()=>window.launchLab());
  const tap=s=>page.locator(s).tap();
  let order;
@@ -42,7 +42,7 @@ async function check(browser,app,width){
    assert.equal(await page.locator('.eg-recover,.slact:visible').count(),0);
  }
  // Cold start, before any route or reset, even with a legacy preference.
- await page.waitForSelector('[data-orb=i]');
+ await page.waitForSelector('[data-orb=i]',{timeout:30000});
  if(app==='town')await page.waitForSelector('.md-preload',{state:'hidden',timeout:60000});
  await draft(/だれ/);
  if(process.env.EIGOLAB_GUM){
@@ -86,6 +86,19 @@ async function check(browser,app,width){
  await verb('decide');await more('wh-what');await pick('eat');
  await line('I decide what to eat.');
  await verb('get');await suggest('object');await lookup('it');await line('I get it.');
+ // One route per construction, including changes of sense and scope.
+ await orb('it');await orb('do');await lookup('seem');await lookup('fair');await line('It seems fair.');
+ await verb('get');await suggest('link-state');await lookup('tired');await line('I get tired.');
+ await adjective('i','very tired');await line('I am very tired.');
+ await verb('feel');await lookup('worried');await line('I feel worried.');
+ await verb('feel');await lookup('a breeze');await line('I feel a breeze.');
+ await verb('feel');await lookup('happy');await line('I feel happy.');
+ await verb('hang up');await lookup('the phone');await line('I hang up the phone.');
+ await verb('pull out');await lookup('a paper tissue');await line('I pull out a paper tissue.');
+ await verb('have');await lookup('a big red ball');await line('I have a big red ball.');
+ await verb('have');await lookup('no idea');await line('I have no idea.');
+ await verb('give');await lookup('him');await lookup('a little water');await line('I give him a little water.');
+ await verb('assume');await suggest('clause');await tap('[data-toggle-that]');await pick('you');await pick('play');await pick('soccer');await line('I assume you play soccer.');
  await verb('learn');await more('wh-where');await pick('go');await line('I learn where to go.');
  console.log('continuations OK',app,width);
  // Actually reopen the same trigger after focus returns. A captured blur

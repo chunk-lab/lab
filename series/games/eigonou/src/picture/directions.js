@@ -12,7 +12,7 @@ export const arrows=['↑','↗','→','↘','↓','↙','←','↖','・'];
 export const titles=['強さ・特徴','相手・比較','対象・次の動き','内容・説明','その中の動き','場所・関係','時・基準','別の場面へ','そのほか'];
 const labels={n:'名詞',v:'動詞',adj:'形容詞',adv:'副詞',prep:'前置詞'};
 const rays={
- 'degree-most':0,'mdeg-most':0,intens:0,'adv-intens':0,oadj:0,sadj:0,'caus-state':0,freq:0,
+ 'degree-most':0,'mdeg-most':0,intens:0,'adv-intens':0,oadj:0,sadj:0,'link-state':0,'caus-state':0,freq:0,
  'degree-more':1,'mdeg-more':1,receiver:1,with:1,
  'adj-to':2,'vc-to':2,'caus-to':2,'noun-to':2,'caus-bare':2,purpose:2,object:2,
  clause:3,rel:3,
@@ -51,7 +51,7 @@ export function compass(m,d,list,focus,clause='m'){
  const links=pos==='adj'?[actor,actor==='of'&&evaluation.test(adj)&&'for',SPREP[m.pred?.id]?.p,...(preferred[adj]||'').split(' ')]:
    pos==='v'&&!predV(m)?.prep&&!predV(m)?.tail?verbLinks[verb]:
    pos==='adv'?advLinks[head]:pos==='n'&&target?.role==='obj'&&m.obj&&!predV(m)?.prep?verbLinks[verb]:null;
- const learned=pos==='adj'||pos==='adv'||pos==='v'&&!predV(m)?.prep&&!predV(m)?.tail?corpusPreps(pos,head):[];
+ const learned=pos==='adj'&&!m.link||pos==='adv'||pos==='v'&&!predV(m)?.prep&&!predV(m)?.tail?corpusPreps(pos,head):[];
  const preps=[...new Set([...(links||[]),...learned].filter(p=>p&&Object.hasOwn(relations,p)))];
  const variants={};
  for(const a of list){

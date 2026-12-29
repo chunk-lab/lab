@@ -52,7 +52,7 @@ export function clauseMenu(box){
    b.type='button';b.onclick=fn;if(cls)b.className=cls;
    en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
  }
- function step(title,prompt,rows,choose,back,allowText=false,illustrate,extra){
+ function step(title,prompt,rows,choose,back,allowText=false,illustrate,extra,alternate){
    grid.replaceChildren();
    const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
    if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
@@ -64,6 +64,11 @@ export function clauseMenu(box){
      while(grid.lastChild!==fixed)grid.lastChild.remove();
      const q=input.value.trim().toLowerCase();
      const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
+     if(q&&alternate&&!hits.some(r=>r[0].toLowerCase()===q)){
+       const other=alternate(q);
+       if(other)hits.unshift(other);
+     }
+     if(q)hits.sort((a,b)=>Number(b[0].toLowerCase()===q)-Number(a[0].toLowerCase()===q));
      if(extra&&q&&!hits.some(([en,,,base])=>en.toLowerCase()===q||base===q)){
        const row=dictionaryWord(extra,q);
        if(row){
@@ -134,8 +139,10 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
    // The reader in 'It is easy to read a book' is a generic person.
    const subj=generic?(m.prepObj?.actor?m.prepObj.ref:'p:i'):c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
    const finite=kind==='conj'||kind==='rel'||kind==='comp'&&!vc;
-   const shape=finite?c.tense:form==='ing'?'ing':'base';
+
    const list=[];
+   if(finite&&kind==='comp'&&main?.id!=='wish'&&m.tense.startsWith('past'))c.tense='past';
+   const shape=finite?c.tense:form==='ing'?'ing':'base';
    for(const [word,ja,id] of sbVerbList(ctx,'')){
      const x=V(id);
      if((caus||kind==='purpose')&&x.stative||want&&x.stative&&['like','love','know','see','hope'].includes(id))continue;
@@ -145,7 +152,19 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
    }
    sortTop(list,top||['run','play','go','walk','swim','eat','read','study','sleep','jump','kick','watch','smile','dance']);
    if((!caus||main.caus==='to')&&!c.whTo)list.splice(top?top.length:0,0,[vform('be',shape,agr),'状態・ようす','be','be']);
+   // Accept a different tense by its actual spelling in the existing
+   // search field. It belongs to this clause only, never to the main verb.
+   const other=shape==='past'?'pres':'past';
+   function alternate(q){
+     for(const [,ja,id,word] of list){
+       const lemma=id==='be'?'be':V(id);
+       const en=vform(lemma,other,agr)+word.slice(id==='be'?2:lemma.en.length);
+       if(en===q)return [en,ja,{id,tense:other},word];
+     }
+   }
    step(title,'どうする？',list,(id,en)=>{
+     if(typeof id==='object'){c.tense=id.tense;id=id.id}
+     else if(finite)c.tense=shape;
      const prefix=title+' '+en;
      if(id==='be'){states(prefix,()=>verbs(title,back));return}
      const x=V(id);
@@ -173,7 +192,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
        rows.unshift(['このまま',x.motion?'行き先なし':'場所なし',null]);
        step(prefix,x.motion?'どこへ？':'どこで？',rows,row=>{applyPlace(c,row);finish()},()=>verbs(title,back));
      }else finish();
-   },back,false,null,'V');
+   },back,false,null,'V',finite&&kind==='comp'&&main?.id!=='wish'?alternate:null);
  }
  function states(title,back){
    const ctx={...c,subj:c.subj||inherited()};
@@ -190,7 +209,17 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
    step(title,caus?'どんな？':'どんな・どこに？',rows,id=>{c.pred={k:'s',id};finish()},back);
  }
  function subjects(title,back){
-   step(title,'だれ・なにが？',people(false),(ref,en)=>{c.subj=ref;verbs(title+' '+en,()=>subjects(title,back))},back);
+   const optional=kind==='comp'&&main&&!c.cif&&!back&&!adj;
+   const label=()=>optional&&!c.that?title.replace(/that$/,'').trim():title;
+   step(label(),'だれ・なにが？',people(false),(ref,en)=>{c.subj=ref;verbs((label()+' '+en).trim(),()=>subjects(title,back))},back);
+   // Use the existing heading. Omitting that is optional, never a mandatory step.
+   if(optional){
+     const b=box.querySelector('.pic-clauses .degree-title');
+     b.disabled=false;b.dataset.toggleThat='';
+     b.firstChild.textContent=c.that?title:'(that)';
+     b.lastChild.textContent=c.that?'だれ・なにが？　タップで that を省略':'だれ・なにが？　that を戻す';
+     b.onclick=()=>{c.that=!c.that;subjects(title,back)};
+   }
  }
  function start(){
    if(kind==='conj'){

@@ -27,7 +27,7 @@ export function createStroke(){
        buttons.set(b,fn);
        // Native keyboard activation still has detail 0. A synthetic tap
        // following pointerup must never choose the next word.
-       b.onclick=guard(e=>{e.stopPropagation();if(e.detail===0)fn()});
+       b.onclick=guard(e=>{e.stopPropagation();if(e.detail===0&&!e.pointerType)fn()});
        return b;
      },
      hit(p,margin=0){
@@ -157,9 +157,10 @@ export function consumeGestureClick(owner){
      const clear=()=>clicks.abort();
      window.addEventListener('pointerdown',clear,once);
      window.addEventListener('click',click=>{
-       if(!click.isTrusted||!click.detail)return;
-       if(owner.contains(click.target)){click.preventDefault();click.stopImmediatePropagation()}
+       if(!click.isTrusted||(!click.detail&&!click.pointerType))return;
+       if(click.pointerType||owner.contains(click.target)){click.preventDefault();click.stopImmediatePropagation()}
        clear();
      },once);
-     setTimeout(clear,550);
+     // A cold draw can delay the native click. The next pointerdown
+     // always disarms this guard, even for a very fast second tap.
 }

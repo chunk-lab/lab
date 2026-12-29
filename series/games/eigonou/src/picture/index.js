@@ -234,7 +234,7 @@ export function mountPicture(root){
  }
  function dataFor(){
    const {key:cl,target:m}=orbit.scope(sbM());
-   const key=[role,cl,m.subj,m.obj,m.iobj,m.pred?.id,m.tense,m.modal,SB.pend,SB.beDef,previous?.identity].join('|');
+   const key=[role,cl,m.subj,m.obj,m.iobj,m.pred?.id,m.link,m.tense,m.modal,SB.pend,SB.beDef,previous?.identity].join('|');
    if(!cache||cache.key!==key||cache.lex!==LEX)cache={key,lex:LEX,...options(role,m)};
    return cache;
  }

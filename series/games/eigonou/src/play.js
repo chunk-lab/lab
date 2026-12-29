@@ -731,7 +731,7 @@ export let IT_S;
 export let NOSELF_LK;
 export function selfSubj(c){ const r=subjRefForScene(c,APP.active); return r==='p:i'||r==='p:we'; }
 export function subjKind(c){ const r=subjRefForScene(c,APP.active); if(!r) return 'person'; if(r==='p:it') return 'it'; const n=N(r); if(!n) return 'person'; if(n.animal) return 'animal'; return 'person'; }
-export function verbFitsSubj(c,v){ const k=subjKind(c); if(v.custom) return true; if(v.weather) return k==='it'; if(k==='animal') return ANIMAL_V.has(v.id) && !(v.id==='fly' && subjRefForScene(c,APP.active)!=='p:bird'); if(k==='it') return IT_V.has(v.id)||!!v.weather; if(v.id==='fly') return false; return true; }
+export function verbFitsSubj(c,v){ const k=subjKind(c); if(v.custom) return true; if(v.weather) return k==='it'; if(k==='animal') return ANIMAL_V.has(v.id) && !(v.id==='fly' && subjRefForScene(c,APP.active)!=='p:bird'); if(k==='it') return IT_V.has(v.id)||IT_V.has(v.en)||!!v.weather; if(v.id==='fly') return false; return true; }
 export let IT_WEATHER;
 export function stateFitsSubj(c,s){ const k=subjKind(c); if(s.custom||s.typed) return true; if(s.weather) return k==='it'; if(s.noun && k!=='person') return false; if(k==='it') return IT_S.has(s.id)||!!s.weather; if(k==='animal') return !['busy','late','smart','proud','bored'].includes(s.id); return true; }
 export let MANNER_OK;
@@ -1696,7 +1696,9 @@ SGRP = {shy:'sfeel',lonely:'sfeel',proud:'sfeel',surprised:'sfeel',scared:'sfeel
 PGRP = {ken:'fam',mika:'fam',mom:'fam',dad:'fam',grandma:'fam',we:'all',they:'all',friends:'all',students:'all',teacher:'around',boy:'around',girl:'around',baby:'around'};
 PLGRP = {park:'pout',beach:'pout',forest:'pout',river:'pout',zoo:'pout',station:'ptown',library:'ptown',cafe:'ptown',tokyo:'ptown'};
 ANIMAL_V = new Set(['run','walk','sleep','swim','jump','sit','stand','wake','rest','fly','go','come','eat','drink','play','chase','catch','hide','fall','follow','look','watch','see','listen','like','love','wait','climb','grow','win','relax','hurry','find','lose','carry','bring','need','have','protect','dance','sing','cry','hug']);
-IT_V = new Set(['fall','fly','work','grow','come','go','arrive','win','lose']);
+// Inanimate subjects can change, move, have properties or cause effects.
+IT_V = new Set(('fall fly work grow come go arrive win lose start stop begin end happen last change increase decrease open close break move turn run pass disappear appear rise drop continue remain stay become '+
+ 'have cost weigh measure contain include need take mean matter depend belong fit match look seem sound taste smell cause affect help hurt make surprise show lead bring give allow require').split(' '));
 IT_S = new Set(['hot','cold','cute','cool','funny','ready','late','quiet','strong','free','full','busy','fine']);
 NOSELF_LK = ['look','seem','sound'];
 IT_WEATHER = true;

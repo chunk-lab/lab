@@ -40,6 +40,7 @@ export function rankContinuations(options,{m,pos,role,head,verb,adj,person,main}
    if(forPerson)return k==='adj-to'?1200:-2;
    if(k==='adj-to'&&m.intens==='too')return 1200;
    if(occupied&&['object','receiver','purpose'].includes(k))return -5;
+   if(k==='link-state')return /^(feel|seem|sound|taste|become)$/.test(verb)?985:845;
    if(k==='object'&&m.iobj&&!m.obj)return 1100;
    if(k==='object'&&!hasObject)return linkedVerb?750:990;
    if(k==='receiver'&&!hasObject)return 995;
@@ -53,6 +54,7 @@ export function rankContinuations(options,{m,pos,role,head,verb,adj,person,main}
 
    if(pos==='adj'&&!occupied){
      const evidence=key=>Math.min(40,4*(specific[key]||0)+(row[key]||0));
+     if(k==='clause'&&m.link)return 0;
      if(k==='clause'&&(it&&likelihood.test(adj)||emotion.test(adj))){
        return (it&&probability.test(adj)?975:810)+evidence('clause');
      }

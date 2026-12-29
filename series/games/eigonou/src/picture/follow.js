@@ -5,9 +5,9 @@ import {adjunctActions} from './adjuncts.js';
 import {LEX,INTENS,N,predV,predS,nounObj,nounTags,withEn,withJa} from '../engine.js';
 import {mannerFits,withFits,optList} from '../play.js';
 import {SPREP} from '../idioms.js';
-import {sbField,sbBare,sbAdjFor} from '../slot.js';
+import {SB,sbField,sbBare,sbAdjFor} from '../slot.js';
 import {reelSet} from '../reel.js';
-import {takesObject,objectPrompt} from './choices.js';
+import {takesObject,objectPrompt,linkSense} from './choices.js';
 import {degreeActions} from './degree.js';
 import {clauseActions} from './clauses.js';
 import {phraseCue} from './phrases.js';
@@ -64,6 +64,13 @@ export function continuations(m,{select,show,ready,clause='m'}){
  const items=(key,label,example,rows,set)=>list.push({key,label,example,open(box,edit){
    choiceList(box,rows(),id=>edit(()=>set(id)),m[key]);
  }});
+ const link=linkSense(v);
+ if(link&&!m.obj&&!m.iobj&&!m.passive&&!m.subs.comp&&!m.subs.caus&&!m.prepObj&&!['obj','action'].includes(wh)){
+   list.push({key:'link-state',label:'どんな感じ？',example:link+' ＋ 形容詞',apply(){
+     m.pred={k:'s',id:null};m.link=link;m.useObj=false;
+     SB.beDef=true;SB.np.C=SB.np.O=null;
+   }});
+ }
  const receiver=v?.dt&&!m.passive,object=takesObject(m);
  if(object&&!m.obj)nav('object',objectPrompt(m),'目的語',()=>select('O'));
  if(receiver)nav('receiver',m.iobj?'相手を変える':'誰に？',m.iobj?nounObj(m.iobj):m.obj?v.dt+' …':'人 ＋ 物',()=>select('R'));

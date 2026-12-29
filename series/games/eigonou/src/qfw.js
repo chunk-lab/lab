@@ -23,10 +23,10 @@ export let DETKEYS;
 export let IRR_PL;
 export function plurOf(w){ const m=w.match(/^(.*?)(\w+)$/); if(!m) return w; const b=m[2]; if(IRR_PL[b]) return m[1]+IRR_PL[b]; if(/(s|x|z|ch|sh)$/.test(b)) return w+'es'; if(/[^aeiou]y$/.test(b)) return w.slice(0,-1)+'ies'; if(/[^aeiou]o$/.test(b)&&/^(potato|tomato|hero|echo)$/.test(b)) return w+'es'; return w+'s'; }
 export let DETRE_STRIP;
-export function fwBakeEntry(ref,det,plural){ const n=N(ref); if(!n||n.pron||n.poss||n.bpart||ref==='p:it') return null; if(ref[0]==='p' && !n.thing && !n.big && /^[A-Z]/.test(n.en) && !/^(The|A|An)\b/.test(n.en)) return null;
+export function fwBakeEntry(ref,det,plural,modifier=QB.adjP){ const n=N(ref); if(!n||n.pron||n.poss||n.bpart||ref==='p:it') return null; if(ref[0]==='p' && !n.thing && !n.big && /^[A-Z]/.test(n.en) && !/^(The|A|An)\b/.test(n.en)) return null;
  const D=DETS[det]; if(!D) return null; const nb=n.en.replace(DETRE_STRIP,'');
  const wasPl=!!n.pl; let pl=wasPl; if(D.pl) pl=true; else if(D.sg||D.unc) pl=false; else if(plural) pl=true;
- let word=nb; if(pl && !wasPl && !D.unc) word=plurOf(nb); const aj=QB.adjP; const w1=aj?aj.en:word;
+ let word=nb; if(pl && !wasPl && !D.unc) word=plurOf(nb); const aj=modifier; const w1=aj?aj.en:word;
  const art= det==='bare'?'' : det==='a'||det==='an'? (/^[aeiou]/i.test(w1)&&!/^(uni|use|euro|one)/i.test(w1)?'an ':'a ') : det+' ';
  const en=art+(aj?aj.en+' ':'')+word, ja=((/^[2-5]つの$/.test(D.ja)&&ref[0]==='p'&&!n.thing)?D.ja[0]+(n.animal?(/鳥/.test(n.ja)?'羽':'ひき'):'人')+'の':D.ja)+(aj?aj.attr:'')+n.ja; const id='d_'+det.replace(/\W+/g,'')+'_'+(aj?aj.id.replace(/\W+/g,'_')+'_':'')+nb.replace(/\W+/g,'_')+(pl?'_p':'');
  const o=Object.assign({},n,{id,en,ja:D.negq?(aj?aj.attr:'')+n.ja:ja,pl:pl?1:0,big:1,dbaked:1}); if(D.negq){ o.negq=''; o.negpre=D.ja; o.negsuf='も'; } delete o.ind; delete o.obj; const list=ref[0]==='p'?'people':'things';

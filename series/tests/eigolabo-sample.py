@@ -5,6 +5,7 @@ import json
 import random
 import re
 import sys
+import os
 from pathlib import Path
 
 samples = {}
@@ -19,9 +20,13 @@ for source in sorted(Path(sys.argv[1]).glob('*.conllu')):
             continue
         v = words[1]
         if v[3] == 'VERB' or (v[3] == 'AUX' and v[2] == 'be'):
-            samples[text] = [text, v[2], 'Past' in v[5]]
+            syntax = [[w[3], w[7], w[2]] for w in words[2:] if w[3] != 'PUNCT']
+            samples[text] = [text, v[2], 'Past' in v[5], syntax]
 cases = list(samples.values())
 if len(cases) < 100:
     sys.exit('Expected a UD English GUM checkout with at least 100 eligible sentences')
 random.Random(20261229).shuffle(cases)
-json.dump(cases[:100], sys.stdout)
+offset = int(os.environ.get('EIGOLAB_OFFSET', 0))
+if offset < 0 or offset + 100 > len(cases):
+    sys.exit('Requested sample is outside the available sentences')
+json.dump(cases[offset:offset+100], sys.stdout)

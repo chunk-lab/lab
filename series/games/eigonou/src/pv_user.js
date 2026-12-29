@@ -22,7 +22,8 @@ export let UPVS;
 /* 読み込んだあと1回だけ、ファイルの順番どおりに動かす（main.js が呼ぶ） */
 export function init_pv_user(){
 UPV_BASE = {blow:{past:'blew',pp:'blown'},wear:{past:'wore',pp:'worn'},sleep:{past:'slept',pp:'slept'},speak:{past:'spoke',pp:'spoken'},hear:{past:'heard',pp:'heard'},fit:{past:'fit',pp:'fit',dbl:1},let:{past:'let',pp:'let',dbl:1},stick:{past:'stuck',pp:'stuck'},think:{past:'thought',pp:'thought'},lie:{past:'lay',pp:'lain'},sell:{past:'sold',pp:'sold'},wrap:{dbl:1},plug:{dbl:1},log:{dbl:1},pop:{dbl:1},stay:{},try:{},tidy:{},dress:{},mix:{},wash:{},watch:{},brush:{},hand:{},cheer:{},line:{},pack:{},settle:{},warm:{},count:{},kick:{},jump:{},save:{},cool:{},talk:{},knock:{},back:{},call:{},calm:{},catch:{past:'caught',pp:'caught'},check:{},clean:{},deal:{past:'dealt',pp:'dealt'},drop:{dbl:1},eat:{past:'ate',pp:'eaten'},end:{},feel:{past:'felt',pp:'felt'},figure:{},fill:{},follow:{},head:{},hold:{past:'held',pp:'held'},hurry:{},keep:{past:'kept',pp:'kept'},move:{},open:{},reach:{},set:{past:'set',pp:'set',dbl:1},shut:{past:'shut',pp:'shut',dbl:1},sign:{},slow:{},throw:{past:'threw',pp:'thrown'},write:{past:'wrote',pp:'written'},act:{},carry:{},cut:{past:'cut',pp:'cut',dbl:1},fall:{past:'fell',pp:'fallen'},freak:{},lay:{past:'laid',pp:'laid'},mess:{},pass:{},pay:{past:'paid',pp:'paid'},point:{},pull:{},sort:{},start:{},step:{dbl:1},switch:{},stand:{past:'stood',pp:'stood'},sit:{past:'sat',pp:'sat',dbl:1}};
-UPV = `back|up|t|tr|1|バックアップする|s|thing,device||上へ支える → 予備をとる・支える|3
+UPV = `pull|out|t|tr|1|引き出す|g|any||中から外に引く|3
+back|up|t|tr|1|バックアップする|s|thing,device||上へ支える → 予備をとる・支える|3
 bring|up|t|tr|1|話題に出す|s|abstract,event||上へ持ってくる → 話に出す|3
 call|back|t|both|1|電話をかけ直す|s|person||元へ電話する → かけ直す|3
 call|off|t|tr|1|中止する|s|event|cancel|予定からはなす → 中止する|3
