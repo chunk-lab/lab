@@ -1,3 +1,4 @@
+import {pendingFrame,frameOf} from './frames.js';
 import {isWheelModal} from './modalWheel.js';
 import {slotRole,slotKey,roleName} from './choices.js';
 import {labParts} from './meaning.js';
@@ -41,7 +42,9 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
    return b;
  }
  if(ask&&!m.subj)chip('S','疑問詞',ask,'question');
- if(prefix&&!m.subj&&!m.pred){
+ if(pendingFrame(prefix)&&!m.subj&&!m.pred){
+   chip('V','慣用句で質問',MD(pendingFrame(prefix)).en,'question-aux',false,()=>select('S'));
+ }else if(prefix&&!m.subj&&!m.pred){
    const slot=chip('V',isWheelModal(prefix)?'助動詞':'問いかけ',ask?prefix:capital(prefix),'question-aux',false,()=>select('S'));
    if(isWheelModal(prefix))openModal?.(slot);
  }
@@ -53,7 +56,8 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
    const label=continuations[p.role];
    const name=p.role==='to'&&p.cl==='comp'?'これからの動き':label||extras[p.role]||(id==='more'?labParts.roles[p.role] || labels.more:labels[id]);
    const aux=!!m.modal&&(p.role==='aux'||p.role==='qaux')&&p.cl==='m';
-   const b=chip(id,aux?(FRAME_SET.has(m.modal)&&!isWheelModal(m.modal)?'慣用句':'助動詞'):name,en,p.key,
+   const questionLead=aux&&p.role==='qaux'&&frameOf(m)&&main.some(x=>x.role==='aux');
+   const b=chip(id,questionLead?'問いかけ':aux?(frameOf(m)&&!isWheelModal(m.modal)?'慣用句':'助動詞'):name,en,p.key,
      current==='modal'?aux:p===target&&!route&&!ing&&current===role&&!SB.pend,
      onPart&&(p.cl!=='m'||label||aux&&FRAME_SET.has(m.modal))?()=>onPart(p):null);
    if(aux&&isWheelModal(m.modal))openModal?.(b);
@@ -62,7 +66,7 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
    inkWord(b,p,hit);
    if(p.ja){
      const gloss=document.createElement('span');gloss.className='chunk-meaning';
-     gloss.textContent=p.ja;b.append(gloss);
+     gloss.textContent=questionLead?'〜ですか？':p.ja;b.append(gloss);
    }
    if(hit)updated=b;
    if(p.role==='verb'&&p.cl==='m')onVerb?.(line,b);

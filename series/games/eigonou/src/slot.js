@@ -1,4 +1,5 @@
-import {modalLabel,selectableModals} from './picture/modalWheel.js';
+import {frameOf} from './picture/frames.js';
+import {bindModalWheel,modalLabel,selectableModals} from './picture/modalWheel.js';
 import { set_renderScene, set_render } from './play.js';
 import { DB, SET, save, say, toast } from './common.js';
 import { allowedTenses, CJ, FRONTS, FRP, FRT, LEADF, LEX, MD, MN, MODALS, N, P, PL, ST, T, TM, V, agrOf, allowedModals, cap, genClause, needsObj, newClause, nounTags, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal } from './engine.js';
@@ -402,7 +403,7 @@ export function sbDockHtml(m,inline=false){
  h+='<div class="dkr"><span class="dklab n">'+(SG===things?'何が':'だれが')+'</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(m.than==='p:'+id||m.mthan==='p:'+id) ok=false; if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" '+wire('p:'+id,()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
  // 2) 助動詞の円 ＋ 否定・疑問・受身
  const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" '+wire(k,()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'>'+lab+'</span>';
- h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+(inline?dkModalRail(m):'')+'</div>';
+ h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+(inline?dkModalRail(m):'<button type="button" class="dkt dk-frame '+(frameOf(m)?'on':'')+'">慣用句</button>')+'</div>';
  if(!inline)h+=finishedRail(m);
  return h+'</div>'; }
 
@@ -419,6 +420,7 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  let st=document.getElementById('dkstrip'); if(!st){ st=document.createElement('div'); st.id='dkstrip'; st.textContent='＋ 文を変化させてあそぶ'; cv.appendChild(st); st.onclick=e=>{ e.stopPropagation(); const f=APP.reelFA&&APP.reelFA.jaok; if(f) f(); }; st.addEventListener('pointerdown',e=>e.stopPropagation()); }
  const tl=document.getElementById('tline'), bars=pn.querySelector('#dkbars');
  if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb);
+  bindModalWheel(bars.querySelector('.dk-frame'),sbM(),id=>finModal(id,true,true),{frames:true});
   if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,bars); }
  else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv&&(fin||!tl.closest('.lab-timebar'))) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。

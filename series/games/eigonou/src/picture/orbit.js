@@ -1,3 +1,4 @@
+import {pendingFrame,requiresPerson,frameChoices} from './frames.js';
 import {relation} from './concept.js';
 import {paintPerson} from './identity.js';
 import {bindModalWheel,isWheelModal,closeModalWheel} from './modalWheel.js';
@@ -22,7 +23,7 @@ import {ribbon} from './ribbon.js';
 import {drawProperty} from './property.js';
 import {SB,sbM,sbBeSet,sbNPd,sbFr} from '../slot.js';
 import {APP,passOk,setBarModal} from '../play.js';
-import {allowedTenses,predV} from '../engine.js';
+import {allowedTenses,predV,MD} from '../engine.js';
 import {vcForms} from '../vcomp.js';
 import {toast} from '../common.js';
 
@@ -206,7 +207,12 @@ export function createOrbit(){
    const m=sbM();
    if(role==='S'&&prefix){
      m.q=question();
-     if(isWheelModal(prefix)){
+     if(pendingFrame(prefix)){
+       const id=pendingFrame(prefix);
+       if(frameChoices(m).some(f=>f.id===id))setBarModal(m,id,true);
+       else toast('この主役に合う慣用句を選んでください');
+       prefix=ask='';
+     }else if(isWheelModal(prefix)){
        setBarModal(m,prefix);
        ask=prefix='';
      }else if(prefix==='be'){
@@ -262,7 +268,7 @@ export function createOrbit(){
        if(page==='things'||page==='people'||page==='plural'){
          const button=Array.from(tab.buttons.keys()).find(b=>b.dataset.orb===row.key);
          subjectY=parseFloat(button?.style.top)||50;
-       }else subjectY=prefix&&!isWheelModal(prefix)?50:row.key==='it'?77:23;
+       }else subjectY=prefix&&!isWheelModal(prefix)&&!pendingFrame(prefix)?50:row.key==='it'?77:23;
      }
      if(role==='S'&&row.ref&&!row.person&&row.key!=='it'&&page==='things'){
        const np=sbNPd('S');np.det=det;
@@ -467,7 +473,8 @@ export function createOrbit(){
        return;
      }
      if(page==='aux'){
-       launch(50,76,true);
+       launch(32,76,true);
+       frameLauncher(canvas,68,76,true);
        message(ask+' に続ける言葉');
        const aux=['have','be','do'].map((k,i)=>spot(19+31*i,50,k,k,()=>choosePrefix(k),'aux '+['violet','small-be','red'][i]));
        aux.forEach(b=>b.dataset.lead='1');
@@ -475,7 +482,7 @@ export function createOrbit(){
        spokes(50,50,aux);
        return;
      }
-     if(prefix&&!isWheelModal(prefix))return personMenu();
+     if(prefix&&!isWheelModal(prefix)&&!pendingFrame(prefix))return personMenu();
      const intro='主役を選ぶ　人は上・物は下';
      message(intro);
      const person=spot(50,23,'i','I',()=>pick('i'),'large orb-start',introduce);
@@ -489,7 +496,8 @@ export function createOrbit(){
      const names=spot(82,23,'people','人の一覧',()=>sub('people'),'orb-link',b=>figure(b,'you','',true));
      const wh=spot(18,23,'wh','疑問詞',()=>sub('question'),'tiny');
      for(const b of [names,things,wh])b.dataset.lead='1';
-     const stem=isWheelModal(prefix);
+     const stem=isWheelModal(prefix)||pendingFrame(prefix);
+     if(requiresPerson(pendingFrame(prefix)))stuff.disabled=things.disabled=true;
      if(stem){
        for(const b of [be,q,action,wh]){tab.buttons.delete(b);b.remove()}
      }else spokes(50,50,[person,stuff,q,action]);
@@ -636,6 +644,28 @@ export function createOrbit(){
      b.setAttribute('aria-label',before?'助動詞から質問する':'助動詞を選ぶ');
      bindModalWheel(b,m,guard(before?pickFirst:applyModal),{before,ask,value});
    }
+   function frameLauncher(parent,x,y,before=false){
+     const b=btn(parent,parent===canvas?'mw-frame mw-float':'mw-frame',before&&parent!==canvas?'慣用句で質問':'慣用句');
+     if(parent===canvas)at(b,x,y);
+     if(before){
+       bindModalWheel(b,{...m,q:question(),modal:pendingFrame(prefix)||null},guard(id=>{
+         prefix=id?'frame:'+id:'';
+         if(id)scene.speak('cue',null,MD(id).en);
+         sub(!id&&ask?'aux':'');
+       }),{frames:true,before:true});
+       return;
+     }
+     bindModalWheel(b,m,guard(id=>{
+       // A frame modifies the current clause, never a pending dictionary row.
+       const needsVerb=!m.pred||SB.beDef;
+       edit(()=>{
+         if(SB.beDef){m.pred=null;SB.beDef=false}
+         SB.pend=null;
+         setBarModal(m,id,true);
+       },needsVerb?'modal':'edit',id?MD(id).en:'');
+       if(id&&needsVerb)sub('verbs');
+     }),{frames:true});
+   }
    function headTarget(person,bodyY){
      if(m.q?.wh==='subj')return;
      const icon=person.querySelector('canvas');
@@ -700,7 +730,8 @@ export function createOrbit(){
      if(human&&m.q?.wh!=='subj'){
        el(person,'span','orb-callout torso','be・状態').setAttribute('aria-hidden','true');
      }
-     launch(12,Math.abs(y-77)<18?34:87);
+     launch(14,y>50?Math.max(10,bodyY-17):Math.min(90,bodyY+19));
+     frameLauncher(canvas,15,y>50?bodyY+7:bodyY-6);
      const have=m.modal?null:spot(19,y,'have','have',()=>pick('have'),'aux gate');
      if(have)label(have,'持つ');
      const be=spot(50,y,'be','be',()=>pick('be'),'small-be gate');
@@ -1096,6 +1127,8 @@ export function createOrbit(){
        back.setAttribute('aria-label','直前の選択を戻す');
      }
      if(role!=='more'&&(!ui.takeBack||(page&&!['verbs','hands','feet'].includes(page))||role==='P'))btn(foot,fresh&&!page&&!prefix?'pic-lead':'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
+     if(fresh&&role==='S'&&!page&&(!prefix||pendingFrame(prefix)))frameLauncher(foot,null,null,true);
+     if(role==='V'&&['verbs','feet','hands'].includes(page))frameLauncher(foot);
      if(role==='V'&&human&&['verbs','feet','hands'].includes(page)){
        if(ui.takeBack)btn(foot,'','前の円',prev);
        btn(foot,'feet','足の動き',()=>sub('feet')).dataset.orb='feet';
@@ -1120,7 +1153,7 @@ export function createOrbit(){
        nextButton();btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else{
        btn(foot,'pic-browse','絵で探す',()=>select(role,'browse'));
-       if(role==='S'&&prefix&&!isWheelModal(prefix))btn(foot,'','物を選ぶ',()=>sub('things'));
+       if(role==='S'&&prefix&&!isWheelModal(prefix)&&!pendingFrame(prefix))btn(foot,'','物を選ぶ',()=>sub('things'));
      }
    }
    if(ready){

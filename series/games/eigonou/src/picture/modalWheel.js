@@ -1,3 +1,6 @@
+import {consumeGestureClick} from './stroke.js';
+import {frameRays,frameChoices,frameOf} from './frames.js';
+import {MD} from '../engine.js';
 import {setBarModal} from '../play.js';
 import {allowedModals,allowedTenses,sentenceText,setModal} from '../engine.js';
 import './modalWheel.css';
@@ -89,31 +92,38 @@ export function bindModalWheel(trigger,m,accept,opts={}){
 function openWheel(trigger,m,accept,opts,ev){
  closeModalWheel();
  const root=trigger.closest('#app')||document.body;
- const dialog=node(root,'dialog','lab-modal-wheel');dialog.setAttribute('aria-label','助動詞を選ぶ');
+ const frames=opts.frames;
+ const title=frames?(opts.before?'慣用句で質問':'慣用句'):opts.before?'助動詞から質問する':'助動詞';
+ const dialog=node(root,'dialog','lab-modal-wheel');dialog.setAttribute('aria-label',title+'を選ぶ');
  const sheet=node(dialog,'div','mw-paper');
  const top=node(sheet,'div','mw-title');
- node(top,'strong','',opts.before?'助動詞から質問する':'助動詞');
+ node(top,'strong','',title);
  const close=node(top,'button','mw-close','×');close.setAttribute('aria-label','閉じる');
  const board=node(sheet,'div','mw-board');
  const caption=node(sheet,'div','mw-caption');
  caption.setAttribute('aria-live','polite');
  const line=node(caption,'b','mw-en'),gloss=node(caption,'span','');
- const initial=opts.value===undefined?m.modal:opts.value;
+ const initial=frames?frameOf(m):opts.value===undefined?m.modal:opts.value;
  const isQ=opts.before||m.q;
  // An explicit lookup uses the same grammar as a typed word. The course
  // level still controls suggested words, automatic lessons and tenses.
- const candidates=selectableModals(m);
- const options=compass.map(([id,txt,hint],i)=>{
+ const list=frames?frameChoices(m):[];
+ const candidates=frames?new Set(list.map(f=>f.id)):selectableModals(m);
+ const rays=frames?frameRays.map(([id,txt])=>[id,txt,MD(id)?.ja]):compass;
+ if(frames)board.classList.add('mw-frames');
+ const options=rays.map(([id,txt,hint],i)=>{
    const b=node(board,'button','mw-choice');
-   b.dataset.modalChoice=id;b.setAttribute('aria-label',id+'　'+hint);
+   const en=frames?MD(id)?.en:id;
+   b.dataset.modalChoice=id;b.setAttribute('aria-label',en+'　'+hint);
    b.style.left=pos[i][0]+'%';b.style.top=pos[i][1]+'%';
    b.setAttribute('aria-pressed',String(id===initial));
    b.disabled=!candidates.has(id);
-   vignette(b,id);node(b,'b','',id);node(b,'small','',txt);
+   if(!frames)vignette(b,id);
+   node(b,'b','',id==='feellike'?'feel like …ing':en);node(b,'small','',txt);
    return b;
  });
- const erase=node(board,'button','mw-none','なし');
- erase.dataset.modalChoice='';erase.setAttribute('aria-label','助動詞なし');
+ const erase=node(board,'button','mw-none',frames?'一覧':'なし');
+ erase.dataset.modalChoice='';erase.setAttribute('aria-label',frames?'慣用句一覧':'助動詞なし');
  const stop=new AbortController(),optsEvent={capture:true,signal:stop.signal};
  let active=null,tracking=null;
  function dismiss(){
@@ -123,17 +133,36 @@ function openWheel(trigger,m,accept,opts,ev){
    if(trigger.isConnected)trigger.focus({preventScroll:true});
  }
  current=dismiss;
+ function showList(){
+   board.hidden=caption.hidden=true;
+   const menu=node(sheet,'div','mw-list');
+   function item(id,en,ja){
+     const b=node(menu,'button','');
+     b.dataset.frame=id||'';
+     node(b,'b','',en);node(b,'small','',ja);
+     b.onclick=()=>{dismiss();if(id!==initial)accept(id)};
+   }
+   if(initial)item(null,'× 外す',MD(initial).en);
+   for(const f of list)item(f.id,f.en,f.ja);
+   menu.querySelector('button')?.focus({preventScroll:true});
+ }
  function commit(b){
    if(!b||b.disabled||!trigger.isConnected)return;
    const id=b.dataset.modalChoice||null;
+   if(frames&&!id){showList();return}
    dismiss();
    if(!id&&!isWheelModal(initial))return;
-   accept(id);
+   if(!frames||id!==initial)accept(id);
  }
  function aim(b){
    if(active===b&&line.textContent)return;
    active?.classList.remove('aim');active=b;b?.classList.add('aim');
    const id=b?.dataset.modalChoice;
+   if(frames){
+     line.textContent=id?MD(id).en:b?'慣用句一覧':initial?MD(initial).en:'動きに何を添える？';
+     gloss.textContent=b?.disabled?'この文では使えません':id?MD(id).ja:'中央で一覧・取り外し';
+     return;
+   }
    if(!id){
      line.textContent=b?'助動詞なし':initial&&words[initial]?initial:isQ?'どう聞く？':'どんな気持ち？';
      gloss.textContent=b?(isWheelModal(initial)?'助動詞を外す':'選ばずに戻る'):'タップ または フリック';return;
@@ -174,6 +203,7 @@ function openWheel(trigger,m,accept,opts,ev){
    move(e);e.stopPropagation();e.preventDefault();
    const t=tracking;tracking=null;
    if(t.first&&!t.moved)return;
+   consumeGestureClick(root);
    if(active&&!active.disabled)commit(active);else if(t.first&&t.moved)dismiss();
  }
  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
@@ -188,8 +218,9 @@ function openWheel(trigger,m,accept,opts,ev){
  }
  window.addEventListener('pointermove',move,optsEvent);
  window.addEventListener('pointerup',up,optsEvent);
- window.addEventListener('pointercancel',dismiss,optsEvent);
- window.addEventListener('blur',dismiss,optsEvent);
+ window.addEventListener('pointercancel',e=>{if(e.pointerId===tracking?.id)dismiss()},optsEvent);
+ // A modal takes focus from its trigger. Only leaving the window cancels it.
+ window.addEventListener('blur',dismiss,{signal:stop.signal});
  document.addEventListener('visibilitychange',dismiss,optsEvent);
  const watch=new MutationObserver(()=>{if(!trigger.isConnected)dismiss()});
  watch.observe(root,{childList:true,subtree:true});

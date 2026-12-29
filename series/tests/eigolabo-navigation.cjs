@@ -42,7 +42,9 @@ async function check(browser,app,width){
    assert.equal(await page.locator('.eg-recover,.slact:visible').count(),0);
  }
  // Cold start, before any route or reset, even with a legacy preference.
- await page.waitForSelector('[data-orb=i]');await draft(/だれ/);
+ await page.waitForSelector('[data-orb=i]');
+ if(app==='town')await page.waitForSelector('.md-preload',{state:'hidden',timeout:60000});
+ await draft(/だれ/);
  const orb=k=>tap('[data-orb="'+k+'"]');
  const pick=word=>page.getByText(word,{exact:true}).filter({visible:true}).first().tap();
  const lookup=async word=>{
@@ -51,6 +53,54 @@ async function check(browser,app,width){
  const suggest=key=>tap('[data-suggest="'+key+'"]');
  const adjective=async (subject,w)=>{await orb(subject);await orb('be');await lookup(w)};
  const verb=async w=>{await orb('i');await orb('do');await lookup(w)};
+ // Actually reopen the same trigger after focus returns. A captured blur
+ // used to close the next dialog before the user's finger had lifted.
+ const chooseWheel=async(selector,id)=>{
+   await tap(selector);
+   await tap('.lab-modal-wheel [data-modal-choice="'+id+'"]');
+ };
+ const head=id=>chooseWheel('.orb-head',id);
+ const frame=id=>chooseWheel('.mw-frame',id);
+ const finish=async()=>{
+   await tap('.pic-finish');await page.getByText(/文を変化させて/).first().tap();
+   await page.waitForSelector('#dkbars .dk-frame');
+ };
+ const finalText=async expected=>{
+   const line=(await page.locator('#scene').innerText()).replace(/👆/gu,'').replace(/\s+/g,' ').trim();
+   assert.ok(line.includes(expected),line+' should include '+expected);
+ };
+ const change=async(id,expected)=>{
+   await chooseWheel('#dkbars .dk-frame',id);
+   await finalText(expected);
+   await page.waitForSelector('#dkbars .dkmb');
+ };
+ await orb('i');
+ for(const id of ['can','must','should','']){
+   await head(id);if(id)await draft(new RegExp(id));
+ }
+ await frame('want');await lookup('play');await orb('soccer');await finish();
+ await finalText('I want to play soccer.');
+ for(const [id,text] of [['supposedto','am supposed to play'],['feellike','feel like playing'],['wouldlike','would like to play'],['needto','need to play'],['haveto','have to play'],['usedto','used to play'],['tendto','tend to play'],['want','want to play']]){
+   await change(id,'I '+text+' soccer.');
+ }
+ await chooseWheel('.dk-frame','');await tap('.mw-list [data-frame=""]');
+ await finalText('I play soccer.');
+ await menu('home');
+ await chooseWheel('.mw-bubble','can');await chooseWheel('.mw-bubble','will');
+ await orb('it');await head('should');await head('');
+ await tap('.mw-frame');
+ for(const id of ['want','wouldlike','feellike','usedto'])assert.ok(await page.locator('[data-modal-choice="'+id+'"]').isDisabled());
+ await tap('[data-modal-choice=supposedto]');await lookup('work');await finish();
+ await finalText('Is it supposed to work?');
+ await change('needto','Does it need to work?');
+ await change('supposedto','Is it supposed to work?');
+ await menu('home');await orb('wh');await orb('Where');await frame('want');
+ await orb('people');await orb('you');await orb('do');await lookup('go');await finish();
+ await finalText('Where do you want to go?');
+ await change('wouldlike','Where would you like to go?');
+ await change('supposedto','Where are you supposed to go?');
+ await menu('home');
+ console.log('wheels OK',app,width);
  await adjective('it','important');
  await suggest('first-prep');await pick('me');await draft(/important.*for me/s);
  await tap('.follow-next');

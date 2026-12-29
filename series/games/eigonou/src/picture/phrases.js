@@ -1,5 +1,6 @@
+import {frameChoices,frameOf} from './frames.js';
 import './phrases.css';
-import {LEX,MD,MODALS,V,allowedModals,allowedTenses,isPerson,possOf,predS,predV,setModal} from '../engine.js';
+import {LEX,MD,V,allowedModals,allowedTenses,isPerson,possOf,predS,predV,setModal} from '../engine.js';
 import {MPAT,SPREP} from '../idioms.js';
 import {mannerFits} from '../play.js';
 import {reelFix,reelLabel} from '../reel.js';
@@ -37,14 +38,12 @@ function entries(m,focus,commit,edit,select){
  };
  const current=predV(m),subject=m.subj;
  const root=focus|| (current?base(current):m.pred?.k==='s'?'be':'');
- const active=FRAME_SET.has(m.modal)||MPAT[m.modal]&&/ /.test(MD(m.modal)?.en);
+ const active=frameOf(m);
  const completeHead=m.pred&&!SB.beDef;
  const canBe=subject&&!['obj','state','action'].includes(m.q?.wh);
  if(subject){
    // These are native slot/reel types. The same edit path handles questions,
    // agreement, contractions, and the verb form following an expression.
-   const allowed=new Set(allowedModals(m).map(p=>p.id));
-   const all=(window.allowedModalsAll||allowedModals)(m);
    function frame(id,expand){
      edit(()=>{
        // "I have" -> "I have to…" needs another predicate. Preserve the
@@ -61,9 +60,9 @@ function entries(m,focus,commit,edit,select){
      if(!m.pred)select('V');
    }
    if(active||m.semi)add('frame','× '+MD(m.semi||m.modal).en,'表現を外す',()=>frame(null),'',true);
-   for(const id of new Set([...FRAME_SET,...MODALS.filter(p=>MPAT[p.id]&&/ /.test(p.en)&&allowed.has(p.id)).map(p=>p.id)])){
-     const f=all.find(p=>p.id===id),pat=MPAT[id];
-     if(!f||m.q&&pat?.noq||m.neg&&pat?.noneg||m.modal===id||m.semi===id)continue;
+   for(const f of frameChoices(m)){
+     const id=f.id;
+     if(m.modal===id||m.semi===id)continue;
      const related=!!root&&f.en.startsWith(root+' ');
      const expand=current&&!multi(current)&&!m.obj&&!m.iobj&&!m.subs?.comp&&f.en.startsWith(current.en+' ');
      add('frame',f.en,f.ja,()=>frame(id,expand),'',related);

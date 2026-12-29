@@ -1203,7 +1203,11 @@ export function manageSideTimer(st){
 }
 export function finSubj(id){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if(m.subj===id) return; APP.hist.push(snapshot()); m.subj=id; try{ if(typeof sbReflSync==='function') sbReflSync(m); }catch(e){} normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
 // Shared mutations for the native finished panel and the inline picture controls.
-export function setBarModal(m,id){
+export function setBarModal(m,id,frame=false){
+ if(frame){
+   if(!id&&m.semi){m.semi=null;return}
+   if(MPAT[m.modal]?.neg)m.neg=false;
+ }
  // Only undo a move to the future that was caused by picking will.
  // Keep an independently chosen tense, including a future time phrase.
  if(m.modal==='will'&&id!=='will'){
@@ -1216,7 +1220,7 @@ export function setBarModal(m,id){
  if(!al.includes(m.tense)) m.tense=al.includes('pres')?'pres':al.includes('fut')?'fut':al[0];
 }
 export function toggleBar(m,k){ if(k==='neg') m.neg=!m.neg; else if(k==='pass') m.passive=!m.passive; else if(k==='vc'){ if(isVc(m)) m.subs.comp.c.vform = m.subs.comp.c.vform==='to'?'ing':'to'; } else m.q = m.q? null : {wh:null}; }
-export function finModal(id,quiet){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setBarModal(m,id); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
+export function finModal(id,quiet,frame=false){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; if((m.modal||null)===id) return; APP.hist.push(snapshot()); setBarModal(m,id,frame); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); if(id&&!quiet){ const mj=modalChunkJa(m); if(mj) toast(MD(id).en+'：'+mj); } }
 export function passOk(m){ const v=predV(m); return !!(m.passive || (v && needsObj(m) && m.obj && v.fr!=='cl' && !v.nopass && !v.prep && !v.tail && m.type==='normal')); }
 export function finToggle(k){ finStageGo('bar','word'); APP.finTried=true; APP.finBar=true; APP.finIdle=false; armFin(); const m=APP.S.main; APP.hist.push(snapshot()); toggleBar(m,k); normalize(); APP.finished=true; render(); say(sentenceText(APP.S)); }
 export function openFinish(){ try{ if(typeof qspClObj==='function') qspClObj(); }catch(e){} if(!sentenceComplete(APP.S)) return; try{ if(APP.excHead){ DB.excDone=DB.excDone||{}; if(!DB.excDone[APP.excHead]){ DB.excDone[APP.excHead]=1; save(); toast('✓「'+APP.excHead+'」できた！ 「ことば」に印が付きました'); } } }catch(e){} /* 単語集の語の例文を完成させた → 「やった」の印 */ try{ if(!APP.finished) ENV.ctx && ENV.ctx.report('clear',{play:'eigo.lab'}); }catch(e){} if(!APP.finished){ APP.hlSnap=null; APP.hlMark=null; } APP.reelKey=null; APP.finSm=false; APP.finStage='ja'; APP.finScroll=0; APP.finBar=false; clearTimeout(beatTimer); APP.beat=false; APP.finIdle=false; APP.finTried=false; APP.finished=true; APP.open=null; APP.finIdle=false; render(); armFin(); loadProps(); say(sentenceText(APP.S)); if(!window.SB_NOLOG){ DB.log.unshift({en:sentenceText(APP.S),ja:sentenceJa(APP.S),at:Date.now()}); DB.log=DB.log.slice(0,50); save(); } }
