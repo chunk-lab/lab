@@ -1,3 +1,4 @@
+import {speechText} from '../../../../core/pronunciation.js';
 // A single speaker for the real draft and the animated word-order player.
 // Never read provisional pictures (including the slot builder's placeholder adjective).
 import {ENV} from '../env.js';
@@ -94,7 +95,7 @@ export function createPictureVoice(){
    // Same pronunciation of the standalone pronoun, speed and manual override as say().
    // Unlike say(), order playback also needs start / completion / cancellation events.
    try{
-     speech.speak(/^I[.!?]?$/i.test(text)?'eye':text,{
+     speech.speak(/^I[.!?]?$/i.test(text)?'eye':speechText(text,job.parts),{
        rate:.9*(job.speed||1),manual:!!manual,onstart:()=>{job.started=true},
        onend:()=>finish(),onerror:reason=>finish(reason||'failed')
      });
@@ -115,7 +116,7 @@ export function createPictureVoice(){
    }
    cueWord=cue?text.toLowerCase():'';
    if(!/[a-z]/i.test(text))return;
-   const next={text,manual,mode,phrase:cue?'':phrase,role,order:!!wake,wake};
+   const next={text,parts:cue?null:parts,manual,mode,phrase:cue?'':phrase,role,order:!!wake,wake};
    // Keep one tail, not a backlog of old sentences. A replacement or changed word
    // order supersedes the old draft. Append-only taps can finish their first word.
    if(!wake&&active?.role==='cue'&&!manual&&!cue&&(role==='P'||role==='S')&&mode==='chunk'&&active.mode===mode){
@@ -132,7 +133,7 @@ export function createPictureVoice(){
  function order(part,wake,first,speed=1){
    if(first){stop();mutedOrder=false}
    const text=clean(part.en);
-   if(!mutedOrder&&/[a-z]/i.test(text))play({order:true,text,wake,speed});
+   if(!mutedOrder&&/[a-z]/i.test(text))play({order:true,text,wake,speed,parts:[part]});
  }
  return {speak,touch,stop(){cueWord='';stop()},order,starting:()=>active?.order&&!active.started,waiting:()=>!!active?.order,
    stopOrder(){if(active?.order)stop()}};

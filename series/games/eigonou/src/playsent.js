@@ -1,13 +1,14 @@
 import { ENV } from './env.js';
-import { LEX, buildLex, newClause, sentenceJa, sentenceText } from './engine.js';
+import { LEX, buildLex, newClause, sentenceJa, sentenceText, sentenceComplete, sentenceParts, predV, ST, CJ } from './engine.js';
 import { DB, practiceLex, currentPracticeWords, REG, autoExtra, judge, makeItem, refreshLex, save, toast, dupOf } from './common.js';
-import { aiPrompt, mySet, parseAi } from './addword.js';
-import { PACK_KINDS } from './pack.js';
+import { mySet } from './addword.js';
+import {conditional, sentenceSystem, validateSpec, matches} from './sentenceSpec.js';
+import { sbReset } from './slot.js';
 import { APP, SAMPLE, esc, go, normalize } from './play.js';
 // ================= 完成した文を、組み立て済みの状態で用意する =================
 // 英語脳は、文を「誰が・どうする・何を・いつ・どこ・どんなふうに」の枠に1つずつ入れて作る。
 // 登録した表現を使った文を、枠ぜんぶ埋めた状態(clause)で持っておき、▶ を押すと「つくる」にそのまま読み込む。
-//   AIがあれば:例文を枠に分けてもらい(足りない部品は登録)、エンジンで組み立てる。AIがなければ:エンジンの型どおりに自動で組む。
+//   AIがあれば:例文を枠に分けてもらい(足りない部品は登録)、エンジンで組み立てる。端末内の練習は明示的に区別する。
 // AIに聞いてJSONで返してもらう(使っている人のAIのキー → なければClaude内蔵のsample)
 export const aiReady = () => !!((ENV.core && ENV.core.ai && ENV.core.ai.ready) || SAMPLE);
 export async function askJ(system, user, max) {
@@ -18,14 +19,14 @@ export async function askJ(system, user, max) {
 }
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 const fullOf = x => norm((x.en || '') + ' ' + (x.tail || '') + ' ' + (x.prep || ''));
-const SUBJ = { i: 'i', you: 'you', he: 'he', she: 'she', we: 'we', they: 'they' }, OBJ = { me: 'i', him: 'he', her: 'she', us: 'we', them: 'they', you: 'you' };
+const SUBJ = { i: 'i', you: 'you', he: 'he', she: 'she', we: 'we', they: 'they', it:'it' }, OBJ = { me: 'i', him: 'he', her: 'she', us: 'we', them: 'they', you: 'you' };
 const NOUNK = ['people', 'things'];
-function findId(kind, full) { const k = norm(full), noArt = k.replace(/^(a|an|the) /, ''); const x = (LEX[kind] || []).find(y => (temporary || y.custom !== 'practice') && (fullOf(y) === k || fullOf(y) === noArt)); return x ? x.id : null; }
+function findId(kind, full) { const k = norm(full), noArt = k.replace(/^(a|an|the) /, ''); const x = (LEX[kind] || []).find(y => (temporary || y.custom !== 'practice') && !y.caus && (fullOf(y) === k || fullOf(y) === noArt)); return x ? x.id : null; }
 // 言葉を探し、なければ登録して(マイセットへ)、idを返す
 // 外から受け取った文の追加語は、その文にだけ添える。登録用のセットには書かない。
 let temporary = null;
-function ensure(kind, full, ja, x, cls) {
-  let id = findId(kind, full); if (id) return id;
+function ensure(kind, full, ja, x, cls, force=false) {
+  let id = !force && findId(kind, full); if (id) return id;
   if (temporary) {
     const it = makeItem(kind,{ en:full, ja:ja||'', e:'', x:{...autoExtra(kind,full,ja||''), ...x} });
     if (!it?.en) return null;
@@ -43,11 +44,16 @@ function ensure(kind, full, ja, x, cls) {
     mySet().items.push(it); save(); refreshLex(); return it.id;
   } finally { Object.assign(REG, bak); }
 }
-function nounRef(word, kind, ja) {
+function nounRef(word, kind, ja, plural) {
   const w = norm(word); if (!w) return null;
-  if (SUBJ[w]) return 'p:' + SUBJ[w]; if (OBJ[w]) return 'p:' + OBJ[w];
-  if (w === 'it' && LEX.things.find(t => t.id === 'it')) return 't:it';
-  const k = NOUNK.includes(kind) ? kind : 'things', id = ensure(k, word, String(ja || '').trim().replace(/[はがをにもへ]$/, '')); return id ? (k === 'people' ? 'p:' : 't:') + id : null;
+  if (Object.hasOwn(SUBJ,w)) return 'p:' + SUBJ[w]; if (Object.hasOwn(OBJ,w)) return 'p:' + OBJ[w];
+  const k=NOUNK.includes(kind)?kind:'things';
+  const bare=t=>norm(t).replace(/^(a|an|the) /,'');
+  const example=!ja&&LEX[k].find(n=>bare(n.en)===bare(word)&&n.ja);
+  const gloss=String(ja||example?.ja||'').trim().replace(/[はがをにもへ]$/,'');
+  const number=typeof plural==='boolean'?{pl:+plural}:/^one of /i.test(w)?{pl:0}:undefined;
+  const id=ensure(k,word,gloss,number);
+  return id?(k==='people'?'p:':'t:')+id:null;
 }
 const TENSES = ['pres', 'past', 'fut', 'prog', 'pastprog', 'perf'];
 // AIが返した枠(spec)→ clause。作れなければ null
@@ -79,16 +85,46 @@ export function baseVerb(p) {
 export function clauseFromSpec(sp) {
   if (!sp || !sp.verb) return null;
   sp = Object.assign({}, sp, { verb: baseVerb(sp.verb) || sp.verb });
-  const c = newClause(), subj = nounRef(sp.subject || 'I', sp.subject_kind, sp.subject_ja); if (!subj) return null; c.subj = subj;
-  // 「be + 名詞」(be the tip of ...)は動詞の活用に乗らない(be のまま出る)ので、この方法では組まない
-  if (/^be\s+(?!going to\b|about to\b|able to\b|supposed to\b|used to\b)/i.test(sp.verb)) return null;
-  const head1 = w => { const a = String(w || '').trim().split(/\s+/); return a[0] || undefined; }, multi = /\s/.test(sp.verb);
-  const vid = ensure('verbs', sp.verb, String(sp.verb_ja || ''), { fr: ['intr', 'tr', 'both'].includes(sp.verb_fr) ? sp.verb_fr : undefined, past: multi ? head1(sp.past) : (sp.past || undefined), pp: multi ? head1(sp.pp) : (sp.pp || undefined) });
-  if (!vid) return null; c.pred = { k: 'v', id: vid };
-  const v = LEX.verbs.find(x => x.id === vid);
-  if (sp.object && v && v.fr !== 'intr') { const o = nounRef(sp.object, sp.object_kind, sp.object_ja); if (o) { c.useObj = true; c.obj = o; } }
-  for (const [f, k] of [['time', 'times'], ['place', 'places'], ['manner', 'manners']]) if (sp[f]) { const id = ensure(k, sp[f], sp[f + '_ja']); if (id) c[f] = id; }
-  c.tense = TENSES.includes(sp.tense) ? sp.tense : 'pres';
+  const c = newClause(), subj=nounRef(sp.subject||'I',sp.subject_kind,sp.subject_ja,sp.subject_plural);
+  if(!subj)return null;
+  c.subj=subj;
+  if(sp.verb==='be'){
+    const state=sp.state||sp.object||sp.place;
+    if(!state)return null;
+    let id;
+    if(!sp.state&&!sp.object){
+      const place=ensure('places',state,String(sp.place_ja||'').replace(/に(ある|いる)$/,''));
+      const loc=place?.startsWith('lc_')?'ls_'+place.slice(3):'ls_adv_'+place;
+      if(ST(loc))id=loc;
+      sp.place=null;
+    }
+    id ||= ensure('states',state,sp.state_ja||sp.object_ja||sp.place_ja||'');
+    if(!id)return null;
+    c.pred={k:'s',id};
+  }else{
+    const head=x=>String(x||'').trim().split(/\s+/)[0];
+    const extra={fr:['intr','tr','both'].includes(sp.verb_fr)?sp.verb_fr:sp.object?'tr':'intr'};
+    if(sp.past)extra.past=head(sp.past);
+    if(sp.pp)extra.pp=head(sp.pp);
+    // A word can have more than one valency. Preserve the built-in entry.
+    const existing=findId('verbs',sp.verb),known=existing&&LEX.verbs.find(v=>v.id===existing);
+    const variant=temporary&&known&&(known.fr==='cl'||(sp.object?known.fr==='intr':known.fr==='tr'&&extra.fr==='intr'));
+    const id=ensure('verbs',sp.verb,sp.verb_ja||known?.ja||'',extra,undefined,variant);
+    if(!id)return null;
+    c.pred={k:'v',id};
+    if(sp.object){
+      if(predV(c)?.fr==='intr')return null;
+      c.obj=nounRef(sp.object,sp.object_kind,sp.object_ja,sp.object_plural);
+      if(!c.obj)return null;
+      c.useObj=true;
+    }
+  }
+  for(const [f,k] of [['time','times'],['place','places'],['manner','manners'],['lead','leads']]){
+    if(sp[f])c[f]=ensure(k,String(sp[f]).replace(/,$/,''),sp[f+'_ja']||'');
+  }
+  c.tense=TENSES.includes(sp.tense)?sp.tense:'pres';
+  c.modal=sp.modal||null;c.neg=sp.neg===true;
+  if(sp.question===true)c.q={};
   return c;
 }
 // AIなしの型どおりの文(登録画面の「ゲームではこう使われます」と同じ作り)
@@ -101,46 +137,73 @@ export function autoClause(kind, id, item) {
   if (kind === 'places') return mk({ subj: 'p:we', pred: { k: 'v', id: 'eat' }, place: id });
   if (kind === 'times') return mk({ subj: 'p:i', pred: { k: 'v', id: 'walk' }, time: id });
   if (kind === 'manners') return mk({ subj: 'p:she', pred: { k: 'v', id: 'run' }, manner: id });
-  if (kind === 'leads') return mk({ lead: id, subj: 'p:i', pred: { k: 'v', id: 'walk' }, tense: 'past' });
+  if (kind === 'leads') return null;
   return null;
 }
 // clause を実際に組み立てて、英語・日本語を確かめる(組めなければ null)
 export function render1(c) { try { const en = sentenceText({ main: c }), ja = sentenceJa({ main: c }); return en && /[a-z]/i.test(en) ? { en, ja } : null; } catch (e) { return null; } }
-const SPEC_SYS = 'You convert an English example sentence into the slots of a word-order learning game for Japanese learners. Output ONE JSON object. Keep the target expression exactly. Rewrite the sentence so that it is ONE simple clause with at most: a subject, the verb phrase, one object, and optional time / place / manner chunks. The verb MUST be the dictionary base form ("have", "go", "get over", "look forward to"), never "has", "goes", "got" or "-ing"; put the real tense in "tense". Subject pronouns: I, you, he, she, we, they. Object pronouns: me, you, him, her, us, them, it. Everything else is a noun phrase with its article (e.g. "a great idea", "my friend").';
-const SPEC_FMT = '{"subject":"","subject_kind":"people|things","subject_ja":"","verb":"verb phrase in base form, with particles/prepositions","verb_ja":"short Japanese in dictionary form","verb_fr":"intr|tr","past":"","pp":"","object":"","object_kind":"people|things","object_ja":"","time":"","time_ja":"","place":"","place_ja":"","manner":"","manner_ja":"","tense":"pres|past|fut|prog"}';
-// 表現 q(+種類 kind)から、遊べる文を1つ作る。AIがあれば、その言葉にふさわしい文をAIが考えて枠に分ける。なければ型どおり
-export async function makePlay(q, kind, onlyAi, local = false) {
-  let c = null, r = null;
-  const words = [];
-  // 一時辞書は同期処理内だけで使う。外部への問い合わせ中は編集中の辞書を維持。
-  function build(fn) {
-    if (!q.practice) return fn();
-    temporary = words;
-    try { buildLex([{id:'practice',items:words}]); return fn(); }
-    finally { temporary = null; if (DB) refreshLex(); else buildLex([]); }
-  }
-  if (local && q.ai?.slots?.verb) {
-    try {
-      const sp = q.ai.slots;
-      const target = norm(q.en);
-      if ([sp.verb, sp.object, sp.place, sp.time, sp.manner].some(v => norm(v).includes(target))) {
-        build(() => { c = clauseFromSpec(sp); r = c && render1(c); });
+// Resolve new words in a disposable lexicon. Failed or partial model replies
+// must never change the user's vocabulary or the document being edited.
+export async function makePlay(q,kind,onlyAi,local=false){
+  let spec=null;
+  const online=!local&&aiReady();
+  if(online){
+    const request={mode:onlyAi?'convert':'example',target:q.en,meaning:q.ja||'',kind,example:q.ex||'',translation:q.exja||''};
+    spec=await askJ(sentenceSystem,JSON.stringify(request),1600);
+    if(!validateSpec(spec,q.en,onlyAi))return null;
+  }else if(onlyAi||!local)return null;
+  const words=[];
+  try{
+    temporary=words;
+    buildLex([]);
+    let c,source,targetKind;
+    if(online){
+      c=clauseFromSpec(spec.main);
+      if(!c)return null;
+      if(spec.sub){
+        const {join,front,clause}=spec.sub,sub=clauseFromSpec(clause);
+        if(!sub||!CJ(join))return null;
+        c.subs.conj={conj:join,front,c:sub};
       }
-    } catch (e) { console.warn('例文を標準の型で組み立てます', e); }
+      source=q.source||(onlyAi?'converted':'ai');
+    }else{
+      if(q.ai?.slots?.verb){
+        c=clauseFromSpec(q.ai.slots);
+        if(c&&!norm(render1(c)?.en).includes(norm(q.en)))c=null;
+      }
+      if(!c){
+        if(kind==='leads'||conditional(q.en)||norm(q.en)==='be')return null;
+        const id=ensure(kind,q.en,q.ja||'',q.ai?.kind==='verbs'?{fr:q.ai.fr,past:q.ai.past,pp:q.ai.pp}:null,q.cls);
+        c=id&&autoClause(kind,id);
+      }
+      source='local';
+    }
+    if(online&&words.some(w=>!w.ja?.trim()))return null;
+    if(!c||online&&!sentenceComplete({main:c}))return null;
+    const result=render1(c);
+    if(!result)return null;
+    if(online){
+      const parts=sentenceParts({main:c});
+      const verbs=parts.filter(p=>p.pos==='verb'&&p.key.endsWith('.verb')).map(p=>{
+        const cl=p.clause==='m'?c:c.subs.conj?.c;
+        return [cl?.pred.k==='s'?'be':fullOf(predV(cl)||{}),p.en];
+      });
+      if(!matches(result.en,spec,q.en,verbs))return null;
+      const target=norm(q.en);
+      for(const item of [spec.main,spec.sub?.clause].filter(Boolean)){
+        for(const [slot,k] of Object.entries({verb:'verbs',subject:item.subject_kind,object:item.object_kind,state:'states',time:'times',place:'places',manner:'manners',lead:'leads'})){
+          if(k&&norm(item[slot])===target)targetKind=k;
+        }
+      }
+      c.keep=true;
+    }
+    return {source,targetKind,words,expr:q.en,...result,clause:c};
+  }finally{
+    temporary=null;
+    if(DB)refreshLex();else buildLex([]);
   }
-  if (!local && aiReady() && (q.ex || kind || onlyAi)) {
-    try {
-      const sentence = !!onlyAi;
-      const sp = await askJ(SPEC_SYS, `${sentence ? 'Sentence to convert' : 'Target expression'}: "${q.en}"${q.ex && !sentence ? `\nExample sentence (you may reuse it): "${q.ex}"` : ''}${q.exja ? `\nJapanese: "${q.exja}"` : ''}${!sentence && !q.ex ? '\nMake a natural, useful example sentence that uses the target expression.' : ''}\nReturn: ${SPEC_FMT}`, 700);
-      build(() => { c = clauseFromSpec(sp); r = c && render1(c); });
-      // 単語・名詞・場所などは、組み上がった文にその言葉が入っているかを確かめる(動詞は活用で形が変わるので確かめない)
-      if (r && !onlyAi && kind && kind !== 'verbs' && !norm(r.en).includes(norm(q.en).replace(/^(a|an|the) /, ''))) r = null;
-    } catch (e) { console.error(e); }
-  }
-  if (!r && !onlyAi) { try { build(() => { const k = kind || 'verbs', id = ensure(k, q.en, q.ja, q.ai && q.ai.kind === 'verbs' ? { fr: q.ai.fr, past: q.ai.past, pp: q.ai.pp } : null, q.cls); c = id ? autoClause(k, id) : null; r = c && render1(c); }); } catch (e) { console.error(e); r = null; } }
-  if (!r) return null;
-  return { words: words.length ? words : undefined, expr: q.en, en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(c)) };
 }
+export const sourceName=source=>({ai:'AI例文',converted:'入力文・AIで分解',lesson:'内蔵例文',parsed:'内蔵例文・AIで分解',local:'自動練習',user:'自分で作成',edited:'自分で編集'})[source]||'保存済み';
 export function savePlay(p, persist = true) { const set = mySet(); set.plays = (set.plays || []).filter(x => norm(x.expr) !== norm(p.expr)); set.plays.unshift(p); if (persist) save(); }
 export function allPlays() { return DB.sets.flatMap(s => s.plays || []); }
 // ▶:組み立て済みの文を「つくる」に読み込む
@@ -148,19 +211,20 @@ export function loadPlay(p) {
   if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
   APP.excHead = null;
+  if(p.source&&p.source!=='lesson')ENV.core?.ui?.toast?.(sourceName(p.source));
   // A different example always opens on the whole picture, even when the
   // last example was being edited. Keep edits to the same sentence intact.
   APP.reelKey = APP.reelObjMemo = APP.hlSnap = APP.hlMark = null;
   APP.finStage = 'ja'; APP.finBar = APP.finSm = false; APP.finScroll = 0;
   ENV.root?.querySelector('#app')?.classList.remove('lab-tools');
-  APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
+  APP.S = { main: JSON.parse(JSON.stringify(p.clause)) }; APP.S.main.origin={source:p.source||'saved',en:p.en}; APP.active = 'main'; APP.lsub = null; APP.pass = {}; APP.open = null; APP.finished = true; APP.hist = [];
   try { normalize(); } catch (e) { console.error(e); }
   go('make');
 }
 // ===== 文の記憶(その人の端末だけ):いまの文を覚えておいて、いつでも引き出す =====
 export function saveMemo() {
   const m = APP.S && APP.S.main, r = m && m.pred ? render1(m) : null; if (!r) { toast('まず、文を作ってね'); return false; }
-  DB.memo = DB.memo || []; DB.memo = DB.memo.filter(x => norm(x.en) !== norm(r.en)); DB.memo.unshift({ words: currentPracticeWords().slice(), id: 'm' + Date.now().toString(36), en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(m)), at: Date.now() });
+  DB.memo = DB.memo || []; DB.memo = DB.memo.filter(x => norm(x.en) !== norm(r.en)); DB.memo.unshift({ source:m.origin?(m.origin.en===r.en?m.origin.source:'edited'):'user', words: currentPracticeWords().slice(), id: 'm' + Date.now().toString(36), en: r.en, ja: r.ja, clause: JSON.parse(JSON.stringify(m)), at: Date.now() });
   save(); toast('💾 この文を記憶しました'); return true;
 }
 // 記憶した文・表現の文の一覧(▶で「つくる」に、×で消す)
@@ -168,7 +232,7 @@ export function showPlays() {
   const root = ENV.root; if (!root) return; root.querySelector('.eg-plays')?.remove();
   const draw = () => {
     const memo = DB.memo || [], pl = allPlays(); root.querySelector('.eg-plays')?.remove();
-    const row = (p, src, i) => `<div style="display:flex;gap:6px;margin-bottom:6px"><button data-l="${src}${i}" style="flex:1;text-align:left;border:0;border-radius:12px;background:#f4f1fb;padding:9px 12px;font:inherit"><b style="font-size:14px">▶ ${esc(p.en)}</b><br><small style="color:#8d7f9e">${esc(p.ja || '')}${p.expr && p.expr !== p.en ? '　(' + esc(p.expr) + ')' : ''}</small></button><button data-d="${src}${i}" aria-label="消す" style="border:0;background:none;font:inherit;color:#b06;padding:0 6px">×</button></div>`;
+    const row = (p, src, i) => `<div style="display:flex;gap:6px;margin-bottom:6px"><button data-l="${src}${i}" style="flex:1;text-align:left;border:0;border-radius:12px;background:#f4f1fb;padding:9px 12px;font:inherit"><b style="font-size:14px">▶ ${esc(p.en)}</b><br><small style="color:#8d7f9e">${sourceName(p.source)}　${esc(p.ja || '')}${p.expr && p.expr !== p.en ? '　(' + esc(p.expr) + ')' : ''}</small></button><button data-d="${src}${i}" aria-label="消す" style="border:0;background:none;font:inherit;color:#b06;padding:0 6px">×</button></div>`;
     const el = document.createElement('div'); el.className = 'eg-plays';
     el.addEventListener('click', e => { if (e.target === el) el.remove(); });   // 外をタップ=とじる
     el.style.cssText = 'position:absolute;inset:0;z-index:50;background:#0006;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -182,32 +246,35 @@ export function showPlays() {
   draw();
 }
 // ===== 「使ってみる」:どんな単語・熟語・チャンク・文でも、入力したものにふさわしい文をAIが考えて、つくる画面に入れる =====
-const guessCls = en => { const e = String(en || '').trim(), n = e.split(/\s+/).filter(Boolean).length; return /[.?!]$/.test(e) && n >= 3 || n >= 7 ? 'sentence' : n >= 2 ? 'phrase' : 'word'; };
-export async function runTry({ en, ja, cls, kind, x }, say) {
-  en = String(en || '').trim().replace(/\s+/g, ' '); ja = String(ja || '').trim(); if (!/[a-z]/i.test(en)) { toast('英語を入れてね'); return null; }
-  cls = cls || guessCls(en); say = say || (() => { });
-  if (cls === 'sentence') {   // 文:そのまま文として覚え、AIで枠に分けて組み立てる
-    if (!aiReady()) { toast('文を組み立てるには、AIのキーが必要です(設定で入れられます)'); return null; }
-    say('AIが、文を枠に分けています…');
-    const set = mySet(); set.sentences = set.sentences || []; if (!set.sentences.some(t => norm(t.en) === norm(en))) set.sentences.push({ en, ja });
-    const p = await makePlay({ en, ex: en, exja: ja, ja }, 'verbs', true); if (!p) { toast('この文は、うまく組み立てられませんでした(もう少し短い文だと組めます)'); return null; }
-    savePlay(p); save(); return p;
+const guessCls = en => { const e = String(en || '').trim(), n = e.split(/\s+/).filter(Boolean).length; return /[.?!]$/.test(e) && n >= 3 || n >= 7 && !conditional(e) ? 'sentence' : n >= 2 ? 'phrase' : 'word'; };
+export async function runTry({en,ja,cls,kind,source},say){
+  en=String(en||'').trim().replace(/\s+/g,' ');ja=String(ja||'').trim();
+  const fail=msg=>{if(say)say(msg);else toast(msg);return null};
+  if(!/[a-z]/i.test(en))return fail('英語を入れてね');
+  if(!aiReady())return fail('AI未設定です。設定でキーを入れるか、内蔵例文を選んでください。');
+  cls=cls||guessCls(en);
+  const convert=cls==='sentence';
+  say?.(convert?'AIが文を役割ごとに分けています…':'AIが例文を作っています…');
+  let p;
+  try{p=await makePlay({en,ja,source},kind||(conditional(en)?'leads':undefined),convert)}
+  catch{return fail('AIの回答を取得できませんでした。通信とAIの設定を確認してください。')}
+  if(!p)return fail('AIの回答を元の意味や語順を保って組み立てられませんでした。もう一度試してください。');
+  if(convert&&!source){
+    const set=mySet();set.sentences||=[];
+    if(!set.sentences.some(t=>norm(t.en)===norm(en)))set.sentences.push({en,ja});
+  }else if(!convert){
+    // Keep the original expression in My Set, never the model's failed attempts.
+    const hit=p.words.find(w=>fullOf(w)===norm(en));
+    const k=conditional(en)?'leads':/^be( |$)/i.test(en)?'verbs':hit?.kind||p.targetKind||kind||judge(en,ja);
+    if(k&&k!=='sentence'&&!(k==='verbs'&&norm(en)==='be'))ensure(k,en,ja||hit?.ja||'',hit,cls);
   }
-  // 単語・熟語・チャンク:種類(する/もの/どこ…)を決めて、マイセットに入れる(入っていれば使う)
-  say(aiReady() ? 'AIが、ふさわしい文を考えています…' : '文を組み立てています…');
-  let k = kind && PACK_KINDS.includes(kind) ? kind : null, ax = null;
-  if (!k && aiReady()) { try { const a = parseAi(JSON.stringify(await askJ('You are a careful JSON-only API.', aiPrompt({ en, ja }), 500))); if (a) { k = a.kind; ax = a; } } catch (e) { console.error(e); } }
-  k = k || judge(en, ja) || (cls === 'phrase' ? 'verbs' : 'things'); if (k === 'sentence') k = 'verbs';
-  const full = k === 'verbs' && ax && ax.en ? (ax.en + (ax.tail ? ' ' + ax.tail : '')).trim() : en;
-  const id = ensure(k, full, (ax && ax.ja) || ja, Object.assign({}, ax ? { fr: ax.fr, past: ax.past, pp: ax.pp, t: ax.t, pl: ax.pl, animal: ax.animal } : {}, x || {}), cls);
-  if (!id) { toast('登録できませんでした'); return null; }
-  const p = await makePlay({ en, ja: (ax && ax.ja) || ja, cls, ai: ax }, k); if (!p) { toast('文を組み立てられませんでした'); return null; }
-  savePlay(p); save(); return p;
+  savePlay(p);
+  return p;
 }
 // 組み立て済みの例文(core/dict/exc)を、AIなしで「つくる」に入れる。枠は初期値をはぶいてあるので、初期値に重ねて元にもどすだけ
 // keep: 例文はレベルや時制の自動調整を受けずに、そのまま出す(さわったら外れる)
 export const fillC = c => { const o = Object.assign(newClause(c.type), c, { subs: {}, keep: true }); for (const k in (c.subs || {})) { const s = c.subs[k]; o.subs[k] = s && s.c ? Object.assign({}, s, { c: fillC(s.c) }) : s; } return o; };
-export function playExc(x) { const p = { words: x.exc.w, expr: x.en, en: x.en, ja: x.ja, clause: fillC(x.exc.c) }; savePlay(p); return p; }
+export function playExc(x) { const p = { source:"lesson", words: x.exc.w, expr: x.en, en: x.en, ja: x.ja, clause: fillC(x.exc.c) }; savePlay(p); return p; }
 // 入力して「使ってみる」を押すだけの画面(単体で使える)
 export function openTry(pre) {
   const root = ENV.root; if (!root) return; root.querySelector('.eg-try')?.remove();
@@ -217,14 +284,15 @@ export function openTry(pre) {
   const seg = (v, l) => `<button data-c="${v}" style="flex:1;border:0;border-radius:999px;padding:7px 4px;font:inherit;font-size:12px;background:${cls === v ? '#ffd36b' : '#f4f1fb'}">${l}</button>`;
   const draw = () => {
     const en0 = el.querySelector('[data-en]'), ja0 = el.querySelector('[data-ja]'), enV = en0 ? en0.value : (pre && pre.en) || '', jaV = ja0 ? ja0.value : (pre && pre.ja) || '';
-    el.innerHTML = `<div style="background:#fff;border-radius:18px;padding:16px;max-width:380px;width:100%;color:#3b3552;font-weight:700"><div style="font-size:16px;font-weight:900;text-align:center">✨ 使ってみる</div>
-      <div style="font-size:12px;color:#8d7f9e;margin:6px 0 8px;text-align:center">単語・熟語・チャンク・文を入れると、内蔵の例文が先に出ます。気に入る文がなければ、下のボタンでAIが新しい文を考えます</div>
+    el.innerHTML = `<div style="background:#fff;border-radius:18px;padding:16px;max-width:380px;width:100%;max-height:96%;overflow:auto;color:#3b3552;font-weight:700"><div style="font-size:16px;font-weight:900;text-align:center">✨ 使ってみる</div>
+      <div style="font-size:12px;color:#8d7f9e;margin:6px 0 8px;text-align:center">英語を入れると、内蔵の例文を探します。</div>
       <input data-en value="${esc(enV)}" placeholder="英語(例:hang out / at the station / apple)" autocomplete="off" autocapitalize="off" style="width:100%;box-sizing:border-box;border:2px solid #e3dcf3;border-radius:12px;padding:10px;font:inherit;margin-bottom:6px">
       <input data-ja value="${esc(jaV)}" placeholder="日本語の意味(なくてもOK)" autocomplete="off" style="width:100%;box-sizing:border-box;border:2px solid #e3dcf3;border-radius:12px;padding:10px;font:inherit;margin-bottom:8px">
       <div style="display:flex;gap:4px;margin-bottom:10px">${seg('', 'おまかせ')}${seg('word', '単語')}${seg('phrase', '熟語・慣用句')}${seg('sentence', '文章')}</div>
       <div data-exs style="margin:0 0 10px;max-height:34vh;overflow-y:auto"></div>
-      <button data-go style="width:100%;border:0;border-radius:999px;padding:12px;background:linear-gradient(160deg,#ffd0dc,#ffb3c1);color:#fff;font:inherit;font-size:15px">🤖 AIで新しい文を作って「つくる」へ</button>
-      <div data-msg style="min-height:18px;font-size:12px;color:#8d7f9e;text-align:center;margin-top:6px"></div>
+      <button data-go style="width:100%;border:0;border-radius:999px;padding:12px;background:linear-gradient(160deg,#ffd0dc,#ffb3c1);color:#fff;font:inherit;font-size:15px">AIを設定する</button>
+      <button data-own style="width:100%;border:0;border-radius:20px;padding:9px;background:#eff5ff;margin-top:6px;font:inherit">自分で文を作る</button>
+      <div role="status" data-msg style="min-height:18px;font-size:12px;color:#8d7f9e;text-align:center;margin-top:6px"></div>
       <button data-x style="width:100%;border:0;background:none;font:inherit;font-size:12px;color:#8d7f9e;padding:6px">とじる</button></div>`;
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cls = b.dataset.c; draw(); });
     // 内蔵の例文(句動詞・熟語・単語の例文集、本の文)を先に出す。選ぶと、その文を「つくる」の枠に分けて遊べる
@@ -234,17 +302,28 @@ export function openTry(pre) {
       if (!/[a-z]/i.test(w) || !find) { box.innerHTML = ''; return; }
       let L = []; try { L = (await find(w)).slice(0, 6); } catch (e) { }
       if (enI.value.trim() !== w) return;   // 入力が変わっていたら捨てる
-      box.innerHTML = L.length ? `<div style="font-size:12px;color:#8d7f9e;margin:0 0 4px">📖 内蔵の例文(タップで、この文で遊ぶ)</div>` + L.map((x, i) => `<button data-ex="${i}" style="display:block;width:100%;text-align:left;border:2px solid #e3dcf3;background:#faf8ff;border-radius:12px;padding:8px 10px;margin:0 0 5px;font:inherit;color:#3b3552"><span style="font-size:14px">${esc(x.en)}</span><br><span style="font-size:11px;color:#8d7f9e;font-weight:600">${esc(x.ja || '')}</span></button>`).join('') : `<div style="font-size:12px;color:#8d7f9e">内蔵の例文は見つかりませんでした。下のボタンでAIが新しい文を作ります。</div>`;
+      box.innerHTML = L.length ? `<div style="font-size:12px;color:#8d7f9e;margin:0 0 4px">📖 内蔵の例文</div>` + L.map((x, i) => `<button data-ex="${i}" style="display:block;width:100%;text-align:left;border:2px solid #e3dcf3;background:#faf8ff;border-radius:12px;padding:8px 10px;margin:0 0 5px;font:inherit;color:#3b3552"><span style="font-size:14px">${esc(x.en)}</span>${x.exc?'':'<small>　AIで分解</small>'}<br><span style="font-size:11px;color:#8d7f9e;font-weight:600">${esc(x.ja || '')}</span></button>`).join('') : `<div style="font-size:12px;color:#8d7f9e">内蔵の例文は見つかりませんでした。</div>`;
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = async () => {
         const x = L[+b.dataset.ex], msg = el.querySelector('[data-msg]'); b.disabled = true;
-        try { const p = x.exc ? playExc(x) : await runTry({ en: x.en, ja: x.ja, cls: 'sentence' }, t => { msg.textContent = t; }); if (p) { el.remove(); loadPlay(p); return; } } catch (e) { console.error(e); msg.textContent = String(e && e.message || e).slice(0, 80); }
+        try { const p = x.exc ? playExc(x) : await runTry({ en: x.en, ja: x.ja, cls: 'sentence',source:'parsed' }, t => { msg.textContent = t; }); if (p) { el.remove(); loadPlay(p); return; } } catch (e) { console.error(e); msg.textContent = String(e && e.message || e).slice(0, 80); }
         b.disabled = false;
       });
     };
-    if (enI) { enI.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(exSearch, 350); }); exSearch(); }
+    const update=()=>{
+      el.querySelector('[data-go]').textContent=!aiReady()?'AIを設定する':(cls||guessCls(enI.value))==='sentence'?'AIで入力文を分解する':'AIで例文を作る';
+    };
+    update();
+    el.querySelector('[data-own]').onclick=()=>{el.remove();go('make');if(APP.S?.main?.subj||APP.finished)sbReset();};
+    if (enI) { enI.addEventListener('input', () => { update();box.innerHTML='';clearTimeout(tm); tm = setTimeout(exSearch, 350); }); exSearch(); }
     el.querySelector('[data-x]').onclick = () => el.remove();
     el.querySelector('[data-go]').onclick = async () => {
-      const msg = el.querySelector('[data-msg]'), btn = el.querySelector('[data-go]'); btn.disabled = true;
+      const msg = el.querySelector('[data-msg]'), btn = el.querySelector('[data-go]');
+      if(!aiReady()){
+        msg.textContent='設定の「AIのキー」を入力してください。';
+        ENV.core.ui.settings(update);
+        return;
+      }
+      btn.disabled = true;
       try { const p = await runTry({ en: el.querySelector('[data-en]').value, ja: el.querySelector('[data-ja]').value, cls: cls || undefined }, t => { msg.textContent = t; }); if (p) { el.remove(); loadPlay(p); return; } } catch (e) { console.error(e); msg.textContent = String(e && e.message || e).slice(0, 80); }
       btn.disabled = false;
     };
@@ -256,6 +335,6 @@ export function openTry(pre) {
 export function prepareExpression(q, local = true) {
   const kind = q.ai?.kind || q.kind || judge(q.en, q.ja || '') || 'things';
   const sentence = kind === 'sentence';
-  return makePlay({ ...q, practice:true }, sentence ? 'verbs' : kind, sentence, local);
+  return makePlay({ ...q, practice:true }, sentence ? 'verbs' : kind, sentence, local||!aiReady());
 }
 

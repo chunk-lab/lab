@@ -48,6 +48,7 @@ export function ribbon(panel,{role,d,m,ready,select,guard,clause='m',page='',ask
  parts.forEach((p,i)=>{
    const id=p.role==='wh'?'S':p.role==='subj'&&m.passive?'O':slotRole[p.role]||'more';
    let en=i?p.en:capital(p.en);
+   if(p.cl==='conj'&&m.subs?.conj?.front&&parts[i+1]?.cl==='m'&&!en.endsWith(','))en+=',';
    if(!route&&ready&&i===parts.length-1&&!/[.!?]$/.test(en))en+=m.q?'?':'.';
    const label=continuations[p.role];
    const name=p.role==='to'&&p.cl==='comp'?'これからの動き':label||extras[p.role]||(id==='more'?labParts.roles[p.role] || labels.more:labels[id]);

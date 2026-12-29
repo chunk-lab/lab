@@ -25,7 +25,7 @@ export function createUI(core) {
     ov.addEventListener('click', e => { if (e.target === ov) close(); }); ov.querySelector('.cs-close').onclick = close; bind && bind(ov, close); return close;
   };
   const toast = (t) => { const d = document.createElement('div'); d.className = 'cs-toast'; d.textContent = t; root.appendChild(d); setTimeout(() => d.remove(), 2200); };
-  const settings = () => {
+  const settings = (onExit) => {
     const s = core.settings, row = (k, label, min, max, step) => `<label class="cs-row"><span>${label}</span><input type="range" id="cs-${k}" min="${min}" max="${max}" step="${step}" value="${s.get(k)}"></label>`;
     sheet(`<h3>設定</h3>${row('bgm', 'BGM', 0, 1, 0.05)}${row('sfx', '効果音', 0, 1, 0.05)}
       ${core.playOpening ? '<button class="cs-btn" id="cs-opening">▶ オープニングを見る</button>' : ''}
@@ -48,7 +48,7 @@ export function createUI(core) {
       if (aip) aip.onchange = e => core.ai.configure({ provider: e.target.value });
       if (aik) aik.onchange = e => { if (e.target.value.trim()) { core.ai.configure({ key: e.target.value }); e.target.value = ''; toast('AIのキーを入れました'); } };
       const ad = ov.querySelector('#cs-admin'); if (ad) ad.onclick = () => { close(); core.admin.open(); };
-    });
+    }, typeof onExit==='function'?onExit:undefined);
   };
   const profile = () => {
     const p = core.profile;

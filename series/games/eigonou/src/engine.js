@@ -45,6 +45,14 @@ export function buildLex(extraSets){
  for(let i=FRONTS.length-1;i>=0;i--) if(FRONTS[i].custom) FRONTS.splice(i,1);
  (extraSets||[]).forEach(s=>{ (s.items||[]).forEach(it=>{ const k=it.kind; if(k==='leads'){ if(!FRONTS.find(x=>x.id===it.id)) FRONTS.push(Object.assign({g:'link',custom:s.id},it)); return; } if(L[k] && !L[k].find(x=>x.id===it.id)) L[k].push(Object.assign({custom:s.id},it)); }); });
  if(typeof LINKV!=='undefined') Object.entries(LINKV).forEach(([k,x])=>{ if(!L.verbs.find(v=>v.id==='__link_'+k)) L.verbs.push({id:'__link_'+k,en:x.en,past:x.past,pp:x.pp,ja:x.ja,jt:x.jt,fr:'intr',hidden:1}); });
+ // Keep old saved IDs resolvable, but never offer a second bare be in the verb wheel.
+ L.verbs=L.verbs.map(v=>{
+   if(!v.custom)return v;
+   const head=v.en?.trim().toLowerCase();
+   if(head==='be')return {...v,en:head,past:'was',pp:'been',s3:'is',hidden:v.tail||v.prep?v.hidden:1};
+   if(head==='do'||head==='have')return {...v,...(head==='do'?DO:HAVE)};
+   return v;
+ });
  L.idx={}; ['people','things','verbs','states','manners','places','times'].forEach(k=>L[k].forEach(x=>L.idx[k+':'+x.id]=x));
  if(typeof locRegister==='function') locRegister(L);
  // These static places can follow be in a subordinate clause, including
@@ -71,16 +79,16 @@ export function nounTags(ref){ const n=N(ref); if(!n) return []; if(n.typed) ret
 
 // ================= ENGLISH MORPHOLOGY =================
 export let VOW;
-export function s3(v){ if(v.s3) return v.s3; const b=v.en; if(/(s|sh|ch|x|z|o)$/.test(b)) return b+'es'; if(/[^aeiou]y$/.test(b)) return b.slice(0,-1)+'ies'; return b+'s'; }
+export function s3(v){ if(v.en==="be")return "is"; if(v.s3) return v.s3; const b=v.en; if(/(s|sh|ch|x|z|o)$/.test(b)) return b+'es'; if(/[^aeiou]y$/.test(b)) return b.slice(0,-1)+'ies'; return b+'s'; }
 // 1音節で「子音＋母音1つ＋子音」の語は語尾を重ねる（get→getting, stop→stopped）。dbl:0 と明示した語は重ねない
 export function dblOf(v){ return v.dbl!=null ? !!v.dbl : /^[^aeiou]*[aeiou][bdgklmnprt]$/.test(String(v.en||'')); }
-export function past(v){ if(v.past) return String(v.past).trim().split(/\s+/)[0]; const b=v.en; if(/e$/.test(b)) return b+'d'; if(/[^aeiou]y$/.test(b)) return b.slice(0,-1)+'ied'; if(dblOf(v)) return b+b.slice(-1)+'ed'; return b+'ed'; }
-export function pp(v){ return v.pp ? String(v.pp).trim().split(/\s+/)[0] : past(v); }
+export function past(v){ if(v.en==="be")return "was"; if(v.past) return String(v.past).trim().split(/\s+/)[0]; const b=v.en; if(/e$/.test(b)) return b+'d'; if(/[^aeiou]y$/.test(b)) return b.slice(0,-1)+'ied'; if(dblOf(v)) return b+b.slice(-1)+'ed'; return b+'ed'; }
+export function pp(v){ if(v.en==="be")return "been"; return v.pp ? String(v.pp).trim().split(/\s+/)[0] : past(v); }
 export function ing(v){ if(v.ing) return v.ing; const b=v.en; if(/ie$/.test(b)) return b.slice(0,-2)+'ying'; if(/[^e]e$/.test(b) && b!=='be') return b.slice(0,-1)+'ing'; if(dblOf(v)) return b+b.slice(-1)+'ing'; return b+'ing'; }
 export let BE, HAVE, DO;
 export function vform(lem, form, agr){
  const sg3 = agr.p===3 && !agr.pl;
- if(lem==='be'){
+ if(lem==='be'||lem?.en==='be'){
   if(form==='pres') return agr.p===1&&!agr.pl?'am':(sg3?'is':'are');
   if(form==='past') return (agr.p===1&&!agr.pl)||sg3?'was':'were';
   return BE[form]||'be';
@@ -206,7 +214,7 @@ export function verbGroup(c, agr, o){
  if(c.passive && v) aux('be','pass');
  if((s || (c.pred&&c.pred.k==='s')) && c.link && typeof LINKV!=='undefined' && LINKV[c.link]) L.push({lem:LINKV[c.link],type:'main',role:'link'});
  else if(s || (c.pred&&c.pred.k==='s') || (!v && c.type==='exist') || o.wantBe) L.push({lem:'be',type:'main',role:'mainbe'});
- else if(v) L.push({lem:o.doVerb?'do':v,type:'main',role:'main'});
+ else if(v) L.push({lem:o.doVerb?'do':v.en==='be'?'be':v,type:'main',role:'main'});
  else L.push({lem:null,type:'main',role:'hole'});
  const isPast = !o.base && pst && !(c.modal==='can') ;
  let need = o.base ? 'base' : 'finite';
@@ -368,6 +376,7 @@ export function genClause(c, ctx){ let agr=null;
   else if(m && m.role!=='hole' && !(c.share && m.role==='mainbe' && !pre.length)){
    let t=m.t; if(v && v.tail && !doVerb && !sepMove()) t+=' '+tailText(v);
    push('verb', t, m.role==='mainbe'? beJa(cc) : m.role==='link'? '〜'+LINKV[c.link].lab : jaPred(cc, ctx, {chunk:1, doVerb}), 'pred', 'verb', m.role!=='mainbe'&&m.role!=='link'?idmV():null);
+   if(/^read\b/i.test(t))out.at(-1).verbForm=m.form;
   if(FA && m && m.role==='mainbe' && !pre.length) push('freq', FA.en, FA.ja, 'freq', 'adv');
   if(c.padv && m && m.role==='mainbe' && !pre.length){ const pa=MN(c.padv); if(pa) push('freq',pa.en,pa.ja,'freq','adv'); }
   } else if(!s) push('verb','', ctx.kind==='purpose'?'何をする？':({prog:'何してる？',past:'どうした？',pastprog:'何してた？',perf:'もう何した？',perfprog:'ずっと何してる？',pastperf:'その時もう何してた？',futprog:'その時何してる？',fut:'これから何する？'}[cc.tense]||'どうする？'),'pred','verb',{hole:1});

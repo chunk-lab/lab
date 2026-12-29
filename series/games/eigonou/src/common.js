@@ -1,6 +1,7 @@
+import {speechText} from '../../../core/pronunciation.js';
 import { SLOT_OF_KIND, aiBox, aiPrompt, buildItem, parseAi, skelHtml } from './addword.js';
 import { artCheck } from './emoji_fix.js';
-import { FRONTS, LEX, OFFICIAL, TENSES, buildLex, ing, newClause, past, pp, s3, sentenceJa, sentenceText } from './engine.js';
+import { FRONTS, LEX, OFFICIAL, TENSES, buildLex, ing, newClause, past, pp, s3, sentenceJa, sentenceParts, sentenceText } from './engine.js';
 import { ENV } from './env.js';
 import { tx } from './i18n.js';
 import { basePack, exportPack, importPackUI, packFromSet } from './pack.js';
@@ -24,10 +25,10 @@ export function pickVoice(){ if(!('speechSynthesis' in window)) return; const vs
 
 export let TTS_OK, TTS_WARNED;
 export function ttsNotice(){ if(TTS_WARNED) return; TTS_WARNED=true; const el=document.getElementById('ttsnote'); if(el) el.hidden=false; }
-export function say(t,manual=false){   /* 読み上げは共通の部品。声・速さ・ON/OFF は全アプリ共通の設定。ここの「音声」は読む範囲だけ */
+export function say(t,manual=false,parts){   /* 読み上げは共通の部品。声・速さ・ON/OFF は全アプリ共通の設定。ここの「音声」は読む範囲だけ */
  if(!t||(manual!==true&&SET().speak==='off')) return;
  let tt=t.replace(/[,]$/,'').trim(); if(/^I[.!?]?$/.test(tt)) tt='eye';
- try{ ENV.core.speech.speak(tt, { rate: 0.9, manual:manual===true }); }catch(e){ ttsNotice(); }
+ try{ ENV.core.speech.speak(speechText(tt,parts||(APP?.S?.main?.pred&&/\b(lives?|read|record|present|close|use)\b/i.test(tt)&&tt===sentenceText(APP.S)?sentenceParts(APP.S):null)), { rate: 0.9, manual:manual===true }); }catch(e){ ttsNotice(); }
 }
 export function sayJa(t){   /* 問題の日本語を読む(日本語の声がない端末では鳴らない) */
  if(!t||SET().speak==='off') return;
@@ -221,7 +222,7 @@ export function renderReg(){
  document.querySelectorAll('[data-sj]').forEach(s=>s.oninput=()=>{ r.sentence[+s.dataset.sj].ja=s.value; });
  document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>say(b.dataset.pv));
  const sv=$('#rSave'); if(sv) sv.onclick=saveReg;
- const tr=$('#rTry'); if(tr) tr.onclick=async()=>{ const cls=kind==='sentence'?'sentence':(r.cls||(/\s/.test(r.en.trim())?'phrase':'word')); tr.disabled=true; tr.textContent='AIが考えています…'; try{ const p=await runTry({en:r.en, ja:r.ja, cls, kind:(kind&&kind!=='sentence')?kind:null, x:r.x}); if(p){ loadPlay(p); return; } }catch(e){ toast(String(e&&e.message||e)); } tr.disabled=false; tr.textContent='✨ 使ってみる(AIが文を考えて「つくる」へ)'; };
+ const tr=$('#rTry'); if(tr) tr.onclick=async()=>{ const cls=kind==='sentence'?'sentence':(r.cls||(/\s/.test(r.en.trim())?'phrase':'word')); tr.disabled=true; tr.textContent='準備中…'; try{ const p=await runTry({en:r.en, ja:r.ja, cls, kind:(kind&&kind!=='sentence')?kind:null, x:r.x}); if(p){ loadPlay(p); return; } }catch(e){ toast(String(e&&e.message||e)); } tr.disabled=false; tr.textContent='✨ 使ってみる(AIが文を考えて「つくる」へ)'; };
 }
 export function extraForm(kind,x){
  const opt=(k,v,l)=>`<button class="chip ${String(x[k])===String(v)?'on':''}" data-x="${k}" data-v="${v}">${l}</button>`;
@@ -250,8 +251,7 @@ export function makeItem(kind,r=REG){
 }
 export function previewBox(kind,x){
  if(!REG.ja.trim()) return `<p class="note">日本語も入れると、ゲームで使えるようになります。</p>`;
- if(kind==='leads'){ const it=buildItem('leads',REG.en,REG.ja,REG.e); FRONTS.push(it); let ex=[]; try{ const c=Object.assign(newClause(),{lead:it.id,subj:'p:i',pred:{k:'v',id:'walk'},tense:'past'}); ex.push({en:sentenceText({main:c}),ja:sentenceJa({main:c})}); }catch(e){} FRONTS.pop();
-  return `<section><h3>ゲームではこう使われます</h3><div class="pv">${ex.map(s=>`<button class="pvl" data-pv="${esc(s.en)}"><span class="en">${esc(s.en)}</span><small>${esc(s.ja)}</small></button>`).join('')}</div></section>`; }
+ if(kind==='leads')return '<section><h3>文のはじめ</h3><div class="pv">'+esc(REG.en.trim().replace(/,$/,''))+', …</div></section>';
  const it=makeItem(kind); const tmp=OFFICIAL[kind]; tmp.push(it); buildLex(activeSets());
  const ex=[]; const mk=(o)=>{ const c=Object.assign(newClause(),o); return {en:sentenceText({main:c}),ja:sentenceJa({main:c})}; };
  try{

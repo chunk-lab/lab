@@ -174,9 +174,9 @@ export function speakAfter(sp){
  if(SET().speak==='sentence' || sp==='sentence'){ say(sentenceText(APP.S)); return; }
  const parts=sentenceParts(APP.S).filter(p=>p.en && !p.hole);
  const ck = APP.active==='main'?'m':APP.active;
- if(sp==='iobj'){ const t=parts.filter(p=>p.clause===ck && /\.(subj|qaux|aux|verb|iobj)$/.test(p.key)).map(p=>p.en).join(' '); say(t); return; }
- if(sp==='vg'){ const t=parts.filter(p=>p.clause===ck && /\.(subj|qaux|aux|verb|wh|there)$/.test(p.key)).map(p=>p.en).join(' '); say(t||sentenceText(APP.S)); return; }
- const p=parts.find(p=>p.key===ck+'.'+sp); if(p) say(p.en);
+ if(sp==='iobj'){ const t=parts.filter(p=>p.clause===ck && /\.(subj|qaux|aux|verb|iobj)$/.test(p.key)).map(p=>p.en).join(' '); say(t,false,parts); return; }
+ if(sp==='vg'){ const t=parts.filter(p=>p.clause===ck && /\.(subj|qaux|aux|verb|wh|there)$/.test(p.key)).map(p=>p.en).join(' '); say(t||sentenceText(APP.S),false,parts); return; }
+ const p=parts.find(p=>p.key===ck+'.'+sp); if(p) say(p.en,false,[p]);
 }
 
 // ---------- actions ----------

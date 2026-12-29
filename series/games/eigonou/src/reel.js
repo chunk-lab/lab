@@ -112,7 +112,8 @@ export function reelChunksHtml(parts, FA){
  return out.join('');
  function chunk(p,i){ const key=String(p.key), kind=reelKindOf(key), on=APP.reelKey===key && kind;
   if(kind && FA){ FA['ck'+i]=()=>{ APP.pictureOwner=m; APP.pictureClause=key.split('.')[0]; APP.bandTap=false; if(APP.reelKey===key){ APP.reelKey=null; } else { APP.reelKey=key; APP.reelPop=key; clearTimeout(reelPopT); reelPopT=setTimeout(()=>{ APP.reelPop=null; const e=document.querySelector('.rpop'); if(e) e.remove(); },1100); } APP.finIdle=false; armFin(); renderScene(); }; }
-  const en=(i===0?cap(p.en):p.en)+(i===parts.length-1?(sentenceParts(APP.S).punct||'.'):'');
+  const comma=p.clause==='conj'&&m.subs?.conj?.front&&parts[i+1]?.clause==='m'&&!p.en.endsWith(',');
+  const en=(i===0?cap(p.en):p.en)+(comma?',':'')+(i===parts.length-1?(sentenceParts(APP.S).punct||'.'):'');
   const pop=on&&APP.reelPop===key?`<i class="rpop">${REEL_NAME[kind]}</i>`:'';
   const hand=APP.hand&&['bar','word'].includes(APP.finStage)&&!APP.reelKey&&kind&&key===reelHandKey(parts)?'<i class="rhand">👆</i>':'';
   const hit=!!(HM&&HM.has(i));

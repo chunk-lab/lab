@@ -7,7 +7,7 @@
 import { ENV } from './env.js';
 import { DB, refreshLex, save, toast } from './common.js';
 import { APP, VIEWS, esc, go } from './play.js';
-import { playExc, loadPlay, openTry, runTry } from './playsent.js';
+import { playExc, loadPlay, openTry, runTry, sourceName } from './playsent.js';
 import { ECON } from '../../../core/economy.js';
 
 const SET_N = 20, STAGE = ['初級', '中級', '上級'];
@@ -76,7 +76,7 @@ function mineHTML() {
     ${items.length ? items.map(({ s, it }) => row(`▶ ${esc((it.en + (it.tail ? ' ' + it.tail : '')).trim())} <small>${esc(it.ja || '')}</small>`, `data-it="${s.id}|${it.id}"`, `data-di="${s.id}|${it.id}"`)).join('') : '<p class="note">まだありません。🔍 でさがすと、ここに入ります。</p>'}
     <button class="chip" data-reg>＋ ことばを登録する</button>
     <h3>保存した文 <small class="note">${memo.length}</small></h3>
-    ${memo.length ? memo.map((p, i) => row(`▶ ${esc(p.en)}<small>${esc(p.ja || '')}</small>`, `data-m="${i}"`, `data-dm="${i}"`)).join('') : '<p class="note">まだありません。「つくる」の ☆保存 で入ります。</p>'}`;
+    ${memo.length ? memo.map((p, i) => row(`▶ ${esc(p.en)}<small>${sourceName(p.source)}　${esc(p.ja || '')}</small>`, `data-m="${i}"`, `data-dm="${i}"`)).join('') : '<p class="note">まだありません。「つくる」の ☆保存 で入ります。</p>'}`;
 }
 
 export async function renderWords() {
