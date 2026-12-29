@@ -3,7 +3,6 @@ import { LEX, buildLex, newClause, sentenceJa, sentenceText, sentenceComplete, s
 import { DB, practiceLex, currentPracticeWords, REG, autoExtra, judge, makeItem, refreshLex, save, toast, dupOf } from './common.js';
 import { mySet } from './addword.js';
 import {conditional, sentenceSystem, validateSpec, matches} from './sentenceSpec.js';
-import { sbReset } from './slot.js';
 import { APP, SAMPLE, esc, go, normalize } from './play.js';
 // ================= 完成した文を、組み立て済みの状態で用意する =================
 // 英語脳は、文を「誰が・どうする・何を・いつ・どこ・どんなふうに」の枠に1つずつ入れて作る。
@@ -208,6 +207,7 @@ export function savePlay(p, persist = true) { const set = mySet(); set.plays = (
 export function allPlays() { return DB.sets.flatMap(s => s.plays || []); }
 // ▶:組み立て済みの文を「つくる」に読み込む
 export function loadPlay(p) {
+  ENV.editor?.replace();
   if (p.words || currentPracticeWords().length) practiceLex(p.words || []);
   document.querySelectorAll('.eg-inbox,.eg-plays,.eg-try').forEach(e => e.remove());
   APP.excHead = null;
@@ -313,7 +313,7 @@ export function openTry(pre) {
       el.querySelector('[data-go]').textContent=!aiReady()?'AIを設定する':(cls||guessCls(enI.value))==='sentence'?'AIで入力文を分解する':'AIで例文を作る';
     };
     update();
-    el.querySelector('[data-own]').onclick=()=>{el.remove();go('make');if(APP.S?.main?.subj||APP.finished)sbReset();};
+    el.querySelector('[data-own]').onclick=()=>{el.remove();ENV.editor.start();};
     if (enI) { enI.addEventListener('input', () => { update();box.innerHTML='';clearTimeout(tm); tm = setTimeout(exSearch, 350); }); exSearch(); }
     el.querySelector('[data-x]').onclick = () => el.remove();
     el.querySelector('[data-go]').onclick = async () => {

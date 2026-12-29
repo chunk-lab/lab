@@ -22,7 +22,7 @@ export function createScene(root,failed,hit){
  const app=root.querySelector('#app'),board=root.querySelector('#canvas');
  const back=document.createElement('button');
  back.type='button';back.className='lab-picture-back';back.textContent='‹ 戻る';
- back.setAttribute('aria-label','骨組みに戻る');
+ back.setAttribute('aria-label','絵で選ぶ画面に戻る');
  back.onclick=()=>root.querySelector('#slbb')?.click();
  board?.append(back);
  function presentation(on){
@@ -43,11 +43,9 @@ export function createScene(root,failed,hit){
    trail.clear();captions.reset();highlight(null);
    quick=false;closing=null;sequence=null;step=0;
  }
- let refreshSound;
  const unsubscribe=ENV.core.settings?.onChange?.((key,value)=>{
    if(key==='voice'){
      if(value===false)stopVoice();
-     refreshSound?.();
    }
  });
  // 前置詞・副詞は共通のコアイメージ。前もって作った動き(CSS)を重ねて置き、言葉が変わったときだけ入れかえる
@@ -440,6 +438,5 @@ export function createScene(root,failed,hit){
  window.addEventListener('pageshow',()=>{resetFrame();resize()},{signal});
  window.addEventListener('pagehide',stopVoice,{signal});
  return {preview:show,replay,hide,update,speak,stopVoice,touch:voice.touch,
-   watchSound(fn){refreshSound=fn},
-   dispose(){unsubscribe?.();refreshSound=null;stopVoice();hide();observer?.disconnect();events.abort();back.remove();layer.remove()}};
+   dispose(){unsubscribe?.();stopVoice();hide();observer?.disconnect();events.abort();back.remove();layer.remove()}};
 }

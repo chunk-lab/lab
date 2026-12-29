@@ -1,0 +1,29 @@
+.ct-eigo #app .top.tidy:has(.eg-commands){flex-wrap:nowrap;padding-inline:6px}
+.ct-eigo #app .eg-commands,.ct-eigo #app .eg-page-top{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto}
+.ct-eigo #app .eg-page-top{padding:5px 8px}
+.ct-eigo #app .eg-page-top[hidden],.ct-eigo #app .eg-commands [hidden],.ct-eigo dialog.eg-menu:not([open]){display:none!important}
+.ct-eigo #app .top.tidy:has(.eg-commands) h1{min-width:0;flex:1;overflow:hidden}
+.ct-eigo #app .top.tidy:has(.eg-commands) h1 img{max-width:100%;object-fit:contain}
+.ct-eigo #app .eg-commands button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;height:40px;min-width:40px;margin:0;padding:0 8px;border-radius:13px;background:white;border:1px solid #d5ddea;color:#203653;font-size:14px;font-weight:800}
+.ct-eigo #app .eg-commands .eg-more{font-size:20px;width:42px}
+.ct-eigo #app .eg-commands .eg-restart{color:#225496;background:#eef6ff}
+.ct-eigo #app.lab-wide:not(.lab-tools) .view>.top .eg-commands .eg-more{margin-left:48px}
+.ct-eigo #app .top.tidy:has(#slundo) h1,.ct-eigo #app[data-editor=picture] #slot .pic-top{display:none}
+.ct-eigo #slundo button{white-space:nowrap;color:white;background:#275ca8;border-radius:12px;height:40px;font-size:13px;font-weight:800;padding:0 6px}
+@media(max-width:375px){
+ .ct-eigo #app .top.tidy:has(.eg-commands){gap:3px}
+ .ct-eigo #app .eg-commands{gap:3px}
+ .ct-eigo #app .eg-commands button{padding:0 5px;font-size:13px}
+}
+.ct-eigo dialog.eg-menu{box-sizing:border-box;margin:auto;width:min(94vw,402px);max-height:91dvh;overflow:auto;border:0;border-radius:22px;background:#fafaff;color:#203653;padding:14px;overscroll-behavior:contain;box-shadow:0 14px 60px #173a603d}
+.ct-eigo dialog.eg-menu::backdrop{background:#17294277}
+.ct-eigo dialog.eg-menu strong{line-height:40px;text-align:left;font-size:18px}
+.ct-eigo dialog.eg-menu .eg-dismiss{position:absolute;right:14px;top:12px}
+.ct-eigo .eg-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ct-eigo dialog.eg-menu button,.ct-eigo .eg-grid label{display:flex;align-items:center;justify-content:center;gap:3px;font-size:14px;min-height:42px;padding:3px 5px;border:1px solid #d9e1ed;box-shadow:none;border-radius:12px;font-weight:bold}
+.ct-eigo .eg-grid select{max-width:52%;font-size:14px}
+.ct-eigo .eg-grid button:disabled{opacity:.42}
+.ct-eigo .eg-grid button[data-action=home]{color:white;background:#275ca8}
+.ct-eigo .eg-recover{position:absolute;inset:15% 4%;display:grid;place-content:center;gap:12px;z-index:30;background:#fffaf2;border-radius:18px}
+.ct-eigo .eg-recover button{min-height:44px;border-radius:12px;background:white;color:#225496;border:1px solid #9db1d2;font-weight:bold}
+.ct-eigo .eg-recover p{padding:0 16px;text-align:center}

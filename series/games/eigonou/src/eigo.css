@@ -1306,8 +1306,6 @@
 .ct-eigo #slguide{margin:16px 10px 8px;text-align:center;font-size:17px;font-weight:900;color:var(--c,var(--muted))}
 .ct-eigo #slguide small{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
 .ct-eigo #slguide:empty{display:none}
-.ct-eigo #slundo{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:var(--panel);color:var(--ink);border:2px solid var(--line2);box-shadow:0 4px 14px rgba(0,0,0,.15);border-radius:999px;padding:8px 8px 8px 16px;font-size:13px;z-index:99;display:flex;align-items:center;gap:10px}
-.ct-eigo #slundo button{background:var(--noun);color:#fff;border-radius:999px;padding:6px 12px;font-weight:900}
 .ct-eigo .slsk .ck.nxt,.ct-eigo .slsk .ck .ear,.ct-eigo .slinner .ck.nudge,.ct-eigo .slbar .auxcap.nudge,.ct-eigo .sled .slgl.nudge,.ct-eigo .slnext,.ct-eigo #sldone.rdy,.ct-eigo #slback button.blink{transition:opacity .7s ease!important;box-shadow:none}
 .ct-eigo .slsk .ck.nxt.pon,.ct-eigo .slsk .ck .ear.pon,.ct-eigo .slinner .ck.nudge.pon,.ct-eigo .slbar .auxcap.nudge.pon,.ct-eigo .sled .slgl.nudge.pon,.ct-eigo .slnext.pon,.ct-eigo #sldone.rdy.pon,.ct-eigo #slback button.blink.pon{opacity:.35!important;transform:none!important;box-shadow:none!important;background-color:inherit!important;color:inherit!important}
 .ct-eigo .slbar .auxcap.nudge.pon,.ct-eigo .sled .slgl.nudge.pon{background:var(--chrome)!important}

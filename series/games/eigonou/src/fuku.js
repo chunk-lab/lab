@@ -32,9 +32,15 @@ export function openFuku(tab){
  const subs=fukuSubs(APP.fuku); APP.fukuKey = subs.find(s=>s[0]===APP.fukuKey)? APP.fukuKey : (subs[0]&&subs[0][0]);
  APP.finished=false; APP.preCat=null; APP.grp={}; APP.open=APP.fukuKey||null; render();
 }
-export function closeFuku(back){ if(!APP.fuku) return; APP.fuku=null; APP.open=null; APP.preCat=null;
+// Navigation only restores the document. It must not run completion rewards.
+export function dismissFuku(restore=true){ if(!APP.fuku) return; APP.fuku=null; APP.open=null; APP.preCat=null;
  APP.active=APP.S.main.subs[APP.fukuFrom]?.c?APP.fukuFrom:'main';
  APP.fukuFrom=null;
+ if(restore&&APP.fukuFin&&sentenceComplete(APP.S)){ APP.finished=true; APP.finStage=APP.fukuStage; }
+}
+export function closeFuku(back){
+ if(!APP.fuku)return;
+ dismissFuku(false);
  if(back!==false && APP.fukuFin && sentenceComplete(APP.S)){ const st=APP.fukuStage; openFinish(); if(st){ APP.finStage=st; renderScene(); } } else render(); }
 // 選んだら閉じて、完成画面から来ていたら完成画面へ戻る
 

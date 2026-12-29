@@ -387,6 +387,7 @@ export let PROMPT;
 
 // ================= RENDER =================
 export function render(){
+ ENV.editor?.sync();
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===(APP.view==='play'?'make':APP.view)));
  document.querySelectorAll('.view').forEach(v=>v.hidden = v.dataset.view!==APP.view);
  $('#lvl').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===String(LV())));
@@ -1562,7 +1563,7 @@ export function initTimeline(){
 }
 // ---------- nav ----------
 export const VIEWS={};   // ほかのファイルの画面(ことば など):名前 → 描く関数
-export function go(v){ APP.view = v==='make'?'play':v; if(VIEWS[v]) VIEWS[v](); if(v==='prac'){ if(!PR.cur) prNew(); else renderPrac(); } if(v==='sets') renderSets(); if(v==='settings') renderSettings(); if(v==='reg') renderReg(); render(); }
+export function go(v){ ENV.editor?.enter(v); APP.view = v==='make'?'play':v; if(VIEWS[v]) VIEWS[v](); if(v==='prac'){ if(!PR.cur) prNew(); else renderPrac(); } if(v==='sets') renderSets(); if(v==='settings') renderSettings(); if(v==='reg') renderReg(); render(); }
 export function setLevel(l){ if(String(LV())===String(l)) return; SET().slv=String(l); if(typeof save==='function') save(); APP.level=String(l);
  // レベルを切り替えても、いまの文はそのまま残す(レベルで使える時制・助動詞が変わるだけ)
  const m0=APP.S&&APP.S.main, keep=m0&&(m0.pred||m0.subj)?JSON.stringify({S:APP.S,fin:APP.finished,act:APP.active}):null;

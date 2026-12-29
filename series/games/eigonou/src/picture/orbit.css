@@ -70,8 +70,6 @@
 .ct-eigo #slot .orb .pic-footer .lab-order{position:static;font-size:12px;padding:2px}
 .ct-eigo .orb .orb-phrases{position:absolute;inset:5% 4%;overflow:auto;display:grid;gap:7px;align-content:start}
 .ct-eigo .orb .orb-phrases button{justify-content:space-between;gap:10px;min-height:49px}
-.ct-eigo:has(#slot .orb) #slundo{bottom:auto;top:6px;white-space:nowrap;font-size:0;gap:0;padding:2px;left:65%}
-.ct-eigo:has(#slot .orb) #slundo button{font-size:12px}
 /* Same cross on the first two beats, same compass on all the following ones. */
 .ct-eigo .orb .pic-top .orb-sound{background:#e7f1ff;color:#204b80;border:1px solid #bfcfe2;font:700 12px system-ui;min-width:0;width:24%;border-radius:10px;padding:2px 4px}
 .ct-eigo #slot .orb .pic-top button{padding:2px;min-width:0;font-size:clamp(10px,3.2cqw,13px)}

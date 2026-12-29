@@ -277,9 +277,7 @@ export function sbGuide(){ const t=sbNextTab(); const m=sbM();
  if(t==='O'){ const st=m.pred&&m.pred.k==='s'; return SB.r==='O'?'つづきを選ぼう！<small>'+(st?'どんな？ または だれ／なに？':'だれを／なにを')+'</small>':(st?'次は ③つづき（どう？）を選ぼう！':'次は ③つづき（なにを）を選ぼう！'); }
  if(sbSkelDone()) return '骨組みができた！<small>前提・文末や ＋ で足したり、「完成」で絵を見よう</small>'; return ''; }
 // Optional visual picker. Keep the native editor available even if its renderer fails.
-let pictureSlot;
-export function setPictureSlot(view){ pictureSlot=view; }
-export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) return; const fin=APP.finished; ENV.root.classList.toggle('slbuild',!fin); el.hidden=!!fin;
+export function sbDraw(){ if(SB.busy||APP.view!=='play') return; const el=slEnsure(); if(!el) return; const fin=APP.finished; ENV.root.classList.toggle('slbuild',!fin); el.hidden=!!fin;
  let bk=document.getElementById('slback');
  if(fin){ if(!bk){ bk=document.createElement('div'); bk.id='slback'; bk.innerHTML='<button id="slbb">◀ 骨組みに戻る</button><button id="slbr">🔄 ランダム</button><button id="slbd">✅ 決定</button>'; el.parentNode.appendChild(bk);
    bk.querySelector('#slbr').onclick=()=>sbRandom(true);
@@ -287,10 +285,12 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
    bk.querySelector('#slbd').onclick=()=>{ const t=sentenceText(APP.S); if(SB.logged!==t){ SB.logged=t; try{ DB.log.unshift({en:t,ja:sentenceJa(APP.S),at:Date.now()}); DB.log=DB.log.slice(0,50); save(); }catch(e){} }
     if(APP.finStage==='ja'){ APP.finStage=(typeof LV==='function'&&LV()>=3)?'bar':'word'; try{ render(); }catch(e){} sbDraw(); return; }
     sbReset(); }; }
-  bk.querySelector('#slbb').classList.toggle('blink',!!SB.blinkBack); bk.querySelector('#slbd').textContent=(APP.finStage==='ja')?'✅ 決定':'↺ 最初から'; sbLabel(); return; } if(bk) bk.hidden=true; sbCtl(false);
+  bk.querySelector('#slbb').textContent=ENV.editor?.mode==='classic'?'◀ 骨組みに戻る':'‹ 絵で選ぶ'; bk.querySelector('#slbb').classList.toggle('blink',!!SB.blinkBack); bk.querySelector('#slbd').textContent=(APP.finStage==='ja')?'✅ 決定':'↺ 最初から'; sbLabel(); return; } if(bk) bk.hidden=true; sbCtl(false);
  // 「副」の候補は本来の canvas に載る。表示中はスロットを重ねない。
  if(APP.fuku){ ENV.root.classList.remove('slbuild'); el.hidden=true; return; }
- if(pictureSlot?.draw(el)){
+ // The route owns the renderer. Missing data or a drawing error never selects classic.
+ if(ENV.editor?.mode!=='classic'){
+   ENV.editor?.draw(el);
    if(APP.pictureOwner!==APP.S.main){ APP.pictureOwner=APP.S.main; APP.pictureClause='m'; }
    return;
  }
@@ -317,12 +317,9 @@ export function sbDraw(){ if(SB.busy) return; const el=slEnsure(); if(!el) retur
  el.querySelectorAll('.slx').forEach(b=>b.onclick=()=>{ const role=sbRoleOf(SB.r); const np=sbNPd(role); np.adj=np.adj.filter(a=>a!==b.dataset.x); if(np.noun) sbApply(role); try{ render(); }catch(e){} sbDraw(); });
  el.querySelector('#slrand').onclick=sbRandom; el.querySelector('#slmode').onclick=()=>{ SET().rmode=sbFun()?'normal':'fun'; try{ save(); }catch(e){} sbDraw(); toast(sbFun()?'おもしろモード：なんでも組み合わせ':'ふつうモード：自然な文だけ'); }; el.querySelector('#slclr').onclick=sbClear;
  el.querySelector('#sldone').onclick=()=>{ try{ if(sentenceComplete(APP.S)) sbOpen(); }catch(e){} sbDraw(); };
- el.scrollTop=sc; pictureSlot?.offer(el); }
-export function sbReset(){ const snap=JSON.stringify(APP.S), np=JSON.stringify(SB.np); APP.finished=false; sbClear(); try{ render(); }catch(e){}
- let u=document.getElementById('slundo'); if(u) u.remove(); u=document.createElement('div'); u.id='slundo'; u.innerHTML='消しました <button>↩ もどす</button>'; ENV.root.appendChild(u);
- u.querySelector('button').onclick=()=>{ u.remove(); try{ Object.keys(APP.S).forEach(k=>delete APP.S[k]); Object.assign(APP.S,JSON.parse(snap)); SB.np=JSON.parse(np); }catch(e){} try{ sbOpen(); }catch(e){} try{ render(); }catch(e){} sbDraw(); };
- setTimeout(()=>{ if(u.parentNode) u.remove(); },8000); }
-export function sbClear(){ SB.bd=null; SB.earOff={}; SB.beDef=false; SB.blinkBack=false; SB.np={S:null,O:null,C:null}; SB.r=null; SB.sub=null; SB.q=''; SB.nxt=null; try{ resetAll(); }catch(e){} sbDraw(); }
+ el.scrollTop=sc; }
+export function sbReset(){ if(ENV.editor)ENV.editor.start();else sbClear(); }
+export function sbClear(){ SB.bd=null; SB.pend=null; SB.earOff={}; SB.beDef=false; SB.blinkBack=false; SB.np={S:null,O:null,C:null}; SB.r=null; SB.sub=null; SB.q=''; SB.nxt=null; try{ resetAll(); }catch(e){} sbDraw(); }
 // ---- ランダムの「ふつう／おもしろ」 ----
 export let SB_NEEDPL;
 export function sbFun(){ try{ return SET().rmode==='fun'; }catch(e){ return false; } }
@@ -353,7 +350,7 @@ export function sbCtl(on){ let c=document.getElementById('slbarctl'); if(!c){ co
 export function sbFinHide(){ if(!APP.finished) return; APP.finStage='ja'; APP.finBar=false; APP.reelKey=null; try{ renderScene(); }catch(e){} sbLabel(); }
 // バーをさわって指をはなしたら、しばらくして自動でたたむ（戻したいときは SB_AUTOHIDE=false）
  
-export function sbInit(){ if(!document.querySelector('[data-view="play"]')) return; { const _rs=renderScene; set_renderScene(function(){ const x=_rs.apply(this,arguments); try{ sbLabel(); }catch(e){} return x; }); } slEnsure(); sbDraw(); const bu=document.getElementById('bUndo'); if(bu) bu.onclick=()=>{ sbClear(); }; const _r=render; set_render(function(){ const x=_r.apply(this,arguments); try{ if(!SB.busy) sbDraw(); }catch(e){} return x; }); }
+export function sbInit(){ if(!document.querySelector('[data-view="play"]')) return; { const _rs=renderScene; set_renderScene(function(){ const x=_rs.apply(this,arguments); try{ sbLabel(); }catch(e){} ENV.editor?.syncScene(); return x; }); } slEnsure(); sbDraw(); const bu=document.getElementById('bUndo'); if(bu) bu.onclick=()=>sbReset(); const _r=render; set_render(function(){ const x=_r.apply(this,arguments); try{ if(!SB.busy) sbDraw(); }catch(e){} return x; }); }
 
 
 // ---- バーはタップだけでなく、指をすべらせても選べる（骨組み側・終わった後の主語バー） ----

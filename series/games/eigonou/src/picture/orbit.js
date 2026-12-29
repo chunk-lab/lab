@@ -8,7 +8,6 @@ import {related} from './related.js';
 import {mountNativeBars} from './nativeBars.js';
 import './orbit.css';
 import {composeStage} from './storybook.js';
-import {ENV} from '../env.js';
 import {createStroke} from './stroke.js';
 import {rig} from './rig.js';
 import {finishPaper} from './paper.js';
@@ -25,7 +24,7 @@ import {SB,sbM,sbBeSet,sbNPd,sbFr} from '../slot.js';
 import {APP,passOk,setBarModal} from '../play.js';
 import {allowedTenses,predV} from '../engine.js';
 import {vcForms} from '../vcomp.js';
-import {toast,SET,save} from '../common.js';
+import {toast} from '../common.js';
 
 const actions=['make','show','give','watch','live','hold','see','find'];
 const legs=['walk','run','kick','jump','sit','stand up','go','dance'];
@@ -278,29 +277,9 @@ export function createOrbit(){
    function choosePrefix(p){prefix=p;sub('')}
    const top=el(panel,'div','pic-top');
    btn(top,'','骨組み',ui.classic);
-   const sound=el(top,'select','orb-sound');
-   sound.setAttribute('aria-label','自動読み上げ');
-   for(const [key,title] of [['chunk','音声・語句'],['sentence','音声・全文'],['off','音声なし']])sound.add(new Option(title,key));
-   function showSound(){
-     const blocked=ENV.core.settings?.get?.('voice')===false;
-     if(blocked&&!sound.querySelector('[value=shared]')){
-       const option=new Option('共通OFF','shared');option.disabled=true;sound.add(option);
-     }
-     if(!blocked)sound.querySelector('[value=shared]')?.remove();
-     sound.value=blocked?'shared':SET().speak||'chunk';
-   }
-   showSound();
-   sound.onchange=guard(()=>{
-     scene.stopVoice();SET().speak=sound.value;save();
-     if(sound.value!=='off'&&ENV.core.settings?.get?.('voice')===false){
-       ENV.core.ui?.settings?.();
-     }
-     showSound();
-   });
-   scene.watchSound(showSound);
    const grouped=role==='O'||role==='R'||role==='V'&&['verbs','hands','feet'].includes(page);
-   btn(top,'',grouped?'絵で探す':'一覧',()=>grouped?select(role,'browse'):shelf(role));
-   btn(top,'','辞書',()=>role==='more'?open('dict'):select(role,'dict'));
+   btn(top,grouped?'pic-browse':'pic-shelf',grouped?'絵で探す':'一覧',()=>grouped?select(role,'browse'):shelf(role));
+   btn(top,'quick-target pic-dictionary','辞書',()=>role==='more'?open('dict'):select(role,'dict'));
    if(fresh&&!prefix&&!ask&&!page)btn(top,'pic-example','例文',ui.examples);
    else btn(top,'pic-reset','↺ 最初から',()=>{reset('S');ui.clear()});
    const parts=d?.model.parts||[];
@@ -1104,14 +1083,14 @@ export function createOrbit(){
        const back=btn(foot,'orb-undo','↶ 戻す',ui.takeBack);
        back.setAttribute('aria-label','直前の選択を戻す');
      }
-     if(role!=='more'&&(!ui.takeBack||(page&&!['verbs','hands','feet'].includes(page))||role==='P'))btn(foot,'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
+     if(role!=='more'&&(!ui.takeBack||(page&&!['verbs','hands','feet'].includes(page))||role==='P'))btn(foot,fresh&&!page&&!prefix?'pic-lead':'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
      if(role==='V'&&human&&['verbs','feet','hands'].includes(page)){
        if(ui.takeBack)btn(foot,'','前の円',prev);
        btn(foot,'feet','足の動き',()=>sub('feet')).dataset.orb='feet';
        btn(foot,'hands','手の動き',()=>sub('hands')).dataset.orb='hands';
        phraseButton();
      }else if(role==='V'||role==='C'){
-       btn(foot,'','絵で探す',()=>select(role,'browse'));phraseButton();
+       btn(foot,'pic-browse','絵で探す',()=>select(role,'browse'));phraseButton();
        if(role==='V'&&!ready&&paths().variants['noun-prep'])nextButton();
        if(ready){nextButton();btn(foot,'pic-finish','完成 ✓',ui.finish)}
      }else if(role==='O'||role==='R'||role==='more'){
@@ -1121,20 +1100,20 @@ export function createOrbit(){
          if(v?.dt&&!m.iobj)btn(foot,'','誰に？',()=>select('R'));
        }
        if(role==='R')btn(foot,'','物から',()=>select('O'));
-       if(role==='more')btn(foot,'','＋ 場所',()=>select('P'));
+       if(role==='more')btn(foot,'pic-place','＋ 場所',()=>select('P'));
        phraseButton();nextButton();
        if(ready)btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else if(ready){
-       btn(foot,'',role==='P'?'場所一覧':'＋ 場所',()=>role==='P'?shelf('P'):select('P'));
+       btn(foot,role==='P'?'':'pic-place',role==='P'?'場所一覧':'＋ 場所',()=>role==='P'?shelf('P'):select('P'));
        nextButton();btn(foot,'pic-finish','完成 ✓',ui.finish);
      }else{
-       btn(foot,'','絵で探す',()=>select(role,'browse'));
+       btn(foot,'pic-browse','絵で探す',()=>select(role,'browse'));
        if(role==='S'&&prefix&&!isWheelModal(prefix))btn(foot,'','物を選ぶ',()=>sub('things'));
      }
    }
    if(ready){
      mountNativeBars(controls,{m,edit,guard,applyModal,redraw});
-     btn(top,'','読上げ',()=>scene.speak('manual',d));
+     btn(top,'pic-read','読上げ',()=>scene.speak('manual',d));
    }else{
    const tools=el(controls,'div','orb-tools');
    for(const [name,key] of [['× 否定','neg'],['? 疑問','q'],['受身','passive']]){

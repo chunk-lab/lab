@@ -9,12 +9,10 @@ export function composeStage({panel,foot,top,field,controls,btn,ready,role,page,
  const opening=fresh&&!prefix&&!ask&&!page&&!sheet;
  const choosing=fresh&&!page&&!sheet&&!!field.querySelector('[data-orb=it]');
  panel.classList.toggle('opening',opening);
- top.querySelectorAll('button').forEach(b=>{if(b.textContent==='辞書')b.classList.add('quick-target')});
  const hide=b=>b.classList.add('in-menu');
  for(const b of foot.querySelectorAll('button')){
-   if(b.matches('.follow-phrase,.hands,.feet')||['＋ はじめに','＋ 場所'].includes(b.textContent)||
-      (role==='V'||role==='C')&&b.textContent==='絵で探す'){
-     if(b.matches('.follow-phrase'))b.dataset.menuLabel='熟語・慣用句';
+   if(b.matches('.follow-phrase,.hands,.feet')||b.matches('.pic-lead,.pic-place')||
+      (role==='V'||role==='C')&&b.matches('.pic-browse')){
      hide(b);
    }
  }

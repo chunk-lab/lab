@@ -9,8 +9,8 @@ import {exampleHeads} from '../words.js';
 import {playExc, loadPlay, fillC} from '../playsent.js';
 import {labExamples} from './examples.js';
 import {ENV} from '../env.js';
-import {APP, snapshot, undo, renderScene, set_renderScene} from '../play.js';
-import {SB, sbM, sbDraw, sbDo, sbOpen, sbReset, setPictureSlot} from '../slot.js';
+import {APP, snapshot, undo} from '../play.js';
+import {SB, sbM, sbDraw, sbDo, sbOpen, sbReset} from '../slot.js';
 import {LEX, sentenceComplete, predV, predS} from '../engine.js';
 import {toast} from '../common.js';
 import {labParts, conceptForDraft, draftFocus} from './meaning.js';
@@ -29,31 +29,6 @@ import {labSenses} from './senses.js';
 import {createScene} from './scene.js';
 import {options, choose, nextRole, roleName, slotRole, slotKey, search, verb} from './choices.js';
 
-const pref='eigo.build.visual.1';
-let current,installed=false;
-// The app header outlives the editor and the finished sentence. Resolve
-// its example picker on each tap, including after leaving and re-entering town.
-export function openPictureExamples(){current?.openExamples()}
-export function unmountPicture(){
-  const view=current;
-  current=null;setPictureSlot(null);
-  view?.dispose();
-}
-export function mountPicture(root){
-  unmountPicture();
-  if(!installed){
-    const previous=renderScene;
-    set_renderScene(function(...args){
-      const res=previous.apply(this,args);
-      current?.sync();
-      return res;
-    });
-    installed=true;
-  }
-  if(!root.querySelector('#scene'))return;
-  current=makeView(root);setPictureSlot(current);
-  if(APP.view==='play'){sbDraw();current.sync()}
-}
 const symbols={eat:'🍴',drink:'🥤',sleep:'💤',jump:'↟',swim:'🏊',talk:'💬',listen:'👂',say:'💬',look:'👀',want:'💭',hear:'👂',write:'✍️',read:'📖',be:'☺',see:'👀',love:'❤️',think:'💭',give:'🎁',go:'➜',goals:'🥅',stone:'🪨',pebble:'🪨',can:'🥫',play:'🎯',study:'📖',happy:'😊',busy:'⏰',hungry:'🍽️',fine:'😃',friend:'👋',teacher:'🧑‍🏫',mother:'👩',father:'👨',school:'🏫',buy:'🛍️',watch:'👀',cook:'🍳',boy:'👦',girl:'👧',people:'👥'};
 function element(parent,tag,cls,content){
  const node=document.createElement(tag);node.className=cls;
@@ -88,11 +63,10 @@ function previewPic(g,who,action,ph,x,y,z,spec){
  }
  paintPerson(g,who,pose,'front',spec);g.restore();
 }
-function makeView(root){
- let enabled=true,scene,previous,mode='first',role=null,offset=0,query='',group=null,
+export function mountPicture(root){
+ let scene,previous,mode='first',role=null,offset=0,query='',group=null,
    cache=null,disposed=false,slot,inCommit=false,err=false,oldSentence=null;
- // A direct link into the picture builder must work even after using the classic editor.
- if(ENV.ctx?.opts?.picture!==true)try{enabled=localStorage.getItem(pref)!=='classic'}catch{}
+ const enabled=()=>!disposed&&ENV.editor?.mode==='picture';
  const orbit=createOrbit();
  const timeline=createTimeline(root,()=>draw(slot,true),edit);
  function edit(fn,spoken='edit',text='',advance=false){
@@ -164,17 +138,29 @@ function makeView(root){
    }else if(word)exampleHeads().then(rows=>rows.flat().includes(word)&&examples.entry(word))
      .then(row=>{if(row)examples.useEntry(word,row)}).catch(()=>{if(!disposed)toast('例文を読み込めませんでした')});
  }
- function prefers(on){
-   steps.length=0;orbit.cancel();enabled=on;cache=null;previous=null;reset(null);
-   try{localStorage.setItem(pref,on?'picture':'classic')}catch{}
-   if(!on){APP.pictureOwner=APP.pictureClause=null;scene?.dispose();scene=null;slot?.classList.remove('picture-mode');SB.r=nextRole()==='more'?null:nextRole();if(SB.r==='R'||SB.r==='C')SB.r='O';SB.sub=null}
-   sbDraw();
+ function leave(){
+   orbit.cancel();timeline.dispose();scene?.dispose();scene=null;
+   slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove();
+   root.querySelector('.eg-recover')?.remove();err=false;
+   cache=previous=oldSentence=null;reset(null);
+ }
+ function replace(){
+   leave();steps.length=0;
+   if(slot)delete slot.dataset.adjust;
  }
  function failed(e){
    if(disposed||err)return;
-   err=true;console.error('英文ラボ・絵の表示',e);
-   enabled=false;slot?.classList.remove('picture-mode');scene?.dispose();scene=null;
-   queueMicrotask(()=>{if(!disposed){sbDraw();toast('文を残して、骨組みに戻りました')}err=false});
+   console.error('英文ラボ・絵の表示',e);
+   err=true;
+   queueMicrotask(()=>{
+     if(disposed||!err||!enabled())return;
+     scene?.dispose();scene=null;
+     if(APP.view!=='play'){err=false;return}
+     const panel=element(root,'div','eg-recover');
+     element(panel,'p','','絵を表示できませんでした。文は残っています。');
+     button(panel,'','もう一度表示',()=>{leave();if(APP.finished)guard(sync)();else sbDraw()});
+     button(panel,'','最初から',()=>ENV.editor.start());
+   });
  }
  function guard(f){return (...args)=>{if(!disposed)try{return f(...args)}catch(e){failed(e)}}}
  function reset(next,sub='first'){orbit.reset(next);role=next;mode=sub;query='';offset=0;group=null}
@@ -359,14 +345,12 @@ function makeView(root){
    for(const row of entries.slice(offset,offset+per))tile(row,()=>commit(row));
    if(!entries.length){
      list.classList.add('is-empty');
-     button(list,'','別の表現を骨組みで探す',()=>prefers(false));
+     button(list,'','別の表現を骨組みで探す',()=>ENV.editor.switchTo('classic'));
    }
  }
  function draw(el,explicit=false){
    slot=el;
-   if(!enabled||APP.view!=='play'||APP.active!=='main'){
-     timeline.dispose();el.classList.remove('picture-mode');scene?.hide();return false;
-   }
+   if(!enabled()||APP.view!=='play'||err)return;
    if(inCommit)return true;
    try{
      const m=sbM(), model=labParts.read();
@@ -394,7 +378,9 @@ function makeView(root){
      timeline.park();el.classList.add('picture-mode');el.replaceChildren();el.scrollTop=0;
      const panel=element(el,'div','pic-home');
      panel.classList.toggle('unfinished',!ready);panel.dataset.position=role;panel.dataset.frame=SB.pend||'';
-     if(mode==='first'&&orbit.supports(role,m)){
+     const circles=mode==='first'&&orbit.supports(role,m);
+     ENV.editor?.picker(!circles);
+     if(circles){
      if(d)d.focus=explicit&&previous?.identity===d.identity&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
      previous=d;
      orbit.draw({api:examples,panel,role,m,ready,d,stage,scene,guard,art,dataFor,previews,previewPic,
@@ -402,16 +388,16 @@ function makeView(root){
        next:k=>el.querySelector('.orb-choice[data-orb="'+k+'"]:not([hidden])')?.click(),
        select,commit,redraw:()=>draw(slot,true),list:()=>select(role,'list'),
        edit,timeBar:timeline.mount,
-       classic:()=>prefers(false),examples:()=>labExamples(examples,root),
-       clear:()=>{steps.length=0;scene?.stopVoice();reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset();draw(slot,true)},
+       classic:()=>ENV.editor.switchTo('classic'),examples:()=>labExamples(examples,root),
+       clear:sbReset,
        finish:()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}
      });
      return true;
    }
    const bar=element(panel,'div','pic-top');
-     button(bar,'','‹ 絵で選ぶ',()=>select(role==='T'||role==='M'||role==='L'?'more':role));
-     button(bar,'pic-switch','骨組みでつくる',()=>prefers(false));
-     const clear=button(bar,'pic-reset','↺ 最初から',()=>{reset('S');SB.pend=null;APP.reelObjMemo=null;sbReset();draw(slot,true)});if(!d&&!SB.pend){
+     button(bar,'quick-target','‹ 絵で選ぶ',()=>select(role==='T'||role==='M'||role==='L'?'more':role));
+     button(bar,'pic-switch','骨組みでつくる',()=>ENV.editor.switchTo('classic'));
+     const clear=button(bar,'pic-reset','↺ 最初から',sbReset);if(!d&&!SB.pend){
        clear.remove();button(bar,'pic-example','例文',()=>labExamples(examples,root));
      }
      const {ask,prefix}=orbit.menu();
@@ -434,7 +420,7 @@ function makeView(root){
        if(m.pred){
          timeline.mount(tools,m);
          if(ready)mountNativeBars(tools,{m,edit,guard,redraw:()=>draw(slot,true)});
-         button(bar,'','読上げ',guard(()=>scene.speak('manual',d)));
+         button(bar,'pic-read','読上げ',guard(()=>scene.speak('manual',d)));
        }
      }else{scene.hide();panel.classList.add('is-start');strip.textContent='主役を選ぼう'}
      previous=d;
@@ -446,13 +432,12 @@ function makeView(root){
      if(role!=='S'&&!m.subj)button(end,'','‹ 主役へ',()=>select('S'));
      else if(ready&&role!=='more')button(end,'','＋ つづき',()=>{reset(nextRole());orbit.show('next');draw(slot,true)});
      else if(role==='more')button(end,'','文のはじめ',()=>select('L'));
-     else if(role==='S')button(end,'','＋ はじめに',()=>select('L'));
+     else if(role==='S')button(end,'pic-lead','＋ はじめに',()=>select('L'));
      else button(end,'','‹ 前へ',()=>select(role==='V'?'S':role==='O'&&m.iobj?'R':'V'));
      if(ready&&predV(m)?.dt)button(end,'','だれに',()=>select('R'));
      const done=button(end,'pic-finish','完成 ✓',guard(()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}));
      done.disabled=!ready;
      if(lookup){
-       const back=bar.querySelector('button');back.classList.add('quick-target');
        composeStage({panel,foot:end,top:bar,field,controls:panel.querySelector('.orb-bar'),btn:button,ready,role,page:'list'});
        if(mode==='dict')field.scrollTop=field.scrollHeight;
      }
@@ -461,7 +446,7 @@ function makeView(root){
    }catch(e){failed(e);return false}
  }
  function hit(part,cl='m'){
-   if(!enabled)return;
+   if(!enabled())return;
    if(APP.finished){
      const chip=Array.from(root.querySelectorAll('.finscroll [data-lab-key]')).find(b=>b.dataset.labKey===cl+'.'+part);
      if(chip?.dataset.fa){chip.click();return}
@@ -476,16 +461,14 @@ function makeView(root){
  }
  function sync(){
    if(disposed)return;
-   if(!enabled||APP.view!=='play'){orbit.cancel();timeline.dispose();scene?.hide();return}
+   if(err||!enabled()||APP.view!=='play'||APP.fuku){orbit.cancel();timeline.dispose();scene?.hide();return}
    if(APP.finished){if(!scene)scene=createScene(root,failed,hit);scene.update()}
  }
- return {draw, sync:guard(sync),openExamples(){
+ return {draw,leave,replace,canUndo,takeBack,stop:()=>scene?.stopVoice(),
+   selectRole:(r,kind)=>select(r||role||nextRole(),kind),
+   suspend(){orbit.cancel();timeline.dispose();scene?.stopVoice();scene?.hide()},
+   sync:guard(sync),openExamples(){
    if(disposed||APP.view!=='play')return;
    labExamples(examples,root);
- },offer(el){
-   if(!enabled&&APP.view==='play'){
-     const bar=el.querySelector('.slact');if(!bar)return;
-     button(bar,'pic-reopen','絵でつくる',()=>prefers(true));
-   }
  },dispose(){timeline.dispose();orbit.dispose();disposed=true;root.querySelector('.lab-examples')?.remove();scene?.dispose();thumbnails.clear();slot?.classList.remove('picture-mode');slot?.querySelector('.pic-home')?.remove()}};
 }
