@@ -1,0 +1,9 @@
+// 主人公のモデルに、立つ・歩く・走る・手をふる・おじぎの動きを入れる(はな・そらのモデルを先に読まなくて済むように)
+//   GT_DIR=/tmp/gt node tools/gen_models.mjs  → models/models{,_lite}/self_mio.glb self_ren.glb
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url';
+const rq = createRequire(path.join(process.env.GT_DIR, 'x.js')), im = n => import(pathToFileURL(rq.resolve(n)).href), { NodeIO } = await im('@gltf-transform/core'), { ALL_EXTENSIONS } = await im('@gltf-transform/extensions'), F = await im('@gltf-transform/functions');
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), S = new URL('../../town3d/assets_gen/', import.meta.url).pathname, O = new URL('../models/', import.meta.url).pathname;
+for (const [d, s] of [['models', 'hi'], ['models_lite', 'lite']]) { fs.mkdirSync(O + d, { recursive: true }); for (const [m, a] of [['self_mio', 'hana'], ['self_ren', 'sora']]) {
+  const D = await io.read(S + s + '/' + m + '.glb'), A = await io.read(S + s + '/' + a + '.glb'), by = new Map(D.getRoot().listNodes().map(n => [n.getName(), n])), buf = D.getRoot().listBuffers()[0]; let miss = 0;
+  for (const an of A.getRoot().listAnimations()) { const n = D.createAnimation(an.getName()); for (const c of an.listChannels()) { const t = by.get(c.getTargetNode().getName()); if (!t) { miss++; continue; } const q = c.getSampler(), ac = x => D.createAccessor().setType(x.getType()).setArray(x.getArray().slice()).setNormalized(x.getNormalized()).setBuffer(buf), sm = D.createAnimationSampler().setInput(ac(q.getInput())).setOutput(ac(q.getOutput())).setInterpolation(q.getInterpolation()); n.addSampler(sm).addChannel(D.createAnimationChannel().setTargetNode(t).setTargetPath(c.getTargetPath()).setSampler(sm)); } }
+  await D.transform(F.resample({ tolerance: 2e-4 }), F.dedup()); await io.write(O + d + '/' + m + '.glb', D); console.log(d, m, '合わない骨', miss, (fs.statSync(O + d + '/' + m + '.glb').size / 1024 | 0) + 'KB'); } }

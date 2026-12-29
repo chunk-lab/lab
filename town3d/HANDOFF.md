@@ -93,6 +93,10 @@
 - (2026-12-10) 一緒に行動している住人(follow)は、話しかけたとき以外こちらを見ない。町の外の「遠くの箱のビル」40個をやめて、大きなアパート(gapt1・高さ22〜34m)を14こ、町を囲むように置いた(city.js の FAR_APTS。バスの来る西はあける)。
 - (2026-12-11) 配置モードに「町の外」: 上空から見下ろす視点にして(霧も遠くへ)、▲▼◀▶・寄る・引く・選んだ物へ で見る場所を動かす。歩ける所の外の物(遠くのアパートなど)もダブルタップで選んで、動かす・回す・大きさ・消すができる。
 - (2026-12-13) 噴水の皿からこぼれる水のカーテン: 光の筋が上へ流れて見えていたので、上から下へ流れる向きにした(上の弧の筋とは別の動きにした)。
+- (2026-12-30) 句動詞アドベンチャー: チャンクボックスのいちばん上に、チャンクレースと並ぶ目玉として出す(app.js の STARS。絵は assets/gamebox/<id>.webp)。入口 src/apps/gamebox/games/phrasal.js。本体はリポジトリ直下の phrasal/(1つだけ。直すのはここ)
+  - 別ページ(iframe)として枠の中で動く。押すまで本体は何も読まない。やめると枠ごと消える。題名の「もどる」は、枠の中のとき(?box=1)だけ出て、町へ postMessage({phrasal:'exit'}) で知らせる
+  - 組み立ては town3d/build.mjs が RAW=1 で phrasal/build.mjs を呼び、dist/phrasal に置く。RAW なし=単独の公開ページ用(.glb を文字にして置く)
+  - 回数の制限なし。ランのランキングは未実装(あとで決める)
 - (2026-12-28) 英会話 シチュエーション練習(36場面): チャンクボックスのタイル。入口 src/apps/gamebox/games/cafetalk.js、本体 src/apps/gamebox/cafetalk/(entry.js=場面の一覧と読み込み、play.js=画面と声、world.js=3D、kits.js=場面の中身を同じ形にそろえる、scene.js=台本の会話と判定、brain.js・practice.js=カフェだけの受け答え)。AIなし。選択式にしない。
   - 場面の台本は cafetalk/scenes/*.txt。書き方は cafetalk/parse.js の先頭。足りない行があると、組み立てが止まる。通じる言い方を足すときは A の行に言葉を足すだけ。直したら `node --test tests/scenetalk.test.mjs tests/cafetalk.test.mjs`。
   - 台本は組み立ての時に1場面ずつ dist/cafetalk/s/<id>.json になる(tools/talks.mjs)。起動時は何も読まない。一覧で選んだ場面の台本・住人1人・背景1枚だけを読む。

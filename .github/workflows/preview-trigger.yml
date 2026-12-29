@@ -5,7 +5,7 @@ name: preview trigger
 on:
   push:
     branches-ignore: ['preview/**', 'series-preview/**', 'archive/**', town3d-preview]
-    paths: ['town3d/**', 'series/**']
+    paths: ['town3d/**', 'series/**', 'phrasal/**']
 jobs:
   call:
     runs-on: ubuntu-latest

@@ -1,0 +1,85 @@
+// 第5話「あかり、ひとつずつ」に出る表現。書き方は expr.js と同じ
+// 話: 停電した町を、明かりを集めながら、ヒカリのライブ会場まで歩く。選ぶ所に正解はなく、どの語でも先へ進む(k は全部に付ける)
+const E = (b, m, en, ja, hint) => ({ b, m, en, ja, ...(hint ? { k: 1, hint } : {}) });
+export const EX5 = {
+  e_look_forward_to: E('LOOK|FORWARD TO', '〜を楽しみにする', 'We [look forward to] the show!', 'ライブを楽しみにしている！'),
+  e_go_out: E('GO|OUT', '明かりが消える', 'All the lights [went out]!', '明かりが ぜんぶ消えた！'),
+  e_dress_up: E('DRESS|UP', 'おしゃれする', 'We [dressed up] in the dark!', '真っ暗な中で おしゃれした！'),
+  e_feel_around: E('FEEL|AROUND', '手さぐりする', 'I [felt around] for the lantern.', '手さぐりで ランタンをさがした。'),
+  e_cheer_up: E('CHEER|UP', '元気づける', 'I [cheered] Hana [up]!', 'はなを 元気づけた！', '停電した家の CHEER で、上へ'),
+  e_cheer_on: E('CHEER|ON', '声援を送る', 'We [cheered] Hana [on]!', 'はなに 声援を送った！', '停電した家の CHEER で、続いて'),
+  e_make_for: E('MAKE|FOR', '〜へ向かう', 'We [made for] the beach!', 'ビーチへ 向かった！'),
+
+  e_shut_down: E('SHUT|DOWN', '機械が止まる', 'The freezer [shut down]!', '冷凍庫が 止まった！'),
+  e_bring_out: E('BRING|OUT', '外へ持ち出す', 'We [brought out] the ice cream!', 'アイスを 外へ持ち出した！', 'カフェの BRING で、外へ'),
+  e_bring_along: E('BRING|ALONG', '持っていく', 'We [brought] it all [along]!', 'ぜんぶ 持っていった！', 'カフェの BRING で、いっしょに'),
+  e_bring_in: E('BRING|IN', '呼びこむ', 'Mii [brought in] some ducks!', 'ミイが アヒルを呼びこんだ！', 'カフェの BRING で、中へ'),
+  e_close_up: E('CLOSE|UP', '店を閉める', 'Mii [closed up] the cafe.', 'ミイは カフェを閉めた。'),
+
+  e_look_out_for: E('LOOK|OUT FOR', '注意してさがす', 'We [looked out for] people in the dark.', '暗い中に 人がいないか さがした。'),
+  e_come_along: E('COME|ALONG', '一緒に来る', '[Come along] with us!', '一緒においでよ！', '夜の道の COME で、いっしょに'),
+  e_come_on: E('COME|ON', 'さあ・急いで', '[Come on]! Hurry!', 'さあ、急ごう！', '夜の道の COME で、続いて'),
+  e_come_up_with: E('COME|UP WITH', '思いつく', 'Sora [came up with] an idea!', 'そらが いいことを思いついた！', '夜の道の COME で、ならんで'),
+
+  e_shut_in: E('SHUT|IN', '閉じこめる', 'The baron was [shut in]!', '男爵が 閉じこめられた！'),
+  e_pull_apart: E('PULL|APART', '引きはなす', 'We [pulled] the doors [apart]!', 'ドアを 左右に引きはなした！', 'ゲームセンターの PULL で、ばらばらに'),
+  e_pull_through: E('PULL|THROUGH', '引っぱって通す', 'We [pulled] him [through]!', 'すき間から 引っぱり出した！', 'ゲームセンターの PULL で、通りぬけて'),
+  e_pull_together: E('PULL|TOGETHER', '力を合わせる', 'We all [pulled together]!', 'みんなで 力を合わせた！', 'ゲームセンターの PULL で、ひとつに'),
+
+  e_wave_down: E('WAVE|DOWN', '手をふって止める', 'I [waved down] a car!', '手をふって 車を止めた！', '交差点の WAVE で、下へ'),
+  e_wave_through: E('WAVE|THROUGH', '手をふって通す', 'I [waved] the cars [through]!', '手をふって 車を通した！', '交差点の WAVE で、通りぬけて'),
+  e_wave_over: E('WAVE|OVER', '手をふって呼びよせる', 'I [waved] a car [over]!', '手をふって 車を呼びよせた！', '交差点の WAVE で、こえて'),
+  e_line_up: E('LINE|UP', '並ぶ', 'The cars [lined up]!', '車が ずらっと並んだ！'),
+  e_get_across: E('GET|ACROSS', '渡りきる', 'We [got across] the street!', '通りを 渡りきった！'),
+
+  e_go_down: E('GO|DOWN', '下りる', 'We [went down] the hill!', '坂を下りた！', '分かれ道の GO で、下へ'),
+  e_go_around: E('GO|AROUND', '回り道をする', 'We [went around] the park.', '公園をよけて 回り道した。', '分かれ道の GO で、ぐるっと'),
+  e_go_through: E('GO|THROUGH', '通りぬける', 'We [went through] the park.', '公園を つっきった。', '分かれ道の GO で、通りぬけて'),
+  e_stick_together: E('STICK|TOGETHER', 'はなれずにいる', 'We [stuck together]!', 'はなれずに くっついていた！', '人がふえたあとの STICK で、ひとつに'),
+  e_stick_to: E('STICK|TO', '〜から離れない', 'We [stuck to] the wall.', 'かべから 離れずに歩いた。', '人がふえたあとの STICK で、くっつく'),
+  e_stick_around: E('STICK|AROUND', 'その場で待つ', 'We [stuck around] for a while.', 'しばらく その場で待った。', '人がふえたあとの STICK で、まわりに'),
+
+  e_make_out: E('MAKE|OUT', '見分ける', "I couldn't [make out] what it was.", '何なのか、見分けられなかった。'),
+  e_freak_out: E('FREAK|OUT', '取り乱す', 'Hana [freaked out]!', 'はなが取り乱した！'),
+  e_call_out: E('CALL|OUT', '大声で呼びかける', 'We [called out] to it!', '大声で 呼びかけた！', '白い何かの CALL で、外へ'),
+  e_call_for: E('CALL|FOR', '〜を求めて呼ぶ', 'We [called for] help!', '助けを求めて呼んだ！', '白い何かの CALL で、求めて'),
+  e_call_over: E('CALL|OVER', '呼びよせる', 'I [called] it [over]!', 'こっちへ 呼びよせた！', '白い何かの CALL で、こえて'),
+  e_tag_along: E('TAG|ALONG', 'ついていく', 'Chunk [tagged along]!', 'チャンクくんも ついてきた！'),
+
+  e_get_around: E('GET|AROUND', 'うわさが広まる', 'The rumor [got around] fast!', 'うわさは すぐに広まった！'),
+  e_talk_into: E('TALK|INTO', '説得してさせる', 'I [talked] them [into] coming!', '来るように 説得した！', '店の前の TALK で、中へ'),
+  e_talk_over: E('TALK|OVER', '話し合う', 'We [talked] it [over].', 'みんなで じっくり話し合った。', '店の前の TALK で、こえて'),
+  e_talk_back: E('TALK|BACK', '言い返す', 'The baron [talked back]!', '男爵が 言い返した！', '店の前の TALK で、元へ'),
+  e_pass_out: E('PASS|OUT', '配る', 'We [passed out] the lanterns!', 'ランタンを みんなに配った！', 'ランタンの箱の PASS で、外へ'),
+  e_pass_on: E('PASS|ON', '次の人へ渡す', 'We [passed] the lanterns [on]!', 'ランタンを となりへ渡していった！', 'ランタンの箱の PASS で、続いて'),
+  e_pass_around: E('PASS|AROUND', '順番に回す', 'We [passed around] one lantern!', '1つのランタンを 順番に回した！', 'ランタンの箱の PASS で、ぐるっと'),
+
+  e_keep_out: E('KEEP|OUT', '中に入れない', 'We [kept] the wind [out]!', '風が 入らないようにした！', '海ぞいの道の KEEP で、外へ'),
+  e_keep_on: E('KEEP|ON', 'やめずに続ける', 'We [kept on] walking!', 'やめずに 歩き続けた！', '海ぞいの道の KEEP で、続いて'),
+  e_keep_together: E('KEEP|TOGETHER', 'かたまっている', 'We [kept together]!', 'みんなで かたまっていた！', '海ぞいの道の KEEP で、ひとつに'),
+  e_die_down: E('DIE|DOWN', '風や音がおさまる', 'The wind [died down].', '風が おさまった。'),
+  e_pass_along: E('PASS|ALONG', '順に伝える', 'We [passed] the light [along]!', '火を 順に 伝えていった！'),
+
+  e_light_up: E('LIGHT|UP', '明るくする', 'Our lanterns [lit up] the stage!', 'みんなの明かりが 舞台を照らした！'),
+  e_speak_up: E('SPEAK|UP', 'もっと大きい声で話す', '[Speak up], please!', 'もっと 大きい声で お願い！'),
+  e_sing_along: E('SING|ALONG', '一緒に歌う', 'We all [sang along]!', 'みんなで一緒に歌った！', 'ビーチの SING で、いっしょに'),
+  e_sing_out: E('SING|OUT', '大声で歌う', 'We all [sang out]!', 'みんなで大声で歌った！', 'ビーチの SING で、外へ'),
+  e_sing_over: E('SING|OVER', 'かぶせて歌う', 'The baron [sang over] Hikari!', '男爵が ヒカリにかぶせて歌った！', 'ビーチの SING で、上をこえて'),
+  e_count_down: E('COUNT|DOWN', '秒読みする', 'We [counted down] to the song!', '歌の始まりまで 秒読みした！', 'ビーチの COUNT で、下へ'),
+  e_count_in: E('COUNT|IN', '拍を数えて始めさせる', 'Sora [counted] her [in]!', 'そらが 拍を数えて 始めさせた！', 'ビーチの COUNT で、中へ'),
+  e_count_on: E('COUNT|ON', 'たよる', 'We [counted on] the baron!', '男爵に たよった！', 'ビーチの COUNT で、くっつく'),
+  e_join_in: E('JOIN|IN', '加わる', 'Everyone [joined in]!', 'みんなが 加わった！'),
+  e_come_back_on: E('COME|BACK ON', '明かりが またつく', 'The lights [came back on]!', '明かりが またついた！'),
+  e_crack_up: E('CRACK|UP', '大笑いする', 'Everyone [cracked up]!', 'みんなが 大笑いした！'),
+  e_stay_up: E('STAY|UP', '夜ふかしする', 'We [stayed up] all night!', '朝まで 起きていた！', 'ライブのあとの STAY で、上へ'),
+  e_stay_out: E('STAY|OUT', '遅くまで外にいる', 'We [stayed out] late!', '遅くまで 外にいた！', 'ライブのあとの STAY で、外へ'),
+  e_stay_on: E('STAY|ON', '残って続ける', 'Hikari [stayed on] for one more song!', 'ヒカリは 残って、もう1曲 歌った！', 'ライブのあとの STAY で、続いて'),
+};
+export const TALK5 = {
+  l_show: ['hana', 'Hikari has a show tonight!'], l_dark: ['sora', "It's so dark!"], l_scared: ['hana', "It's too dark. I'm scared."], l_going: ['sora', "The show is at the beach. Let's go!"], l_melt: ['mii', "The ice cream is melting! I can't leave."],
+  l_fire: ['choco', 'We have lanterns, but no fire.'], l_come: ['sora', 'Will you come with us?'], l_hurry: ['sora', 'Come on! Hurry up!'], l_locked: ['baron', "The door won't open! Help!"], l_signal: ['sora', "The traffic lights are out. We can't cross."],
+  l_ghost: ['hana', 'A ghost! A white ghost!'], l_helpme: ['hana', 'Help! Somebody help!'], l_coming: ['maru', "I'm coming!"], l_here: ['sora', 'Hey! Come over here!'], l_there: ['sora', 'Chunk! There you are!'],
+  l_dontgo: ['hana', 'Wait! Are you going home?'], l_lights: ['mio', 'We have lights! We can light the stage!'], l_box: ['maru', 'I have a box of lanterns!'], l_candle: ['mii', 'Look! My candle is still burning.'],
+  l_stuck: ['hikari', "No lights. I can't start the show."], l_thanks: ['hikari', 'So many lights! Thank you, everyone!'], l_mic: ['hikari', "My mic doesn't work."], l_start: ['hikari', "No band, either. How do we start?"], l_clap: ['sora', "Let's clap along!"],
+  l_what: ['hana', 'Wait. What is that on your head?'], l_more: ['hana', "I don't want to go home yet!"], l_cheese: ['hana', 'Say cheese!'],
+};

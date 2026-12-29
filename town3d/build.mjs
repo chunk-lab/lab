@@ -22,6 +22,8 @@ await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, 
 await build({ entryPoints:['src/apps/gamebox/shopkeep/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/shopkeep/game.js' });
 // 英会話(シチュエーション練習)も、開いたときだけ読む。場面の台本は1場面ずつ別のファイルにして、選んだ場面だけ読む
 await buildTalks('dist/cafetalk');
+// 句動詞アドベンチャーも、開いたときだけ読む(別ページとして枠の中で動く。作りは ../phrasal。単独の公開ページと同じ中身)
+execSync('node ../phrasal/build.mjs dist/phrasal', { env: { ...process.env, RAW: '1' }, stdio: 'inherit' });
 if (SPLIT) {
   const v = await build({ stdin: { contents: "import * as T from 'three'; window.__THREE = T;", resolveDir: process.cwd(), loader: 'js' }, bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
   fs.writeFileSync('dist/three.js', v.outputFiles[0].text);

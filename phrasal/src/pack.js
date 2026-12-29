@@ -1,0 +1,6 @@
+// 公開ページでは .glb と .bin が配られないので、build.mjs が文字(base64)にして X.glb.txt で置く。ここで元の形にもどす
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+{ const p = GLTFLoader.prototype, f = p.parse; p.parse = function (...a) { if (!this.meshoptDecoder) this.setMeshoptDecoder(MeshoptDecoder); return f.apply(this, a); }; }   // 小さくしたキャラのモデルも、町の部品のまま読めるように
+const real = window.fetch.bind(window);
+window.fetch = (a, o) => { if (__RAW__) return real(typeof a === 'string' ? a.replace(/models\/(?=[^/]+\.glb)/, 'models_lite/') : a, o); const u = typeof a === 'string' ? a : a.url || String(a), m = u.replace(/models\/(?=[^/]+\.glb)/, 'models_lite/').match(/^([^?]+\.(?:glb|bin))(\?.*)?$/); if (!m) return real(a, o);
+  return real(m[1] + '.txt' + (m[2] || '')).then(async r => { if (!r.ok) return r; const t = await r.text(); let b; if (Uint8Array.fromBase64) b = Uint8Array.fromBase64(t); else { const s = atob(t), n = s.length; b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = s.charCodeAt(i); } return new Response(b, { status: 200, headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(b.length) } }); }); };
