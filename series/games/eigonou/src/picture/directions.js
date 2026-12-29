@@ -1,9 +1,11 @@
 // The compass changes when the learner changes role, never because a
 // frequently used word happened to be missing. Multiple options on a ray
 // stay together in the full list. The first is always available in one move.
-import {rankContinuations,evaluation} from './predict.js';
+import {rankContinuations,corpusPreps} from './predict.js';
+import {preferred,actorPrep,verbLinks,advLinks,evaluation} from '../patterns.js';
+import {relations} from './adjuncts.js';
 import {SPREP} from '../idioms.js';
-import {predV,predS,MN,N,isPerson} from '../engine.js';
+import {predV,predS,ST,MN,N,isPerson} from '../engine.js';
 import './directions.css';
 
 export const arrows=['↑','↗','→','↘','↓','↙','←','↖','・'];
@@ -31,7 +33,7 @@ const priority={
  v:['caus-state','freq','receiver','vc-to','caus-to','caus-bare','purpose','clause','vc-ing','caus-ing','manner','place','time','conj'],
  prep:['sobj','prep','place','time','conj','with','manner']
 };
-const type=(role,m)=>({state:predS(m)?.noun?'n':'adj',obj:'n',iobj:'n',thing:'n',subj:'n',verb:'v',place:'prep',sobj:'prep',with:'prep',time:'adv',manner:'adv',freq:'adv'})[role];
+const type=(role,m)=>({state:predS(m)?.noun?'n':'adj',obj:'n',iobj:'n',thing:'n',subj:'n',verb:'v',place:'prep',sobj:'prep',with:'prep',prep:'prep',time:'adv',manner:'adv',freq:'adv'})[role];
 export function compass(m,d,list,focus,clause='m'){
  const items=d.model.parts.filter(x=>x.cl===clause&&type(x.role,m));
  const target=items.find(x=>x.role===focus)||items.at(-1);
@@ -40,11 +42,17 @@ export function compass(m,d,list,focus,clause='m'){
  if(target?.addedPrep||m.prepObj?.en&&word.includes(m.prepObj.en))pos='prep';
  if(pos==='prep'&&target?.role==='place'&&!word.includes(' '))pos='adv';
  const subject=pos==='n'&&target?.role==='subj';
- const head=pos==='adj'?predS(m)?.en:pos==='v'?predV(m)?.en||'be':
+ const adj=m.pred?.k==='s'?ST(m.pred.id)?.en||'':'';
+ const head=pos==='adj'?adj:pos==='v'?predV(m)?.en||'be':
    pos==='adv'&&target?.role==='manner'?MN(m.manner)?.en:
-   pos==='n'&&N(m[target?.role])?.en||word;
- const adj=predS(m)?.en||'',verb=predV(m)?.en||'';
- const forAction=m.subj==='p:it'&&evaluation.test(adj);
+   pos==='n'&&target?.role==='state'?predS(m)?.en:pos==='n'&&N(m[target?.role])?.en||word;
+ const verb=predV(m)?.en||'';
+ const actor=actorPrep(m,adj);
+ const links=pos==='adj'?[actor,actor==='of'&&evaluation.test(adj)&&'for',SPREP[m.pred?.id]?.p,...(preferred[adj]||'').split(' ')]:
+   pos==='v'&&!predV(m)?.prep&&!predV(m)?.tail?verbLinks[verb]:
+   pos==='adv'?advLinks[head]:pos==='n'&&target?.role==='obj'&&m.obj&&!predV(m)?.prep?verbLinks[verb]:null;
+ const learned=pos==='adj'||pos==='adv'||pos==='v'&&!predV(m)?.prep&&!predV(m)?.tail?corpusPreps(pos,head):[];
+ const preps=[...new Set([...(links||[]),...learned].filter(p=>p&&Object.hasOwn(relations,p)))];
  const variants={};
  for(const a of list){
    variants[a.key]=a;
@@ -59,29 +67,32 @@ export function compass(m,d,list,focus,clause='m'){
  const pre=clause==='m'?priority[pos]:['place','time','manner',...priority[pos]];
  for(const key of new Set([...pre,...Object.keys(variants)])){
    const a=variants[key];if(!a)continue;
-   let ray=rays[key]??8;
+   let ray=key.startsWith('wh-')?3:a.nounRole?5:rays[key]??8;
    if((key.startsWith('degree-')&&pos!=='adj')||(key.startsWith('mdeg-')&&pos!=='adv'))continue;
-   const text=a.word||words[key]||(
+   const text=a.short||a.word||words[key]||(
      key.endsWith('-to')?'to …':key.endsWith('-ing')?'…ing':
      key==='prep'?a.example.split(' / ')[0].replace(/ …$/,'')+' …':
      key==='sobj'?a.label.split(' ').slice(-2).join(' '):a.label);
    const title=key==='clause'&&a.label.startsWith('if')?'if …':text;
    const short=key==='conj'&&pos==='adj'?'when / if …':title;
    const option={...a,short,ray};
+   if(key==='object'&&a.apply)option.short='人・物';
    if(key==='sobj')option.prep=SPREP[m.pred?.id]?.p;
    if(key==='prep'){
-     const first=forAction?'for':pos==='adj'&&SPREP[m.pred?.id]?.p||/^[a-z]+(?= \/ )/.exec(a.example)?.[0];
-     option.short=first?first+' …':'前置詞';
-     if(first&&pos==='adj'){
-       option.key='first-prep';option.prep=first;option.example=adj+' '+first+' …';
-       variants[option.key]={...option,open:(box,edit)=>a.open(box,edit,first)};
-       option.open=variants[option.key].open;
+     for(const [order,p] of preps.entries()){
+       const id=order===0?'first-prep':'link-'+p;
+       const label=p+' …';
+       const linked={...a,key:id,ray,prep:p,order,related:true,short:label,label,
+         example:(pos==='adj'?adj:pos==='adv'?head:verb)+' '+label,
+         open:(box,edit)=>a.open(box,edit,p)};
+       directions[ray].push(linked);variants[id]=linked;
      }
+     option.short='前置詞';
    }
    directions[ray].push(option);
-   if(option.key==='first-prep')directions[ray].push({...a,ray,short:'前置詞'});
+
  }
- const {ordered,best}=rankContinuations(directions.flat(),{m,pos,role:target?.role,head,verb,adj,
+ const {ordered,best,quick}=rankContinuations(directions.flat(),{m,pos,role:target?.role,head,verb,adj,
    person:!!(m.obj||m.iobj)&&isPerson(m.obj||m.iobj),main:clause==='m'});
  for(const group of directions)group.sort((a,b)=>ordered.indexOf(a)-ordered.indexOf(b));
  // Keep an attachment to a different part of the sentence in the full list.
@@ -91,5 +102,5 @@ export function compass(m,d,list,focus,clause='m'){
    (!['adv-intens'].includes(a.key)||pos==='adv')&&
    (!['vc-ing','vc-to'].includes(a.key)||pos==='v')&&
    (a.key!=='intens'||pos==='adj')&&(a.key!=='sobj'||['adj','prep'].includes(pos))));
- return {primary,directions,ordered,best,variants,pos,word:head||word,role:target?.role,label:labels[pos]};
+ return {primary,directions,ordered,best,quick,variants,pos,word:head||word,role:target?.role,label:labels[pos]};
 }

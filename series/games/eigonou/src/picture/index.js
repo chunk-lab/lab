@@ -244,7 +244,8 @@ export function mountPicture(root){
    inCommit=true;
    try{
      const oldState=selected==='S'&&old?.state&&!SB.beDef&&predS(sbM());
-     choose(selected,row,orbit.scope(sbM()).target);orbit.afterPick(selected,row);
+     if(choose(selected,row,orbit.scope(sbM()).target)===false)return;
+     orbit.afterPick(selected,row);
      const m=sbM();
      if(oldState&&!oldState.noun&&old?.sid!==m.subj&&m.pred?.k==='s'&&m.pred.id){
        const before=subjectTraits(old.sid),after=subjectTraits(m.subj);
@@ -319,7 +320,7 @@ export function mountPicture(root){
    }
    let per=6;
    if(mode==='dict'){
-     const {hits,letters}=search(rows,query);entries=hits;per=3;
+     const {hits,letters}=search(rows,query,role);entries=hits;per=3;
      wrap.classList.add('is-dict');
      const field=active||element(help,'input','pic-type');
      field.type='search';field.placeholder='英語を入力';field.setAttribute('aria-label','辞書で検索');if(!active)field.value=query;

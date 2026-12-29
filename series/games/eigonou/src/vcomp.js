@@ -1,3 +1,4 @@
+import {verbPattern} from './patterns.js';
 import { P, T, jaClause, jaVerbOf, jconj, predV } from './engine.js';
 // ================= to 〜 と 〜ing（動詞のあとに「〜すること」を続ける） =================
 // ➡ to  ：気持ちがそっちへ向かう（まだ先のこと）   decide to go / want to go
@@ -6,7 +7,7 @@ import { P, T, jaClause, jaVerbOf, jconj, predV } from './engine.js';
 //   P：「〜を・〜で」など動詞より前の部分　J：jconj の活用　S：jvol（〜しよう）
 export let VC;
 export function vcOf(v){ return v? VC[v.id]||null : null; }
-export function vcForms(v){ const x=vcOf(v); if(!x) return []; return x.f==='both'? ['to','ing'] : [x.f]; }
+export function vcForms(v,includeDictionary=false){ const x=vcOf(v)||(includeDictionary&&verbPattern(v)); if(!x) return []; return x.f==='both'? ['to','ing'] : [x.f]; }
 export function isVc(c){ return !!(c && c.subs && c.subs.comp && c.subs.comp.c && c.subs.comp.c.vform); }
 // 〜しよう（意向形）
 export function jvol(d, jt){

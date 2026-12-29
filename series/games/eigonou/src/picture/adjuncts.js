@@ -1,4 +1,5 @@
-import {evaluation} from './predict.js';
+import {TO,ING,verbLinks,preferred,evaluation,judgement,actorPrep,permitsActor,nounLemma,actionNoun,nounLinks} from '../patterns.js';
+import {prepOrder,corpusPreps} from './predict.js';
 import {relation} from './concept.js';
 import {APP} from '../play.js';
 import {applyPlace} from './choices.js';
@@ -14,18 +15,10 @@ import {clauseMenu,compose} from './clauses.js';
 
 // The first suggestions are examples, not a whitelist. Keep to + verb and
 // -ing on their own paths; a selected preposition takes a noun or gerund.
-const TO=/^(happy|glad|sorry|pleased|sad|excited|surprised|lucky|unlucky|afraid|scared|anxious|curious|ready|free|sure|certain|proud|careful|kind|wise|wrong|right|crazy|brave|silly|embarrassed|disappointed|shocked|grateful|frightened|unhappy|nice|good|great|wonderful|important|necessary|possible|impossible|easy|difficult|hard|safe|dangerous|fun|interesting|boring|strange|helpful|useful|comfortable|convenient|pleasant|natural|normal|simple|illegal|unfair|fair|blessed|determined|fortunate|keen|likely|unlikely|able|unable)$/;
-const ING=/^(happy|busy|comfortable|uncomfortable|nervous|fine|okay|afraid|bored|sad|lonely|excited|relaxed|scared|anxious|unhappy|safe|alone|confident|sick|tired|awkward|embarrassed|calm)$/;
 const task=['read','use','play','write','x_learn','eat','drink','make','open','watch','study','work'];
 const seeing=['see','meet','help','go','play','eat','read','watch','study','work','talk','walk'];
 const living=['x_live','work','play','study','read','walk','run','swim','eat','watch','dance','sleep'];
-const preferred={
- happy:'with about for',glad:'about for',pleased:'with about',sorry:'for about',proud:'of',surprised:'at by',angry:'with about at',
- excited:'about by',nervous:'about',sad:'about',afraid:'of',tired:'of from',interested:'in',worried:'about',embarrassed:'about by',
- grateful:'for to',disappointed:'with in',busy:'with',good:'at for with',bad:'at for',ready:'for',important:'to for',
- satisfied:'with',curious:'about',familiar:'with',popular:'with',made:'of from in',full:'of',similar:'to',different:'from',
-};
-const relations={
+export const relations={
  in:'の中で',on:'の上で',at:'で',to:'へ',from:'から',for:'のために',with:'と一緒に',about:'について',of:'の',by:'のそばで',
  into:'の中へ',over:'を越えて',through:'を通って',across:'を横切って',under:'の下で',near:'の近くで',beside:'の隣で',
  toward:'の方へ',along:'に沿って',behind:'の後ろで','in front of':'の前で','next to':'の隣で','out of':'の中から',
@@ -198,14 +191,17 @@ function phrase(m,head,adj,box,edit,initial,scope){
  if(location)adj=null;
  const accepts=p=>Object.prototype.hasOwnProperty.call(relations,p)&&(!location||spatial.test(p));
  const preferredPrep=SPREP[adj?.id]?.p;
- const forAction=m.subj==='p:it'&&adj&&evaluation.test(adj.en);
- const best=adj?[forAction?'for':null,preferredPrep,...(preferred[adj.en]||'').split(' ')]:head?['of','with','in','on','at','from','for','by']:[];
+ const actor=adj&&actorPrep(m,adj.en);
+ const best=adj?[actor,preferredPrep,...(preferred[adj.en]||'').split(' ')]:head?
+   [...(nounLinks[nounLemma(head.en)]||[]),...corpusPreps('n',nounLemma(head.en)),'of','with','in','on','at','from','for','by']:
+   [...(verbLinks[predV(m)?.en]||[]),...corpusPreps('v',predV(m)?.en)];
  const step=clauseMenu(box),prefix=head?.en||adj?.en||'';
  function start(){
    const rows=rank(Object.entries(relations).filter(([p])=>accepts(p)).map(([p,ja])=>[p,'〜'+ja,p]),best);
    step(prefix||(location?'場所・方向':'前置詞'),location?'どこで・どこへ？':'どうつなぐ？',rows,p=>target(p),null,false,relationPreview);
  }
  function target(p,one){
+   const forAction=adj&&permitsActor(m,adj.en,p);
    const rows=targets(p,head,adj),when=location?[]:timeRows(p);
    const acceptsIng=!location&&!one&&gerund.test(p);
    const title=(prefix+' '+p+(one?' '+one.en+' and':'')).trim();
@@ -243,8 +239,14 @@ function phrase(m,head,adj,box,edit,initial,scope){
      }else if(p==='between'&&!one&&!x.en.includes(' and '))target(p,x);
      else edit(()=>set(p,one?{en:one.en+' and '+x.en,ja:one.ja+'と'+x.ja,end:one.end}:x));
    }
-   if(forAction&&p==='for')rows.sort((a,b)=>Number(person(b[2]))-Number(person(a[2])));
-   if(acceptsIng&&adj&&best.includes(p)&&!forAction)rows.unshift(['…ing','動き','ing']);
+   if(forAction||!head&&!adj&&p==='at'&&!predV(m)?.motion&&verbLinks[predV(m)?.en]?.includes(p))rows.sort((a,b)=>Number(person(b[2]))-Number(person(a[2])));
+   if(acceptsIng&&(!adj||p!=='to'||/^(used|accustomed|opposed)$/.test(adj.en))){
+     const first=!forAction&&(adj&&best.includes(p)||/^(without|instead of|by|before|after|despite|in spite of)$/.test(p));
+     rows.splice(first?0:forAction?6:3,0,['…ing','動き','ing']);
+   }
+   if(!forAction&&!adj&&!head&&prepOrder(p)==='time'&&when.length){
+     const first=rows[0]?.[2]==='ing'?1:0;rows.splice(first,0,...when.splice(0,4));
+   }
    step(title,one?'もうひとつは？':'だれ・なに？',rows.concat(when),choose,back,true);
    prepPad(box,p,{
      8:()=>target(p,one),0:describe,1:()=>chooseRows(people,'だれ？'),2:()=>chooseRows(nouns,'なにを基準に？'),
@@ -266,13 +268,13 @@ function phrase(m,head,adj,box,edit,initial,scope){
      else if(!x.action)ja=x.ja+(end||relations[p].replace(/で$/,'')+'の');
      post(m,head,{en,ja});return;
    }
-   if(forAction&&p==='for'&&!timed&&isPerson(x.ref)){
+   if(adj&&permitsActor(m,adj.en,p)&&!timed&&isPerson(x.ref)){
      m.sobj=null;
-     m.prepObj={p,en,ja:x.ja+'にとって',ref:x.ref,role:'sobj',actor:true,adjId:adj.id};
+     m.prepObj={p,en,ja:x.ja+(p==='of'?'のこと':'にとって'),ref:x.ref,role:'sobj',actor:true,adjId:adj.id};
      if(m.subs.comp?.c?.vform!=='to')delete m.subs.comp;
      return;
    }
-   const match=!timed&&best.includes(p);
+   const match=!!adj&&!timed&&best.includes(p);
    if(match){
      if(preferredPrep===p&&x.ref){m.sobj=x.ref;delete m.prepObj;delete m.subs.comp;return}
      m.sobj=null;delete m.subs.comp;
@@ -281,7 +283,9 @@ function phrase(m,head,adj,box,edit,initial,scope){
        ja=x.ja+(happy||(preferredPrep===p&&SPREP[adj.id].jp)||{with:'と',of:'のことが',about:'のことが',by:'に',at:'に'}[p]||relations[p]);
      }
    }
-   const role=location?'place':timed?'time':match?'sobj':spatial.test(p)&&!x.action?'place':p==='with'?'with':'manner';
+   const directed=!location&&!match&&isPerson(x.ref)&&/^(at|to|toward|towards)$/.test(p);
+   if(directed)ja=x.ja+(/^(at|towards?)$/.test(p)?'に向かって':'に');
+   const role=directed?'manner':location?'place':timed?'time':match?'sobj':spatial.test(p)&&!x.action?'place':p==='with'?'with':'manner';
    if(role==='time'){m.time=null;if(m.phrases)delete m.phrases.time}
    if(role==='place'){
      const v=predV(m),pl=x.place;
@@ -297,6 +301,7 @@ function phrase(m,head,adj,box,edit,initial,scope){
      m.with=null;
    }
    const pp={p,en,ja,ref:x.ref,role};
+   if(directed)pp.directed=true;
    if(x.verb)pp.actionVerb=x.verb;
    if(match)m.prepObj={...pp,adjId:adj.id};
    else (m.phrases||={})[role]=pp;
@@ -317,6 +322,14 @@ function heads(m,s){
 }
 function nominal(m,h,form,box,edit){
  if(form==='prep'){phrase(m,h,null,box,edit);return}
+ if(form==='to'&&actionNoun.test(nounLemma(h.en))){
+   compose(box,edit,m,{kind:'comp',form,title:h.en+' to',top:['buy','learn','study','play','read','go','see','help','meet','try','work','use'],generic:false,commit:c=>{
+     const en=genClause(c,{kind:'comp',key:'comp',head:m.subj}).map(t=>t.en).join(' ');
+     const ja=jaClause(c,{kind:'comp'}).replace(/[。？]$/,'');
+     post(m,h,{en,ja});
+   }});
+   return;
+ }
  if(form==='ing'){
    compose(box,edit,m,{kind:'comp',title:h.en,form,head:h.role==='S'?'subj':h.role==='O'?'obj':'pred',
      top:['run','walk','play','read','c1_sit','work','sleep','x_live','go','swim'],
@@ -365,8 +378,8 @@ export function adjunctActions(m,kind){
    const generic=m.subj==='p:it'||/^(easy|hard|difficult|safe|dangerous|fun|simple|impossible|possible)$/.test(s.en);
    const action=(form,top,label,ex)=>add('adj-'+form,label,s.en+' '+ex,(box,edit)=>
      compose(box,edit,m,{kind:'comp',form,adj,top,generic:generic&&form==='to',title:s.en+(m.prepObj?.actor?' '+m.prepObj.en:'')+(form==='to'?' to':'')}));
-   if(TO.test(s.en)||generic&&evaluation.test(s.en)||m.intens==='too')action('to',generic?task:seeing,'to ＋ 動詞',generic?'to read':'to see …');
-   if(ING.test(s.en))action('ing',living,'動詞 ＋ ing',s.en==='busy'?'working':'living …');
+   if(TO.test(s.en)||generic&&(evaluation.test(s.en)||judgement.test(s.en))||m.prepObj?.actor||m.intens==='too')action('to',m.prepObj?.p==='of'?['help','give','call','visit','tell','show','ask','wait','come','say','share','invite']:generic?task:seeing,'to ＋ 動詞',generic?'to read':'to see …');
+   if(ING.test(s.en)&&!m.prepObj?.actor)action('ing',living,'動詞 ＋ ing',s.en==='busy'?'working':'living …');
  }
  const hs=heads(m,s);
  if(hs.length){
@@ -377,6 +390,13 @@ export function adjunctActions(m,kind){
          box.replaceChildren();nominal(m,h,form,box,edit);
        });
      });
+   }
+   for(const h of hs){
+     for(const p of new Set([...(nounLinks[nounLemma(h.en)]||[]),...corpusPreps('n',nounLemma(h.en))])){
+       if(!Object.hasOwn(relations,p))continue;
+       add('np-'+h.role+'-'+p,h.en+' '+p+' …','名詞の説明',(box,edit)=>phrase(m,h,null,box,edit,p));
+       Object.assign(list.at(-1),{prep:p,nounRole:h.role,short:p+' …'});
+     }
    }
    for(const h of hs)if(m[h.key])remove(h.key,h.en+' の説明を外す',()=>post(m,h,null));
  }

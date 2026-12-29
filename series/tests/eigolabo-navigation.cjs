@@ -45,6 +45,16 @@ async function check(browser,app,width){
  await page.waitForSelector('[data-orb=i]');
  if(app==='town')await page.waitForSelector('.md-preload',{state:'hidden',timeout:60000});
  await draft(/だれ/);
+ if(process.env.EIGOLAB_GUM){
+   if(width===360){
+     const data=require('node:child_process').execFileSync('python3',[path.join(__dirname,'eigolabo-sample.py'),process.env.EIGOLAB_GUM]);
+     const results=await require('./eigolabo-random.cjs')(page,JSON.parse(data));
+     console.log(JSON.stringify({app,results}));
+     assert.deepEqual(errors,[]);
+   }
+   await page.close();
+   return;
+ }
  const orb=k=>tap('[data-orb="'+k+'"]');
  const pick=word=>page.getByText(word,{exact:true}).filter({visible:true}).first().tap();
  const lookup=async word=>{
@@ -53,6 +63,31 @@ async function check(browser,app,width){
  const suggest=key=>tap('[data-suggest="'+key+'"]');
  const adjective=async (subject,w)=>{await orb(subject);await orb('be');await lookup(w)};
  const verb=async w=>{await orb('i');await orb('do');await lookup(w)};
+ // Exercise each continuation through the visible picker. Looking only at
+ // generated tokens misses options which are behind an object wheel.
+ const more=async key=>{await tap('.follow-next');await tap('.story-rail [data-follow="'+key+'"]')};
+ const line=async expected=>{
+   assert.equal((await page.locator('.pic-line b').allInnerTexts()).join(' '),expected);
+   await page.waitForSelector('.pic-finish:visible');
+   await tap('.eg-restart');
+ };
+ await adjective('it','important');await suggest('clause');await pick('you');await pick('study');await pick('English');await line('It is important that you study English.');
+ await adjective('it','possible');await suggest('clause');await pick('they');await pick('play');await pick('soccer');await line('It is possible that they play soccer.');
+ await adjective('it','kind');await suggest('first-prep');await pick('you');await suggest('adj-to');await pick('help');await pick('me');await line('It is kind of you to help me.');
+ await verb('avoid');await suggest('vc-ing');await pick('running');await line('I avoid running.');
+ await verb('assume');await suggest('clause');await pick('you');await pick('play');await pick('soccer');await line('I assume that you play soccer.');
+ await verb('have');await lookup('chance');await suggest('noun-to');await pick('buy');await pick('it');await line('I have a chance to buy it.');
+ await verb('run');await more('manner');await pick('fast');await suggest('mdeg-more');await pick('you');await line('I run faster than you.');
+ await verb('walk');await suggest('first-prep');await pick('school');await suggest('purpose');await pick('study');await pick('English');await line('I walk to school to study English.');
+ await verb('pretend');await suggest('vc-to');await pick('sleep');await line('I pretend to sleep.');
+ await adjective('i','interested');await suggest('first-prep');await pick('…ing');await pick('playing');await pick('soccer');await line('I am interested in playing soccer.');
+ await verb('know');await suggest('wh-how');await pick('play');await pick('soccer');
+ await line('I know how to play soccer.');
+ await verb('decide');await more('wh-what');await pick('eat');
+ await line('I decide what to eat.');
+ await verb('get');await suggest('object');await lookup('it');await line('I get it.');
+ await verb('learn');await more('wh-where');await pick('go');await line('I learn where to go.');
+ console.log('continuations OK',app,width);
  // Actually reopen the same trigger after focus returns. A captured blur
  // used to close the next dialog before the user's finger had lifted.
  const chooseWheel=async(selector,id)=>{

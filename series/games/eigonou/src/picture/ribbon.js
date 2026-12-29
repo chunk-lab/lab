@@ -8,7 +8,7 @@ import {inkDraft,inkWord} from './ink.js';
 
 const labels={S:'主役',V:'動き・状態',C:'ようす',O:'対象',R:'相手',P:'場所・経路',T:'時間',M:'様子',L:'はじめに',more:'つづき'};
 const prompts={S:'だれ・なに？',V:'どうする？',C:'どんな？',R:'誰に？',O:'何を？'};
-const extras={wh:'疑問詞',qaux:'問いかけ',neg:'否定',aux:'助動詞',by:'動かす人',subj:'主役'};
+const extras={prep:'関係・方向',wh:'疑問詞',qaux:'問いかけ',neg:'否定',aux:'助動詞',by:'動かす人',subj:'主役'};
 const continuations={than:'比べる相手',mthan:'比べる相手',scope:'比べる範囲',sobj:'状態の対象',with:'だれと',freq:'頻度',manner:'やり方',lead:'はじめに',time:'時間',place:'場所・経路',state:'ようす'};
 const capital=s=>s.replace(/^./,v=>v.toUpperCase());
 

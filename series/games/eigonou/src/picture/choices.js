@@ -2,10 +2,10 @@
 // Never use the example corpus as a whitelist. Opening a shelf does not edit APP.S.
 import {LEX, MD, N, V, predV, needsObj, setModal} from '../engine.js';
 import {APP,objFits,verbFitsSubj} from '../play.js';
-import {SB,sbM,sbFr,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
+import {SB,sbM,sbFr,sbNP0,sbApply,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
 import {routeChoices,motionPaths} from '../loc.js';
 import {reelSet,reelFix,reelCands} from '../reel.js';
-import {bigAdd,bigMake} from '../bigdict.js';
+import {BIGX,bigAdd,bigMake} from '../bigdict.js';
 import {compatibleFrame} from './phrases.js';
 import {objRankRefs,objRankBig} from '../objrank.js';
 import {subjectTraits} from './traits.js';
@@ -91,6 +91,14 @@ export function applyPlace(m,row){
 }
 export function choose(role,row,target=sbM()){
  const m=sbM(),[r,k]=field[role];
+ if(row.np){
+   const prev=SB.np[role];
+   SB.np[role]=row.np;
+   if(!sbApply(role)){SB.np[role]=prev;return false}
+   if(role==='C')SB.beDef=false;
+   return;
+ }
+ if(row.register)bigAdd(row.register,row.raw);
  if(role==='P'||target!==m&&(role==='T'||role==='M')){
    const slot=slotKey[role];
    if(target===m){SB.r=r;SB.sub=k;SB.nxt=null}
@@ -277,7 +285,31 @@ export function options(role,target=sbM()){
  return {rows,first:first.slice(0,6),shelves,traits};
 }
 // Keep exact spellings first, including a separate word inside a longer chunk.
-export function search(rows,input){
+// Dictionary expansion is exact and lazy. Browsing must not register
+// tens of thousands of inflections in the lesson lexicon.
+export function dictionaryWord(role,word){
+ if(!BIGX||!/^[a-z]{2,}$/.test(word))return;
+ const kinds={V:['v'],C:['a'],M:['r'],O:['p','an','n'],S:['p','an','n']}[role]||[];
+ for(const k of kinds){
+   const e=BIGX[k].find(x=>x.w===word);if(!e)continue;
+   const [register,raw]=bigMake(k,e,role==='S'?'thing':'obj');
+   const ref=['S','O'].includes(role)?(register==='people'?'p:':'t:')+raw.id:null;
+   return {key:word,en:word,ja:raw.ja,terms:[word],raw,register,ref,data:[word,raw.ja,raw.id,role==='V'?'v':null]};
+ }
+}
+// Reuse the existing noun editor for article / possessive + adjective + noun.
+// Never treat an arbitrary sentence as a dictionary entry.
+function nounQuery(role,input,rows){
+ if(!['S','O','C'].includes(role)||!input.includes(' '))return;
+ const match=/^(a|an|the|my|your|his|her|our|their|this|that|these|those|no|some|every) (?:([a-z]+) )?([a-z]+)$/.exec(input);
+ if(!match)return;
+ const [,det,adj,noun]=match;
+ const entry=rows.find(r=>r.key===noun&&!r.person)||dictionaryWord('O',noun);
+ const attr=adj&&LEX.states.find(s=>!s.noun&&!s.loc&&s.en===adj);
+ if(!entry||adj&&!attr)return;
+ return {key:input,en:input,ja:entry.ja,raw:entry.raw,data:[input,entry.ja],np:{...sbNP0(),noun,det,adj:adj?[adj]:[]}};
+}
+export function search(rows,input,role){
  const exact=[],front=[],inside=[],letters=new Set();
  for(const row of rows){
    let match=false;
@@ -286,6 +318,10 @@ export function search(rows,input){
    }
    if(!match&&!row.key.startsWith(input)&&!row.key.includes(' '+input))continue;
    if(row.key===input)exact.push(row);else if(row.key.startsWith(input))front.push(row);else inside.push(row);
+ }
+ if(role&&!exact.length){
+   const row=nounQuery(role,input,rows)||dictionaryWord(role,input);
+   if(row&&(role!=='V'||compatibleFrame(sbM(),row.raw)&&verbFitsSubj(sbM(),row.raw)))exact.push(row);
  }
  return {hits:exact.concat(front,inside),letters};
 }

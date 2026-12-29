@@ -1,9 +1,11 @@
-import {applyPlace,options} from './choices.js';
+import {whSlots,whInfinitive,acceptsClause,emotion,likelihood} from '../patterns.js';
+import {applyPlace,options,dictionaryWord} from './choices.js';
 import {illustrateChoice} from './miniature.js';
 import './degree.css';
 import {CONJS,LEX,REALMOD,ST,V,N,agrOf,clauseComplete,isPerson,newClause,nounObj,predHead,predV,setModal,vform} from '../engine.js';
 import {vcForms} from '../vcomp.js';
 import {reelCands} from '../reel.js';
+import {bigAdd} from '../bigdict.js';
 import {SB,sbVerbList} from '../slot.js';
 import {relAble,stateFitsSubj,verbLabel} from '../play.js';
 import {subjectTraits} from './traits.js';
@@ -11,7 +13,7 @@ import {subjectTraits} from './traits.js';
 const animate=r=>isPerson(r)||N(r)?.animal;
 const pronouns='i you he she we they it'.split(' ');
 const sortTop=(rows,ids)=>{
- const rank=r=>{const n=ids.indexOf(r[2]);return n===-1?ids.length:n};
+ const rank=r=>{const n=ids.indexOf(r[2]);if(n!==-1)return n;const i=ids.indexOf(r[3]);return i<0?ids.length:i};
  return rows.sort((a,b)=>rank(a)-rank(b));
 };
 function people(object,skip){
@@ -50,18 +52,25 @@ export function clauseMenu(box){
    b.type='button';b.onclick=fn;if(cls)b.className=cls;
    en.textContent=text;ja.textContent=note;b.append(en,ja);grid.append(b);return b;
  }
- function step(title,prompt,rows,choose,back,allowText=false,illustrate){
+ function step(title,prompt,rows,choose,back,allowText=false,illustrate,extra){
    grid.replaceChildren();
    const titleEl=btn((back?'‹ ':'')+title,prompt,back,'degree-title');
    if(!back){titleEl.disabled=true;titleEl.style.opacity='1'}
    const input=document.createElement('input');
    input.type='search';input.placeholder='英語・日本語で探す';input.setAttribute('aria-label',prompt);
-   if(rows.length>14)grid.append(input);
+   if(rows.length>14||extra)grid.append(input);
    function draw(){
      const fixed=input.parentNode?input:titleEl;
      while(grid.lastChild!==fixed)grid.lastChild.remove();
      const q=input.value.trim().toLowerCase();
      const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
+     if(extra&&q&&!hits.some(([en,,,base])=>en.toLowerCase()===q||base===q)){
+       const row=dictionaryWord(extra,q);
+       if(row){
+         const shown=extra==='O'?row.raw.en:q;
+         btn(shown,row.ja,()=>{bigAdd(row.register,row.raw);choose(row.ref||row.raw.id,shown)});
+       }
+     }
      function more(i){
        for(const [en,ja,id,base] of hits.slice(i,i+16)){
          const button=btn(en,ja,()=>choose(id,en));
@@ -85,11 +94,12 @@ export function clauseMenu(box){
  }
  return step;
 }
-export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,top,previous,generic}){
+export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,title,top,previous,generic}){
  const v=predV(m),vc=kind==='comp'&&form,want=vc&&v?.id==='want_o'&&!commit,caus=kind==='caus';
  const c=newClause(),sub={c},step=clauseMenu(box);
  if(adj)sub.adjId=adj.id;
- if(vc)c.vform=form;
+ if(vc){c.vform=form;if(main)sub.governor=main.id}
+ if(whWord){c.whTo=1;c.q={w:whWord,wh:whSlots[whWord]};sub.governor=main.id}
  if(head){sub.head=head;sub.gap='s'}
  let actor=caus||main?.dt?m.obj||m.iobj:null;
  const inherited=()=>actor||(head==='pred'?predHead(m):m[head])||(m.passive?m.obj:m.subj)||'p:i';
@@ -108,6 +118,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
        SB.np.O=null;
        return;
      }
+     if(kind==='comp'&&main&&!form&&main.fr!=='cl')sub.reporting=main.id;
      if(caus||kind==='comp'&&main){
        m.pred={k:'v',id:main.id};
        m.obj=caus?actor:null;m.iobj=main.dt?actor:null;
@@ -128,30 +139,41 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
    for(const [word,ja,id] of sbVerbList(ctx,'')){
      const x=V(id);
      if((caus||kind==='purpose')&&x.stative||want&&x.stative&&['like','love','know','see','hope'].includes(id))continue;
+     if(c.whTo&&c.q.wh==='obj'&&!['tr','both'].includes(x.fr))continue;
      const inflected=vform(x,shape,agr);
      list.push([inflected+word.slice(x.en.length),ja,id,word]);
    }
    sortTop(list,top||['run','play','go','walk','swim','eat','read','study','sleep','jump','kick','watch','smile','dance']);
-   if(!caus||main.caus==='to')list.splice(top?top.length:0,0,[vform('be',shape,agr),'状態・ようす','be','be']);
+   if((!caus||main.caus==='to')&&!c.whTo)list.splice(top?top.length:0,0,[vform('be',shape,agr),'状態・ようす','be','be']);
    step(title,'どうする？',list,(id,en)=>{
      const prefix=title+' '+en;
      if(id==='be'){states(prefix,()=>verbs(title,back));return}
      const x=V(id);
      c.pred={k:'v',id};c.useObj=x.fr==='tr';
+     if(c.whTo&&c.q.wh==='obj'){c.useObj=true;finish();return}
      if(x.fr==='tr'||x.fr==='both'){
        const rows=reelCands('obj',{...c,subj}).filter(r=>N(r)&&r!==subj).map(r=>[nounObj(r),N(r).ja,r]);
        if(['see','meet','help','visit','call'].includes(id))sortTop(rows,['p:you','p:i','p:he','p:she','p:we','p:they']);
+       if(!generic){
+         const seen=new Set(rows.map(([w])=>w));
+         for(const key of pronouns){
+           const r='p:'+key,word=nounObj(r);
+           if(r!==subj&&!seen.has(word)&&(!x.t||x.t.includes('any')||key==='it'&&!x.t.includes('person')||key!=='it'&&x.t.includes('person')))rows.push([word,N(r).ja,r]);
+         }
+       }
+       if(commit&&form==='to')sortTop(rows,['p:it']);
        if(id==='play')sortTop(rows,['t:soccer','t:baseball','t:tennis','t:piano']);
-       if(generic&&!x.prep&&!x.tail)rows.unshift(['このまま','主役が対象',null]);
+       if(generic&&!m.prepObj?.actor&&!x.prep&&!x.tail&&/^(easy|hard|difficult|simple|safe|dangerous|impossible|tough)$/.test(adj?.en))rows.unshift(['このまま','主役が対象',null]);
        else if(x.fr==='both')rows.unshift(['このまま','目的語なし',null]);
-       step(prefix,'だれ・なにを？',rows,r=>{c.obj=r;c.useObj=!!r;if(!r&&generic&&!x.prep&&!x.tail)c.adjGap=id;finish()},()=>verbs(title,back));
-     }else if(x.motion||(adj||commit)&&/^(live|stay|work|study|sit|stand|sleep|wait|play|run|walk|swim)$/.test(x.en)){
+       step(prefix,'だれ・なにを？',rows,r=>{c.obj=r;c.useObj=!!r;if(!r&&generic&&!x.prep&&!x.tail)c.adjGap=id;finish()},()=>verbs(title,back),false,null,'O');
+     }else if(c.whTo&&c.q.wh==='place')finish();
+     else if(x.motion||(adj||commit)&&/^(live|stay|work|study|sit|stand|sleep|wait|play|run|walk|swim)$/.test(x.en)){
        const rows=options('P',c).rows.map(row=>[row.en,row.ja,row]);
        rankPlaces(rows,x.motion);
        rows.unshift(['このまま',x.motion?'行き先なし':'場所なし',null]);
        step(prefix,x.motion?'どこへ？':'どこで？',rows,row=>{applyPlace(c,row);finish()},()=>verbs(title,back));
      }else finish();
-   },back);
+   },back,false,null,'V');
  }
  function states(title,back){
    const ctx={...c,subj:c.subj||inherited()};
@@ -213,9 +235,21 @@ export function clauseActions(m){
  const add=(key,label,kind,settings={},example)=>out.push({key,label,example,open:(box,edit)=>compose(box,edit,m,{kind,...settings})});
  const v=predV(m),s=m.pred.k==='s'&&ST(m.pred.id);
  if(!m.passive&&!['obj','action','state'].includes(m.q?.wh)){
+   if(v&&['cl','intr'].includes(v.fr)&&!v.tail&&!v.prep&&!m.obj&&!m.iobj&&!m.subs.comp&&!m.subs.caus){
+     const obj=LEX.verbs.find(x=>x.en===v.en&&!x.caus&&!x.prep&&!x.tail&&['tr','both'].includes(x.fr));
+     if(obj&&['tr','both'].includes(obj.fr))out.push({key:'object',label:'人・物を続ける',example:obj.ja+' …',apply(){
+       m.pred={k:'v',id:obj.id};m.useObj=true;SB.np.O=null;
+     }});
+   }
    if(v&&!m.obj&&!m.iobj){
+     if(!v.tail&&!v.prep&&!v.dt&&whInfinitive.test(v.en)){
+       for(const w of Object.keys(whSlots)){
+         const text=w+' to';
+         add('wh-'+w,text+' …','comp',{form:'to',main:v,whWord:w,title:v.en+' '+text},text+' ＋ 動詞');
+       }
+     }
      const want=v.id==='want_o'&&!m.semi&&(!m.modal||REALMOD.includes(m.modal));
-     for(const form of want?['to']:vcForms(v)){
+     for(const form of want?['to']:vcForms(v,true)){
        const to=form==='to';
        add('vc-'+form,to?'to ＋ 動詞':'動詞 ＋ ing','comp',{form,main:v},verbLabel(v)+(to?' to run':' running'));
      }
@@ -232,13 +266,16 @@ export function clauseActions(m){
          add('caus-'+form,what+' ＋ '+({to:'to 動詞',ing:'動詞のing形',bare:'動詞の原形'})[form],'caus',{main,form},phrase+suffix);
        }
      }
-     const main=v.fr==='cl'?v:LEX.verbs.find(x=>x.fr==='cl'&&x.en===v.en);
+     const main=v.fr==='cl'?v:LEX.verbs.find(x=>x.fr==='cl'&&x.en===v.en)||(acceptsClause(v)?v:null);
      if(main&&(!who||main.dt&&canUse)&&!(m.obj&&m.iobj))add('clause',main.whOnly?'if ＋ 文':'that ＋ 文','comp',{main},main.whOnly?'if she is …':'that she is …');
    }
-   if(s&&(!m.degree||m.degree==='very')&&(s.cl||window.CLADJ?.test(s.en)||/^(obvious|clear|true|confident|anxious|shocked|grateful)$/.test(s.en)))add('clause','that ＋ 文','comp',{adj:s},'that she is …');
+   if(s&&!s.loc&&!s.noun&&!m.prepObj?.actor&&(!m.degree||m.degree==='very')&&(s.cl||window.CLADJ?.test(s.en)||emotion.test(s.en)||likelihood.test(s.en)))add('clause','that ＋ 文','comp',{adj:s},'that she is …');
  }
  if(clauseComplete(m,'main')){
-   if(v&&!v.stative&&!m.passive)add('purpose','目的　to …','purpose',{},'〜するために');
+   if(v&&!v.stative&&!m.passive){
+     const too=m.mintens?.id==='too'&&m.manner;
+     add('purpose',too?'結果　to …':'目的　to …','purpose',{},too?'〜すぎて…できない':'〜するために');
+   }
    add('conj','接続詞 ＋ 文','conj',{},'and / but / because …');
    const head=s?.noun?'pred':relAble(m.obj)&&!m.passive?'obj':relAble(m.subj)&&!m.passive?'subj':'';
    if(head)add('rel','関係代名詞','rel',{head});
