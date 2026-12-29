@@ -41,7 +41,9 @@ export const labPaint=(()=>{
    const fit=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
    // The ribbon already identifies the current word. Keep the height for
    // the actor in the short mobile preview and retain the role captions.
-   const cue=opts.choosing?null:descriptor(s,opts);
+   // A selected activity is performed by the adjective's subject.
+   const activity=s.activity?.move&&s.cast.length&&!s.passive&&visible('sobj')&&!s.neg;
+   const cue=opts.choosing||activity||s.prepGloss&&focus==='sobj'?null:descriptor(s,opts);
    const shelf=h>205&&(cue||(!opts.choosing&&hidden.size&&descriptor(s,{})))?Math.min(84,h*.21,w*.26):0;
    const short=h<128&&opts.hasTimeBar;
    const bottom=h-shelf-(short?2:opts.hasTimeBar?5:Math.max(16,18*u));
@@ -51,7 +53,7 @@ export const labPaint=(()=>{
    const full=!!opts.full;
    const baseFloor=bottom-(short?16:Math.max(18,21*u));
    const feeling=s.mood||(s.state&&s.actors[1]?.en||s.obj).toLowerCase();
-   const moodScene=s.state&&!s.art?.subj&&s.cast.length&&rig.moods.includes(feeling)&&!s.passive;
+   const moodScene=s.state&&!s.art?.subj&&s.cast.length&&(activity||rig.moods.includes(feeling))&&!s.passive;
    const margin=full&&(s.rig||moodScene)?Math.max(0,baseFloor-top-w*(s.cast.length>1?.55:.8))*.43:0;
    const floor=baseFloor-margin,area=Math.max(1,floor-top);
    const tall=full&&area>w*(opts.choosing?.41:.54);
@@ -736,7 +738,7 @@ export const labPaint=(()=>{
      // Selecting the setting must not turn a transitive verb into a
      // diagram about its object (read a book in the park).
      const spatial=focus==='place'&&s.place&&!s.obj&&!s.iobj&&s.word==='be';
-     const path=spatial||focus==='sobj'&&s.sobj?'space':kind,iconName=s.type.icon;
+     const path=spatial||focus==='sobj'&&s.sobj&&!s.prepGloss?'space':kind,iconName=s.type.icon;
      if(hasVerb){
        const dir=flip?-1:1,L=flip?hi:lo,R=flip?lo:hi;
        const y=cy+d*.27;
@@ -867,6 +869,7 @@ export const labPaint=(()=>{
      if(s.state&&isVerb&&!visible('state'))return [s.displayVerb,'どんな？'];
      if(s.question&&focus==='qaux')return [spoken,ja&&ja!=='？'?ja:'本当かな？'];
      if(focus==='aux'&&/^(please|don['’]t)/i.test(spoken))return [spoken,ja];
+     if(focus==='sobj'&&s.prepGloss)return [s.sobj,s.prepGloss];
      if(focus==='place'||focus==='sobj')return [focus==='place'?place:s.sobj,labParts.space[focus==='place'?s.preposition:s.sobjPrep]||ja||labParts.roles[focus]];
      if(focus==='aux'||focus==='time')return [spoken||s.displayVerb,focus==='time'?ja:s.modal&&spoken?ja:s.perfect?'基準の時点につながる':s.progressive?'動きの途中':s.future?'これから':s.past?'今より前':'今・ふだん'];
      if(focus==='subj'){
@@ -1110,7 +1113,7 @@ export const labPaint=(()=>{
      if(visible('subj'))actors.forEach((name,i)=>{
        const x=middle+(i-(count-1)/2)*scale*290;
        const mood=visible('state')&&!neg?feeling:'idle';
-       const p=rig.mood(mood,future?.22*r:r);
+       const p=activity?rig.motion(s.activity,future?.22*r:r):rig.mood(mood,future?.22*r:r);
        disk(x,floor+2,scale*59,'#69351020',scale*7);
        g.save();g.translate(x,floor);g.scale(scale,scale);
        for(const layer of ['back','front'])paintPerson(g,name,p,layer,actorSetting(setting,i,s.wardrobe?.subj[i]));
@@ -1201,18 +1204,18 @@ export const labPaint=(()=>{
       (s.sobj||modifierRole!=='place'||s.obj||s.rig)){
      // With a subject and a direct object already on screen, reserve a small
      // callout instead of painting over either participant.
-     const compact=!s.rig&&(s.obj||s.place)&&!(s.state&&rig.moods.includes(feeling));
+     const compact=!activity&&!s.rig&&(s.obj||s.place)&&!(s.state&&rig.moods.includes(feeling));
      const x=compact?w*(modifierRole==='subj'?.26:.76):position>.35?w*.17:w*.83;
      const y=compact?top+10:mid+area*.03,rad=compact?11:Math.min(area*.28,w*.078);
      const visual=art(modifier,s.related);
-     const hasImage=s.relatedCast?.length||visual;
+     const hasImage=!activity&&(s.relatedCast?.length||visual);
      const cx=x-(compact?w*.133:0);
      if(hasImage){
        disk(cx,y,rad+1,'#fffdfa');
        if(s.relatedCast?.length)members(s.relatedCast,cx,y,rad*.76);
        else if(nounDetail(modifier))drawNounDetail(g,nounDetail(modifier),cx,y,rad*1.5);
        else icon(visual,cx,y,rad*1.35);
-     }else if(!compact)label(s.related?.ja||s.attached?.ja||modifier,x,y,11,teal,w*.27);
+     }else if(!compact&&!activity)label(s.related?.ja||s.attached?.ja||modifier,x,y,11,teal,w*.27);
      pill(modifier,x+(compact&&hasImage?12:0),compact?y:floor+8,teal,w*.292,true,11);
      mark(modifierRole,x,y,w*.13,rad);
    }

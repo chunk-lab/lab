@@ -135,6 +135,7 @@ export function predS(c){ let s = c.pred && c.pred.k==='s' ? ST(c.pred.id) : nul
 // across person, tense and polarity edits, detach it on predicate replacement.
 export function normalizeExtensions(m){
  const adj=m.subs?.comp?.adjId, prep=m.prepObj;
+ if(prep?.actor&&m.subj!=='p:it'){delete m.prepObj}
  if(adj&&(m.type!=='normal'||m.pred?.k!=='s'||adj!==m.pred.id||m.sobj))delete m.subs.comp;
  if(prep&&(m.type!=='normal'||prep.adjId!==m.pred?.id||m.sobj))delete m.prepObj;
  if(m.phrases){
@@ -512,7 +513,7 @@ export function subChunks(S, kind){
  if(kind==='rel'){ const head = sb.head==='pred'?predHead(c):sb.head==='thing'?c.thing:sb.head==='subj'?(c.passive?c.obj:c.subj):c.obj; const nr=isNameRef(head); const r=genClause(sb.c,{kind:'rel',key:'rel',head,headAgr:agrOf(head),gap:sb.gap||'s',inf:sb.inf,pron:sb.pron||(nr?(isPerson(head)?'who':'which'):null)}); if(nr){ r.nr=1; } return r; }
  if(kind==='relw') return genClause(sb.c,{kind:'relw',key:'relw',word:sb.slot==='place'?'where':'when'});
  if(kind==='purpose') return genClause(sb.c,{kind:'purpose',key:'purpose',head:c.subj});
- if(kind==='comp')return genClause(sb.adjId&&sb.c.vform?{...sb.c,subj:c.subj}:sb.c,{kind:'comp',key:'comp',head:c.subj});
+ if(kind==='comp')return genClause(sb.adjId&&sb.c.vform?{...sb.c,subj:c.prepObj?.actor?c.prepObj.ref:c.subj}:sb.c,{kind:'comp',key:'comp',head:c.subj});
  if(kind==='part') return genClause(sb.c,{kind:'part',key:'part',head:c.subj});
  if(kind==='caus'){ const mv=predV(c); return genClause(sb.c,{kind:'caus',key:'caus',head:c.obj,to:!!(mv&&mv.caus==='to'),ing:!!(mv&&mv.caus==='ing')}); }
  return [];
@@ -743,7 +744,7 @@ export function jaClause(c, ctx){
  pieces.push(wh==='place'?(arr?'どこに':v&&v.motion?'どこへ':'どこで'):(relwJa.place? relwJa.place+p.jn+(arr?'に':v&&v.motion?'へ':'で') : arr&&p.jn?(v&&/^(arrive|get_arrive|c2_land)$/.test(v.id)&&p.jto?p.jto:p.jn)+'に' : (v&&v.motion?(c.place==='home'?'家に':p.jat):((c.pbare||(v&&v.id==='x_stay'))&&p.jn?p.jn+'に':p.ja)))); }
  if(c.with||wh==='with') pieces.push(wh==='with'?'誰と':withJa(c.with));
  if(c.phrases)for(const key of ['time','place','with','manner'])if(c.phrases[key]&&wh!==key&&!(startPlace&&key==='place'))pieces.push(c.phrases[key].ja);
- if(c.prepObj&&wh!=='state'&&!c.sobj)pieces.push(c.prepObj.ja);
+ if(c.prepObj&&wh!=='state'&&!c.sobj)pieces.push(c.prepObj.actor&&ctx.adjAction?nounJa(c.prepObj.ref,'subj')+'が':c.prepObj.ja);
  if(c.passive && c.subj) pieces.push((c.spm?.ja||'')+N(c.subj).ja+'に');
  if(ctx.purposeJa) pieces.push(ctx.purposeJa);
  if(FAJ && c.freq==='never') pieces.push('一度も'); if(c.only && !(c.obj&&v&&needsObj(c)&&!c.passive)) pieces.push('ただ'); if(c.padv){ const pa=MN(c.padv); if(pa && pa.ja!=='も') pieces.push(pa.ja); } if(c.quant) pieces.push(c.quant==='both'?'ふたりとも':'みんな');

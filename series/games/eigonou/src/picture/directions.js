@@ -1,7 +1,9 @@
 // The compass changes when the learner changes role, never because a
 // frequently used word happened to be missing. Multiple options on a ray
 // stay together in the full list. The first is always available in one move.
-import {predV,predS,MN,N} from '../engine.js';
+import {rankContinuations,evaluation} from './predict.js';
+import {SPREP} from '../idioms.js';
+import {predV,predS,MN,N,isPerson} from '../engine.js';
 import './directions.css';
 
 export const arrows=['↑','↗','→','↘','↓','↙','←','↖','・'];
@@ -41,6 +43,8 @@ export function compass(m,d,list,focus,clause='m'){
  const head=pos==='adj'?predS(m)?.en:pos==='v'?predV(m)?.en||'be':
    pos==='adv'&&target?.role==='manner'?MN(m.manner)?.en:
    pos==='n'&&N(m[target?.role])?.en||word;
+ const adj=predS(m)?.en||'',verb=predV(m)?.en||'';
+ const forAction=m.subj==='p:it'&&evaluation.test(adj);
  const variants={};
  for(const a of list){
    variants[a.key]=a;
@@ -64,11 +68,12 @@ export function compass(m,d,list,focus,clause='m'){
    const title=key==='clause'&&a.label.startsWith('if')?'if …':text;
    const short=key==='conj'&&pos==='adj'?'when / if …':title;
    const option={...a,short,ray};
+   if(key==='sobj')option.prep=SPREP[m.pred?.id]?.p;
    if(key==='prep'){
-     const first=/^[a-z]+(?= \/ )/.exec(a.example)?.[0];
+     const first=forAction?'for':pos==='adj'&&SPREP[m.pred?.id]?.p||/^[a-z]+(?= \/ )/.exec(a.example)?.[0];
      option.short=first?first+' …':'前置詞';
      if(first&&pos==='adj'){
-       option.key='first-prep';
+       option.key='first-prep';option.prep=first;option.example=adj+' '+first+' …';
        variants[option.key]={...option,open:(box,edit)=>a.open(box,edit,first)};
        option.open=variants[option.key].open;
      }
@@ -76,12 +81,15 @@ export function compass(m,d,list,focus,clause='m'){
    directions[ray].push(option);
    if(option.key==='first-prep')directions[ray].push({...a,ray,short:'前置詞'});
  }
+ const {ordered,best}=rankContinuations(directions.flat(),{m,pos,role:target?.role,head,verb,adj,
+   person:!!(m.obj||m.iobj)&&isPerson(m.obj||m.iobj),main:clause==='m'});
+ for(const group of directions)group.sort((a,b)=>ordered.indexOf(a)-ordered.indexOf(b));
  // Keep an attachment to a different part of the sentence in the full list.
  const primary=directions.slice(0,8).map(group=>group.find(a=>
    !(['subject','object','sadj','oadj','lead','phrases'].includes(a.key)&&!(pos==='n'&&a.key===(subject?'sadj':'oadj'))) &&
-   (!a.key.startsWith('noun-')||pos==='n')&&(!a.key.startsWith('adj-')||pos==='adj')&&
+   (!a.key.startsWith('noun-')||pos==='n')&&(!a.key.startsWith('adj-')||pos==='adj'||m.prepObj?.actor)&&
    (!['adv-intens'].includes(a.key)||pos==='adv')&&
    (!['vc-ing','vc-to'].includes(a.key)||pos==='v')&&
    (a.key!=='intens'||pos==='adj')&&(a.key!=='sobj'||['adj','prep'].includes(pos))));
- return {primary,directions,variants,pos,word:head||word,role:target?.role,label:labels[pos]};
+ return {primary,directions,ordered,best,variants,pos,word:head||word,role:target?.role,label:labels[pos]};
 }

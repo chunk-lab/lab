@@ -60,7 +60,7 @@ function warm() {
     buildLex([]);
   })();
 }
-let started = false, opened = false;
+let started = false;
 
 let pracSess = null;   // 町から「練習」を直接ひらいたとき: 5問以上やってから閉じたら「やった」と知らせる(誘った住人の好感度が上がる)
 window.__EIGONOU = {
@@ -81,7 +81,7 @@ window.__EIGONOU = {
     ENV.editor.refresh();
     try { cleanDB(); } catch (e) { }
     // ほかの所から「練習」を指定して開いたとき(そら君などの誘い): 英ラボのトップではなく、その練習をすぐ始める
-    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } else if (o.view === 'make') { opened = true; go('make'); } else if (!opened) { opened = true; go('words'); } } catch (e) { }   // 開いたら、まず「ことば」
+    try { const o = ctx.opts || {}; if (o.view === 'prac') { PR.mode = o.pmode || 'pv'; PR.cur = null; PR.sessN = 0; pracSess = { t0: Date.now(), play: o.play || 'eigo.prac' }; go('prac'); } else go(o.view === 'words' ? 'words' : 'make'); } catch (e) { console.error(e); }
     requestAnimationFrame(() => {
       if (ENV.mounted && ENV.ctx === ctx) drainInbox().catch(e => console.error('英ラボ受信', e));
     });   // 受信分を学習リストへ

@@ -169,7 +169,7 @@ export const labParts = (()=>{
           sub.head==='subj'?(main.passive?main.obj:main.subj):main.obj
         :null;
       const purposeActor=key==='purpose'&&!cl.subj&&main.obj&&/^(dispatch|send|appoint|employ|hire|choose|select|assign|order|invite|pay|persuade|train)$/.test(predV(main)?.en||'')&&N(main.obj)?.p;
-      const sid=head||(purposeActor?main.obj:null)||(key==='caus'?main.obj:cl.share||implicit?main.subj:cl.subj)||((implicit?main:cl).type==='imp'?'p:you':null);
+      const sid=head||(key==='comp'&&sub.adjId&&main.prepObj?.actor?main.prepObj.ref:null)||(purposeActor?main.obj:null)||(key==='caus'?main.obj:cl.share||implicit?main.subj:cl.subj)||((implicit?main:cl).type==='imp'?'p:you':null);
       const subj=N(sid),target=state&&st?st:N(cl.type==='exist'?cl.thing:cl.useObj?cl.obj:null),rec=N(cl.iobj);
       const receiver=cast(cl.iobj,rec),cast1=cl.q?.wh==='subj'?[]:cast(sid,subj,receiver);
       // Implicit subjects keep the possessive already inflected in the
@@ -208,6 +208,9 @@ export const labParts = (()=>{
       // clause's own place can position the actors or become a place hit.
       const relation=text=>text.toLowerCase().match(/^(across from|out of|in front of|next to|away from|on top of|[a-z]+)\b/)?.[0]||'';
       const preposition=relation(place),sobjPrep=relation(sobj);
+      const prep=cl.prepObj?.role==='sobj'?cl.prepObj:null;
+      const actionVerb=prep?.actionVerb;
+      const activity=actionVerb?sense(actionVerb,'','',false):null;
       const particle=[v?.tail,v?.prep].filter(Boolean).join(' ');
       // A non-finite verb has a form, but no independent tense of its own.
       const inherited=implicit||key==='caus';
@@ -221,7 +224,7 @@ export const labParts = (()=>{
       scenes[key]={key,tokens,who,cast:cast1,sid,recipient,receiver:recipient,receivers:receiver,other:recipient,actors:[subj,target,rec],
         degree:cl.degree,comparison:txt('than')||txt('scope'),against:cl.than?cast(cl.than,N(cl.than)):[],
         word,verb:action,displayVerb:tn,gloss:core,type,rig:canRig,pending,item,soccer,subj:subjectLabel,obj:objLabel,iobj:txt('iobj')||rec?.obj||rec?.en||'',
-        passive:!!cl.passive,state,form:cl.type,place,preposition,location,locationCast,particle,sobjPrep,sobj,related,relatedCast,attached,expression,time:txt('time'),manner:txt('manner'),freq:txt('freq'),modal:cl.modal,modalText:txt('aux'),neg,
+        passive:!!cl.passive,state,form:cl.type,place,preposition,location,locationCast,particle,sobjPrep,sobj,activity,prepGloss:prep?.ja,related,relatedCast,attached,expression,time:txt('time'),manner:txt('manner'),freq:txt('freq'),modal:cl.modal,modalText:txt('aux'),neg,
         question:!!cl.q,tense,future,past,progressive,perfect,theme:tense.startsWith('past')?'#98521c':future?'#6545bd':'#047c71',
         title:cl.type==='imp'?'指示':timeLabels[tense]||'現在',rate:/slow/i.test(txt('manner'))?.72:/fast|quick/i.test(txt('manner'))?1.35:1,
         identity,focus:'verb',signature:tokens.map(p=>p.en).join(' ')};

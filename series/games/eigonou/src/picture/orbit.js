@@ -8,7 +8,7 @@ import {related} from './related.js';
 import {mountNativeBars} from './nativeBars.js';
 import './orbit.css';
 import {composeStage} from './storybook.js';
-import {createStroke} from './stroke.js';
+import {createStroke,consumeGestureClick} from './stroke.js';
 import {rig} from './rig.js';
 import {finishPaper} from './paper.js';
 import {travel} from './travel.js';
@@ -141,7 +141,9 @@ function gesture(surface,target,guard,{start,move,end,cancel,filter}){
      if(event.pointerId!==id)return;
      abort.abort();
      if(owner.hasPointerCapture(id))owner.releasePointerCapture(id);
-     if(ok)end(event.clientX-x,event.clientY-y,event);else cancel?.();
+     if(!ok){cancel?.();return}
+     consumeGestureClick(owner);
+     end(event.clientX-x,event.clientY-y,event);
    };
    window.addEventListener('pointermove',guard(v=>{if(v.pointerId===id)move?.(v.clientX-x,v.clientY-y,v)}),opt);
    window.addEventListener('pointerup',guard(v=>finish(v,true)),opt);
@@ -772,7 +774,8 @@ export function createOrbit(){
        if(!a)continue;
        field.classList.add('object-options');
        const b=spot(i===4?50:81,i===2?49:90,'go-'+k,k.startsWith('caus-')?txt.replace(' ',' 人＋'):txt,()=>use(a),'object-link');
-       b.dataset.end='1';b.dataset.direction=i;slots.push(i);targets.push(b);
+       b.dataset.end='1';b.dataset.direction=i;
+       if(a===paths().best)b.classList.add('predicted');slots.push(i);targets.push(b);
      }
      tab.after=(dx,dy,hit,p,up)=>up&&hit===hub&&dy>30?targets[0]:hit;
      message(title+'　上は '+(rows[0]?.en||'物'));
@@ -1022,13 +1025,12 @@ export function createOrbit(){
      if(word)btn(help,'related-search','例文',()=>open('related')).setAttribute('aria-label',word+' の例文');
      const rail=el(field,'nav','story-rail');
      rail.setAttribute('aria-label','絵でつづきを選ぶ');
-     const items=directions.flat();
-     const first=['sobj','first-prep','place','time','manner','clause','degree-more','adj-to','adj-ing'];
-     const ordered=new Set([...first.map(k=>items.find(a=>a.key===k)).filter(Boolean),...items]);
+     const ordered=new Set(paths().ordered);
      if(clause!=='m'&&variants['remove-'+clause])ordered.add(variants['remove-'+clause]);
      for(const a of ordered){
        const b=btn(rail,'',null,()=>use(a));
        b.dataset.follow=a.key;
+       if(a===paths().best)b.classList.add('predicted');
        b.setAttribute('aria-label',[a.label,a.example].filter(Boolean).join(' '));
        artCue(b,a.key);
        el(b,'b','',a.key==='first-prep'?a.short:a.label);
@@ -1073,7 +1075,17 @@ export function createOrbit(){
      if(cue)el(b,'small','',cue);
      b.dataset.follow='phrases';
    };
-   const nextButton=()=>{btn(foot,'follow-next','つづき',()=>open('next')).dataset.follow='next'};
+   const nextButton=()=>{
+     if(!sheet&&['more','O','R'].includes(role)&&!page){
+       const a=paths().best;
+       if(a&&!(role==='O'&&a.key==='object'||role==='R'&&a.key==='receiver')){
+         const text=a.prep?a.prep+' …':a.key==='object'?'何を？':a.key==='receiver'?'誰に？':a.short;
+         const shortcut=btn(foot,'predicted',text,()=>use(a));
+         shortcut.dataset.suggest=a.key;shortcut.setAttribute('aria-label','次の候補 '+text);
+       }
+     }
+     btn(foot,'follow-next','つづき',()=>open('next')).dataset.follow='next';
+   };
    if(sheet){
      btn(foot,'',backSheet?'‹ つづき':'‹ 絵に戻る',()=>open(backSheet));
      if(sheet!=='next'&&!backSheet)nextButton();

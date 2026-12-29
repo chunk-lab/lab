@@ -14,6 +14,15 @@ const compass=[
  ['would','もしも','もしそうなら、そうするだろう'],
  ['might','ひょっと','ひょっとすると、そうなるかも']
 ];
+// Free composition and the finished rail must agree on allowed choices.
+export function selectableModals(m){
+ const ids=new Set(allowedModals({...m,qfree:true}).map(x=>x.id));
+ for(const [id] of compass){
+   const sample={...m};setModal(sample,id);
+   if(!allowedTenses(sample,{kind:'main'}).length)ids.delete(id);
+ }
+ return ids;
+}
 export const isWheelModal=id=>compass.some(item=>item[0]===id);
 const words=Object.fromEntries(compass.map(([k,v])=>[k,v]));
 export const modalLabel=id=>words[id]||'';
@@ -93,14 +102,13 @@ function openWheel(trigger,m,accept,opts,ev){
  const isQ=opts.before||m.q;
  // An explicit lookup uses the same grammar as a typed word. The course
  // level still controls suggested words, automatic lessons and tenses.
- const candidates=new Set(allowedModals({...m,qfree:true}).map(x=>x.id));
+ const candidates=selectableModals(m);
  const options=compass.map(([id,txt,hint],i)=>{
    const b=node(board,'button','mw-choice');
    b.dataset.modalChoice=id;b.setAttribute('aria-label',id+'　'+hint);
    b.style.left=pos[i][0]+'%';b.style.top=pos[i][1]+'%';
    b.setAttribute('aria-pressed',String(id===initial));
-   const sample={...m};setModal(sample,id);
-   b.disabled=!candidates.has(id)||!allowedTenses(sample,{kind:'main'}).length;
+   b.disabled=!candidates.has(id);
    vignette(b,id);node(b,'b','',id);node(b,'small','',txt);
    return b;
  });

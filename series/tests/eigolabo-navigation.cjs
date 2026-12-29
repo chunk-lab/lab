@@ -41,6 +41,44 @@ async function check(browser,app,width){
    assert.equal(await page.locator('.eg-more').count(),1);
    assert.equal(await page.locator('.eg-recover,.slact:visible').count(),0);
  }
+ // Cold start, before any route or reset, even with a legacy preference.
+ await page.waitForSelector('[data-orb=i]');await draft(/だれ/);
+ const orb=k=>tap('[data-orb="'+k+'"]');
+ const pick=word=>page.getByText(word,{exact:true}).filter({visible:true}).first().tap();
+ const lookup=async word=>{
+   await tap('.quick-lookup');await page.locator('#slot input:visible').last().fill(word);await pick(word);
+ };
+ const suggest=key=>tap('[data-suggest="'+key+'"]');
+ const adjective=async (subject,w)=>{await orb(subject);await orb('be');await lookup(w)};
+ const verb=async w=>{await orb('i');await orb('do');await lookup(w)};
+ await adjective('it','important');
+ await suggest('first-prep');await pick('me');await draft(/important.*for me/s);
+ await tap('.follow-next');
+ assert.equal(await page.locator('.story-rail [data-follow]').first().getAttribute('data-follow'),'adj-to');
+ await tap('.story-rail [data-follow="adj-to"]');await pick('study');await pick('English');
+ await draft(/important.*for me.*to.*study.*English/s);
+ await tap('.pic-finish');await page.waitForSelector('#app.lab-wide');
+ assert.match(await page.locator('#app').innerText(),/わたしが英語を勉強するのは大切だ/);
+ await tap('.eg-restart');
+ await verb('want');await page.waitForSelector('[data-suggest=vc-to]');
+ await pick('人を選ぶ');await pick('him');await suggest('caus-to');await pick('run');
+ await draft(/want.*him.*to.*run/s);
+ await tap('.eg-restart');await verb('enjoy');await suggest('vc-ing');await pick('running');
+ await draft(/enjoy.*running/s);
+ await tap('.eg-restart');await adjective('i','good');await suggest('first-prep');
+ await pick('…ing');await pick('running');await pick('このまま');await draft(/good.*at running/s);
+ await tap('.eg-restart');await orb('i');await page.waitForSelector('.mw-bubble');
+ await orb('be');await orb('happy');await page.waitForSelector('[data-suggest=adj-to]');
+ await tap('.pic-finish');await page.getByText(/文を変化させて/).first().tap();
+ const bar=page.locator('#dkpanel .dkmb');await bar.waitFor();
+ assert.ok(await bar.evaluate(b=>b.scrollWidth<=b.clientWidth&&Array.from(b.children).every(x=>x.scrollWidth<=x.clientWidth+1)));
+ const pos=async i=>{const r=await bar.locator('[data-i="'+i+'"]').boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
+ await page.mouse.move(...await pos(1));await page.mouse.down();
+ await page.waitForSelector('#dkpanel .dkbub:visible');
+ await page.mouse.move(...await pos(6),{steps:8});await page.mouse.up();
+ assert.match(await page.locator('#app').innerText(),/I\s*can.*be.*happy/s);
+ await bar.locator('[data-i="0"]').tap();
+ assert.equal(await bar.locator('[aria-pressed=true]').innerText(),'ー');
  await menu('home');
  await tap('[data-orb=i]');
  // Make exactly one picture render fail. No fallback to the classic editor.

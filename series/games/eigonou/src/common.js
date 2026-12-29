@@ -41,6 +41,7 @@ export function sayJa(t){   /* 問題の日本語を読む(日本語の声がな
 export let _tt; export function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(()=>el.classList.remove('on'),2200); }
 
 // ================= NAV / SETTINGS / SETS / REGISTER =================
+import ewt from './picture/ewt.json';
 export function renderSettings(){
  const S=SET(); const seg=(k,opts)=>`<div class="seg big">${opts.map(([v,l])=>`<button class="${S[k]===v?'on':''}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
  const tg=(k,l)=>`<label class="tgl"><input type="checkbox" data-tk="${k}" ${S[k]?'checked':''}><span>${l}</span></label>`;
@@ -49,6 +50,10 @@ export function renderSettings(){
  <section><h3>単語のレベル</h3><p class="note">選んだ級までの単語が中心に出ます。よく使う単語ほど出やすくなります。</p>${seg('level',[[1,'3級まで'],[2,'準2級まで'],[3,'2級まで'],[4,'それ以上も']])}<p class="note">英検の級との対応はおおよその目安です（CEFR A1≒3級、A2≒準2級、B1≒2級）。</p></section>
  <section><h3>候補の言葉</h3><p class="note">音声と、上にできていく文はいつも英語です。</p>${seg('lang',[['ja','日本語'],['en','English'],['both','両方']])}</section>
  <section><h3>選んだあと、動きを見せる時間</h3>${seg('beat',[['long','たっぷり'],['mid','ふつう'],['off','なし']])}</section>
+ <details><summary>つづき予測のデータと利用条件</summary>
+ <p>UD English Web Treebank 2.17 の文法注釈を語・構文別に集計しました。原文は含みません。集計表は CC BY-SA 4.0 で提供します。</p>
+ <p>${ewt.credit}</p><a href="${ewt.source}" target="_blank" rel="noopener">出典</a> ・ <a href="${ewt.license}" target="_blank" rel="noopener">CC BY-SA 4.0</a>
+ <button id="ewt-data">集計表を保存</button></details>
  <section>${tg('adv','詳細設定を表示する')}</section>
 ${S.adv?`<div class="advset">
  <section><h3>キャンバスの文</h3>${tg('canvasJa','キャンバスの文に日本語訳をつける')}</section>
@@ -59,6 +64,11 @@ ${S.adv?`<div class="advset">
  <section><h3>単語リストの出典</h3><p class="note">単語のレベル分けに『CEFR-J Wordlist Version 1.6』東京外国語大学投野由紀夫研究室（http://www.cefr-j.org/download.html より2026年9月ダウンロード）を利用しています。日本語の意味・活用・使い方の情報はこのゲーム用に付け加えたものです。</p></section>
  <section><h3>色のきまり</h3><div class="legend">${[['subj','noun','だれが・なにが（主語）','Ken'],['pred','verb','する・ある（動詞・助動詞）','eats / can / is'],['obj','noun','だれを・なにを（目的語）','an apple'],['iobj','noun','だれに（間接目的語）','her'],['state','adj','どんなだ（補語）','happy'],['place','adv','どこで','in the park'],['time','adv','いつ','every day'],['freq','adv','どうやって（ようす）','quickly'],['lead','conj','つなぐ言葉','when / who / to'],['q','wh','きく言葉','What / Where']].map(([t,p,a,b])=>`<div class="lg"><span class="ck pos-${p}" data-cat="${t}"><span class="en">${b}</span></span><span>${a}</span></div>`).join('')}</div><p class="note">主語は色つきの塗りつぶし、ほかは枠で見分けます。色は文の骨組み(主語・動詞・目的語・補語)だけ。どこで・いつ・ようすなどの付け足しは同じ灰色で、小さな札(どこ・いつ…)で見分けます。熟語・慣用句は、紺の二重線の枠で囲みます。</p></section>
 </div>`:''}`;
+ $('#ewt-data').onclick=()=>{
+   const a=document.createElement('a');a.download='ewt-frequencies.json';
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(ewt)],{type:'application/json'}));a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ };
  { const bo=$('#btOpen'); if(bo) bo.onclick=()=>{ ENV.batchUI&&ENV.batchUI.open(); }; }
  $('#settings').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ let v=b.dataset.v; if(b.dataset.k==='rate'||b.dataset.k==='level') v=+v; S[b.dataset.k]=v; save(); renderSettings(); if(b.dataset.k==='slv' && typeof resetAll==='function'){ APP.level=String(v); resetAll(); } });
  $('#settings').querySelectorAll('[data-tk]').forEach(b=>b.onchange=()=>{ S[b.dataset.tk]=b.checked; save(); if(b.dataset.tk==='adv') renderSettings(); });

@@ -1,3 +1,4 @@
+import {evaluation} from './predict.js';
 import {relation} from './concept.js';
 import {APP} from '../play.js';
 import {applyPlace} from './choices.js';
@@ -197,7 +198,8 @@ function phrase(m,head,adj,box,edit,initial,scope){
  if(location)adj=null;
  const accepts=p=>Object.prototype.hasOwnProperty.call(relations,p)&&(!location||spatial.test(p));
  const preferredPrep=SPREP[adj?.id]?.p;
- const best=adj?[preferredPrep,...(preferred[adj.en]||'').split(' ')]:head?['of','with','in','on','at','from','for','by']:[];
+ const forAction=m.subj==='p:it'&&adj&&evaluation.test(adj.en);
+ const best=adj?[forAction?'for':null,preferredPrep,...(preferred[adj.en]||'').split(' ')]:head?['of','with','in','on','at','from','for','by']:[];
  const step=clauseMenu(box),prefix=head?.en||adj?.en||'';
  function start(){
    const rows=rank(Object.entries(relations).filter(([p])=>accepts(p)).map(([p,ja])=>[p,'〜'+ja,p]),best);
@@ -236,11 +238,13 @@ function phrase(m,head,adj,box,edit,initial,scope){
          commit:c=>{
            const en=genClause(c,{kind:'comp',key:'comp',head:m.subj}).map(t=>t.en).join(' ');
            const ja=jaClause(c,{kind:'comp'}).replace(/[。？]$/,'');
-           set(p,{en,ja,action:true});
+           set(p,{en,ja,action:true,verb:predV(c)?.en});
          }});
      }else if(p==='between'&&!one&&!x.en.includes(' and '))target(p,x);
      else edit(()=>set(p,one?{en:one.en+' and '+x.en,ja:one.ja+'と'+x.ja,end:one.end}:x));
    }
+   if(forAction&&p==='for')rows.sort((a,b)=>Number(person(b[2]))-Number(person(a[2])));
+   if(acceptsIng&&adj&&best.includes(p)&&!forAction)rows.unshift(['…ing','動き','ing']);
    step(title,one?'もうひとつは？':'だれ・なに？',rows.concat(when),choose,back,true);
    prepPad(box,p,{
      8:()=>target(p,one),0:describe,1:()=>chooseRows(people,'だれ？'),2:()=>chooseRows(nouns,'なにを基準に？'),
@@ -261,6 +265,12 @@ function phrase(m,head,adj,box,edit,initial,scope){
      else if(x.place?.nounPost)ja=x.ja;
      else if(!x.action)ja=x.ja+(end||relations[p].replace(/で$/,'')+'の');
      post(m,head,{en,ja});return;
+   }
+   if(forAction&&p==='for'&&!timed&&isPerson(x.ref)){
+     m.sobj=null;
+     m.prepObj={p,en,ja:x.ja+'にとって',ref:x.ref,role:'sobj',actor:true,adjId:adj.id};
+     if(m.subs.comp?.c?.vform!=='to')delete m.subs.comp;
+     return;
    }
    const match=!timed&&best.includes(p);
    if(match){
@@ -287,6 +297,7 @@ function phrase(m,head,adj,box,edit,initial,scope){
      m.with=null;
    }
    const pp={p,en,ja,ref:x.ref,role};
+   if(x.verb)pp.actionVerb=x.verb;
    if(match)m.prepObj={...pp,adjId:adj.id};
    else (m.phrases||={})[role]=pp;
  }
@@ -353,8 +364,8 @@ export function adjunctActions(m,kind){
  if(kind==='main'&&adj&&(!m.degree||m.degree==='very')){
    const generic=m.subj==='p:it'||/^(easy|hard|difficult|safe|dangerous|fun|simple|impossible|possible)$/.test(s.en);
    const action=(form,top,label,ex)=>add('adj-'+form,label,s.en+' '+ex,(box,edit)=>
-     compose(box,edit,m,{kind:'comp',form,adj,top,generic:generic&&form==='to',title:s.en+(form==='to'?' to':'')}));
-   if(TO.test(s.en)||m.intens==='too')action('to',generic?task:seeing,'to ＋ 動詞',generic?'to read':'to see …');
+     compose(box,edit,m,{kind:'comp',form,adj,top,generic:generic&&form==='to',title:s.en+(m.prepObj?.actor?' '+m.prepObj.en:'')+(form==='to'?' to':'')}));
+   if(TO.test(s.en)||generic&&evaluation.test(s.en)||m.intens==='too')action('to',generic?task:seeing,'to ＋ 動詞',generic?'to read':'to see …');
    if(ING.test(s.en))action('ing',living,'動詞 ＋ ing',s.en==='busy'?'working':'living …');
  }
  const hs=heads(m,s);

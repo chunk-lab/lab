@@ -128,7 +128,7 @@ export function createStroke(){
        if(ev.pointerId!==t.id)return;
        try{
          if(ok){
-           ev.preventDefault();ev.stopPropagation();track(ev,true);
+           ev.preventDefault();ev.stopPropagation();consumeGestureClick(root);track(ev,true);
            if(live)t.onTouch?.(false,true);
          }
        }finally{cancel()}
@@ -148,4 +148,18 @@ export function createStroke(){
    return tab;
  }
  return {mount,cancel,dispose(){cancel();board=null}};
+}
+
+export function consumeGestureClick(owner){
+     // The gesture commits on pointerup. Its native click can otherwise hit
+     // the newly drawn actor and select the subject again on touch screens.
+     const clicks=new AbortController(),once={capture:true,signal:clicks.signal};
+     const clear=()=>clicks.abort();
+     window.addEventListener('pointerdown',clear,once);
+     window.addEventListener('click',click=>{
+       if(!click.isTrusted||!click.detail)return;
+       if(owner.contains(click.target)){click.preventDefault();click.stopImmediatePropagation()}
+       clear();
+     },once);
+     setTimeout(clear,550);
 }

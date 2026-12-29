@@ -96,7 +96,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
  function finish(){
    edit(()=>{
      if(commit){commit(c);return}
-     if(adj){m.sobj=null;if(m.prepObj?.role==='sobj')delete m.prepObj}
+     if(adj){m.sobj=null;if(m.prepObj?.role==='sobj'&&!(form==='to'&&m.prepObj.actor))delete m.prepObj}
      if(want){
        setModal(m,'want');
        Object.assign(m,{pred:c.pred,obj:c.obj,useObj:c.useObj,iobj:null,oadj:null,poss:null,freeObj:false});
@@ -121,7 +121,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,commit,title,t
  function verbs(title,back){
    c.pred=null;c.obj=null;c.place=null;c.useObj=false;delete c.phrases;
    // The reader in 'It is easy to read a book' is a generic person.
-   const subj=generic?'p:i':c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
+   const subj=generic?(m.prepObj?.actor?m.prepObj.ref:'p:i'):c.subj||inherited(),ctx={...c,subj},agr=agrOf(subj);
    const finite=kind==='conj'||kind==='rel'||kind==='comp'&&!vc;
    const shape=finite?c.tense:form==='ing'?'ing':'base';
    const list=[];

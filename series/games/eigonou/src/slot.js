@@ -1,4 +1,4 @@
-import {bindModalWheel,modalLabel} from './picture/modalWheel.js';
+import {modalLabel,selectableModals} from './picture/modalWheel.js';
 import { set_renderScene, set_render } from './play.js';
 import { DB, SET, save, say, toast } from './common.js';
 import { allowedTenses, CJ, FRONTS, FRP, FRT, LEADF, LEX, MD, MN, MODALS, N, P, PL, ST, T, TM, V, agrOf, allowedModals, cap, genClause, needsObj, newClause, nounTags, predS, predV, sentenceComplete, sentenceJa, sentenceParts, sentenceText, setModal } from './engine.js';
@@ -374,6 +374,14 @@ export function dkKind(sel){ const m=sbM(); if(sel==='S') return 'subj'; return 
 export function dkCands(kind){ const m=sbM(); const cur=kind==='subj'?m.subj:kind==='state'?(m.pred&&m.pred.id):m.obj; let L=[]; try{ L=reelCands(kind,m)||[]; }catch(e){} return L.filter(x=>x&&x!==cur); }
 export function dkSugHtml(kind,q){ q=String(q||'').toLowerCase().trim(); let L=dkCands(kind); if(q) L=L.filter(r=>dkWordMatch(reelLabel(kind,r),q)); else L=L.filter(r=>/^t:/.test(r)).concat(L.filter(r=>!/^t:/.test(r))).slice(0,3);
  return L.slice(0,3).map(r=>'<span class="mbstop dksg1" data-ref="'+sbEsc(r)+'"><b>'+sbEsc(reelLabel(kind,r))+'</b></span>').join(''); }
+const DK_MB = [[null,'ふつう'],['might','ひょっと'],['may','かも'],['will','きっと'],['must','ちがいない'],['could','できるかも'],['can','できる'],['should','ほうが'],['would','もしも']];
+function finishedRail(m){
+ const al=selectableModals(m);
+ return '<div class="dkmb" role="group" aria-label="助動詞">'+DK_MB.map(([id,ja],i)=>{
+   const ok=!id||al.has(id),on=(m.modal||null)===id;
+   return '<button type="button" class="dkd '+(on?'on ':'')+(ok?'':'off')+'" data-i="'+i+'" aria-pressed="'+on+'" aria-disabled="'+!ok+'" aria-label="'+(id||'なし')+' '+ja+'">'+(id||'ー')+'</button>';
+ }).join('')+'</div>';
+}
 export function dkModalRail(m){
  const active=modalLabel(m.modal);
  const value=active?m.modal:'助動詞';
@@ -389,12 +397,13 @@ export function sbDockHtml(m,inline=false){
  const SG=things.includes(cur)||/^t:/.test(m.subj)?things:people;
  const pv=predV(m), ps=predS(m);
  const mc=m.modal||null;
- let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(modalLabel(mc)||'ふつう')+'</small></div>';
+ let h='<div class="dk2'+(APP.dkDrag?' drag':'')+'"><div class="dkbub"><b>'+sbEsc(mb(mc))+'</b><small>'+sbEsc(DK_MB.find(x=>x[0]===mc)?.[1]||modalLabel(mc)||'ふつう')+'</small></div>';
  // 1) 主語バー
  h+='<div class="dkr"><span class="dklab n">'+(SG===things?'何が':'だれが')+'</span><div class="subjbar dkpills">'+SG.map(id=>{ let ok=true; try{ ok=pv?verbFitsSubj(Object.assign({},m,{subj:'p:'+id}),pv):ps?stateFitsSubj(Object.assign({},m,{subj:'p:'+id}),ps):true; }catch(e){} if(m.than==='p:'+id||m.mthan==='p:'+id) ok=false; if(cur===id) ok=true; return '<span class="mbstop '+(cur===id?'on ':'')+(ok?'':'off')+'" '+wire('p:'+id,()=>{ if(ok) finSubj('p:'+id); else toast('この文では使えません'); })+'><b>'+sbEsc(N('p:'+id).en)+'</b></span>'; }).join('')+'</div></div>';
  // 2) 助動詞の円 ＋ 否定・疑問・受身
  const tg=(k,lab,on,ok)=>'<span class="dkt '+(on?'on ':'')+(ok?'':'off')+'" '+wire(k,()=>{ if(ok) finToggle(k); else toast('この文では使えません'); })+'>'+lab+'</span>';
- h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+dkModalRail(m)+'</div>';
+ h+='<div class="dkr">'+tg('neg','否定',!!m.neg,true)+tg('q','疑問',!!m.q,true)+tg('pass','受身',!!m.passive,passOk(m))+(inline?dkModalRail(m):'')+'</div>';
+ if(!inline)h+=finishedRail(m);
  return h+'</div>'; }
 
 
@@ -410,8 +419,6 @@ export function dkSync(){ const cv=document.getElementById('canvas'), app=docume
  let st=document.getElementById('dkstrip'); if(!st){ st=document.createElement('div'); st.id='dkstrip'; st.textContent='＋ 文を変化させてあそぶ'; cv.appendChild(st); st.onclick=e=>{ e.stopPropagation(); const f=APP.reelFA&&APP.reelFA.jaok; if(f) f(); }; st.addEventListener('pointerdown',e=>e.stopPropagation()); }
  const tl=document.getElementById('tline'), bars=pn.querySelector('#dkbars');
  if(open){ pn.hidden=false; const fb=document.querySelector('#scene .finbar'); if(fb) bars.replaceChildren(fb);
-  const m=APP.S.main;
-  bindModalWheel(bars.querySelector('.mw-trigger'),m,id=>{if(APP.finished&&APP.S.main===m&&(m.modal||null)!==id)finModal(id)});
   if(tl&&tl.parentNode!==pn) pn.insertBefore(tl,bars); }
  else { pn.hidden=true; bars.replaceChildren(); if(tl&&tl.parentNode!==cv&&(fin||!tl.closest('.lab-timebar'))) cv.appendChild(tl); }
  // 連続練習は絵の外。時制パネルを閉じても同じボタンを残す。
@@ -554,6 +561,32 @@ SB.dk=[];
 onDoc('click',e=>{ const t=e.target.closest&&e.target.closest('[data-dk]'); if(t&&SB.dk[+t.dataset.dk]){ e.stopPropagation(); SB.dk[+t.dataset.dk](); return; } const s=e.target.closest&&e.target.closest('.dksg1'); if(s){ const k=s.parentNode&&s.parentNode.dataset.sg; if(k) dkApply(k,s.dataset.ref); } },true);
 onDoc('input',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('dkinp')){ const b=e.target.parentNode.querySelector('.dksg'); if(b) b.innerHTML=dkSugHtml(e.target.dataset.k,e.target.value); } });
 onDoc('keydown',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('dkinp')&&e.key==='Enter'){ const k=e.target.dataset.k, q=e.target.value.trim(); if(!q) return; const f=e.target.parentNode.querySelector('.dksg1'); if(f){ dkApply(k,f.dataset.ref); return; } if(k==='obj'){ const ref=sbRef('O',sbText('O',{noun:q,det:'auto',adj:[]})); if(ref){ dkApply('obj',ref); return; } } toast('「'+q+'」は読めませんでした（ことば登録へ）'); } });
+// The rail is redrawn on every choice. Capture on its stable parent.
+(function(){
+ let pointer=null;
+ const set=i=>{
+   const m=sbM(),id=DK_MB[i]?.[0];
+   if(!APP.finished||id===undefined||id===(m.modal||null)||id&&!selectableModals(m).has(id))return;
+   finModal(id,true);
+ };
+ const pick=x=>{
+   const stops=document.querySelectorAll('#dkbars .dkmb .dkd');
+   for(let i=0;i<stops.length;i++)if(x<=stops[i].getBoundingClientRect().right||i===stops.length-1){set(i);return}
+ };
+ onDoc('pointerdown',e=>{
+   const rail=e.target.closest?.('#dkbars .dkmb');
+   if(!rail||pointer!==null||!e.isPrimary||e.button!==0)return;
+   pointer=e.pointerId;APP.dkDrag=true;rail.closest('.dk2').classList.add('drag');
+   rail.closest('#dkpanel').setPointerCapture(pointer);pick(e.clientX);
+ },true);
+ onDoc('pointermove',e=>{if(pointer===e.pointerId)pick(e.clientX)},true);
+ const up=e=>{
+   if(e.pointerId!==pointer)return;
+   pointer=null;APP.dkDrag=false;document.querySelector('#dkbars .dk2')?.classList.remove('drag');
+ };
+ for(const k of ['pointerup','pointercancel','lostpointercapture'])onDoc(k,up,true);
+ onDoc('click',e=>{const b=e.target.closest?.('#dkbars .dkd');if(b&&!e.detail)set(+b.dataset.i)},true);
+})();
 (function(){ const o=renderScene; set_renderScene(function(){ const r=o.apply(this,arguments); try{ dkSync(); }catch(e){} return r; }); })();
 SB_CATS = [['cond','条件'],['idm','慣用句'],['col','口語'],['plc','どこで'],['tm','いつ']];
 SB_XL = [['me','わたし'],['you','あなた'],['him','彼'],['her','彼女'],['us','わたしたち'],['them','彼ら'],['the weather','天気'],['the news','ニュース'],['the teacher','先生'],['my mom','母'],['the map','地図']];
