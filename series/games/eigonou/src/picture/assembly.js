@@ -63,11 +63,13 @@ export function createAssembly(){
    skip.setAttribute('aria-label','役割の演出を送る');
    chip.classList.add('arriving');
    const stretch='translate(-50%,-50%) ';
-   const duration=prefs.assembly==='slow'?1570:820;
+   // Keep reading time independent of the entrance and flight.
+   const enter=150,hold=prefs.assembly==='slow'?3000:1500,travel=480;
+   const duration=enter+hold+travel;
    const flight=hint.animate([
      {transform:stretch+'scale(.74)',opacity:0},
-     {transform:stretch+'scale(1)',opacity:1,offset:.14},
-     {transform:stretch+'scale(1)',opacity:1,offset:.57,easing:'cubic-bezier(.4,0,.35,1)'},
+     {transform:stretch+'scale(1)',opacity:1,offset:enter/duration},
+     {transform:stretch+'scale(1)',opacity:1,offset:(enter+hold)/duration,easing:'cubic-bezier(.4,0,.35,1)'},
      {transform:stretch+'translate('+dx+'px,'+dy+'px) scale('+end.width/hint.offsetWidth+','+end.height/hint.offsetHeight+')',opacity:1}
    ],{duration,fill:'forwards'});
    const stop=()=>finish(false);

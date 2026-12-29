@@ -73,6 +73,12 @@ async function check(browser,app,width){
    await tap('.scene-tools .scene-back');await page.waitForSelector('[data-orb=i]');
    await menu('settings');await tap('[data-k=assembly][data-v=slow]');
    await menu('make');await orb('i');await page.waitForSelector('.role-flight');
+   const readTime=()=>page.locator('.role-flight').evaluate(el=>{
+     const effect=el.getAnimations()[0].effect;
+     const [,a,b]=effect.getKeyframes();
+     return Math.round((b.computedOffset-a.computedOffset)*effect.getTiming().duration);
+   });
+   assert.equal(await readTime(),3000);
    await tap('.role-skip');assert.equal(await page.locator('.role-flight').count(),0);
    await orb('be');await orb('happy');await suggest('adj-to');
    await page.waitForSelector('.pending-role[data-role=V]');await lookup('help');
@@ -82,6 +88,11 @@ async function check(browser,app,width){
    assert.equal(await page.locator('.role-flight').count(),0);
    await tap('.orb-undo');await draft(/だれ/);
    await menu('settings');await tap('[data-k=assembly][data-v=normal]');await menu('make');
+   await orb('i');assert.equal(await readTime(),1500);
+   await page.waitForTimeout(1050);
+   assert.match(await page.locator('.role-flight').innerText(),/どうする/);
+   await orb('be');assert.match(await page.locator('.role-flight').innerText(),/どんな/);
+   await tap('.eg-restart');
  }
  const adjective=async (subject,w)=>{await orb(subject);await orb('be');await lookup(w)};
  const verb=async w=>{await orb('i');await orb('do');await lookup(w)};
