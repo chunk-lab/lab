@@ -1,3 +1,4 @@
+import {mountDictionary} from './dictionary.js';
 import {concept} from "./concept.js";
 import {swatch,sketch} from './paper.js';
 import {composeStage} from './storybook.js';
@@ -171,12 +172,13 @@ export function mountPicture(root){
    if(same)orbit.restore(menu);
    draw(slot,true);
  }
- function art(parent,row){
+ function art(parent,row,viewRole=role){
+   const role=viewRole;
    const key=row.key, motion=role==='V'&&Object.prototype.hasOwnProperty.call(previews,key);
    const who=row.person||({me:'i',him:'he',her:'she',us:'we',them:'they',you:'you'})[role==='R'?key:''];
    const identity=!who&&['S','O','R'].includes(role)&&row.ref?.startsWith('p:')&&!row.raw?.animal&&profile(row.en);
    const prop=/^(football|baseball|basketball)$/.test(key)?'':labParts.prop(key);
-   const trait=role==='C'?dataFor().traits:null;
+   const trait=role==='C'?subjectTraits(sbM().subj):null;
    const example=trait?.kind==='thing'&&trait.keys.includes(key);
    const expression=role==='C'&&rig.moods.includes(key)&&trait?.kind!=='thing';
    const figure=identity||who||motion||example||expression||['ball','box','apple','book','flower'].includes(prop);
@@ -380,7 +382,15 @@ export function mountPicture(root){
      const panel=element(el,'div','pic-home');
      panel.classList.toggle('unfinished',!ready);panel.dataset.position=role;panel.dataset.frame=SB.pend||'';
      const circles=mode==='first'&&orbit.supports(role,m);
-     ENV.editor?.picker(!circles);
+     const dictionary=()=>mountDictionary(panel,{
+       questions:()=>orbit.questionsFor(m,scene,()=>draw(slot,true)),
+       role,m,scope:orbit.scope(m),art,guard,commit,select,edit,stop:()=>scene?.stopVoice(),
+       motion(g,key,ph){
+         if(!Object.hasOwn(previews,key))return false;
+         previewPic(g,(previous?.cast?.[0]||'i').replace('Peer',''),key,ph,key==='kick'?60:84,143,.405,previous?.wardrobe?.subj?.[0]);
+         return true;
+       }
+     });
      if(circles){
      if(d)d.focus=explicit&&previous?.identity===d.identity&&slotKey[role]?slotKey[role]:draftFocus(previous,d,SB.r,SB.sub,'verb');
      previous=d;
@@ -393,6 +403,7 @@ export function mountPicture(root){
        clear:sbReset,
        finish:()=>{if(ready){scene?.stopVoice();sbOpen();sbDraw()}}
      });
+     dictionary();
      return true;
    }
    const bar=element(panel,'div','pic-top');
@@ -442,6 +453,7 @@ export function mountPicture(root){
        composeStage({panel,foot:end,top:bar,field,controls:panel.querySelector('.orb-bar'),btn:button,ready,role,page:'list'});
        if(mode==='dict')field.scrollTop=field.scrollHeight;
      }
+     dictionary();
      if(d){scene.preview(d,stage);if(explicit&&role==='V'&&m.pred)scene.replay()}
      return true;
    }catch(e){failed(e);return false}

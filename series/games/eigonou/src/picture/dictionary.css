@@ -1,0 +1,55 @@
+.ct-eigo #slot .pic-home .pic-footer button.quick-lookup:not(.in-menu){
+ position:relative;touch-action:none;flex:0 0 48px;height:44px;background:#204e77;color:white;border:0;font-size:15px;padding:0;overflow:visible
+}
+.lex-hint{position:absolute;right:0;bottom:110%;background:#133552;color:white;border-radius:12px;padding:10px;z-index:30}
+.ct-eigo #slot dialog.lex{
+ color:#173652;background:#fffaf0;width:min(448px,97vw);height:min(630px,93dvh);max-height:96dvh;max-width:98vw;
+ margin:auto;padding:10px;border:0;border-radius:20px;box-sizing:border-box;box-shadow:0 8px 40px #1234;overflow:auto
+}
+.ct-eigo #slot .lex[open]{display:flex;flex-direction:column;gap:6px}
+.lex::backdrop{background:#102b47a1}
+.ct-eigo #slot .pic-home:has(.lex[open])>:not(.lex){visibility:hidden}
+.ct-eigo #slot .lex :is(.lex-head,.lex-row,.lex-tabs,.lex-pages,.lex-tools){display:flex;align-items:center;gap:5px;justify-content:space-between;flex:none}
+.ct-eigo #slot .lex button{min-height:38px;padding:3px 7px;font-size:14px}
+.ct-eigo #slot .lex .pic-type{flex:1;min-width:0;border-radius:11px;padding:6px 10px;font-size:16px;height:40px;border:1px solid #bfd1df;background:white;color:#183858}
+.ct-eigo #slot .lex-tabs button{flex:1}
+.ct-eigo #slot .lex button[aria-pressed=true]{background:#21547c;color:white}
+.ct-eigo #slot .lex-row select{max-width:55%;font:inherit;font-weight:bold;font-size:14px;color:#1d4867;border:0;background:transparent;height:32px}
+.ct-eigo #slot .lex-row small{font-size:12px;color:#48697c}
+.ct-eigo #slot .lex-stage{display:flex;flex-direction:column;align-items:center;flex:1 1 160px;min-height:94px;justify-content:center;text-align:center;background:#fff3d6;border-radius:14px;padding:4px}
+.ct-eigo #slot .lex-stage strong{font-size:clamp(16px,4.8vw,21px);line-height:1.21;overflow-wrap:anywhere}
+.ct-eigo #slot .lex-image{flex:1;min-height:0;width:100%;position:relative}
+.ct-eigo #slot .lex-image .lex-frame{position:absolute;inset:0}
+.ct-eigo #slot .lex-image :is(canvas,svg,img,.pic-art){width:100%;height:100%;max-height:none;max-width:none;object-fit:contain}
+.ct-eigo #slot .lex .lex-tools:empty{display:none}
+.ct-eigo #slot .lex .lex-tools{overflow:auto;justify-content:flex-start}
+.ct-eigo #slot .lex .alphabet{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+.ct-eigo #slot .lex .alphabet button{min-height:32px;padding:0}
+.ct-eigo #slot .lex-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(76px,1fr));gap:5px;flex:1 0 160px;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.ct-eigo #slot .lex-grid p{grid-column:1/-1;text-align:center}
+.ct-eigo #slot .lex-grid button.pic-tile{min-width:0;min-height:0;height:auto;overflow:hidden;padding:3px;touch-action:none}
+.ct-eigo #slot .lex-grid button.aim{border-color:#168371;background:#ecfff8;box-shadow:inset 0 0 0 1px #168371}
+.ct-eigo #slot .lex-grid .pic-art{flex:1;min-height:0;position:relative;width:100%}
+.ct-eigo #slot .lex-grid .pic-art :is(canvas,svg,img){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ct-eigo #slot .lex-grid button b{font-size:16px}
+.ct-eigo #slot .lex-grid button small{font-size:13px}
+.ct-eigo #slot .lex-pages button{min-width:70px}
+.ct-eigo #slot .lex-pages span{font-size:13px}
+.ct-eigo #slot .lex-image .lex-frame{overflow:hidden}
+.ct-eigo #slot .lex-image canvas.lex-strip{width:1000%;height:100%;animation:lexStrip 1.6s steps(10) infinite}
+@keyframes lexStrip{to{transform:translateX(-100%)}}
+.ct-eigo #slot .lex-image .lex-frame{display:grid;place-items:center;grid-template:100%/100%}
+.ct-eigo #slot .lex-image .lex-crop{height:100%;aspect-ratio:174/152;overflow:hidden}
+.ct-eigo #slot .lex-image canvas.lex-strip{object-fit:fill}
+.ct-eigo #slot .lex-row select{padding:0 3px;line-height:1.3;min-height:34px;border-radius:8px;background:#edf2f8}
+.ct-eigo #slot .lex-tools:not(.alphabet) button{flex:none;white-space:nowrap}
+.ct-eigo #slot .lex-grid button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-eigo #slot .lex-grid button b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-eigo #slot .lex-tools.alphabet{touch-action:none}
+.ct-eigo #slot dialog.lex.compact{margin:0 auto;bottom:auto;gap:3px;padding:4px;max-height:100dvh}
+.ct-eigo #slot .lex.compact .lex-stage{flex-direction:row;min-height:54px;flex-basis:65px}
+.ct-eigo #slot .lex.compact .lex-image{height:100%;width:40%;flex:none}
+.ct-eigo #slot .lex.compact .lex-stage strong{flex:1}
+.ct-eigo #slot .lex.compact .lex-grid{flex-basis:108px;grid-template-rows:repeat(2,minmax(52px,1fr))}
+.ct-eigo #slot .lex.compact:has(input:focus) :is(.lex-tabs,.lex-tools){display:none}
+.ct-eigo #slot .lex.compact .lex-grid :is(b,small){line-height:1.08}

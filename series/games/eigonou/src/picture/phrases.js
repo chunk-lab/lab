@@ -29,7 +29,7 @@ export function phraseCue(m){
  return x?literal(reelLabel('verb',x.id),m):'';
 }
 
-function entries(m,focus,commit,edit,select){
+export function entries(m,focus,commit,edit,select){
  const groups={now:[],be:[],verb:[],frame:[],edge:[]};
  const add=(kind,en,ja,run,hint='',now=false)=>{
    const a={en,ja,run,hint,kind};

@@ -154,8 +154,8 @@ function gesture(surface,target,guard,{start,move,end,cancel,filter}){
 }
 export function createOrbit(){
  const stroke=createStroke();
- let sheet='',backSheet='',focus='';
- function show(key){backSheet=sheet==='next'&&key?'next':'';sheet=key}
+ let sheet='',backSheet='',focus='',initialPrep='';
+ function show(key,prep=''){initialPrep=prep;backSheet=sheet==='next'&&key?'next':'';sheet=key}
  // The native editor owns APP.active. A picture selection only changes the
  // insertion point, so opening a picker must never move APP.active.
  function scope(m=sbM()){
@@ -191,7 +191,7 @@ export function createOrbit(){
  }
  let measureHeads,subjectY=23,page='',prefix='',ask='',route='',det='the',preview='',lastWord=0;
  function reset(next){
-   sheet=backSheet='';
+   sheet=backSheet=initialPrep='';
    if(next!=='V')lastWord=0;
    if(!next||!['more','P','T','M'].includes(next))setScope('m');
    page=next==='V'&&prefix?'verbs':'';preview='';route='';
@@ -203,6 +203,15 @@ export function createOrbit(){
      const i=questions.indexOf(ask);
      return {wh:prefix==='be'&&['Which','What','Whose','How'].includes(ask)?'state':whs[i],w:ask.toLowerCase(),wj:['誰が？','どれを？',prefix==='be'?'何？':'何を？','いつ？','どこ？','どう？','なぜ？','誰のものを？'][i]};
    }
+ function queueFrame(id,scene){
+   prefix=id?'frame:'+id:'';
+   if(id)scene.speak('cue',null,MD(id).en);
+ }
+ function questionsFor(m,scene,redraw){
+   return frameChoices({...m,q:question()}).map(f=>({
+     en:f.en,ja:'疑問 · '+f.ja,run(){queueFrame(f.id,scene);page=sheet='';redraw()}
+   }));
+ }
  function afterPick(role,row){
    focus=({S:'subj',V:'verb',C:'state',O:'obj',R:'iobj',T:'time',M:'manner',P:'place'})[role]||'';
    const m=sbM();
@@ -650,8 +659,7 @@ export function createOrbit(){
      if(parent===canvas)at(b,x,y);
      if(before){
        bindModalWheel(b,{...m,q:question(),modal:pendingFrame(prefix)||null},guard(id=>{
-         prefix=id?'frame:'+id:'';
-         if(id)scene.speak('cue',null,MD(id).en);
+         queueFrame(id,scene);
          sub(!id&&ask?'aux':'');
        }),{frames:true,before:true});
        return;
@@ -1035,7 +1043,8 @@ export function createOrbit(){
      }
      const choice=variants[sheet];
      if(choice?.open){
-       message(choice.label);choice.open(box,apply);
+       message(choice.label);
+       if(sheet==='prep')choice.open(box,apply,initialPrep);else choice.open(box,apply);
        if(sheet==='clause'&&v?.fr==='cl'&&!m.subs.comp){
          const alt=['object','vc-to','vc-ing','wh-how'].map(k=>variants[k]).filter(Boolean);
          if(alt.length){
@@ -1096,6 +1105,8 @@ export function createOrbit(){
    }
    const controls=el(panel,'div','orb-bar');
    ui.timeBar(controls,m);
+   if(ready)panel.prepositionPicker=()=>paths().variants.prep?.open?
+     p=>{show('prep',p);redraw()}:null;
    const foot=el(panel,'div','pic-footer');
    const prev=()=>{
      if(route){route='';redraw();return}
@@ -1198,8 +1209,8 @@ export function createOrbit(){
    }
 
  }
- return {draw,reset,afterPick,show,onPart,scope,setScope,
-   menu:()=>({clause:scope().key,page,prefix,ask,route,det,subjectY,sheet,backSheet,focus}),
-   restore:state=>{setScope(state.clause||'m');({page,prefix,ask,route,det,subjectY,sheet,backSheet,focus}=state)},
+ return {draw,reset,afterPick,questionsFor,show,onPart,scope,setScope,
+   menu:()=>({clause:scope().key,page,prefix,ask,route,det,subjectY,sheet,initialPrep,backSheet,focus}),
+   restore:state=>{setScope(state.clause||'m');({page,prefix,ask,route,det,subjectY,sheet,initialPrep,backSheet,focus}=state)},
    cancel(){measureHeads?.disconnect();stroke.cancel()},dispose(){closeModalWheel();measureHeads?.disconnect();stroke.dispose()},supports:(role,m)=>['S','V','C','R','O','more','P'].includes(role)&&!SB.pend&&m.type==='normal'};
 }

@@ -71,6 +71,39 @@ async function check(browser,app,width){
    await page.waitForSelector('.pic-finish:visible');
    await tap('.eg-restart');
  };
+ // Use actual touch events: move between two tiles, cancel outside, repeat.
+ const touch=await page.context().newCDPSession(page);
+ const finger=async (type,selector,dx=0,dy=0)=>{
+   const box=selector&&await page.locator(selector).boundingBox();
+   await touch.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:box?[{x:box.x+box.width/2+dx,y:box.y+box.height/2+dy}]:[]});
+   if(type==='Move')await page.waitForTimeout(110);if(type==='End')await page.waitForTimeout(400);
+ };
+ const flick=async (x,y)=>{
+   await finger('Start','.quick-lookup');await finger('Move','.quick-lookup',x,y);await finger('End');
+ };
+ const tile=w=>'.lex [data-pick="'+w+'"]';
+ await flick(0,-66);await tap('.lex-tools button:first-child');
+ await page.waitForSelector('.lex-grid .pic-tile');
+ await tap('.quick-lookup');await orb('i');
+ await flick(-88,0);await tap('.alphabet button:first-child');
+ assert.equal(await page.inputValue('.lex input'),'a');
+ await tap('.quick-lookup');await tap('.quick-lookup');
+ await finger('Start',tile('walk'));await finger('Move',tile('run'));
+ await page.waitForSelector('.lex-image svg');
+ assert.match(await page.innerText('.lex-stage'),/run/);
+ await finger('Move','.lex-stage');await finger('End');
+ assert.equal(await page.locator('.lex[open]').count(),1);
+ await finger('Start',tile('run'));await finger('Move',tile('kick'));await finger('End');
+ await draft(/kick/);await tap('.eg-restart');
+ await orb('i');await tap('.quick-lookup');await page.fill('.lex input','走る');await tap(tile('run'));await line('I run.');
+ await orb('i');await lookup('watch');await lookup('TV');await line('I watch TV.');
+ await orb('i');await orb('be');await lookup('happy');await suggest('adj-to');await lookup('help');await lookup('you');await line('I am happy to help you.');
+ await orb('i');await lookup('walk');await suggest('first-prep');await lookup('school');await line('I walk to school.');
+ await orb('i');await flick(-68,-68);await page.fill('.lex input','want to');await tap(tile('want to'));await lookup('play');await orb('soccer');await line('I want to play soccer.');
+ await tap('.quick-lookup');await page.selectOption('.lex select','*');await page.fill('.lex input','run');
+ await page.waitForSelector(tile('run'));await tap('.quick-lookup');await draft(/だれ/);
+ await orb("i");await lookup("go");await tap(".quick-lookup");await page.selectOption(".lex select","A");await page.fill(".lex input","to");await page.waitForSelector(".lex-stage svg");await tap(tile("to"));await lookup("school");await line("I go to school.");
+ console.log('dictionary OK',app,width);
  await adjective('it','important');await suggest('clause');await pick('you');await pick('study');await pick('English');await line('It is important that you study English.');
  await adjective('it','possible');await suggest('clause');await pick('they');await pick('play');await pick('soccer');await line('It is possible that they play soccer.');
  await adjective('it','kind');await suggest('first-prep');await pick('you');await suggest('adj-to');await pick('help');await pick('me');await line('It is kind of you to help me.');

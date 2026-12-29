@@ -6,7 +6,7 @@ import {fwBakeEntry} from '../qfw.js';
 import {LINKV} from '../vocab_a1.js';
 import {attrJa,INTENS,LEX, MD, N, V, predV, needsObj, setModal} from '../engine.js';
 import {APP,objFits,verbFitsSubj} from '../play.js';
-import {SB,sbM,sbFr,sbNP0,sbDetOk,sbApply,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
+import {SB,sbM,sbAdjAll,sbFr,sbNP0,sbDetOk,sbApply,sbField,sbDo,sbVerbList,sbSetIobj,sbBeSet,SB_FRAMES} from '../slot.js';
 import {routeChoices,motionPaths} from '../loc.js';
 import {reelSet,reelFix,reelCands} from '../reel.js';
 import {BIGX,bigAdd,bigMake} from '../bigdict.js';
@@ -234,7 +234,7 @@ export function options(role,target=sbM()){
      const k=o.en.toLowerCase().replace(/^(the|a|an) /,'');
      if(!refs.has(k)||/^an? /.test(o.en))refs.set(k,{o,ref:tag+o.id});
    }
-   const pool=f.all();
+   const pool=role==='C'&&m.pred?.k!=='s'?sbAdjAll():f.all();
    if(v){
      // Include multi-word and big dictionary entries omitted by sbNounAll.
      // Resolve homographs by reference, never by whichever label came last.
@@ -359,15 +359,20 @@ export function options(role,target=sbM()){
 // Keep exact spellings first, including a separate word inside a longer chunk.
 // Dictionary expansion is exact and lazy. Browsing must not register
 // tens of thousands of inflections in the lesson lexicon.
+const dictionaryKinds={V:['v'],C:['a'],M:['r'],O:['p','an','n'],S:['p','an','n']};
 export function dictionaryWord(role,word){
  if(!BIGX||!/^[a-z]{2,}$/.test(word))return;
- const kinds={V:['v'],C:['a'],M:['r'],O:['p','an','n'],S:['p','an','n']}[role]||[];
+ const kinds=dictionaryKinds[role]||[];
  for(const k of kinds){
    const e=BIGX[k].find(x=>x.w===word);if(!e)continue;
+   return expanded(role,k,e);
+ }
+}
+function expanded(role,k,e){
+   const word=e.w;
    const [register,raw]=bigMake(k,e,role==='S'?'thing':'obj');
    const ref=['S','O'].includes(role)?(register==='people'?'p:':'t:')+raw.id:null;
    return {key:word,en:word,ja:raw.ja,terms:[word],raw,register,ref,data:[word,raw.ja,raw.id,role==='V'?'v':null]};
- }
 }
 // Reuse the existing noun editor for article / possessive + adjective + noun.
 // Never treat an arbitrary sentence as a dictionary entry.
@@ -421,4 +426,24 @@ export function search(rows,input,role){
    if(row&&(role!=='V'||compatibleFrame(sbM(),row.raw)&&verbFitsSubj(sbM(),row.raw)))exact.push(row);
  }
  return {hits:exact.concat(front,inside),letters};
+}
+
+// Keep the vocabulary read-only until the user actually drops on a word.
+export const normalizeQuery=s=>String(s||'').normalize('NFKC').trim().toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+export function lookupRows(rows,q,role){
+ const ja=/[^ -~]/.test(q);
+ const hits=ja?rows.filter(r=>normalizeQuery(r.ja).includes(q)):search(rows,q,role).hits;
+ const seen=new Set(hits.map(x=>x.key));
+ if(BIGX&&q&&(ja||/^[a-z]+$/.test(q))){
+   for(const k of dictionaryKinds[role]||[]){
+     for(const e of BIGX[k]){
+       if(!(ja?normalizeQuery(e.ja).includes(q):e.w.startsWith(q))||seen.has(e.w))continue;
+       const row=expanded(role,k,e);
+       if(role==='V'&&(!compatibleFrame(sbM(),row.raw)||!verbFitsSubj(sbM(),row.raw)))continue;
+       seen.add(row.key);hits.push(row);
+     }
+   }
+ }
+ if(ja)hits.sort((a,b)=>normalizeQuery(a.ja).indexOf(q)-normalizeQuery(b.ja).indexOf(q)||a.ja.length-b.ja.length);
+ return hits;
 }

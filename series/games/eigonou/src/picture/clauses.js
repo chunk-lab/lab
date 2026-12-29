@@ -59,23 +59,36 @@ export function clauseMenu(box){
    const input=document.createElement('input');
    input.type='search';input.placeholder='英語・日本語で探す';input.setAttribute('aria-label',prompt);
    if(rows.length>14||extra)grid.append(input);
-   function draw(){
-     const fixed=input.parentNode?input:titleEl;
-     while(grid.lastChild!==fixed)grid.lastChild.remove();
-     const q=input.value.trim().toLowerCase();
+   function matches(q){
      const hits=!q?rows:rows.filter(([en,ja,,base])=>(en+' '+ja+' '+(base||'')).toLowerCase().includes(q));
      if(q&&alternate&&!hits.some(r=>r[0].toLowerCase()===q)){
        const other=alternate(q);
        if(other)hits.unshift(other);
      }
      if(q)hits.sort((a,b)=>Number(b[0].toLowerCase()===q)-Number(a[0].toLowerCase()===q));
+     let extension;
      if(extra&&q&&!hits.some(([en,,,base])=>en.toLowerCase()===q||base===q)){
        const row=dictionaryWord(extra,q);
        if(row){
          const shown=extra==='O'?row.raw.en:q;
-         btn(shown,row.ja,()=>{bigAdd(row.register,row.raw);choose(row.ref||row.raw.id,shown)});
+         extension={...row,en:shown,run:()=>{bigAdd(row.register,row.raw);choose(row.ref||row.raw.id,shown)}};
        }
      }
+     return {hits,extension};
+   }
+   // A nested picker owns the unfinished clause, including its insertion point.
+   grid.dictionary={prompt,extra,find(q){
+     const {hits,extension}=matches(q);
+     const result=hits.map(([en,ja,id,base])=>({en,ja,key:typeof base==='string'&&base||en.toLowerCase(),raw:id?.raw||id?.place,run:()=>choose(id,en)}));
+     if(extension)result.unshift(extension);
+     return result;
+   }};
+   function draw(){
+     const fixed=input.parentNode?input:titleEl;
+     while(grid.lastChild!==fixed)grid.lastChild.remove();
+     const q=input.value.trim().toLowerCase();
+     const {hits,extension}=matches(q);
+     if(extension)btn(extension.en,extension.ja,extension.run);
      function more(i){
        for(const [en,ja,id,base] of hits.slice(i,i+16)){
          const button=btn(en,ja,()=>choose(id,en));

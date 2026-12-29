@@ -26,10 +26,6 @@ export function mountEditor(root,picture){
  home.setAttribute('aria-label','絵で最初から');
  const resume=button(controls,'eg-resume','絵に戻る',()=>switchTo('picture'));
  const examples=button(controls,'quick-example','例文',openExamples);
- const lookup=button(controls,'quick-lookup','辞書',()=>{
-   const target=find('#slot .quick-target');
-   if(target)target.click();else dictionary();
- });
  const more=button(controls,'eg-more','…',openMenu);
  more.setAttribute('aria-label','メニュー');
  more.setAttribute('aria-haspopup','dialog');
@@ -41,7 +37,6 @@ export function mountEditor(root,picture){
    app.dataset.editor=mode;
    resume.hidden=mode!=='classic';
    examples.hidden=!play||mode==='classic';
-   lookup.hidden=!draft();
  }
  function enter(v){
    closeMenu();
@@ -109,7 +104,7 @@ export function mountEditor(root,picture){
  }
  function dictionary(){
    if(!draft())return;
-   const quick=find('#slot .pic-top .pic-dictionary');
+   const quick=find('#slot .quick-lookup');
    if(quick)quick.click();else picture.selectRole(null,'dict');
  }
  function closeMenu(){menu?.remove();menu=null}
@@ -181,7 +176,5 @@ export function mountEditor(root,picture){
  }
  sync();
  return {get mode(){return mode},draw:picture.draw,syncScene:picture.sync,refresh(){render()},start,replace,enter,sync,switchTo,
-   picker(list){lookup.textContent=list?'絵に戻る':'辞書';},
-
    dispose(){closeMenu();dismissFuku();picture.dispose();controls.remove();pageTop.remove();find('#slundo')?.remove();find('.eg-recover')?.remove();delete app.dataset.editor}};
 }
