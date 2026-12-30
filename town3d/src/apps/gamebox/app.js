@@ -18,12 +18,13 @@ import tug from './games/tug.js';
 import shiritori from './games/shiritori.js';
 import sniper from './games/sniper.js';
 import hockey from './games/hockey.js';
+import chase from './chase/index.js';
 import race from './games/race.js';
 import party from './games/party.js';
 import boxes from './games/boxes.js';
 import billiards from './games/billiards.js';
 
-export const EN_GAMES = [shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race, phrasal, cafetalk];   // チャンクボックスは英語のゲームだけ
+export const EN_GAMES = [chase, shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race, phrasal, cafetalk];   // チャンクボックスは英語のゲームだけ
 import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
 const STARS = [race, phrasal];   // チャンクボックスの目玉。いちばん上に大きく出す
 const artUrl = (() => { try { const u = new URL('gamebox/', document.currentScript?.src || document.baseURI).href, v = window.__APP__?.build || ''; return n => `${u}${n}.webp?v=${encodeURIComponent(v)}`; } catch (e) { return n => `gamebox/${n}.webp`; } })();   // 目玉の絵は、チャンクボックスを開いたときだけ読む
@@ -263,7 +264,20 @@ export const gameboxApp = {
       const t0 = Date.now(), game = phrasal.start({ host, who: ctx.player?.look === 'ren' ? 'ren' : 'mio', start: () => act(phrasal), exit: () => P.closeOnEnd ? ctx.close() : home() });
       cur = { stop() { if (header) header.style.display = previous; game.stop(); const min = Math.round((Date.now() - t0) / 6000) / 10; if (min >= 1) ctx.emit('done', { play: 'gamebox.en', game: phrasal.id, min }); } };
     }
+    function chaseOpen() {
+      clear(); ctx.setTitle(chase.title);
+      const host = document.createElement('div'); root.appendChild(host);
+      const header = el.closest('.tw-app')?.querySelector('.tw-app-head'), previous = header?.style.display;
+      if (header) header.style.display = 'none';
+      const exit = () => P.closeOnEnd ? ctx.close() : home();
+      const game = chase.start({host, town:P.chaseTown(), sfx, ctx, exit,
+        enter: start => gate(chase, () => { if (host.isConnected) { unlockSpeech(); act(chase); start(); } }),
+        finish: info => { act(null); ctx.emit('done',{play:'gamebox.en',game:chase.id,min:Math.round(info.seconds/6)/10,...info}); }
+      });
+      cur = { stop() { if (header) header.style.display = previous; game.stop(); } };
+    }
     function setup(G) {
+      if (G === chase) return chaseOpen();
       if (G === phrasal) return phrasalOpen();
       if (G === race) return raceMenu();
       if (G === cafetalk) return cafeOpen();
@@ -333,6 +347,7 @@ export const gameboxApp = {
 
     // ================= 試合 =================
     function play(G, opp, opts) {
+      if (G === chase) return chaseOpen();
       if (G === race) return raceMenu(!!P.npc);
       clear(); ctx.setTitle(G.title); G._t0 = Date.now(); act(G);
       const two = opp === '2p', cpu = two ? null : typeof opp === 'object' ? { id: 'npc', icon: '🙂', say: ['勝負だ!', 'やられた〜', 'へへっ'], lv: 2, ...opp } : cpuOf(opp); if (cpu && !cpu.art) cpu.art = portrait(cpu.id) || null;   // opp は CPU の id か、町の住人 {name, lv}

@@ -543,7 +543,31 @@ export function mount(container, opt = {}) {
     q.oninput = () => { const v = q.value.trim().toUpperCase(); l.innerHTML = all.filter(c => !v || String(c.no) === v || (c.code && c.code.includes(v)) || c.name.includes(q.value.trim())).map(row).join('') || '<p>見つからないよ</p>'; };
   }
   const gemsNow = () => (opt.gems ? opt.gems.get() : null);   // ダイヤ(組み込み先があるときだけ表示)
-  const appHost = createAppHost({ route: (id, p) => openApp(id, p), paramsFor: (id, p) => id === 'fortune' ? { ...(p || {}), ...fortuneParams() } : id === 'home' ? (medalCheck(), { ...(p || {}), guest: hanaGuest() }) : id === 'gamebox' || id === 'amuse' ? { ...(p || {}), season: curSeason(), guest: hanaGuest() } : id === 'fishing' ? { ...(p || {}), hour: env.hour, season: curSeason(), rain: !!(env.weather && env.weather.rain > 0.2) } : p, root, bus, storage, wallet, getPlayer: () => ({ id: me.id, name: settings.name, look: settings.look }), getAudio: () => audio.get(), getNotes: () => notes.map(n => ({ ...n })), features: opt.features || [], gems: opt.gems || null, house: opt.house || null, photo: opt.photo || null, member: { paid: () => !!(opt.member?.paid?.()) || isBirthMonth(), birthday: () => isBirthMonth() }, dictUrl: opt.dictUrl || null, learn: opt.learn || null });
+  // The game runs while the normal town loop is suspended. Keep match actors separate
+  // from resident schedules, costumes, seat poses and multiplayer positions.
+  const chaseCast = new Map();
+  function chaseTown() {
+    return { scene, renderer, city,
+      actor(key) {
+        if (!chaseCast.has(key)) {
+          const look = key.split(':').pop(), ch = makeCharacter(LOOKS[look] || LOOKS.ren);
+          const fallback = ch.root.children.slice();
+          useGlb(ch, key, { height: 1.75 });
+          fallback.forEach(o => { o.visible = true; });
+          ch.glbReady?.then(() => { if (ch.glb) fallback.forEach(o => { o.visible = false; }); });
+          chaseCast.set(key, ch);
+        }
+        return chaseCast.get(key);
+      },
+      hide() {
+        const hidden = [];
+        const hide = ch => { if (ch?.root.visible) { hidden.push(ch.root); ch.root.visible = false; } };
+        hide(me.ch); residents.list.forEach(r => hide(r.ch)); peers.forEach(p => hide(p.ch));
+        return () => { for (const o of hidden) o.visible = true; };
+      }
+    };
+  }
+  const appHost = createAppHost({ route: (id, p) => openApp(id, p), paramsFor: (id, p) => id === 'fortune' ? { ...(p || {}), ...fortuneParams() } : id === 'home' ? (medalCheck(), { ...(p || {}), guest: hanaGuest() }) : id === 'gamebox' || id === 'amuse' ? { ...(p || {}), season: curSeason(), guest: hanaGuest(), chaseTown } : id === 'fishing' ? { ...(p || {}), hour: env.hour, season: curSeason(), rain: !!(env.weather && env.weather.rain > 0.2) } : p, root, bus, storage, wallet, getPlayer: () => ({ id: me.id, name: settings.name, look: settings.look }), getAudio: () => audio.get(), getNotes: () => notes.map(n => ({ ...n })), features: opt.features || [], gems: opt.gems || null, house: opt.house || null, photo: opt.photo || null, member: { paid: () => !!(opt.member?.paid?.()) || isBirthMonth(), birthday: () => isBirthMonth() }, dictUrl: opt.dictUrl || null, learn: opt.learn || null });
   APPS.forEach(a => appHost.register(a));
   appHost.register({id: 'pianoLive', title: 'ストリートピアノ', type: 'iframe', bare: true, url: pianoLiveURL});
   setEasy(en => (opt.tooEasy ? opt.tooEasy(en) : false));   // ゲーム機の単語ゲーム: やさしすぎる単語は出しにくくする
@@ -2964,6 +2988,8 @@ export function mount(container, opt = {}) {
       t(() => audio.dispose());   // 音は、まっさきに止める
       t(() => fw.dispose()); t(() => seasons.dispose()); t(() => clearBanner());
       t(() => cancelAnimationFrame(raf)); t(() => ro.disconnect()); t(() => offs.forEach(f => f())); t(() => appHost.close()); t(() => input.dispose()); t(() => hud.dispose()); t(() => net?.disconnect()); t(() => bus.clear());
+      chaseCast.forEach(ch => { ch.glbReady?.then(() => ch.glbOff?.()); });
+      chaseCast.clear();
       scene.traverse(o => { o.geometry?.dispose(); });
       places.disposeScreen();
       renderer.dispose(); renderer.forceContextLoss?.(); root.remove();
