@@ -9,7 +9,7 @@ import {related} from './related.js';
 import {mountNativeBars} from './nativeBars.js';
 import './orbit.css';
 import {composeStage} from './storybook.js';
-import {createStroke,consumeGestureClick} from './stroke.js';
+import {createStroke,claimGesture} from './stroke.js';
 import {rig} from './rig.js';
 import {finishPaper} from './paper.js';
 import {travel} from './travel.js';
@@ -135,6 +135,7 @@ function gesture(surface,target,guard,{start,move,end,cancel,filter}){
  target.addEventListener('pointerdown',guard(e=>{
    if(!e.isPrimary||e.button!==0||target.disabled||filter&&!filter(e))return;
    e.stopPropagation();e.preventDefault();
+   claimGesture(e);
    const id=e.pointerId,x=e.clientX,y=e.clientY;
    const owner=surface.closest('#slot')||surface;owner.setPointerCapture(id);
    const abort=new AbortController(),opt={signal:abort.signal,capture:true};
@@ -143,7 +144,6 @@ function gesture(surface,target,guard,{start,move,end,cancel,filter}){
      abort.abort();
      if(owner.hasPointerCapture(id))owner.releasePointerCapture(id);
      if(!ok){cancel?.();return}
-     consumeGestureClick(owner);
      end(event.clientX-x,event.clientY-y,event);
    };
    window.addEventListener('pointermove',guard(v=>{if(v.pointerId===id)move?.(v.clientX-x,v.clientY-y,v)}),opt);

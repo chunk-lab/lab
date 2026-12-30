@@ -1,4 +1,4 @@
-import {consumeGestureClick} from './stroke.js';
+import {claimGesture} from './stroke.js';
 import {frameRays,frameChoices,frameOf} from './frames.js';
 import {MD} from '../engine.js';
 import {setBarModal} from '../play.js';
@@ -178,6 +178,7 @@ function openWheel(trigger,m,accept,opts,ev){
  }
  function drag(e,first,b){
    if(tracking||!e.isPrimary||e.button!==0)return;
+   claimGesture(e);
    tracking={id:e.pointerId,x:e.clientX,y:e.clientY,first,b,moved:false};
    if(!first){e.stopPropagation();e.preventDefault();aim(b)}
    try{dialog.setPointerCapture(e.pointerId)}catch{}
@@ -203,13 +204,12 @@ function openWheel(trigger,m,accept,opts,ev){
    move(e);e.stopPropagation();e.preventDefault();
    const t=tracking;tracking=null;
    if(t.first&&!t.moved)return;
-   consumeGestureClick(root);
    if(active&&!active.disabled)commit(active);else if(t.first&&t.moved)dismiss();
  }
  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
  close.onclick=dismiss;
  dialog.addEventListener('pointerdown',e=>{
-   if(e.target===dialog){e.preventDefault();dismiss();return}
+   if(e.target===dialog){claimGesture(e);e.preventDefault();dismiss();return}
    const b=e.target.closest('[data-modal-choice]');if(b)drag(e,false,b);
  });
  for(const b of [...options,erase]){

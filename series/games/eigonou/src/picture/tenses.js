@@ -1,3 +1,4 @@
+import {claimGesture} from './stroke.js';
 import {APP,timelineTarget,updateTimeline} from '../play.js';
 
 // Move the original timeline (including its labels, icons, ticks and locks).
@@ -29,6 +30,7 @@ export function createTimeline(root,refresh,edit){
    dock.addEventListener('pointerdown',e=>{
      if(!e.isPrimary||e.button!==0||drag||e.target.closest('button'))return;
      e.preventDefault();e.stopPropagation();
+     claimGesture(e);
      const slot=dock.closest('#slot'),id=e.pointerId,initial=m.tense;
      const abort=new AbortController(),options={signal:abort.signal};
      drag={abort,el,slot,id,m,initial};APP.tlBusy=true;

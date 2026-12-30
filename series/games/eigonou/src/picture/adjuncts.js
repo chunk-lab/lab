@@ -1,3 +1,4 @@
+import {claimGesture} from './stroke.js';
 import {TO,ING,verbLinks,preferred,evaluation,judgement,actorPrep,permitsActor,nounLemma,actionNoun,nounLinks} from '../patterns.js';
 import {prepOrder,corpusPreps} from './predict.js';
 import {relation} from './concept.js';
@@ -173,6 +174,7 @@ function prepPad(box,p,go){
    const b=ev.target.closest('button');
    if(!b||!ev.isPrimary||ev.button!==0)return;
    ev.preventDefault();ev.stopPropagation();
+   claimGesture(ev);
    tracking={id:ev.pointerId,x:ev.clientX,y:ev.clientY,tap:b.dataset.prepDir};
    nav.setPointerCapture(ev.pointerId);aim(ev);
  };

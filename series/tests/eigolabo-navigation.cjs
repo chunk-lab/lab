@@ -4,6 +4,89 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+// Exercise real touch sequences rather than synthesising a button click.
+async function checkContacts(page,app){
+ const touch=await page.context().newCDPSession(page);
+ const reset=()=>page.locator('.eg-restart').tap();
+ const cue=page.locator('.role-flight');
+ const wait=ms=>page.waitForTimeout(ms);
+ const role=async re=>{
+   await cue.waitFor({state:'visible'});
+   assert.match(await cue.innerText(),re);
+ };
+ await role(/だれ/);
+ await page.evaluate(()=>{
+   window.crossed=[];
+   document.addEventListener('click',e=>{
+     if(e.isTrusted&&e.detail&&e.target.closest('[data-orb]'))crossed.push(e.target.closest('[data-orb]').dataset.orb);
+   },true);
+ });
+ const center=async key=>{
+   const r=await page.locator('[data-orb="'+key+'"]').boundingBox();
+   return {x:r.x+r.width/2,y:r.y+r.height/2};
+ };
+ const send=(type,p)=>touch.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:p?[p]:[]});
+ for(const duration of [200,500,1000,2000]){
+   const p=await center('i');
+   await send('Start',p);
+   await wait(90);await role(/だれ/);
+   await send('Move',{x:p.x+3,y:p.y-2});
+   await wait(duration-90);
+   assert.equal(await page.locator('[data-orb=be]:visible').count(),0);
+   await send('End');await wait(320);
+   await role(/どうする/);
+   assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');
+   await reset();
+ }
+ const p=await center('i');
+ await send('Start',p);await wait(160);await send('Cancel');await wait(50);
+ assert.equal(await page.locator('[data-orb=i]:visible').count(),1);
+ // Two genuine presses at identical coordinates, no debounce interval.
+ for(let n=0;n<2;n++){
+   await send('Start',p);await wait(76);await send('End');
+ }
+ await role(/どんな/);
+ assert.match(await page.locator('.pic-line').innerText(),/am/);
+ await reset();
+ for(const long of [false,true]){
+   await send('Start',p);await wait(110);
+   const you=await center('you');
+   if(long){
+     for(const f of [.3,.55,.8,1]){
+       await send('Move',{x:p.x,y:p.y+(you.y-p.y)*f});await wait(66);
+     }
+     await wait(380);
+   }else await send('Move',{x:p.x,y:p.y-42});
+   await send('End');await wait(230);
+   await role(/どうする/);
+   assert.match(await page.locator('.pic-line').innerText(),/You/i);
+   await reset();
+ }
+ // Move deliberately through You and back onto be in one stroke.
+ await send('Start',p);await wait(100);
+ const up=await center('you');
+ await send('Move',up);await wait(180);
+ await role(/どうする/);
+ const be=await center('be');
+ await send('Move',be);await wait(100);await send('End');await wait(230);
+ await role(/どんな/);
+ assert.match(await page.locator('.pic-line').innerText(),/are/);
+ await reset();
+ assert.deepEqual(await page.evaluate(()=>crossed),[]);
+ // A slow host must not use up the initial prompt behind its loading layer.
+ await page.evaluate(()=>{
+   const cover=document.createElement('div');
+   cover.className='md-preload';cover.id='test-loader';
+   cover.style.cssText='position:fixed;inset:0;background:white;z-index:99999';
+   document.body.append(cover);
+   document.querySelector('.eg-restart').click();
+ });
+ await wait(2250);assert.equal(await cue.count(),0);
+ await page.evaluate(()=>document.querySelector('#test-loader').remove());
+ await role(/だれ/);await wait(600);
+ assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');
+ console.log('contacts OK',app);
+}
 async function check(browser,app,width){
  const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width,height:width===320?660:760}});
  page.setDefaultTimeout(4500);
@@ -61,6 +144,7 @@ async function check(browser,app,width){
    await page.close();
    return;
  }
+ if(width===360)await checkContacts(page,app);
  const orb=k=>tap('[data-orb="'+k+'"]');
  const pick=word=>page.getByText(word,{exact:true}).filter({visible:true}).first().tap();
  const lookup=async word=>{

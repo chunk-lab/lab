@@ -32,61 +32,90 @@ export function createAssembly(){
  let last='',cancel;
  function clear(){cancel?.();last=''}
  function animate(panel,field,line){
+   const pending=!!cancel;
    cancel?.();
    const chip=line.querySelector('[aria-current=step]');
    const word=chip?.querySelector('b');
    const title=chip?.querySelector('small')?.textContent;
    const prompt=chip?.classList.contains('blank')?word?.textContent:chip?.dataset.prompt;
    const signature=[panel.dataset.step,title,prompt,panel.dataset.sheet,chip?.dataset.context].join('|');
-   const same=signature===last;last=signature;
+   const same=signature===last&&!pending;last=signature;
    const prefs=SET();
    if(prefs.assembly==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches||!panel.animate)return;
    const joined=[...line.querySelectorAll('[data-lab-key].hlc')].at(-1);
    if(joined&&!same)joined.animate([{transform:'scale(.85)'},{transform:'scale(1.04)'},{transform:'none'}],{duration:205});
-   if(!chip||!prompt||same||panel.dataset.sheet&&!chip.classList.contains("pending-role")||!field.clientWidth){
+   if(!chip||!prompt||same||panel.dataset.sheet&&!chip.classList.contains("pending-role")){
      if(joined&&!same&&!prompt)knock();
      return;
    }
-   const box=panel.getBoundingClientRect(),stage=field.getBoundingClientRect(),end=chip.getBoundingClientRect();
-   if(end.width<1)return;
-   const hint=document.createElement('div');
-   hint.className='role-flight';hint.setAttribute('aria-hidden','true');
-   const small=document.createElement('small');small.textContent=title;
-   const question=document.createElement('strong');question.textContent=prompt;
-   hint.append(small,question);panel.append(hint);
-   const cx=stage.left+stage.width/2,cy=stage.top+stage.height*.44;
-   const dx=end.left+end.width/2-cx,dy=end.top+end.height/2-cy;
-   hint.style.left=(cx-box.left)+'px';hint.style.top=(cy-box.top)+'px';
-   const skip=button(panel,'role-skip','送る ›',()=>finish(false));
-   skip.style.top=(stage.top-box.top+4)+'px';
-   skip.style.left='50%';
-   skip.setAttribute('aria-label','役割の演出を送る');
-   chip.classList.add('arriving');
-   const stretch='translate(-50%,-50%) ';
-   // Keep reading time independent of the entrance and flight.
-   const enter=150,hold=prefs.assembly==='slow'?3000:1500,travel=480;
-   const duration=enter+hold+travel;
-   const flight=hint.animate([
-     {transform:stretch+'scale(.74)',opacity:0},
-     {transform:stretch+'scale(1)',opacity:1,offset:enter/duration},
-     {transform:stretch+'scale(1)',opacity:1,offset:(enter+hold)/duration,easing:'cubic-bezier(.4,0,.35,1)'},
-     {transform:stretch+'translate('+dx+'px,'+dy+'px) scale('+end.width/hint.offsetWidth+','+end.height/hint.offsetHeight+')',opacity:1}
-   ],{duration,fill:'forwards'});
-   const stop=()=>finish(false);
-   function finish(land){
-     if(!hint.parentNode)return;
-     cancel=null;flight.cancel();hint.remove();skip.remove();
-     chip.classList.remove('arriving');
-     panel.removeEventListener('pointerdown',interrupt,true);
-     if(!land||!chip.isConnected||!chip.offsetWidth)return;
-     chip.animate([{transform:'scale(.88)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:175});
-     knock();
+   // Initial layout can happen under the town loader or before the
+   // standalone screen becomes visible. Start the reading clock on screen.
+   const opening=panel.dataset.step==='S'&&!line.querySelector('[data-lab-key]');
+   if(opening||!field.clientWidth){
+     const visible=new IntersectionObserver(ready);
+     const cover=new MutationObserver(ready);
+     const disarm=cancel=()=>{
+       visible.disconnect();cover.disconnect();
+       document.removeEventListener('visibilitychange',ready);
+       cancel=null;
+     };
+     let onScreen=false;
+     function ready(entries){
+       if(cancel!==disarm)return;
+       if(entries?.[0]?.target===field)onScreen=entries[0].isIntersecting;
+       if(!chip.isConnected){clear();return}
+       if(!onScreen||document.hidden||!field.clientWidth||!field.clientHeight)return;
+       const loader=document.querySelector('.md-preload');
+       if(loader?.getClientRects().length){
+         cover.observe(loader.parentNode,{childList:true});
+         cover.observe(loader,{attributes:true,attributeFilter:['hidden','class']});
+         return;
+       }
+       cancel();play();
+     }
+     document.addEventListener('visibilitychange',ready);
+     visible.observe(field);
+   }else play();
+   function play(){
+     const box=panel.getBoundingClientRect(),stage=field.getBoundingClientRect(),end=chip.getBoundingClientRect();
+     if(end.width<1)return;
+     const hint=document.createElement('div');
+     hint.className='role-flight';hint.setAttribute('aria-hidden','true');
+     const small=document.createElement('small');small.textContent=title;
+     const question=document.createElement('strong');question.textContent=prompt;
+     hint.append(small,question);panel.append(hint);
+     const cx=stage.left+stage.width/2,cy=stage.top+stage.height*.44;
+     const dx=end.left+end.width/2-cx,dy=end.top+end.height/2-cy;
+     hint.style.left=(cx-box.left)+'px';hint.style.top=(cy-box.top)+'px';
+     const skip=button(panel,'role-skip','送る ›',()=>finish(false));
+     skip.style.top=(stage.top-box.top+4)+'px';
+     skip.style.left='50%';
+     skip.setAttribute('aria-label','役割の演出を送る');
+     chip.classList.add('arriving');
+     const stretch='translate(-50%,-50%) ';
+     // Keep reading time independent of the entrance and flight.
+     const enter=150,hold=prefs.assembly==='slow'?3000:1500,travel=480;
+     const duration=enter+hold+travel;
+     const flight=hint.animate([
+       {transform:stretch+'scale(.74)',opacity:0},
+       {transform:stretch+'scale(1)',opacity:1,offset:enter/duration},
+       {transform:stretch+'scale(1)',opacity:1,offset:(enter+hold)/duration,easing:'cubic-bezier(.4,0,.35,1)'},
+       {transform:stretch+'translate('+dx+'px,'+dy+'px) scale('+end.width/hint.offsetWidth+','+end.height/hint.offsetHeight+')',opacity:1}
+     ],{duration,fill:'forwards'});
+     const stop=()=>finish(false);
+     function finish(land){
+       if(!hint.parentNode)return;
+       cancel=null;flight.cancel();hint.remove();skip.remove();
+       chip.classList.remove('arriving');
+       if(!land||!chip.isConnected||!chip.offsetWidth)return;
+       chip.animate([{transform:'scale(.88)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:175});
+       knock();
+     }
+     cancel=stop;flight.onfinish=()=>finish(true);
    }
-   function interrupt(e){if(e.target!==skip)stop()}
-   cancel=stop;flight.onfinish=()=>finish(true);
-   panel.addEventListener('pointerdown',interrupt,true);
  }
  function mount(panel,takeBack){
+   if(!panel.classList.contains('orb'))clear();
    const foot=panel.querySelector('.pic-footer'),line=panel.querySelector('.pic-line');
    if(!foot||!line)return;
    const field=panel.querySelector('.orb-field')||panel;
@@ -128,6 +157,7 @@ export function createAssembly(){
    icon(star,'more','絵からつづきを選ぶ・時制・慣用句');
    star.setAttribute('aria-expanded','false');
    function toggle(on){
+     if(on)cancel?.();
      layer.hidden=!on;star.setAttribute('aria-expanded',String(on));
      if(on)layer.scrollTop=0;
    }

@@ -1,3 +1,4 @@
+import {claimGesture} from './stroke.js';
 import {bindModalWheel} from './modalWheel.js';
 import './nativeBars.css';
 import {SB, sbDockHtml, sbReflSync, sbM} from '../slot.js';
@@ -53,6 +54,7 @@ export function mountNativeBars(parent,{m,edit,guard,applyModal,redraw}){
  function start(ev){
    if(!ev.isPrimary||ev.button!==0)return;
    ev.preventDefault();ev.stopPropagation();
+   claimGesture(ev);
    const slot=host.closest('#slot'),id=ev.pointerId;
    const abort=new AbortController(),options={signal:abort.signal};
    const initial={subj:m.subj,obj:m.obj,q:m.q,modal:m.modal,semi:m.semi,tense:m.tense};

@@ -2,7 +2,7 @@ import {options,lookupRows,normalizeQuery,takesObject} from './choices.js';
 import {relations,relationPreview} from './adjuncts.js';
 import {illustrateChoice} from './miniature.js';
 import {entries} from './phrases.js';
-import {consumeGestureClick} from './stroke.js';
+import {claimGesture} from './stroke.js';
 import {loadVerbs,meaningKey,verbKey} from '../../../../core/verbView.js';
 import {coreMove} from '../../../../core/coremotion.js';
 import './dictionary.css';
@@ -25,12 +25,13 @@ function track(el,aim,show,finish,enabled=()=>true){
  function cancel(){if(start){start=null;show(null)}}
  el.onpointerdown=e=>{
    if(!enabled()||!e.isPrimary||e.button!==0)return;
+   claimGesture(e);
    e.preventDefault();start=e;el.setPointerCapture(e.pointerId);show(aim(e,start));
  };
  el.onpointermove=e=>{if(start?.pointerId===e.pointerId)show(aim(e,start))};
  el.onpointerup=e=>{
    if(start?.pointerId!==e.pointerId)return;
-   const hit=aim(e,start);cancel();consumeGestureClick(el);
+   const hit=aim(e,start);cancel();
    if(hit!=null)finish(hit);
  };
  el.onpointercancel=el.onlostpointercapture=cancel;

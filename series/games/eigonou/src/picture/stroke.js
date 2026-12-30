@@ -44,7 +44,7 @@ export function createStroke(){
    function begin(e){
      const b=e.target.closest('[data-orb]');
      if(live||!b||!buttons.has(b)||e.button!==0||!e.isPrimary||b.disabled)return;
-     e.preventDefault();e.stopPropagation();
+     claimGesture(e);e.preventDefault();e.stopPropagation();
      const off=new AbortController(),opt={capture:true,signal:off.signal};
      const t=live={id:e.pointerId,root,off,origin:pos(e),start:b,board:tab,changed:false};
      t.onTouch=tab.touch;t.onTouch?.(true);
@@ -128,7 +128,7 @@ export function createStroke(){
        if(ev.pointerId!==t.id)return;
        try{
          if(ok){
-           ev.preventDefault();ev.stopPropagation();consumeGestureClick(root);track(ev,true);
+           ev.preventDefault();ev.stopPropagation();track(ev,true);
            if(live)t.onTouch?.(false,true);
          }
        }finally{cancel()}
@@ -140,7 +140,7 @@ export function createStroke(){
      }),opt);
      window.addEventListener('pointerup',guard(ev=>end(ev,true)),opt);
      window.addEventListener('pointercancel',ev=>end(ev,false),opt);
-     window.addEventListener('blur',cancel,opt);
+     window.addEventListener('blur',cancel,{signal:off.signal});
      document.addEventListener('visibilitychange',cancel,opt);
      tab.open?.(b);tab.light(b);
    }
@@ -150,17 +150,49 @@ export function createStroke(){
  return {mount,cancel,dispose(){cancel();board=null}};
 }
 
-export function consumeGestureClick(owner){
-     // The gesture commits on pointerup. Its native click can otherwise hit
-     // the newly drawn actor and select the subject again on touch screens.
-     const clicks=new AbortController(),once={capture:true,signal:clicks.signal};
-     const clear=()=>clicks.abort();
-     window.addEventListener('pointerdown',clear,once);
-     window.addEventListener('click',click=>{
-       if(!click.isTrusted||(!click.detail&&!click.pointerType))return;
-       if(click.pointerType||owner.contains(click.target)){click.preventDefault();click.stopImmediatePropagation()}
-       clear();
-     },once);
-     // A cold draw can delay the native click. The next pointerdown
-     // always disarms this guard, even for a very fast second tap.
+// Claim a physical contact before any UI can be replaced. The browser may
+// dispatch its compatibility click on a *different* control after release.
+// Keep only pointer IDs and coordinates, never a reference to the old view.
+const contacts=new Set(),released=new Map();
+let listeners,legacy;
+function cleanup(){
+ if(contacts.size||released.size)return;
+ listeners?.abort();listeners=null;legacy=null;
+}
+function forget(id){
+ contacts.delete(id);released.delete(id);
+ if(legacy===id)legacy=null;
+ cleanup();
+}
+export function claimGesture(e){
+ contacts.add(e.pointerId);
+ if(listeners)return;
+ listeners=new AbortController();
+ const opt={capture:true,signal:listeners.signal};
+ window.addEventListener('pointerdown',ev=>{
+   // A fresh press, even at exactly the same pixel, owns its own click.
+   legacy=null;
+   forget(ev.pointerId);
+ },opt);
+ window.addEventListener('pointercancel',ev=>forget(ev.pointerId),opt);
+ window.addEventListener('pointerup',ev=>{
+   const id=ev.pointerId;
+   if(!contacts.delete(id))return;
+   legacy=id;
+   released.set(id,{x:ev.clientX,y:ev.clientY});
+   // Swipes often have no click. Retain a bounded history for delayed clicks.
+   if(released.size>8)released.delete(released.keys().next().value);
+ },opt);
+ window.addEventListener('click',ev=>{
+   if(!ev.isTrusted||(!ev.detail&&!ev.pointerType))return;
+   const identified=ev.pointerId>0&&ev.pointerType;
+   const id=identified?ev.pointerId:legacy,point=released.get(id);
+   if(!point)return;
+   // Older WebKit sends MouseEvent without an ID. Match just the last
+   // release, at its position and before any new press.
+   if(!identified&&(Math.abs(ev.clientX-point.x)>16||Math.abs(ev.clientY-point.y)>16))return;
+   ev.preventDefault();ev.stopImmediatePropagation();forget(id);
+ },opt);
+ // Focus changes inside a picker must not clear the pending release.
+ window.addEventListener('blur',()=>{contacts.clear();released.clear();cleanup()},{signal:listeners.signal});
 }
