@@ -1,129 +1,21 @@
-import assert from 'node:assert/strict';
-import { arena, game, DT, sees, bearing, distance } from '../src/apps/gamebox/chase/match.js';
-const map = arena([{ x0: 5, x1: 8, z0: 1, z1: 6, h: 5 }]);
-const seats = Array.from({ length: 10 }, (_, i) => i);
-const step = (s, n, c) => {
-  for (let i = 0; i < n; i++) s.step(c);
-};
-assert.ok(map.connected.length > 18000);
-assert.ok(map.blocked(0, -79) && map.blocked(71, 0) && map.blocked(0, 71));
-assert.ok(!map.blocked(-63, -70));
-assert.ok(map.blocked(6, 4));
-const h = { x: 0, z: 0, yaw: 0 };
-assert.equal(bearing(h, { x: 0, z: 4 }), 0);
-assert.ok(sees(map, h, { x: 1, z: 1.01 }));
-assert.ok(!sees(map, h, { x: 1, z: 0.99 }));
-assert.ok(!sees(map, h, { x: 0, z: -1 }));
-assert.ok(!sees(map, { ...h, yaw: Math.PI / 2 }, { x: 10, z: 4 }));
-const s = game(map, { seats, spawn: { x: -60, z: -60 } });
-assert.equal(new Set(s.players.slice(0, 8).map((p) => p.word)).size, 8);
-assert.equal(s.players[0].z, -60);
-for (let i = 0; i < 8; i++) assert.equal(s.players[i].word ^ 1, s.players[i ^ 1].word);
-assert.equal(s.snapshot(8).sites.length, 0);
-assert.equal(s.snapshot(0).sites.length, 4);
-assert.equal(s.snapshot(0).pair.word, s.players[1].word);
-function isolate(s) {
-  for (const p of s.players) Object.assign(p, { x: p.hunter ? 55 : -55, z: p.id * 4, yaw: 0 });
-}
-isolate(s);
-const a = s.players[0],
-  b = s.players[8];
-Object.assign(a, { x: 0, z: 25 });
-Object.assign(b, h);
-s.step({ 0: { scan: true } });
-assert.ok(a.alert && !b.alert && !a.radar && b.radar);
-a.z = 14;
-s.step({ 8: { scan: true } });
-assert.ok(b.alert && !b.radar);
-step(s, 95);
-s.step({ 0: { scan: true } });
-assert.equal(a.scan, null);
-a.z = -1;
-step(s, 15);
-assert.ok(!a.caught);
-a.z = 1;
-step(s, 10);
-assert.ok(a.caught && b.tags === 1);
-const single = game(map, { seed: 23 });
-isolate(single);
-Object.assign(single.players[8], h);
-Object.assign(single.players[0], { x: 0, z: 1 });
-step(single, 11);
-assert.ok(single.done && single.players[0].caught);
-const time = game(map, { duration: 181, seats });
-isolate(time);
-step(time, 5399);
-assert.equal(time.players.length, 10);
-time.step();
-assert.equal(time.players.length, 11);
-step(time, 30);
-assert.ok(time.done && !time.players[0].caught);
-const m = game(map, { seats });
-isolate(m);
-const p = m.players[0],
-  pair = m.players[1],
-  i = p.word >> 1,
-  site = m.sites[i];
-p.x = site.x;
-p.z = site.z;
-m.step({ 0: { answer: { i, ids: [i * 2 + 1, i * 2] } } });
-assert.ok(!site.done);
-step(m, 65);
-pair.caught = true;
-const input = { 0: { answer: { i, ids: [i * 2, i * 2 + 1] } } };
-m.step(input);
-assert.ok(!site.done && p.job);
-step(m, 301, input);
-assert.ok(site.done && m.slow > 20);
-const joint = game(map, { seats });
-isolate(joint);
-const n = joint.players[0].word >> 1;
-for (const q of joint.players.slice(0, 2)) Object.assign(q, { x: joint.sites[n].x, z: joint.sites[n].z });
-joint.step({ 0: { answer: { i: n, ids: [2 * n, 2 * n + 1] } } });
-assert.ok(joint.sites[n].done && joint.players[1].missionCount === 1);
-const walking = game(map, { seats });
-isolate(walking);
-const runner = walking.players[0],
-  hunter = walking.players[8];
-step(walking, 30, { 0: { y: 1, yaw: 0 }, 8: { y: 1, yaw: 0 } });
-assert.ok(runner.speed > hunter.speed && hunter.z > 33);
-step(walking, 255, { 8: { run: true, y: 1, yaw: 0 } });
-assert.ok(hunter.spent && hunter.speed < 2);
-const hunt = game(map, { role: 1, seats: [8] });
-isolate(hunt);
-hunt.players.slice(0, 8).forEach((q) => (q.caught = true));
-hunt.step();
-assert.ok(hunt.done);
-
-const listen = game(map, { seats });
-isolate(listen);
-const officer = listen.players[8];
-officer.stamina = 1;
-listen.step({ 8: { listen: officer.quiz } });
-assert.equal(officer.stamina, officer.max);
-assert.ok(officer.radioAt > 89);
-const call = game(map, { seats });
-isolate(call);
-call.step({ 0: { call: 0 } });
-step(call, 298);
-assert.ok(call.players[0].call);
-step(call, 3);
-assert.equal(call.players[0].call, null);
-
-// Direction and movement must use the same Z axis in both halves of town.
-const nav = game(map, { seed: 51, role: 1 });
-isolate(nav);
-const sentinel = nav.players[9];
-Object.assign(sentinel, { x: 45, z: 55, goal: { x: 45, z: 35 }, yaw: Math.PI, goUntil: 30 });
-step(nav, 30);
-assert.ok(sentinel.z < 54);
-const concealed = game(map, { seats });
-isolate(concealed);
-Object.assign(concealed.players[0], { x: 8.5, z: 3 });
-Object.assign(concealed.players[8], { x: 4, z: 3, yaw: Math.PI / 2 });
-assert.equal(
-  concealed.snapshot(8).visible.some((a) => a.id === 0),
-  false,
-);
-assert.ok(!concealed.snapshot(8).sites.length);
+// タウンチェイスの決まりの点検: node tests/chase.mjs
+import assert from 'node:assert/strict'; import fs from 'fs';
+import { townMap, distance } from '../src/apps/gamebox/chase/map.js'; import { game, RULE } from '../src/apps/gamebox/chase/match.js'; import { JAIL, POINTS, LINES } from '../src/apps/gamebox/chase/places.js'; import VOICE from '../src/apps/gamebox/chase/voice.js';
+const map = townMap(JSON.parse(fs.readFileSync(new URL('../assets/gamebox/chase_map.json', import.meta.url)))), run = (m, sec, c = {}) => { for (let i = 0; i < sec * 30 && !m.done; i++) m.step(c); }, types = m => m.events.splice(0);
+for (const k in POINTS) assert.ok(map.at(k) && !map.blocked(map.at(k).x, map.at(k).z), k);
+for (const [k] of LINES) assert.ok(VOICE[k], '声がない ' + k);
+for (const n of map.nodes) { let c = n, k = 0; const g = map.at('jail'); while (c !== g && k++ < 90) c = map.steer({ x: c.x, z: c.z }, g) === g ? g : map.near(map.steer({ x: c.x, z: c.z }, g)); assert.equal(c, g, '道順 ' + n.i); }
+const seats = [...Array(18).keys()], mk = o => { const m = game(map, { seats, seed: 5, ...o }); m.players.forEach((p, i) => { const n = map.nodes[i * 20]; p.x = n.x; p.z = n.z; p.safe = 0; }); types(m); return m; };
+const put = (p, q, d) => { p.x = q.x; p.z = q.z + d; p.yaw = 0; }, base = map.at('between1');
+{ // ハンターが町人に触る → 走れない・色が変わる・時間がたつとハンターになる。知らせは逃走者だけ
+  const m = mk(), h = m.players[16], q = m.players[8]; put(h, base, 0); put(q, base, 1.3); m.step({ 16: { touch: true } }); assert.ok(h.stamina < .1 && h.spent && q.turnAt); const e = types(m); assert.ok(e.find(x => x.type === 'changing').to === 'r' && !e.some(x => x.to === 'h' && x.type === 'changing'));
+  run(m, 3, { 16: { y: 1, run: true, yaw: 0 } }); assert.ok(h.speed < 3); for (const p of m.players) p.safe = 1e9; run(m, RULE.change); assert.equal(q.kind, 'hunt'); }
+{ // 逃走者が触ると元に戻る。通報は、少し遅れてハンターだけに届く
+  const m = mk(), r = m.players[0], q = m.players[8]; put(r, base, 0); put(q, base, 1.3); q.turnAt = 99; m.step({ 0: { touch: true } }); assert.equal(q.turnAt, 0); assert.ok(!types(m).some(x => x.type === 'report')); run(m, RULE.lag + .2); assert.equal(types(m).find(x => x.type === 'report').to, 'h');
+  m.step({ 0: { touch: true } }); assert.ok(q.block); }
+{ // 捕まる → 牢屋 → 鍵で助かる → 2回目は終わり
+  const m = mk(), h = m.players[16], r = m.players[1], f = m.players[0]; put(h, base, 0); put(r, base, 1.3); m.step({ 16: { touch: true } }); assert.equal(r.st, 'jail'); assert.ok(distance(r, JAIL) < 2); run(m, 9); assert.ok(m.key); f.x = m.key.x; f.z = m.key.z; m.step({ 0: { touch: true } }); assert.equal(m.key.by, f); put(f, map.at('jail'), 0); f.yaw = Math.PI; m.step({ 0: { touch: true } }); assert.equal(r.st, 'free'); assert.equal(m.keysLeft, 1);
+  r.safe = 0; put(h, base, 0); put(r, base, 1.3); m.step({ 16: { touch: true } }); assert.equal(r.st, 'out'); }
+{ // 建物の向こうは見つからない。全員確保で終わり
+  const m = mk({ role: 1 }); m.players.slice(0, 7).forEach(p => (p.st = 'out')); put(m.players[16], base, 0); put(m.players[7], base, 1.3); m.step({ 16: { touch: true } }); assert.ok(m.done); }
 console.log('Chase tests passed');

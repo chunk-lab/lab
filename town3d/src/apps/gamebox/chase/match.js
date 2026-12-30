@@ -1,479 +1,234 @@
-export const DT = 1 / 30,
-  RUNNERS = 8;
-export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const bearing = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
-export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-export const words = [
-  ['pick', '拾う', 'ダッシュが長続き'],
-  ['up', '上へ', 'スタミナ回復が速い'],
-  ['turn', '回す', 'ダッシュが少し速い'],
-  ['on', 'オン', '歩きが速い'],
-  ['put', '置く', '最大スタミナ増加'],
-  ['away', '離れて', '足音が静か'],
-  ['look', '見る', '警報が長く残る'],
-  ['for', '〜を求めて', '単独での補充が速い'],
-];
-export const radio = [
-  ['Check behind you.', '後ろを確認して'],
-  ['Look straight ahead.', 'まっすぐ前を見て'],
-  ['Turn left at the corner.', '角で左に曲がって'],
-  ['Turn right at the corner.', '角で右に曲がって'],
-  ['Go past the fountain.', '噴水を通り過ぎて'],
-  ['Stop before the fountain.', '噴水の手前で止まって'],
-  ['Slow down.', '速度を落として'],
-  ['Speed up.', '速度を上げて'],
-];
-export const tasks = [
-  ['Please', 'the keys.', '鍵を拾って。', 'pick up', 0, -54, '学校前'],
-  ['Please', 'the lights.', '明かりをつけて。', 'turn on', -42, -9, '神社前'],
-  ['Please', 'your toys.', 'おもちゃを片付けて。', 'put away', 38, 10, '公園'],
-  ["Let's", 'the cat.', '猫を探そう。', 'look for', 0, 49, '映画館前'],
-];
-// One shared walkability grid. Skip isolated courtyards. Never use the minimap to locate opponents.
-export function arena(colliders) {
-  const walls = colliders;
-  function blocked(x, z, r = 0.39, eye = false) {
-    if (Math.abs(x) > 70 - r || z < -78 + r || z > 70 - r) return true;
-    for (const c of walls) {
-      if (eye && c.h < 1.25) continue;
-      if (
-        c.r != null
-          ? (x - c.cx) ** 2 + (z - c.cz) ** 2 < (r + c.r) ** 2
-          : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r
-      )
-        return true;
-    }
-    return false;
+// タウンチェイスの決まり(画面・音はここに書かない)。逃走者8・町人8・ハンター2から始まる
+import { distance, bearing, wrap } from './map.js';
+import { LOOKS, KEYS, MISSIONS, JAIL } from './places.js';
+export { distance, bearing, wrap };
+export const DT = 1 / 30, RUNNERS = 8, TOWN = 8;
+// 難しさの数字は、ここだけ(tools/sim_chase.mjs で試合を回して決めた)
+export const RULE = {
+  walk: 2.35, run: 4.05, hWalk: 2.35, hRun: 4.5, stamina: 9, hStamina: 9, regen: .8,
+  reach: 1.35, lag: 5, touch: 2, stun: 5, change: 180, maxHunters: 5,
+  sure: 17, far: 45, fov: Math.PI / 4,          // 近い=分かる / 中くらい=走っている人だけ怪しむ / 遠い=気づかない
+  search: 24, stay: 50, block: 14, blockHold: 3.5, alarm: 100, bag: 130,
+};
+export function sees(map, a, b, max = RULE.far) { return distance(a, b) <= max && Math.abs(wrap(bearing(a, b) - a.yaw)) <= RULE.fov && map.clear(a, b); }
+export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [role ? RUNNERS + TOWN : 0] } = {}) {
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296, pick = a => a[Math.floor(random() * a.length)];
+  const R = RULE, humans = new Set(seats), P = [], events = [], stat = { touched: 0, saved: 0, blocks: 0, keys: 0, found: 0 };
+  let now = 0, over = false, keysLeft = 2, key = null, keyAt = 0, last = false, reveal = 0, quizAt = 0;
+  const change = Math.min(R.change, duration * .3);
+  // to: 'r'=逃走者だけ 'h'=ハンターだけ 'a'=全員 数字=その人だけ
+  const emit = (to, type, d = {}) => events.push({ to, type, ...d });
+  const runners = () => P.filter(p => p.kind === 'run' && p.st === 'free'), hunters = () => P.filter(p => p.kind === 'hunt'), changing = () => P.filter(p => p.kind === 'town' && p.turnAt);
+  function add(kind, look, q) {
+    const p = { id: P.length, kind, look, x: q.x, z: q.z, yaw: random() * 6.28, speed: 0, max: kind === 'hunt' ? R.hStamina : R.stamina, spent: false, stun: 0, st: 'free', caught: 0, goal: null, step: null, route: 0, rest: random() * 5, think: random() * .2, doubt: new Map(), task: null, safe: 0, anchor: { x: q.x, z: q.z, t: 0 }, warn: 0, radar: true, tags: 0, saves: 0, touches: 0, danger: 99, turnAt: 0, block: null, tired: 0, hold: null, brave: random() };
+    p.stamina = p.max; P.push(p); return p;
   }
-  const W = 141,
-    N = W * 149,
-    idx = (x, z) => Math.round(x) + 70 + (Math.round(z) + 78) * W;
-  const cells = Array.from({ length: N }, (_, i) => ({ x: (i % W) - 70, z: Math.floor(i / W) - 78, i }));
-  const open = cells.map((p) => !blocked(p.x, p.z, 0.59));
-  const links = cells.map((p) =>
-    open[p.i] ? [1, -1, W, -W].map((d) => d + p.i).filter((i) => open[i]) : [],
-  );
-  const queue = new Int32Array(N),
-    prev = new Int32Array(N);
-  function flood(a, b) {
-    prev.fill(-1);
-    prev[a] = a;
-    queue[0] = a;
-    let n = 1;
-    for (let j = 0; j < n; j++) {
-      const k = queue[j];
-      if (k === b) break;
-      for (const i of links[k])
-        if (prev[i] < 0) {
-          prev[i] = k;
-          queue[n++] = i;
-        }
-    }
-  }
-  const origin = cells
-    .filter((c) => open[c.i])
-    .sort((a, b) => distance(a, { x: 0, z: 10 }) - distance(b, { x: 0, z: 10 }))[0];
-  flood(origin.i, -1);
-  const connected = cells.filter((c) => prev[c.i] >= 0),
-    ok = Array.from(prev, (v) => v >= 0);
-  function near(p) {
-    const i = idx(Math.max(-70, Math.min(70, p.x)), Math.max(-78, Math.min(70, p.z)));
-    if (ok[i]) return cells[i];
-    let best = Infinity,
-      out = origin;
-    for (const c of connected) {
-      const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2;
-      if (d < best) {
-        best = d;
-        out = c;
-      }
-    }
-    return out;
-  }
-  function clear(a, b, r = 0.05, eye = true) {
-    const steps = Math.ceil(distance(a, b) * 4);
-    for (let j = 1; j < steps; j++)
-      if (blocked(a.x + ((b.x - a.x) * j) / steps, a.z + ((b.z - a.z) * j) / steps, r, eye)) return false;
-    return true;
-  }
-  function steer(a, b) {
-    if (clear(a, b, 0.41, false)) return b;
-    const start = near(a).i,
-      end = near(b).i;
-    flood(end, start);
-    let k = start;
-    for (let j = 0; j < 7 && k !== end; j++) {
-      const n = prev[k];
-      if (n < 0 || !clear(a, cells[n], 0.4, false)) break;
-      k = n;
-    }
-    return cells[k];
-  }
-  return { walls, near, clear, blocked, steer, connected };
-}
+  const place = (min, from) => { let q; for (let i = 0; i < 300; i++) { q = pick(map.nodes); if (from.every(p => distance(p, q) > min) && distance(q, JAIL) > 14) break; } return q; };
+  const home = map.near(spawn || { x: 0, z: 30 }), order = LOOKS.map((_, i) => i).sort(() => random() - .5);
+  for (let i = 0; i < RUNNERS; i++) add('run', order[i], !role && !i ? home : place(14, P));
+  for (let i = 0; i < TOWN; i++) add('town', order[i], place(9, P));
+  for (let i = 0; i < 2; i++) add('hunt', -1, role && !i ? home : place(i ? 34 : 44, P.filter(p => p.kind === 'run' && (!role || !i ? true : true)).slice(0, role ? 8 : 1)));
+  // ミッション: 種類のちがう2つ
+  const kinds = ['alarm', 'bag', 'avoid'].sort(() => random() - .5).slice(0, 2);
+  const plan = kinds.map((k, i) => ({ ...pick(MISSIONS.filter(m => m.kind === k)), start: duration * (i ? .6 : .26), state: 'wait' }));
+  let mission = null;
 
-export function sees(map, a, b) {
-  return (
-    !b.caught &&
-    distance(a, b) <= 42 &&
-    Math.abs(wrap(bearing(a, b) - a.yaw)) <= Math.PI / 4 &&
-    map.clear(a, b)
-  );
-}
-export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [role ? 8 : 0] } = {}) {
-  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  const pick = (a) => a[Math.floor(random() * a.length)];
-  const groups = [0, 1, 2, 3];
-  for (let i = 3; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [groups[i], groups[j]] = [groups[j], groups[i]];
+  // ---- 知らせる ----
+  const later = [];
+  function report(p, why) {   // 逃走者がいるエリアを、ハンターだけに知らせる(少し遅れて届く。その間に離れる)
+    later.push({ t: now + (why === 'stay' ? 0 : R.lag), why, area: map.areaOf(p), n: map.near(p) }); }
+  function deliver({ why, area, n }) { emit('h', 'report', { area, why });
+    hunters().filter(h => !humans.has(h.id) && h.mode !== 'chase').sort((a, b) => distance(a, n) - distance(b, n)).slice(0, why === 'jail' ? 3 : 1).forEach(h => send(h, n, true));
   }
-  const issued = groups.flatMap((n) => (random() < 0.5 ? [2 * n, 2 * n + 1] : [2 * n + 1, 2 * n]));
-  const humans = new Set(seats),
-    players = [],
-    events = [];
-  const sites = tasks.map((t, i) => ({ ...map.near({ x: t[4], z: t[5] }), i, done: false }));
-  const emit = (id, text) => events.push({ id, text });
-  let elapsed = 0,
-    over = false,
-    next = 180,
-    slowUntil = 0;
-  function place(min, other) {
-    let q;
-    for (let i = 0; i < 500; i++) {
-      q = pick(map.connected);
-      if (players.every((p) => p.caught || distance(q, p) > (p.hunter !== other ? min : 8))) break;
+  function send(h, n, run) { h.mode = 'go'; h.goal = n; h.hurry = run; h.route = 0; h.until = now + 45; }
+  // ---- さわる ----
+  function targetOf(p) {
+    let best = null, bd = 9;
+    const test = (q, d, what) => { if (d < bd && (d < .8 || Math.abs(wrap(bearing(p, q) - p.yaw)) < 1.15)) { bd = d; best = { q, what }; } };
+    if (p.kind === 'hunt') { for (const q of P) if (q !== p && q.st === 'free') { const d = distance(p, q); if (d < R.touch) { if (q.kind === 'run' && now > q.safe) test(q, d - .5, 'catch'); else if (q.kind === 'town' && !q.turnAt) test(q, d, 'town'); } } return best; }
+    if (key && !key.by && distance(p, key) < R.touch + .4) return { q: key, what: 'key' };
+    if (key && key.by === p && distance(p, map.at('jail')) < 2.6) return { q: JAIL, what: 'jail' };
+    if (mission?.state === 'on') { const m = mission; if (m.kind === 'alarm') for (const k of ['at', 'wrong']) if (!(k === 'wrong' && m.missed) && distance(p, m[k + 'P']) < R.touch + .4) return { q: m[k + 'P'], what: k === 'at' ? 'alarm' : 'decoy' }; if (m.kind === 'bag') { if (!m.by && distance(p, m.bag) < R.touch + .4) return { q: m.bag, what: 'bag' }; if (m.by === p && distance(p, m.toP) < 3) return { q: m.toP, what: 'deliver' }; } }
+    for (const q of P) if (q.kind === 'town') { const d = distance(p, q); if (d < R.touch) test(q, d - (q.turnAt ? 1 : 0), q.turnAt ? 'heal' : 'ask'); }
+    return best && best.what === 'ask' && (best.q.block || best.q.tired > now) ? null : best;
+  }
+  function touch(p) {
+    const t = targetOf(p); if (!t) return; const { q, what } = t;
+    if (what === 'catch') return grab(p, q);
+    if (what === 'town') {   // ハンターが町人に触れた: 数秒走れない。町人は色が変わり始める
+      p.stamina = 0; p.spent = true; p.stun = now + R.stun; p.touches++; stat.touched++; q.block = null;
+      const full = hunters().length + changing().length >= R.maxHunters;
+      if (!full) { q.turnAt = now + change; q.turnFrom = now; emit('r', 'changing', { look: q.look, area: map.areaOf(q), id: q.id }); }
+      emit(p.id, 'towns', { full }); emit('fx', 'zap', { id: q.id }); return;
     }
-    return q;
+    if (what === 'heal') { q.turnAt = 0; p.saves++; p.stamina = p.max; p.spent = false; stat.saved++; emit('r', 'saved', { id: q.id }); emit('fx', 'heal', { id: q.id }); report(p, 'touch'); }
+    if (what === 'ask') { q.block = { until: now + R.block, used: 0, by: p.id }; q.route = 0; stat.blocks++; emit(p.id, 'ally', {}); emit('fx', 'ask', { id: q.id }); report(p, 'touch'); }
+    if (what === 'key') { key.by = p; emit('r', 'gotkey', { id: p.id }); }
+    if (what === 'jail') open(p);
+    if (what === 'alarm') { mission.state = 'done'; emit('r', 'done', { kind: 'alarm', id: p.id }); for (const h of hunters()) { h.stamina = 0; h.spent = true; h.stun = now + 15; } emit('h', 'jam', {}); retire(p); }
+    if (what === 'decoy') { mission.missed = true; emit(p.id, 'wrong', {}); report(p, 'alarm'); }
+    if (what === 'bag') { mission.by = p; emit('r', 'bag', { id: p.id }); }
+    if (what === 'deliver') { mission.state = 'done'; reveal = now + 60; emit('r', 'done', { kind: 'bag', id: p.id }); retire(p); }
   }
-  function add(hunter, q) {
-    const id = players.length,
-      word = hunter ? -1 : issued[id];
-    const p = {
-      id,
-      hunter,
-      word,
-      x: q.x,
-      z: q.z,
-      yaw: bearing(q, { x: 0, z: 0 }),
-      speed: 0,
-      stamina: word === 4 ? 10 : 8,
-      max: word === 4 ? 10 : 8,
-      spent: false,
-      caught: false,
-      tags: 0,
-      radar: true,
-      alert: false,
-      until: 0,
-      scan: null,
-      focus: null,
-      seen: null,
-      nextThink: 0,
-      route: 0,
-      goal: null,
-      job: null,
-      call: null,
-      radioAt: 0,
-      quiz: hunter ? Math.floor(random() * radio.length) : null,
-      freeze: 0,
-      missionCount: 0,
-    };
-    players.push(p);
-    return p;
+  function retire(p) {   // ミッション成功: いちばん近い機械のハンターが1体いなくなる
+    const h = hunters().filter(h => !humans.has(h.id)).sort((a, b) => distance(a, p) - distance(b, p))[0]; p.stamina = p.max; p.spent = false;
+    if (h && hunters().length > 1) { h.kind = 'gone'; h.st = 'gone'; h.target = null; h.speed = 0; emit('a', 'retire', { id: h.id, n: hunters().length }); }
   }
-  const home = map.near(spawn || { x: 0, z: 10 });
-  for (let i = 0; i < 8; i++) {
-    let c = !role && !i ? home : place(35, false);
-    if (role) for (let n = 0; distance(c, home) < 36 && n < 200; n++) c = place(35, false);
-    add(false, c);
+  function grab(h, q) {
+    if (q.st !== 'free' || now < q.safe) return;
+    q.caught++; q.st = q.caught > 1 ? 'out' : 'jail'; h.tags++; q.chased = null; q.goal = null;
+    const slot = P.filter(p => p.st !== 'free').length % 6; q.cx = q.x; q.cz = q.z; q.x = JAIL.x - 1.1 + (slot % 3) * 1.1; q.z = JAIL.z - .6 + Math.floor(slot / 3) * 1.2; q.yaw = 0; q.speed = 0;
+    if (key?.by === q) { const n = map.near({ x: q.cx, z: q.cz }); key.by = null; key.x = n.x; key.z = n.z; }
+    if (mission?.by === q) { mission.by = null; mission.bag = map.near({ x: q.cx, z: q.cz }); }
+    h.mode = 'patrol'; h.goal = null; h.target = null; h.doubt.clear(); h.rest = now + 2.5;
+    emit('a', 'caught', { id: q.id, by: h.id, look: q.look, out: q.st === 'out', left: runners().length });
   }
-  add(true, role ? home : place(37, true));
-  add(true, place(37, true));
-  for (const p of players) {
-    const angle = p.yaw;
-    for (const off of [0, 0.785, -0.785, 1.57, -1.57, 2.35, -2.35, Math.PI]) {
-      const yaw = angle + off;
-      if (map.clear(p, { x: p.x + Math.sin(yaw) * 4, z: p.z + Math.cos(yaw) * 4 }, 0.2, false)) {
-        p.yaw = yaw;
-        break;
+  function open(p) {
+    const inn = P.filter(q => q.kind === 'run' && q.st === 'jail'), d = map.at('jail'); key = null; keysLeft--; stat.keys++; keyAt = now + 25;
+    inn.forEach((q, i) => { const n = i ? pick(map.links(d)) : d; q.st = 'free'; q.x = n.x; q.z = n.z; q.yaw = random() * 6.28; q.stamina = q.max; q.spent = false; q.safe = now + 5; q.anchor = { x: q.x, z: q.z, t: now }; q.goal = null; });
+    p.saves += inn.length; emit('a', 'open', { by: p.id, n: inn.length, ids: inn.map(q => q.id) }); report(p, 'jail');
+  }
+  // ---- 機械の動き ----
+  const spin = (p, to, dt, rate) => { const d = wrap(to - p.yaw); return p.yaw + Math.sign(d) * Math.min(Math.abs(d), dt * rate); };
+  function go(p, goal, dt, run, rate = 5) {
+    if (now >= p.route || !p.step || distance(p, p.step) < .5) { p.step = map.steer(p, goal); p.route = now + (run ? .25 : .8); }
+    const to = bearing(p, p.step), yaw = spin(p, to, dt, rate); return { yaw, y: Math.abs(wrap(to - yaw)) < .9 ? 1 : .25, run };
+  }
+  function stroll(p, dt) {   // 町人と、追われていない逃走者は、同じ歩き方(見分けがつかない)
+    if (now < p.rest) return { yaw: p.yaw };
+    if (!p.goal || distance(p, p.goal) < 1.1 || now > p.until) { if (p.goal && random() < .55) p.rest = now + 1.5 + random() * 6; let g = pick(map.nodes); for (let i = 0; i < 6 && distance(g, p) > 45; i++) g = pick(map.nodes); p.goal = g; p.until = now + 50; p.route = 0; return { yaw: p.yaw }; }
+    return go(p, p.goal, dt, false, 3);
+  }
+  function townBrain(p, dt) {
+    if (p.block) {
+      const b = p.block, h = hunters().filter(h => distance(h, p) < 26).sort((a, c) => (c.mode === 'chase') - (a.mode === 'chase') || distance(a, p) - distance(c, p))[0];
+      if (now > b.until || b.used > R.blockHold) { p.block = null; p.tired = now + 25; p.goal = null; return { yaw: p.yaw }; }
+      if (!h) return { yaw: p.yaw + dt };
+      if (distance(h, p) < 1.6) { b.used += dt; h.slow = now + .15; return { yaw: spin(p, bearing(p, h), dt, 9), y: .3 }; }
+      return go(p, { x: h.x + Math.sin(h.yaw) * 1.2, z: h.z + Math.cos(h.yaw) * 1.2 }, dt, true, 8);
+    }
+    return stroll(p, dt);
+  }
+  function runBrain(p, dt) {
+    const hs = hunters(); let h = null, hd = 99; for (const q of hs) { const d = distance(q, p); if (d < hd) { hd = d; h = q; } }
+    const hot = hs.some(q => q.target === p) || (h && hd < 8 && map.clear(p, h)) || p.flee > now;
+    if (hot && h) {
+      if (now >= (p.replan || 0) || !p.goal || distance(p, p.goal) < 1.5) {   // となりの点とその先から、ハンターから遠くて見えない所へ
+        let best = -1e9, g = null; const here = map.near(p), c = map.links(here); for (let i = 0; i < 5; i++) c.push(pick(map.links(pick(c))));
+        for (const n of c) { const v = distance(n, h) * 1.0 - (Math.abs(wrap(bearing(p, n) - bearing(p, h))) < .9 ? 14 : 0) + (map.clear(h, n) ? 0 : 7) - n.hide * .03 + random() * 4; if (v > best) { best = v; g = n; } }
+        p.goal = g; p.replan = now + 1.3; p.route = 0; p.until = now + 20;
       }
+      if (p.touchAt === undefined || now > p.touchAt) { const t = targetOf(p); p.touchAt = now + .5; if (t?.what === 'ask' && hd < 14 && random() < .5) return { ...go(p, p.goal, dt, true, 6), touch: true }; }
+      return go(p, p.goal, dt, true, 6);
     }
+    if (p.task) {
+      const t = p.task, g = t.pos(); if (!g || now > t.until || (h && hd < 13 && p.brave < .6)) { p.task = null; p.goal = null; }
+      else { if (distance(p, g) < (t.r || 1.6)) return { yaw: spin(p, bearing(p, g), dt, 8), touch: true }; return go(p, g, dt, p.stamina > 4 && !(h && hd < R.far), 5); }
+    }
+    if (h && hd < 20 && now >= (p.replan || 0) && map.clear(p, h)) { p.replan = now + 3; const a = bearing(h, p); p.goal = map.near({ x: p.x + Math.sin(a) * 16, z: p.z + Math.cos(a) * 16 }); p.rest = 0; p.until = now + 12; p.route = 0; }
+    return stroll(p, dt);
   }
-  const live = (p) => !p.caught;
-  function nearest(p, filter) {
-    let best = Infinity,
-      target;
-    for (const q of players)
-      if (q.hunter !== p.hunter && live(q)) {
-        const d = distance(p, q);
-        if (d < best && filter(q, d)) {
-          best = d;
-          target = q;
+  // 手の空いている逃走者に頼む
+  function assign(pos, chance, until, r) { const g = pos(); if (!g) return; const c = runners().filter(p => !humans.has(p.id) && !p.task && !p.flee).sort((a, b) => distance(a, g) - distance(b, g))[0] || null; if (c && random() < chance) c.task = { pos, until, r }; }
+  function lose(p) {   // 見失った: 最後に見た所まで走り、逃げた向きの物陰を順にのぞく
+    const s = p.seen; p.target = null; p.mode = 'search'; p.list = [{ x: s.x, z: s.z }, ...map.spots(s, s.yaw)]; p.goal = null; p.until = now + R.search; p.look = 0; p.zone = { x: s.x, z: s.z, until: now + 75 };
+    const f = hunters().filter(h => h !== p && !humans.has(h.id) && (h.mode === 'patrol' || h.mode === 'go') && distance(h, s) < 55)[0]; if (f) send(f, map.spots(s, s.yaw)[1], true);
+    if (s.p) emit(s.p.id, 'lost', {});
+  }
+  function hunterBrain(p, dt) {
+    if (now >= p.think) {
+      p.think = now + .2; let found = null, fd = 99;
+      for (const q of P) {
+        if (q.st !== 'free' || q === p || q.kind === 'hunt') continue;
+        const d = distance(p, q), run = q.speed > 3; if (d > R.far || (d > R.sure && !run) || !(d < 2.6 ? map.clear(p, q) : sees(map, p, q))) { if (q !== p.target) p.doubt.delete(q); continue; }
+        if (q.kind === 'run' && now > q.safe) {
+          if (q === p.target) { if (d < fd - 3 || !found) { found = q; fd = d; } continue; }
+          if (d <= R.sure) { const k = (p.doubt.get(q) || 0) + .2 * (run ? 5 : d < 6 ? 2.2 : d < 12 ? .75 : .34); p.doubt.set(q, k); if (k >= 1 && d < fd) { found = q; fd = d; } continue; }
         }
+        if (run && d > R.sure && !q.block && p.mode !== 'chase' && p.mode !== 'search' && now > (p.checkAt || 0)) { p.checkAt = now + 6; send(p, map.near(q), true); }
       }
-    return target;
-  }
-  function scan(p) {
-    if (!p.radar) return;
-    const q = nearest(p, () => true);
-    if (!q) return;
-    p.radar = false;
-    p.scan = { yaw: bearing(p, q), end: elapsed + 3 };
-  }
-  function sense(p) {
-    const q = nearest(p, (q, d) => d <= (p.hunter ? 15 : 30));
-    if (q) p.until = elapsed + (p.word === 6 ? 3 : 0.3);
-    p.alert = elapsed < p.until;
-  }
-  function cooperate(p, i) {
-    const site = sites[i];
-    if (!site || site.done || p.hunter) return;
-
-    p.call = { i, at: elapsed + 10 };
-    emit(p.id, 'ペアに連絡中 • 10秒');
-  }
-  function answer(p, { i, ids }) {
-    const s = sites[i];
-    if (!s || s.done || p.hunter || distance(s, p) > 3 || p.freeze > elapsed) return;
-    if (!Array.isArray(ids) || ids.length !== 2 || ids[0] !== i * 2 || ids[1] !== i * 2 + 1) {
-      p.freeze = elapsed + 2;
-      emit(p.id, 'もう一度、文の意味を確認しよう');
-      return;
+      if (found) {
+        if (p.target !== found) { p.target = found; p.mode = 'chase'; p.route = 0; stat.found++; emit(found.id, 'found', { id: p.id }); emit('h', 'spot', { area: map.areaOf(found), by: p.id }); const f = hunters().filter(h => h !== p && !humans.has(h.id) && h.mode !== 'chase').sort((a, b) => distance(a, p) - distance(b, p))[0]; if (f && distance(f, p) < 50) send(f, map.spots(found, found.yaw)[0], true); }   // 仲間を、逃げる先へ回りこませる
+        p.seen = { x: found.x, z: found.z, yaw: found.speed > 1 ? bearing(p, found) : found.yaw, p: found, t: now };
+      } else if (p.target && (p.target.st !== 'free' || now - p.seen.t > .7)) { if (p.target.st !== 'free') { p.target = null; p.mode = 'patrol'; p.goal = null; } else lose(p); }
     }
-    const nearby = players.filter((q) => !q.hunter && live(q) && distance(q, s) <= 3);
-    const missing = ids.filter((w) => !nearby.some((q) => q.word === w));
-    if (missing.length && (!p.job || p.job.i !== i || elapsed < p.job.at)) {
-      if (p.job?.i === i) return;
-      p.job = { i, at: elapsed + (p.word === 7 ? 5 : 10) };
-      emit(p.id, '不足分を端末から補充中');
-      return;
+    if (p.mode === 'chase' && p.target) { const g = now - p.seen.t < .7 ? p.target : p.seen; return go(p, g, dt, true, 6); }
+    if (now < p.rest) return { yaw: p.yaw + dt * .8 };
+    if (p.mode === 'search') {
+      if (now > p.until || !p.list.length) { p.mode = 'patrol'; p.goal = null; }
+      else { const g = p.list[0]; if (distance(p, g) < 1.3) { p.look += dt; if (p.look > 1.5) { p.look = 0; p.list.shift(); p.route = 0; } return { yaw: p.yaw + dt * 3.6 }; } return go(p, g, dt, p.list.length > 3 || distance(p, g) > 14, 5); }   // 着いたら、ぐるっと見回す
     }
-    s.done = true;
-    slowUntil = Math.max(elapsed, slowUntil) + 30;
-    for (const q of nearby) {
-      q.stamina = q.max;
-      q.missionCount++;
-    }
-    for (const q of players)
-      if (!q.hunter && live(q)) emit(q.id, '英文完成！ 30秒間、ハンターのダッシュを封印');
-  }
-  function brain(p, dt) {
-    if (elapsed >= p.nextThink) {
-      p.nextThink = elapsed + 0.22;
-      const target = nearest(p, (q) => sees(map, p, q));
-      if (target) {
-        const same = p.focus === target.id;
-        p.focus = target.id;
-        p.seen = { x: target.x, z: target.z, until: elapsed + (p.hunter ? 2.3 : 4) };
-        if (!same) {
-          p.react = elapsed + 0.23;
-          p.route = 0;
-        }
-      } else p.focus = null;
-      if (p.alert && !target && !p.seen && p.turn == null && elapsed >= (p.checkAt || 0)) {
-        p.turn = p.yaw + Math.PI;
-        p.checkAt = elapsed + (p.hunter ? 5 : 4);
-      }
-      if (!target && p.radar && elapsed > duration * 0.55 && random() < 0.003) scan(p);
-    }
-    if (p.seen && elapsed >= p.seen.until) p.seen = null;
-    const danger = p.seen && elapsed >= p.react;
-    let goal = p.goal,
-      run = false;
-    if (danger && p.hunter) {
-      goal = p.seen;
-      run = p.focus !== null;
-    } else if (danger) {
-      run = true;
-      if (!goal || distance(p, goal) < 2 || p.fleeUntil < elapsed || !p.fleeUntil) {
-        let score = -Infinity;
-        for (let i = 0; i < 14; i++) {
-          const a = bearing(p.seen, p) + (random() - 0.5) * 2.8;
-          const g = map.near({ x: p.x + Math.sin(a) * 13, z: p.z + Math.cos(a) * 13 });
-          const value = distance(g, p.seen) + (map.clear(p, g, 0.41, false) ? 7 : 0);
-          if (value > score) {
-            goal = g;
-            score = value;
-          }
-        }
-        p.fleeUntil = elapsed + 1.6;
-        p.goal = goal;
-        p.route = 0;
-      }
-    } else if (p.invite && !sites[p.invite.i].done && elapsed < p.invite.end) {
-      goal = sites[p.invite.i];
-      if (distance(p, goal) < 2) return { yaw: p.yaw };
-    } else if (p.scan) {
-      goal = map.near({
-        x: p.x + Math.sin(p.scan.yaw) * (p.hunter ? 15 : -15),
-        z: p.z + Math.cos(p.scan.yaw) * (p.hunter ? 15 : -15),
-      });
-      p.goal = goal;
-    } else if (p.turn !== undefined && p.turn !== null) {
-      const d = wrap(p.turn - p.yaw);
-      if (Math.abs(d) < 0.07) {
-        p.turn = null;
-        p.route = 0;
-        p.rest = elapsed + 1;
-      }
-      return { yaw: p.yaw + Math.sign(d) * Math.min(Math.abs(d), dt * 1.5) };
-    } else if (!goal || distance(p, goal) < 1.25 || elapsed > p.goUntil) {
-      if (elapsed < p.rest) return { yaw: p.yaw };
-      p.goal = goal = pick(map.connected);
-      p.goUntil = elapsed + 25 + random() * 35;
-      p.route = 0;
-      if (p.hunter) p.turn = p.yaw + (random() - 0.5) * 5;
-      else p.rest = elapsed + random() * 6;
-    }
-    if (!goal || (!danger && elapsed < p.rest)) return { yaw: p.yaw };
-    if (p.route <= elapsed || !p.step || distance(p, p.step) < 0.45) {
-      p.step = map.steer(p, goal);
-      p.route = elapsed + (danger ? 0.32 : 1.2);
-    }
-    const d = wrap(bearing(p, p.step) - p.yaw),
-      turn = (danger ? 2.8 : 1.8) * dt;
-    return { yaw: p.yaw + Math.max(-turn, Math.min(turn, d)), y: Math.abs(d) < 1 ? 1 : 0, run };
+    if (p.mode === 'go' && !p.goal) p.mode = 'patrol';
+    if (p.mode === 'go') { if (distance(p, p.goal) < 1.6 || now > p.until) { p.mode = 'search'; p.list = map.spots(p, p.yaw).slice(0, 2); p.until = now + 14; p.look = 0; } else return go(p, p.goal, dt, p.hurry && p.stamina > p.max * .45, 5); }
+    // 見回り: 前に見失った所のまわりを多めに。ときどき、怪しい町人に触れる
+    if (p.sus) { const q = p.sus; if (q.kind !== 'town' || q.turnAt || now > p.susEnd) p.sus = null; else { if (distance(p, q) < 1.6) { p.sus = null; return { yaw: bearing(p, q), touch: true }; } return go(p, q, dt, false, 5); } }
+    if (now > (p.susAt ??= now + 25 + random() * 45)) { p.susAt = now + 45 + random() * 55; const q = P.filter(q => q.kind === 'town' && !q.turnAt && !q.block && sees(map, p, q, 24))[0]; if (q && changing().length < 2 && hunters().length + changing().length < R.maxHunters) { p.sus = q; p.susEnd = now + 15; } else p.susAt = now + 4; }
+    if (!p.goal || distance(p, p.goal) < 1.3 || now > p.until) { const z = p.zone && p.zone.until > now && random() < .65 ? p.zone : null; let g = pick(map.nodes); for (let i = 0; i < 12 && (z ? distance(g, z) > 24 : distance(g, p) > 50 || distance(g, p) < 14); i++) g = pick(map.nodes); p.goal = g; p.until = now + 40; p.route = 0; p.rest = now + .5; }
+    return go(p, p.goal, dt, false, 3);
   }
   function move(p, c, dt) {
     if (Number.isFinite(c.yaw)) p.yaw = wrap(c.yaw);
-    let x = Number(c.x) || 0,
-      y = Number(c.y) || 0,
-      mag = Math.hypot(x, y);
-    const sprint = mag > 0.05 && c.run && !p.spent && (!p.hunter || elapsed >= slowUntil);
-    if (sprint) p.stamina = Math.max(0, p.stamina - dt * (p.word === 0 ? 0.75 : 1));
-    else p.stamina = Math.min(p.max, p.stamina + dt * (p.word === 1 ? 1.1 : 0.74));
-    if (!p.stamina) p.spent = true;
-    else if (p.stamina > 2) p.spent = false;
-    const speed = p.hunter
-      ? sprint
-        ? 4.45
-        : 1.6
-      : sprint
-        ? p.word === 2
-          ? 4.35
-          : 4.05
-        : p.word === 3
-          ? 2.65
-          : 2.35;
-    const a = p.yaw,
-      dx = ((y * Math.sin(a) - x * Math.cos(a)) * speed * dt) / Math.max(1, mag),
-      dz = ((y * Math.cos(a) + x * Math.sin(a)) * speed * dt) / Math.max(1, mag);
-    const before = { x: p.x, z: p.z };
-    if (!map.blocked(p.x + dx, p.z)) p.x += dx;
-    if (!map.blocked(p.x, p.z + dz)) p.z += dz;
-    p.speed = distance(p, before) / dt;
-    if (mag > 0.5 && p.speed < 0.05) {
-      p.route = 0;
-      p.goUntil = 0;
-    }
+    const x = +c.x || 0, y = +c.y || 0, mag = Math.hypot(x, y), H = p.kind === 'hunt', tireless = H && last;
+    const sprint = mag > .05 && c.run && !p.spent;
+    if (sprint) p.stamina = tireless ? p.max : Math.max(0, p.stamina - dt * (mission?.by === p ? 1.5 : 1)); else if (now >= p.stun) p.stamina = Math.min(p.max, p.stamina + dt * R.regen);
+    if (!p.stamina) p.spent = true; else if (p.stamina > 2) p.spent = false;
+    let v = H ? (sprint ? R.hRun : R.hWalk) : sprint ? R.run : R.walk; if (p.slow > now) v *= .28;
+    const a = p.yaw, m = Math.max(1, mag), dx = (y * Math.sin(a) - x * Math.cos(a)) * v * dt / m, dz = (y * Math.cos(a) + x * Math.sin(a)) * v * dt / m, bx = p.x, bz = p.z;
+    if (!map.blocked(p.x + dx, p.z)) p.x += dx; if (!map.blocked(p.x, p.z + dz)) p.z += dz;
+    p.speed = Math.hypot(p.x - bx, p.z - bz) / dt; if (mag > .5 && p.speed < .4 && !humans.has(p.id)) { p.route = 0; p.jam = (p.jam || 0) + dt; if (p.jam > 1) { p.jam = 0; const n = map.near(p); p.x = n.x; p.z = n.z; p.goal = null; } } else p.jam = 0;
   }
-  function step(commands = {}) {
-    if (over) return;
-    elapsed += DT;
-    if (elapsed >= duration - 1e-7) {
-      elapsed = duration;
-      over = true;
-      return;
+  // ---- 試合の流れ ----
+  function missions() {
+    if (!mission) { const m = plan.find(m => m.state === 'wait' && now >= m.start); if (!m) return; mission = m; m.state = 'on';
+      m.end = now + (m.kind === 'alarm' ? R.alarm : m.kind === 'bag' ? R.bag : 45); if (m.at) m.atP = map.at(m.at); if (m.wrong) m.wrongP = map.at(m.wrong); if (m.to) { m.toP = map.at(m.to); m.bag = { ...m.atP }; }
+      emit('r', 'mission', { m }); emit('h', 'something', {});
+      if (m.kind === 'avoid') for (const h of hunters()) if (!humans.has(h.id) && h.mode !== 'chase') send(h, pick(map.nodes.filter(n => n.area === m.area)), true); return; }
+    const m = mission;
+    if (m.state === 'on') {
+      if (m.kind !== 'avoid' && !m.asked && now > m.end - (m.kind === 'alarm' ? 70 : 100)) { m.asked = true; assign(() => m.state !== 'on' ? null : m.kind === 'alarm' ? m.atP : m.by ? null : m.bag, role ? .75 : .4, m.end, 2.2); }
+      if (m.by && !humans.has(m.by.id) && !m.by.task) m.by.task = { pos: () => m.state === 'on' && m.toP, until: m.end, r: 2.4 };
+      if (now >= m.end) { if (m.kind === 'avoid') m.state = 'done'; else { m.state = 'fail'; m.by = null; spawnHunter(); emit('r', 'fail', { m }); } }
     }
-    if (elapsed >= next - 1e-7) {
-      add(true, place(34, true));
-      next += 180;
-      emit(-1, 'ハンターを1体追加');
-    }
-    for (const p of players.filter(live)) {
-      sense(p);
-      if (p.scan?.end <= elapsed) p.scan = null;
-      if (p.job && distance(p, sites[p.job.i]) > 3) p.job = null;
-      if (p.call && p.call.at <= elapsed) {
-        const q = players[p.id ^ 1];
-        if (live(q) && !humans.has(q.id)) {
-          q.invite = { i: p.call.i, end: elapsed + 90 };
-          q.route = 0;
-          emit(p.id, 'ペアが向かいます');
-        } else if (live(q)) emit(q.id, 'ペアから集合の依頼 • ' + tasks[p.call.i][6]);
-        else emit(p.id, 'ペア確保済み • 端末から補充可能');
-        p.call = null;
-      }
-      const c = humans.has(p.id) ? commands[p.id] || {} : brain(p, DT);
-      if (c.scan) scan(p);
-      if (p.hunter && c.listen != null && elapsed >= p.radioAt) {
-        const correct = c.listen === p.quiz;
-        if (correct) {
-          p.spent = false;
-          p.stamina = p.max;
-          p.missionCount++;
-        }
-        emit(p.id, correct ? '聞き取り成功 • スタミナ全回復' : radio[p.quiz].join(' '));
-        p.radioAt = elapsed + (correct ? 90 : 30);
-        p.quiz = (p.quiz + 1 + Math.floor(random() * (radio.length - 1))) % radio.length;
-      }
-      if (c.call != null && !p.call) cooperate(p, c.call);
-      if (c.answer) answer(p, c.answer);
-      // A CPU pair can choose to cooperate when the human plays hunter.
-      if (role && !humans.has(p.id) && !p.hunter && !p.alert) {
-        const i = p.word >> 1,
-          s = sites[i],
-          slot = 45 + 105 * i;
-        if (elapsed >= slot && elapsed < slot + 85 && !s.done) {
-          if (!p.invite) p.invite = { i, end: slot + 85 };
-          if (distance(p, s) < 2.6 && (!p.job || elapsed >= p.job.at))
-            answer(p, { i, ids: [2 * i, 2 * i + 1] });
-        }
-      }
-      move(p, c, DT);
-    }
-    for (const h of players.filter((p) => p.hunter)) {
-      const q = nearest(h, (q, d) => d <= 1.35 && sees(map, h, q) && map.clear(h, q, 0.05, false));
-      if (!q) {
-        h.lock = null;
-        continue;
-      }
-      if (h.lock !== q.id) {
-        h.lock = q.id;
-        h.tagAt = elapsed + 0.22;
-      }
-      if (elapsed >= h.tagAt) {
-        q.caught = true;
-        h.tags++;
-        h.lock = null;
-        emit(-1, '逃走者を1人確保');
-      }
-    }
-    if (!players.slice(0, 8).some(live) || seats.every((i) => players[i].caught)) over = true;
+    if (m.state !== 'on') mission = null;
   }
-  function snapshot(id) {
-    const me = players[id],
-      pair = players[id ^ 1];
-    return {
-      time: elapsed,
-      duration,
-      done: over,
-      me: { ...me, seen: undefined, goal: undefined, focus: undefined, step: undefined, invite: undefined },
-      pair: pair && !pair.caught ? { x: pair.x, z: pair.z, word: pair.word } : null,
-      visible: players
-        .filter((q) => q !== me && sees(map, me, q))
-        .map(({ id, hunter, x, z, yaw, speed }) => ({ id, hunter, x, z, yaw, speed })),
-      sites: me.hunter ? [] : sites.map((s) => ({ ...s })),
-    };
+  function spawnHunter() { if (hunters().length < R.maxHunters + 1) { add('hunt', -1, place(38, runners())); emit('a', 'newhunter', { n: hunters().length }); } }
+  function keys() {
+    const jailed = P.some(q => q.kind === 'run' && q.st === 'jail'); if (!jailed) { if (key && !key.by) key = null; return; }
+    if (!key && keysLeft && runners().length) { if (!keyAt || keyAt < now - 60) keyAt = now + 8; if (now >= keyAt) { const k = pick(KEYS.filter(k => runners().every(p => distance(p, map.at(k.at)) > 12))) || KEYS[0], n = map.at(k.at); key = { k, x: n.x, z: n.z, by: null, t: now }; keyAt = 0; emit('r', 'key', { i: KEYS.indexOf(k) }); } return; }
+    if (!key) return;
+    if (!key.by) { if (now > (key.ask || (key.ask = now + (role ? 12 : 22)))) { key.ask = now + 14; assign(() => key && !key.by ? key : null, .55, now + 80, 2.2); } }
+    else if (!humans.has(key.by.id) && !key.by.task) { const p = key.by; p.task = { pos: () => key?.by === p ? map.at('jail') : null, until: now + 90, r: 2 }; }
   }
-  return {
-    players,
-    sites,
-    step,
-    events,
-    snapshot,
-    get time() {
-      return elapsed;
-    },
-    get done() {
-      return over;
-    },
-    get slow() {
-      return Math.max(0, slowUntil - elapsed);
-    },
-    get next() {
-      return next < duration ? next - elapsed : null;
-    },
-    duration,
-  };
+  function step(cmd = {}) {
+    if (over) return; now += DT;
+    if (now >= duration - 1e-7) { now = duration; over = true; emit('a', 'end'); return; }
+    if (!last && now >= duration - 60) { last = true; emit('a', 'last'); }
+    missions(); keys(); while (later.length && later[0].t <= now) deliver(later.shift());
+    for (const p of P) {
+      if (p.kind === 'gone') continue;
+      if (p.kind === 'town' && p.turnAt && now >= p.turnAt) { p.kind = 'hunt'; p.look = -1; p.turnAt = 0; p.max = p.stamina = R.hStamina; p.goal = null; p.mode = 'patrol'; p.rest = now + 1.5; p.block = null; p.sus = null; emit('a', 'newhunter', { id: p.id, n: hunters().length }); }
+      const c = humans.has(p.id) ? cmd[p.id] || {} : null;
+      if (p.kind === 'run' && p.st !== 'free') { p.speed = 0; if (c?.warn != null) warn(p, c.warn); if (c && Number.isFinite(c.yaw)) p.yaw = c.yaw; continue; }
+      const k = c || (p.kind === 'hunt' ? hunterBrain(p, DT) : p.kind === 'town' ? townBrain(p, DT) : runBrain(p, DT));
+      if (k.scan && p.radar) { const q = (p.kind === 'hunt' ? runners() : hunters()).sort((a, b) => distance(a, p) - distance(b, p))[0]; if (q) { p.radar = false; p.scan = { x: q.x, z: q.z, end: now + 4 }; } }
+      if (p.scan && p.scan.end < now) p.scan = null;
+      move(p, k, DT); if (k.touch) touch(p);
+    }
+    const hs = hunters(), rs = runners();
+    for (const r of rs) {
+      r.danger = 99; r.hunted = false; for (const h of hs) { const d = distance(h, r); if (d < r.danger) r.danger = d; if (h.target === r) r.hunted = true;
+        if (d <= R.reach && now > r.safe && now > h.stun && (h.target === r || r.speed > 3 || !humans.has(h.id) && d < .9) && map.clear(h, r) && Math.abs(wrap(bearing(h, r) - h.yaw)) < 1.1) { h.lock = h.lock?.r === r ? h.lock : { r, t: now + .2 }; if (now >= h.lock.t) { h.lock = null; grab(h, r); break; } } else if (h.lock?.r === r) h.lock = null; }
+      // 同じ場所に長くいると通報
+      if (distance(r, r.anchor) > 7) r.anchor = { x: r.x, z: r.z, t: now }; else if (!r.hunted) { const s = now - r.anchor.t; if (s > R.stay - 12 && r.warn !== r.anchor.t) { r.warn = r.anchor.t; emit(r.id, 'stay', {}); } if (s > R.stay) { r.anchor = { x: r.x, z: r.z, t: now - R.stay + 32 }; r.warn = r.anchor.t; report(r, 'stay'); emit(r.id, 'reported', {}); } } else r.anchor.t = Math.max(r.anchor.t, now - R.stay + 15);
+    }
+    for (const h of hs) { h.danger = 99; for (const r of rs) h.danger = Math.min(h.danger, distance(h, r)); }
+    if (now > (help.at || 0)) { help.at = now + 3; help(); }
+    if (!runners().length || (!role && seats.every(i => P[i].st === 'out'))) { over = true; emit('a', 'end'); }
+  }
+  // 色の変わり始めた町人を助けに行く人を、ときどき頼む
+  function help() { for (const q of changing()) if (now - q.turnFrom > (role ? 15 : 35) && !(q.askAt > now)) { q.askAt = now + 40; assign(() => q.turnAt ? q : null, role ? .5 : .3, now + 45, 1.7); }
+    // 牢屋の中の人には、ハンターの無線が聞こえてしまう(いま危ない仲間の場所)
+    const inn = P.find(q => humans.has(q.id) && q.kind === 'run' && q.st === 'jail'); if (inn && now > quizAt) { let b = null, bd = 60; for (const r of runners()) for (const h of hunters()) { const d = distance(r, h); if (d < bd) { bd = d; b = r; } } if (b) { quizAt = now + 13; inn.quiz = { area: map.areaOf(b), id: b.id, end: now + 11 }; emit(inn.id, 'overhear', { area: inn.quiz.area }); } } }
+  function warn(p, area) { const z = p.quiz; if (!z || now > z.end) return; p.quiz = null; const ok = z.area === area; emit(p.id, 'warned', { ok, area: z.area }); if (ok) { const r = P[z.id]; r.flee = now + 4; r.brave = 1; p.saves++; if (key && !key.by) key.ask = Math.min(key.ask || 0, now); } }
+  return { players: P, events, step, stat, targetOf, runners, hunters, duration, plan, get time() { return now; }, get done() { return over; }, get key() { return key; }, get keysLeft() { return keysLeft; }, get mission() { return mission; }, get last() { return last; }, get reveal() { return reveal > now; } };
 }

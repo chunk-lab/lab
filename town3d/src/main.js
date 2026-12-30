@@ -550,9 +550,9 @@ export function mount(container, opt = {}) {
     return { scene, renderer, city,
       actor(key) {
         if (!chaseCast.has(key)) {
-          const look = key.split(':').pop(), ch = makeCharacter(LOOKS[look] || LOOKS.ren);
+          const body = key.split('#')[0], look = body.split(':').pop(), ch = makeCharacter(LOOKS[look] || LOOKS.ren);   // 「sora#1」のように番号をつけると、同じ見た目の人を何人でも出せる
           const fallback = ch.root.children.slice();
-          useGlb(ch, key, { height: 1.75 });
+          useGlb(ch, body, { height: 1.75 });
           fallback.forEach(o => { o.visible = true; });
           ch.glbReady?.then(() => { if (ch.glb) fallback.forEach(o => { o.visible = false; }); });
           chaseCast.set(key, ch);

@@ -103,3 +103,8 @@
   - 背景 assets/cafetalk/bg/*.webp は、前もって作った絵。作り直すときは tools/talkbg/shoot.mjs。屋外は「建物:新しい」の町を撮る(古い見た目の町の素材は使わない。ユーザーの指示)。屋内は tools/talkbg/rooms.mjs(住人宅と同じ部品)。
   - 正解のあと「つぎへ進む途中」(play.js の moving)は、ボタンで wait を消さないこと(消すと止まる)。手をふる動き(wave)は、顔の近くだと手が目をかくすので使わない。
 - (2026-12-28) 今スラ！のレッスン(話す・書く=make.js、読む・聞く=story.js)は app.js から外し、開いた時に g/chunkchunk/lesson.js を読む(入口 series/games/chunkchunk/src/lesson.js)。レッスンの文章を app.js に戻さないこと。
+- (2026-12-30) タウンチェイスを作り替え(ユーザーと決めた決まり。src/apps/gamebox/chase/)。逃走者8・町人8(同じ見た目が逃走者と町人に1人ずつ)・ハンター2から
+  - match.js=決まりと機械の動き(難しさの数字は RULE だけ)、places.js=場所・人・英語の文(声と表の道具もここを読む)、view.js=3D、sound.js=曲と声、index.js=画面。教える相手は emit の to(r=逃走者だけ・h=ハンターだけ・a=全員)で必ず分ける
+  - 道順・見通し・探す場所は、前もって作った表 assets/gamebox/chase_map.json を引くだけ(試合中に計算しない)。町の建物・木・置物を動かしたら `node build.mjs && node tools/gen_chase.mjs`(約4分)で作り直す
+  - 英語の文を変えたら tools/gen_chase_voice.py(Kokoro)。曲を変えたら tools/gen_chase_sound.py 普通.mp3 追跡.mp3(元の曲は assets_gen/chase_src/)
+  - 難しさを変えたら tools/sim_chase.mjs で勝率を見る。点検は tests/chase.mjs、画面は tools/test_chase.mjs(ROLE=1 でハンター側)。「ミッションや人助けをする人が、しない人より負けやすい」にならないこと

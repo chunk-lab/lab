@@ -74,6 +74,9 @@ export function controls(hud, p) {
   window.addEventListener('blur', reset);
   return {
     reset,
+    get running() {
+      return run;
+    },
     get pitch() {
       return pitch;
     },
