@@ -41,9 +41,10 @@ export function createAssembly(){
    const signature=[panel.dataset.step,title,prompt,panel.dataset.sheet,chip?.dataset.context].join('|');
    const same=signature===last&&!pending;last=signature;
    const prefs=SET();
-   if(prefs.assembly==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches||!panel.animate)return;
+   if(prefs.assembly==='off')return;
+   const motion=!!panel.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
    const joined=[...line.querySelectorAll('[data-lab-key].hlc')].at(-1);
-   if(joined&&!same)joined.animate([{transform:'scale(.85)'},{transform:'scale(1.04)'},{transform:'none'}],{duration:205});
+   if(motion&&joined&&!same)joined.animate([{transform:'scale(.85)'},{transform:'scale(1.04)'},{transform:'none'}],{duration:205});
    if(!chip||!prompt||same||panel.dataset.sheet&&!chip.classList.contains("pending-role")){
      if(joined&&!same&&!prompt)knock();
      return;
@@ -92,26 +93,28 @@ export function createAssembly(){
      skip.style.left='50%';
      skip.setAttribute('aria-label','役割の演出を送る');
      chip.classList.add('arriving');
-     const stretch='translate(-50%,-50%) ';
-     // Keep reading time independent of the entrance and flight.
-     const enter=150,hold=prefs.assembly==='slow'?3000:1500,travel=480;
-     const duration=enter+hold+travel;
-     const flight=hint.animate([
-       {transform:stretch+'scale(.74)',opacity:0},
-       {transform:stretch+'scale(1)',opacity:1,offset:enter/duration},
-       {transform:stretch+'scale(1)',opacity:1,offset:(enter+hold)/duration,easing:'cubic-bezier(.4,0,.35,1)'},
-       {transform:stretch+'translate('+dx+'px,'+dy+'px) scale('+end.width/hint.offsetWidth+','+end.height/hint.offsetHeight+')',opacity:1}
-     ],{duration,fill:'forwards'});
-     const stop=()=>finish(false);
+     // The question is regular, fully visible content. Animation timing
+     // (including a system animation scale of zero) never owns reading time.
+     const center='translate(-50%,-50%)';
+     hint.style.transform=center;
+     let flight;
+     const timer=setTimeout(()=>{
+       if(!motion||!hint.isConnected){finish(true);return}
+       flight=hint.animate([
+         {transform:center},
+         {transform:center+' translate('+dx+'px,'+dy+'px) scale('+end.width/hint.offsetWidth+','+end.height/hint.offsetHeight+')'}
+       ],{duration:480,easing:'cubic-bezier(.4,0,.35,1)',fill:'forwards'});
+       flight.onfinish=()=>finish(true);
+     },prefs.assembly==='slow'?3000:1500);
      function finish(land){
        if(!hint.parentNode)return;
-       cancel=null;flight.cancel();hint.remove();skip.remove();
+       cancel=null;clearTimeout(timer);flight?.cancel();hint.remove();skip.remove();
        chip.classList.remove('arriving');
        if(!land||!chip.isConnected||!chip.offsetWidth)return;
-       chip.animate([{transform:'scale(.88)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:175});
+       if(motion)chip.animate([{transform:'scale(.88)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:175});
        knock();
      }
-     cancel=stop;flight.onfinish=()=>finish(true);
+     cancel=()=>finish(false);
    }
  }
  function mount(panel,takeBack){

@@ -157,12 +157,13 @@ async function check(browser,app,width){
    await tap('.scene-tools .scene-back');await page.waitForSelector('[data-orb=i]');
    await menu('settings');await tap('[data-k=assembly][data-v=slow]');
    await menu('make');await orb('i');await page.waitForSelector('.role-flight');
-   const readTime=()=>page.locator('.role-flight').evaluate(el=>{
-     const effect=el.getAnimations()[0].effect;
-     const [,a,b]=effect.getKeyframes();
-     return Math.round((b.computedOffset-a.computedOffset)*effect.getTiming().duration);
-   });
-   assert.equal(await readTime(),3000);
+   // Test the visible question, including time spent reading it.
+   const stillReading=async()=>{
+     const cue=page.locator('.role-flight');
+     assert.equal(await cue.innerText().then(s=>s.includes('どうする')),true);
+     assert.equal(await cue.evaluate(el=>getComputedStyle(el).opacity),'1');
+   };
+   await page.waitForTimeout(2250);await stillReading();
    await tap('.role-skip');assert.equal(await page.locator('.role-flight').count(),0);
    await orb('be');await orb('happy');await suggest('adj-to');
    await page.waitForSelector('.pending-role[data-role=V]');await lookup('help');
@@ -172,7 +173,7 @@ async function check(browser,app,width){
    assert.equal(await page.locator('.role-flight').count(),0);
    await tap('.orb-undo');await draft(/だれ/);
    await menu('settings');await tap('[data-k=assembly][data-v=normal]');await menu('make');
-   await orb('i');assert.equal(await readTime(),1500);
+   await orb('i');await stillReading();
    await page.waitForTimeout(1050);
    assert.match(await page.locator('.role-flight').innerText(),/どうする/);
    await orb('be');assert.match(await page.locator('.role-flight').innerText(),/どんな/);
