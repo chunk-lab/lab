@@ -5,7 +5,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 async function check(browser,app,reducedMotion){
- const page=await browser.newPage({isMobile:true,hasTouch:true,reducedMotion,viewport:{width:385,height:760}});
+ const instant=reducedMotion==='instant';
+ const page=await browser.newPage({isMobile:true,hasTouch:true,reducedMotion:instant?'no-preference':reducedMotion,viewport:{width:385,height:760}});
  page.setDefaultTimeout(20000);
  const dist=path.resolve(__dirname,"..","dist",app);
  const errors=[];
@@ -18,6 +19,15 @@ async function check(browser,app,reducedMotion){
    return r.fulfill({path:file});
  });
  // Fresh profile, original scripts, no seeded tutorial state or internal launcher.
+ if(instant)await page.addInitScript(()=>{
+   // Suppress only the transition under test, retaining the normal host.
+   const animate=Element.prototype.animate;
+   Element.prototype.animate=function(...args){
+     const effect=animate.apply(this,args);
+     if(this.classList.contains('role-flight'))effect.finish();
+     return effect;
+   };
+ });
  await page.goto('http://lab.local/',{waitUntil:'domcontentloaded'});
  const enter=()=>page.locator('.hm-app-eigonou').tap();
  if(app==='town'){
@@ -52,7 +62,7 @@ async function check(browser,app,reducedMotion){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
-   for(const motion of ['reduce','no-preference'])
+   for(const motion of ['instant','reduce','no-preference'])
      for(const app of ['eigonou','town'])await check(browser,app,motion);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

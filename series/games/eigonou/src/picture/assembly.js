@@ -98,17 +98,22 @@ export function createAssembly(){
      const center='translate(-50%,-50%)';
      hint.style.transform=center;
      let flight;
-     const timer=setTimeout(()=>{
+     let timer=setTimeout(()=>{
        if(!motion||!hint.isConnected){finish(true);return}
        flight=hint.animate([
          {transform:center},
          {transform:center+' translate('+dx+'px,'+dy+'px) scale('+end.width/hint.offsetWidth+','+end.height/hint.offsetHeight+')'}
        ],{duration:480,easing:'cubic-bezier(.4,0,.35,1)',fill:'forwards'});
-       flight.onfinish=()=>finish(true);
+       // A device can complete or suppress motion before we attach onfinish.
+       if(flight.playState==='finished'){finish(true);return}
+       flight.onfinish=flight.oncancel=()=>finish(true);
+       timer=setTimeout(()=>finish(true),550);
      },prefs.assembly==='slow'?3000:1500);
      function finish(land){
        if(!hint.parentNode)return;
-       cancel=null;clearTimeout(timer);flight?.cancel();hint.remove();skip.remove();
+       cancel=null;clearTimeout(timer);
+       if(flight){flight.onfinish=flight.oncancel=null;flight.cancel()}
+       hint.remove();skip.remove();
        chip.classList.remove('arriving');
        if(!land||!chip.isConnected||!chip.offsetWidth)return;
        if(motion)chip.animate([{transform:'scale(.88)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:175});
