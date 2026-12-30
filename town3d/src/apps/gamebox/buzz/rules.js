@@ -1,8 +1,7 @@
-import { SW } from '../stream_words.js';
 export const residents = [
   // recall tier, reaction range (s), rash guess rate, specialty
   ['mii', 'ミイ', 1, 2.1, 4.1, 0.16, 'n', '名詞が得意。たまに勘で押す！', 'やったにゃ！', 'あれれ？'],
-  ['hana', 'はな', 1, 1.6, 3.6, 0.045, 'a', 'じっくり考える形容詞派', 'わかった！', '惜しかったなぁ'],
+  ['hana', 'はな', 1, 1.6, 3.6, 0.045, 'adj', 'じっくり考える形容詞派', 'わかった！', '惜しかったなぁ'],
   ['sora', 'そら', 2, 1.1, 3.1, 0.1, 'v', '動詞を見たら即勝負！', 'よしっ！', 'しまった！'],
   [
     'baron',
@@ -17,7 +16,18 @@ export const residents = [
     'こ、これは…',
   ],
   ['gon', 'ゴン', 3, 0.72, 2.35, 0.12, 'v', '動詞に強いスピード自慢', 'もらった！', 'やるなあ！'],
-  ['shiori', 'しおり', 3, 1.45, 3.25, 0.018, 'r', '語彙が豊富でミスが少ない', '正解ですね', '勉強になります'],
+  [
+    'shiori',
+    'しおり',
+    3,
+    1.45,
+    3.25,
+    0.018,
+    'adv',
+    '語彙が豊富でミスが少ない',
+    '正解ですね',
+    '勉強になります',
+  ],
 ].map(([id, name, tier, min, max, risk, fav, style, yes, no]) => ({
   id,
   name,
@@ -33,70 +43,77 @@ export const residents = [
 export const pos = {
   n: '名詞',
   v: '動詞',
-  a: '形容詞',
-  r: '副詞',
-  pp: '前置詞',
-  cj: '接続詞',
-  pn: '代名詞',
-  ij: '感動詞',
+  adj: '形容詞',
+  adv: '副詞',
+  prep: '前置詞',
+  conj: '接続詞',
+  pr: '代名詞',
+  aux: '助動詞',
+  int: '感動詞',
+  num: '数詞',
+  art: '冠詞',
+  det: '限定詞',
 };
 const recall = [
   [0.05, 0.1, 0.15, 0.3, 0.5],
   [0.15, 0.2, 0.3, 0.5, 0.7],
   [0.35, 0.4, 0.5, 0.7, 0.85],
 ];
+// The common dictionary separates senses with commas. Never splice two
+// fragments of a definition together to hide a loanword or a spelling.
 export function clean(raw) {
-  return [
-    ...new Set(
-      raw
-        .normalize('NFKC')
-        .split(/[、,;；／/]/)
-        .map((v) => v.trim())
-        .filter((v) => v && /[ぁ-ん一-龥]/u.test(v) && !/[\p{Script=Katakana}ーa-zA-Z<>＝=]/u.test(v)),
-    ),
-  ];
-}
-let cached;
-export function bank() {
-  if (cached) return cached;
-  const rows = [],
-    index = new Map(),
-    seen = new Set();
-  for (const [lv, data] of Object.entries(SW))
-    for (const [rank, [raw, p, meaning]] of data.entries()) {
-      const word = raw.toLowerCase(),
-        senses = clean(meaning);
-      if (!pos[p] || !senses.length || !/^[a-z]+$/.test(word)) continue;
-      for (const s of senses) {
-        const key = p + ':' + s;
-        if (!index.has(key)) index.set(key, new Set());
-        index.get(key).add(word);
-      }
-      const ja = senses.join('、');
-      if (word.length < 4 || word.length > 12 || ja.length > 33 || seen.has(word + ':' + p)) continue;
-      // The source groups senses by level, and places common vocabulary first.
-      // Keep the first difficulty accessible even when a rare word has a simple gloss.
-      const difficulty =
-        +lv === 1 ? (rank < 1050 && word.length <= 8 ? 1 : 2) : +lv === 2 && rank > 1350 ? 3 : +lv;
-      seen.add(word + ':' + p);
-      rows.push({ word, p, ja, lv: difficulty, senses });
-    }
-  for (const q of rows) {
-    const [first, ...rest] = q.senses.map((s) => index.get(q.p + ':' + s));
-    q.accept = [...first].filter((w) => rest.every((set) => set.has(w)));
+  const result = new Set();
+  for (let sense of raw.split(/[、,；;]/u)) {
+    sense = sense.trim();
+    if (
+      !/[ぁ-ん一-龥]/u.test(sense) ||
+      /[\p{Script=Katakana}\p{Script=Latin}ー<>＝=《》]/u.test(sense.normalize('NFKC')) ||
+      /[()（）]/u.test(sense.replace(/（[^（）]*）|\([^()]*\)/gu, '')) ||
+      /^(?:では単数|では複数)|[：:]$/u.test(sense)
+    )
+      continue;
+    result.add(sense);
   }
-  return (cached = rows);
+  return [...result];
 }
-export function drawSet(level, rand = Math.random) {
+export function questions({ w, ps, rank }) {
+  if (!/^[a-z]{3,}$/.test(w)) return [];
+  const lv = rank < 3000 ? 1 : rank < 7000 ? 2 : 3;
+  const out = [];
+  for (const [p, raw] of ps) {
+    if (!Object.hasOwn(pos, p)) continue;
+    const senses = clean(raw);
+    // Exclude isolated translations. A single complete explanatory phrase
+    // can still make a question, even if another sense had to be discarded.
+    if (!senses.length || (senses.length === 1 && (senses[0].length < 7 || !/[ぁ-ん]/u.test(senses[0]))))
+      continue;
+    out.push({ word: w, p, ja: senses.join('、'), lv, senses });
+  }
+  return out;
+}
+// Sample from the dictionary in place. Keep only the prompts in this match,
+// without building or downloading a second vocabulary index.
+export function drawSet(dict, level, rand = Math.random) {
   const seen = new Set(),
-    pool = bank().filter((q) => q.lv === level);
+    shown = new Set();
+  const first = [0, 3000, 7000][level - 1],
+    end = Math.min(dict.list.length, [3000, 7000, Infinity][level - 1]);
   return () => {
-    const choices = pool.filter((q) => !seen.has(q.word) && !seen.has(q.ja));
-    if (!choices.length) throw Error('Empty quiz deck');
-    const q = choices[Math.floor(rand() * choices.length)];
-    seen.add(q.word);
-    seen.add(q.ja);
-    return q;
+    const count = end - first;
+    for (let i = 0; i < count + 40; i++) {
+      const at = i < 40 ? Math.floor(rand() * count) : i - 40;
+      const entry = dict.list[first + at];
+      if (!entry || seen.has(entry.w)) continue;
+      const choices = questions(entry).filter((q) => !shown.has(q.ja));
+      if (!choices.length) continue;
+      const q = choices[Math.floor(rand() * choices.length)];
+      // Favour richer entries without excluding any eligible word.
+      if (i < 16 && q.senses.length < 3 && q.ja.length < 9 && (seen.size === 0 || rand() < 0.72)) continue;
+      seen.add(q.word);
+      shown.add(q.ja);
+      return q;
+    }
+    throw Error('No eligible dictionary entries');
   };
 }
 export const points = (stage) => Math.max(10, 50 - stage * 10);
@@ -115,12 +132,16 @@ export function reveal(q, stage, mask, rand = Math.random) {
   }
   return mask;
 }
-export function valid(q, mask, value) {
+export function valid(q, mask, value, dict) {
   const s = value.trim().toLowerCase();
-  return (
-    q.accept.includes(s) &&
-    (!mask.length || (mask.length === s.length && mask.every((v, i) => !v || s[i] === v)))
-  );
+  if (!s || (mask.length && (s.length !== mask.length || mask.some((c, i) => c && s[i] !== c)))) return false;
+  if (s === q.word) return true;
+  // Check only the submitted spelling, after the player confirms it.
+  return !!dict.byW.get(s)?.ps.some(([part, raw]) => {
+    if (part !== q.p) return false;
+    const senses = clean(raw);
+    return q.senses.every((v) => senses.includes(v));
+  });
 }
 // This API only sees public difficulty and hint state, never a word or player input.
 export function think(cpu, rand = Math.random) {

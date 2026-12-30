@@ -1,3 +1,4 @@
+import { loadDict } from '../en_data.js';
 import { studio } from './studio.js';
 import { effects } from './audio.js';
 import { residents, pos, drawSet, points, hintName, reveal, valid, think, decide } from './rules.js';
@@ -10,7 +11,7 @@ export default {
   en: true,
   start,
 };
-const delay = 4.5;
+const baseDelay = 4.5;
 function start({ host, town, ctx, enter, exit, finish, cancel }) {
   host.className = 'wbz';
   host.innerHTML =
@@ -38,6 +39,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     last = performance.now(),
     now = 0,
     token = 0;
+  let dict, delay;
   let scores,
     deck,
     round,
@@ -140,9 +142,15 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     $('.dots').innerHTML = residents.map((r, i) => (i === index ? '<b>●</b>' : '●')).join('');
     const b = $('.start');
     b.disabled = true;
-    b.textContent = '入場中…';
+    b.textContent = dict ? '入場中…' : '辞書を読み込み中…';
     try {
-      await Promise.all([scene.assign(1, cpu.id), hasPlayer ? null : scene.assign(0, who)]);
+      const [loaded] = await Promise.all([
+        loadDict(ctx.dictUrl || ctx.params?.dictUrl || undefined),
+        scene.assign(1, cpu.id),
+        hasPlayer ? null : scene.assign(0, who),
+      ]);
+      if (!loaded?.list?.length) throw Error('辞書が空です');
+      dict = loaded;
       if (closed || cur !== token) return;
       hasPlayer = true;
       b.disabled = false;
@@ -172,9 +180,9 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
    <div class="caption">全５問　早押しで答える権利をゲット！</div>`;
     on('.back', exit);
     on('.help', () =>
-      modal(`<h2>ワードバズ！</h2><p>日本語の意味と品詞を見て、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。</p>
+      modal(`<h2>ワードバズ！</h2><p>辞書の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。</p>
    <p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
-   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。同じ意味と品詞の別解も、出たヒントに合えば正解です。</p>
+   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。辞書に同じ品詞とすべての意味が載っている別の単語も、ヒントに合えば正解です。</p>
    <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><button class="gold resume">わかった！</button>`),
     );
     const change = (d) => {
@@ -208,7 +216,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     scene.layout(false);
     scores = [0, 0];
     history = [];
-    deck = drawSet(level);
+    deck = drawSet(dict, level);
     round = 0;
     started = now;
     ui.innerHTML = `<div class="score blue">あなた<b>0</b></div><div class="score pink">${cpu.name}<b>0</b></div>
@@ -231,6 +239,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     $('.speech').replaceChildren();
     $('.meta').textContent = '英単語を当てよう！';
     $('.meaning').textContent = '？';
+    $('.meaning').style.fontSize = '';
     $('.letters').textContent = '';
     $('.actions').replaceChildren();
     ui.querySelectorAll('.score').forEach((o) => o.classList.remove('tapped'));
@@ -247,28 +256,37 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       '<span>' +
       pos[q.p] +
       '</span><span>' +
-      (!stage ? '意味と品詞' : q.word.length + ' 文字') +
+      (!stage ? '辞書の意味' : q.word.length + ' 文字') +
       '</span><b>' +
       points(stage) +
       ' pt</b>';
-    const meaning = $('.meaning');
-    meaning.textContent = q.ja;
-    meaning.style.fontSize = '';
-    let size = parseFloat(getComputedStyle(meaning).fontSize);
-    while (meaning.offsetHeight > $('.board').clientHeight * 0.44 && size > 15)
-      meaning.style.fontSize = --size + 'px';
+    if (!stage) {
+      const meaning = $('.meaning');
+      // Keep each dictionary sense on its own line when space permits.
+      meaning.textContent = q.senses.join('\n');
+      meaning.style.fontSize = '';
+      const limit = $('.board').clientHeight * 0.44;
+      let size = parseFloat(getComputedStyle(meaning).fontSize);
+      const floor = Math.min(size, Math.max(16, wrap.clientWidth * 0.045));
+      while (meaning.scrollHeight > limit && size > floor) meaning.style.fontSize = --size + 'px';
+      if (meaning.scrollHeight > limit) meaning.textContent = q.ja;
+      while (meaning.scrollHeight > limit && size > 14) meaning.style.fontSize = --size + 'px';
+      $('.letters').style.setProperty('--cell', Math.min(5.3, 81 / q.word.length) + 'cqw');
+    }
     $('.letters').innerHTML = stage
       ? mask
           .map((c, i) => '<b class="' + (c && c !== prior[i] ? 'new' : '') + '">' + c.toUpperCase() + '</b>')
           .join('')
       : '分かったら、すぐ押そう！';
+    const readingTime = stage ? 0 : Math.max(0, q.ja.length - 10) * 0.125;
+    delay = baseDelay + readingTime;
     deadline = now + delay;
-    thinkAt = now + think(cpu);
+    thinkAt = now + readingTime + think(cpu);
     visibleTick = -1;
     if (stage) play('hint');
   }
   function lastHint() {
-    return stage >= 4 && mask.filter((v) => !v).length <= 1;
+    return stage >= 3 && mask.filter((v) => !v).length <= 1;
   }
   function ask(fresh) {
     phase = 'ask';
@@ -348,6 +366,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     write();
   }
   function write() {
+    $('.entry b').style.fontSize = Math.min(6, 108 / Math.max(1, typed.length)) + 'cqw';
     $('.entry b').textContent = typed || '英単語を入力';
     $('.entry b').style.opacity = typed ? '1' : '.6';
     $('.send').disabled = !typed;
@@ -363,13 +382,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       return;
     }
     if (k === 'Backspace') typed = typed.slice(0, -1);
-    else if (/^[A-Za-z]$/.test(k) && typed.length < 14) typed += k.toUpperCase();
+    else if (/^[A-Za-z]$/.test(k) && typed.length < 32) typed += k.toUpperCase();
     else return;
     write();
     play('tap');
   }
   function judge(value) {
-    const correct = valid(question, mask, value);
+    const correct = valid(question, mask, value, dict);
     if (correct) return resolve(value.toLowerCase());
     phase = 'miss';
     until = now + 1.22;
@@ -384,6 +403,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       '</b>' +
       name(spot) +
       ' は３秒お休み</div>';
+    if (value) $('.reveal b').style.fontSize = Math.min(7, 98 / value.length) + 'cqw';
     if (spot) $('.speech').innerHTML = '<b>' + cpu.no + '</b>';
     flash('×', 0.76);
   }
@@ -415,6 +435,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       '<b>' +
       en.toUpperCase() +
       '</b><button class="listen gold">▶ 発音</button></div>';
+    $('.reveal b').style.fontSize = Math.min(7.5, 98 / en.length) + 'cqw';
     on('.listen', () => speak(en));
   }
   function result() {

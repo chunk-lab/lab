@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  bank,
+  questions,
   clean,
   drawSet,
   points,
@@ -11,21 +11,43 @@ import {
   decide,
 } from '../src/apps/gamebox/buzz/rules.js';
 
-const all = bank();
+import { readFileSync } from 'node:fs';
+// Read the shared generated dictionary as data. Do not execute a script in Node.
+const source = readFileSync(
+  process.argv[2] || new URL('../../series/core/dict/data.js', import.meta.url),
+  'utf8',
+);
+const [rows] = JSON.parse('[' + source.split('window.__csDictLoad(')[1].split(');\n')[0] + ']');
+const dict = { list: [], byW: new Map() };
+for (const l of rows.split('\n')) {
+  const [w, parts] = l.split('\t');
+  if (!parts || !/^[a-z]+$/.test(w)) continue;
+  const ps = parts
+    .split(';')
+    .map((t) => [t.slice(0, t.indexOf('=')), t.slice(t.indexOf('=') + 1).replaceAll(',', '、')]);
+  const entry = { w, ps, rank: dict.list.length };
+  dict.list.push(entry);
+  dict.byW.set(w, entry);
+}
+const all = dict.list.flatMap(questions);
 assert.deepEqual(clean('りんご、アップル、ＡＢＣ、ﾃｽﾄ、りんご、果物'), ['りんご', '果物']);
 assert.deepEqual(clean('公園でテニスをする、街を歩く'), ['街を歩く']);
+assert.deepEqual(clean('〜を軽くたたく、ポンとたたく、〜を軽くたたいて整える'), [
+  '〜を軽くたたく',
+  '〜を軽くたたいて整える',
+]);
 assert.deepEqual([0, 1, 2, 3, 4, 9].map(points), [50, 40, 30, 20, 10, 10]);
-assert(all.length > 4000);
-let alternatives = 0;
+assert.deepEqual(questions({ w: 'cat', ps: [['n', '猫']], rank: 0 }), []);
+assert(questions(dict.byW.get('hop')).some((q) => q.p === 'v' && q.ja.includes('片足でぴょんぴょんと跳ぶ')));
+assert(new Set(all.map((q) => q.word)).size > 10000);
 for (const q of all) {
-  assert(!/[\p{Script=Katakana}ーa-zA-Z]/u.test(q.ja));
-  assert.match(q.word, /^[a-z]{4,12}$/);
-  assert(valid(q, [], q.word.toUpperCase()));
-  assert(!valid(q, [], ''));
-  for (const word of q.accept) {
-    assert(valid(q, [], word));
-    if (word !== q.word) alternatives++;
-  }
+  assert(!/[\p{Script=Katakana}ー\p{Script=Latin}]/u.test(q.ja.normalize('NFKC')));
+  const raw = dict.byW.get(q.word).ps.find(([p]) => p === q.p)[1];
+  assert(q.senses.every((s) => raw.includes(s)));
+  assert(q.senses.length > 1 || q.ja.length >= 7);
+  assert.match(q.word, /^[a-z]{3,}$/);
+  assert(valid(q, [], q.word.toUpperCase(), dict));
+  assert(!valid(q, [], '', dict));
   let mask = [];
   for (let i = 0; i <= q.word.length; i++) {
     mask = reveal(q, i, mask, () => 0.5);
@@ -33,21 +55,23 @@ for (const q of all) {
     assert.equal(mask.filter(Boolean).length, Math.max(i - 1, 0));
     if (i >= 2) assert.equal(mask.at(-1), q.word.at(-1));
     if (i >= 3) assert.equal(mask[0], q.word[0]);
-    assert(valid(q, mask, q.word));
+    assert(valid(q, mask, q.word, dict));
   }
 }
-assert(alternatives > 0);
-const choice = { word: 'fast', accept: ['fast', 'quick', 'lost', 'fits'] };
-assert(valid(choice, [], 'quick'));
-let mask = reveal(choice, 1, []);
-assert(!valid(choice, mask, 'quick'));
-mask = reveal(choice, 2, mask);
-assert(valid(choice, mask, 'lost'));
-assert(!valid(choice, mask, 'fits'));
-mask = reveal(choice, 3, mask);
-assert(!valid(choice, mask, 'lost'));
+const choice = { word: 'fast', p: 'adj', senses: ['速い', '素早い'] };
+const accepted = {
+  byW: new Map([
+    ['quick', { ps: [['adj', '素早い、速い']] }],
+    ['rapid', { ps: [['adj', '速い']] }],
+    ['slow', { ps: [['v', '速い、素早い']] }],
+  ]),
+};
+assert(valid(choice, [], 'quick', accepted));
+assert(!valid(choice, [], 'rapid', accepted));
+assert(!valid(choice, [], 'slow', accepted));
+assert(!valid(choice, reveal(choice, 1, []), 'quick', accepted));
 for (let lv = 1; lv <= 3; lv++) {
-  const next = drawSet(lv, () => 0),
+  const next = drawSet(dict, lv, () => 0),
     deck = Array.from({ length: 8 }, next);
   assert(deck.every((q) => q.lv === lv));
   assert.equal(new Set(deck.map((q) => q.word)).size, 8);
@@ -88,4 +112,10 @@ assert.equal(
   decide(residents.at(-1), 0, 1, 'v', () => 0.2),
   'know',
 );
-console.log('Word Buzz OK', all.length, 'prompts,', alternatives, 'alternative answers');
+console.log(
+  'Word Buzz OK',
+  all.length,
+  'prompts,',
+  new Set(all.map((q) => q.word)).size,
+  'distinct spellings',
+);

@@ -58,9 +58,9 @@ export const skin = `
 .wbz .board{position:absolute;top:32%;height:30%;left:3.5%;right:3.5%;border:1cqw solid #ffcc39;background:#fffdf1;color:#171836;border-radius:4cqw;box-shadow:0 0 0 1cqw #652575,0 1.6cqw #270656,0 3cqw 6cqw #09072799;display:grid;grid-template-rows:21% 44% 23% 12%;overflow:hidden}
 .wbz .meta{background:#22134d;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 4cqw;font-size:3.9cqw}
 .wbz .meta b{color:#ffdf44;font:1000 5.7cqw Arial}
-.wbz .meaning{align-self:center;text-align:center;font-size:min(7.5cqw,4.9cqh);line-height:1.25;font-weight:1000;padding:0 3cqw;overflow-wrap:anywhere;line-break:strict}
-.wbz .letters{display:flex;align-items:center;justify-content:center;gap:1cqw;font-size:4cqw;color:#443080}
-.wbz .letters b{color:#221852;border-bottom:.65cqw solid #726ca1;min-width:5.3cqw;height:1.2em;font:1000 5cqw/1 Arial;text-align:center}
+.wbz .meaning{white-space:pre-line;align-self:center;text-align:center;font-size:min(7.5cqw,4.9cqh);line-height:1.25;font-weight:1000;padding:0 3cqw;overflow-wrap:anywhere;line-break:strict}
+.wbz .letters{display:flex;align-items:center;justify-content:center;gap:.45cqw;font-size:4cqw;color:#443080}
+.wbz .letters b{color:#221852;border-bottom:.65cqw solid #726ca1;min-width:var(--cell);height:1.2em;font:1000 min(5cqw,var(--cell))/1 Arial;text-align:center}
 .wbz .letters b.new{color:#d82454;animation:wbPop .28s ease-out}
 .wbz .track{align-self:center;margin:0 4%;height:1cqh;border-radius:9px;background:#ded8e8;overflow:hidden}
 .wbz .track i{display:block;height:100%;transform-origin:left;background:#127bc5;border-radius:9px}
@@ -90,5 +90,5 @@ export const skin = `
 .wbz .results h2{color:#ffde49;font-size:7.2cqw;line-height:1.12;margin:0 0 1cqh}
 .wbz .review{overflow:auto;touch-action:pan-y;min-height:0;margin:1.4cqh 0;flex:1}
 .wbz .review button{display:flex;align-items:center;gap:2cqw;width:100%;text-align:left;border-top:1px solid #8472ba;padding:1.1cqh 0;font-size:3.7cqw}
-.wbz .review b{color:#ffdf5b;font:900 4.3cqw Arial}.wbz .review span{flex:1}.wbz .results .gold{margin:.6cqh auto 1.4cqh;font-size:5cqw}
+.wbz .review b{overflow-wrap:anywhere;max-width:48%;color:#ffdf5b;font:900 4.3cqw Arial}.wbz .review span{flex:1}.wbz .results .gold{margin:.6cqh auto 1.4cqh;font-size:5cqw}
 `;
