@@ -33,11 +33,11 @@ const assetBase = new URL('gamebox/', document.currentScript?.src || document.ba
 const cachesByLevel = new Map();
 async function loadBank(lv) {
   if (cachesByLevel.has(lv)) return cachesByLevel.get(lv);
-  const url = new URL('oewn26-' + lv + '.json?v=2', assetBase);
+  const url = new URL('oewn26-' + lv + '.json?v=3', assetBase);
   const task = (async () => {
     let cache;
     try {
-      cache = await window.caches?.open('wordbuzz-oewn-2026-v2');
+      cache = await window.caches?.open('wordbuzz-oewn-2026-v3');
     } catch {}
     let hit;
     try {
@@ -257,7 +257,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
         modal(`<h2>ワードバズ！</h2><p>英語の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。「日本語訳」で説明を日本語に切り替えられます。点数や残り時間には影響しません。</p>
    <p>入門は身近な500語。初級は入門を含む1,500語。どちらもやさしい英文と日本語訳を用意しています。中級・上級では英英辞書の定義に挑戦！</p><p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
    <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。入門と初級では、間違えた住人はその問題の間お休みです。位置の合った文字は全員に公開！ 文字数が出る前の「…」は続きが未確定です。同じ語義の別解もヒントに合えば正解です。</p>
-   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 中級・上級の定義と同義語を抜粋・整形</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
+   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 中級・上級の定義と同義語を抜粋し、語義・説明・別解を一部変更</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
       panel.querySelector('pre').textContent = translations?.license || '辞書を読み込み中です。';
     });
     const change = (d) => {

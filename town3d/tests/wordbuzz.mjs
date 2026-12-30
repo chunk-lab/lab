@@ -27,6 +27,15 @@ for (const level of [1, 2, 3]) {
   );
   assert(license.includes('Japanese WordNet'));
   assert.equal(Object.keys(translations).length, data.length);
+  if (level === 2) {
+    assert.match(translations.tuna, /魚/);
+    assert.match(translations.will, /自分で決める/);
+    assert(!data.find(([word]) => word === 'departure')[3].includes('deviation'));
+  }
+  if (level === 3) {
+    assert.match(translations.coincidence, /偶然/);
+    assert.match(data.find(([word]) => word === 'scoff')[2], /laugh at/);
+  }
   for (const [word, p, definition, aliases] of data) {
     const translation = translations[word];
     assert.match(translation, /[ぁ-ん一-龥]/u);
