@@ -91,4 +91,20 @@ export const skin = `
 .wbz .review{overflow:auto;touch-action:pan-y;min-height:0;margin:1.4cqh 0;flex:1}
 .wbz .review button{display:flex;align-items:center;gap:2cqw;width:100%;text-align:left;border-top:1px solid #8472ba;padding:1.1cqh 0;font-size:3.7cqw}
 .wbz .review b{overflow-wrap:anywhere;max-width:48%;color:#ffdf5b;font:900 4.3cqw Arial}.wbz .review span{flex:1}.wbz .results .gold{margin:.6cqh auto 1.4cqh;font-size:5cqw}
+.wbz .round{top:.6%;font-size:3.1cqw;line-height:4.7cqh}
+.wbz .round b{display:inline;margin-left:2cqw;font-size:4.7cqw}
+.wbz .pause{top:.45%;right:2%;left:auto;height:4.8cqh}
+.wbz .score{top:6%;width:23.6%;height:8.5%;font-size:min(3.4cqw,2cqh);padding:.45cqh 0}
+.wbz .score b{font-size:min(6.2cqw,4.6cqh)}
+.wbz .score span{display:block;white-space:nowrap;line-height:2.45cqh;letter-spacing:-.06em}
+.wbz .seat0{left:.7%;--side:#32d5ff}.wbz .seat1{left:25.7%;--side:#ff5883}.wbz .seat2{left:50.7%;--side:#36fcb5}.wbz .seat3{left:75.7%;--side:#ffa92c}
+.wbz .stage3{height:19%;top:14%}
+.wbz .board{grid-template-rows:18% 54% 18% 10%}
+.wbz .meaning{font:750 min(6.6cqw,3.95cqh)/1.14 Arial,sans-serif;text-wrap:balance;overflow-wrap:anywhere;padding:0 2.2cqw}
+.wbz .tagline{font-size:min(3.6cqw,2.06cqh);margin-top:.1cqh;line-height:1.23}
+.wbz .pod{height:15%;padding-top:.5cqh}
+.wbz .dots{top:68.5%}
+.wbz .credit{font-size:3.5cqw}.wbz .credit a{color:#65efff}
+.wbz .review span{font:600 3.65cqw/1.22 Arial;overflow-wrap:anywhere}
+.wbz .speech b{font-size:3.6cqw}
 `;

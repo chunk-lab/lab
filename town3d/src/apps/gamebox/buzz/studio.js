@@ -35,12 +35,12 @@ export function studio(canvas, town) {
     materials.push(mat);
     return mesh;
   }
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 4; i++) {
     const rig = new T.Group(),
       stand = new T.Group(),
       lamp = new T.Group(),
       pivot = new T.Group();
-    const hue = i ? 0xff225c : 0x0084ff;
+    const hue = [0x0084ff, 0xff225c, 0x11bd93, 0xff9010][i];
     scene.add(rig);
     rig.add(pivot, stand);
     stand.position.set(0, -0.67, 0.57);
@@ -108,14 +108,14 @@ export function studio(canvas, town) {
       width = w;
       height = h;
     }
-    const fy = menu ? 2.13 : 1.98,
+    const fy = menu ? 2.13 : 1.76,
       fx = (fy * w) / h;
     cam.left = -fx / 2;
     cam.right = fx / 2;
     cam.top = fy / 2;
     cam.bottom = -fy / 2;
     cam.updateProjectionMatrix();
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 4; i++) {
       const r = rigs[i];
       r.rig.visible = !menu || i === 1;
       if (!r.rig.visible) continue;
@@ -125,9 +125,9 @@ export function studio(canvas, town) {
         hit = r.effect === 'buzz' ? Math.sin(k * Math.PI) : 0;
       const win = r.effect === 'win' && d < 1.3 ? Math.abs(Math.sin(d * 8)) * (1 - d / 1.3) : 0;
       const miss = r.effect === 'miss' ? k : 0;
-      r.rig.position.x = menu ? 0 : (i ? 1 : -1) * fx * 0.245;
-      r.rig.scale.setScalar(menu ? 1 : Math.min(1, fx / 3.75));
-      r.pivot.rotation.y = menu ? 0.13 * Math.sin(t * 1.9) : i ? -0.27 : 0.27;
+      r.rig.position.x = menu ? 0 : (i - 1.5) * fx * 0.25;
+      r.rig.scale.setScalar(menu ? 1 : Math.min(1, fx / 7.36));
+      r.pivot.rotation.y = menu ? 0.13 * Math.sin(t * 1.9) : 0.15 * (1.5 - i);
       r.pivot.position.y =
         -1.81 + win * 0.27 - hit * 0.1 - miss * 0.15 - (r.effect === 'enter' ? 0.45 * k * k : 0);
       r.pivot.rotation.x = hit * 0.095 + miss * 0.11;

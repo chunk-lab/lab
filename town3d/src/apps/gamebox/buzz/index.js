@@ -1,7 +1,20 @@
 import { loadDict } from '../en_data.js';
 import { studio } from './studio.js';
 import { effects } from './audio.js';
-import { residents, pos, drawSet, points, hintName, reveal, valid, think, decide } from './rules.js';
+import {
+  residents,
+  pos,
+  drawSet,
+  points,
+  hintName,
+  reveal,
+  valid,
+  think,
+  decide,
+  share,
+  guess,
+  leaders,
+} from './rules.js';
 import { skin } from './skin.js';
 export default {
   id: 'wordbuzz',
@@ -11,6 +24,38 @@ export default {
   en: true,
   start,
 };
+const assetBase = new URL('gamebox/', document.currentScript?.src || document.baseURI);
+const cachesByLevel = new Map();
+async function loadBank(lv) {
+  if (cachesByLevel.has(lv)) return cachesByLevel.get(lv);
+  const url = new URL('oewn26-' + lv + '.json', assetBase);
+  const task = (async () => {
+    let cache;
+    try {
+      cache = await window.caches?.open('wordbuzz-oewn-2026-v1');
+    } catch {}
+    let hit;
+    try {
+      hit = await cache?.match(url);
+    } catch {}
+    const r = hit || (await fetch(url));
+    if (!r.ok) throw Error('dictionary');
+    const rows = await r.clone().json();
+    if (!Array.isArray(rows) || rows.length < 8) throw Error('dictionary');
+    if (cache && !hit)
+      try {
+        await cache.put(url, r);
+      } catch {}
+    return rows;
+  })();
+  cachesByLevel.set(lv, task);
+  try {
+    return await task;
+  } catch (e) {
+    cachesByLevel.delete(lv);
+    throw e;
+  }
+}
 const baseDelay = 4.5;
 function start({ host, town, ctx, enter, exit, finish, cancel }) {
   host.className = 'wbz';
@@ -39,7 +84,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     last = performance.now(),
     now = 0,
     token = 0;
-  let dict, delay;
+  let dict, delay, players, tried, shared;
   let scores,
     deck,
     round,
@@ -65,7 +110,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   const on = (sel, fn) => ($(sel).onclick = fn);
   const play = (s) => sound.play(s);
   const who = ctx.player?.look === 'ren' ? 'self:ren' : 'self:mio';
-  const name = (i) => (i ? cpu.name : 'あなた');
+  const name = (i) => (i ? players[i].name : 'あなた');
   function touch() {
     sound.unlock();
   }
@@ -129,6 +174,8 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   async function choose(n) {
     index = (n + residents.length) % residents.length;
     cpu = residents[index];
+    // Select a rival; the two other seats stay predictable when changing level.
+    players = [null, cpu, residents[index ^ 1], residents[cpu.tier === 2 ? index - 2 : 2 + (index % 2)]];
     const cur = ++token;
     $('.pod').innerHTML =
       '<b>' +
@@ -138,6 +185,10 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       '☆'.repeat(3 - cpu.tier) +
       '</span><div class="tagline">' +
       cpu.style +
+      '<br>＋ ' +
+      players[2].name +
+      '・' +
+      players[3].name +
       '</div><div class="bulbs"></div>';
     $('.dots').innerHTML = residents.map((r, i) => (i === index ? '<b>●</b>' : '●')).join('');
     const b = $('.start');
@@ -145,13 +196,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     b.textContent = dict ? '入場中…' : '辞書を読み込み中…';
     try {
       const [loaded] = await Promise.all([
-        loadDict(ctx.dictUrl || ctx.params?.dictUrl || undefined),
-        scene.assign(1, cpu.id),
+        (ctx.wordBuzzBank || loadBank)(level),
+        ...players.slice(1).map((r, i) => scene.assign(i + 1, r.id)),
         hasPlayer ? null : scene.assign(0, who),
       ]);
-      if (!loaded?.list?.length) throw Error('辞書が空です');
-      dict = loaded;
+      if (!loaded?.length) throw Error('辞書が空です');
       if (closed || cur !== token) return;
+      dict = loaded;
       hasPlayer = true;
       b.disabled = false;
       b.textContent = '対戦スタート！';
@@ -177,13 +228,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
    <div class="pod"></div><div class="dots"></div>
    <div class="levels">問題　${['初級', '中級', '上級'].map((t, i) => '<button data-level="' + (i + 1) + '" class="' + (level === i + 1 ? 'on' : '') + '">' + t + '</button>').join('')}</div>
    <button class="gold start" disabled>入場中…</button>
-   <div class="caption">全５問　早押しで答える権利をゲット！</div>`;
+   <div class="caption">４人早押し　全５問</div>`;
     on('.back', exit);
     on('.help', () =>
-      modal(`<h2>ワードバズ！</h2><p>辞書の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。</p>
+      modal(`<h2>ワードバズ！</h2><p>英語の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。</p>
    <p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
-   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。辞書に同じ品詞とすべての意味が載っている別の単語も、ヒントに合えば正解です。</p>
-   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><button class="gold resume">わかった！</button>`),
+   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。位置の合った文字は全員に公開！ 文字数が出る前の「…」は続きが未確定です。同じ語義の別解もヒントに合えば正解です。</p>
+   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 定義と同義語を抜粋・整形</p><button class="gold resume">わかった！</button>`),
     );
     const change = (d) => {
       play('tap');
@@ -206,6 +257,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
         level = +b.dataset.level;
         $('.levels .on').classList.remove('on');
         b.classList.add('on');
+        choose(index);
         play('tap');
       };
     choose(index);
@@ -214,15 +266,17 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     if (closed || phase !== 'menu') return;
     wrap.classList.remove('select');
     scene.layout(false);
-    scores = [0, 0];
+    scores = [0, 0, 0, 0];
     history = [];
     deck = drawSet(dict, level);
     round = 0;
     started = now;
-    ui.innerHTML = `<div class="score blue">あなた<b>0</b></div><div class="score pink">${cpu.name}<b>0</b></div>
+    ui.innerHTML = `${players.map((r, i) => '<div class="score seat' + i + '"><span>' + name(i) + '</span><b>0</b></div>').join('')}
    <div class="round"></div><button class="pause" aria-label="一時停止">II</button><div class="speech"></div>
    <div class="board"><div class="meta"></div><div class="meaning"></div><div class="letters"></div><div class="track"><i></i></div></div>
    <div class="actions"></div>`;
+    for (const el of ui.querySelectorAll('.score span'))
+      if (el.textContent.length > 5) el.style.fontSize = '2.95cqw';
     on('.pause', pause);
     nextRound();
   }
@@ -232,7 +286,9 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     question = deck();
     stage = 0;
     mask = [];
-    cooldown = [0, 0];
+    tried = new Set();
+    shared = false;
+    cooldown = [0, 0, 0, 0];
     spot = null;
     $('.round').innerHTML =
       (round > 5 ? '延長戦' : 'ROUND') + '<b>' + round + (round <= 5 ? ' / 5' : '') + '</b>';
@@ -256,34 +312,36 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       '<span>' +
       pos[q.p] +
       '</span><span>' +
-      (!stage ? '辞書の意味' : q.word.length + ' 文字') +
+      (!stage ? '英英辞書' : q.word.length + ' 文字') +
       '</span><b>' +
       points(stage) +
       ' pt</b>';
     if (!stage) {
       const meaning = $('.meaning');
-      // Keep each dictionary sense on its own line when space permits.
-      meaning.textContent = q.senses.join('\n');
+      meaning.textContent = q.definition;
       meaning.style.fontSize = '';
-      const limit = $('.board').clientHeight * 0.44;
+      const limit = $('.board').clientHeight * 0.54;
       let size = parseFloat(getComputedStyle(meaning).fontSize);
-      const floor = Math.min(size, Math.max(16, wrap.clientWidth * 0.045));
-      while (meaning.scrollHeight > limit && size > floor) meaning.style.fontSize = --size + 'px';
-      if (meaning.scrollHeight > limit) meaning.textContent = q.ja;
-      while (meaning.scrollHeight > limit && size > 14) meaning.style.fontSize = --size + 'px';
-      $('.letters').style.setProperty('--cell', Math.min(5.3, 81 / q.word.length) + 'cqw');
+      while (meaning.scrollHeight > limit && size > 13) meaning.style.fontSize = --size + 'px';
+      $('.letters').style.setProperty('--cell', Math.min(5.3, 74 / q.word.length) + 'cqw');
     }
-    $('.letters').innerHTML = stage
-      ? mask
-          .map((c, i) => '<b class="' + (c && c !== prior[i] ? 'new' : '') + '">' + c.toUpperCase() + '</b>')
-          .join('')
-      : '分かったら、すぐ押そう！';
-    const readingTime = stage ? 0 : Math.max(0, q.ja.length - 10) * 0.125;
+    paintLetters(prior);
+    const readingTime = stage ? 0 : Math.max(1, q.definition.split(/\s+/).length * 0.36);
     delay = baseDelay + readingTime;
     deadline = now + delay;
-    thinkAt = now + readingTime + think(cpu);
+    plan(now + readingTime);
     visibleTick = -1;
     if (stage) play('hint');
+  }
+  function paintLetters(prior = []) {
+    $('.letters').innerHTML = mask.length
+      ? mask
+          .map((c, i) => '<b class="' + (c && c !== prior[i] ? 'new' : '') + '">' + c.toUpperCase() + '</b>')
+          .join('') + (stage ? '' : '…')
+      : '分かったら、すぐ押そう！';
+  }
+  function plan(t) {
+    thinkAt = players.map((c) => (c ? t + think(c) : Infinity));
   }
   function lastHint() {
     return stage >= 3 && mask.filter((v) => !v).length <= 1;
@@ -295,9 +353,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     ui.querySelectorAll('.score').forEach((o) => o.classList.remove('tapped'));
     if (fresh) drawHint();
     else {
-      if (!stage) $('.letters').textContent = '分かったら、すぐ押そう！';
+      paintLetters(mask);
       deadline = now + remaining;
-      thinkAt += now - interrupted;
+      if (shared) {
+        plan(now);
+        deadline = Math.max(deadline, now + 2.6);
+        shared = false;
+      } else thinkAt = thinkAt.map((t) => t + now - interrupted);
     }
     $('.actions').innerHTML =
       '<div class="next">' +
@@ -338,11 +400,11 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     phase = 'hit';
     until = now + 0.58;
     $('.actions').innerHTML = '<div class="reveal">' + name(i) + ' が先に押した！</div>';
-    $(i ? '.pink' : '.blue').classList.add('tapped');
-    if (!stage) $('.letters').textContent = name(i) + ' の回答です！';
+    $('.seat' + i).classList.add('tapped');
+    if (!mask.length) $('.letters').textContent = name(i) + ' の回答です！';
     bar(1, i ? '#ef2866' : '#008be7');
     scene.react(i, 'buzz', now);
-    flash(i ? cpu.name + '！' : '回答権ゲット！', 0.53);
+    flash(i ? name(i) + '！' : '回答権ゲット！', 0.53);
     play('buzz');
   }
   function typing() {
@@ -388,9 +450,14 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     play('tap');
   }
   function judge(value) {
-    const correct = valid(question, mask, value, dict);
+    const correct = valid(question, mask, value, stage);
     if (correct) return resolve(value.toLowerCase());
     phase = 'miss';
+    const before = mask;
+    tried.add(value.toLowerCase());
+    mask = share(question, mask, value);
+    shared = mask.some((c, i) => c && c !== before[i]);
+    paintLetters(before);
     until = now + 1.22;
     bar(1, '#fa394e');
     play('no');
@@ -404,7 +471,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       name(spot) +
       ' は３秒お休み</div>';
     if (value) $('.reveal b').style.fontSize = Math.min(7, 98 / value.length) + 'cqw';
-    if (spot) $('.speech').innerHTML = '<b>' + cpu.no + '</b>';
+    if (spot) $('.speech').innerHTML = '<b>' + players[spot].no + '</b>';
     flash('×', 0.76);
   }
   function resolve(word) {
@@ -414,7 +481,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     until = now + 2.9;
     if (correct) {
       scores[spot] += pt;
-      $(spot ? '.pink b' : '.blue b').textContent = scores[spot];
+      $('.seat' + spot + ' b').textContent = scores[spot];
       scene.react(spot, 'win', now);
       play('yes');
       flash('○ 正解！', 0.8);
@@ -425,9 +492,17 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     }
     bar(1, correct ? '#17bc89' : '#9085a2');
     const en = word || question.word;
-    history.push({ en, ja: question.ja, side: correct ? spot : -1 });
-    ctx.emit('learn', { kind: 'word', en, ja: question.ja, src: 'wordbuzz' });
-    $('.speech').innerHTML = correct && spot ? '<b>' + cpu.yes + '</b>' : '';
+    history.push({ en, definition: question.definition, side: correct ? spot : -1 });
+    if (!ctx.wordBuzzBank) {
+      const part = question.p;
+      loadDict(ctx.dictUrl || ctx.params?.dictUrl || undefined)
+        .then(({ byW }) => {
+          const ja = byW.get(en)?.ps.find(([p]) => p === part)?.[1];
+          if (ja) ctx.emit('learn', { kind: 'word', en, ja, src: 'wordbuzz' });
+        })
+        .catch(() => {});
+    }
+    $('.speech').innerHTML = correct && spot ? '<b>' + players[spot].yes + '</b>' : '';
     $('.letters').textContent = '';
     $('.actions').innerHTML =
       '<div class="reveal">' +
@@ -441,12 +516,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   function result() {
     phase = 'results';
     fx.replaceChildren();
-    const winner = Math.sign(scores[0] - scores[1]);
+    const top = leaders(scores),
+      winner = top.includes(0) ? (top.length === 1 ? 1 : 0) : -1;
     if (winner >= 0) {
       play('win');
       confetti();
     } else play('no');
-    if (winner) scene.react(winner > 0 ? 0 : 1, 'win', now);
+    for (const i of top) scene.react(i, 'win', now);
     finish({
       min: Math.round((now - started) / 6) / 10,
       score: scores[0],
@@ -461,8 +537,8 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     ui.querySelectorAll('.score').forEach((o) => o.classList.remove('tapped'));
     ui.insertAdjacentHTML(
       'beforeend',
-      `<div class="results"><h2>${winner === 1 ? 'あなたの勝ち！' : winner === 0 ? '引き分け！' : cpu.name + 'の勝ち！'}</h2>
-   <div>★ あなたの正解　タップで発音</div><div class="review">${history.map((h, i) => '<button data-i="' + i + '"><b>' + h.en + '</b><span>' + h.ja + '</span>' + (h.side === 0 ? '★' : '▶') + '</button>').join('')}</div>
+      `<div class="results"><h2>${top.length > 1 ? (top.includes(0) ? '同点１位！' : '同点決着！') : name(top[0]) + 'の勝ち！'}</h2>
+   <div>★ あなたの正解　タップで発音</div><div class="review">${history.map((h, i) => '<button data-i="' + i + '"><b>' + h.en + '</b><span>' + h.definition + '</span>' + (h.side === 0 ? '★' : '▶') + '</button>').join('')}</div>
    <button class="gold again">対戦相手を選ぶ</button><button class="bye">チャンクボックスへ</button></div>`,
     );
     for (const b of ui.querySelectorAll('[data-i]')) b.onclick = () => speak(history[+b.dataset.i].en);
@@ -479,17 +555,23 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
         return ask(true);
       }
       syncAsk();
-      if (now >= thinkAt && now >= cooldown[1]) {
-        thinkAt = Infinity;
-        botChoice = decide(cpu, stage, question.lv, question.p);
-        if (botChoice !== 'pass') buzz(1);
+      for (const i of [1, 2, 3].sort(
+        (a, b) => Math.max(thinkAt[a], cooldown[a]) - Math.max(thinkAt[b], cooldown[b]),
+      )) {
+        if (now < thinkAt[i] || now < cooldown[i]) continue;
+        thinkAt[i] = Infinity;
+        botChoice = decide(players[i], stage, level, question.p, mask);
+        if (botChoice !== 'pass') {
+          buzz(i);
+          break;
+        }
       }
     } else if (phase === 'hit' && now >= until) {
       if (!spot) return typing();
       phase = 'cpu';
-      botAnswer = botChoice === 'know' ? question.word : '';
+      botAnswer = botChoice === 'know' ? question.word : guess(dict, question.p, mask, stage, tried);
       until = now + 0.95 + botAnswer.length * 0.085;
-      $('.actions').innerHTML = '<div class="reveal">' + cpu.name + ' が回答中<b>•••</b></div>';
+      $('.actions').innerHTML = '<div class="reveal">' + name(spot) + ' が回答中<b>•••</b></div>';
     } else if (phase === 'cpu' && now >= until) judge(botAnswer);
     else if (phase === 'type') {
       bar((until - now) / 15, until - now <= 3 ? '#fa394e' : '#008be7');
@@ -505,7 +587,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       ask(false);
     } else if (phase === 'answer' && now >= until) {
       fx.replaceChildren();
-      if (round >= 5 && (scores[0] !== scores[1] || round >= 8)) result();
+      if (round >= 5 && (leaders(scores).length === 1 || round >= 8)) result();
       else nextRound();
     }
   }
