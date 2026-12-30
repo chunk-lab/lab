@@ -1,0 +1,15 @@
+.ct-eigo #slot .page-swipe:not(.story-rail),.ct-eigo #slot .page-swipe:not(.story-rail) .pic-tile{touch-action:pan-y;overscroll-behavior-x:contain}
+.ct-eigo #slot .page-pair{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#315272}
+.ct-eigo #slot .pic-home .page-arrow,.ct-eigo #slot .pic-home .page-pair button.page-arrow{
+ display:grid;place-items:center;color:#136b69;background:#f4fffc;border:1px solid #88bcb6;border-radius:50%;
+ min-width:38px;min-height:38px;width:38px;height:38px;font-size:22px;font-weight:800;padding:0;line-height:1;touch-action:pan-y
+}
+.ct-eigo #slot .pic-home .page-arrow:disabled{visibility:hidden;pointer-events:none}
+.ct-eigo #slot .lex .lex-stage{position:relative;padding-inline:39px}
+.ct-eigo #slot .lex-stage .page-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1}
+.ct-eigo #slot .lex-stage .page-arrow:first-of-type{left:1px}
+.ct-eigo #slot .lex-stage .page-arrow:last-of-type{right:1px}
+.ct-eigo #slot .lex div.lex-pages{justify-content:center}
+.ct-eigo #slot .orb .gallery .story-rail{left:31px;right:31px}
+.ct-eigo #slot .orb .gallery .rail-next.page-arrow{position:absolute;bottom:calc(var(--tray) / 2 - 21px);min-width:30px;width:30px;border-radius:13px;height:44px}
+.ct-eigo #slot .orb .gallery .rail-next.rail-prev{left:0;right:auto}

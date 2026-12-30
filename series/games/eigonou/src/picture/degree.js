@@ -1,3 +1,4 @@
+import {pages} from './paging.js';
 import {illustrateChoice} from './miniature.js';
 import './degree.css';
 import {LEX,MN,N,ST,SCOPE,SUBJ_PRON,genClause,mthanSpecial,nounObj} from '../engine.js';
@@ -89,7 +90,7 @@ function show(box,edit,m,adv,direct){
    return b;
  }
  function details(form,title){
-   pane.replaceChildren();
+   pane.stopPaging?.();pane.replaceChildren();
    button('‹ '+title,form==='most'?'どの中で？':thing?'何とくらべる？':'だれとくらべる？',forms).className='degree-title';
    if(form==='most'){
      button('—','範囲をつけない',()=>set(form),m[key]===form&&!m.scope);
@@ -107,14 +108,8 @@ function show(box,edit,m,adv,direct){
        while(pane.lastChild!==search)pane.lastChild.remove();
        const term=search.value.trim().toLowerCase();
        const hits=term?pool.filter(x=>x.en.toLowerCase().includes(term)||x.ja?.includes(term)):pool;
-       function batch(start){
-         const end=start+16;
-         for(const x of hits.slice(start,end))illustrateChoice(button(x.en,x.ja,()=>set(form,x.id),m[key]===form&&m[who]===x.id),x.en);
-         if(end<hits.length){
-           const next=button('次の候補','もっと見る',()=>{next.remove();batch(end)});
-         }
-       }
-       if(hits.length)batch(0);
+       pane.stopPaging?.();
+       if(hits.length)pages(pane,hits,x=>illustrateChoice(button(x.en,x.ja,()=>set(form,x.id),m[key]===form&&m[who]===x.id),x.en),16);
        else button('該当なし','検索をクリア',()=>{search.value='';draw()});
      }
      search.oninput=draw;draw();
@@ -122,7 +117,7 @@ function show(box,edit,m,adv,direct){
    box.scrollTop=0;
  }
  function forms(){
-   pane.replaceChildren();
+   pane.stopPaging?.();pane.replaceChildren();
    for(const [form,ja] of [[null,'原級'],['more','比較級'],['most','最上級'],['as','同じくらい'],['very','とても']]){
      if(adv&&form==='very'||!adv&&form==='as'&&(m.sobj||m.subs?.comp))continue;
      const copy={...m,[key]:form,[who]:null,intens:null,mtxt:null};

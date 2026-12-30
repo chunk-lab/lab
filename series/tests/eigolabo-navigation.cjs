@@ -199,6 +199,43 @@ async function check(browser,app,width){
  const flick=async (x,y)=>{
    await finger('Start','.quick-lookup');await finger('Move','.quick-lookup',x,y);await finger('End');
  };
+ const swipeAcross=async (selector,sign=-1)=>{
+   const r=await page.locator(selector).boundingBox();
+   const p=f=>({x:r.x+r.width*(.5+sign*f),y:r.y+Math.min(r.height/3,80)});
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p(-.33)]});
+   for(const f of [-.16,.06,.30]){
+     await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[p(f)]});
+     await page.waitForTimeout(25);
+   }
+   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await page.waitForTimeout(220);
+ };
+ await orb('i');
+ for(const zone of ['.orb-head .orb-callout','.orb-chest .orb-callout']){
+   await tap(zone);
+   await page.waitForSelector(zone.includes('head')?'.mw-board:not(.mw-frames)':'.mw-board.mw-frames');
+   await page.keyboard.press('Escape');
+ }
+ await tap('.quick-lookup');
+ const counts=()=>page.innerText('.lex-pages');
+ const first=await counts();await swipeAcross('.lex-grid');
+ assert.notEqual(await counts(),first);await swipeAcross('.lex-stage',1);
+ assert.equal(await counts(),first);await tap('.lex-stage button:last-of-type');
+ assert.notEqual(await counts(),first);await swipeAcross('.lex-grid',1);
+ assert.equal(await counts(),first);
+ await tap('.quick-lookup');await draft(/どうする/);
+ await orb('be');await orb('happy');await suggest('adj-to');
+ const list='.pic-clauses';
+ const current=()=>page.innerText(list+' .page-pair span');
+ const label=await current();
+ await swipeAcross(list);assert.notEqual(await current(),label);
+ await swipeAcross(list,1);assert.equal(await current(),label);
+ await pick('help');await pick('you');await line('I am happy to help you.');
+ await tap('.mw-frame');await tap('[data-modal-choice=want]');
+ assert.equal(await page.locator('[data-orb=it]').isDisabled(),true);
+ await orb('i');await orb('do');await lookup('play');await orb('soccer');
+ await draft(/want/i);await tap('.eg-restart');
+ console.log('paging OK',app,width);
  const tile=w=>'.lex [data-pick="'+w+'"]';
  await flick(0,-66);await tap('.lex-tools button:first-child');
  await page.waitForSelector('.lex-grid .pic-tile');
@@ -316,7 +353,7 @@ async function check(browser,app,width){
  await draft(/enjoy.*running/s);
  await tap('.eg-restart');await adjective('i','good');await suggest('first-prep');
  await pick('…ing');await pick('running');await pick('このまま');await draft(/good.*at running/s);
- await tap('.eg-restart');await orb('i');await page.waitForSelector('.mw-bubble');
+ await tap('.eg-restart');await orb('i');await page.waitForSelector('.orb-head');
  await orb('be');await orb('happy');await page.waitForSelector('[data-suggest=adj-to]',{state:'attached'});
  await tap('.pic-finish');await page.getByText(/文を変化させて/).first().tap();
  const bar=page.locator('#dkpanel .dkmb');await bar.waitFor();

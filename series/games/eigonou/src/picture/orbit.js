@@ -1,3 +1,4 @@
+import {arrows as pageArrows} from './paging.js';
 import {pendingFrame,requiresPerson,frameChoices} from './frames.js';
 import {relation} from './concept.js';
 import {paintPerson} from './identity.js';
@@ -511,7 +512,10 @@ export function createOrbit(){
      if(stem){
        for(const b of [be,q,action,wh]){tab.buttons.delete(b);b.remove()}
      }else spokes(50,50,[person,stuff,q,action]);
-     if(fresh)launch(12,77,true);
+     if(fresh){
+       launch(14,70,true);
+       frameLauncher(canvas,14,85,true);
+     }
 
      const defaults=[...canvas.children];
      let dial,showing,origin,peek,flickRadius=0;
@@ -654,8 +658,9 @@ export function createOrbit(){
      b.setAttribute('aria-label',before?'助動詞から質問する':'助動詞を選ぶ');
      bindModalWheel(b,m,guard(before?pickFirst:applyModal),{before,ask,value});
    }
-   function frameLauncher(parent,x,y,before=false){
-     const b=btn(parent,parent===canvas?'mw-frame mw-float':'mw-frame',before&&parent!==canvas?'慣用句で質問':'慣用句');
+   function frameLauncher(parent,x,y,before=false,chest=false){
+     const b=btn(parent,chest?'orb-choice orb-chest mw-frame':parent===canvas?'mw-frame mw-float':'mw-frame',chest?null:'慣用句');
+     b.setAttribute('aria-label',before?'慣用句で質問':chest?(human?'胸':'絵の下側')+'・慣用句を選ぶ':'慣用句');
      if(parent===canvas)at(b,x,y);
      if(before){
        bindModalWheel(b,{...m,q:question(),modal:pendingFrame(prefix)||null},guard(id=>{
@@ -674,23 +679,31 @@ export function createOrbit(){
        },needsVerb?'modal':'edit',id?MD(id).en:'');
        if(id&&needsVerb)sub('verbs');
      }),{frames:true});
+     return b;
    }
-   function headTarget(person,bodyY){
-     if(m.q?.wh==='subj')return;
+   function bodyTargets(person,bodyY){
      const icon=person.querySelector('canvas');
      if(!icon)return;
      const head=at(btn(canvas,'orb-choice orb-head',null),50,bodyY);
-     head.dataset.head='1';head.setAttribute('aria-label','助動詞を選ぶ');
+     head.dataset.head='1';head.setAttribute('aria-label',(human?'頭':'絵の上側')+'・助動詞を選ぶ');
      bindModalWheel(head,m,guard(applyModal));
-     if(human)el(head,'span','orb-callout','助動詞').setAttribute('aria-hidden','true');
+     const chest=frameLauncher(canvas,50,bodyY,false,true);
+     el(head,'span','orb-callout','助動詞').setAttribute('aria-hidden','true');
+     el(chest,'span','orb-callout torso','慣用句').setAttribute('aria-hidden','true');
      function locate(){
        const group=d?.cast?.length>1;
        const scale=Math.min(icon.clientWidth/icon.width,icon.clientHeight/icon.height);
-       const y=human?344+(rig.pose('idle',0).neck[1]-44)*(group?.84:.99):icon.height*.31;
-       const shift=(y-icon.height/2)*scale;
-       head.style.top='calc('+bodyY+'% + '+shift+'px)';
-       head.style.width=Math.min(canvas.clientWidth*.46,Math.max(44,(human?(group?248:137):169)*scale))+'px';
-       head.style.height=Math.max(42,(human?126:97)*scale)+'px';
+       const neck=rig.pose('idle',0).neck[1],size=group?.82:.99;
+       const center=human?344+(neck-44)*size:icon.height*.33;
+       const heart=human?344+(neck+43)*size:icon.height*.67;
+       const gap=Math.max(44,(heart-center)*scale);
+       const top=((center+heart-icon.height)*scale-gap)/2;
+       const width=Math.min(canvas.clientWidth*.39,Math.max(46,(human?(group?254:113):icon.width*.63)*scale));
+       for(const [button,dy] of [[head,top],[chest,top+gap]]){
+         button.style.top='calc('+bodyY+'% + '+dy+'px)';
+         button.style.width=width+'px';
+         button.style.height=(gap-1)+'px';
+       }
      }
      locate();
      if(typeof ResizeObserver!=='undefined'){
@@ -728,19 +741,14 @@ export function createOrbit(){
        ring(hub,shortcuts.map(k=>(x,y)=>keys.has(k)?artBtn(keys.get(k),x,y,'orb-mini'):null),()=>keys.has('do')?pick('do'):shelf(),previewVerb);
        return;
      }
-     message(m.q?.wh==='subj'?'be で状態　do で動き':(human?'頭をタップで助動詞　体':'絵の上部で助動詞　下部')+'をタップで be');
+     message(human?'頭で助動詞　胸で慣用句':'絵の上側で助動詞　下側で慣用句');
      const y=subjectY;
      const bodyY=y<=50?y+(100-y)*.54:y*.46;
      const person=spot(50,bodyY,'body',null,()=>pick('be'),'orb-body orb-lead');
      person.style.height=(Math.max(y,100-y)*.73)+'%';
      person.setAttribute('aria-label',(d?.subj||'主役')+' の状態を選ぶ');
      body(person);
-     headTarget(person,bodyY);
-     if(human&&m.q?.wh!=='subj'){
-       el(person,'span','orb-callout torso','be・状態').setAttribute('aria-hidden','true');
-     }
-     launch(14,y>50?Math.max(10,bodyY-17):Math.min(90,bodyY+19));
-     frameLauncher(canvas,15,y>50?bodyY+7:bodyY-6);
+     bodyTargets(person,bodyY);
      const have=m.modal?null:spot(19,y,'have','have',()=>pick('have'),'aux gate');
      if(have)label(have,'持つ');
      const be=spot(50,y,'be','be',()=>pick('be'),'small-be gate');
@@ -1088,13 +1096,16 @@ export function createOrbit(){
      advanceRail(rail);
    }
    function advanceRail(rail){
-     const next=btn(field,'rail-next','›',()=>{
-       if(!rail.firstElementChild)return;
-       if(rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2)rail.scrollLeft=0;
-       else rail.scrollLeft+=rail.firstElementChild.offsetWidth*2+12;
+     const [prev,next]=pageArrows(field,d=>{
+       if(rail.firstElementChild)rail.scrollLeft+=d*(rail.firstElementChild.offsetWidth+6)*2;
      });
-     next.setAttribute('aria-label','次の絵');
-     rail.onscroll=()=>{next.textContent=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2?'↶':'›'};
+     prev.classList.add('rail-next','rail-prev');next.classList.add('rail-next');
+     const sync=()=>{
+       if(rail.scrollLeft+2*rail.clientWidth>=rail.scrollWidth)rail.extend?.();
+       prev.disabled=rail.scrollLeft<=2;
+       next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2;
+     };
+     rail.onscroll=sync;sync();
    }
    if(sheet)follow();else methods[role]();
    if(ready){
@@ -1154,7 +1165,7 @@ export function createOrbit(){
        back.setAttribute('aria-label','直前の選択を戻す');
      }
      if(role!=='more'&&(!ui.takeBack||(page&&!['verbs','hands','feet'].includes(page))||role==='P'))btn(foot,fresh&&!page&&!prefix?'pic-lead':'',fresh&&!page&&!prefix?'＋ はじめに':page?'前の円':'‹ 戻る',prev);
-     if(fresh&&role==='S'&&!page&&(!prefix||pendingFrame(prefix)))frameLauncher(foot,null,null,true);
+
      if(role==='V'&&['verbs','feet','hands'].includes(page))frameLauncher(foot);
      if(role==='V'&&human&&['verbs','feet','hands'].includes(page)){
        if(ui.takeBack)btn(foot,'','前の円',prev);

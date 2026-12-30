@@ -1,3 +1,4 @@
+import {arrows,swipe,turn,direction as pageDirection} from './paging.js';
 import {options,lookupRows,normalizeQuery,takesObject} from './choices.js';
 import {relations,relationPreview} from './adjuncts.js';
 import {illustrateChoice} from './miniature.js';
@@ -20,7 +21,7 @@ function button(parent,cls,text,fn){
 }
 // All pointer movements are observations. Only a release inside a valid
 // destination may change the draft. Keyboard activation uses the same action.
-function track(el,aim,show,finish,enabled=()=>true){
+function track(el,aim,show,finish,enabled=()=>true,paginate){
  let start;
  function cancel(){if(start){start=null;show(null)}}
  el.onpointerdown=e=>{
@@ -31,6 +32,8 @@ function track(el,aim,show,finish,enabled=()=>true){
  el.onpointermove=e=>{if(start?.pointerId===e.pointerId)show(aim(e,start))};
  el.onpointerup=e=>{
    if(start?.pointerId!==e.pointerId)return;
+   const delta=paginate&&pageDirection(start,e,el.clientWidth,true);
+   if(delta&&paginate(delta)){start=null;return}
    const hit=aim(e,start);cancel();
    if(hit!=null)finish(hit);
  };
@@ -92,9 +95,14 @@ function browse(panel,api,trigger,mode){
  const tools=node(dialog,'div','lex-tools');
  const grid=node(dialog,'div','lex-grid');
  const pages=node(dialog,'div','lex-pages');
- const prev=button(pages,'','‹ 前',()=>{offset-=6;draw()});
- const count=node(pages,'span','');
- const next=button(pages,'','次 ›',()=>{offset+=6;draw()});
+ const count=node(pages,'span','');count.setAttribute('aria-live','polite');
+ const [prev,next]=arrows(stage,move);
+ function move(d){
+   if(prev.disabled&&next.disabled)return false;
+   if(!(d<0?prev:next).disabled){offset+=d*6;draw();turn(grid,d)}else{preview(grid.querySelector('.pic-tile'));status.textContent='なぞって見る'}
+   return true;
+ }
+ swipe(stage,move);swipe(pages,move);
  // A phone keyboard can shrink the visual viewport without changing dvh.
  const viewport=window.visualViewport;
  function fit(){
@@ -224,10 +232,11 @@ function browse(panel,api,trigger,mode){
    const key=document.elementFromPoint(e.clientX,e.clientY)?.closest("button");
    return mode===2&&key&&tools.contains(key)&&!key.disabled?key:null;
  },()=>{},key=>key.click(),()=>mode===2);
+ grid.addEventListener('touchmove',e=>{if(e.cancelable&&e.touches.length===1)e.preventDefault()},{passive:false});
  track(grid,e=>{
    const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pic-tile');
    return b&&grid.contains(b)?b:null;
- },b=>{preview(b);if(!b)status.textContent='なぞって見る'},guard(pick));
+ },b=>{preview(b);if(!b)status.textContent='なぞって見る'},guard(pick),undefined,move);
  function draw(){
    preview(null);tools.replaceChildren();grid.replaceChildren();
    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));

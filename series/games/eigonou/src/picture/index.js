@@ -1,3 +1,4 @@
+import {arrows,swipe,turn} from './paging.js';
 import {createAssembly} from './assembly.js';
 import {mountDictionary} from './dictionary.js';
 import {concept} from "./concept.js";
@@ -344,9 +345,15 @@ export function mountPicture(root){
    if(offset>=entries.length)offset=0;
    if(entries.length>per){
      const paging=element(help,'span','pic-pages');
-     button(paging,'','‹',()=>{offset=Math.max(0,offset-per);candidates(host)}).disabled=!offset;
-     element(paging,'span','',1+offset/per+' / '+Math.ceil(entries.length/per));
-     button(paging,'','›',()=>{offset+=per;candidates(host)}).disabled=offset+per>=entries.length;
+     function move(d){
+       if((d<0?prev:next).disabled)return;
+       offset+=per*d;candidates(host);
+       turn(host.querySelector('.pic-grid'),d);
+     }
+     const [prev,next]=arrows(paging,move);
+     next.before(element(paging,'span','',1+offset/per+' / '+Math.ceil(entries.length/per)));
+     prev.disabled=!offset;next.disabled=offset+per>=entries.length;
+     swipe(list,move);swipe(paging,move);
    }
    for(const row of entries.slice(offset,offset+per))tile(row,()=>commit(row));
    if(!entries.length){

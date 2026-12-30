@@ -1,3 +1,4 @@
+import {pages} from './paging.js';
 import {whSlots,whInfinitive,acceptsClause,emotion,likelihood} from '../patterns.js';
 import {applyPlace,options,dictionaryWord} from './choices.js';
 import {illustrateChoice} from './miniature.js';
@@ -84,26 +85,21 @@ export function clauseMenu(box){
      return result;
    }};
    function draw(){
+     grid.stopPaging?.();
      const fixed=input.parentNode?input:titleEl;
      while(grid.lastChild!==fixed)grid.lastChild.remove();
      const q=input.value.trim().toLowerCase();
      const {hits,extension}=matches(q);
      if(extension)btn(extension.en,extension.ja,extension.run);
-     function more(i){
-       for(const [en,ja,id,base] of hits.slice(i,i+16)){
-         const button=btn(en,ja,()=>choose(id,en));
-         if(illustrate?.(button,en,id))continue;
-         const raw=id?.raw||id?.place||(typeof id==='string'&&id[1]===':'?N(id):null);
-         if(en!=='このまま')illustrateChoice(button,en,base,raw);
-       }
-       if(hits.length>i+16){
-         const next=btn('次の候補','もっと見る',()=>{next.remove();more(i+16)});
-       }
-     }
      const raw=input.value.trim();
      const free=allowText&&/^[a-zA-Z][a-zA-Z ’\x27-]{0,59}$/.test(raw)&&!hits.some(([en])=>en.toLowerCase()===q);
      if(free)btn(raw,"この英語を使う",()=>choose({en:raw,ja:raw}));
-     if(hits.length)more(0);
+     if(hits.length)pages(grid,hits,([en,ja,id,base])=>{
+       const button=btn(en,ja,()=>choose(id,en));
+       if(illustrate?.(button,en,id))return;
+       const raw=id?.raw||id?.place||(typeof id==='string'&&id[1]===':'?N(id):null);
+       if(en!=='このまま')illustrateChoice(button,en,base,raw);
+     },16);
      else if(free)return;
      else if(q)btn('該当なし','検索をクリア',()=>{input.value='';draw()});
      else btn('ほかの動き','動詞を選び直す',back);

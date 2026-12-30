@@ -1,3 +1,4 @@
+import {pages} from './paging.js';
 import {illustrateChoice} from './miniature.js';
 import {adjunctActions} from './adjuncts.js';
 // Build from the current clause every time it changes. Browsing one branch
@@ -13,7 +14,7 @@ import {clauseActions} from './clauses.js';
 import {phraseCue} from './phrases.js';
 import './follow.css';
 
-function choiceList(box,rows,apply,current){
+function choiceList(box,rows,apply,current,rail){
  const grid=document.createElement('div');
  grid.className='follow-rows';
  function add(label,ja,id){
@@ -30,14 +31,19 @@ function choiceList(box,rows,apply,current){
    grid.replaceChildren();
    if(current&&!q)add('× 外す','',null);
    const hits=q?pool.filter(([en,ja])=>(en+' '+ja).toLowerCase().includes(q)):pool;
-   function page(start){
-     for(const row of hits.slice(start,start+18))add(...row);
-     if(hits.length>start+18){
-       const next=document.createElement('button');next.type='button';next.textContent='次の候補';
-       next.onclick=()=>{next.remove();page(start+18)};grid.append(next);
-     }
-   }
-   if(hits.length)page(0);
+   grid.stopPaging?.();
+   if(rail){
+     // Native horizontal scrolling: draw another strip only near the end.
+     let cursor=0;
+     grid.scrollLeft=0;
+     grid.extend=()=>{
+       if(cursor>=hits.length)return;
+       for(const row of hits.slice(cursor,cursor+12))add(...row);
+       cursor+=12;
+     };
+     grid.extend();grid.onscroll?.();
+     if(!hits.length)grid.append('該当なし');
+   }else if(hits.length)pages(grid,hits,row=>add(...row),18);
    else grid.append('該当なし');
  }
  if(pool.length>18){
@@ -62,7 +68,7 @@ export function continuations(m,{select,show,ready,clause='m'}){
  const list=[],v=predV(m),s=predS(m),sp=s&&SPREP[s.id],wh=m.q?.wh;
  const nav=(key,label,example,go)=>list.push({key,label,example,go});
  const items=(key,label,example,rows,set)=>list.push({key,label,example,open(box,edit){
-   choiceList(box,rows(),id=>edit(()=>set(id)),m[key]);
+   choiceList(box,rows(),id=>edit(()=>set(id)),m[key],key==='sobj');
  }});
  const link=linkSense(v);
  if(link&&!m.obj&&!m.iobj&&!m.passive&&!m.subs.comp&&!m.subs.caus&&!m.prepObj&&!['obj','action'].includes(wh)){
