@@ -54,12 +54,22 @@ export const pos = {
   art: '冠詞',
   det: '限定詞',
 };
+// The first 500 entries of the authored 1500-word bank form the starter set.
+export const levels = ['入門', '初級', '中級', '上級'];
+export function poolFor(bank, level) {
+  return level === 0 ? bank.slice(0, 500) : bank;
+}
 const recall = [
-  [0.05, 0.1, 0.15, 0.3, 0.5],
-  [0.15, 0.2, 0.3, 0.5, 0.7],
-  [0.35, 0.4, 0.5, 0.7, 0.85],
+  [0.018, 0.035, 0.07, 0.135, 0.2],
+  [0.04, 0.07, 0.11, 0.2, 0.29],
+  [0.075, 0.12, 0.18, 0.27, 0.37],
 ];
-
+export function readingTime(level, definition) {
+  return Math.max([4, 3, 2, 2][level], definition.split(/\s+/).length * [0.54, 0.46, 0.4, 0.38][level]);
+}
+export function hintTime(level) {
+  return [6, 5.5, 5, 4.5][level];
+}
 export function drawSet(bank, level, rand = Math.random) {
   const pool = bank.slice(),
     seen = new Set();
@@ -112,17 +122,37 @@ export function valid(q, mask, value, stage) {
   const s = value.trim().toLowerCase();
   return (s === q.word || q.aliases.includes(s)) && fits(mask, s, stage > 0);
 }
-export function think(cpu, rand = Math.random) {
-  return cpu.min + rand() * (cpu.max - cpu.min);
+
+export function think(cpu, rand = Math.random, level = 2) {
+  return [2.75, 1.85, 0.8, 0.45][level] + cpu.min * 0.8 + rand() * (cpu.max - cpu.min);
 }
-// Only visible clues affect recall. A miss may supply extra letters before any timed hint.
+// No answer or definition is passed in. Each seat gets one decision per timed hint.
 export function decide(cpu, stage, level, part, mask, rand = Math.random) {
-  const visible = mask.filter(Boolean).length;
-  const ratio = stage ? visible / mask.length : Math.min(0.65, visible * 0.15);
-  const base =
-    recall[cpu.tier - 1][Math.min(stage, 4)] * [1, 0.83, 0.67][level - 1] + (cpu.fav === part ? 0.055 : 0);
-  if (rand() < Math.min(0.96, base * 0.68 + ratio * 0.71)) return 'know';
-  return rand() < cpu.risk * 0.63 ? 'guess' : 'pass';
+  const shown = mask.filter(Boolean).length;
+  const ratio = stage ? shown / Math.max(1, mask.length) : Math.min(0.5, shown * 0.12);
+  const base = recall[cpu.tier - 1][Math.min(4, stage)] * (cpu.fav === part ? 1.22 : 1);
+  const recallChance = (base + ratio * 0.32) * [0.44, 0.65, 0.84, 0.92][level];
+  const rash = (0.018 + cpu.risk * 0.42) * (1 - 0.65 * ratio);
+  const roll = rand();
+  if (roll < recallChance) return 'know';
+  return roll < recallChance + rash ? 'guess' : 'pass';
+}
+// Even a recalled word must be spelled. Preserve all public letters on a slip.
+export function spell(cpu, word, mask, level, tried, rand = Math.random) {
+  const risk = [0.29, 0.21, 0.14, 0.1][level] + cpu.risk * 0.42 - 0.032 * (cpu.tier - 1);
+  if (rand() >= risk) return word;
+  const keys = 'qwertyuiopasdfghjklzxcvbnm';
+  const hidden = [...word].map((_, i) => i).filter((i) => !mask[i]);
+  const start = Math.floor(rand() * hidden.length);
+  for (let n = 0; n < hidden.length; n++) {
+    const i = hidden[(start + n) % hidden.length];
+    const swap = i + 1 < word.length && !mask[i + 1] && word[i] !== word[i + 1];
+    const typo = swap
+      ? word.slice(0, i) + word[i + 1] + word[i] + word.slice(i + 2)
+      : word.slice(0, i) + keys[(keys.indexOf(word[i]) + 1) % 26] + word.slice(i + 1);
+    if (!tried.has(typo)) return typo;
+  }
+  return word;
 }
 // A premature buzz uses a spelling consistent with the public board only.
 export function guess(bank, part, mask, stage, tried, rand = Math.random) {

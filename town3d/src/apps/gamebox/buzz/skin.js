@@ -39,7 +39,7 @@ export const skin = `
 .wbz .dots{position:absolute;top:68%;width:100%;text-align:center;letter-spacing:5px;color:#8773cd;font-size:3.1cqw}
 .wbz .dots b{color:#ffdb49}
 .wbz .levels{position:absolute;top:73%;left:5%;right:5%;display:flex;align-items:center;justify-content:center;gap:1.5cqw;font-size:3.7cqw}
-.wbz .levels button{width:21%;height:5.8cqh;border-radius:4cqw;background:#201551;border:2px solid #8477e1}
+.wbz .levels button{width:23%;height:5.8cqh;border-radius:4cqw;background:#201551;border:2px solid #8477e1}
 .wbz button.on{background:#fff4c2;color:#261354;border-color:#ffc329;box-shadow:0 0 12px #efae1744}
 .wbz .gold{display:block;background:linear-gradient(#fff68f,#ffca23 72%,#ffae1f);border:3px solid #fff6bc;border-radius:10cqw;color:#32145b;font-size:6cqw;font-weight:1000;box-shadow:0 5px #d76a13,0 8px #5d2260,0 10px 23px #ff853452;min-height:7.5cqh;padding:0 6cqw;margin:2cqh auto}
 .wbz .start{position:absolute;top:81%;left:10%;width:80%;height:9%;margin:0}

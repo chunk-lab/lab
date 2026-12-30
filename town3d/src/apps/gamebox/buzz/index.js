@@ -3,6 +3,11 @@ import { studio } from './studio.js';
 import { effects } from './audio.js';
 import {
   residents,
+  levels,
+  poolFor,
+  readingTime as readTime,
+  hintTime,
+  spell,
   pos,
   drawSet,
   points,
@@ -28,11 +33,11 @@ const assetBase = new URL('gamebox/', document.currentScript?.src || document.ba
 const cachesByLevel = new Map();
 async function loadBank(lv) {
   if (cachesByLevel.has(lv)) return cachesByLevel.get(lv);
-  const url = new URL('oewn26-' + lv + '.json', assetBase);
+  const url = new URL('oewn26-' + lv + '.json?v=2', assetBase);
   const task = (async () => {
     let cache;
     try {
-      cache = await window.caches?.open('wordbuzz-oewn-2026-v1');
+      cache = await window.caches?.open('wordbuzz-oewn-2026-v2');
     } catch {}
     let hit;
     try {
@@ -61,7 +66,7 @@ async function loadBank(lv) {
     throw e;
   }
 }
-const baseDelay = 4.5;
+
 function start({ host, town, ctx, enter, exit, finish, cancel }) {
   host.className = 'wbz';
   host.innerHTML =
@@ -80,7 +85,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       0,
       residents.findIndex((r) => r.id === saved.id),
     ),
-    level = [1, 2, 3].includes(saved.lv) ? saved.lv : 1;
+    level = levels[saved.lv] && Number.isInteger(saved.lv) ? saved.lv : 0;
   let cpu,
     phase = 'menu',
     closed = false,
@@ -107,6 +112,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     deadline,
     until,
     thinkAt,
+    missed,
     botChoice,
     botAnswer;
   let cooldown,
@@ -206,15 +212,16 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     b.disabled = true;
     b.textContent = dict ? '入場中…' : '辞書を読み込み中…';
     try {
+      const bankId = level || 1;
       const [loaded, ja] = await Promise.all([
-        (ctx.wordBuzzBank || loadBank)(level),
-        ctx.wordBuzzBank ? ctx.wordBuzzJa?.(level) : loadBank('ja-' + level),
+        (ctx.wordBuzzBank || loadBank)(bankId),
+        ctx.wordBuzzBank ? ctx.wordBuzzJa?.(bankId) : loadBank('ja-' + bankId),
         ...players.slice(1).map((r, i) => scene.assign(i + 1, r.id)),
         hasPlayer ? null : scene.assign(0, who),
       ]);
       if (!loaded?.length) throw Error('辞書が空です');
       if (closed || cur !== token) return;
-      dict = loaded;
+      dict = poolFor(loaded, level);
       translations = ja;
       const credit = $('.credit pre');
       if (credit && ja) credit.textContent = ja.license;
@@ -241,16 +248,16 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
    <div class="title"><small>★ WORD BUZZ ★</small>ワード<b>バズ！</b></div>
    <div class="pick"></div><button class="nav left" aria-label="前の相手">‹</button><button class="nav right" aria-label="次の相手">›</button>
    <div class="pod"></div><div class="dots"></div>
-   <div class="levels">問題　${['初級', '中級', '上級'].map((t, i) => '<button data-level="' + (i + 1) + '" class="' + (level === i + 1 ? 'on' : '') + '">' + t + '</button>').join('')}</div>
+   <div class="levels">${levels.map((t, i) => '<button data-level="' + i + '" class="' + (level === i ? 'on' : '') + '">' + t + '</button>').join('')}</div>
    <button class="gold start" disabled>入場中…</button>
    <div class="caption">４人早押し　全５問</div>`;
     on('.back', exit);
     on('.help', () => {
       const panel =
         modal(`<h2>ワードバズ！</h2><p>英語の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。「日本語訳」で説明を日本語に切り替えられます。点数や残り時間には影響しません。</p>
-   <p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
-   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。位置の合った文字は全員に公開！ 文字数が出る前の「…」は続きが未確定です。同じ語義の別解もヒントに合えば正解です。</p>
-   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 定義と同義語を抜粋・整形</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
+   <p>入門は身近な500語。初級は入門を含む1,500語。どちらもやさしい英文と日本語訳を用意しています。中級・上級では英英辞書の定義に挑戦！</p><p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
+   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。入門と初級では、間違えた住人はその問題の間お休みです。位置の合った文字は全員に公開！ 文字数が出る前の「…」は続きが未確定です。同じ語義の別解もヒントに合えば正解です。</p>
+   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 中級・上級の定義と同義語を抜粋・整形</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
       panel.querySelector('pre').textContent = translations?.license || '辞書を読み込み中です。';
     });
     const change = (d) => {
@@ -305,6 +312,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     stage = 0;
     mask = [];
     tried = new Set();
+    missed = new Set();
     shared = false;
     cooldown = [0, 0, 0, 0];
     spot = null;
@@ -360,8 +368,8 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       $('.letters').style.setProperty('--cell', Math.min(5.3, 74 / q.word.length) + 'cqw');
     }
     paintLetters(prior);
-    const readingTime = stage ? 0 : Math.max(1, q.definition.split(/\s+/).length * 0.36);
-    delay = baseDelay + readingTime;
+    const readingTime = stage ? 0 : readTime(level, q.definition);
+    delay = hintTime(level) + readingTime;
     deadline = now + delay;
     plan(now + readingTime);
     visibleTick = -1;
@@ -375,7 +383,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       : '分かったら、すぐ押そう！';
   }
   function plan(t) {
-    thinkAt = players.map((c) => (c ? t + think(c) : Infinity));
+    thinkAt = players.map((c) => (c ? t + think(c, Math.random, level) : Infinity));
   }
   function lastHint() {
     return stage >= 3 && mask.filter((v) => !v).length <= 1;
@@ -390,10 +398,11 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       paintLetters(mask);
       deadline = now + remaining;
       if (shared) {
-        plan(now);
+        // Wait for the player to see the revealed letters. Do not reroll passes.
         deadline = Math.max(deadline, now + 2.6);
         shared = false;
-      } else thinkAt = thinkAt.map((t) => t + now - interrupted);
+      }
+      thinkAt = thinkAt.map((t) => Math.max(now + (level < 2 ? 2 : 1), t + now - interrupted));
     }
     $('.actions').innerHTML =
       '<div class="next">' +
@@ -488,6 +497,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     if (correct) return resolve(value.toLowerCase());
     phase = 'miss';
     const before = mask;
+    if (spot) missed.add(spot);
     tried.add(value.toLowerCase());
     mask = share(question, mask, value);
     shared = mask.some((c, i) => c && c !== before[i]);
@@ -503,7 +513,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       value.toUpperCase() +
       '</b>' +
       name(spot) +
-      ' は３秒お休み</div>';
+      (spot && level < 2 ? ' はこの問題お休み</div>' : ' は３秒お休み</div>');
     if (value) $('.reveal b').style.fontSize = Math.min(7, 98 / value.length) + 'cqw';
     if (spot) $('.speech').innerHTML = '<b>' + players[spot].no + '</b>';
     flash('×', 0.76);
@@ -610,7 +620,12 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       )) {
         if (now < thinkAt[i] || now < cooldown[i]) continue;
         thinkAt[i] = Infinity;
+        if (level < 2 && missed.has(i)) continue;
         botChoice = decide(players[i], stage, level, question.p, mask);
+        if (botChoice === 'guess') {
+          botAnswer = guess(dict, question.p, mask, stage, tried);
+          if (!botAnswer) continue;
+        }
         if (botChoice !== 'pass') {
           buzz(i);
           break;
@@ -619,7 +634,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     } else if (phase === 'hit' && now >= until) {
       if (!spot) return typing();
       phase = 'cpu';
-      botAnswer = botChoice === 'know' ? question.word : guess(dict, question.p, mask, stage, tried);
+      if (botChoice === 'know') botAnswer = spell(players[spot], question.word, mask, level, tried);
       until = now + 0.95 + botAnswer.length * 0.085;
       $('.actions').innerHTML = '<div class="reveal">' + name(spot) + ' が回答中<b>•••</b></div>';
     } else if (phase === 'cpu' && now >= until) judge(botAnswer);

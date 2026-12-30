@@ -10,6 +10,11 @@ import {
   guess,
   think,
   residents,
+  levels,
+  poolFor,
+  readingTime,
+  hintTime,
+  spell,
   leaders,
 } from '../src/apps/gamebox/buzz/rules.js';
 const words = new Set();
@@ -30,8 +35,8 @@ for (const level of [1, 2, 3]) {
     assert(!words.has(word));
     words.add(word);
     assert.match(word, /^[a-z]{3,15}$/);
-    assert(['v', 'n', 'adj', 'adv'].includes(p));
-    assert(definition.length <= 88 && definition.split(/\s+/).length >= 5);
+    assert(['v', 'n', 'adj', 'adv', 'det'].includes(p));
+    assert(definition.length <= 88 && definition.split(/\s+/).length >= (level === 1 ? 2 : 5));
     assert(!new RegExp('\\b' + word + '\\b', 'i').test(definition));
     assert(!/[<>ぁ-ん一-龥ァ-ヶ]/u.test(definition));
     let mask = [];
@@ -42,6 +47,25 @@ for (const level of [1, 2, 3]) {
       assert(!valid(q, mask, '', i));
       assert.equal(mask.filter(Boolean).length, Math.max(0, i - 1));
     }
+  }
+  assert.equal(
+    data.some((r) => r[0] === 'scoff'),
+    level === 3,
+  );
+  if (level === 1) {
+    const intro = poolFor(data, 0);
+    assert.equal(intro.length, 500);
+    assert.equal(poolFor(data, 1).length, 1500);
+    assert.equal(new Set(data.map((r) => r[2])).size, 1500);
+    for (const [w, , def, alts] of data) {
+      assert(!alts.includes(w));
+      assert(!alts.some((a) => new RegExp('\\b' + a + '\\b', 'i').test(def)), w);
+    }
+    assert.match(intro.find((r) => r[0] === 'dog')[2], /barks/);
+    assert.match(intro.find((r) => r[0] === 'car')[2], /four wheels/);
+    const bike = { word: 'bike', aliases: intro.find((r) => r[0] === 'bike')[3] };
+    assert(valid(bike, [], 'bicycle', 0));
+    assert(!valid(bike, Array(4).fill(''), 'bicycle', 1));
   }
   const draw = drawSet(data, level, () => 0),
     deck = Array.from({ length: 8 }, draw);
@@ -75,18 +99,37 @@ assert.equal(guess([['house', 'n']], 'n', m, 1, new Set(['house'])), '');
 assert.deepEqual(leaders([30, 80, 60, 80]), [1, 3]);
 assert.deepEqual(leaders([30, 80, 60, 90]), [3]);
 assert.deepEqual([0, 1, 2, 3, 4, 5].map(points), [50, 40, 30, 20, 10, 10]);
-for (const r of residents) {
+assert.equal(levels.length, 4);
+for (const cpu of residents) {
+  assert(think(cpu, () => 0, 0) > think(cpu, () => 0, 1));
   assert.equal(
-    think(r, () => 0),
-    r.min,
-  );
-  assert.equal(
-    decide(r, 1, 1, 'n', Array(5).fill(''), () => 0.45),
+    decide(cpu, 0, 0, 'n', [], () => 0.2),
     'pass',
   );
   assert.equal(
-    decide(r, 1, 1, 'n', m, () => 0.45),
+    decide(cpu, 0, 0, 'n', [], () => 0),
     'know',
   );
+  assert.equal(
+    decide(cpu, 1, 1, 'n', Array(5).fill(''), () => 0.3),
+    'pass',
+  );
+  assert.equal(
+    decide(cpu, 1, 1, 'n', m, () => 0.18),
+    'know',
+  );
+  assert.equal(
+    spell(cpu, 'horse', m, 0, new Set(), () => 1),
+    'horse',
+  );
+  const wrong = spell(cpu, 'horse', m, 0, new Set(), () => 0);
+  assert.notEqual(wrong, 'horse');
+  assert.deepEqual(share(q, [], wrong), m);
 }
+assert.equal(
+  decide(residents[3], 0, 0, 'n', [], () => 0.09),
+  'guess',
+);
+assert(readingTime(0, 'A pet that barks.') + think(residents[3], () => 0, 0) > 7);
+assert(hintTime(0) > hintTime(3));
 console.log('Word Buzz OK', words.size, 'words');
