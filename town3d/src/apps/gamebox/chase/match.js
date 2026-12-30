@@ -1,73 +1,41 @@
-// Host simulation. One command per controlled seat per tick. Positions are metres, +z is south.
 export const DT = 1 / 30,
-  LIMIT = 32,
-  TIME = 75;
+  RUNNERS = 8;
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const gates = [
-  { x: 0, z: -25, color: '#29b4ff', word: 'blue', ja: '青', dir: 'N', place: 'library', name: '図書館' },
-  { x: 24, z: 0, color: '#ff4561', word: 'red', ja: '赤', dir: 'E', place: 'park', name: '公園' },
-  { x: 0, z: 25, color: '#ffd037', word: 'yellow', ja: '黄', dir: 'S', place: 'arcade', name: 'ゲームセンター' },
-  { x: -24, z: 0, color: '#2de493', word: 'green', ja: '緑', dir: 'W', place: 'west road', name: '西通り' },
+export const bearing = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+export const words = [
+  ['pick', '拾う', 'ダッシュが長続き'],
+  ['up', '上へ', 'スタミナ回復が速い'],
+  ['turn', '回す', 'ダッシュが少し速い'],
+  ['on', 'オン', '歩きが速い'],
+  ['put', '置く', '最大スタミナ増加'],
+  ['away', '離れて', '足音が静か'],
+  ['look', '見る', '警報が長く残る'],
+  ['for', '〜を求めて', '単独での補充が速い'],
 ];
-export const barriers = [
-  [-11, 6, 4, 2],
-  [11, -6, 4, 2],
-  [-7, -12, 2, 4],
-  [7, 12, 2, 4],
-  [18, 8, 2, 6],
-  [-19, -6, 2, 6],
-  [-12, 16, 5, 2],
-  [14, -15, 5, 2],
+export const radio = [
+  ['Check behind you.', '後ろを確認して'],
+  ['Look straight ahead.', 'まっすぐ前を見て'],
+  ['Turn left at the corner.', '角で左に曲がって'],
+  ['Turn right at the corner.', '角で右に曲がって'],
+  ['Go past the fountain.', '噴水を通り過ぎて'],
+  ['Stop before the fountain.', '噴水の手前で止まって'],
+  ['Slow down.', '速度を落として'],
+  ['Speed up.', '速度を上げて'],
 ];
-export const orders = [
-  [
-    ['Take the gate!', 'ゲートを頼む'],
-    ['Follow me!', 'ついてきて'],
-    ['Draw them away!', 'おとりになって'],
-    ['Spread out!', '散らばって'],
-  ],
-  [
-    ['Guard the gate!', 'ゲートを守れ'],
-    ['Follow me!', 'ついてこい'],
-    ['Cut them off!', '先回りしろ'],
-    ['Search the area!', '周囲を探せ'],
-  ],
+export const tasks = [
+  ['Please', 'the keys.', '鍵を拾って。', 'pick up', 0, -54, '学校前'],
+  ['Please', 'the lights.', '明かりをつけて。', 'turn on', -42, -9, '神社前'],
+  ['Please', 'your toys.', 'おもちゃを片付けて。', 'put away', 38, 10, '公園'],
+  ["Let's", 'the cat.', '猫を探そう。', 'look for', 0, 49, '映画館前'],
 ];
-export function clue(s, hunter) {
-  const g = s.gates[s.route[s.stage]],
-    next = s.gates[s.route[s.stage + 1]];
-  const action = hunter ? 'Defend' : s.stage === 2 ? 'Escape through' : 'Reach';
-  const dir = ['north', 'east', 'south', 'west'][s.route[s.stage]];
-  const dest =
-    s.stage === 1
-      ? 'the gate near the ' + g.place
-      : s.stage === 2
-        ? 'the gate ' + dir + ' of the fountain'
-        : 'the ' + g.word + ' gate';
-  return [
-    action + ' ' + dest + '!' + (next && s.stage === 0 ? ' Then head for the ' + next.place + '.' : ''),
-    (s.stage === 1 ? g.name + '近くの' : s.stage === 2 ? '噴水の' + '北東南西'[s.route[2]] + 'の' : g.ja + 'の') +
-      'ゲート' +
-      (hunter ? 'を守れ' : s.stage === 2 ? 'から脱出しろ' : 'に向かえ') +
-      (s.stage === 0 ? ' → 次は' + next.name : ''),
-  ];
-}
-
 // One shared walkability grid. Skip isolated courtyards. Never use the minimap to locate opponents.
 export function arena(colliders) {
-  const walls = colliders
-    .filter((c) =>
-      c.r != null
-        ? Math.abs(c.cx) < LIMIT + c.r && Math.abs(c.cz) < LIMIT + c.r
-        : c.x1 > -LIMIT && c.z1 > -LIMIT && c.x0 < LIMIT && c.z0 < LIMIT,
-    )
-    .map(({ cx, cz, r, x0, x1, z0, z1, h }) => ({ cx, cz, r, x0, x1, z0, z1, h }));
-  for (const [x, z, w, d] of barriers)
-    walls.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 2.5 });
+  const walls = colliders;
   function blocked(x, z, r = 0.39, eye = false) {
-    if (Math.max(Math.abs(x), Math.abs(z)) > LIMIT - r) return true;
+    if (Math.abs(x) > 70 - r || z < -78 + r || z > 70 - r) return true;
     for (const c of walls) {
-      if (eye && c.h < 1.35) continue;
+      if (eye && c.h < 1.25) continue;
       if (
         c.r != null
           ? (x - c.cx) ** 2 + (z - c.cz) ** 2 < (r + c.r) ** 2
@@ -77,12 +45,14 @@ export function arena(colliders) {
     }
     return false;
   }
-  const W = 65,
-    N = W * W,
-    idx = (x, z) => Math.round(x) + 32 + (Math.round(z) + 32) * W;
-  const cells = Array.from({ length: N }, (_, i) => ({ x: (i % W) - 32, z: Math.floor(i / W) - 32, i }));
+  const W = 141,
+    N = W * 149,
+    idx = (x, z) => Math.round(x) + 70 + (Math.round(z) + 78) * W;
+  const cells = Array.from({ length: N }, (_, i) => ({ x: (i % W) - 70, z: Math.floor(i / W) - 78, i }));
   const open = cells.map((p) => !blocked(p.x, p.z, 0.59));
-  const links = cells.map((p) => (open[p.i] ? [1, -1, W, -W].map((d) => d + p.i).filter((i) => open[i]) : []));
+  const links = cells.map((p) =>
+    open[p.i] ? [1, -1, W, -W].map((d) => d + p.i).filter((i) => open[i]) : [],
+  );
   const queue = new Int32Array(N),
     prev = new Int32Array(N);
   function flood(a, b) {
@@ -107,7 +77,7 @@ export function arena(colliders) {
   const connected = cells.filter((c) => prev[c.i] >= 0),
     ok = Array.from(prev, (v) => v >= 0);
   function near(p) {
-    const i = idx(p.x, p.z);
+    const i = idx(Math.max(-70, Math.min(70, p.x)), Math.max(-78, Math.min(70, p.z)));
     if (ok[i]) return cells[i];
     let best = Infinity,
       out = origin;
@@ -121,7 +91,7 @@ export function arena(colliders) {
     return out;
   }
   function clear(a, b, r = 0.05, eye = true) {
-    const steps = Math.ceil(distance(a, b) * 3);
+    const steps = Math.ceil(distance(a, b) * 4);
     for (let j = 1; j < steps; j++)
       if (blocked(a.x + ((b.x - a.x) * j) / steps, a.z + ((b.z - a.z) * j) / steps, r, eye)) return false;
     return true;
@@ -142,195 +112,368 @@ export function arena(colliders) {
   return { walls, near, clear, blocked, steer, connected };
 }
 
-export function game(map, seed = 1) {
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  const route = [0, 1, 2, 3];
+export function sees(map, a, b) {
+  return (
+    !b.caught &&
+    distance(a, b) <= 42 &&
+    Math.abs(wrap(bearing(a, b) - a.yaw)) <= Math.PI / 4 &&
+    map.clear(a, b)
+  );
+}
+export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [role ? 8 : 0] } = {}) {
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  const pick = (a) => a[Math.floor(random() * a.length)];
+  const groups = [0, 1, 2, 3];
   for (let i = 3; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [route[i], route[j]] = [route[j], route[i]];
+    [groups[i], groups[j]] = [groups[j], groups[i]];
   }
-  const points = gates.map((g) => ({ ...g, ...map.near(g) }));
-  const players = [
-    [0, 12],
-    [-8, 10],
-    [10, 9],
-    [0, -13],
-    [-11, -9],
-  ].map(([x, z], id) => ({
-    id,
-    team: +(id >= 3),
-    ...map.near({ x, z }),
-    yaw: id < 3 ? Math.PI : 0,
-    speed: 0,
-    caught: false,
-    energy: 1,
-    tired: false,
-    order: -1,
-    until: 0,
-  }));
-  let tick = 0,
-    stage = 0,
-    winner = -1;
-  const minds = players.map(() => ({})),
+  const issued = groups.flatMap((n) => (random() < 0.5 ? [2 * n, 2 * n + 1] : [2 * n + 1, 2 * n]));
+  const humans = new Set(seats),
+    players = [],
     events = [];
-  const live = () => players.filter((p) => !p.team && !p.caught);
-  const nearest = (a, list) => list.reduce((b, p) => (!b || distance(a, p) < distance(a, b) ? p : b), null);
-  const emit = (kind, id, value) => events.push({ tick, kind, id, value });
-  function plan(p, m, inputs) {
-    const hunter = p.team,
-      goal = points[route[stage]],
-      enemies = hunter ? live() : players.slice(3);
-    const seen = nearest(
-      p,
-      enemies.filter((q) => distance(p, q) < 25 && map.clear(p, q)),
-    );
-    const range = seen ? distance(p, seen) : Infinity;
-    if (seen) {
-      m.last = { x: seen.x, z: seen.z };
-      m.lost = tick + 70;
+  const sites = tasks.map((t, i) => ({ ...map.near({ x: t[4], z: t[5] }), i, done: false }));
+  const emit = (id, text) => events.push({ id, text });
+  let elapsed = 0,
+    over = false,
+    next = 180,
+    slowUntil = 0;
+  function place(min, other) {
+    let q;
+    for (let i = 0; i < 500; i++) {
+      q = pick(map.connected);
+      if (players.every((p) => p.caught || distance(q, p) > (p.hunter !== other ? min : 8))) break;
     }
-    const order = tick < p.until ? p.order : -1;
-    let target;
-    if (hunter) {
-      const decoy = nearest(
-        p,
-        enemies.filter((q) => tick < q.until && q.order === 2 && distance(q, p) < 22),
-      );
-      if (range < 2.8) target = seen;
-      else if (decoy && order === -1) target = decoy;
-      else if (order === 0) target = goal;
-      else if (order === 1) target = players[p.leader];
-      else if (order === 2 && seen)
-        target = map.near({ x: seen.x + Math.sin(seen.yaw) * 4, z: seen.z + Math.cos(seen.yaw) * 4 });
-      else if (seen) target = seen;
-      else if (order === 2) target = goal;
-      else if (tick < m.lost) target = m.last;
-      else if (order !== 3 && p.id === 3 && tick % 390 < 270) target = goal;
-      else if (tick % 240 < 8) {
-        // Periodic zone report, not an exact position through a wall.
-        const q = nearest(p, enemies);
-        if (q) {
-          m.last = map.near({ x: Math.round(q.x / 10) * 10, z: Math.round(q.z / 10) * 10 });
-          m.lost = tick + 95;
-          target = m.last;
+    return q;
+  }
+  function add(hunter, q) {
+    const id = players.length,
+      word = hunter ? -1 : issued[id];
+    const p = {
+      id,
+      hunter,
+      word,
+      x: q.x,
+      z: q.z,
+      yaw: bearing(q, { x: 0, z: 0 }),
+      speed: 0,
+      stamina: word === 4 ? 10 : 8,
+      max: word === 4 ? 10 : 8,
+      spent: false,
+      caught: false,
+      tags: 0,
+      radar: true,
+      alert: false,
+      until: 0,
+      scan: null,
+      focus: null,
+      seen: null,
+      nextThink: 0,
+      route: 0,
+      goal: null,
+      job: null,
+      call: null,
+      radioAt: 0,
+      quiz: hunter ? Math.floor(random() * radio.length) : null,
+      freeze: 0,
+      missionCount: 0,
+    };
+    players.push(p);
+    return p;
+  }
+  const home = map.near(spawn || { x: 0, z: 10 });
+  for (let i = 0; i < 8; i++) {
+    let c = !role && !i ? home : place(35, false);
+    if (role) for (let n = 0; distance(c, home) < 36 && n < 200; n++) c = place(35, false);
+    add(false, c);
+  }
+  add(true, role ? home : place(37, true));
+  add(true, place(37, true));
+  for (const p of players) {
+    const angle = p.yaw;
+    for (const off of [0, 0.785, -0.785, 1.57, -1.57, 2.35, -2.35, Math.PI]) {
+      const yaw = angle + off;
+      if (map.clear(p, { x: p.x + Math.sin(yaw) * 4, z: p.z + Math.cos(yaw) * 4 }, 0.2, false)) {
+        p.yaw = yaw;
+        break;
+      }
+    }
+  }
+  const live = (p) => !p.caught;
+  function nearest(p, filter) {
+    let best = Infinity,
+      target;
+    for (const q of players)
+      if (q.hunter !== p.hunter && live(q)) {
+        const d = distance(p, q);
+        if (d < best && filter(q, d)) {
+          best = d;
+          target = q;
         }
       }
-      m.dash = range < 7 && range > 2;
-    } else {
-      if (range < (order === 0 ? 4 : 8) && distance(p, goal) > 2.3) {
-        // Prefer an escape route around cover rather than a dead end against the arena wall.
-        let best = -Infinity;
-        for (let j = 0; j < 16; j++) {
-          const a = (j * Math.PI) / 8,
-            c = map.near({ x: p.x + Math.sin(a) * 6, z: p.z + Math.cos(a) * 6 });
-          if (!map.clear(p, c, 0.42, false)) continue;
-          const score =
-            distance(c, seen) -
-            0.28 * distance(c, goal) -
-            0.65 * Math.max(0, Math.abs(c.x) - 26, Math.abs(c.z) - 26);
-          if (score > best) {
-            best = score;
-            target = c;
+    return target;
+  }
+  function scan(p) {
+    if (!p.radar) return;
+    const q = nearest(p, () => true);
+    if (!q) return;
+    p.radar = false;
+    p.scan = { yaw: bearing(p, q), end: elapsed + 3 };
+  }
+  function sense(p) {
+    const q = nearest(p, (q, d) => d <= (p.hunter ? 15 : 30));
+    if (q) p.until = elapsed + (p.word === 6 ? 3 : 0.3);
+    p.alert = elapsed < p.until;
+  }
+  function cooperate(p, i) {
+    const site = sites[i];
+    if (!site || site.done || p.hunter) return;
+
+    p.call = { i, at: elapsed + 10 };
+    emit(p.id, 'ペアに連絡中 • 10秒');
+  }
+  function answer(p, { i, ids }) {
+    const s = sites[i];
+    if (!s || s.done || p.hunter || distance(s, p) > 3 || p.freeze > elapsed) return;
+    if (!Array.isArray(ids) || ids.length !== 2 || ids[0] !== i * 2 || ids[1] !== i * 2 + 1) {
+      p.freeze = elapsed + 2;
+      emit(p.id, 'もう一度、文の意味を確認しよう');
+      return;
+    }
+    const nearby = players.filter((q) => !q.hunter && live(q) && distance(q, s) <= 3);
+    const missing = ids.filter((w) => !nearby.some((q) => q.word === w));
+    if (missing.length && (!p.job || p.job.i !== i || elapsed < p.job.at)) {
+      if (p.job?.i === i) return;
+      p.job = { i, at: elapsed + (p.word === 7 ? 5 : 10) };
+      emit(p.id, '不足分を端末から補充中');
+      return;
+    }
+    s.done = true;
+    slowUntil = Math.max(elapsed, slowUntil) + 30;
+    for (const q of nearby) {
+      q.stamina = q.max;
+      q.missionCount++;
+    }
+    for (const q of players)
+      if (!q.hunter && live(q)) emit(q.id, '英文完成！ 30秒間、ハンターのダッシュを封印');
+  }
+  function brain(p, dt) {
+    if (elapsed >= p.nextThink) {
+      p.nextThink = elapsed + 0.22;
+      const target = nearest(p, (q) => sees(map, p, q));
+      if (target) {
+        const same = p.focus === target.id;
+        p.focus = target.id;
+        p.seen = { x: target.x, z: target.z, until: elapsed + (p.hunter ? 2.3 : 4) };
+        if (!same) {
+          p.react = elapsed + 0.23;
+          p.route = 0;
+        }
+      } else p.focus = null;
+      if (p.alert && !target && !p.seen && p.turn == null && elapsed >= (p.checkAt || 0)) {
+        p.turn = p.yaw + Math.PI;
+        p.checkAt = elapsed + (p.hunter ? 5 : 4);
+      }
+      if (!target && p.radar && elapsed > duration * 0.55 && random() < 0.003) scan(p);
+    }
+    if (p.seen && elapsed >= p.seen.until) p.seen = null;
+    const danger = p.seen && elapsed >= p.react;
+    let goal = p.goal,
+      run = false;
+    if (danger && p.hunter) {
+      goal = p.seen;
+      run = p.focus !== null;
+    } else if (danger) {
+      run = true;
+      if (!goal || distance(p, goal) < 2 || p.fleeUntil < elapsed || !p.fleeUntil) {
+        let score = -Infinity;
+        for (let i = 0; i < 14; i++) {
+          const a = bearing(p.seen, p) + (random() - 0.5) * 2.8;
+          const g = map.near({ x: p.x + Math.sin(a) * 13, z: p.z + Math.cos(a) * 13 });
+          const value = distance(g, p.seen) + (map.clear(p, g, 0.41, false) ? 7 : 0);
+          if (value > score) {
+            goal = g;
+            score = value;
           }
         }
-        m.dash = true;
-      } else {
-        m.dash = distance(p, goal) < 6;
-        if (order === 1) target = players[p.leader];
-        else if (order === 2) target = points[route[(stage + (p.id % 2) + 1) % 4]];
-        else if (
-          order !== 3 &&
-          (order === 0 ||
-            (!players.some((q) => !q.team && inputs[q.id]) && (p.id === live()[0].id || tick % 540 > 360)))
-        )
-          target = goal;
+        p.fleeUntil = elapsed + 1.6;
+        p.goal = goal;
+        p.route = 0;
       }
-    }
-    if (!target) {
-      if (!m.patrol || distance(p, m.patrol) < 2 || tick >= m.change) {
-        m.patrol = map.connected[Math.floor(random() * map.connected.length)];
-        m.change = tick + 150;
+    } else if (p.invite && !sites[p.invite.i].done && elapsed < p.invite.end) {
+      goal = sites[p.invite.i];
+      if (distance(p, goal) < 2) return { yaw: p.yaw };
+    } else if (p.scan) {
+      goal = map.near({
+        x: p.x + Math.sin(p.scan.yaw) * (p.hunter ? 15 : -15),
+        z: p.z + Math.cos(p.scan.yaw) * (p.hunter ? 15 : -15),
+      });
+      p.goal = goal;
+    } else if (p.turn !== undefined && p.turn !== null) {
+      const d = wrap(p.turn - p.yaw);
+      if (Math.abs(d) < 0.07) {
+        p.turn = null;
+        p.route = 0;
+        p.rest = elapsed + 1;
       }
-      target = m.patrol;
+      return { yaw: p.yaw + Math.sign(d) * Math.min(Math.abs(d), dt * 1.5) };
+    } else if (!goal || distance(p, goal) < 1.25 || elapsed > p.goUntil) {
+      if (elapsed < p.rest) return { yaw: p.yaw };
+      p.goal = goal = pick(map.connected);
+      p.goUntil = elapsed + 25 + random() * 35;
+      p.route = 0;
+      if (p.hunter) p.turn = p.yaw + (random() - 0.5) * 5;
+      else p.rest = elapsed + random() * 6;
     }
-    m.to = map.steer(p, target);
+    if (!goal || (!danger && elapsed < p.rest)) return { yaw: p.yaw };
+    if (p.route <= elapsed || !p.step || distance(p, p.step) < 0.45) {
+      p.step = map.steer(p, goal);
+      p.route = elapsed + (danger ? 0.32 : 1.2);
+    }
+    const d = wrap(bearing(p, p.step) - p.yaw),
+      turn = (danger ? 2.8 : 1.8) * dt;
+    return { yaw: p.yaw + Math.max(-turn, Math.min(turn, d)), y: Math.abs(d) < 1 ? 1 : 0, run };
   }
-  function command(p, code, inputs) {
-    if (!Number.isInteger(code) || !orders[p.team][code] || tick < (p.next || 0)) return;
-    p.next = tick + 45;
-    for (const q of players)
-      if (!q.caught && q.team === p.team && q !== p && !inputs[q.id]) {
-        q.order = code;
-        q.leader = p.id;
-        q.until = tick + 210;
-        minds[q.id].to = null;
-        minds[q.id].patrol = null;
-      }
-    if (code === 2 && !p.team) for (const h of players.slice(3)) minds[h.id].to = null;
-    emit('order', p.id, code);
-  }
-  function step(inputs = {}) {
-    events.length = 0;
-    if (winner !== -1) return events;
-    tick++;
-    for (const p of players) if (!p.caught && inputs[p.id]) command(p, inputs[p.id].order, inputs);
-    for (const p of players) {
-      if (p.caught) continue;
-      const m = minds[p.id],
-        cmd = inputs[p.id];
-      let dx, dz, dash;
-      if (cmd) {
-        dx = Number.isFinite(cmd.x) ? cmd.x : 0;
-        dz = Number.isFinite(cmd.z) ? cmd.z : 0;
-        dash = cmd.dash;
-      } else {
-        if (!m.to || (tick + p.id) % 7 === 0) plan(p, m, inputs);
-        dx = m.to.x - p.x;
-        dz = m.to.z - p.z;
-        dash = m.dash;
-      }
-      const len = Math.hypot(dx, dz),
-        boost = dash && !p.tired && len > 0.1;
-      p.energy = Math.max(0, Math.min(1, p.energy + DT * (boost ? -0.31 : 0.16)));
-      if (!p.energy) p.tired = true;
-      else if (p.energy > 0.38) p.tired = false;
-      const pace =
-        (p.team ? 5.05 : 5.1) * (p.team && tick < 75 ? 0.52 : 1) * (cmd ? 1.09 : 1) * (boost ? 1.56 : 1);
-      const step = (pace * DT) / Math.max(len, cmd ? 1 : pace * DT);
-      const x = p.x,
-        z = p.z;
-      if (!map.blocked(x + dx * step, z)) p.x += dx * step;
-      if (!map.blocked(p.x, z + dz * step)) p.z += dz * step;
-      p.speed = Math.hypot(p.x - x, p.z - z) / DT;
-      if (p.speed > 0.08) p.yaw = Math.atan2(p.x - x, p.z - z);
+  function move(p, c, dt) {
+    if (Number.isFinite(c.yaw)) p.yaw = wrap(c.yaw);
+    let x = Number(c.x) || 0,
+      y = Number(c.y) || 0,
+      mag = Math.hypot(x, y);
+    const sprint = mag > 0.05 && c.run && !p.spent && (!p.hunter || elapsed >= slowUntil);
+    if (sprint) p.stamina = Math.max(0, p.stamina - dt * (p.word === 0 ? 0.75 : 1));
+    else p.stamina = Math.min(p.max, p.stamina + dt * (p.word === 1 ? 1.1 : 0.74));
+    if (!p.stamina) p.spent = true;
+    else if (p.stamina > 2) p.spent = false;
+    const speed = p.hunter
+      ? sprint
+        ? 4.45
+        : 1.6
+      : sprint
+        ? p.word === 2
+          ? 4.35
+          : 4.05
+        : p.word === 3
+          ? 2.65
+          : 2.35;
+    const a = p.yaw,
+      dx = ((y * Math.sin(a) - x * Math.cos(a)) * speed * dt) / Math.max(1, mag),
+      dz = ((y * Math.cos(a) + x * Math.sin(a)) * speed * dt) / Math.max(1, mag);
+    const before = { x: p.x, z: p.z };
+    if (!map.blocked(p.x + dx, p.z)) p.x += dx;
+    if (!map.blocked(p.x, p.z + dz)) p.z += dz;
+    p.speed = distance(p, before) / dt;
+    if (mag > 0.5 && p.speed < 0.05) {
+      p.route = 0;
+      p.goUntil = 0;
     }
-    for (const p of live()) {
-      const h = nearest(p, players.slice(3));
-      if (distance(p, h) < 1.48 && map.clear(p, h, 0.12, false)) {
-        p.caught = true;
-        p.speed = 0;
-        emit('catch', h.id, p.id);
-        continue;
+  }
+  function step(commands = {}) {
+    if (over) return;
+    elapsed += DT;
+    if (elapsed >= duration - 1e-7) {
+      elapsed = duration;
+      over = true;
+      return;
+    }
+    if (elapsed >= next - 1e-7) {
+      add(true, place(34, true));
+      next += 180;
+      emit(-1, 'ハンターを1体追加');
+    }
+    for (const p of players.filter(live)) {
+      sense(p);
+      if (p.scan?.end <= elapsed) p.scan = null;
+      if (p.job && distance(p, sites[p.job.i]) > 3) p.job = null;
+      if (p.call && p.call.at <= elapsed) {
+        const q = players[p.id ^ 1];
+        if (live(q) && !humans.has(q.id)) {
+          q.invite = { i: p.call.i, end: elapsed + 90 };
+          q.route = 0;
+          emit(p.id, 'ペアが向かいます');
+        } else if (live(q)) emit(q.id, 'ペアから集合の依頼 • ' + tasks[p.call.i][6]);
+        else emit(p.id, 'ペア確保済み • 端末から補充可能');
+        p.call = null;
       }
-      if (distance(p, points[route[stage]]) < 2.35 && map.clear(p, points[route[stage]], 0.12, false)) {
-        emit('gate', p.id, route[stage]);
-        stage++;
-        for (const m of minds) m.to = null;
-        for (const q of players) if (q.order === 0) q.until = tick;
-        if (stage === 3) {
-          winner = 0;
-          break;
+      const c = humans.has(p.id) ? commands[p.id] || {} : brain(p, DT);
+      if (c.scan) scan(p);
+      if (p.hunter && c.listen != null && elapsed >= p.radioAt) {
+        const correct = c.listen === p.quiz;
+        if (correct) {
+          p.spent = false;
+          p.stamina = p.max;
+          p.missionCount++;
+        }
+        emit(p.id, correct ? '聞き取り成功 • スタミナ全回復' : radio[p.quiz].join(' '));
+        p.radioAt = elapsed + (correct ? 90 : 30);
+        p.quiz = (p.quiz + 1 + Math.floor(random() * (radio.length - 1))) % radio.length;
+      }
+      if (c.call != null && !p.call) cooperate(p, c.call);
+      if (c.answer) answer(p, c.answer);
+      // A CPU pair can choose to cooperate when the human plays hunter.
+      if (role && !humans.has(p.id) && !p.hunter && !p.alert) {
+        const i = p.word >> 1,
+          s = sites[i],
+          slot = 45 + 105 * i;
+        if (elapsed >= slot && elapsed < slot + 85 && !s.done) {
+          if (!p.invite) p.invite = { i, end: slot + 85 };
+          if (distance(p, s) < 2.6 && (!p.job || elapsed >= p.job.at))
+            answer(p, { i, ids: [2 * i, 2 * i + 1] });
         }
       }
+      move(p, c, DT);
     }
-    if (!live().length) winner = 1;
-    if (tick >= TIME / DT && winner < 0) winner = 0;
-    if (winner >= 0) emit('end', winner, stage);
-    return events;
+    for (const h of players.filter((p) => p.hunter)) {
+      const q = nearest(h, (q, d) => d <= 1.35 && sees(map, h, q) && map.clear(h, q, 0.05, false));
+      if (!q) {
+        h.lock = null;
+        continue;
+      }
+      if (h.lock !== q.id) {
+        h.lock = q.id;
+        h.tagAt = elapsed + 0.22;
+      }
+      if (elapsed >= h.tagAt) {
+        q.caught = true;
+        h.tags++;
+        h.lock = null;
+        emit(-1, '逃走者を1人確保');
+      }
+    }
+    if (!players.slice(0, 8).some(live) || seats.every((i) => players[i].caught)) over = true;
   }
-  const snapshot = () => ({ tick, stage, winner, players: players.map((p) => ({ ...p })), gates: points, route });
-  return { step, snapshot };
+  function snapshot(id) {
+    const me = players[id],
+      pair = players[id ^ 1];
+    return {
+      time: elapsed,
+      duration,
+      done: over,
+      me: { ...me, seen: undefined, goal: undefined, focus: undefined, step: undefined, invite: undefined },
+      pair: pair && !pair.caught ? { x: pair.x, z: pair.z, word: pair.word } : null,
+      visible: players
+        .filter((q) => q !== me && sees(map, me, q))
+        .map(({ id, hunter, x, z, yaw, speed }) => ({ id, hunter, x, z, yaw, speed })),
+      sites: me.hunter ? [] : sites.map((s) => ({ ...s })),
+    };
+  }
+  return {
+    players,
+    sites,
+    step,
+    events,
+    snapshot,
+    get time() {
+      return elapsed;
+    },
+    get done() {
+      return over;
+    },
+    get slow() {
+      return Math.max(0, slowUntil - elapsed);
+    },
+    get next() {
+      return next < duration ? next - elapsed : null;
+    },
+    duration,
+  };
 }
