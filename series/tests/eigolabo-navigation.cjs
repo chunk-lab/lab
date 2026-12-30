@@ -259,6 +259,21 @@ async function check(browser,app,width){
  await page.waitForSelector(tile('run'));await tap('.quick-lookup');await draft(/だれ/);
  await orb("i");await lookup("go");await tap(".quick-lookup");await page.selectOption(".lex select","A");await page.fill(".lex input","to");await page.waitForSelector(".lex-stage svg");await tap(tile("to"));await lookup("school");await line("I go to school.");
  console.log('dictionary OK',app,width);
+ // Same spelling, three different attachments. Use the picture itself.
+ await finger('Start','[data-orb=it]');await finger('Move','[data-orb=that]');await finger('End');
+ await orb('be');await lookup('good');await line('That is good.');
+ await verb('like');await orb('that');await line('I like that.');
+ await verb('like');await orb('dog');await orb('go-rel');await pick('runs');await line('I like the dog that runs.');
+ for(const [w,dir] of [['assume',2],['remember',3],['see',2],['important',3]]){
+   if(w==='important')await adjective('it',w);else await verb(w);
+   const link='[data-orb=go-clause].that-link';
+   assert.equal(await page.locator(link).getAttribute('data-direction'),String(dir));
+   if(w==='remember'){
+     await finger('Start','[data-orb=object]');await finger('Move',link);await finger('End');
+   }else await tap(link);
+   await pick('you');await pick('play');await pick('soccer');
+   await line((w==='important'?'It is important':'I '+w)+' that you play soccer.');
+ }
  await adjective('it','important');await suggest('clause');await pick('you');await pick('study');await pick('English');await line('It is important that you study English.');
  await adjective('it','possible');await suggest('clause');await pick('they');await pick('play');await pick('soccer');await line('It is possible that they play soccer.');
  await adjective('it','kind');await suggest('first-prep');await pick('you');await suggest('adj-to');await pick('help');await pick('me');await line('It is kind of you to help me.');

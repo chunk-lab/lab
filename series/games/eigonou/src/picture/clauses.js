@@ -317,7 +317,10 @@ export function clauseActions(m){
    }
    add('conj','接続詞 ＋ 文','conj',{},'and / but / because …');
    const head=s?.noun?'pred':relAble(m.obj)&&!m.passive?'obj':relAble(m.subj)&&!m.passive?'subj':'';
-   if(head)add('rel','関係代名詞','rel',{head});
+   if(head){
+     const link=isPerson(head==='pred'?predHead(m):m[head])?'who':'that';
+     add('rel',link+' ＋ 説明','rel',{head});
+   }
  }
  for(const [key,name] of [['rel','関係代名詞の文'],['purpose','目的の to …'],['conj','接続詞の文'],['caus','相手の動き・状態'],['comp','続く文']]){
    if(!m.subs[key])continue;

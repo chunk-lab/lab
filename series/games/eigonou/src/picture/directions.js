@@ -76,6 +76,8 @@ export function compass(m,d,list,focus,clause='m'){
    const title=key==='clause'&&a.label.startsWith('if')?'if …':text;
    const short=key==='conj'&&pos==='adj'?'when / if …':title;
    const option={...a,short,ray};
+   if(key==='rel')option.short=a.label.startsWith('who')?'who …':'that ＋ 説明';
+   if(key==='clause'&&!a.label.startsWith('if'))option.short='that ＋ 文';
    if(key==='object'&&a.apply)option.short='人・物';
    if(key==='sobj')option.prep=SPREP[m.pred?.id]?.p;
    if(key==='prep'){
@@ -102,5 +104,13 @@ export function compass(m,d,list,focus,clause='m'){
    (!['adv-intens'].includes(a.key)||pos==='adv')&&
    (!['vc-ing','vc-to'].includes(a.key)||pos==='v')&&
    (a.key!=='intens'||pos==='adj')&&(a.key!=='sobj'||['adj','prep'].includes(pos))));
+ // Reserve a direct route even when wh-phrases rank above a finite clause.
+ const link=directions[3].find(a=>a.key==='clause'&&a.short.startsWith('that'))||
+   (pos==='n'&&directions[3].find(a=>a.key==='rel'&&a.short.startsWith('that')));
+ if(link){
+   const slot=primary[2]?3:2;
+   if(slot===2&&primary[3]===link)primary[3]=null;
+   primary[slot]=link;
+ }
  return {primary,directions,ordered,best,quick,variants,pos,word:head||word,role:target?.role,label:labels[pos]};
 }

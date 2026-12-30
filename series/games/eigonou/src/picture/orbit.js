@@ -121,6 +121,10 @@ function pointAt(parent,key){
    const x=110+(i-(n-1)/2)*r*1.7,y=far?42:70;
    g.fillStyle='#749a563f';g.beginPath();g.ellipse(x,y+.8*r,r*.9,r*.135,0,0,Math.PI*2);g.fill();
    g.save();g.translate(x,y);rig.symbol(g,'ball',r*1.7);g.restore();
+   if(key==='that'){
+     g.lineWidth=9;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#087264';
+     g.beginPath();g.moveTo(33,111);g.lineTo(74,77);g.lineTo(51,78);g.moveTo(74,77);g.lineTo(70,100);g.stroke();
+   }
  }
 }
 function object(parent,key){
@@ -803,26 +807,41 @@ export function createOrbit(){
      if(page==='people'||page==='plural'){personMenu();return}
      field.classList.add('picking');showNative();
      const title=objectPrompt(m);
-     const rows=dataFor().first.slice(0,5);
      const extra=paths().variants;
-     const inf=extra['vc-to']||extra['caus-to'];
-     const targets=[],slots=[0,7,1,6,inf?3:2];
-     const points=[[50,18],[21,23],[79,23],[12,49],inf?[82,84]:[82,49]];
+     // Allocate the grammatical links first. A demonstrative is a noun,
+     // never the action that opens a new clause.
+     const links=new Map();
+     const reserve=(k,dirs,txt)=>{
+       const i=dirs.find(d=>!links.has(d));
+       if(i!==undefined&&extra[k])links.set(i,{k,txt});
+     };
+     reserve(extra['vc-to']?'vc-to':'caus-to',[2],'to …');
+     reserve('clause',[2,3],extra.clause?.label);
+     reserve('caus-bare',[3,5],'原形');
+     reserve(extra['vc-ing']?'vc-ing':'caus-ing',[4],'…ing');
+     const slots=[0,7,1,6,...[2,3,5].filter(i=>!links.has(i))];
+     const points=[[50,18],[79,23],[86,44],[84,80],[50,87],[16,80],[12,49],[21,23]];
+     const rows=dataFor().first.filter(r=>r.key!=='that').slice(0,4);
+     if(keys.has('that'))rows.push(keys.get('that'));
+     else if(dataFor().first[4])rows.push(dataFor().first[4]);
+     if(rows.length===5&&slots.length>5){
+       const fifth=dataFor().first.find(r=>!rows.includes(r));
+       if(fifth)rows.push(fifth);
+     }
+     slots.length=rows.length;
+     const targets=[];
      let shown=null;
      rows.forEach((row,i)=>{
-       const b=ray(artBtn(row,...points[i],'orb-mini',row.en),slots[i]);
+       const b=ray(artBtn(row,...points[slots[i]],'orb-mini',row.en,row.key==='that'?n=>pointAt(n,'that'):null),slots[i]);
        b.dataset.end='1';targets.push(b);
      });
      const hub=spot(50,50,'object','物',()=>shelf(),'tiny orb-object');
      hub.dataset.end='1';hub.dataset.via='hub';
-     // The five object pictures occupy the top of the wheel. Use the lower
-     // rays for verb complements rather than a second trip through a menu.
-     for(const [i,k,txt] of [[4,extra['vc-ing']?'vc-ing':'caus-ing','↓ …ing'],[inf?2:3,extra['vc-to']?'vc-to':extra['caus-to']?'caus-to':extra['caus-bare']?'caus-bare':'clause',extra['vc-to']||extra['caus-to']?'→ to …':extra['caus-bare']?'↘ 原形':'↘ that …']]){
-       const a=extra[k];
-       if(!a)continue;
+     for(const [i,{k,txt}] of links){
+       const a=extra[k],link=k==='clause'&&txt.startsWith('that');
        field.classList.add('object-options');
-       const b=spot(i===4?50:81,i===2?49:90,'go-'+k,k.startsWith('caus-')?txt.replace(' ',' 人＋'):txt,()=>use(a),'object-link');
-       b.dataset.end='1';b.dataset.direction=i;
+       const b=spot(...points[i],'go-'+k,(k.startsWith('caus-')?'人＋':'')+txt,()=>use(a),'object-link'+(link?' that-link':''));
+       ray(b,i);b.dataset.end='1';
        if(a===paths().best)b.classList.add('predicted');slots.push(i);targets.push(b);
      }
      tab.after=(dx,dy,hit,p,up)=>up&&hit===hub&&dy>30?targets[0]:hit;
@@ -962,6 +981,7 @@ export function createOrbit(){
        const b=spot(...points[i],'go-'+a.key,null,()=>use(a),'ray '+region);
        b.dataset.end='1';b.dataset.direction=i;
        b.setAttribute('aria-label',arrows[i]+' '+a.label+' '+a.short);
+       if(['rel','clause'].includes(a.key)&&a.short?.startsWith('that'))b.classList.add('that-link');
        artCue(b,a.key);
        const name=a.short.replace(/^(most|more) .+$/,'$1 …').replace('when / if …','when / if');
        el(b,'i','',arrows[i]);el(b,'b',name.length>8?'dense':'',name);

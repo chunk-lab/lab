@@ -252,6 +252,14 @@ export function options(role,target=sbM()){
      const it=add(pair,entry?.o);
      if(it&&role!=='C')it.ref=entry?.ref;
    }
+   if(role==='S'||role==='O'){
+     for(const id of ['that','this','these','those']){
+       const ref='p:'+id,n=N(ref);
+       if(!n?.pron)continue;
+       const item=labels.get(id)||add([id,n.ja],n);
+       item.ref=ref;
+     }
+   }
    if(role==='S'){
      const it=add(['it','それ'],N('p:it'));if(it)it.ref='p:it';
      // The full dictionary normally registers these nouns on a verb's

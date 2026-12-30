@@ -151,3 +151,10 @@ body:has(.ct-eigo .pic-home.orb:not([hidden]),.ct-eigo .finscroll) button[aria-l
  flex:1 1 0;min-width:0;min-height:44px;padding:3px;line-height:1.15;
  font-size:clamp(13px,4cqw,17px);font-weight:750;white-space:normal;overflow-wrap:anywhere
 }
+.ct-eigo #slot .orb .orb-choice.that-link,.ct-eigo #slot .pic-clauses .degree-title[data-toggle-that]{border:2px solid #146d96;border-radius:10px;background:#e4f6ff;color:#094869}
+.ct-eigo #slot .orb .orb-choice.that-link b{color:#094869}
+.ct-eigo #slot .orb .orb-choice.object-link.that-link{min-height:44px;max-width:30cqw}
+.ct-eigo #slot .orb.story:not(:has(.lab-lit)) .routed:not(.discover) .orb-choice.that-link{visibility:visible;pointer-events:auto}
+.ct-eigo #slot .orb.story .routed .orb-choice.that-link.south{top:75%!important}
+.ct-eigo #slot .orb.story .routed .orb-choice.that-link.flank{width:21%;left:89%!important}
+.ct-eigo #slot .orb .picking .orb-choice.object-link[data-direction="2"]{min-width:46px;max-width:26cqw;white-space:normal;padding:4px;width:25cqw;min-height:44px}
