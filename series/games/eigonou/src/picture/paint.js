@@ -335,7 +335,6 @@ export const labPaint=(()=>{
      }
      function puppet(p,layer){
        g.save();g.translate(p.where,p.py);g.scale(p.dir*p.sz,p.sz);
-       if(forecast&&!s.perfect&&r>0&&r<1)g.globalAlpha=.78;
        paintPerson(g,p.person,p.pose,layer,p.outfit);g.restore();
      }
      for(const p of participants){
