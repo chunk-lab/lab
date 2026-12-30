@@ -1,4 +1,4 @@
-import {pages} from './paging.js';
+import {pages,swipe,turn} from './paging.js';
 import {whSlots,whInfinitive,acceptsClause,emotion,likelihood} from '../patterns.js';
 import {applyPlace,options,dictionaryWord} from './choices.js';
 import {illustrateChoice} from './miniature.js';
@@ -94,7 +94,43 @@ export function clauseMenu(box){
      const raw=input.value.trim();
      const free=allowText&&/^[a-zA-Z][a-zA-Z ’\x27-]{0,59}$/.test(raw)&&!hits.some(([en])=>en.toLowerCase()===q);
      if(free)btn(raw,"この英語を使う",()=>choose({en:raw,ja:raw}));
-     if(hits.length)pages(grid,hits,([en,ja,id,base])=>{
+     if(hits.length&&!q){
+       const ring=document.createElement('div');
+       ring.className='picture-ring clause-ring';
+       grid.append(ring);
+       const drawArt=grid.closest('.orb-field')?.pictureArt;
+       let start=0;
+       function paint(delta){
+         ring.replaceChildren();
+         for(const [en,ja,id,base] of hits.slice(start,start+6)){
+           const b=btn(en,ja,()=>choose(id,en),'ring-item');
+           ring.append(b);
+           b.setAttribute('aria-label',en+' '+ja);
+           if(illustrate?.(b,en,id))continue;
+           const raw=id?.raw||id?.place||(typeof id==='string'&&id[1]===':'?N(id):null);
+           if(role==='V'&&drawArt)drawArt(b,{key:typeof base==='string'?base:en,en,ja,raw},'V');
+           else if(en!=='このまま')illustrateChoice(b,en,base,raw);
+         }
+         for(const d of [-1,1]){
+           if(d<0?!start:start+6>=hits.length)continue;
+           const edge=document.createElement('span');
+           edge.className=d<0?'edge left':'edge right';
+           edge.textContent=d<0?'◁':'▷';edge.setAttribute('aria-hidden','true');ring.append(edge);
+         }
+         if(delta)turn(ring,delta);
+       }
+       function move(d){
+         if(start+d*6<0||start+d*6>=hits.length)return;
+         start+=d*6;paint(d);
+       }
+       paint(0);swipe(ring,move);
+       ring.onkeydown=e=>{
+         if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+           e.preventDefault();move(e.key==='ArrowLeft'?-1:1);ring.firstChild.focus();
+         }
+       };
+     }
+     else if(hits.length)pages(grid,hits,([en,ja,id,base])=>{
        const button=btn(en,ja,()=>choose(id,en));
        if(illustrate?.(button,en,id))return;
        const raw=id?.raw||id?.place||(typeof id==='string'&&id[1]===':'?N(id):null);
@@ -227,7 +263,7 @@ export function compose(box,edit,m,{kind,form,main,state,head,adj,whWord,commit,
      const b=box.querySelector('.pic-clauses .degree-title');
      b.disabled=false;b.dataset.toggleThat='';
      b.firstChild.textContent=c.that?title:'(that)';
-     b.lastChild.textContent=c.that?'だれ・なにが？　タップで that を省略':'だれ・なにが？　that を戻す';
+     b.lastChild.textContent=c.that?'省略する':'元に戻す';
      b.onclick=()=>{c.that=!c.that;subjects(title,back)};
    }
  }

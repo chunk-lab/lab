@@ -112,7 +112,7 @@ function nounView(g,key){
  }else return false;
  return true;
 }
-function pointAt(parent,key){
+export function pointAt(parent,key){
  const c=picture(parent,'orb-face',220,132),g=c.getContext('2d');
  if(nounView(g,key))return;
  const far=key==='that'||key==='those',many=key==='these'||key==='those';
@@ -327,6 +327,7 @@ export function createOrbit(){
    }});
    const field=el(panel,'div','orb-field');
    field.dataset.board=page||role;
+   field.pictureArt=art;
    const help=el(field,'div','orb-hint');
    const canvas=el(field,'div','orb-controls');
    const tab=stroke.mount(canvas,guard);
@@ -815,19 +816,15 @@ export function createOrbit(){
        const i=dirs.find(d=>!links.has(d));
        if(i!==undefined&&extra[k])links.set(i,{k,txt});
      };
-     reserve(extra['vc-to']?'vc-to':'caus-to',[2],'to …');
-     reserve('clause',[2,3],extra.clause?.label);
+     reserve('clause',[2],extra.clause?.label);
+     reserve(extra['vc-to']?'vc-to':'caus-to',[2,3],'to …');
      reserve('caus-bare',[3,5],'原形');
      reserve(extra['vc-ing']?'vc-ing':'caus-ing',[4],'…ing');
      const slots=[0,7,1,6,...[2,3,5].filter(i=>!links.has(i))];
      const points=[[50,18],[79,23],[86,44],[84,80],[50,87],[16,80],[12,49],[21,23]];
-     const rows=dataFor().first.filter(r=>r.key!=='that').slice(0,4);
-     if(keys.has('that'))rows.push(keys.get('that'));
-     else if(dataFor().first[4])rows.push(dataFor().first[4]);
-     if(rows.length===5&&slots.length>5){
-       const fifth=dataFor().first.find(r=>!rows.includes(r));
-       if(fifth)rows.push(fifth);
-     }
+     const direct=!links.has(2)&&keys.get('that');
+     const rows=dataFor().first.filter(r=>r.key!=='that').slice(0,Math.min(5,slots.length-(direct?1:0)));
+     if(direct)rows.splice(4,0,direct);
      slots.length=rows.length;
      const targets=[];
      let shown=null;
@@ -835,12 +832,13 @@ export function createOrbit(){
        const b=ray(artBtn(row,...points[slots[i]],'orb-mini',row.en,row.key==='that'?n=>pointAt(n,'that'):null),slots[i]);
        b.dataset.end='1';targets.push(b);
      });
-     const hub=spot(50,50,'object','物',()=>shelf(),'tiny orb-object');
+     const hub=spot(50,50,'object','物',()=>select(role,'browse'),'tiny orb-object',n=>pointAt(n,'物'));
      hub.dataset.end='1';hub.dataset.via='hub';
      for(const [i,{k,txt}] of links){
        const a=extra[k],link=k==='clause'&&txt.startsWith('that');
        field.classList.add('object-options');
        const b=spot(...points[i],'go-'+k,(k.startsWith('caus-')?'人＋':'')+txt,()=>use(a),'object-link'+(link?' that-link':''));
+       if(link){b.replaceChildren();pointAt(b,'that');el(b,'b','','that');b.setAttribute('aria-label',txt)}
        ray(b,i);b.dataset.end='1';
        if(a===paths().best)b.classList.add('predicted');slots.push(i);targets.push(b);
      }
@@ -982,6 +980,7 @@ export function createOrbit(){
        b.dataset.end='1';b.dataset.direction=i;
        b.setAttribute('aria-label',arrows[i]+' '+a.label+' '+a.short);
        if(['rel','clause'].includes(a.key)&&a.short?.startsWith('that'))b.classList.add('that-link');
+       if(b.classList.contains('that-link')){pointAt(b,'that');el(b,'i','',arrows[i]);el(b,'b','','that');return b}
        artCue(b,a.key);
        const name=a.short.replace(/^(most|more) .+$/,'$1 …').replace('when / if …','when / if');
        el(b,'i','',arrows[i]);el(b,'b',name.length>8?'dense':'',name);

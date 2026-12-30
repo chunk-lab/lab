@@ -146,7 +146,12 @@ async function check(browser,app,width){
  }
  if(width===360)await checkContacts(page,app);
  const orb=k=>tap('[data-orb="'+k+'"]');
- const pick=word=>page.getByText(word,{exact:true}).filter({visible:true}).first().tap();
+ const pick=async word=>{
+   const target=page.getByText(word,{exact:true}).filter({visible:true}).first();
+   const input=page.locator('.pic-clauses input:visible');
+   if(!await target.count()&&await input.count())await input.fill(word);
+   await target.tap();
+ };
  const lookup=async word=>{
    await tap('.quick-lookup');await page.locator('#slot input:visible').last().fill(word);await pick(word);
  };
@@ -154,7 +159,8 @@ async function check(browser,app,width){
  if(width===320){
    await tap('.scene-star');await tap('.scene-choices .pic-browse');
    assert.equal(await page.locator('#app>.nav:visible').count(),0);
-   await tap('.scene-tools .scene-back');await page.waitForSelector('[data-orb=i]');
+   assert.equal(await page.locator('.pic-tabs,.page-arrow').count(),0);
+   await tap('.picture-ring .ring-center');await page.waitForSelector('[data-orb=i]');
    await menu('settings');await tap('[data-k=assembly][data-v=slow]');
    await menu('make');await orb('i');await page.waitForSelector('.role-flight');
    // Test the visible question, including time spent reading it.
@@ -264,10 +270,12 @@ async function check(browser,app,width){
  await orb('be');await lookup('good');await line('That is good.');
  await verb('like');await orb('that');await line('I like that.');
  await verb('like');await orb('dog');await orb('go-rel');await pick('runs');await line('I like the dog that runs.');
- for(const [w,dir] of [['assume',2],['remember',3],['see',2],['important',3]]){
+ for(const [w,dir] of [['assume',2],['remember',2],['see',2],['important',2]]){
    if(w==='important')await adjective('it',w);else await verb(w);
    const link='[data-orb=go-clause].that-link';
    assert.equal(await page.locator(link).getAttribute('data-direction'),String(dir));
+   assert.equal(await page.locator('[data-orb=that]').count(),0);
+   assert.equal(await page.locator(link+' canvas').count(),1);
    if(w==='remember'){
      await finger('Start','[data-orb=object]');await finger('Move',link);await finger('End');
    }else await tap(link);

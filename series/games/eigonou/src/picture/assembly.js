@@ -41,7 +41,7 @@ export function createAssembly(){
    const signature=[panel.dataset.step,title,prompt,panel.dataset.sheet,chip?.dataset.context].join('|');
    const same=signature===last&&!pending;last=signature;
    const prefs=SET();
-   if(prefs.assembly==='off')return;
+   if(field.querySelector('.picture-ring')||prefs.assembly==='off')return;
    const motion=!!panel.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
    const joined=[...line.querySelectorAll('[data-lab-key].hlc')].at(-1);
    if(motion&&joined&&!same)joined.animate([{transform:'scale(.85)'},{transform:'scale(1.04)'},{transform:'none'}],{duration:205});

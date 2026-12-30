@@ -108,9 +108,9 @@ export function compass(m,d,list,focus,clause='m'){
  const link=directions[3].find(a=>a.key==='clause'&&a.short.startsWith('that'))||
    (pos==='n'&&directions[3].find(a=>a.key==='rel'&&a.short.startsWith('that')));
  if(link){
-   const slot=primary[2]?3:2;
-   if(slot===2&&primary[3]===link)primary[3]=null;
-   primary[slot]=link;
+   const displaced=primary[2];
+   if(primary[3]===link||displaced)primary[3]=displaced||null;
+   primary[2]=link;
  }
  return {primary,directions,ordered,best,quick,variants,pos,word:head||word,role:target?.role,label:labels[pos]};
 }

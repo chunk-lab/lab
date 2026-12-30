@@ -7,7 +7,7 @@ import {composeStage} from './storybook.js';
 import {mountNativeBars} from './nativeBars.js';
 import './picture.css';
 import {createTimeline} from './tenses.js';
-import {createOrbit} from './orbit.js';
+import {createOrbit,pointAt} from './orbit.js';
 import {exampleHeads} from '../words.js';
 import {playExc, loadPlay, fillC} from '../playsent.js';
 import {labExamples} from './examples.js';
@@ -274,11 +274,63 @@ export function mountPicture(root){
    scene?.speak(selected==='V'&&step.menu.prefix==='ing'?'ing':afterModal?'predicate':selected,previous,row.en);
    if(selected==='V'&&old?.identity===previous?.identity)scene?.replay();
  }
- function nav(parent,active){
-   const tabs=element(parent,'div','pic-tabs');
-   for(const [id,text] of [['list','おすすめ'],['browse','絵で探す'],['dict','A–Z 辞書']]){
-     button(tabs,'',text,guard(()=>select(role,id)),id===active);
+ function pictureWheel(panel){
+   const {rows,first,shelves}=dataFor();
+   const groups=shelves.slice();
+   if(role==='O'){
+     const members=rows.filter(r=>['this','that','these','those'].includes(r.key));
+     if(members.length)groups.push({title:'これ・あれ',icon:'👉',members});
    }
+   if(first.length&&groups.length)groups.push({title:'おすすめ',icon:'⭐',members:first});
+   const rootItems=groups.length?groups:[...new Set([...first,...rows])];
+   const field=element(panel,'div','orb-field picture-wheel');
+   const ring=element(field,'div','picture-ring');
+   let parentPage=0;
+   function back(){
+     if(group){group=null;offset=parentPage;show()}
+     else select(orbit.supports(role,sbM())?role:'more');
+   }
+   function show(delta=0){
+     ring.replaceChildren();
+     const items=group?.members||rootItems;
+     if(offset>=items.length)offset=0;
+     const mid=button(ring,'ring-center',null,guard(back));
+     mid.setAttribute('aria-label',group?'絵の種類に戻る':'もとの絵に戻る');
+     element(mid,'span','','↶');
+     element(mid,'b','',group?.title||roleName[role]);
+     const points=[[32,21],[68,21],[20,50],[80,50],[32,79],[68,79]];
+     items.slice(offset,offset+6).forEach((row,i)=>{
+       const b=button(ring,'ring-item',null,guard(()=>{
+         if(row.members){parentPage=offset;offset=0;group=row;show()}
+         else commit(row);
+       }));
+       const [x,y]=points[i];
+       b.style.left=x+'%';b.style.top=y+'%';
+       if(row.members)swatch(element(b,'span','pic-art'),row.icon);
+       else{
+         b.dataset.pick=row.en;
+         if(row.ref==='p:'+row.key&&['this','that','these','those'].includes(row.key))pointAt(element(b,'span','pic-art'),row.key);
+         else art(b,row);
+       }
+       const name=row.en||row.title;
+       element(b,'b',name.length>8||(!row.en&&name.length>5)?'long':'',name);
+       if(row.ja)b.setAttribute('aria-label',name+' '+row.ja);
+     });
+     if(offset)element(ring,'span','edge left','◁').ariaHidden='true';
+     if(offset+6<items.length)element(ring,'span','edge right','▷').ariaHidden='true';
+     if(delta)turn(ring,delta);
+   }
+   function move(d){
+     const n=offset+d*6;
+     if(n<0||n>=(group?.members||rootItems).length)return;
+     offset=n;show(d);
+   }
+   swipe(ring,guard(move));
+   ring.onkeydown=e=>{
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);ring.querySelector('button').focus()}
+     if(e.key==='Escape')back();
+   };
+   show();
  }
  function candidates(host){
    const active=mode==='dict'&&host.querySelector('.pic-type:focus');
@@ -315,15 +367,6 @@ export function mountPicture(root){
    }
    const {first,rows,shelves}=dataFor();
    let entries=mode==='list'?first:group?.members||rows;
-   if(mode==='browse'&&!group&&shelves.length){
-     title.textContent='絵でしぼる';
-     for(const shelf of shelves)tile(shelf,()=>{group=shelf;offset=0;candidates(host)});
-     return;
-   }
-   if(group){
-     title.textContent=group.title;
-     button(help,'pic-back','‹ 戻る',()=>{group=null;offset=0;candidates(host)});
-   }
    let per=6;
    if(mode==='dict'){
      const {hits,letters}=search(rows,query,role);entries=hits;per=3;
@@ -426,6 +469,14 @@ export function mountPicture(root){
      ribbon(panel,{role,d,m,ready,select,guard,clause,ask,prefix,onPart:p=>{
        reset(nextRole());orbit.onPart(p,m,select);draw(slot,true);
      }});
+     if(role!=='more'&&mode!=='dict'){
+       scene.hide();previous=d;
+       panel.classList.add('orb','story');
+       pictureWheel(panel);
+       element(panel,'div','pic-footer');
+       dictionary();assembly.mount(panel,canUndo()?takeBack:null);
+       return true;
+     }
      const lookup=ready&&d;
      if(lookup)panel.classList.add('orb','lookup');
      const field=lookup?element(panel,'div','orb-field lookup-field'):panel;
@@ -446,7 +497,6 @@ export function mountPicture(root){
        }
      }else{scene.hide();panel.classList.add('is-start');strip.textContent='主役を選ぼう'}
      previous=d;
-     if(role!=='more')nav(field,mode);
      const host=element(field,'div','pic-options');
      candidates(host);
      const end=element(panel,'div','pic-footer');

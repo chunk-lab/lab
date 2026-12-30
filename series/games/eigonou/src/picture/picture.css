@@ -213,3 +213,92 @@
   cursor:pointer;color:#125e58;background:#f3fffc;border:1px solid #77bfae;border-radius:14px;
   width:61px;height:28px;padding:0;font-weight:750;font-size:12px;line-height:1.1;z-index:1;
 }
+
+/* The picture picker shares one touch surface, including the space between pictures. */
+.ct-eigo #slot .orb .picture-wheel{
+ background:radial-gradient(ellipse at center,#ffefbc 0%,#fff7dc 48%,#fffbef 80%);
+}
+.ct-eigo #slot .picture-ring{
+ position:absolute;inset:0;margin:auto;max-width:110cqh;max-height:145cqw;
+ user-select:none;-webkit-user-select:none;touch-action:none
+}
+.ct-eigo #slot .picture-ring::before{
+ content:"";position:absolute;inset:20% 18%;border-radius:50%;border:3px dashed #d6a75550
+}
+.ct-eigo #slot .orb .picture-ring button{
+ position:absolute;translate:-50% -50%;transform:none;display:flex;flex-direction:column;
+ width:min(29cqw,26cqh,136px);aspect-ratio:1;height:auto;min-height:0;
+ border:2px solid #fff;border-radius:50%;padding:4% 1% 2%;padding-block:min(2cqw,2cqh);
+ background:radial-gradient(circle at 48% 30%,white 44%,#fffaf0);
+ color:#173f67;box-shadow:0 4px 0 #c9853829,0 0 0 1px #dfc897;
+ gap:1px;line-height:1.07;touch-action:none;font-size:clamp(12px,min(4.4cqw,4cqh),20px)
+}
+.ct-eigo #slot .orb .picture-ring .pic-art{width:94%;flex:1;min-height:0;font-size:min(15cqw,14cqh)}
+.ct-eigo #slot .orb .picture-ring b{max-width:98%;overflow-wrap:anywhere;text-wrap:balance}
+.ct-eigo #slot .orb .picture-ring .long{font-size:.76em}
+.ct-eigo #slot .orb .picture-ring .ring-center{
+ top:50%;left:50%;width:min(25cqw,22cqh,104px);background:#ffde78;color:#723e12;
+ box-shadow:0 4px #db9344,0 0 0 2px #efaf4a;font-size:clamp(11px,3.6cqw,16px)
+}
+.ct-eigo #slot .orb .picture-ring .ring-center span{font-size:2.1em;line-height:1}
+.ct-eigo #slot .orb .picture-ring button:active{scale:.95;background:#ffe7a5}
+.ct-eigo #slot .picture-ring .edge{position:absolute;top:50%;translate:0 -50%;font-size:5cqw;font-weight:bold;color:#15736d;pointer-events:none}
+.ct-eigo #slot .picture-ring .left{left:0}
+.ct-eigo #slot .picture-ring .right{right:0}
+.ct-eigo #slot .scene-surface:has(.picture-wheel) .scene-star{display:none}
+.ct-eigo #slot .orb.story .orb-controls button.orb-object{
+ width:min(22cqw,18cqh);height:min(22cqw,18cqh);border-radius:50%;gap:0;padding:1%
+}
+.ct-eigo #slot .orb.story .orb-controls button.orb-object canvas{width:95%;height:62%;object-fit:contain}
+.ct-eigo #slot .orb.story .orb-controls button.orb-choice.that-link{
+ left:86%!important;top:49%!important;width:min(24cqw,20cqh)!important;height:min(24cqw,20cqh)!important;
+ max-width:none;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ background:linear-gradient(#efffff,#9eeadf);border:3px solid #16857d;border-radius:28%;
+ box-shadow:inset 0 0 0 3px #fff,0 4px 0 #146e693b;gap:0;padding:3px;color:#154760
+}
+.ct-eigo #slot .orb.story .orb-controls .that-link canvas.orb-face{width:96%;height:63%;flex:0 1 63%;object-fit:contain;max-height:65%;margin:0}
+.ct-eigo #slot .orb.story .orb-controls .that-link b{font-size:clamp(13px,4.4cqw,19px);line-height:1.05;position:static}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring){
+ display:block;position:relative;height:100%;container:clause / size
+}
+.ct-eigo #slot .orb .clause-ring{inset:0}
+.ct-eigo #slot .orb .clause-ring button:nth-child(1){left:32%;top:21%}
+.ct-eigo #slot .orb .clause-ring button:nth-child(2){left:68%;top:21%}
+.ct-eigo #slot .orb .clause-ring button:nth-child(3){left:20%;top:50%}
+.ct-eigo #slot .orb .clause-ring button:nth-child(4){left:80%;top:50%}
+.ct-eigo #slot .orb .clause-ring button:nth-child(5){left:32%;top:79%}
+.ct-eigo #slot .orb .clause-ring button:nth-child(6){left:68%;top:79%}
+.ct-eigo #slot .orb .clause-ring .ring-item{padding:1.5%;justify-content:center}
+.ct-eigo #slot .orb .clause-ring .ring-item >:is(canvas,span){
+ position:static;transform:none;order:-1;width:86%;height:64%;object-fit:contain;font-size:10cqw
+}
+.ct-eigo #slot .orb .clause-ring .ring-item b{font-size:clamp(11px,3.8cqw,17px)}
+.ct-eigo #slot .orb .clause-ring .ring-item.mini-pick small{display:none}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring)>.degree-title{
+ position:absolute;z-index:2;left:50%;top:50%;translate:-50% -50%;
+ width:27%;max-height:26%;border-radius:24px;display:flex;flex-direction:column;gap:1px;
+ background:#ffe49e;border:2px solid #eca947;color:#70401b;padding:5px
+}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring)>.degree-title b{
+ font-size:clamp(11px,3.7cqw,16px);max-height:3.5em;overflow:auto
+}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring)>.degree-title small{font-size:11px}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring)>input{
+ position:absolute;z-index:3;bottom:0;left:20%;height:7%;min-height:24px;width:60%;border-radius:20px;
+ text-align:center;background:#fff9;font-size:14px
+}
+.ct-eigo #slot .orb .clause-ring .ring-item>canvas{scale:1.13;transform-origin:50% 70%}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring)>.degree-title:not([data-toggle-that]) small{display:none}
+.ct-eigo #slot .scene-surface:has(.picture-wheel) .scene-back{display:none}
+.ct-eigo #slot .orb.story .picking .orb-controls button.orb-choice.that-link{top:44%!important}
+.ct-eigo #slot .orb .clause-ring .ring-item:has(.pic-art) small{display:none}
+.ct-eigo #slot .orb .clause-ring .ring-item .pic-art canvas{
+ position:absolute;inset:0;width:100%;height:100%;scale:1;object-fit:contain
+}
+.ct-eigo #slot .orb .pic-clauses:has(.clause-ring)>input:not(:focus){
+ width:42px;height:40px;min-height:0;left:50%;top:64%;translate:-50% -50%;
+ font-size:0;border:0;background:radial-gradient(circle at 43% 42%,#d5f4ff 8px,#285575 9px 11px,transparent 12px),
+ linear-gradient(45deg,transparent 44%,#285575 45% 55%,transparent 56%) 22px 21px/15px 15px no-repeat
+}
+.ct-eigo #slot .orb .picture-ring.clause-ring .ring-item .pic-art{position:relative;flex:none;height:68%;overflow:hidden}
+.ct-eigo #slot .orb .picture-ring.clause-ring .ring-item .pic-art canvas{position:absolute;width:100%;height:100%;scale:1}
