@@ -22,7 +22,10 @@ export function pose(mesh,ts,bank=0){
   const t=ts*.001;
   const cue=collection[mesh.name];
   if(cue){
-    const f=t*cue.speed;
+    // 魚のGLBは尾側ほど位相が進む。時間を逆向きに進めて頭から尾へ波を送る。
+    const swim=cue.phase==='swim'||cue.phase==='whale'||cue.phase==='puff'||
+      (cue.phase==='floor'&&mesh.name!=='rare_zarigani');
+    const f=(swim?-t:t)*cue.speed;
     if(cue.phase==='open'||cue.phase==='chest'){
       const u=.5-.5*Math.cos(f);
       const angle=cue.phase==='open' ? .026+1.727*u:.21+1.19*u;
@@ -33,7 +36,7 @@ export function pose(mesh,ts,bank=0){
     }
     if(w.length===3)w[2]=bank;
   }else if(mesh.name==='m1'){
-    const phase=t*3.45+.24*Math.sin(1.6*t);
+    const phase=-(t*3.45+.24*Math.sin(1.6*t));
     w[0]=Math.sin(phase);w[1]=Math.cos(phase);w[2]=bank;
   }else if(mesh.name==='d10'){
     const u=.5-.5*Math.cos(t*1.12),angle=.035+1.89*u;
