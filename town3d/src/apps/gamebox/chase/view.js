@@ -79,7 +79,8 @@ export function field(host, town, gltf) {
     style = canvas.style.cssText,
     parent = canvas.parentNode,
     next = canvas.nextSibling;
-  const camera = new T.PerspectiveCamera(70, 1, 0.045, 206),
+  // The paused town sky has radius 400. Its center can be a town diagonal (~204) away.
+  const camera = new T.PerspectiveCamera(70, 1, 0.045, 650),
     group = new T.Group(),
     cast = [];
   const chars = ['self:mio', 'hana', 'sora', 'self:ren', 'koharu', 'gon', 'shiori', 'choco'];
