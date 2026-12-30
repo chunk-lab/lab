@@ -10,7 +10,7 @@ export const RULE = {
   keys: 3, doorMin: 35, doorMax: 70, tell: 22,      // 鍵: 1試合の本数、扉までの遠さ、鍵を持つ人のエリアを知らせる間隔(秒)
   rev: 30, revRun: 6.4, revFlee: 3, revCrowd: 10, revChase: 4.7,   // 最後の逆転(秒、追う速さ、逃げる速さ、まわりに出るハンターの数、ハンターで遊ぶ時に追ってくる速さ)
   sure: 16, far: 45, fov: Math.PI / 4,          // 近い=分かる / 中くらい=走っている人だけ怪しむ / 遠い=気づかない
-  search: 24, stay: 50, block: 14, blockHold: 3.5, alarm: 100, bag: 130,
+  search: 24, stay: 50, stayR: 25, block: 14, blockHold: 3.5, alarm: 100, bag: 130,
 };
 export function sees(map, a, b, max = RULE.far) { return distance(a, b) <= max && Math.abs(wrap(bearing(a, b) - a.yaw)) <= RULE.fov && map.clear(a, b); }
 export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [role ? RUNNERS + TOWN : 0] } = {}) {
@@ -22,7 +22,7 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
   const emit = (to, type, d = {}) => events.push({ to, type, ...d });
   const runners = () => P.filter(p => p.kind === 'run' && p.st === 'free'), hunters = () => P.filter(p => p.kind === 'hunt'), changing = () => P.filter(p => p.kind === 'town' && p.turnAt);
   function add(kind, look, q) {
-    const p = { id: P.length, kind, look, x: q.x, z: q.z, yaw: random() * 6.28, speed: 0, max: kind === 'hunt' ? R.hStamina : R.stamina, spent: false, stun: 0, st: 'free', caught: 0, goal: null, step: null, route: 0, rest: random() * 5, think: random() * .2, doubt: new Map(), task: null, safe: 0, anchor: { x: q.x, z: q.z, t: 0 }, warn: 0, radar: true, tags: 0, saves: 0, touches: 0, danger: 99, turnAt: 0, block: null, tired: 0, hold: null, brave: random() };
+    const p = { id: P.length, kind, look, x: q.x, z: q.z, yaw: random() * 6.28, speed: 0, max: kind === 'hunt' ? R.hStamina : R.stamina, spent: false, stun: 0, st: 'free', caught: 0, goal: null, step: null, route: 0, rest: random() * 5, think: random() * .2, doubt: new Map(), task: null, safe: 0, trail: [], mark: 0, warned: false, radar: true, tags: 0, saves: 0, touches: 0, danger: 99, turnAt: 0, block: null, tired: 0, hold: null, brave: random() };
     p.stamina = p.max; P.push(p); return p;
   }
   const place = (min, from) => { let q; for (let i = 0; i < 300; i++) { q = pick(map.nodes); if (from.every(p => distance(p, q) > min) && distance(q, JAIL) > 14) break; } return q; };
@@ -88,7 +88,7 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
   }
   function open(p) {   // 秘密の扉が開く: 捕まっている人が1人だけ出てくる(遊んでいる人が先、あとは早く捕まった順)
     const q = P.filter(q => q.kind === 'run' && q.st === 'jail').sort((a, b) => humans.has(b.id) - humans.has(a.id) || a.inAt - b.inAt)[0], d = map.at(DOORS[key.door].at), i = key.door; key = null; keysLeft--; stat.keys++; keyAt = now + 20; p.stamina = p.max; p.spent = false;
-    if (q) { q.st = 'free'; q.x = d.x; q.z = d.z; q.yaw = p.yaw; q.stamina = q.max; q.spent = false; q.safe = now + 5; q.anchor = { x: q.x, z: q.z, t: now }; q.goal = null; p.saves++; }
+    if (q) { q.st = 'free'; q.x = d.x; q.z = d.z; q.yaw = p.yaw; q.stamina = q.max; q.spent = false; q.safe = now + 5; q.trail = []; q.goal = null; p.saves++; }
     emit('a', 'open', { by: p.id, id: q ? q.id : -1, look: q ? q.look : 0, x: d.x, z: d.z, door: i }); report(p, 'jail'); reward(p, !role);
   }
   // ---- 最後の逆転: 残った逃走者が、ハンターを追い回す ----
@@ -253,8 +253,12 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
     for (const r of rs) {
       r.danger = 99; r.hunted = false; for (const h of hs) { const d = distance(h, r); if (d < r.danger) r.danger = d; if (h.target === r) r.hunted = true;
         if (d <= R.reach && now > r.safe && now > h.stun && (h.target === r || r.speed > 3 || !humans.has(h.id) && d < .9) && map.clear(h, r) && Math.abs(wrap(bearing(h, r) - h.yaw)) < 1.1) { h.lock = h.lock?.r === r ? h.lock : { r, t: now + .2 }; if (now >= h.lock.t) { h.lock = null; grab(h, r); break; } } else if (h.lock?.r === r) h.lock = null; }
-      // 同じ場所に長くいると通報
-      if (distance(r, r.anchor) > 7) r.anchor = { x: r.x, z: r.z, t: now }; else if (!r.hunted) { const s = now - r.anchor.t; if (s > R.stay - 12 && r.warn !== r.anchor.t) { r.warn = r.anchor.t; emit(r.id, 'stay', {}); } if (s > R.stay) { r.anchor = { x: r.x, z: r.z, t: now - R.stay + 32 }; r.warn = r.anchor.t; report(r, 'stay'); emit(r.id, 'reported', {}); } } else r.anchor.t = Math.max(r.anchor.t, now - R.stay + 15);
+      // この50秒間、今いる所から25m以内にしかいなかったら通報(エリアの境界で行き来しても、狭ければ同じ)。追われている間は数えない
+      if (now >= r.mark) { r.mark = now + 2;
+        if (r.hunted) r.trail = r.trail.filter(p => p.t > now - R.stay + 15); r.trail.push({ x: r.x, z: r.z, t: now }); if (r.trail.length > 40) r.trail.shift();
+        let i = r.trail.length - 1; while (i > 0 && distance(r.trail[i - 1], r) < R.stayR) i--; const s = now - r.trail[i].t;
+        if (s < R.stay - 12) r.warned = false; else if (!r.hunted && !r.warned) { r.warned = true; emit(r.id, 'stay', {}); }
+        if (s >= R.stay && !r.hunted) { r.trail = r.trail.filter(p => p.t > now - R.stay + 32); report(r, 'stay'); emit(r.id, 'reported', {}); } }
     }
     for (const h of hs) { h.danger = 99; for (const r of rs) h.danger = Math.min(h.danger, distance(h, r)); }
     if (now > (help.at || 0)) { help.at = now + 3; help(); }

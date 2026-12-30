@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 const hunterURL = new URL('gamebox/hunter_cuff.glb', document.currentScript?.src || document.baseURI).href;
 import { distance } from './match.js';
-import { LOOKS, JAIL, DOORS, POINTS } from './places.js';
+import { LOOKS, JAIL } from './places.js';
 let model;
 export function loadHunter() {
   if (!model)
@@ -77,7 +77,7 @@ function agent(g) {
 
 // 絵のしるし(頭の上の「!」など)。最初に1回だけ描く
 function mark(text, color) { const c = document.createElement('canvas'); c.width = c.height = 96; const b = c.getContext('2d'); b.font = '900 78px Arial'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.lineWidth = 14; b.strokeStyle = '#fff'; b.strokeText(text, 48, 52); b.fillStyle = color; b.fillText(text, 48, 52); return new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false, transparent: true }); }
-export function field(host, town, gltf) {
+export function field(host, town, gltf, map) {
   const { scene, renderer, city } = town, canvas = renderer.domElement, style = canvas.style.cssText, parent = canvas.parentNode, next = canvas.nextSibling;
   // The paused town sky has radius 400. Its center can be a town diagonal (~204) away.
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 650), group = new T.Group(), folk = [], agents = new Map(), pool = [], flying = new Map(), own = [];
@@ -98,7 +98,7 @@ export function field(host, town, gltf) {
   const bag = new T.Group(); group.add(bag); const bagM = solid(0xe8203f); mesh(new T.BoxGeometry(.75, .5, .34), bagM, 0, .25, 0, bag); mesh(new T.TorusGeometry(.17, .035, 6, 14, Math.PI), iron, 0, .5, 0, bag);
   const alarms = [0, 1].map(() => { const a = new T.Group(); group.add(a); mesh(new T.CylinderGeometry(.09, .12, 1.1, 8), iron, 0, .55, 0, a); mesh(new T.BoxGeometry(.62, .5, .3), solid(0xf4f6fb), 0, 1.25, 0, a); a.lamp = mesh(new T.SphereGeometry(.2, 12, 8), red, 0, 1.62, 0, a); return a; });
   // 秘密の扉: 12か所に最初から立っている(どれが開くかは、見た目では分からない)
-  { const D = DOORS.map(d => { const [x, z] = POINTS[d.at], wall = { libBack: 17.6, libFront: 5.4, cinBack: 16.6, cinFront: 5.4, cafeBack: -15.6, cafeFront: -5.4, homeBack: 16.6, gameBack: -17.6 }[d.at]; return wall != null ? [wall, z, Math.PI / 2] : [x + (d.at === 'shrineFront' ? 2.4 : 0), z + (d.at === 'pond' ? 2.2 : d.at === 'shrineFront' ? 0 : -2.3), 0]; }), q = new T.Matrix4();
+  { const D = map.doors, q = new T.Matrix4();
     const put = (g, m, x, y) => { const o = new T.InstancedMesh(keep(g), m, D.length); D.forEach(([dx, dz, r], i) => o.setMatrixAt(i, q.makeRotationY(r).multiply(new T.Matrix4().makeTranslation(x, y, 0)).premultiply(new T.Matrix4().makeTranslation(dx, city.groundH(dx, dz), dz)))); o.frustumCulled = false; doors.add(o); };
     put(new T.BoxGeometry(1.25, 2.25, .12), gold, 0, 1.13); put(new T.BoxGeometry(.16, 2.5, .3), iron, -.7, 1.25); put(new T.BoxGeometry(.16, 2.5, .3), iron, .7, 1.25); put(new T.BoxGeometry(1.56, .18, .3), iron, 0, 2.42); const hole = basic(0x14203a); put(new T.CylinderGeometry(.13, .13, .16, 14).rotateX(Math.PI / 2), hole, 0, 1.36); put(new T.BoxGeometry(.11, .32, .16), hole, 0, 1.16); }
   const signs = { hunt: mark('!', '#ff2348'), look: mark('?', '#ff9d1f'), ally: mark('✋', '#18b98a'), heat: mark('⚡', '#a020ff') }; const count = []; for (const k in signs) { keep(signs[k]); keep(signs[k].map); }

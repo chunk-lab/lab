@@ -9,7 +9,7 @@ import { skin } from './skin.js';
 export default { id: 'townchase', en: true, title: 'タウンチェイス', icon: '🕶️', desc: '英語の無線を聞いて、町じゅうで鬼ごっこ', start };
 const clock = t => Math.floor(Math.ceil(t) / 60) + ':' + String(Math.ceil(t) % 60).padStart(2, '0');
 const TEXT = Object.fromEntries(LINES.map(l => [l[0], l[1]]));
-let mapReady; const loadMap = () => mapReady ??= fetch(fileURL('chase_map.json')).then(r => r.json()).then(townMap).catch(e => { mapReady = null; throw e; });
+let mapReady; const loadMap = bldg => mapReady ??= fetch(fileURL(bldg === 'new' ? 'chase_map_new.json' : 'chase_map.json')).then(r => r.json()).then(townMap).catch(e => { mapReady = null; throw e; });
 function start({ host, town, ctx, enter, exit, finish }) {
   host.className = 'cb-chase';
   host.innerHTML = '<style>' + skin + '</style><div class="stage"><div class="ui"></div><div class="rotate">スマホを縦にしてね</div></div>';
@@ -207,7 +207,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
   }
   const visibility = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', visibility);
   ui.innerHTML = '<div class="shade">街を準備中…</div>';
-  Promise.all([loadHunter(), loadMap()]).then(([g, m]) => { if (stopped) return; map = m; view = field(stage, town, g); menu(); prev = performance.now(); raf = requestAnimationFrame(loop); })
+  Promise.all([loadHunter(), loadMap(town.bldg)]).then(([g, m]) => { if (stopped) return; map = m; view = field(stage, town, g, map); menu(); prev = performance.now(); raf = requestAnimationFrame(loop); })
     .catch(e => { console.error(e); ui.innerHTML = '<div class="shade"><button class="back">読み込み失敗 • 戻る</button></div>'; bind('.back', exit); });
   return { stop() { stopped = true; cancelAnimationFrame(raf); cleanup(); document.removeEventListener('visibilitychange', visibility); snd.stop(); view?.stop(); host.replaceChildren(); } };
 }

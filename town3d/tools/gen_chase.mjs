@@ -1,20 +1,26 @@
 // タウンチェイスの「歩ける所・見通し・道順・探す場所」の表を、前もって作る。遊ぶ時は、この表を引くだけ(道順の計算をしない)。
-//   node build.mjs && node tools/gen_chase.mjs   → assets/gamebox/chase_map.json
-//   町の建物・木・置物の場所を変えたら、作り直す。
+//   node build.mjs && node tools/gen_chase.mjs old & node tools/gen_chase.mjs new
+//   → assets/gamebox/chase_map.json(設定「建物:いまの」)と chase_map_new.json(「建物:新しい」)。建物の奥行きがちがうので、必ず両方作る
+//   町の建物・木・置物の場所を変えたら、作り直す。扉と「裏」「前」の点は、その建物の壁から自動で決まる(座標を手で書かない)
 import { chromium } from 'playwright'; import fs from 'fs'; import http from 'http'; import path from 'path';
-import { AREAS_EN, POINTS, JAIL } from '../src/apps/gamebox/chase/places.js';
+import { AREAS_EN, POINTS, DOORS, JAIL } from '../src/apps/gamebox/chase/places.js';
 const root = new URL('..', import.meta.url).pathname, D = root + 'dist';
 let col;
-if (process.argv[2]) col = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-else {
+const KIND = process.argv[2] === 'new' ? 'new' : 'old';
+{
   const srv = http.createServer((q, s) => fs.readFile(path.join(D, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')), (e, b) => { s.writeHead(e ? 404 : 200, { 'content-type': /html|\?|\/$/.test(q.url) ? 'text/html' : 'application/octet-stream' }); s.end(b); })).listen(0);
-  const exe = '/opt/pw-browsers/chromium', b = await chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
-  await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForSelector('.tw-start', { timeout: 120000 }); await p.waitForTimeout(4000);
+  const exe = '/opt/pw-browsers/chromium', b = await chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); await p.addInitScript(k => localStorage.setItem('town:settings', JSON.stringify({ bldg: k })), KIND);
+  await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForSelector('.tw-start', { timeout: 120000 }); await p.waitForTimeout(9000);
+  if (await p.evaluate(() => JSON.parse(localStorage.getItem('town:settings')).bldg) !== KIND) throw new Error('建物の設定が効いていない');
   col = await p.evaluate(() => town.busBlock(-70, 0, 70, 0, 300)); await b.close(); srv.close();
 }
 const walls = col.map(c => c[0] === 'r' ? { x0: c[1], x1: c[2], z0: c[3], z1: c[4], h: c[5] ?? 9 } : { cx: c[1], cz: c[2], r: c[3], h: c[4] ?? 9 });
 walls.push({ cx: 42.6, cz: 17.6, r: 4, h: 0.3 });   // 公園の池(低いので busBlock には出ない)
 walls.push({ x0: JAIL.x - JAIL.half, x1: JAIL.x + JAIL.half, z0: JAIL.z - JAIL.half, z1: JAIL.z + JAIL.half, h: 0.9 });   // 牢屋(中は見える)
+// 建物の壁から、前・裏の点(壁から3m)と扉(壁から0.6m)を決める
+const BLD = { lib: [11.5, -25], cin: [11, 48], cafe: [-10.5, 48], home: [11, 25], game: [-11.5, 25] }, doorAt = {};
+for (const id in BLD) { const [bx, bz] = BLD[id], ws = walls.filter(w => w.r == null && w.h > 4 && bx > w.x0 && bx < w.x1 && bz > w.z0 && bz < w.z1), w = ws.length && { x0: Math.min(...ws.map(w => w.x0)), x1: Math.max(...ws.map(w => w.x1)) }; if (!w) throw new Error('建物がない ' + id); const back = bx > 0 ? 1 : -1; for (const [side, sg, xw] of [['Back', back, back > 0 ? w.x1 : w.x0], ['Front', -back, back > 0 ? w.x0 : w.x1]]) { const k = id + side; if (!POINTS[k]) continue; const z = POINTS[k][1]; POINTS[k] = [xw + sg * 3, z]; doorAt[k] = [+(xw + sg * .6).toFixed(2), z, +(Math.PI / 2).toFixed(4)]; } }
+for (const d of DOORS) if (!doorAt[d.at]) { const [x, z] = POINTS[d.at]; doorAt[d.at] = [x + (d.at === 'shrineFront' ? 2 : 0), +(z + (d.at === 'pond' ? 2.2 : d.at === 'shrineFront' ? 1.5 : -2.3)).toFixed(2), 0]; }
 const hit = (x, z, r, eye) => { if (Math.abs(x) > 70 - r || z < -78 + r || z > 70 - r) return true; for (const c of walls) { if (eye && c.h < 1.25) continue; if (c.r != null ? (x - c.cx) ** 2 + (z - c.cz) ** 2 < (r + c.r) ** 2 : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; } return false; };
 // 1マス0.25m。歩ける所(体の太さ0.39)と、目の高さの壁
 const S = 4, GW = 140 * S, GH = 148 * S, bits = (r, eye) => { const a = new Uint8Array(GW * GH / 8); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (hit((i + .5) / S - 70, (j + .5) / S - 78, r, eye)) { const k = j * GW + i; a[k >> 3] |= 1 << (k & 7); } return a; };
@@ -41,6 +47,7 @@ const spots = P.map((p, i) => Array.from({ length: 8 }, (_, k) => { const a = k 
 const cell = new Uint16Array(141 * 149); for (let z = 0; z < 149; z++) for (let x = 0; x < 141; x++) { const c = { x: x - 70, z: z - 78 }, o = P.map((p, i) => ({ i, d: D2(p, c) })).sort((a, b) => a.d - b.d).slice(0, 14); cell[z * 141 + x] = (o.find(q => clear(c, P[q.i], .4, false)) || o.find(q => clear(c, P[q.i], .2, false)) || o[0]).i; }
 const area = P.map(p => { let b = 0, bd = 1e9; AREAS_EN.forEach((a, i) => { const d = D2(p, a) - (a.r || 0); if (d < bd) { bd = d; b = i; } }); return b; });
 const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
-const out = { n: P.map(p => [p.x, p.z]), key: Object.fromEntries(P.map((p, i) => [p.k, i]).filter(a => a[0])), link: L, next: next.map(a => a.join('')), spots: spots.map(a => a.flat()), hide: vis.map(v => Math.round(v * 100)), area, walk: b64(walk), eye: b64(eye), cell: b64(cell),
+for (const k in doorAt) if (hit(doorAt[k][0], doorAt[k][1], .05, false)) console.log('⚠ 扉が何かに重なっている', k, doorAt[k]);
+const out = { doors: DOORS.map(d => doorAt[d.at]), n: P.map(p => [p.x, p.z]), key: Object.fromEntries(P.map((p, i) => [p.k, i]).filter(a => a[0])), link: L, next: next.map(a => a.join('')), spots: spots.map(a => a.flat()), hide: vis.map(v => Math.round(v * 100)), area, walk: b64(walk), eye: b64(eye), cell: b64(cell),
   walls: walls.map(w => (w.r != null ? [+w.cx.toFixed(1), +w.cz.toFixed(1), +w.r.toFixed(1), w.h > 1.25 ? 1 : 0] : [+w.x0.toFixed(1), +w.x1.toFixed(1), +w.z0.toFixed(1), +w.z1.toFixed(1), w.h > 1.25 ? 1 : 0])) };
-fs.writeFileSync(root + 'assets/gamebox/chase_map.json', JSON.stringify(out)); console.log('点', N, '大きさ', Math.round(JSON.stringify(out).length / 1024) + 'KB', '物陰(低い順)', [...vis].sort((a, b) => a - b).slice(0, 8).map(v => v.toFixed(2)).join(' '));
+fs.writeFileSync(root + 'assets/gamebox/chase_map' + (KIND === 'new' ? '_new' : '') + '.json', JSON.stringify(out)); console.log(KIND, '点', N, '大きさ', Math.round(JSON.stringify(out).length / 1024) + 'KB', '物陰(低い順)', [...vis].sort((a, b) => a - b).slice(0, 8).map(v => v.toFixed(2)).join(' '));

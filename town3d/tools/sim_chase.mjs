@@ -1,6 +1,6 @@
 // タウンチェイスの難しさを、自動の試合で測る: node tools/sim_chase.mjs [1種類あたりの試合数]
 import fs from 'fs'; import { townMap, distance, bearing } from '../src/apps/gamebox/chase/map.js'; import { DOORS, KEYS } from '../src/apps/gamebox/chase/places.js'; import { game } from '../src/apps/gamebox/chase/match.js';
-const map = townMap(JSON.parse(fs.readFileSync(new URL('../assets/gamebox/chase_map.json', import.meta.url)))), N = +process.argv[2] || 40;
+const map = townMap(JSON.parse(fs.readFileSync(new URL(process.env.BLDG === 'old' ? '../assets/gamebox/chase_map.json' : '../assets/gamebox/chase_map_new.json', import.meta.url)))), N = +process.argv[2] || 40;
 const go = (m, me, g, run) => { const s = map.steer(me, g); return { yaw: bearing(me, s), y: 1, run }; };
 const seen = (m, me) => m.hunters().filter(h => distance(h, me) < 32 && map.clear(h, me)).sort((a, b) => distance(a, me) - distance(b, me));
 const walkAbout = (m, me, S) => { if (!S.g || distance(me, S.g) < 1.5) S.g = map.nodes[Math.floor(Math.random() * map.nodes.length)]; return go(m, me, S.g, false); };

@@ -547,7 +547,7 @@ export function mount(container, opt = {}) {
   // from resident schedules, costumes, seat poses and multiplayer positions.
   const chaseCast = new Map();
   function chaseTown() {
-    return { scene, renderer, city,
+    return { scene, renderer, city, bldg: settings.bldg,   // 建物の新旧で、歩ける所と扉の位置の表がちがう
       actor(key) {
         if (!chaseCast.has(key)) {
           const body = key.split('#')[0], look = body.split(':').pop(), ch = makeCharacter(LOOKS[look] || LOOKS.ren);   // 「sora#1」のように番号をつけると、同じ見た目の人を何人でも出せる

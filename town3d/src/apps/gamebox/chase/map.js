@@ -20,7 +20,7 @@ export function townMap(J) {
     return distance(a, best) < .5 && n !== best.i ? nodes[n] : best;
   }
   const spots = (p, yaw) => { const k = (Math.round(yaw / (Math.PI / 4)) + 8) % 8, s = J.spots[near(p).i]; return s.slice(k * 4, k * 4 + 4).map(i => nodes[i]); };
-  return { nodes, blocked, clear, open, near, steer, spots, links: n => J.link[n.i].map(i => nodes[i]), at: k => nodes[J.key[k]], areaOf: p => near(p).area, area: i => AREAS_EN[i], walls: J.walls };
+  return { doors: J.doors, nodes, blocked, clear, open, near, steer, spots, links: n => J.link[n.i].map(i => nodes[i]), at: k => nodes[J.key[k]], areaOf: p => near(p).area, area: i => AREAS_EN[i], walls: J.walls };
 }
 // 地図の下絵は1回だけ描いて、あとは重ねるだけ
 let base;
