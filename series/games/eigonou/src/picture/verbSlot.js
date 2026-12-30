@@ -1,46 +1,85 @@
-// Choose once per clause. The actual slot only exists in the diagram
-// branch, after the dedicated story, character and object scenes.
-import {meaningKey,verbKey} from '../../../../core/verbView.js';
+// Both the picker and the sentence use the same inflection table and sense.
+import {loadVerbs,meaningKey,verbKey} from '../../../../core/verbView.js';
 import {art,shapes} from './property.js';
 import {rig} from './rig.js';
 import {inScene,sketch} from './paper.js';
 
+export function motionKey(word,ja='',object='',thing=false){
+ const base=verbKey((word||'').trim().toLowerCase());
+ if(!base)return '';
+ if(base==='take'&&/撮|時間が|乗る/.test(ja))return '';
+ if(base==='hold'&&/開く|行う|抱く/.test(ja))return '';
+ if(base==='give'&&/発表|演説/.test(ja))return '';
+ if(base==='play'){
+   if(/piano|guitar|violin|music|instrument|flute|drum|harp/i.test(object))return 'play2';
+   if(/role|part of|役を|演じ/.test(object+ja))return 'play3';
+   if(/soccer|ball|tennis|game/i.test(object))return 'play';
+ }
+ if(base==='work'&&thing)return 'work2';
+ if(base==='leave'&&/そのまま|任せ/.test(ja))return 'leave3';
+ if(base==='leave'&&/忘れ|置いていく|残す/.test(ja))return 'leave2';
+ return meaningKey(base,ja||'')||base;
+}
+
+// Keep the existing drawing until the shared, lazy-loaded SVG library is ready.
+// A quick flick can discard the entire page before the network request ends.
+export function animateChoice(box,row,who,thing=false){
+ const key=motionKey(row.key,row.ja,'',thing);
+ if(!key||row.raw?.pv||row.raw?.tail)return;
+ loadVerbs().then(lib=>{
+   if(!box.isConnected||!lib?.VERBCORE?.[key])return;
+   const svg=lib.verbMove(key,{who,once:1});
+   if(!svg)return;
+   box.classList.add('verb-picture');
+   box.dataset.motion=key;
+   box.innerHTML=svg;
+ });
+}
+
 const sizes={have:20,keep:28,learn:24,leave2:26,leave3:32,offer:20,study:8.8,touch:46};
-const general=new Set('answer ask check explain finish improve need plan practice speak start talk work'.split(' '));
-// Only replace props whose role is the direct object. For example, the
-// parcel in "help" is not the person being helped.
-const props={
- bring:/持|運ぶ/,buy:/買|かう/,carry:/運|持|かかえ/,choose:/選|えら/,feel:/感じ|感覚/,
- find:/見つけ|みつけ/,give:/あげる|わたす|渡す|くれる/,like:/好|すき/,move:/動かす/,
- put:/置く|おく/,receive:/もらう|受け取/,sell:/売る|うる/,send:/送|おくる/,
- show:/見せ|みせ/,want:/欲しい|ほしい|求め/,wash:/洗|あらう/
+// Only replace the semantic object, never scenery, tools or the other actor.
+const embedded={describe:['#a-item-1f431',44],tell:['#a-item-1f382',24],
+ eat:['#a-item-1f96a',33],hold:['#a-item-1f431',21],take:['#a-item-1f34e',19],
+ see:['#a-item-1f426',32],watch:['#a-item-1f426',24],hear:['#a-item-1f514',25],
+ forget:['#a-item-1f511',24]};
+const replaceable=new Set('bring buy carry choose cover feel find give like move put reach receive sell send show want wash'.split(' '));
+const pair={give:'she',help:'she',receive:'she',follow:'he',ask:'you',answer:'you',buy:'you',call:'you',come:'you',explain:'you',meet:'you',offer:'you',sell:'you',send:'you',share:'you',show:'you',talk:'you',teach:'you',tell:'you',visit:'you'};
+const objectPartner=new Set(['help','follow','meet','visit','call']);
+const objectActor={me:'i',you:'you',her:'she',him:'he'};
+const literal={
+ make:/\bcakes?\b/i,play2:/\bguitars?\b/i,play:/\b(soccer|football|ball)\b/i,
+ clean:/window/i,wear:/coat|jacket/i,use:/key/i,save:/money|coin/i,
+ get:/home|house/i,open:/door/i,close:/door/i,read:/book|story|novel/i
 };
-const fixed={make:/\bcakes?\b/,play2:/\bguitar\b/,hear:/\bbells?\b/,eat:/\bsandwich(?:es)?\b/};
-const embedded={describe:['#a-item-1f431','44','22'],tell:['#a-item-1f382','24','12']};
+
 export function verbSlot(s){
- if(s.rig||s.state||s.passive||s.neg||s.layout||s.emerge||s.cast.length!==1||
-   !s.obj||s.art?.subj||s.actors[0]?.pl||s.form==='exist'||s.actors[0]?.kind==='things')return null;
+ if(s.state||s.passive||s.neg||s.emerge||s.form==='exist'||s.verb==='phrase'||s.particle)return null;
  const w=verbKey(s.word);
- if(!w||s.verb!==w||verbKey((s.displayVerb||'').toLowerCase())!==w)return null;
- const key=meaningKey(w,s.gloss);
- // Keep dedicated illustrations (including placement, clothing and idioms).
- if(s.type.scene&&s.type.scene!==s.type.genericNote&&
-    !(key==='touch'&&!/heart|soul|気持ち|感動/.test(s.obj+s.gloss))&&
-    !(key==='leave2'&&/忘れ/.test(s.gloss))&&key!=='offer')return null;
- const replace=sizes[key]||embedded[key]||props[key]?.test(s.gloss);
- if(!key||!(replace||general.has(key)||fixed[key]?.test(s.obj)))return null;
- if(key==='show'&&/\bsigns? of|intelligence|courage|respect|interest|emotion|sympathy/i.test(s.obj))return null;
- if(key==='put'&&!/table|desk/.test(s.place))return null;
- if(key==='give'&&!/あげる|わたす|渡す|^くれる$/.test(s.gloss))return null;
- if(w==='have'&&!/持|もって|飼|^ある$|^いる$/.test(s.gloss))return null;
- if(w==='keep'&&/続け|し続|保つ|守る/.test(s.gloss))return null;
+ if(!w)return null;
+ const thing=!s.cast.length||s.actors[0]?.kind==='things';
+ const key=motionKey(w,s.gloss,s.obj,thing);
+ if(!key)return null;
  const a=s.wardrobe?.subj?.[0];
- if(a?.elder||a?.baby)return null;
  const who=a?.job==='teacher'?'teacher':a?.mom?'mom':a?.dad?'man':
    a?.small?(a.woman?'girl':'boy'):a?.adult?(a.woman?'mom':'man'):s.cast[0];
- const item=replace&&(s.art?.obj||art(s.obj,s.actors[1]));
- if(replace&&!item)return null;
- return {key,who,item};
+ // An idiom, a different sense, or a group with its own choreography
+ // should keep the sentence-specific illustration.
+ if(s.cast.length>1||a?.elder||a?.baby||s.actors[0]?.pl||s.receivers?.length>1)return null;
+ if(thing&&!['rain','work2','rise','fall','grow','fly','contain','affect','cause','change','break','include','display','surprise'].includes(key))return null;
+ if(s.type?.move&&['gathering','duration','photo','protect','hug','kiss','delay','flow','guide','vanish','exercise','wrist','hat','pretend','recolor','insert','perform','game'].includes(s.type.move))return null;
+ if(w==='give'&&s.type?.move&&s.type.move!=='give')return null;
+ if(w==='have'&&!/持|もって|飼|^ある$|^いる$/.test(s.gloss))return null;
+ if(w==='show'&&/signs? of|intelligence|courage|respect|interest|emotion|sympathy/i.test(s.obj))return null;
+ if(w==='put'&&s.place&&!/table|desk/i.test(s.place))return null;
+ if(w==='get'&&s.gloss&&!/着く|到着/.test(s.gloss))return null;
+ if(s.obj&&objectPartner.has(key)&&!objectActor[s.obj.toLowerCase()]&&!s.recipient)return null;
+ if(s.obj&&literal[key]&&!literal[key].test(s.obj))return null;
+ const route=!!s.place&&['walk','run','go','come','move','fly','arrive'].includes(w);
+ const partner=s.recipient||(objectPartner.has(key)&&objectActor[s.obj.toLowerCase()]);
+ const replace=!!((s.obj||s.pending)&&(sizes[key]||embedded[key]||replaceable.has(key)));
+ const item=replace&&s.obj&&(s.art?.obj||art(s.obj,s.actors[1]));
+ if(replace&&s.obj&&!item)return null;
+ return {key,who,item,replace,partner,route};
 }
 
 // Snapshot the same noun used in the sentence, only when it is revealed.
@@ -83,7 +122,7 @@ function slots(node,key,lib){
    const dot=placeholder.cloneNode(true);dot.removeAttribute('class');
    if(key==='describe')dot.setAttribute('transform','scale(1.8)');
    group.removeAttribute('class');
-   group.dataset.r=ref?.[2]||'12.5';
+   group.dataset.r=ref?String(ref[1]/2):'12.5';
    group.replaceChildren(dot);dot.removeAttribute('data-r');
  }
 }
@@ -104,23 +143,40 @@ function attachNoun(node,s,slot){
  }
 }
 
-export function drawVerb(c,s,slot,lib,revision,playing,duration,visible){
+export function drawVerb(c,s,slot,lib,revision,phase,visible,showPartner=true){
  if(c.source!==s||c.key!==revision||!c.node.firstChild){
    let picture=lib.verbMove(slot.key,{once:1,who:slot.who});
    // verbMove swaps the protagonist with a matching second actor.
    // Keep that swap when assigning the indirect object (e.g. gave me).
-   const partner=slot.key==='give'?'she':'you';
-   if(s.recipient&&['give','offer','show','tell','ask','explain'].includes(slot.key)&&
-      ['i','you','he','she'].includes(s.recipient)&&s.recipient!==slot.who){
+   const partner=pair[slot.key];
+   if(partner&&slot.partner&&['i','you','he','she'].includes(slot.partner)&&slot.partner!==slot.who){
      const original=partner===slot.who?'i':partner;
-     picture=picture.replaceAll('#a-'+original+'-','#a-'+s.recipient+'-');
+     picture=picture.replaceAll('#a-'+original+'-','#a-'+slot.partner+'-');
    }
    c.node.innerHTML=picture;
    c.node.dataset.verb=slot.key;
-   if(slot.item)slots(c.node,slot.key,lib);
-   c.node.querySelector('g').style.setProperty('--cm-t',duration+'s');
+   c.partnerParts=[];
+   if(partner&&s.iobj){
+     const id=slot.partner&&slot.partner!==slot.who?slot.partner:partner===slot.who?'i':partner;
+     c.partnerParts=c.node.querySelectorAll('use[href^="#a-'+id+'-"]');
+   }
+   c.partnerVisible=true;
+   if(slot.replace)slots(c.node,slot.key,lib);
+   c.node.querySelector('g').style.setProperty('--cm-t','1s');
    c.source=s;c.key=revision;c.attached=false;
-   if(!playing)for(const a of c.node.getAnimations({subtree:true}))a.finish();
+   // The same verb spans multiple words. Drive its timeline from the
+   // sentence clock, including speed changes, replays and late loads.
+   c.animations=c.node.getAnimations({subtree:true});
+   for(const a of c.animations)a.pause();
+   c.phase=-1;
+ }
+ if(c.partnerVisible!==showPartner){
+   for(const part of c.partnerParts)part.style.visibility=showPartner?'':'hidden';
+   c.partnerVisible=showPartner;
+ }
+ if(c.phase!==phase){
+   for(const a of c.animations)a.currentTime=phase*1000;
+   c.phase=phase;
  }
  if(visible&&slot.item&&!c.attached){
    attachNoun(c.node,s,slot);c.attached=true;

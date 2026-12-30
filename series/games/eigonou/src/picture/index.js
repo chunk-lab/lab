@@ -1,3 +1,4 @@
+import {animateChoice} from './verbSlot.js';
 import {arrows,swipe,turn} from './paging.js';
 import {createAssembly} from './assembly.js';
 import {mountDictionary} from './dictionary.js';
@@ -188,6 +189,7 @@ export function mountPicture(root){
    const figure=identity||who||motion||example||expression||['ball','box','apple','book','flower'].includes(prop);
    const box=element(parent,'span','pic-art');
    box.setAttribute('aria-hidden','true');
+   if(role==='V')animateChoice(box,row,previous?.cast?.[0],!!previous?.subj&&!previous?.cast?.length);
    if(!figure){
      if(['V','M','C'].includes(role)){
        const c=document.createElement('canvas');c.width=170;c.height=110;

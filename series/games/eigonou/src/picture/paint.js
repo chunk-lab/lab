@@ -753,7 +753,7 @@ export const labPaint=(()=>{
        const apply=s.word==='apply'&&/\bfor\b/i.test(s.displayVerb);
        const targetArt=obj&&s.obj&&(s.art?.obj||art(s.obj,s.actors[1]));
        const preview=targetArt?(a,b,v)=>icon(targetArt,a,b,v*.9):null;
-       const simple=opts.verbCore?.(eventX,cy,eventSize,obj,raised)||!!(hold&&preview&&concept(g,"have",eventX,cy,eventSize,p,preview))||!!(s.state&&obj&&raised&&!s.degree&&!event.scene&&!spatial&&concept(g,s.tokens.find(a=>a.role==='state')?.en,eventX,cy,eventSize,p))||!s.state&&path!=='space'&&!apply&&!hold&&(!event.scene||early)&&
+       const simple=!!(hold&&preview&&concept(g,"have",eventX,cy,eventSize,p,preview))||!!(s.state&&obj&&raised&&!s.degree&&!event.scene&&!spatial&&concept(g,s.tokens.find(a=>a.role==='state')?.en,eventX,cy,eventSize,p))||!s.state&&path!=='space'&&!apply&&!hold&&(!event.scene||early)&&
          !/^(?:take|give|put|have|be|get|turn|lead|make|pick)$/.test(s.word)&&
          concept(g,s.word,eventX,cy,Math.min(eventSize*1.18,raised?w*.65:pair?w*.52:w*.29),neg?0:opts.sequence&&focus==='verb'?effect:p,preview);
        const drawn=simple|| (apply?(application(g,eventX,cy,eventSize,p),true):hold?drawMark(g,s.cast.length?'have':'include',eventX,cy+(middlePin?8:0),eventSize*.83,p)
@@ -1067,6 +1067,21 @@ export const labPaint=(()=>{
      pill(s.displayVerb,w*.72,floor+8,inkT,w*.43,isVerb,11);
      mark('verb',w*.72,floor+8,w*.21,13);return true
    }
+   function verbAnimation(){
+     if(!opts.verbCore||!visible('verb')||opts.choosing||s.content)return false;
+     const size=Math.min(w*.96,area*1.7),x=w/2,y=mid;
+     if(!opts.verbCore(x,y,size,visible('obj'),r,visible('iobj'),visible('place')))return false;
+     mark('verb',x,y,size*.49,size*.26);
+     const labels=[['subj',s.subj,blue],['iobj',s.iobj,gold],['obj',s.obj,teal],['place',s.place,inkT]]
+       .filter(([role,name])=>name&&visible(role));
+     const span=w/Math.max(1,labels.length);
+     labels.forEach(([role,name,color],i)=>{
+       const cx=(i+.5)*span,cy=floor+9;
+       pill(name,cx,cy,color,span-5,focus===role,captionSize);
+       mark(role,cx,cy,span*.48,14);
+     });
+     return true;
+   }
    backdrop();
    const subject=(s.refSubject||s.subj).toLowerCase();
    const path=visible('place')?s.place.toLowerCase():'';
@@ -1081,7 +1096,7 @@ export const labPaint=(()=>{
    else if(opts.sequence&&part&&['cj','that','to','if','qaux','wh','lead','aux'].includes(focus)&&
       (!visible('verb')||!s.tokens.some(t=>t.role==='verb'))&&
       (!visible('subj')||!s.tokens.some(t=>t.role==='subj')))opening();
-   else if(crossing()||located()){}
+   else if(verbAnimation()||crossing()||located()){}
    else if(s.content&&tall&&!opts.choosing){
      const pane=area*.88,offset=top+area*.025;
      g.save();

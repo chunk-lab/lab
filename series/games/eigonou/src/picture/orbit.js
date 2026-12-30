@@ -1,3 +1,4 @@
+import {motionKey} from './verbSlot.js';
 import {arrows as pageArrows} from './paging.js';
 import {pendingFrame,requiresPerson,frameChoices} from './frames.js';
 import {relation} from './concept.js';
@@ -737,6 +738,11 @@ export function createOrbit(){
        function previewVerb(k){
          const row=keys.get(k);
          message(row?k+'　'+row.ja:hint);
+         if(row&&motionKey(row.key,row.ja)){
+           person.replaceChildren();
+           art(person,row);
+           return;
+         }
          if(!human||m.q?.wh==='subj')return;
          if(!Object.prototype.hasOwnProperty.call(ui.previews,k)){body(person);return}
          person.replaceChildren();

@@ -33,7 +33,14 @@ const groups={
     ['👀','見る・聞く','see look watch hear listen find notice read search show'],
     ['💬','伝える','say talk speak tell ask call answer write teach sing'],
     ['💭','気持ち・考え','like love want know remember hope understand feel forget learn need hate believe'],
-    ['🍽️','暮らす','eat drink cook sleep wash study live work clean help enjoy have']
+    ['🍽️','暮らす','eat drink cook sleep wash study live work clean help enjoy have wear smile'],
+    ['🚩','移動・出会い','arrive leave cross follow meet visit reach stay wait turn move'],
+    ['🎨','つくる・変える','build draw paint break change improve grow'],
+    ['🎁','やりとり','offer receive share sell save keep choose'],
+    ['🏆','挑戦','plan prepare practice start finish win check'],
+    ['💡','伝える・反応','describe explain discuss display surprise affect cause depend'],
+    ['📦','中と外','contain include cover touch'],
+    ['🌦️','自然・変化','rain rise fall']
   ],
   obj:[
     ['🍎','食べ物','apple bread sandwich cake pizza egg banana orange rice dinner lunch breakfast meat fish cookie'],
@@ -358,7 +365,25 @@ export function options(role,target=sbM()){
  }
  const group=role==='S'?'who':role==='V'?'move':role==='O'?'obj':'';
  for(const [icon,title,list] of groups[group]||[]){
+   if(role==='V'&&!frame){
+     for(const word of list.split(' ')){
+       if(labels.has(word))continue;
+       const entry=dictionaryWord('V',word);
+       if(!entry||!verbFitsSubj({...m,subj:m.subj||'p:i'},entry.raw)||!compatibleFrame(m,entry.raw))continue;
+       const row=add(entry.data,entry.raw);
+       if(row)row.register=entry.register;
+     }
+   }
    const members=getWords(list);
+   // The lesson's take means 撮る. Its dictionary sense is the hand action.
+   // Keep both, with 撮る next to other visual actions.
+   if(role==='V'&&!frame&&title==='手を使う'){
+     const take=members.findIndex(row=>row.key==='take'&&/撮/.test(row.ja));
+     const hand=take>=0&&dictionaryWord('V','take');
+     if(hand&&verbFitsSubj({...m,subj:m.subj||'p:i'},hand.raw)&&compatibleFrame(m,hand.raw))
+       members[take]=hand;
+   }
+   if(role==='V'&&title==='見る・聞く'&&/撮/.test(labels.get('take')?.ja))members.push(labels.get('take'));
    if(members.length)shelves.push({icon,title,members});
  }
  if(role!=='O'||!first.length)for(const row of rows){if(first.length>=6)break;if(!first.includes(row))first.push(row)}

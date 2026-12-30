@@ -57,20 +57,15 @@ export function createScene(root,failed,hit){
    coreSeen.add(slot);
    return c;
  }
- function placeVerb(x,y,width,visible,raised){
-   if(!slotData||!window.__csVerbs)return false;
+ function placeVerb(x,y,width,visible,phase,showPartner,showPlace){
+   if(!slotData||slotData.route&&showPlace||!window.__csVerbs?.VERBCORE?.[slotData.key])return false;
    const c=coreNode('action');
    c.node.hidden=false;
-   if(c.x!==x||c.y!==y||c.width!==width||c.raised!==raised){
-     c.x=x;c.y=y;c.width=width;c.raised=raised;
-     c.node.classList.toggle('lab-verb-large',raised);
+   if(c.x!==x||c.y!==y||c.width!==width){
+     c.x=x;c.y=y;c.width=width;
      c.node.style.cssText=`left:${x}px;top:${y}px;width:${width}px`;
    }
-   if(c.key!==revision||c.source!==s||!c.node.firstChild||visible&&slotData.item&&!c.attached){
-     const token=sequence?.[step];
-     drawVerb(c,s,slotData,window.__csVerbs,revision,
-       allowMotion()&&clock<1&&(!token||token.role==='verb'),token?token.duration/speed:seconds(),visible);
-   }
+   drawVerb(c,s,slotData,window.__csVerbs,revision,phase,visible,showPartner);
    return true;
  }
  function placeCore(slot,word,phrase,x,y,width){
@@ -82,7 +77,7 @@ export function createScene(root,failed,hit){
    if(c.node.hidden)c.node.hidden=false;
    return true;
  }
- function clearCores(){for(const slot in cores)if(!coreSeen.has(slot)&&cores[slot].key!==''){cores[slot].key='';cores[slot].source=null;cores[slot].node.hidden=true;cores[slot].node.innerHTML=''}}
+ function clearCores(){for(const slot in cores)if(!coreSeen.has(slot)&&cores[slot].key!==''){cores[slot].key='';cores[slot].source=null;cores[slot].animations=cores[slot].partnerParts=null;cores[slot].node.hidden=true;cores[slot].node.innerHTML=''}}
  let requested=false;
  const playButton=document.createElement('button');
  playButton.type='button';playButton.className='lab-run';
