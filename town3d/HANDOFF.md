@@ -108,3 +108,8 @@
   - 道順・見通し・探す場所は、前もって作った表 assets/gamebox/chase_map.json を引くだけ(試合中に計算しない)。町の建物・木・置物を動かしたら `node build.mjs && node tools/gen_chase.mjs`(約4分)で作り直す
   - 英語の文を変えたら tools/gen_chase_voice.py(Kokoro)。曲を変えたら tools/gen_chase_sound.py 普通.mp3 追跡.mp3(元の曲は assets_gen/chase_src/)
   - 難しさを変えたら tools/sim_chase.mjs で勝率を見る。点検は tests/chase.mjs、画面は tools/test_chase.mjs(ROLE=1 でハンター側)。「ミッションや人助けをする人が、しない人より負けやすい」にならないこと
+- (2026-12-31) タウンチェイス: 遊んだ指摘で直した(ユーザーと決めた)
+  - 鍵は牢屋ではなく「秘密の扉」へ運ぶ。町に12の扉(places.js の DOORS)が最初から立ち、開くのは1つ。場所は逃走者だけに英語で言う。ハンターには「どの見た目の人が鍵を持っているか」とエリアだけ。開くと1人だけ解放
+  - 試合中は日本語訳・地図の印・光の柱を出さない(英語が要らなくなるため)。日本語は結果の画面。追いかけっこの最中にクイズ・選択肢を出さない(牢屋の中だけ可)
+  - 触られた町人は、上限でも必ず全身紫+頭の上に残り秒数。ハンターになるのは空きが出てから
+  - 時間まで残ると30秒の逆転(match.js の reverse / stepRev)。コインは出さない。自己ベストは storage の chase:runner / chase:hunter

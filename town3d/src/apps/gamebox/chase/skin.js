@@ -34,11 +34,11 @@ export const skin = `
 .cb-chase .info{position:absolute;top:var(--hi);left:calc(3% + min(33cqw,170px));right:calc(3% + 42px);text-align:center;pointer-events:none}
 .cb-chase .clock{font:1000 34px/1.1 Arial;letter-spacing:1px;text-shadow:0 2px 5px #000a;font-variant-numeric:tabular-nums}.cb-chase .last .clock{color:#ffda54}
 .cb-chase .stats{display:inline-flex;gap:9px;margin-top:4px;padding:5px 12px;border-radius:18px;background:#07172be3;font-size:13px;white-space:nowrap}
-.cb-chase .radio{position:absolute;top:calc(var(--hi) + min(33cqw,170px) + 8px);left:3%;right:3%;padding:9px 13px;border-radius:16px;background:#0a2b33ee;border-left:6px solid var(--mint);text-align:left;pointer-events:none;animation:ch-in .22s}
+.cb-chase .radio{padding:9px 13px;border-radius:16px;background:#0a2b33ee;border-left:6px solid var(--mint);text-align:left;pointer-events:none;animation:ch-in .22s}
 .cb-chase .radio.h{background:#3a0c1cee;border-color:var(--red)}.cb-chase .radio.p{background:#3d3208ee;border-color:var(--gold)}
 .cb-chase .radio small{display:block;font:900 11px system-ui;letter-spacing:.08em;color:var(--mint)}.cb-chase .radio.h small{color:#ff93a8}.cb-chase .radio.p small{color:var(--gold)}
-.cb-chase .radio b{display:block;font:900 19px/1.25 Arial,sans-serif}.cb-chase .radio i{display:block;font:700 13px/1.4 system-ui;color:#dbe9f5;min-height:1.4em}
-.cb-chase .goal{display:table;margin:5px auto 0;padding:4px 11px;border-radius:14px;background:var(--gold);color:var(--ink);font-size:12.5px}
+.cb-chase .radio b{display:block;font:900 19px/1.25 Arial,sans-serif}
+.cb-chase .feed{position:absolute;top:calc(var(--hi) + min(33cqw,170px) + 8px);left:3%;right:3%;display:grid;gap:7px;pointer-events:none}.cb-chase .goal{display:block;width:100%;padding:7px 13px 9px;border-radius:16px;background:var(--gold);color:var(--ink);text-align:left;pointer-events:auto}.cb-chase .goal small{margin:0;font:900 11px system-ui;letter-spacing:.04em}.cb-chase .goal b{display:block;font:900 19px/1.25 Arial,sans-serif}.cb-chase .rev .clock{color:var(--mint);font-size:44px}.cb-chase .rev .radar,.cb-chase .rev .mini~.stam{opacity:.25}
 .cb-chase .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:0 5% 12%;animation:ch-pop .32s}
 .cb-chase .big b{font:1000 italic 15cqw/1 Arial;letter-spacing:-.04em;color:white;text-shadow:0 4px #15203a,0 0 22px #000a;transform:skew(-8deg)}.cb-chase .big.red b{color:#ff3d5c;-webkit-text-stroke:2px white}.cb-chase .big.gold b{color:var(--gold)}.cb-chase .big.mint b{color:var(--mint)}
 .cb-chase .big span{margin-top:12px;font:900 23px/1.3 Arial,system-ui;background:#07172be8;padding:10px 16px;border-radius:14px}

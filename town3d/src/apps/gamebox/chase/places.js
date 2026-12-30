@@ -34,6 +34,21 @@ export const KEYS = [
   { at: 'shrineFront', en: 'The key is in front of the shrine!', ja: '鍵は神社の前' },
   { at: 'schoolFront', en: 'The key is in front of the school!', ja: '鍵は学校の前' },
 ];
+// 秘密の扉。町に最初から全部立っていて、鍵が合うのは1つだけ(どれかは、鍵を取った時に英語で言われる)
+export const DOORS = [
+  { at: 'libBack', en: 'The secret door is behind the library!', ja: '秘密の扉は図書館の裏' },
+  { at: 'libFront', en: 'The secret door is in front of the library!', ja: '秘密の扉は図書館の前' },
+  { at: 'cinBack', en: 'The secret door is behind the movie theater!', ja: '秘密の扉は映画館の裏' },
+  { at: 'cinFront', en: 'The secret door is in front of the movie theater!', ja: '秘密の扉は映画館の前' },
+  { at: 'cafeBack', en: 'The secret door is behind the café!', ja: '秘密の扉はカフェの裏' },
+  { at: 'cafeFront', en: 'The secret door is in front of the café!', ja: '秘密の扉はカフェの前' },
+  { at: 'homeBack', en: 'The secret door is behind the home center!', ja: '秘密の扉はホームセンターの裏' },
+  { at: 'between1', en: 'The secret door is between the home center and the movie theater!', ja: '秘密の扉はホームセンターと映画館の間' },
+  { at: 'gameBack', en: 'The secret door is behind the game center!', ja: '秘密の扉はゲームセンターの裏' },
+  { at: 'between2', en: 'The secret door is between the game center and the café!', ja: '秘密の扉はゲームセンターとカフェの間' },
+  { at: 'pond', en: 'The secret door is by the pond in the park!', ja: '秘密の扉は公園の池のそば' },
+  { at: 'shrineFront', en: 'The secret door is in front of the shrine!', ja: '秘密の扉は神社の前' },
+];
 // ミッション。alarm=正しいほうの警報を止める(wrong は、もう1つの警報) / bag=運ぶ / avoid=近づかない
 export const MISSIONS = [
   { id: 'a0', kind: 'alarm', at: 'libBack', wrong: 'libFront', en: 'Turn off the alarm behind the library!', ja: '図書館の裏の警報を止めろ' },
@@ -61,11 +76,12 @@ export const LOOKS = [
 export const LINES = [
   ...LOOKS.map((l, i) => ['chg' + i, `The one with ${l.en} is changing!`, 'w']),
   ...AREAS_EN.map((a, i) => ['near' + i, `Look near ${a.en}.`, 'w']),
-  ...KEYS.map((k, i) => ['key' + i, k.en, 'w']),
+  ...KEYS.map((k, i) => ['key' + i, k.en, 'w']), ...DOORS.map((d, i) => ['door' + i, d.en, 'w']),
+  ...LOOKS.map((l, i) => ['has' + i, `The one with ${l.en} has the key!`, 'h']),
   ...MISSIONS.map(m => ['mis' + m.id, m.en, 'w']),
-  ['saved', 'They are back to normal. Nice work!', 'w'], ['gotkey', 'You have the key. Open the jail by the fountain!', 'w'], ['done', 'Mission complete!', 'w'], ['wrong', 'Wrong one! They heard you. Run!', 'w'], ['stay', 'You are staying too long. Move!', 'w'], ['warned', 'Thanks for the warning! I will get out of here.', 'w'],
+  ['saved', 'They are back to normal. Nice work!', 'w'], ['gotkey', 'You have the key!', 'w'], ['drop', 'The key is on the ground!', 'w'], ['locked', 'Wrong door! Try another one!', 'w'], ['revr', 'Now it is your turn! Go and get the hunters!', 'w'], ['revh', 'They are coming for you! Run!', 'h'], ['done', 'Mission complete!', 'w'], ['wrong', 'Wrong one! They heard you. Run!', 'w'], ['stay', 'You are staying too long. Move!', 'w'], ['warned', 'Thanks for the warning! I will get out of here.', 'w'],
   ...AREAS_EN.map((a, i) => ['rpt' + i, `A runner is near ${a.en}!`, 'h']),
   ...AREAS_EN.map((a, i) => ['go' + i, `Go to ${a.en}! A runner is there!`, 'h']),
   ['some', 'The runners are up to something. Stay alert.', 'h'],
-  ['start', 'Three. Two. One. Run!', 'p'], ['newh', 'A new hunter is on the street!', 'p'], ['retire', 'One hunter is out of the game!', 'p'], ['caught', 'A runner has been caught!', 'p'], ['open', 'The jail is open!', 'p'], ['last', 'One minute left!', 'p'], ['count', 'Ten. Nine. Eight. Seven. Six. Five. Four. Three. Two. One.', 'p'], ['end', 'Time is up!', 'p'],
+  ['start', 'Three. Two. One. Run!', 'p'], ['newh', 'A new hunter is on the street!', 'p'], ['retire', 'One hunter is out of the game!', 'p'], ['caught', 'A runner has been caught!', 'p'], ['open', 'Someone has escaped from the jail!', 'p'], ['last', 'One minute left!', 'p'], ['count', 'Ten. Nine. Eight. Seven. Six. Five. Four. Three. Two. One.', 'p'], ['end', 'Time is up!', 'p'],
 ];

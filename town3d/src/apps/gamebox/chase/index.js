@@ -1,6 +1,6 @@
 // タウンチェイス: 町じゅうの鬼ごっこ。決まりは match.js、場所と英語は places.js、3Dは view.js、音は sound.js
 import { DT, RUNNERS, TOWN, RULE, game, distance, wrap } from './match.js';
-import { AREAS_EN, LOOKS, KEYS, LINES } from './places.js';
+import { AREAS_EN, LOOKS, KEYS, DOORS, MISSIONS, LINES } from './places.js';
 import { loadHunter, field } from './view.js';
 import { controls } from './controls.js';
 import { townMap, paint } from './map.js';
@@ -36,11 +36,13 @@ function start({ host, town, ctx, enter, exit, finish }) {
   function help() {
     ui.innerHTML = `<div class="shade"><div class="sheetx"><h2>遊び方</h2><div class="rules">
      <p><strong>町人</strong>　逃走者とそっくりの人が町を歩いている。ハンターが触ると色が変わり始め、放っておくとハンターになる。</p>
-     <p><strong>逃走者</strong>　時間切れの時、牢屋の外にいれば勝ち。走ると遠くからでも怪しまれる。歩いて町人のふりをしよう。追われたら、角を曲がって見えなくなること。ただし、のぞきに来る。</p>
+     <p><strong>逃走者</strong>　時間まで牢屋の外にいれば勝ち。走ると遠くからでも怪しまれる。歩いて町人のふりをしよう。追われたら、角を曲がって見えなくなること。ただし、のぞきに来る。</p>
      <p>色の変わった町人に触ると元に戻せる。普通の町人に触ると足止めしてくれる。どちらも、少しあとに場所がハンターに知らされる。同じ場所に長くいても知らされる。</p>
-     <p><strong>ミッション</strong>　英語の無線で届く。成功するとハンターが1体減り、失敗すると1体増える。</p>
-     <p><strong>牢屋</strong>　鍵を見つけて開けると仲間を助けられる（1試合2回まで）。1人が助けてもらえるのは1回だけ。</p>
-     <p><strong>ハンター</strong>　全員を牢屋に入れれば勝ち。町人に触ると仲間を増やせるが、${RULE.stun}秒走れない。</p>
+     <p><strong>ミッション</strong>　英語の無線で届く。日本語は試合のあとに出る。右上の英文を押すと、もう一度聞ける。成功するとハンターが1体減り、失敗すると1体増える。</p>
+     <p><strong>鍵と秘密の扉</strong>　鍵を取ると、秘密の扉の場所が英語で流れる。町に12ある扉のうち、開くのは1つだけ。開けると仲間が1人出てくる。鍵を取った人はハンターに知らされる。1人が助けてもらえるのは1回だけ。</p>
+     <p><strong>煙玉</strong>　仲間を助けるか、ミッションに成功するともらえる。捕まりそうな時に1回だけすり抜ける。</p>
+     <p><strong>最後の30秒</strong>　時間まで残ると立場が逆転。ハンターを追いかけて、ふっ飛ばせ！</p>
+     <p><strong>ハンター</strong>　全員を牢屋に入れれば勝ち。残すと、最後の30秒はその人数に追い回される。町人に触ると仲間を増やせるが、${RULE.stun}秒走れない。</p>
      <p><strong>操作</strong>　左で移動、右をなぞって見回す、RUNで走る。近づくとボタンが出る。ハンターは、タッチするまで逃走者か町人か分からない（走っている逃走者は、追いつけば自動で確保）。</p></div>
      <button class="go wide back">もどる</button></div></div>`;
     bind('.back', menu);
@@ -63,36 +65,45 @@ function start({ host, town, ctx, enter, exit, finish }) {
     mode = 'play'; acc = 0; prev = performance.now(); F = { heard: new Map(), beat: 0, step: 0, map: 0, foundBy: {}, count: false, shake: 0, radioEnd: 0 };
     match = game(map, { duration, role, spawn, seed: Math.random() * 2 ** 32 }); me = match.players[role ? RUNNERS + TOWN : 0];
     ui.innerHTML = `<div class="hud"><div class="dusk"></div><div class="edge"></div><button class="mini" aria-label="地図を大きくする"><canvas width="300" height="300"></canvas></button><button class="pause" aria-label="一時停止">II</button>
-     <div class="info"><div class="clock"></div><div class="stats"></div><div class="goal" hidden></div></div><div class="radio" hidden></div><div class="arrow" hidden>↑</div><div class="state" hidden></div>
+     <div class="info"><div class="clock"></div><div class="stats"></div></div><div class="feed"><button class="goal" hidden></button><div class="radio" hidden></div></div><div class="arrow" hidden>↑</div><div class="state" hidden></div>
      <div class="stick"><i></i></div><button class="dash">RUN</button><button class="hand" hidden></button><button class="radar">方向 ❶</button><div class="stam"><i></i></div></div>`;
-    input = controls(find('.hud'), me); bind('.pause', pause); bind('.mini', bigmap); bind('.radar', () => (pending.scan = true)); find('.hand').onpointerdown = e => { e.stopPropagation(); pending.touch = true; };
+    input = controls(find('.hud'), me); bind('.pause', pause); bind('.mini', bigmap); bind('.radar', () => (pending.scan = true)); bind('.goal', () => F.goal && snd.say(F.goal, true)); find('.hand').onpointerdown = e => { e.stopPropagation(); pending.touch = true; };
     snd.music(false); snd.say(['start'], true); big(role ? 'HUNT!' : 'RUN!', role ? '逃走者8人をさがし出せ' : '時間まで逃げきれ', role ? 'red' : 'mint', 2.2); tick();
   }
   // ---- 見せ方 ----
   function big(t, sub, cls, sec, band) { F.big?.remove(); const b = F.big = el('big ' + cls + (band ? ' band' : ''), `<b>${t}</b>${sub ? `<span>${sub}</span>` : ''}`); setTimeout(() => b.remove(), sec * 1000); }
   function flash(color) { const f = el('flash', ''); f.style.background = color; setTimeout(() => f.remove(), 600); }
-  // 無線: 英語はすぐ、日本語は少しあと。who: w=仲間 h=本部 p=町の放送
+  // 無線: 試合中は英語だけ。日本語は結果の画面で。who: w=仲間 h=本部 p=町の放送
   const WHO = { w: '📻 仲間の無線', h: '🚨 本部の指令', p: '📢 町の放送' };
-  function radio(who, keys, ja, wait = 5, stay = 9, first) {
+  function radio(who, keys, ja, stay = 9, first) {
     const en = keys.map(k => TEXT[k]).join(' '); F.heard.set(keys.join(), { en, ja, keys }); snd.say(keys, first);
-    const r = find('.radio'); if (!r) return; r.hidden = false; r.className = 'radio ' + who; r.innerHTML = `<small>${WHO[who]}</small><b>${en}</b><i></i>`; r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; F.radio = { ja, at: match.time + wait }; F.radioEnd = match.time + stay;
+    const r = find('.radio'); if (!r) return; r.hidden = false; r.className = 'radio ' + who; r.innerHTML = `<small>${WHO[who]}</small><b>${en}</b>`; r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; F.radioEnd = match.time + stay;
   }
+  // 鍵・扉・ミッションの英文は「目当て」の札に出し続けるので、無線の札には出さない
+  function note(keys, ja, first) { F.heard.set(keys.join(), { en: keys.map(k => TEXT[k]).join(' '), ja, keys }); snd.say(keys, first); }
   const near = a => 'near' + a, areaJa = a => AREAS_EN[a].ja, person = id => LOOKS[match.players[id].look];
   const ON = {
-    changing: e => { radio('w', ['chg' + e.look, near(e.area)], `${LOOKS[e.look].ja}が変わり始めた。${areaJa(e.area)}の近く`, 6, 12); },
-    saved: e => { if (e.id !== undefined) radio('w', ['saved'], '元に戻った。よくやった！', 2, 4); },
-    key: e => { radio('w', ['key' + e.i], KEYS[e.i].ja, 9, 15); F.keyAt = match.time; },
-    gotkey: e => { snd.play('key'); if (e.id === me.id) { radio('w', ['gotkey'], '鍵を取った！噴水のそばの牢屋を開けよう', 3, 8); } },
-    mission: e => { const m = e.m; F.misAt = match.time; snd.play('siren'); big('MISSION', TEXT['mis' + m.id], 'gold', 4, true); setTimeout(() => match && radio('w', ['mis' + m.id], m.ja, 10, 16), 900); },
-    done: e => { snd.play('heal'); big('CLEAR!', e.kind === 'alarm' ? 'ハンターが1体減り、15秒走れない' : 'ハンターが1体減り、1分間地図に映る', 'mint', 2.8); radio('w', ['done'], e.id === me.id ? 'ミッション成功！' : `${person(e.id).name}がミッション成功！`, 1, 5); },
-    fail: () => { radio('p', ['newh'], 'ミッション失敗。ハンターが1体増えた', 2, 6); },
+    changing: e => { radio('w', ['chg' + e.look, near(e.area)], `${LOOKS[e.look].ja}が変わり始めた。${areaJa(e.area)}の近く`, 12); },
+    saved: e => { if (e.id !== undefined) radio('w', ['saved'], '元に戻った。よくやった！', 4); },
+    key: e => { note(['key' + e.i], KEYS[e.i].ja); F.key = e.i; },
+    gotkey: e => { F.door = e.door; if (e.id !== me.id) return; snd.play('key'); note(['gotkey', 'door' + e.door], '鍵を取った！ ' + DOORS[e.door].ja, true); F.doorAt = match.time + 16; big('KEY!', TEXT['door' + e.door], 'gold', 2.6); },
+    dropped: e => { note(['drop', near(e.area)], `鍵が落ちている。${areaJa(e.area)}の近く`); F.key = -1; F.drop = e.area; },
+    locked: () => { snd.play('zap'); flash('#ff2348'); radio('w', ['locked'], 'その扉じゃない！ほかを試せ', 5, true); F.doorAt = match.time + 5; },
+    keyman: e => { if (!role) return; snd.play('zap', .6); radio('h', ['has' + e.look, 'rpt' + e.area], `${LOOKS[e.look].ja}が鍵を持っている。${areaJa(e.area)}の近くにいる`, 14); },
+    smoke: () => { F.smokeSay = match.time; say('煙玉を1つもらった！'); },
+    slip: e => { view.boom(e.x, e.z, 0xffffff, 1); if (e.id === me.id) { snd.play('boom', .8); flash('#fff'); big('ESCAPE!', '煙玉ですり抜けた！今だ、走れ！', 'mint', 1.6); } else if (e.by === me.id) { snd.play('boom', .6); flash('#fff'); say('煙玉で逃げられた！', 'bad'); } },
+    reverse: e => { F.rev = match.time; find('.hud').classList.remove('last'); find('.hud').classList.add('rev'); F.finale = false; snd.play('boom'); snd.play('cheer'); radio(role ? 'h' : 'w', [role ? 'revh' : 'revr'], role ? 'やつらが来るぞ！逃げろ！' : '今度はこっちの番だ！ハンターを捕まえろ！', 6, true); flash(role ? '#ff2348' : '#ffda54'); big(role ? 'RUN AWAY!' : 'PAYBACK!', role ? `残った${e.n}人が追ってくる！` : 'ハンターをふっ飛ばせ！', role ? 'red' : 'gold', 2); cellOff(); },
+    pow: e => { view.pow(e); if (e.by === me.id) { snd.play('boom', .9, Math.min(1.7, .95 + e.combo * .08)); snd.play('key', .5, Math.min(1.8, .8 + e.combo * .1)); F.pow = (F.pow || 0) + 1; big(e.combo > 1 ? `${e.combo} COMBO` : 'POW!', '', ['gold', 'mint', 'red'][e.combo % 3], .7); } else if (distance(e, me) < 25) snd.play('boom', .35); if (e.id === me.id) { flash('#fff'); F.shake = .3; } },
+    mission: e => { const m = e.m; snd.play('siren'); big('MISSION', TEXT['mis' + m.id], 'gold', 3.4, true); setTimeout(() => match && note(['mis' + m.id], m.ja), 900); },
+    done: e => { snd.play('heal'); big('CLEAR!', e.kind === 'alarm' ? 'ハンターが1体減り、15秒走れない' : 'ハンターが1体減り、1分間地図に映る', 'mint', 2.8); radio('w', ['done'], e.id === me.id ? 'ミッション成功！' : `${person(e.id).name}がミッション成功！`, 5); },
+    fail: () => { radio('p', ['newh'], 'ミッション失敗。ハンターが1体増えた', 6); },
     bag: e => { snd.play('key'); if (e.id === me.id) say('赤いかばんを持った（疲れやすい）'); },
-    wrong: () => { snd.play('zap'); flash('#ff2348'); radio('w', ['wrong'], 'ちがう！音でばれた。逃げろ！', 2, 6, true); },
-    stay: () => radio('w', ['stay'], '長くいすぎ。動かないと通報される', 2, 6), reported: () => say('通報された！場所を知られた', 'bad'),
-    report: e => { if (!role) return; if (e.why === 'alarm' || e.why === 'jail') snd.play('zap', .6); radio('h', ['rpt' + e.area], `逃走者が${areaJa(e.area)}の近くにいる`, 5, 9); },
-    spot: e => { if (role && e.by !== me.id && match.time > (F.spotAt || 0)) { F.spotAt = match.time + 14; radio('h', ['go' + e.area], `${areaJa(e.area)}へ向かえ！逃走者がいる`, 4, 8); } },
-    something: () => role && radio('h', ['some'], '逃走者が何か始めた。気をつけろ', 4, 8), jam: () => { if (role) { snd.play('zap'); say('妨害電波！15秒走れない', 'bad'); } },
-    retire: e => { radio('p', ['retire'], `ハンターが1体いなくなった（のこり${e.n}体）`, 2, 5); }, newhunter: e => { if (e.id !== undefined) { const p = match.players[e.id]; if (distance(p, me) < 45) snd.play('zap'); } radio('p', ['newh'], `ハンターが増えた（${e.n}体）`, 2, 5); },
+    wrong: () => { snd.play('zap'); flash('#ff2348'); radio('w', ['wrong'], 'ちがう！音でばれた。逃げろ！', 6, true); },
+    stay: () => radio('w', ['stay'], '長くいすぎ。動かないと通報される', 6), reported: () => say('通報された！場所を知られた', 'bad'),
+    report: e => { if (!role) return; if (e.why === 'alarm' || e.why === 'jail') snd.play('zap', .6); radio('h', ['rpt' + e.area], `逃走者が${areaJa(e.area)}の近くにいる`, 9); },
+    spot: e => { if (role && e.by !== me.id && match.time > (F.spotAt || 0)) { F.spotAt = match.time + 14; radio('h', ['go' + e.area], `${areaJa(e.area)}へ向かえ！逃走者がいる`, 8); } },
+    something: () => role && radio('h', ['some'], '逃走者が何か始めた。気をつけろ', 8), jam: () => { if (role) { snd.play('zap'); say('妨害電波！15秒走れない', 'bad'); } },
+    retire: e => { radio('p', ['retire'], `ハンターが1体いなくなった（のこり${e.n}体）`, 5); }, newhunter: e => { if (e.id !== undefined) { const p = match.players[e.id]; if (distance(p, me) < 45) snd.play('zap'); } radio('p', ['newh'], `ハンターが増えた（${e.n}体）`, 5); },
     towns: e => { snd.play('zap'); flash('#7b2cff'); say(e.full ? '町人だった！これ以上は増やせない' : '町人だった！あとでハンターになる', 'look'); }, ally: () => { snd.play('heal', .7); say('町人が足止めしてくれる！'); },
     found: e => {   // 全部入りは最初の1回だけ。同じハンターにすぐ見つかった時は、曲だけ
       const again = match.time - (F.foundBy[e.id] ?? -99) < 15; F.foundBy[e.id] = match.time; if (again) return;
@@ -103,11 +114,15 @@ function start({ host, town, ctx, enter, exit, finish }) {
       const l = LOOKS[e.look];
       if (e.id === me.id) { F.shake = .5; snd.play('slam'); snd.play('cuff'); flash('#fff'); big('CAUGHT!', e.out ? '2回目。ここで終わり' : '牢屋の中へ', 'red', 2.4); holdUntil = performance.now() + 700; if (!e.out) setTimeout(() => match && cell(), 1500); return; }
       if (e.by === me.id) { snd.play('cuff'); snd.play('slam', .7); big('CAUGHT!', `${l.name}を確保！のこり${e.left}人`, 'gold', 1.8); return; }
-      radio('p', ['caught'], `${e.id === 0 && !role ? 'あなた' : l.name}が捕まった。のこり${e.left}人`, 1.5, 5);
+      radio('p', ['caught'], `${e.id === 0 && !role ? 'あなた' : l.name}が捕まった。のこり${e.left}人`, 5);
     },
-    open: e => { snd.play('boom'); snd.play('cheer'); F.openAt = match.time; view.boom(7.6, 6.6); if (e.ids.includes(me.id) || e.by === me.id || distance(me, { x: 7.6, z: 6.6 }) < 14) F.shake = .3; if (e.ids.includes(me.id)) { cellOff(); big('FREE!', '助けてもらえるのは1回だけ。逃げろ！', 'mint', 2.2); input.reset(); } radio('p', ['open'], `牢屋が開いた！${e.n}人が脱走`, 2, 6, true); },
+    open: e => {
+      view.boom(e.x, e.z); const mine = e.id === me.id, by = e.by === me.id; if (mine || by || distance(e, me) < 25) { snd.play('boom'); snd.play('cheer'); }
+      if (mine) { F.shake = .3; cellOff(); input.reset(); big('FREE!', '助けてもらえるのは1回だけ。逃げろ！', 'mint', 2.2); } else if (by) big('RESCUE!', `${LOOKS[e.look].name}を助けた！`, 'mint', 1.8);
+      radio('p', ['open'], '牢屋から1人が脱走した', 6, mine || by);
+    },
     overhear: e => quiz(e.area), warned: e => { const b = overlay?.querySelectorAll?.('[data-a]'); b?.forEach(x => { if (+x.dataset.a === e.area) x.classList.add('ok'); }); if (e.ok) { snd.play('heal'); snd.say(['warned']); } else snd.play('lose', .3); const s = find('.cell .note'); if (s) s.textContent = e.ok ? '警告が届いた！仲間が逃げていく' : `正解は「${areaJa(e.area)}」`; },
-    last: () => { find('.hud').classList.add('last'); snd.play('bell'); big('LAST 60', 'ハンターが疲れなくなる', 'red', 2.4); radio('p', ['last'], 'のこり1分！', 1, 5, true); F.bell = match.time + 5; F.finale = true; }, end: () => { },
+    last: () => { find('.hud').classList.add('last'); snd.play('bell'); big('LAST 60', 'ハンターが疲れなくなる', 'red', 2.4); radio('p', ['last'], 'のこり1分！', 5, true); F.bell = match.time + 5; F.finale = true; }, end: () => { },
   };
   function say(t, cls = '') { F.say = { t, cls, end: match.time + 3.2 }; }
   // ---- 牢屋の中: ハンターの無線を聞いて、仲間に知らせる ----
@@ -126,25 +141,25 @@ function start({ host, town, ctx, enter, exit, finish }) {
     bind('.mute', () => { snd.mute(!snd.muted); find('.mute').textContent = '音 ' + (snd.muted ? 'OFF' : 'ON'); }); bind('.quit', () => { snd.sleep(false); menu(); });
   }
   function marks() {
-    const m = [], M = match.mission, k = match.key, t = match.time;
+    const m = [];
     if (role) { for (const h of match.hunters()) if (h !== me) m.push({ x: h.x, z: h.z, color: '#ff4868', label: '仲間' }); return m; }
     m.push({ x: 7.6, z: 6.6, color: '#8ea6c8', r: 4 }); for (const r of match.runners()) if (r !== me) m.push({ x: r.x, z: r.z, color: '#ff93dc', label: LOOKS[r.look].name });
     for (const h of match.hunters()) if (h.target === me || match.reveal) m.push({ x: h.x, z: h.z, color: '#ff2348', label: 'ハンター', r: 6 });
-    for (const q of match.players) if (q.kind === 'town' && q.turnAt && t - q.turnFrom > 12) m.push({ x: q.x, z: q.z, color: '#c46bff', label: '変化中' });
-    if (k && !k.by && t - F.keyAt > 18) m.push({ x: k.x, z: k.z, color: '#ffda54', label: '鍵', r: 6 }); if (k?.by === me) m.push({ x: 7.6, z: 9.7, color: '#ffda54', label: '牢屋を開ける', r: 7 });
-    if (M?.state === 'on' && t - F.misAt > 25) { const g = M.kind === 'alarm' ? M.atP : M.kind === 'bag' ? (M.by ? M.by === me && M.toP : M.bag) : null; if (g) m.push({ x: g.x, z: g.z, color: '#5bf9d4', label: 'ミッション', r: 7 }); if (M.kind === 'avoid') m.push({ x: AREAS_EN[M.area].x, z: AREAS_EN[M.area].z, color: '#ff234866', label: '危険', r: 24 }); }
     return m;
   }
   function bigmap() { if (mode !== 'play' || overlay) return; sheet('<div class="row"><b>地図</b><button class="resume">閉じる</button></div><canvas class="map" width="840" height="888"></canvas><div class="note">見ている間も時間は進みます</div>'); F.map = 0; }
   // ---- 毎コマの表示 ----
-  const HAND = { catch: 'タッチ', town: 'タッチ', key: '鍵を\n取る', jail: '牢屋を\n開ける', alarm: '警報を\n止める', decoy: '警報を\n止める', bag: 'かばんを\n持つ', deliver: '届ける', heal: '元に\n戻す', ask: '足止め\nを頼む' };
+  const HAND = { catch: 'タッチ', town: 'タッチ', key: '鍵を\n取る', door: '扉を\n開ける', alarm: '警報を\n止める', decoy: '警報を\n止める', bag: 'かばんを\n持つ', deliver: '届ける', heal: '元に\n戻す', ask: '足止め\nを頼む' };
   function tick() {
     const t = match.time, left = match.duration - t;
     for (const e of match.events.splice(0)) if (e.to === 'a' || e.to === me.id || e.to === (role ? 'h' : 'r')) ON[e.type]?.(e); else if (e.to === 'fx' && e.id !== undefined && distance(match.players[e.id], me) < 18 && e.type !== 'ask') snd.play(e.type, .5);
     if (match.done) return;
-    find('.clock').textContent = clock(left); const H = match.hunters(), st = `<span>🏃 ${match.runners().length}</span><span>🕶️ ${H.length}</span>${role ? '' : `<span>🔑 ${match.keysLeft}</span>`}`; if (st !== F.st) find('.stats').innerHTML = F.st = st;
-    const M = match.mission, goal = find('.goal'); goal.hidden = role || !M || M.state !== 'on'; if (!goal.hidden) goal.textContent = `${M.kind === 'avoid' ? 'WARNING' : M.by === me ? 'DELIVER' : 'MISSION'} ${clock(M.end - t)}`;
-    const r = find('.radio'); if (!r.hidden) { if (F.radio && t >= F.radio.at) { r.querySelector('i').textContent = F.radio.ja; F.radio = null; } if (t > F.radioEnd) r.hidden = true; }
+    find('.clock').textContent = clock(match.rev ? match.rev - t : left); const H = match.hunters(), st = `<span>🏃 ${match.runners().length}</span><span>🕶️ ${H.length}</span>${role ? '' : `<span>🔑 ${match.keysLeft}</span>${me.smoke ? '<span>💨</span>' : ''}`}${match.rev && !role ? `<span>💥 ${F.pow || 0}</span>` : ''}`; if (st !== F.st) find('.stats').innerHTML = F.st = st;
+    // いまの目当て(英文のまま)。押すと、もう一度聞ける
+    const M = match.mission, K = match.key, goal = find('.goal'), G = role || match.rev || me.st !== 'free' ? null : K?.by === me ? ['🔑', 'door' + K.door] : K && !K.by ? ['🔑', ...(F.key >= 0 ? ['key' + F.key] : ['drop', near(F.drop)])] : M?.state === 'on' && !(M.by && M.by !== me) ? [clock(M.end - t), 'mis' + M.id] : null;
+    goal.hidden = !G; if (G) { const h = G[0] + G[1]; if (h !== F.goalText) { F.goalText = h; goal.innerHTML = `<small>${G[0].length > 2 ? '⏱ ' + G[0] : G[0]}　押すともう一度 🔊</small><b>${G.slice(1).map(k => TEXT[k]).join(' ')}</b>`; } F.goal = G.slice(1); }
+    if (K?.by === me && t > F.doorAt) { F.doorAt = t + 16; snd.say(['door' + K.door]); }
+    const r = find('.radio'); if (!r.hidden) { if (t > F.radioEnd) r.hidden = true; }
     if (F.quizText && t > F.quizText.at) { const e = find('.cell .en'); if (e) e.textContent = F.quizText.t; F.quizText = null; }
     // 地図(小さいほうは1秒に6回)
     if (t - F.map > .16) { F.map = t; const mk = marks(); paint(find('.mini canvas'), map, me, mk, 2.3); const b = overlay?.querySelector?.('.map'); if (b) paint(b, map, me, mk); }
@@ -155,24 +170,25 @@ function start({ host, town, ctx, enter, exit, finish }) {
     const arrow = find('.arrow'); arrow.hidden = !me.scan; if (me.scan) arrow.style.transform = `rotate(${wrap(me.yaw - Math.atan2(me.scan.x - me.x, me.scan.z - me.z))}rad)`;
     // いまの様子(1行)
     const s = find('.state'), hunting = !role && me.hunted, seek = !role && !hunting && match.hunters().some(h => h.mode === 'search' && distance(h, me) < 32);
-    const S = F.say && F.say.end > t ? F.say : hunting ? { t: '追われている！角を曲がれ', cls: 'bad' } : seek ? { t: 'さがしている…動け', cls: 'look' } : null; s.hidden = !S || me.st !== 'free'; if (S) { s.textContent = S.t; s.className = 'state ' + S.cls; }
+    const S = match.rev ? null : F.say && F.say.end > t ? F.say : hunting ? { t: '追われている！角を曲がれ', cls: 'bad' } : seek ? { t: 'さがしている…動け', cls: 'look' } : null; s.hidden = !S || me.st !== 'free'; if (S) { s.textContent = S.t; s.className = 'state ' + S.cls; }
     // 近さ: 心音と、ふちの赤さ(点滅はさせない)
-    const d = me.st === 'free' ? me.danger : 99, k = Math.max(0, 1 - d / (role ? 15 : 26)); find('.edge').style.opacity = role ? 0 : (k * k * .8).toFixed(2);
+    const d = me.st === 'free' && !(match.rev && !role) ? me.danger : 99, k = Math.max(0, 1 - d / (role ? 15 : 26)); find('.edge').style.opacity = role ? 0 : (k * k * .8).toFixed(2);
     if (k > 0 && t > F.beat) { F.beat = t + 1.15 - k * .72; snd.play('heart', .35 + k * .65); if (k > .45) snd.play('tom', k * .55, .9 + k * .25); }
-    if (!role && me.st === 'free' && t > F.step) { const h = H.reduce((a, b) => (distance(a, me) < distance(b, me) ? a : b), H[0]); if (h) { const hd = distance(h, me); F.step = t + (h.speed > 3 ? .27 : .5); if (hd < 17 && h.speed > .3) snd.play('near', (1 - hd / 17) * 1.6, h.speed > 3 ? 1.15 : .9); } }
+    if (!role && !match.rev && me.st === 'free' && t > F.step) { const h = H.reduce((a, b) => (distance(a, me) < distance(b, me) ? a : b), H[0]); if (h) { const hd = distance(h, me); F.step = t + (h.speed > 3 ? .27 : .5); if (hd < 17 && h.speed > .3) snd.play('near', (1 - hd / 17) * 1.6, h.speed > 3 ? 1.15 : .9); } }
     if (me.spent && !role && t > (F.breath || 0) && me.st === 'free') { F.breath = t + 1.6; snd.play('breath', .7); }
     // 曲
-    if (!(F.quiet > t)) { const on = F.finale || hunting || (role && me.st === 'free' && match.runners().some(r => distance(r, me) < 20 && r.speed > 3 && map.clear(me, r))); if (on) F.huntUntil = t + (role ? 3 : .6); snd.music(on || F.huntUntil > t); }
+    if (!(F.quiet > t)) { const on = F.finale || match.rev || hunting || (role && me.st === 'free' && match.runners().some(r => distance(r, me) < 20 && r.speed > 3 && map.clear(me, r))); if (on) F.huntUntil = t + (role ? 3 : .6); snd.music(on || F.huntUntil > t); }
     if (F.finale && t > F.bell) { F.bell = t + 5; snd.play('bell', .8); } if (F.finale && t > (F.drum || 0)) { F.drum = t + .68; snd.play('tom', .55); }
-    if (!F.count && left <= 10) { F.count = true; snd.say(['count'], true); } if (left <= 10 && Math.ceil(left) !== F.sec) { F.sec = Math.ceil(left); if (F.sec > 0) { snd.play('tick', 1); big(F.sec, '', F.sec < 4 ? 'red' : 'gold', .8); } }
+    if (!match.rev && !F.count && left <= 10) { F.count = true; snd.say(['count'], true); } if (!match.rev && left <= 10 && Math.ceil(left) !== F.sec) { F.sec = Math.ceil(left); if (F.sec > 0) { snd.play('tick', 1); big(F.sec, '', F.sec < 4 ? 'red' : 'gold', .8); } }
   }
   function result(early) {
-    if (mode === 'result') return; mode = 'result'; input?.stop(); input = null; const left = match.runners().length, won = role ? !left : !early && me.st === 'free'; snd.music(null); snd.hush(); snd.play(won ? 'win' : 'lose'); if (match.time >= match.duration) snd.say(['end']);
+    if (mode === 'result') return; mode = 'result'; input?.stop(); input = null; const left = match.runners().length, won = !early && match.won, pows = F.pow || 0, KEY = 'chase:' + (role ? 'hunter' : 'runner'), old = ctx.storage?.get?.(KEY) || 0, score = role ? me.tags : won ? pows : 0, best = score > old; if (best) try { ctx.storage.set(KEY, score); } catch { } snd.music(null); snd.hush(); snd.play(won ? 'win' : 'lose'); 
     const inside = match.players.filter(p => p.kind === 'run' && p.st !== 'free').length, heard = [...F.heard.values()].filter(h => !['start'].includes(h.keys[0])).slice(-14).reverse();
     finish({ seconds: match.time, role: role ? 'hunter' : 'runner', won, tags: me.tags, missions: match.plan.filter(m => m.state === 'done' && m.kind !== 'avoid').length });
     const free = role ? 0 : me.caught ? '捕まった回数　' + me.caught : '一度も捕まらなかった！';
     sheet(`<span class="stamp">TIME　${clock(match.time)}</span><div class="result ${won ? '' : 'bad'}">${role ? (won ? 'ALL CAUGHT' : 'TIME UP') : won ? 'ESCAPED' : 'CAUGHT'}</div>
      <h2>${role ? (won ? '全員確保！' : `${inside}人を確保、${left}人が逃走成功`) : won ? '逃げ切った！' : '逃げ切れなかった…'}</h2>
+     ${won && !role ? `<p style="font-size:20px">💥 やり返した　<strong>${pows}体</strong></p>` : ''}${best && score ? '<p style="color:var(--gold);font-size:17px">★ 自己ベスト更新！</p>' : old ? `<p class="note">自己ベスト　${old}${role ? '人' : '体'}</p>` : ''}
      <p>${role ? `自分で確保　${me.tags}人　／　町人に触った　${me.touches}回` : `${free}　／　人助け　${me.saves}回　／　逃げ切った人　${left}人`}</p>
      ${heard.length ? `<b>聞こえた英語（押すともう一度）</b><div class="heard">${heard.map((h, i) => `<button data-h="${i}">${h.en}<br><small>${h.ja}</small></button>`).join('')}</div>` : ''}
      <div class="row"><button class="leave">終了</button><button class="go retry">もう一度</button></div>`);
@@ -183,9 +199,9 @@ function start({ host, town, ctx, enter, exit, finish }) {
     if (stopped) return; const dt = Math.min(.25, Math.max(0, (now - prev) / 1000)); prev = now;
     if (mode === 'play' && (!vertical() || document.hidden)) pause();
     if (mode === 'play') {
-      if (now > holdUntil) { acc += dt; while (acc >= DT && !match.done) { const c = { ...input.sample(DT), ...pending }; pending = {}; if (overlay && !overlay.jail) { c.x = c.y = 0; } match.step({ [me.id]: c }); acc -= DT; } }
+      if (now > holdUntil) { acc += dt; while (acc >= DT && !match.done) { const c = { ...input.sample(DT), ...pending }; pending = {}; if (overlay && !overlay.jail) { c.x = c.y = 0; } if (match.rev) c.run = true; match.step({ [me.id]: c }); acc -= DT; } }
       find('.dash').classList.toggle('on', input.running); tick(); F.shake = Math.max(0, F.shake - dt);
-      const t = match.time; view.draw(match, me.id, input.pitch, Math.min(dt, .1), { shake: F.shake, open: t - (F.openAt ?? -99) < 20, keyHint: t - F.keyAt > 18, misHint: t - F.misAt > 25 }); if (match.done) result();
+      const t = match.time; view.draw(match, me.id, input.pitch, Math.min(dt, .1), { shake: F.shake }); if (match.done) result();
     } else if (mode === 'menu' && !document.hidden && now - menuAt > 65) { view.draw(null, 0, 0, Math.min((now - menuAt) / 1000, .15)); menuAt = now; }
     raf = requestAnimationFrame(loop);
   }
