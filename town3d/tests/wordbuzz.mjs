@@ -17,7 +17,16 @@ for (const level of [1, 2, 3]) {
   const data = JSON.parse(
     readFileSync(new URL('../assets/gamebox/oewn26-' + level + '.json', import.meta.url)),
   );
+  const { license, translations } = JSON.parse(
+    readFileSync(new URL('../assets/gamebox/oewn26-ja-' + level + '.json', import.meta.url)),
+  );
+  assert(license.includes('Japanese WordNet'));
+  assert.equal(Object.keys(translations).length, data.length);
   for (const [word, p, definition, aliases] of data) {
+    const translation = translations[word];
+    assert.match(translation, /[ぁ-ん一-龥]/u);
+    assert(!new RegExp('(?<![a-z])' + word + '(?![a-z])', 'i').test(translation.normalize('NFKC')), word);
+    assert(!/[<>]/u.test(translation));
     assert(!words.has(word));
     words.add(word);
     assert.match(word, /^[a-z]{3,15}$/);

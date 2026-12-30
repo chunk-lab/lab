@@ -41,7 +41,12 @@ async function loadBank(lv) {
     const r = hit || (await fetch(url));
     if (!r.ok) throw Error('dictionary');
     const rows = await r.clone().json();
-    if (!Array.isArray(rows) || rows.length < 8) throw Error('dictionary');
+    if (
+      String(lv).startsWith('ja-')
+        ? !rows?.translations || !rows.license
+        : !Array.isArray(rows) || rows.length < 8
+    )
+      throw Error('dictionary');
     if (cache && !hit)
       try {
         await cache.put(url, r);
@@ -84,7 +89,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     last = performance.now(),
     now = 0,
     token = 0;
-  let dict, delay, players, tried, shared;
+  let translations,
+    showJapanese = false,
+    delay,
+    dict,
+    players,
+    tried,
+    shared;
   let scores,
     deck,
     round,
@@ -195,14 +206,18 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     b.disabled = true;
     b.textContent = dict ? '入場中…' : '辞書を読み込み中…';
     try {
-      const [loaded] = await Promise.all([
+      const [loaded, ja] = await Promise.all([
         (ctx.wordBuzzBank || loadBank)(level),
+        ctx.wordBuzzBank ? ctx.wordBuzzJa?.(level) : loadBank('ja-' + level),
         ...players.slice(1).map((r, i) => scene.assign(i + 1, r.id)),
         hasPlayer ? null : scene.assign(0, who),
       ]);
       if (!loaded?.length) throw Error('辞書が空です');
       if (closed || cur !== token) return;
       dict = loaded;
+      translations = ja;
+      const credit = $('.credit pre');
+      if (credit && ja) credit.textContent = ja.license;
       hasPlayer = true;
       b.disabled = false;
       b.textContent = '対戦スタート！';
@@ -230,12 +245,14 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
    <button class="gold start" disabled>入場中…</button>
    <div class="caption">４人早押し　全５問</div>`;
     on('.back', exit);
-    on('.help', () =>
-      modal(`<h2>ワードバズ！</h2><p>英語の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。</p>
+    on('.help', () => {
+      const panel =
+        modal(`<h2>ワードバズ！</h2><p>英語の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。「日本語訳」で説明を日本語に切り替えられます。点数や残り時間には影響しません。</p>
    <p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
    <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。位置の合った文字は全員に公開！ 文字数が出る前の「…」は続きが未確定です。同じ語義の別解もヒントに合えば正解です。</p>
-   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 定義と同義語を抜粋・整形</p><button class="gold resume">わかった！</button>`),
-    );
+   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 定義と同義語を抜粋・整形</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
+      panel.querySelector('pre').textContent = translations?.license || '辞書を読み込み中です。';
+    });
     const change = (d) => {
       play('tap');
       choose(index + d);
@@ -284,6 +301,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     ++round;
     phase = 'intro';
     question = deck();
+    showJapanese = false;
     stage = 0;
     mask = [];
     tried = new Set();
@@ -304,6 +322,20 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     flash(round === 5 ? '最終問題！' : round > 5 ? '延長戦！' : '第 ' + round + ' 問', 1.05);
     until = now + 1.25;
   }
+  function renderDefinition() {
+    const meaning = $('.meaning'),
+      button = $('.lang');
+    meaning.lang = showJapanese ? 'ja' : 'en';
+    meaning.textContent = showJapanese ? translations.translations[question.word] : question.definition;
+    if (button) {
+      button.textContent = showJapanese ? '英語に戻す' : '日本語訳';
+      button.setAttribute('aria-pressed', String(showJapanese));
+    }
+    meaning.style.fontSize = '';
+    const limit = $('.board').clientHeight * 0.54;
+    let size = parseFloat(getComputedStyle(meaning).fontSize);
+    while (meaning.scrollHeight > limit && size > 12) meaning.style.fontSize = --size + 'px';
+  }
   function drawHint() {
     const q = question;
     const prior = mask.slice();
@@ -311,18 +343,20 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     $('.meta').innerHTML =
       '<span>' +
       pos[q.p] +
-      '</span><span>' +
-      (!stage ? '英英辞書' : q.word.length + ' 文字') +
-      '</span><b>' +
+      (stage ? '　' + q.word.length + '文字' : '') +
+      '</span>' +
+      (translations?.translations[q.word] ? '<button class="lang"></button>' : '') +
+      '<b>' +
       points(stage) +
       ' pt</b>';
+    if ($('.lang'))
+      on('.lang', () => {
+        showJapanese = !showJapanese;
+        renderDefinition();
+        play('tap');
+      });
+    renderDefinition();
     if (!stage) {
-      const meaning = $('.meaning');
-      meaning.textContent = q.definition;
-      meaning.style.fontSize = '';
-      const limit = $('.board').clientHeight * 0.54;
-      let size = parseFloat(getComputedStyle(meaning).fontSize);
-      while (meaning.scrollHeight > limit && size > 13) meaning.style.fontSize = --size + 'px';
       $('.letters').style.setProperty('--cell', Math.min(5.3, 74 / q.word.length) + 'cqw');
     }
     paintLetters(prior);
@@ -492,7 +526,12 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     }
     bar(1, correct ? '#17bc89' : '#9085a2');
     const en = word || question.word;
-    history.push({ en, definition: question.definition, side: correct ? spot : -1 });
+    history.push({
+      en,
+      translation: translations?.translations[question.word],
+      definition: question.definition,
+      side: correct ? spot : -1,
+    });
     if (!ctx.wordBuzzBank) {
       const part = question.p;
       loadDict(ctx.dictUrl || ctx.params?.dictUrl || undefined)
@@ -538,10 +577,21 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     ui.insertAdjacentHTML(
       'beforeend',
       `<div class="results"><h2>${top.length > 1 ? (top.includes(0) ? '同点１位！' : '同点決着！') : name(top[0]) + 'の勝ち！'}</h2>
-   <div>★ あなたの正解　タップで発音</div><div class="review">${history.map((h, i) => '<button data-i="' + i + '"><b>' + h.en + '</b><span>' + h.definition + '</span>' + (h.side === 0 ? '★' : '▶') + '</button>').join('')}</div>
+   <div>★ あなたの正解　タップで発音 ${translations ? '<button class="lang reviewLang">日本語訳</button>' : ''}</div><div class="review">${history.map((h, i) => '<button data-i="' + i + '"><b>' + h.en + '</b><span>' + h.definition + '</span>' + (h.side === 0 ? '★' : '▶') + '</button>').join('')}</div>
    <button class="gold again">対戦相手を選ぶ</button><button class="bye">チャンクボックスへ</button></div>`,
     );
     for (const b of ui.querySelectorAll('[data-i]')) b.onclick = () => speak(history[+b.dataset.i].en);
+    if ($('.reviewLang')) {
+      let ja = false;
+      on('.reviewLang', () => {
+        ja = !ja;
+        $('.reviewLang').textContent = ja ? '英語に戻す' : '日本語訳';
+        ui.querySelectorAll('[data-i] span').forEach((span, i) => {
+          span.textContent = ja ? history[i].translation || history[i].definition : history[i].definition;
+          span.lang = ja ? 'ja' : 'en';
+        });
+      });
+    }
     on('.again', menu);
     on('.bye', exit);
   }

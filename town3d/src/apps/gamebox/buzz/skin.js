@@ -107,4 +107,14 @@ export const skin = `
 .wbz .credit{font-size:3.5cqw}.wbz .credit a{color:#65efff}
 .wbz .review span{font:600 3.65cqw/1.22 Arial;overflow-wrap:anywhere}
 .wbz .speech b{font-size:3.6cqw}
+
+.wbz .meta{display:grid;grid-template-columns:1fr auto 1fr;padding:0 2.4cqw;font-size:3.55cqw;white-space:nowrap}
+.wbz .meta b{grid-column:3;text-align:right;font-size:5cqw}
+.wbz .lang{border-radius:99px;background:#ffeb72;color:#25135d;font-size:min(3.85cqw,2.1cqh);font-weight:900;padding:0 3.1cqw;min-height:4.25cqh;line-height:1.05;box-shadow:0 .28cqh #da8725}
+.wbz .lang[aria-pressed=true]{background:#8bf7fc;box-shadow:0 .28cqh #288cc9}
+.wbz .meaning:lang(ja){font-family:system-ui,sans-serif;font-size:min(5.8cqw,3.4cqh);line-height:1.26;line-break:strict;text-wrap:pretty}
+.wbz .credit pre{white-space:pre-wrap;overflow-wrap:anywhere;font:normal 13px/1.4 system-ui}
+.wbz details.credit{margin:1em 0}
+.wbz .results>div:has(.reviewLang){font-size:3.2cqw}
+.wbz .reviewLang{font-size:3.3cqw;padding:0 2.4cqw}
 `;
