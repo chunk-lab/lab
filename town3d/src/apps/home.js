@@ -742,7 +742,9 @@ export const homeApp = {
       bathSession = s; wspeed = 0; wLast = '';
       wme.root.visible = false; if (gch) gch.root.visible = false;
       for (const b of wUI.querySelectorAll('[data-w="talk"],[data-w="bye"],[data-w="goro"]')) b.style.display = 'none';
-      wyaw = fixture.rotation.y + .35; wpitch = p.id === 'bathtub' ? .38 : .17; wdist = p.id === 'bathtub' ? 3.25 : 3.1;
+      wyaw = fixture.rotation.y + (p.id === 'bathtub' ? -.55 : .35); wpitch = p.id === 'bathtub' ? .38 : .17;
+      // 縦長スマホでも浴槽の左右が切れない距離から始める。
+      wdist = p.id === 'bathtub' ? clamp(2.32 / (2 * Math.tan(cam.fov*Math.PI/360) * Math.min(1,cam.aspect)),3.25,9) : 2.8;
       bathMessage('準備中…');
       try {
         const { createBathView } = await import('../game/bathView.js');
@@ -781,7 +783,7 @@ export const homeApp = {
       const s = bathSession;
       if (!s) return false;
       if (!canStartBath(ctx.member, list(), s.p, s.ids) || meshes.get(s.p.uid) !== s.fixture) { endBath(); return false; }
-      wyaw -= inp.camDX*.006; wpitch=clamp(wpitch+inp.camDY*.004,.05,1.2); wdist=clamp(wdist+inp.zoom*.6,1.8,5);
+      wyaw -= inp.camDX*.006; wpitch=clamp(wpitch+inp.camDY*.004,.05,1.2); wdist=clamp(wdist+inp.zoom*.6,1.8,9);
       const pos=s.fixture.position, y=pos.y+(s.p.id==='bathtub'?.68:1.03);
       cam.position.set(pos.x+Math.sin(wyaw)*Math.cos(wpitch)*wdist,y+Math.sin(wpitch)*wdist,pos.z+Math.cos(wyaw)*Math.cos(wpitch)*wdist);
       cam.lookAt(pos.x,y,pos.z);

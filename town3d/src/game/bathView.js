@@ -91,7 +91,9 @@ async function makeActor(id,bath,pair,second) {
   if(!src || src.geometry.attributes.position.count!==pack.nv || src.geometry.index?.count!==pack.ni || src.skeleton.bones.length!==65)
     throw Error('bath model changed: '+id);
   // 焼き込み行列は元GLBの頂点座標から家具ローカルへの変換。既存の骨を変更しない。
-  const mat=src.material.clone(), original=mat.map, origEmissive=mat.emissiveMap;
+  // 試作と同じく、陰影が描かれた元のテクスチャをそのまま表示する。
+  // 家の強い照明を二重に掛けると肌や水着の色が白く飛ぶため。
+  const original=src.material.map, mat=new THREE.MeshBasicMaterial({map:original,color:0xffffff,side:src.material.side,alphaTest:src.material.alphaTest,transparent:src.material.transparent});
   let closed;
   try{closed=eyeTexture(original,pack.eyes);}catch(e){mat.dispose();throw e;}
   // 浴槽の縁の補正も確認用試作と同じ。元の体やGLBは書き換えない。
@@ -131,7 +133,7 @@ async function makeActor(id,bath,pair,second) {
     }
     const shut=isClosed(bath,t);
     if(closed&&shut!==lastClosed){
-      mat.map=shut?closed:original;if(origEmissive===original)mat.emissiveMap=mat.map;lastClosed=shut;
+      mat.map=shut?closed:original;lastClosed=shut;
     }
   }
   update(0);
