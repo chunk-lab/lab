@@ -1,5 +1,5 @@
-"""Pack existing bath prototype .bin/.eyes files (no new motion calculation).
-Usage: python tools/pack_bath.py /path/to/prototype/dist
+"""Pack existing bath prototype .bin and projected eyelid files (no new motion calculation).
+Usage: python tools/pack_bath.py /path/to/prototype/dist /path/to/projected
 Requires numpy. Keep the source GLBs in sync with the prototype.
 """
 import gzip
@@ -9,6 +9,7 @@ import sys
 import numpy as np
 
 source = pathlib.Path(sys.argv[1])
+projected = pathlib.Path(sys.argv[2])
 dest = pathlib.Path(__file__).resolve().parents[1] / 'assets' / 'bath'
 dest.mkdir(parents=True, exist_ok=True)
 for name in ['choco','hanaSpa','hikari','koharu','luna','mie','shiori','yuzu']:
@@ -21,7 +22,8 @@ for name in ['choco','hanaSpa','hikari','koharu','luna','mie','shiori','yuzu']:
     q = np.rint(seq*4096).astype('<i2')
     delta = np.diff(q, axis=0, prepend=np.zeros((1,780), dtype='<i2'))
     encoded = delta.T.copy().view(np.uint8).reshape(780,-1,2).transpose(2,0,1).copy().tobytes()
-    eye = (source / (name+'.eyes')).read_bytes()
+    eye = (projected / (name+'.projected')).read_bytes()
+    assert len(eye) == 580*480*5
     pack = struct.pack('<IIII',nv,ni,len(seq),len(eye))+encoded+eye
     out = dest / (name+'.gz')
     out.write_bytes(gzip.compress(pack,9,mtime=0))
