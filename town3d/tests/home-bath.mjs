@@ -18,4 +18,15 @@ assert.equal(canStartBath(two,[shower],shower,['luna','yuzu']),false);
 assert.equal(canStartBath(two,[shower],shower,['yuzu']),true);
 assert.equal(canStartBath(two,[shower],{...shower,room:'other'},['yuzu']),false);
 assert.equal(canStartBath(two,[tub],{...tub,id:'shower'},['yuzu']),false);
-console.log('home bath: ownership, placement, single/pair OK');
+// 運営確認は所持を代用するだけ。家具の設置・人数・存在する水着の制約は変えない。
+assert.equal(bathCast(null,true).length,8);
+assert.equal(bathCast(none,true).length,8);
+assert.equal(bathCast(none,'true').length,0);
+assert.equal(canStartBath(null,[tub],tub,['luna','yuzu'],true),true);
+assert.equal(canStartBath(null,[shower],shower,['hikari'],true),true);
+assert.equal(canStartBath(null,[],tub,['luna'],true),false);
+assert.equal(canStartBath(null,[shower],shower,['luna','yuzu'],true),false);
+assert.equal(canStartBath(null,[tub],tub,['luna','luna'],true),false);
+assert.equal(canStartBath(null,[tub],tub,['mio'],true),false);
+assert.equal(canStartBath(null,[tub],tub,['luna'],false),false);
+console.log('home bath: ownership, admin preview, placement, single/pair OK');

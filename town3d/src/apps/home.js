@@ -661,7 +661,8 @@ export const homeApp = {
     function tapAt(e, u) {
       const now = performance.now();
       if (mode === 'view') {   // ながめるとき:家具をタップすると、その画面が開く(動かすのは、もようがえのときだけ)
-        const p = u && placed.find(x => x.uid === u), it = p && menu && menu.itemFor(p.id);
+        const p = u && list().find(x => x.uid === u), it = p && menu && menu.itemFor(p.id);
+        if (p && isBathFixture(p.id) && ownedBathCast().length) { setGlow(null); enterWalk(); chooseBath(p); return; }
         if (it) { menu.select(it.k); run(it); } else if (p) { tip.textContent = `${ITEM[p.id].name}。動かすときは「🛋 もようがえ」から。`; tip.style.display = ''; clearTimeout(tapAt.t); tapAt.t = setTimeout(() => { if (mode === 'view') tip.style.display = 'none'; }, 2500); }
         return;
       }
@@ -714,9 +715,12 @@ export const homeApp = {
     const holdP = new THREE.Vector3();
     let wPose = null, wy = 0, wLast = '', wInput = null, wme = null, wyaw = 0.8, wpitch = 0.3, wdist = 4.2, wx = 0, wz = 0, wry = 0, wspeed = 0, blockers = [], wUI = null;
     const editEls = [planEl, tip, ctl, inv, zm, hz, car];
-    // 入浴はこの部屋に置いた家具と、その人が所持する水着に限定する。
+    // 入浴はこの部屋に置いた家具と、その人が所持する水着に限定する。運営の確認時だけ全員。
     let bathSession = null, bathPicker = null;
-    const ownedBathCast = () => !MODEL && !SOLO ? bathCast(ctx.member) : [];
+    // キャラを見る画面と同じ既存の運営フラグ。会員・誕生月は購入扱いにしない。
+    const bathAdmin = () => { try { return JSON.parse(localStorage.getItem('cs:core:admin')) === true; } catch { return false; } };
+    const ownedBathCast = () => !MODEL && !SOLO ? bathCast(ctx.member, bathAdmin()) : [];
+    const bathAllowed = (p, ids) => !MODEL && !SOLO && canStartBath(ctx.member, list(), p, ids, bathAdmin());
     function closeBathPicker() { bathPicker?.remove(); bathPicker = null; }
     function endBath() {
       const s = bathSession; bathSession = null;
@@ -736,7 +740,7 @@ export const homeApp = {
     }
     async function startBath(p, ids) {
       closeBathPicker();
-      if (bathSession || !walk || MODEL || SOLO || !canStartBath(ctx.member, list(), p, ids)) return;
+      if (bathSession || !walk || MODEL || SOLO || !bathAllowed(p, ids)) return;
       const fixture = meshes.get(p.uid); if (!fixture) return;
       const s = { p, ids, fixture, camera:[wyaw,wpitch,wdist], view:null };
       bathSession = s; wspeed = 0; wLast = '';
@@ -750,9 +754,9 @@ export const homeApp = {
         const { createBathView } = await import('../game/bathView.js');
         // 動きを読み始める直前にも再確認。購入状態や部屋が変わったら何も表示しない。
         if (bathSession !== s) return;
-        if (!canStartBath(ctx.member, list(), p, ids) || meshes.get(p.uid) !== fixture) { endBath(); return; }
+        if (!bathAllowed(p, ids) || meshes.get(p.uid) !== fixture) { endBath(); return; }
         const view = await createBathView({ scene, fixture, ids, bath:p.id === 'bathtub' });
-        if (bathSession !== s || !canStartBath(ctx.member, list(), p, ids) || meshes.get(p.uid) !== fixture) {
+        if (bathSession !== s || !bathAllowed(p, ids) || meshes.get(p.uid) !== fixture) {
           view.dispose(); if (bathSession === s) endBath(); return;
         }
         s.view = view; wLast = '';
@@ -782,7 +786,7 @@ export const homeApp = {
     function updateBath(dt, inp) {
       const s = bathSession;
       if (!s) return false;
-      if (!canStartBath(ctx.member, list(), s.p, s.ids) || meshes.get(s.p.uid) !== s.fixture) { endBath(); return false; }
+      if (!bathAllowed(s.p, s.ids) || meshes.get(s.p.uid) !== s.fixture) { endBath(); return false; }
       wyaw -= inp.camDX*.006; wpitch=clamp(wpitch+inp.camDY*.004,.05,1.2); wdist=clamp(wdist+inp.zoom*.6,1.8,9);
       const pos=s.fixture.position, y=pos.y+(s.p.id==='bathtub'?.68:1.03);
       cam.position.set(pos.x+Math.sin(wyaw)*Math.cos(wpitch)*wdist,y+Math.sin(wpitch)*wdist,pos.z+Math.cos(wyaw)*Math.cos(wpitch)*wdist);
