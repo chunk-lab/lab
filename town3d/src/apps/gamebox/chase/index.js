@@ -15,7 +15,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
   host.className = 'cb-chase';
   host.innerHTML = '<style>' + skin + '</style><div class="stage"><div class="ui"></div><div class="rotate">スマホを縦にしてね</div></div>';
   const stage = host.querySelector('.stage'), ui = stage.firstElementChild, find = s => ui.querySelector(s), bind = (s, f) => { const e = find(s); if (e) e.onclick = f; };
-  const snd = sounds(ctx.audio || {});
+  const snd = sounds(ctx.audio || {}); snd.unlock(); host.addEventListener('pointerdown', () => snd.unlock());   // タイトルから追跡の曲を流す
   host.chase = { get match() { return match; }, get view() { return view; } };   // 確認用(tools/test_chase.mjs)
   let map, view, folkReady, stopped = false, mode = 'loading', match, me, input, raf, show = null, hideTimer, duration = 600, role = 0, spawn, prev, acc = 0, pending = {}, menuAt = 0, overlay = null, holdUntil = 0;
   let F = {};   // 1試合ぶんの、見せ方の覚え書き
@@ -23,7 +23,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
   const el = (cls, html, parent = find('.hud')) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent?.append(d); return d; };
   function cleanup() { clearInterval(hideTimer); input?.stop(); input = null; overlay = null; pending = {}; match = null; snd.hush(); }
   function menu() {
-    cleanup(); mode = 'menu'; view.reset(); snd.music(null);
+    cleanup(); mode = 'menu'; view.reset(); snd.music(true);
     ui.innerHTML = `<div class="cover"><div class="row"><button class="back">‹ もどる</button><button class="help">遊び方</button></div>
      <div class="ch-logo">TOWN<b>CHASE</b><small>タウンチェイス</small></div>
      <div class="bottom"><div class="timepick">${[6, 10, 15].map(m => `<button data-min="${m}" class="${duration === m * 60 ? 'sel' : ''}">${m}分</button>`).join('')}</div>
@@ -93,7 +93,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
     keyman: e => { if (!role) return; snd.play('zap', .6); radio('h', ['has' + e.look, 'rpt' + e.area], `${LOOKS[e.look].ja}が鍵を持っている。${areaJa(e.area)}の近くにいる`, 14); },
     smoke: () => { F.smokeSay = match.time; say('煙玉を1つもらった！'); },
     slip: e => { view.boom(e.x, e.z, 0xffffff, 1); if (e.id === me.id) { snd.play('boom', .8); flash('#fff'); big('ESCAPE!', '煙玉ですり抜けた！今だ、走れ！', 'mint', 1.6); } else if (e.by === me.id) { snd.play('boom', .6); flash('#fff'); say('煙玉で逃げられた！', 'bad'); } },
-    reverse: e => { F.rev = match.time; find('.hud').classList.remove('last'); find('.hud').classList.add('rev'); F.finale = false; snd.play('boom'); snd.play('cheer'); radio(role ? 'h' : 'w', [role ? 'revh' : 'revr'], role ? 'やつらが来るぞ！逃げろ！' : '今度はこっちの番だ！ハンターを捕まえろ！', 6, true); flash(role ? '#ff2348' : '#ffda54'); big(role ? 'RUN AWAY!' : 'PAYBACK!', role ? `残った${e.n}人が追ってくる！` : 'ハンターをふっ飛ばせ！', role ? 'red' : 'gold', 2); cellOff(); },
+    reverse: e => { F.rev = match.time; find('.hud').classList.remove('last'); find('.hud').classList.add('rev'); F.finale = false; snd.play('boom'); snd.tv('cheer', .8); radio(role ? 'h' : 'w', [role ? 'revh' : 'revr'], role ? 'やつらが来るぞ！逃げろ！' : '今度はこっちの番だ！ハンターを捕まえろ！', 6, true); flash(role ? '#ff2348' : '#ffda54'); big(role ? 'RUN AWAY!' : 'PAYBACK!', role ? `残った${e.n}人が追ってくる！` : 'ハンターをふっ飛ばせ！', role ? 'red' : 'gold', 2); cellOff(); },
     pow: e => { view.pow(e); if (e.by === me.id) { snd.play('boom', .9, Math.min(1.7, .95 + e.combo * .08)); snd.play('key', .5, Math.min(1.8, .8 + e.combo * .1)); F.pow = (F.pow || 0) + 1; big(e.combo > 1 ? `${e.combo} COMBO` : 'POW!', '', ['gold', 'mint', 'red'][e.combo % 3], .7); } else if (distance(e, me) < 25) snd.play('boom', .35); if (e.id === me.id) { flash('#fff'); F.shake = .3; } },
     mission: e => { const m = e.m; snd.play('siren'); big('MISSION', TEXT['mis' + m.id], 'gold', 3.4, true); setTimeout(() => match && note(['mis' + m.id], m.ja), 900); },
     done: e => { snd.play('heal'); big('CLEAR!', e.kind === 'alarm' ? 'ハンターが1体減り、15秒走れない' : 'ハンターが1体減り、1分間地図に映る', 'mint', 2.8); radio('w', ['done'], e.id === me.id ? 'ミッション成功！' : `${person(e.id).name}がミッション成功！`, 5); },
@@ -118,7 +118,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
       radio('p', ['caught'], `${e.id === 0 && !role ? 'あなた' : l.name}が捕まった。のこり${e.left}人`, 5);
     },
     open: e => {
-      view.boom(e.x, e.z); const mine = e.id === me.id, by = e.by === me.id; if (mine || by || distance(e, me) < 25) { snd.play('boom'); snd.play('cheer'); }
+      view.boom(e.x, e.z); const mine = e.id === me.id, by = e.by === me.id; if (mine || by || distance(e, me) < 25) snd.play('boom');
       if (mine) { F.shake = .3; cellOff(); input.reset(); big('FREE!', '助けてもらえるのは1回だけ。逃げろ！', 'mint', 2.2); } else if (by) big('RESCUE!', `${LOOKS[e.look].name}を助けた！`, 'mint', 1.8);
       radio('p', ['open'], '牢屋から1人が脱走した', 6, mine || by);
     },

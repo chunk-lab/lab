@@ -54,7 +54,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     ui = $('.arena'),
     fx = $('.fx'),
     scene = studio($('.stage3'), town);
-  const sound = show({ sfx: ctx.audio?.sfx ?? 0.7, bgm: ctx.audio?.bgm ?? 0.5, loop: true }),
+  const sound = show({ sfx: ctx.audio?.sfx ?? 0.7, bgm: ctx.audio?.bgm ?? 0.5 }),
     store = ctx.storage;
   const saved = store?.get('opt:wordbuzz') || {},
     myLook = ctx.player?.look === 'ren' ? 'ren' : 'mio',
@@ -72,6 +72,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const touch = () => sound.unlock();
   host.addEventListener('pointerdown', touch);
+  touch();
   const after = (sec, fn) => { queue.push([now + sec, fn]); queue.sort((a, b) => a[0] - b[0]); };
   // ---- 派手な見せ方 ----
   function shout(html, cls = '', sec = 1) {
@@ -153,7 +154,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     phase = 'menu';
     queue = [];
     fx.replaceChildren();
-    sound.music(false);
+    sound.music('buzz_title');
     people = [null, ...lineup()];
     cup = tourney(people);
     scene.place(cup.alive, 0, now, true);
@@ -187,7 +188,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     started = now;
     fx.replaceChildren();
     queue = [];
-    sound.music(true);
+    sound.music('buzz_game');
     sound.say('welcome');
     stageIntro();
   }
@@ -206,7 +207,6 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     $('.board').style.visibility = 'hidden';
     flash('#fff');
     play('big');
-    play('cheer', 0.7);
     after(k ? 0.5 : 1.6, () => sound.say(R.voice));
     shout(`<b>${R.title}</b><span>${k === 2 ? '一騎打ち！' : `${R.n}人 → ${R.seats}人`}</span><u>${R.need}問正解で${k === 2 ? '優勝' : '勝ち抜け'}！</u>`, 'intro s' + k, 2.9);
     after(3.1, () => { $('.board').style.visibility = ''; scene.frame(0); nextQuestion(); });
@@ -242,10 +242,10 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     $('.actions').replaceChildren();
     ui.querySelectorAll('.tapped').forEach((o) => o.classList.remove('tapped'));
     bar(1, '#19e3ff');
-    play('whoosh', 0.7);
+    play('next');
     const R = cup.rule, point = cup.playing().filter((i) => cup.wins[i] === R.need - 1);
     if (cup.stage === 2 && point.length) { sound.say('point'); shout('MATCH POINT!', 'red', 1.1); }
-    else if (cup.stage < 2 && cup.left() === 1 && !warned) { warned = true; sound.say('lastseat'); play('gasp'); shout('残り1席！', 'red', 1.2); }
+    else if (cup.stage < 2 && cup.left() === 1 && !warned) { warned = true; sound.say('lastseat'); shout('残り1席！', 'red', 1.2); }
     else shout('Q' + count, 'q', 0.8);
     until = now + 1.25;
   }
@@ -400,13 +400,12 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     if (ok) {
       r = cup.correct(spot, points(stage));
       play('yes');
-      play('clap', 0.6);
       scene.react(spot, r.through ? 'through' : 'win', now);
       scene.pulse();
       hud();
       if (r.through && cup.stage < 2) {
         until = now + 3;
-        after(0.75, () => { sound.say(spot ? 'correct' : 'through'); play('crash', 0.6); play('cheer', spot ? 0.4 : 0.9); shout(`<b>${spot ? esc(name(spot)) : 'SAFE!'}</b><span>${spot ? '勝ち抜け！' : '勝ち抜け決定！'}</span>`, spot ? 'safe up' : 'safe mine', 1.5); if (!spot) { confetti(70); flash('#ffd400'); } });
+        after(0.75, () => { sound.say(spot ? 'correct' : 'through'); if (!spot) { play('safe'); play('cheer', 0.55); } shout(`<b>${spot ? esc(name(spot)) : 'SAFE!'}</b><span>${spot ? '勝ち抜け！' : '勝ち抜け決定！'}</span>`, spot ? 'safe up' : 'safe mine', 1.5); if (!spot) { confetti(70); flash('#ffd400'); } });
       } else sound.say('correct');
       shout('○', 'ok', 0.7);
       if (!spot) confetti();
@@ -437,13 +436,13 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     scene.clearFocus();
     $('.board').style.visibility = 'hidden';
     $('.actions').innerHTML = '<div class="battle">残りの席をめぐって激戦中…</div>';
-    play('roll', 0.6);
+    play('roll', 0.7);
     const step = () => {
       if (cup.left() <= 0) return after(0.7, closeStage);
       const i = cup.pickRest();
       cup.fill(i);
       hud();
-      play('slam');
+      play('row');
       scene.react(i, 'through', now);
       shout(`<b>${esc(name(i))}</b><span>勝ち抜け！</span>`, 'safe', 0.75);
       after(0.85, step);
@@ -458,14 +457,14 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     $('.actions').replaceChildren();
     $('.speech').replaceChildren();
     scene.clearFocus();
-    play('gasp');
+    play('stop');
     shout(final ? '決着！' : 'ここまで！', 'red', 0.9);
     after(0.9, () => {
       play('trap');
       sound.say('out');
       out.forEach((i, k) => { scene.react(i, 'drop', now + k * 0.12); $(`[data-c="${i}"]`).classList.add('dead'); });
       shout(out.includes(0) ? '<b>OUT…</b><span>脱落</span>' : `<b>OUT!</b><span>${out.map((i) => '<i>' + esc(name(i)) + '</i>').join('')}</span>`, 'out', 1.7);
-      if (out.includes(0)) { flash('#ff2d55'); after(0.3, () => play('aww')); }
+      if (out.includes(0)) { flash('#ff2d55'); after(1.35, () => play('aww')); }
     });
     after(2.9, () => {
       if (out.includes(0)) { cup.finishAll(); return results(); }
@@ -483,10 +482,11 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     flash('#fff');
     play('fan');
     play('cheer');
-    sound.say(streak > 1 ? 'defend' : 'champ');
+    sound.music(null);
+    after(1.7, () => sound.say(streak > 1 ? 'defend' : 'champ'));
     confetti(110);
     shout(`<b>CHAMPION!</b><span>${streak > 1 ? streak + '連覇達成！' : esc(myName) + ' 優勝！'}</span>`, 'champ', 4.4);
-    for (let k = 1; k < 9; k++) after(k * 0.5, () => { scene.burst(((k * 37) % 7) - 3, 2.6 + (k % 3) * 0.8, -0.6, [0xffd400, 0xff2d55, 0x19e3ff][k % 3]); play('slam', 0.4, 1.3); if (k % 4 === 0) confetti(60); });
+    for (let k = 1; k < 9; k++) after(k * 0.5, () => { scene.burst(((k * 37) % 7) - 3, 2.6 + (k % 3) * 0.8, -0.6, [0xffd400, 0xff2d55, 0x19e3ff][k % 3]); if (k % 4 === 0) confetti(60); });
     after(4.6, results);
   }
   // ---- 結果: 名前・点数・順位 ----
@@ -494,7 +494,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     phase = 'results';
     queue = [];
     fx.replaceChildren();
-    sound.music(false);
+    sound.music(null);
     const table = cup.table(), r = cup.rank[0], won = r === 1, mine = cup.pts[0], bestPts = saved.pts || 0;
     if (streak > best) best = streak;
     if (mine > bestPts) saved.pts = mine;
@@ -508,8 +508,8 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
      <div class="foot">${won ? '<button class="gold again">連覇に挑戦！</button>' : '<button class="gold again">もう一度！</button>'}<button class="words">出た単語</button><button class="bye">終了</button></div></div>`;
     table.forEach((i, k) => { $(`[data-r="${k}"] b`).textContent = name(i); });
     play('roll', 0.5);
-    for (let k = 7; k >= 0; k--) after(0.5 + (7 - k) * 0.27 + (k ? 0 : 0.6), () => { const o = $(`[data-r="${k}"]`); if (!o) return; o.classList.add('shown'); play(k ? 'slam' : 'crash', k ? 0.6 : 0.8, 1 + (7 - k) * 0.05); countUp(o.querySelector('strong'), cup.pts[table[k]]); });
-    after(3.6, () => { $('.table')?.classList.add('over'); play(won ? 'spark' : 'clap'); if (won) confetti(70); });
+    for (let k = 7; k >= 0; k--) after(0.5 + (7 - k) * 0.27 + (k ? 0 : 0.6), () => { const o = $(`[data-r="${k}"]`); if (!o) return; o.classList.add('shown'); play(k ? 'row' : 'big', 1, k ? 1 + (7 - k) * 0.08 : 1); countUp(o.querySelector('strong'), cup.pts[table[k]]); });
+    after(3.6, () => { $('.table')?.classList.add('over'); sound.music('buzz_title'); if (won) play('spark'); if (won) confetti(70); });
     on('.again', () => { if (won) { people = [null, ...lineup()]; } else { streak = 0; people = [null, ...lineup()]; } cup = tourney(people); again(); });
     on('.words', review);
     on('.bye', () => { menu(); });

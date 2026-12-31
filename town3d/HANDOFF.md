@@ -112,7 +112,8 @@
   - タウンチェイスの結果発表 = chase/ceremony.js(名前・点数・順位を下から1人ずつ→表彰台)。点数は match.js の ranking()。表彰台は view.js の podium/cast/podiumOff
   - ワードバズ = 8人の勝ち抜き戦(8→4→2→優勝→連覇)。決まりは buzz/rules.js(STAGES・HEAT・tourney)、会場(3D)は buzz/studio.js、流れは buzz/index.js。前の「相手を選ぶ・5問・4人」はやめた
   - 相手の強さは HEAT の表。変えたら `node tools/sim_buzz.mjs` で突破率を見る。決まりのテストは tests/wordbuzz.mjs
-  - 司会の声・効果音・ワードバズの曲は gamebox/show.js(元は tools/gen_show_sound.py で作った show.mp3・show_loop.mp3)
+  - 司会の声・効果音・ワードバズの曲は gamebox/show.js。音は tools/gen_show_sound.py で作る(show.mp3・buzz_title.mp3・buzz_game.mp3)。元の曲と歓声(ユーザー提供)は assets_gen/show_src/
+  - 音の決まり(12-31 ユーザーの指摘): 雑音から作る歓声・拍手・シンバルは使わない。歓声は本物の録音だけで、自分の勝ち抜け・優勝・1位発表・逆転の始まりだけ。1つの場面は効果音1つ+声まで。タイトルの曲=lucky day、試合=lucky guess、タウンチェイスのタイトル=追跡の曲
   - サムネ assets/gamebox/townchase.webp・wordbuzz.webp は tools/shot_thumbs.mjs で本物の3Dから撮る
 - (2026-12-31) タウンチェイス: 遊んだ指摘で直した(ユーザーと決めた)
   - 鍵は牢屋ではなく「秘密の扉」へ運ぶ。町に12の扉(places.js の DOORS)が最初から立ち、開くのは1つ。場所は逃走者だけに英語で言う。ハンターには「どの見た目の人が鍵を持っているか」とエリアだけ。開くと1人だけ解放

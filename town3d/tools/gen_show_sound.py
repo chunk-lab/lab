@@ -1,5 +1,5 @@
 # 番組の音(ワードバズ・タウンチェイスの結果発表)を前もって作る
-#   python3 tools/gen_show_sound.py → assets/gamebox/show.mp3(効果音と実況)・show_loop.mp3(ワードバズの曲) と src/apps/gamebox/show_data.js
+#   python3 tools/gen_show_sound.py → assets/gamebox/show.mp3(効果音と実況)・buzz_title.mp3・buzz_game.mp3(ワードバズの曲。元は assets_gen/show_src/) と src/apps/gamebox/show_data.js
 import os,json,subprocess,numpy as np,soundfile as sf
 from scipy.signal import butter,sosfilt,fftconvolve
 from kokoro_onnx import Kokoro
@@ -12,61 +12,52 @@ def mix(s,*xs):
     return y
 def rev(x,s=1.2,g=.3): h=N(s)*np.exp(-T(s)*5/s); h/=np.sqrt((h**2).sum()); w=fftconvolve(x,LP(h,5500)); z=np.zeros(len(x)+int(SR*s)); z[:len(x)]=x; z[:len(w)]+=g*w[:len(z)]; return z
 def sweep(s,a,b): t=T(s); return np.sin(2*np.pi*np.cumsum(a*(b/a)**(t/s))/SR)
-saw=lambda f,s,d=0:2*((T(s)*f*(1+d))%1)-1
-def brass(fs,s,att=.03,rel=2.2,cut=3400): t=T(s); return LP(sum(saw(f,s,d) for f in fs for d in(-.004,0,.005)),cut)*np.minimum(1,t/att)*np.exp(-t*rel)*np.minimum(1,(s-t)*25)/len(fs)/2
-kick=lambda:sweep(.32,150,44)*np.exp(-T(.32)*11); snare=lambda s=.2:(HP(N(s),1400)*np.exp(-T(s)*19)*.7+np.sin(2*np.pi*190*T(s))*np.exp(-T(s)*24)*.7); crash=lambda s=2.4:HP(N(s),4200)*np.exp(-T(s)*2.3)*.6
-hat=lambda s=.05:HP(N(s),8000)*np.exp(-T(s)*70)
-def crowd(s,lo=450,hi=3400): n=sum(B(N(s),lo*(1+.25*k),hi)*(1+.5*np.sin(2*np.pi*(2.1+k*1.3)*T(s)+k*2)) for k in range(4)); return n*np.minimum(1,T(s)*5)*np.minimum(1,(s-T(s))*1.2)
-def applause(s):
-    y=np.zeros(int(SR*s))
-    for _ in range(int(210*s)): i=int(rng.uniform(0,s-.03)*SR); c=B(N(.018),900,rng.uniform(3000,6500))*np.exp(-T(.018)*170); y[i:i+len(c)]+=c*rng.uniform(.3,1)
-    return y*np.minimum(1,T(s)*6)*np.minimum(1,(s-T(s))*1.1)
-roll=np.zeros(int(SR*2.7)); t=0
-while t<2.65: v=snare(.12)*(.22+.78*(t/2.65)**1.6); i=int(t*SR); n=min(len(v),len(roll)-i); roll[i:i+n]+=v[:n]; t+=.052
-ding=lambda f,s=.5:(np.sin(2*np.pi*f*T(s))+.4*np.sin(2*np.pi*f*2*T(s))+.15*np.sin(2*np.pi*f*3.01*T(s)))*np.exp(-T(s)*5.5)
-C,E,Gn,A,Bb,Cc,D,F=261.6,329.6,392,440,466.2,523.3,293.7,349.2
+# 雑音で作る音(歓声・拍手・シンバル・風切り)は使わない(2026-12-31 ユーザー「安っぽい・うるさい・ノイズ」)。歓声は本物の録音 cheer.mp3 だけ
+kick=lambda s=.5:sweep(s,120,46)*np.exp(-T(s)*8)
+ding=lambda f,s=.5,d=5.5:(np.sin(2*np.pi*f*T(s))+.22*np.sin(2*np.pi*f*2*T(s))*np.exp(-T(s)*4))*np.minimum(1,T(s)*500)*np.exp(-T(s)*d)
+wood=lambda f,s=.35:(np.sin(2*np.pi*f*T(s))+.35*np.sin(2*np.pi*f*3.93*T(s))*np.exp(-T(s)*40))*np.minimum(1,T(s)*600)*np.exp(-T(s)*13)
+soft=lambda fs,s,d=2,att=.012:sum(sum(np.sin(2*np.pi*f*h*T(s)*(1+e))/h**1.7 for h in(1,2,3,4) for e in(-.0015,.0015)) for f in fs)*np.minimum(1,T(s)/att)*np.exp(-T(s)*d)*np.minimum(1,(s-T(s))*20)/len(fs)
+C,D,E,F,Gn,A,B4,Cc=523.3,587.3,659.3,698.5,784,880,987.8,1046.5
 S={
- 'roll':roll,'crash':mix(2.4,(0,crash()),(0,kick()*1.6),(0,snare(.3))),
- 'slam':rev(mix(.5,(0,kick()*1.5),(0,B(N(.1),500,5000)*np.exp(-T(.1)*40))),.4,.18),
- 'big':rev(mix(2.2,(0,sweep(1.1,120,34)*np.exp(-T(1.1)*3.4)*1.7),(0,crash(2.2)),(0,brass((C,Gn/1,Cc,E*2),1.5)*1.1)),1.3,.35),
- 'fan':rev(mix(4.4,*[(a,brass(f,d,rel=r)) for a,d,f,r in((0,.2,(C,E,Gn),4),(.2,.2,(C,E,Gn),4),(.4,.2,(C,E,Gn),4),(.6,.62,(F,A,Cc),1.6),(1.2,.42,(Gn,Bb*1.06,D*2),2),(1.62,2.7,(C,Gn,Cc,E*2,Gn*2),.75))],(1.62,crash(2.4)),(1.62,kick()*1.6),(0,snare()),(.2,snare()),(.4,snare())),1.2,.3),
- 'cheer':mix(3.4,(0,crowd(3.4)*.55),(0,applause(3.4)*.8)),'clap':applause(2),
- 'aww':LP(sum(saw(f,1.5,0)*np.interp(T(1.5),[0,1.5],[1,.72]) for f in(210,263,318,247)),950)*np.hanning(int(SR*1.5))*.5+crowd(1.5,250,1200)*np.hanning(int(SR*1.5))*.5,
- 'gasp':B(N(.7),600,3800)*np.hanning(int(SR*.7))**1.4,
- 'yes':rev(mix(1.15,(0,ding(1318)),(.13,ding(1047)),(.34,ding(1318)),(.47,ding(1047,.65))),.5,.15),
- 'no':LP(np.sign(np.sin(2*np.pi*112*T(.85)))+np.sign(np.sin(2*np.pi*119*T(.85))),1700)*np.minimum(1,(.85-T(.85))*14)*np.where((T(.85)>.22)&(T(.85)<.3),0,1),
- 'push':mix(.75,(0,kick()*1.2),(0,B(N(.04),1500,7000)*np.exp(-T(.04)*90)*1.2),(.03,(saw(740,.6)+saw(1110,.6))*np.exp(-T(.6)*5)*.28)),
- 'tap':ding(1500,.08)*np.exp(-T(.08)*30),'tick':ding(980,.12)*np.exp(-T(.12)*16),'hint':mix(.5,(0,ding(784,.4)*.7),(.09,ding(1175,.4)*.7)),
- 'whoosh':np.convolve(B(N(.55),400,5200),[1],'same')*np.hanning(int(SR*.55))**2,
- 'trap':rev(mix(1.7,(0,B(N(.18),200,2600)*np.exp(-T(.18)*22)*1.6),(.04,np.sign(np.sin(2*np.pi*60*T(.2)))*np.exp(-T(.2)*16)*.5),(.16,sweep(1.15,1250,170)*np.hanning(int(SR*1.15))*.6),(1.36,kick()*1.5)),.5,.2),
- 'spark':mix(1,*[(i*.05,ding(1568*2**(k/12),.45)*.4) for i,k in enumerate((0,4,7,12,16,19,24))]),
+ 'roll':mix(2.7,*[(k*.09,sweep(.22,130,82)*np.exp(-T(.22)*16)*(.2+.8*(k/28)**1.5)) for k in range(28)]),
+ 'big':rev(mix(1.9,(0,kick(.9)*.9),(0,soft((C/2,Gn/2,C,E),1.8,2.2)*.55)),1,.18),
+ 'place':rev(mix(1.1,(0,soft((E,Gn,Cc),1.1,3.4))),.7,.15),
+ 'fan':rev(mix(3.6,*[(a,soft(f,d,r)) for a,d,f,r in((0,.2,(C,E,Gn),5),(.18,.2,(C,E,Gn),5),(.36,.2,(C,E,Gn),5),(.54,.5,(F,A,Cc),2.2),(1.02,.4,(Gn,B4,D*2),2.4),(1.42,2.1,(C,Gn,Cc,E*2),1.2))],(1.42,kick(.8)*.9)),1.2,.2),
+ 'row':wood(C,.4),
+ 'yes':mix(1.0,(0,ding(1318.5,.5,5)),(.17,ding(1046.5,.8,4.2))),
+ 'safe':rev(mix(1.5,*[(k*.07,ding(f,1.2,3)*.6) for k,f in enumerate((C,E,Gn,Cc))]),.6,.15),
+ 'no':mix(.5,(0,soft((155.6,),.2,3)),(.22,soft((146.8,),.28,4))),
+ 'push':mix(.45,(0,kick(.2)*.5),(0,soft((Gn,Cc),.45,7)*.8)),
+ 'tap':ding(1175,.08)*np.exp(-T(.08)*30),'tick':wood(1046.5,.12),'hint':mix(.4,(0,wood(Gn)),(.09,wood(Cc))),'next':mix(.4,(0,wood(C/2*1.5)),(.1,wood(C))),
+ 'stop':rev(mix(.9,(0,soft((C/2,C/2*1.189),.9,3.5))),.6,.15),
+ 'trap':mix(1.35,(0,sweep(1.1,1000,190)*np.minimum(1,T(1.1)*30)*np.minimum(1,(1.1-T(1.1))*8)*.45),(1.1,kick(.25))),
+ 'aww':mix(1.5,(0,soft((392,),.34,1.5)),(.36,soft((370,),.34,1.5)),(.72,soft((349.2,),.75,2))),
+ 'spark':mix(1.1,*[(k*.06,ding(f,.7,5)*.5) for k,f in enumerate((Cc,E*2,Gn*2,Cc*2))]),
 }
+X=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',R+'/assets_gen/show_src/cheer.mp3','-ac','1','-ar',str(SR),'-f','f32le','-']),np.float32).astype(float)
+S['cheer']=X*np.minimum(1,(len(X)-np.arange(len(X)))/(SR*1.0))
+VOL={'tap':.2,'tick':.3,'row':.42,'next':.25,'hint':.35,'no':.42,'push':.45,'yes':.5,'roll':.5,'stop':.45,'trap':.42,'aww':.42,'spark':.35,'place':.45,'cheer':.6}
 V={'first':'First place!','second':'Second place!','third':'Third place!','results':'Here are the results!','winner':'And the winner is!','welcome':'Welcome to Word Buzz!','stage1':'Stage one! Eight players! Four seats!','stage2':'Stage two! Only two seats!','final':'The final! Head to head!','correct':'Correct!','through':'You are through!','out':'Eliminated!','lastseat':'Last seat!','point':'Match point!','champ':'We have a champion!','defend':'The champion is back!','wrong':'Wrong!','up':"Time's up!"}
 k=Kokoro('/tmp/kk/kokoro-v1.0.int8.onnx','/tmp/kk/voices-v1.0.bin')
 out=[np.zeros(int(SR*.1))]; pos=.1; D_={}
 def put(n,x,v):
     global pos
     x=x/np.abs(x).max()*v; f=200; x[-f:]*=np.linspace(1,0,f); D_[n]=[round(pos,3),round(len(x)/SR,3)]; z=np.zeros(int(SR*.1)); out.extend([x,z]); pos+=(len(x)+len(z))/SR
-for n,x in S.items(): put(n,x,{'tap':.3,'tick':.45,'clap':.6,'gasp':.5,'no':.5,'hint':.5}.get(n,.9))
+for n,x in S.items(): put(n,x,VOL.get(n,.55))
 for n,t in V.items():
-    a,_=k.create(t,voice='am_fenrir',speed=1.08,lang='en-us'); a=np.asarray(a,float); a=np.interp(np.arange(0,len(a),24000/SR),np.arange(len(a)),a); e=np.abs(a)>.012; a=a[max(0,np.argmax(e)-600):len(a)-max(0,np.argmax(e[::-1])-2500)]; a=np.tanh(a/np.abs(a).max()*1.9); put('v_'+n,rev(a,.7,.13),.95)
-sf.write('/tmp/kk/show.wav',np.concatenate(out),SR); subprocess.check_call(['ffmpeg','-y','-v','error','-i','/tmp/kk/show.wav','-b:a','72k','-ac','1',G+'show.mp3'])
-# 曲: 132BPM・16小節。ドラム+ファンクのベース+ブラスの合いの手
-bpm=132; q=60/bpm; L=int(round(64*q*SR)); y=np.zeros(L+SR*2)
-def add(at,x,g=1): i=int(at*q*SR); y[i:i+len(x)]+=x*g
-bassn=lambda f,s:LP(saw(f,s)+.6*np.sign(np.sin(2*np.pi*f*T(s))),760)*np.minimum(1,T(s)*200)*np.exp(-T(s)*5)*np.minimum(1,(s-T(s))*60)
-prog=[55,55,73.4,82.4]*4
-for bar in range(16):
-    b=bar*4; r=prog[bar]
-    for i in range(4): add(b+i,kick(),.95); add(b+i+.5,hat(.12),.32); add(b+i+.25,hat(),.16); add(b+i+.75,hat(),.2)
-    for i in(1,3): add(b+i,snare(),.62)
-    if bar%4==3: [add(b+3+i*.25,snare(.13),.3+.1*i) for i in range(4)]
-    for at,m in((0,1),(.75,1),(1.5,2),(2,1),(2.75,1.498),(3.5,1.782)): add(b+at,bassn(r*m,q*.45),.62)
-    if bar%2==1:
-        for at in(0,.75,1.5): add(b+at,brass((r*4,r*4*1.189,r*4*1.498),q*.42,rel=5,cut=2700),.75)
-    if bar>=8:
-        for i in range(8): add(b+i*.5,ding(r*8*[1,1.189,1.498,1.782,2,1.782,1.498,1.189][i],.2),.12)
-    if bar%8==0: add(b,crash(2),.35)
-y[:SR*2]+=y[L:L+SR*2]; y=np.tanh(y[:L]*.9)*.62; p=int(.3*SR); z=np.concatenate([y[-p:],y,y[:p]]); sf.write('/tmp/kk/sl.wav',z,SR); subprocess.check_call(['ffmpeg','-y','-v','error','-i','/tmp/kk/sl.wav','-b:a','64k','-ac','1',G+'show_loop.mp3'])
-open(R+'/src/apps/gamebox/show_data.js','w').write('// 自動(tools/gen_show_sound.py)。CUE=[始まり, 長さ](秒)、LOOP=くり返す範囲\nexport const CUE = '+json.dumps(D_,separators=(',',':'))+';\nexport const LOOP = [0.3, '+str(round(.3+L/SR,4))+'];\n')
-print(len(D_),'個',round(pos),'秒',[os.path.getsize(G+f)//1024 for f in('show.mp3','show_loop.mp3')],'KB')
+    a,_=k.create(t,voice='am_fenrir',speed=1.08,lang='en-us'); a=np.asarray(a,float); a=np.interp(np.arange(0,len(a),24000/SR),np.arange(len(a)),a); e=np.abs(a)>.012; a=a[max(0,np.argmax(e)-600):len(a)-max(0,np.argmax(e[::-1])-2500)]; a=np.tanh(a/np.abs(a).max()*1.9); put('v_'+n,rev(a,.7,.1),.8)
+sf.write('/tmp/kk/show.wav',np.concatenate(out),SR); subprocess.check_call(['ffmpeg','-y','-v','error','-i','/tmp/kk/show.wav','-b:a','80k','-ac','1',G+'show.mp3'])
+# 曲(ユーザーの曲): 大きさをそろえて小さくするだけ。タイトル=終わりまで流して頭へ、試合=最後まで行かず、同じ和音・同じ拍の所へ戻る
+LOOPS={}
+def tune(name,src,end,back=None,db=-3.6):
+    x=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',R+'/assets_gen/show_src/'+src+'.mp3','-ac','2','-ar',str(SR),'-f','f32le','-']),np.float32).reshape(-1,2).astype(float)
+    if back is not None:   # つなぎ目の拍を、打つ音の並びで細かく合わせる
+        m=x.mean(1); en=lambda c,w=3.: np.maximum(0,np.diff(np.convolve(np.abs(m[int((c-w)*SR):int((c+w)*SR)]),np.ones(220)/220,'same')[::44]))
+        r=en(back); best=max(((float(np.corrcoef(r,en(end+d/1000))[0,1]),d) for d in range(-60,61)),key=lambda v:v[0]); end+=best[1]/1000; print(name,'拍の一致',round(best[0],2),'ずれ',best[1],'ms')
+    a=int((back or 0)*SR); b=int(end*SR); y=x[:b].copy(); f=int(.05*SR)
+    if back is not None: u=np.linspace(0,1,f)[:,None]; y[-f:]=y[-f:]*np.cos(u*np.pi/2)+x[a-f:a]*np.sin(u*np.pi/2)
+    p=int(.3*SR); z=np.concatenate([np.zeros((p,2)),y,x[a:a+p] if back is not None else np.zeros((p,2))])*10**(db/20); z=np.clip(z,-.95,.95)
+    sf.write('/tmp/kk/sl.wav',z,SR); subprocess.check_call(['ffmpeg','-y','-v','error','-i','/tmp/kk/sl.wav','-b:a','80k','-joint_stereo','1',G+name+'.mp3']); LOOPS[name]=[.3,round(.3+a/SR,4),round(.3+b/SR,4)]
+tune('buzz_title','your_lucky_day',58.6); tune('buzz_game','the_lucky_guess',51.86,18.6)
+open(R+'/src/apps/gamebox/show_data.js','w').write('// 自動(tools/gen_show_sound.py)。CUE=[始まり, 長さ](秒)、SONG=曲の[頭, くり返しの始まり, 終わり]\nexport const CUE = '+json.dumps(D_,separators=(',',':'))+';\nexport const SONG = '+json.dumps(LOOPS)+';\n')
+print(len(D_),'個',round(pos),'秒',[os.path.getsize(G+f)//1024 for f in('show.mp3','buzz_title.mp3','buzz_game.mp3')],'KB')
