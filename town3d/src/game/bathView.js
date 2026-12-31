@@ -26,7 +26,7 @@ export function decodeBathPack(ab) {
   return {nv,ni,frames,face:ab.slice(at+8,at+8+faceBytes),mask:ab.slice(at+8+faceBytes)};
 }
 async function readPack(c) {
-  const r=await fetch(urlModels('bath/'+c.asset+'.gz?v=3'));
+  const r=await fetch(urlModels('bath/'+c.asset+'.gz?v=4'));
   if(!r.ok) throw Error('bath '+r.status);
   let ab=await r.arrayBuffer();
   if(new Uint8Array(ab)[0]===31 && new Uint8Array(ab)[1]===139) {
@@ -91,6 +91,7 @@ async function makeActor(id,bath,pair,second) {
   let face,guardImage;
   try {
     face=await decodeFace(pack.face,geometry,false);
+    geometry.setAttribute('bathHead',new THREE.InterleavedBufferAttribute(geometry.attributes.faceArea.data,1,10,false));
     guardImage=await createImageBitmap(new Blob([pack.mask],{type:'image/png'}),{premultiplyAlpha:'none'});
   } catch(error) {
     face?.texture.dispose();face?.texture.image?.close?.();
@@ -102,9 +103,10 @@ async function makeActor(id,bath,pair,second) {
   const mat=decorate(baseMat,face,frame,false,{value:0},guard);
   baseMat.dispose();
   const faceCompile=mat.onBeforeCompile;
-  mat.customProgramCacheKey=()=> 'home-bath-shared-face-v3-'+(bath?(pair?'pair':'single'):'shower');
+  mat.customProgramCacheKey=()=> 'home-bath-shared-face-v4-'+(bath?(pair?'pair':'single'):'shower');
   mat.onBeforeCompile=shader=>{
     faceCompile(shader);
+    shader.vertexShader='attribute float bathHead;\n'+shader.vertexShader;
     // 浴槽の縁補正は元のまま。
     if(bath) shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
         float xx=transformed.x+${pair?'.36':'0.'};
@@ -116,6 +118,12 @@ async function makeActor(id,bath,pair,second) {
           float side=${pair?'.36':'.29'}+max(0.,transformed.y-.6)*1.5;
           transformed.z=clamp(zz,-side,side)+${pair?'.048':'0.'};
         }`);
+    // ゆず・こはるの目元だけ、閉じる側を既存の頭ボーンに寄せて瞳とまぶたのずれを防ぐ。
+    shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+      if(bathHead>0. && faceFrame.x>0. && faceSide*(vFace.x-150.)>=0.) {
+        vec3 head=(bindMatrixInverse*getBoneMatrix(39.)*skinVertex).xyz;
+        transformed=mix(transformed,head,bathHead*(faceFrame.x/508.));
+      }`);
   };
   const mesh=new THREE.SkinnedMesh(geometry,mat), bones=Array.from({length:65},()=>new THREE.Bone());
   const skeleton=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4()));
@@ -210,5 +218,3 @@ export async function createBathView({scene,fixture,ids,bath}) {
   let dead=false;
   return {group,update(dt){if(dead)return;actors.forEach(a=>a.update(dt));water.update(dt);},dispose(){if(dead)return;dead=true;water.dispose();actors.forEach(a=>a.dispose());restore();group.removeFromParent();}};
 }
-
-

@@ -39,7 +39,7 @@ export async function decodeFace(buffer,geometry,mask=false){
 }
 
 // スキニング前の頂点を使い、髪や眼鏡にまぶたの絵が乗らないよう面を限定する。
-export function shaderParts(mask,guard=false) {
+export function shaderParts(mask,guard=false,winkRows=false) {
   const names = mask ? Array.from({length:5},(_,i)=>'faceMask'+i) : [];
   return {
     vertex: `
@@ -76,6 +76,7 @@ export function shaderParts(mask,guard=false) {
         if(faceFrame.w==1. && c.b>c.r+.015 && c.b>c.g+.042 && c.b>.222 && (ax>86.||ax<32.||(y-faceLayout.x<34.&&ax<48.)) && !(ax>92.&&ax<105.&&abs(y-79.)<16.))return c;
         if(vFace.x>0. && vFace.x<300. && y>faceLayout.x && y<faceLayout.x+140.) {
           float row=faceSide*x<0. ? 0. : faceFrame.x;
+          ${winkRows?'if(abs(faceSide)>.5 && row>0.) row+=4.;':''}
           vec2 uv = vec2(vFace.x/300.,((y-faceLayout.x)/140.+row)*180./SHEET_HEIGHT);
           vec4 eyeInk = texture2D(faceSheet,uv);
           c=mix(c,eyeInk.rgb,eyeInk.a${guard?'*texture2D(faceGuard,guardUv).r':''});
@@ -83,8 +84,8 @@ export function shaderParts(mask,guard=false) {
         MOUTH
         return c;
       }
-    `.replace('SHEET_HEIGHT',mask?'900.':'1340.')
-      .replace('MOUTH',mask?'':`
+    `.replace('SHEET_HEIGHT',winkRows?'1620.':mask?'900.':'1340.')
+      .replace('MOUTH',mask||winkRows?'':`
         vec2 lip = (vFace.xy-faceLayout.yz) / vec2(120.,80.);
         if(faceFrame.y>=0. && lip.x>0. && lip.y>0. && lip.x<1. && lip.y<1.) {
           vec2 uv = (vec2(128.,88.)*(lip+vec2(faceFrame.z-1.,faceFrame.y))+vec2(0.,900.))/vec2(384.,1340.);
@@ -98,7 +99,7 @@ export function decorate(original, pack, frame, mask, side, guard=null) {
   const mat = original.clone(), {texture,h} = pack;
   mat.customProgramCacheKey = () => (mask?'town-face-mask-1':'town-face-1')+(guard?'-surface':'');
   mat.onBeforeCompile = shader => {
-    const src = shaderParts(mask,!!guard);
+    const src = shaderParts(mask,!!guard,!!guard && h.winkRows===4);
     if(guard)shader.uniforms.faceGuard={value:guard};
     shader.uniforms.faceSheet = {value:texture};
     shader.uniforms.faceSide = side;
@@ -177,4 +178,3 @@ export function bindFace(ch, model, key, urlOf, studio) {
     material?.dispose();releaseSheet(sheet);voice=null;ch.faceVoice=ch.facePose=null;
   };
 }
-
