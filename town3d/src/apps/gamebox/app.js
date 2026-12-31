@@ -27,7 +27,7 @@ import billiards from './games/billiards.js';
 
 export const EN_GAMES = [buzz, chase, shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race, phrasal, cafetalk];   // チャンクボックスは英語のゲームだけ
 import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
-const STARS = [race, phrasal];   // チャンクボックスの目玉。いちばん上に大きく出す
+const STARS = [race, phrasal, chase, buzz];   // チャンクボックスの目玉。いちばん上に大きく出す
 const artUrl = (() => { try { const u = new URL('gamebox/', document.currentScript?.src || document.baseURI).href, v = window.__APP__?.build || ''; return n => `${u}${n}.webp?v=${encodeURIComponent(v)}`; } catch (e) { return n => `gamebox/${n}.webp`; } })();   // 目玉の絵は、チャンクボックスを開いたときだけ読む
 const CARDS = { id: 'cards', title: 'カード対戦', icon: '🃏', desc: 'ハッタリ男爵・ミイ・ゴンと勝負' };   // カフェから引っ越し(中身は chunkcards)
 export const PLAY_GAMES = [billiards, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)
@@ -51,9 +51,6 @@ const CSS = `
 .gb .card .ic{font-size:34px;line-height:1.1}.gb .card b{display:block;font-size:14px;margin-top:4px}.gb .card small{display:block;font-size:11px;color:#8d7f9e;font-weight:700;margin-top:2px;min-height:2.6em}
 .gb .card .tag{position:absolute;top:8px;right:8px;font-size:10px;font-weight:900;border-radius:999px;padding:2px 7px;color:#fff;background:#b9b0cc}
 .gb .card .tag.ok{background:#55c08a}.gb .card .tag.try{background:#f0a24a}
-.gb [data-g="wordbuzz"]{background:radial-gradient(ellipse at 50% 0,#b04dff,#4524ac 70%);color:#fff;border:2px solid #ffdf53;box-shadow:0 4px 0 #aa4c24}
-.gb [data-g="wordbuzz"] b{font-size:17px;font-weight:1000;color:#ffea70;text-shadow:0 2px #a42551}
-.gb [data-g="wordbuzz"] small{color:white}
 .gb .star{position:relative;display:block;width:100%;aspect-ratio:2/1;margin:0 0 10px;padding:0;border:0;border-radius:20px;overflow:hidden;background:#4b4580 center/cover;box-shadow:0 5px 0 rgba(0,0,0,.3);font:inherit;color:#fff;text-align:left;cursor:pointer}
 .gb .star span{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(20,10,40,.82))}.gb .star b{display:block;font-size:19px;font-weight:900}.gb .star small{display:block;font-size:12px;font-weight:700;opacity:.95}
 .gb .btn{border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:900;color:#fff;background:linear-gradient(160deg,#ffb3c6,#f58aa8);box-shadow:0 3px 0 #d0688a;cursor:pointer}

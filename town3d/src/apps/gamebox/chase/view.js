@@ -143,11 +143,32 @@ export function field(host, town, gltf, map) {
       }
     }
     for (const [id, f] of flying) { f.t += dt; const a = f.a; if (f.t > 1) { flying.delete(id); a.root.visible = false; a.root.rotation.set(0, 0, 0); pool.push(a); continue; } a.root.visible = true; a.root.position.set(f.x + f.dx * f.t * 11, f.y + f.t * (9.5 - 8 * f.t), f.z + f.dz * f.t * 11); a.root.rotation.set(-f.t * 13, f.yaw, 0, 'YXZ'); a.sign.visible = false; }   // やり返されたハンターが飛んでいく
-    for (const o of bursts) { o.t += dt; o.visible = o.t < 1.9; if (!o.visible) continue; const A = o.geometry.attributes.position, s = o.t * (3.6 - o.t) * 3.4; for (let i = 0; i < N; i++) A.setXYZ(i, dir[i][0] * s, dir[i][1] * s - o.t * o.t * 1.6, dir[i][2] * s); A.needsUpdate = true; o.material.opacity = Math.max(0, 1 - o.t / 1.9); }
+    sparks(dt);
     camera.updateProjectionMatrix(); const restore = town.hide(); try { renderer.render(scene, camera); } finally { restore(); }
   }
+  function sparks(dt) {
+    for (const o of bursts) { o.t += dt; o.visible = o.t < 1.9; if (!o.visible) continue; const A = o.geometry.attributes.position, s = o.t * (3.6 - o.t) * 3.4; for (let i = 0; i < N; i++) A.setXYZ(i, dir[i][0] * s, dir[i][1] * s - o.t * o.t * 1.6, dir[i][2] * s); A.needsUpdate = true; o.material.opacity = Math.max(0, 1 - o.t / 1.9); }
+  }
+  // ---- 結果発表: 広場の前の表彰台。上位3人が、呼ばれた順に台へ出てくる ----
+  const PZ = 21, pod = new T.Group(), PLACE = [[0, 1.25], [-1.55, .85], [1.55, .55]]; pod.visible = false; pod.position.set(0, city.groundH(0, PZ), PZ); group.add(pod);
+  { const cols = [0xffc933, 0xdfe7f5, 0xe08a4a]; PLACE.forEach(([x, h], i) => { mesh(new T.BoxGeometry(1.5, h, 1.5), solid(0x1a2b52), x, h / 2, 0, pod); mesh(new T.BoxGeometry(1.56, .12, 1.56), solid(cols[i]), x, h, 0, pod);
+      const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.font = 'italic 900 84px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#' + cols[i].toString(16).padStart(6, '0'); g.fillText(i + 1, 46, 52); mesh(new T.PlaneGeometry(h * .62, h * .62), basic(0xffffff, { map: keep(new T.CanvasTexture(c)), transparent: true }), x, h * .46, .77, pod); }); }
+  const spot = [0, 1, 2].map(i => { const o = mesh(new T.CylinderGeometry(.28, 1.05, 9, 24, 1, true), basic([0xfff0a8, 0xcfe4ff, 0xffd0a0][i], { transparent: true, opacity: .1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), PLACE[i][0], PLACE[i][1] + 4.4, 0, pod); o.visible = false; return o; });
+  let stars = [];
+  function podium(t, dt, shown) {   // shown[i]=その人が台に出た時刻(まだなら undefined)
+    const a = host.clientWidth / Math.max(1, host.clientHeight); if (!a) return; camera.aspect = a; camera.fov = 58; hero.root.visible = jail.visible = doors.visible = key.visible = bag.visible = alarms[0].visible = alarms[1].visible = false; pod.visible = true;
+    for (const f of folk) if (f) f.c.root.visible = false; for (const h of agents.values()) h.root.visible = false;
+    const y = pod.position.y, close = shown[0] != null ? Math.min(1, (t - shown[0]) * 2.2) : 0; camera.position.set(Math.sin(t * .35) * .9 * (1 - close), y + 1.7, PZ + 10.6 - close * .9); camera.rotation.set(0, 0, 0); camera.lookAt(0, y - 1.35, PZ);
+    stars.forEach((s, i) => { const at = shown[i]; spot[i].visible = at != null; if (at == null) { if (s) s.root.visible = false; return; } if (!s) return; const d = t - at, up = d < .45 ? -1.9 * (1 - d / .45) ** 2 : 0, hop = i ? Math.max(0, Math.sin(d * 5)) * (d < 2.4 ? .16 : 0) : Math.abs(Math.sin(d * 4.6)) * .3; s.root.visible = true; s.root.position.set(PLACE[i][0], y + PLACE[i][1] + .06 + up + hop, PZ); s.root.rotation.set(0, 0, 0); if (s.waveAt !== Math.floor(d / 3.4)) { s.waveAt = Math.floor(d / 3.4); s.c?.wave?.(); } s.update(dt, 0); });
+    sparks(dt); camera.updateProjectionMatrix(); const restore = town.hide(); try { renderer.render(scene, camera); } finally { restore(); }
+  }
+  function cast(list) {   // list: ranking() の上位3人
+    for (const f of folk) if (f) tint(f, 0);
+    stars = list.map(p => { if (p.hunter && !p.me) { const h = hunter(p); h.sign.visible = false; h.root.scale.setScalar(.78); return { root: h.root, update: h.update }; } let c; if (p.me && !p.hunter) { c = town.actor(p.self); if (c.root.parent !== group) group.add(c.root); } else if (p.me) { const h = hunter(p); h.sign.visible = false; h.root.scale.setScalar(.78); return { root: h.root, update: h.update }; } else { const f = person({ look: p.look, kind: 'run' }); f.sign.visible = false; c = f.c; } return { c, root: c.root, update: (dt, v) => c.update(dt, v) }; });
+  }
+  function podiumOff() { pod.visible = false; for (const s of stars) if (s) { s.root.visible = false; s.root.scale.setScalar(1); s.root.rotation.set(0, 0, 0); } stars = []; }
   return {
-    draw,
+    draw, podium, cast, podiumOff,
     // 人を1人ずつ用意する(試合の前に、間をあけて)
     async ready(tick) { for (let i = 0; i < LOOKS.length * 2; i++) { const f = person({ look: i >> 1, kind: i & 1 ? 'town' : 'run' }); f.c.root.visible = false; await Promise.race([f.c.glbReady, new Promise(r => setTimeout(r, 6000))]); await new Promise(r => setTimeout(r, 0)); tick?.((i + 1) / 26); } for (let i = agents.size + pool.length; i < 10; i++) { pool.push(spare()); await new Promise(r => setTimeout(r, 0)); tick?.((16 + i) / 26); } },
     boom,

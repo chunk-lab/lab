@@ -67,10 +67,10 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
     if (what === 'ask') { q.block = { until: now + R.block, used: 0, by: p.id }; q.route = 0; stat.blocks++; emit(p.id, 'ally', {}); emit('fx', 'ask', { id: q.id }); report(p, 'touch'); }
     if (what === 'key') { key.by = p; if (key.door < 0) { stat.taken++; const n = map.near(p), far = DOORS.map((d, i) => i).filter(i => { const d = distance(map.at(DOORS[i].at), n); return d >= R.doorMin && d <= R.doorMax; }); key.door = pick(far.length ? far : [0]); } key.tell = now + R.tell; emit('r', 'gotkey', { id: p.id, door: key.door }); emit('h', 'keyman', { look: p.look, area: map.areaOf(p) }); tip(p, 2); }
     if (what === 'door') { if (t.i === key.door) open(p); else { stat.wrong++; key.tried.add(t.i); emit(p.id, 'locked', {}); emit('h', 'report', { area: map.areaOf(p), why: 'alarm' }); tip(p, 2); } }
-    if (what === 'alarm') { mission.state = 'done'; emit('r', 'done', { kind: 'alarm', id: p.id }); for (const h of hunters()) { h.stamina = 0; h.spent = true; h.stun = now + 15; } emit('h', 'jam', {}); reward(p); }
+    if (what === 'alarm') { mission.state = 'done'; p.deeds = (p.deeds || 0) + 1; emit('r', 'done', { kind: 'alarm', id: p.id }); for (const h of hunters()) { h.stamina = 0; h.spent = true; h.stun = now + 15; } emit('h', 'jam', {}); reward(p); }
     if (what === 'decoy') { mission.missed = true; emit(p.id, 'wrong', {}); report(p, 'alarm'); }
     if (what === 'bag') { mission.by = p; emit('r', 'bag', { id: p.id }); }
-    if (what === 'deliver') { mission.state = 'done'; reveal = now + 60; emit('r', 'done', { kind: 'bag', id: p.id }); reward(p); }
+    if (what === 'deliver') { mission.state = 'done'; reveal = now + 60; p.deeds = (p.deeds || 0) + 1; emit('r', 'done', { kind: 'bag', id: p.id }); reward(p); }
   }
   function reward(p, out = true) {   // 助けた人・ミッションをやりとげた人: 煙玉をもらい、いちばん近い機械のハンターが1体いなくなる
     const h = !out ? null : hunters().filter(h => !humans.has(h.id)).sort((a, b) => distance(a, p) - distance(b, p))[0]; p.stamina = p.max; p.spent = false; p.smoke = 1; emit(p.id, 'smoke', {});   // 煙玉を1つもらう: 次に捕まりそうな時、1回だけすり抜ける
@@ -94,6 +94,7 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
   // ---- 最後の逆転: 残った逃走者が、ハンターを追い回す ----
   function reverse() {
     const rs = runners(); won = role ? !rs.length : P[0].st === 'free'; if (!rs.length || (!role && !won)) { over = true; emit('a', 'end'); return; }
+    for (const p of rs) p.stay = true;
     rev = now + R.rev; key = null; if (mission) { mission.state = 'over'; mission = null; } later.length = 0;
     for (const p of P) { if (p.kind === 'town') { p.turnAt = 0; p.block = null; } p.target = null; p.stun = p.slow = 0; p.spent = false; p.stamina = p.max; p.mode = 'patrol'; p.goal = null; p.hunted = false; p.safe = 0; }
     if (!role) while (hunters().length < R.revCrowd) crowd(); emit('r', 'reverse', { n: rs.length }); emit('h', 'reverse', { n: rs.length });
@@ -233,6 +234,11 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
     else if (!humans.has(key.by.id) && !key.by.task) { const p = key.by; p.task = { pos: () => key?.by === p ? map.at(DOORS[key.door].at) : null, until: now + 120, r: 2 }; }
     if (key.by && now > key.tell) { key.tell = now + R.tell; emit('h', 'keyman', { look: key.by.look, area: map.areaOf(key.by) }); tip(key.by, 1); }
   }
+  // 点数と順位。逃走者: 逃げた秒数×10・助けた/戻した1回1000・ミッション1000・時間まで残る3000・やり返し1体300 / ハンター: 確保1500・町人100
+  function ranking() {
+    const pts = p => p.kind === 'run' ? Math.round((p.alive || 0) * 10) + p.saves * 1000 + (p.deeds || 0) * 1000 + (p.stay ? 3000 : 0) + (p.back || 0) * 300 : p.tags * 1500 + p.touches * 100;
+    return P.filter(p => p.kind === 'run' || (role && p.id >= RUNNERS + TOWN && p.id < RUNNERS + TOWN + 2)).map(p => ({ id: p.id, look: p.look, hunter: p.kind !== 'run', me: humans.has(p.id), pts: pts(p), state: p.kind !== 'run' ? `確保 ${p.tags}人` : p.stay ? '逃げ切り！' : p.st === 'free' ? '逃走中' : `${Math.floor((p.alive || 0) / 60)}分${Math.floor((p.alive || 0) % 60)}秒` })).sort((a, b) => b.pts - a.pts || b.me - a.me);
+  }
   function step(cmd = {}) {
     if (over) return; now += DT;
     if (rev) return stepRev(cmd);
@@ -251,7 +257,7 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
     }
     const hs = hunters(), rs = runners();
     for (const r of rs) {
-      r.danger = 99; r.hunted = false; for (const h of hs) { const d = distance(h, r); if (d < r.danger) r.danger = d; if (h.target === r) r.hunted = true;
+      r.alive = (r.alive || 0) + DT; r.danger = 99; r.hunted = false; for (const h of hs) { const d = distance(h, r); if (d < r.danger) r.danger = d; if (h.target === r) r.hunted = true;
         if (d <= R.reach && now > r.safe && now > h.stun && (h.target === r || r.speed > 3 || !humans.has(h.id) && d < .9) && map.clear(h, r) && Math.abs(wrap(bearing(h, r) - h.yaw)) < 1.1) { h.lock = h.lock?.r === r ? h.lock : { r, t: now + .2 }; if (now >= h.lock.t) { h.lock = null; grab(h, r); break; } } else if (h.lock?.r === r) h.lock = null; }
       // この50秒間、今いる所から25m以内にしかいなかったら通報(エリアの境界で行き来しても、狭ければ同じ)。追われている間は数えない
       if (now >= r.mark) { r.mark = now + 2;
@@ -269,5 +275,5 @@ export function game(map, { duration = 600, role = 0, spawn, seed = 1, seats = [
     // 牢屋の中の人には、ハンターの無線が聞こえてしまう(いま危ない仲間の場所)
     const inn = P.find(q => humans.has(q.id) && q.kind === 'run' && q.st === 'jail'); if (inn && now > quizAt) { let b = null, bd = 60; for (const r of runners()) for (const h of hunters()) { const d = distance(r, h); if (d < bd) { bd = d; b = r; } } if (b) { quizAt = now + 13; inn.quiz = { area: map.areaOf(b), id: b.id, end: now + 11 }; emit(inn.id, 'overhear', { area: inn.quiz.area }); } } }
   function warn(p, area) { const z = p.quiz; if (!z || now > z.end) return; p.quiz = null; const ok = z.area === area; emit(p.id, 'warned', { ok, area: z.area }); if (ok) { const r = P[z.id]; r.flee = now + 4; r.brave = 1; p.saves++; if (key && !key.by) key.ask = Math.min(key.ask || 0, now); } }
-  return { players: P, events, step, stat, targetOf, runners, hunters, duration, plan, get time() { return now; }, get done() { return over; }, get key() { return key; }, get keysLeft() { return keysLeft; }, get mission() { return mission; }, get last() { return last; }, get rev() { return rev; }, get won() { return won; }, get reveal() { return reveal > now; } };
+  return { ranking, players: P, events, step, stat, targetOf, runners, hunters, duration, plan, get time() { return now; }, get done() { return over; }, get key() { return key; }, get keysLeft() { return keysLeft; }, get mission() { return mission; }, get last() { return last; }, get rev() { return rev; }, get won() { return won; }, get reveal() { return reveal > now; } };
 }

@@ -16,6 +16,9 @@ import {
   hintTime,
   spell,
   leaders,
+  STAGES,
+  lineup,
+  tourney,
 } from '../src/apps/gamebox/buzz/rules.js';
 const words = new Set();
 for (const level of [1, 2, 3]) {
@@ -141,4 +144,28 @@ assert.equal(
 );
 assert(readingTime(0, 'A pet that barks.') + think(residents[3], () => 0, 0) > 7);
 assert(hintTime(0) > hintTime(3));
+{
+  // 勝ち抜き戦: 8→4→2→1。順位は1〜8が1人ずつ
+  const people = [null, ...lineup()];
+  assert.equal(new Set(people).size, 8);
+  for (let k = 0; k < 200; k++) {
+    const c = tourney(people);
+    if (k % 2) c.finishAll();
+    else
+      for (const s of STAGES) {
+        assert.equal(c.alive.length, s.n);
+        for (let q = 0; q < s.need; q++) assert.equal(c.correct(0, 50).through, q === s.need - 1);
+        while (c.left() > 0) c.fill(c.pickRest());
+        const out = c.close();
+        assert.equal(out.length, s.n - s.seats);
+        assert(!out.includes(0));
+        assert.equal(c.next(), s.seats > 1);
+      }
+    assert.deepEqual(c.rank.slice().sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+    if (!(k % 2)) assert.equal(c.table()[0], 0);
+  }
+  const c = tourney(people);
+  c.cutoff();
+  assert.equal(c.through.length, 4);
+}
 console.log('Word Buzz OK', words.size, 'words');

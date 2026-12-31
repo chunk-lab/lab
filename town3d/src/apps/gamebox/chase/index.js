@@ -6,6 +6,7 @@ import { controls } from './controls.js';
 import { townMap, paint } from './map.js';
 import { sounds, fileURL } from './sound.js';
 import { skin } from './skin.js';
+import { ceremony } from './ceremony.js';
 export default { id: 'townchase', en: true, title: 'タウンチェイス', icon: '🕶️', desc: '英語の無線を聞いて、町じゅうで鬼ごっこ', start };
 const clock = t => Math.floor(Math.ceil(t) / 60) + ':' + String(Math.ceil(t) % 60).padStart(2, '0');
 const TEXT = Object.fromEntries(LINES.map(l => [l[0], l[1]]));
@@ -16,7 +17,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
   const stage = host.querySelector('.stage'), ui = stage.firstElementChild, find = s => ui.querySelector(s), bind = (s, f) => { const e = find(s); if (e) e.onclick = f; };
   const snd = sounds(ctx.audio || {});
   host.chase = { get match() { return match; }, get view() { return view; } };   // 確認用(tools/test_chase.mjs)
-  let map, view, folkReady, stopped = false, mode = 'loading', match, me, input, raf, hideTimer, duration = 600, role = 0, spawn, prev, acc = 0, pending = {}, menuAt = 0, overlay = null, holdUntil = 0;
+  let map, view, folkReady, stopped = false, mode = 'loading', match, me, input, raf, show = null, hideTimer, duration = 600, role = 0, spawn, prev, acc = 0, pending = {}, menuAt = 0, overlay = null, holdUntil = 0;
   let F = {};   // 1試合ぶんの、見せ方の覚え書き
   const vertical = () => !matchMedia('(orientation:landscape) and (pointer:coarse)').matches;
   const el = (cls, html, parent = find('.hud')) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent?.append(d); return d; };
@@ -182,18 +183,12 @@ function start({ host, town, ctx, enter, exit, finish }) {
     if (!match.rev && !F.count && left <= 10) { F.count = true; snd.say(['count'], true); } if (!match.rev && left <= 10 && Math.ceil(left) !== F.sec) { F.sec = Math.ceil(left); if (F.sec > 0) { snd.play('tick', 1); big(F.sec, '', F.sec < 4 ? 'red' : 'gold', .8); } }
   }
   function result(early) {
-    if (mode === 'result') return; mode = 'result'; input?.stop(); input = null; const left = match.runners().length, won = !early && match.won, pows = F.pow || 0, KEY = 'chase:' + (role ? 'hunter' : 'runner'), old = ctx.storage?.get?.(KEY) || 0, score = role ? me.tags : won ? pows : 0, best = score > old; if (best) try { ctx.storage.set(KEY, score); } catch { } snd.music(null); snd.hush(); snd.play(won ? 'win' : 'lose'); 
+    if (mode === 'result') return; mode = 'result'; input?.stop(); input = null; const left = match.runners().length, won = !early && match.won, pows = F.pow || 0, KEY = 'chase:pts:' + (role ? 'hunter' : 'runner'), bestPts = ctx.storage?.get?.(KEY) || 0, mine = match.ranking().find(p => p.me).pts, record = mine > bestPts; if (record) try { ctx.storage.set(KEY, mine); } catch { }
     const inside = match.players.filter(p => p.kind === 'run' && p.st !== 'free').length, heard = [...F.heard.values()].filter(h => !['start'].includes(h.keys[0])).slice(-14).reverse();
     finish({ seconds: match.time, role: role ? 'hunter' : 'runner', won, tags: me.tags, missions: match.plan.filter(m => m.state === 'done' && m.kind !== 'avoid').length });
-    const free = role ? 0 : me.caught ? '捕まった回数　' + me.caught : '一度も捕まらなかった！';
-    sheet(`<span class="stamp">TIME　${clock(match.time)}</span><div class="result ${won ? '' : 'bad'}">${role ? (won ? 'ALL CAUGHT' : 'TIME UP') : won ? 'ESCAPED' : 'CAUGHT'}</div>
-     <h2>${role ? (won ? '全員確保！' : `${inside}人を確保、${left}人が逃走成功`) : won ? '逃げ切った！' : '逃げ切れなかった…'}</h2>
-     ${won && !role ? `<p style="font-size:20px">💥 やり返した　<strong>${pows}体</strong></p>` : ''}${best && score ? '<p style="color:var(--gold);font-size:17px">★ 自己ベスト更新！</p>' : old ? `<p class="note">自己ベスト　${old}${role ? '人' : '体'}</p>` : ''}
-     <p>${role ? `自分で確保　${me.tags}人　／　町人に触った　${me.touches}回` : `${free}　／　人助け　${me.saves}回　／　逃げ切った人　${left}人`}</p>
-     ${heard.length ? `<b>聞こえた英語（押すともう一度）</b><div class="heard">${heard.map((h, i) => `<button data-h="${i}">${h.en}<br><small>${h.ja}</small></button>`).join('')}</div>` : ''}
-     <div class="row"><button class="leave">終了</button><button class="go retry">もう一度</button></div>`);
-    for (const b of ui.querySelectorAll('[data-h]')) b.onclick = () => snd.say(heard[+b.dataset.h].keys, true);
-    bind('.retry', menu); bind('.leave', exit);
+    snd.music(null); snd.hush(); find('.hud')?.remove(); overlay?.remove(); overlay = null; view.reset();
+    const list = match.ranking(), my = list.find(p => p.me); for (const p of list) { p.name = p.me ? ctx.player?.name || 'あなた' : p.hunter ? 'ハンター' : LOOKS[p.look].name; p.key = p.hunter ? null : p.me ? (ctx.player?.look === 'ren' ? 'self_ren' : 'self_mio') : LOOKS[p.look].key; p.self = ctx.player?.look === 'ren' ? 'self:ren' : 'self:mio'; }
+    show = ceremony({ ui, view, snd, list, my, won, title: role ? (won ? 'ALL CAUGHT!' : 'TIME UP!') : won ? 'ESCAPED!' : 'GAME OVER', heard, notes: [won && !role ? `やり返した ${pows}体` : role ? `確保 ${me.tags}人` : `逃げた時間 ${clock(me.alive || 0)}`, me.saves && !role ? `人助け ${me.saves}回` : '', record ? '★ 自己ベスト更新！' : bestPts ? `自己ベスト ${bestPts.toLocaleString()}点` : ''].filter(Boolean), again: () => { show = null; view.podiumOff(); menu(); }, leave: exit, replay: h => snd.say(h.keys, true) });
   }
   function loop(now) {
     if (stopped) return; const dt = Math.min(.25, Math.max(0, (now - prev) / 1000)); prev = now;
@@ -202,7 +197,7 @@ function start({ host, town, ctx, enter, exit, finish }) {
       if (now > holdUntil) { acc += dt; while (acc >= DT && !match.done) { const c = { ...input.sample(DT), ...pending }; pending = {}; if (overlay && !overlay.jail) { c.x = c.y = 0; } if (match.rev) c.run = true; match.step({ [me.id]: c }); acc -= DT; } }
       find('.dash').classList.toggle('on', input.running); tick(); F.shake = Math.max(0, F.shake - dt);
       const t = match.time; view.draw(match, me.id, input.pitch, Math.min(dt, .1), { shake: F.shake }); if (match.done) result();
-    } else if (mode === 'menu' && !document.hidden && now - menuAt > 65) { view.draw(null, 0, 0, Math.min((now - menuAt) / 1000, .15)); menuAt = now; }
+    } else if (mode === 'menu' && !document.hidden && now - menuAt > 65) { view.draw(null, 0, 0, Math.min((now - menuAt) / 1000, .15)); menuAt = now; } else if (mode === 'result' && show && !document.hidden) show.frame(Math.min(dt, .1));
     raf = requestAnimationFrame(loop);
   }
   const visibility = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', visibility);

@@ -108,6 +108,12 @@
   - 道順・見通し・探す場所は、前もって作った表 assets/gamebox/chase_map.json を引くだけ(試合中に計算しない)。町の建物・木・置物を動かしたら `node build.mjs && node tools/gen_chase.mjs`(約4分)で作り直す
   - 英語の文を変えたら tools/gen_chase_voice.py(Kokoro)。曲を変えたら tools/gen_chase_sound.py 普通.mp3 追跡.mp3(元の曲は assets_gen/chase_src/)
   - 難しさを変えたら tools/sim_chase.mjs で勝率を見る。点検は tests/chase.mjs、画面は tools/test_chase.mjs(ROLE=1 でハンター側)。「ミッションや人助けをする人が、しない人より負けやすい」にならないこと
+- (2026-12-31) チャンクボックス: 結果発表・ワードバズ作り直し・サムネ(ユーザーの指示)
+  - タウンチェイスの結果発表 = chase/ceremony.js(名前・点数・順位を下から1人ずつ→表彰台)。点数は match.js の ranking()。表彰台は view.js の podium/cast/podiumOff
+  - ワードバズ = 8人の勝ち抜き戦(8→4→2→優勝→連覇)。決まりは buzz/rules.js(STAGES・HEAT・tourney)、会場(3D)は buzz/studio.js、流れは buzz/index.js。前の「相手を選ぶ・5問・4人」はやめた
+  - 相手の強さは HEAT の表。変えたら `node tools/sim_buzz.mjs` で突破率を見る。決まりのテストは tests/wordbuzz.mjs
+  - 司会の声・効果音・ワードバズの曲は gamebox/show.js(元は tools/gen_show_sound.py で作った show.mp3・show_loop.mp3)
+  - サムネ assets/gamebox/townchase.webp・wordbuzz.webp は tools/shot_thumbs.mjs で本物の3Dから撮る
 - (2026-12-31) タウンチェイス: 遊んだ指摘で直した(ユーザーと決めた)
   - 鍵は牢屋ではなく「秘密の扉」へ運ぶ。町に12の扉(places.js の DOORS)が最初から立ち、開くのは1つ。場所は逃走者だけに英語で言う。ハンターには「どの見た目の人が鍵を持っているか」とエリアだけ。開くと1人だけ解放
   - 試合中は日本語訳・地図の印・光の柱を出さない(英語が要らなくなるため)。日本語は結果の画面。追いかけっこの最中にクイズ・選択肢を出さない(牢屋の中だけ可)

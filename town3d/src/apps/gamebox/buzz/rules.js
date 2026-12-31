@@ -1,6 +1,6 @@
 export const residents = [
   // recall tier, reaction range (s), rash guess rate, specialty
-  ['mii', 'ミイ', 1, 2.1, 4.1, 0.16, 'n', '名詞が得意。たまに勘で押す！', 'やったにゃ！', 'あれれ？'],
+  ['mii', 'ミイ', 1, 2.1, 4.1, 0.16, 'n', '名詞が得意。たまに勘で押す！', '正解です、うれしい！', 'あら、残念です'],
   ['hana', 'はな', 1, 1.6, 3.6, 0.045, 'adj', 'じっくり考える形容詞派', 'わかった！', '惜しかったなぁ'],
   ['sora', 'そら', 2, 1.1, 3.1, 0.1, 'v', '動詞を見たら即勝負！', 'よしっ！', 'しまった！'],
   [
@@ -28,6 +28,13 @@ export const residents = [
     '正解ですね',
     '勉強になります',
   ],
+  ['yuzu', 'ゆず', 1, 1.7, 3.8, 0.06, 'n', '落ち着いて待つタイプ', '当たりました！', 'はずれちゃった'],
+  ['maru', 'マル', 1, 1.5, 3.7, 0.12, 'n', '物の名前に強い', 'まいどあり！', 'まいったなあ'],
+  ['choco', 'チョコ', 1, 1.2, 3.4, 0.24, 'v', 'ひらめき勝負。よく外す', 'ウケた！', 'スベった！'],
+  ['suna', '潮見', 2, 1.6, 3.3, 0.04, 'v', 'あわてず、よく当てる', 'お、釣れたな', '逃げられたか'],
+  ['luna', 'ルナ', 2, 1.2, 3.1, 0.1, 'adj', '形容詞を見ぬく', '見えていたわ', '読みちがえたわ'],
+  ['koharu', 'こはる', 3, 1.3, 2.9, 0.03, 'v', 'どの品詞も手ごわい', 'よくできました', '復習ですね'],
+  ['tetsu', '哲学者', 3, 1.8, 3.4, 0.02, 'n', '遅いが、ほぼ外さない', '真理であるな', 'それもまた学び'],
 ].map(([id, name, tier, min, max, risk, fav, style, yes, no]) => ({
   id,
   name,
@@ -127,11 +134,11 @@ export function think(cpu, rand = Math.random, level = 2) {
   return [2.75, 1.85, 0.8, 0.45][level] + cpu.min * 0.8 + rand() * (cpu.max - cpu.min);
 }
 // No answer or definition is passed in. Each seat gets one decision per timed hint.
-export function decide(cpu, stage, level, part, mask, rand = Math.random) {
+export function decide(cpu, stage, level, part, mask, rand = Math.random, boost = 1) {
   const shown = mask.filter(Boolean).length;
   const ratio = stage ? shown / Math.max(1, mask.length) : Math.min(0.5, shown * 0.12);
   const base = recall[cpu.tier - 1][Math.min(4, stage)] * (cpu.fav === part ? 1.22 : 1);
-  const recallChance = (base + ratio * 0.32) * [0.44, 0.65, 0.84, 0.92][level];
+  const recallChance = (base + ratio * 0.32) * [0.44, 0.65, 0.84, 0.92][level] * boost;
   const rash = (0.018 + cpu.risk * 0.42) * (1 - 0.65 * ratio);
   const roll = rand();
   if (roll < recallChance) return 'know';
@@ -162,6 +169,82 @@ export function guess(bank, part, mask, stage, tried, rand = Math.random) {
     if (part === p && !tried.has(word) && fits(mask, word, stage > 0)) return word;
   }
   return '';
+}
+// ---- 勝ち抜き戦 ----
+// seats=次へ進める人数、need=勝ち抜けに要る正解の数、bonus=点数の倍率、max=この問題数で打ち切り
+export const STAGES = [
+  { title: 'STAGE 1', n: 8, seats: 4, need: 1, bonus: 1, max: 12, voice: 'stage1' },
+  { title: 'STAGE 2', n: 4, seats: 2, need: 2, bonus: 2, max: 10, voice: 'stage2' },
+  { title: 'FINAL', n: 2, seats: 1, need: 3, bonus: 3, max: 9, voice: 'final' },
+];
+// 相手の手ごわさ(tools/sim_buzz.mjs で合わせた表)。crowd=1回のヒントで考える人数、boost=思い出しやすさ、quick=考える時間の倍率
+const HEAT = [{ crowd: 6, boost: 1.9, quick: 0.8 }, { crowd: 3, boost: 2.3, quick: 0.72 }, { crowd: 1, boost: 3.1, quick: 0.6 }];
+export const heat = (stage, streak) => ({ crowd: HEAT[stage].crowd, boost: HEAT[stage].boost * (1 + Math.min(1, streak * 0.12)), quick: HEAT[stage].quick * Math.max(0.6, 1 - streak * 0.06) });
+export function lineup(rand = Math.random) {   // 対戦相手7人
+  const a = residents.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, 7);
+}
+export function tourney(people, rand = Math.random) {   // people[0] があなた(null)。番号はずっと同じ
+  let stage = 0,
+    alive = people.map((_, i) => i),
+    through = [];
+  const wins = people.map(() => 0),
+    pts = people.map(() => 0),
+    rank = people.map(() => 0),
+    S = () => STAGES[stage],
+    playing = () => alive.filter((i) => !through.includes(i)),
+    left = () => S().seats - through.length;
+  function correct(i, base) {
+    const gain = base * S().bonus;
+    pts[i] += gain;
+    wins[i]++;
+    const t = wins[i] >= S().need;
+    if (t) through.push(i);
+    return { gain, through: t, closed: left() <= 0 };
+  }
+  const strength = (i) => (people[i]?.tier || 1) + wins[i] * 1.5;
+  function pickRest() {   // あなたが先に抜けた後の、残りの席(強い人ほど入りやすい)
+    const c = playing(),
+      sum = c.reduce((a, i) => a + strength(i), 0);
+    let r = rand() * sum;
+    for (const i of c) if ((r -= strength(i)) <= 0) return i;
+    return c[c.length - 1];
+  }
+  function fill(i) {
+    wins[i] = S().need;
+    pts[i] += (20 + 10 * Math.floor(rand() * 3)) * S().bonus;
+    through.push(i);
+  }
+  function cutoff() {   // 打ち切り: 正解数 → 点数の順
+    for (const i of playing().sort((a, b) => wins[b] - wins[a] || pts[b] - pts[a] || rand() - 0.5)) if (left() > 0) through.push(i);
+  }
+  function close() {   // 席が埋まった: 残りの人は脱落。順位は、正解数 → 点数の順
+    const out = playing().sort((a, b) => wins[b] - wins[a] || pts[b] - pts[a] || rand() - 0.5);
+    out.forEach((i, k) => (rank[i] = S().seats + k + 1));
+    alive = alive.filter((i) => through.includes(i));
+    if (S().seats === 1) rank[alive[0]] = 1;
+    return out;
+  }
+  function next() {
+    if (stage + 1 >= STAGES.length) return false;
+    stage++;
+    through = [];
+    wins.fill(0);
+    return true;
+  }
+  function finishAll() {   // あなたが負けた後の順位を最後まで決める
+    while (true) {
+      while (left() > 0) fill(pickRest());
+      if (alive.length > S().seats) close();
+      if (!next()) return;
+    }
+  }
+  return { people, wins, pts, rank, correct, pickRest, fill, cutoff, close, next, finishAll, playing, left, get stage() { return stage; }, get rule() { return S(); }, get alive() { return alive; }, get through() { return through; },
+    table: () => people.map((_, i) => i).sort((a, b) => rank[a] - rank[b]) };
 }
 export function leaders(scores) {
   const best = Math.max(...scores);

@@ -1,34 +1,11 @@
 import { loadDict } from '../en_data.js';
+import { portrait } from '../../../ui/portraits.js';
+import { show } from '../show.js';
 import { studio } from './studio.js';
-import { effects } from './audio.js';
-import {
-  residents,
-  levels,
-  poolFor,
-  readingTime as readTime,
-  hintTime,
-  spell,
-  pos,
-  drawSet,
-  points,
-  hintName,
-  reveal,
-  valid,
-  think,
-  decide,
-  share,
-  guess,
-  leaders,
-} from './rules.js';
+import { levels, poolFor, readingTime as readTime, hintTime, spell, pos, drawSet, points, heat, hintName, reveal, valid, think, decide, share, guess, lineup, tourney, STAGES } from './rules.js';
 import { skin } from './skin.js';
-export default {
-  id: 'wordbuzz',
-  title: 'ワードバズ！',
-  icon: '⚡',
-  desc: '住人と早押し英単語',
-  en: true,
-  start,
-};
+// ワードバズ: 8人の勝ち抜き早押し(8→4→2→優勝)。決まりは rules.js、会場は studio.js、音は ../show.js
+export default { id: 'wordbuzz', title: 'ワードバズ！', icon: '⚡', desc: '8人の勝ち抜き早押し英単語', en: true, start };
 const assetBase = new URL('gamebox/', document.currentScript?.src || document.baseURI);
 const cachesByLevel = new Map();
 async function loadBank(lv) {
@@ -67,91 +44,56 @@ async function loadBank(lv) {
   }
 }
 
+const num = (n) => Math.round(n).toLocaleString();
+const TH = ['st', 'nd', 'rd'];
 function start({ host, town, ctx, enter, exit, finish, cancel }) {
   host.className = 'wbz';
-  host.innerHTML =
-    '<style>' +
-    skin +
-    '</style><div class="showtime"><div class="beams"></div><div class="arch"></div><canvas class="stage3"></canvas><div class="arena"></div><div class="fx"></div></div>';
+  host.innerHTML = '<style>' + skin + '</style><div class="showtime"><canvas class="stage3"></canvas><div class="arena"></div><div class="fx"></div></div>';
   const $ = (s) => host.querySelector(s),
     wrap = $('.showtime'),
     ui = $('.arena'),
     fx = $('.fx'),
     scene = studio($('.stage3'), town);
-  const sound = effects(ctx.audio?.sfx ?? 0.6),
+  const sound = show({ sfx: ctx.audio?.sfx ?? 0.7, bgm: ctx.audio?.bgm ?? 0.5, loop: true }),
     store = ctx.storage;
-  const saved = store?.get('opt:wordbuzz') || {};
-  let index = Math.max(
-      0,
-      residents.findIndex((r) => r.id === saved.id),
-    ),
-    level = levels[saved.lv] && Number.isInteger(saved.lv) ? saved.lv : 0;
-  let cpu,
-    phase = 'menu',
-    closed = false,
-    paused = false,
-    frame,
-    last = performance.now(),
-    now = 0,
-    token = 0;
-  let translations,
-    showJapanese = false,
-    delay,
-    dict,
-    players,
-    tried,
-    shared;
-  let scores,
-    deck,
-    round,
-    stage,
-    mask,
-    question,
-    history,
-    typed,
-    deadline,
-    until,
-    thinkAt,
-    missed,
-    botChoice,
-    botAnswer;
-  let cooldown,
-    remaining,
-    interrupted,
-    started,
-    spot,
-    showed,
-    visibleTick,
-    flashUntil,
-    hasPlayer = false;
+  const saved = store?.get('opt:wordbuzz') || {},
+    myLook = ctx.player?.look === 'ren' ? 'ren' : 'mio',
+    myName = ctx.player?.name || 'あなた';
+  let level = levels[saved.lv] && Number.isInteger(saved.lv) ? saved.lv : 0,
+    best = saved.best || 0,
+    streak = 0;
+  let cup, people, translations, dict, deck, question, history = [], lastPts = 0;
+  let phase = 'menu', closed = false, paused = false, frame, last = performance.now(), now = 0, token = 0, until = 0, queue = [];
+  let showJapanese = false, delay, tried, shared, count, stage, mask, typed, deadline, thinkAt, missed, botChoice, botAnswer, cooldown, remaining, interrupted, started, spot, showed, visibleTick, warned;
   const on = (sel, fn) => ($(sel).onclick = fn);
-  const play = (s) => sound.play(s);
-  const who = ctx.player?.look === 'ren' ? 'self:ren' : 'self:mio';
-  const name = (i) => (i ? players[i].name : 'あなた');
-  function touch() {
-    sound.unlock();
-  }
+  const play = (k, v, r) => sound.play(k, v, r);
+  const name = (i) => (i ? people[i].name : myName);
+  const face = (i) => portrait(i ? people[i].id : 'self_' + myLook);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const touch = () => sound.unlock();
   host.addEventListener('pointerdown', touch);
-  function flash(s, d = 0.72) {
-    fx.innerHTML = '<div class="shout">' + s + '</div>';
-    flashUntil = now + d;
+  const after = (sec, fn) => { queue.push([now + sec, fn]); queue.sort((a, b) => a[0] - b[0]); };
+  // ---- 派手な見せ方 ----
+  function shout(html, cls = '', sec = 1) {
+    fx.querySelector('.shout')?.remove();
+    const o = document.createElement('div');
+    o.className = 'shout ' + cls;
+    o.innerHTML = html;
+    fx.append(o);
+    after(sec, () => o.remove());
   }
-  function confetti() {
-    for (let i = 0; i < 52; i++) {
-      const o = document.createElement('i');
-      o.className = 'chip';
-      o.style.cssText =
-        'left:' +
-        Math.random() * 100 +
-        '%;background:' +
-        ['#ffdd39', '#2cf9ff', '#fc3671', '#fff', '#82ff95'][i % 5] +
-        ';--dx:' +
-        (Math.random() * 30 - 15) +
-        'cqw;animation-delay:' +
-        Math.random() * 0.65 +
-        's';
-      fx.append(o);
-    }
+  function flash(color) {
+    const o = document.createElement('div');
+    o.className = 'flash';
+    o.style.background = color;
+    fx.append(o);
+    setTimeout(() => o.remove(), 500);
+  }
+  function confetti(n = 46) {
+    const o = document.createElement('div');
+    o.innerHTML = Array.from({ length: n }, (_, i) => `<i class="chip" style="left:${(i * 37) % 100}%;background:${['#ffd400', '#19e3ff', '#ff2d55', '#fff', '#5dff9b'][i % 5]};--dx:${((i * 13) % 30) - 15}cqw;animation-delay:${(i % 11) * 0.06}s"></i>`).join('');
+    fx.append(o);
+    setTimeout(() => o.remove(), 3200);
   }
   function speak(word) {
     try {
@@ -165,147 +107,122 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   }
   function modal(body) {
     paused = true;
+    sound.sleep(true);
     const d = document.createElement('div');
     d.className = 'veil';
     d.innerHTML = '<div class="paper">' + body + '</div>';
     wrap.append(d);
-    on('.resume', () => {
-      d.remove();
-      paused = false;
-      last = performance.now();
-    });
+    on('.resume', () => { d.remove(); unpause(); });
     return d;
   }
+  function unpause() { paused = false; sound.sleep(false); last = performance.now(); }
   function pause() {
     if (paused || phase === 'menu' || phase === 'results' || closed) return;
-    const d = modal(
-      '<h2>ひとやすみ</h2><button class="gold resume">つづける</button><button class="leaveMatch">対戦をやめる</button>',
-    );
-    on('.leaveMatch', () => {
-      d.remove();
-      paused = false;
-      cancel?.();
-      menu();
-    });
+    const d = modal('<h2>ひとやすみ</h2><button class="gold resume">つづける</button><button class="leaveMatch">対戦をやめる</button>');
+    on('.leaveMatch', () => { d.remove(); unpause(); cancel?.(); menu(); });
   }
-  async function choose(n) {
-    index = (n + residents.length) % residents.length;
-    cpu = residents[index];
-    // Select a rival; the two other seats stay predictable when changing level.
-    players = [null, cpu, residents[index ^ 1], residents[cpu.tier === 2 ? index - 2 : 2 + (index % 2)]];
-    const cur = ++token;
-    $('.pod').innerHTML =
-      '<b>' +
-      cpu.name +
-      '</b>　<span class="stars">' +
-      '★'.repeat(cpu.tier) +
-      '☆'.repeat(3 - cpu.tier) +
-      '</span><div class="tagline">' +
-      cpu.style +
-      '<br>＋ ' +
-      players[2].name +
-      '・' +
-      players[3].name +
-      '</div><div class="bulbs"></div>';
-    $('.dots').innerHTML = residents.map((r, i) => (i === index ? '<b>●</b>' : '●')).join('');
-    const b = $('.start');
+  // ---- 入口 ----
+  async function load() {
+    const cur = ++token, b = $('.start');
     b.disabled = true;
-    b.textContent = dict ? '入場中…' : '辞書を読み込み中…';
+    b.textContent = '出場者が入場中…';
     try {
       const bankId = level || 1;
       const [loaded, ja] = await Promise.all([
         (ctx.wordBuzzBank || loadBank)(bankId),
         ctx.wordBuzzBank ? ctx.wordBuzzJa?.(bankId) : loadBank('ja-' + bankId),
-        ...players.slice(1).map((r, i) => scene.assign(i + 1, r.id)),
-        hasPlayer ? null : scene.assign(0, who),
+        ...people.map((r, i) => scene.assign(i, i ? r.id : 'self:' + myLook)),
       ]);
       if (!loaded?.length) throw Error('辞書が空です');
       if (closed || cur !== token) return;
       dict = poolFor(loaded, level);
       translations = ja;
-      const credit = $('.credit pre');
-      if (credit && ja) credit.textContent = ja.license;
-      hasPlayer = true;
       b.disabled = false;
-      b.textContent = '対戦スタート！';
-      b.onclick = () => {
-        store?.set('opt:wordbuzz', { id: cpu.id, lv: level });
-        enter(begin);
-      };
+      b.textContent = '出場する！';
+      b.onclick = () => { b.disabled = true; store?.set('opt:wordbuzz', { lv: level, best }); streak = 0; enter(begin); };
     } catch (e) {
       if (closed || cur !== token) return;
       b.disabled = false;
       b.textContent = '再読み込み';
-      b.onclick = () => choose(index);
+      b.onclick = load;
     }
   }
+  const chips = () => people.map((_, i) => `<div class="chip2 c${i}" data-c="${i}"><img src="${face(i)}" alt=""><span></span><em></em></div>`).join('');
+  function names() { for (const o of ui.querySelectorAll('[data-c]')) o.querySelector('span').textContent = name(+o.dataset.c).slice(0, cup.alive.length > 4 ? 4 : 9); }
   function menu() {
     phase = 'menu';
+    queue = [];
     fx.replaceChildren();
-    scene.layout(true);
-    wrap.classList.add('select');
-    ui.innerHTML = `<button class="corner back" aria-label="戻る">‹</button><button class="corner help">?</button>
-   <div class="title"><small>★ WORD BUZZ ★</small>ワード<b>バズ！</b></div>
-   <div class="pick"></div><button class="nav left" aria-label="前の相手">‹</button><button class="nav right" aria-label="次の相手">›</button>
-   <div class="pod"></div><div class="dots"></div>
-   <div class="levels">${levels.map((t, i) => '<button data-level="' + i + '" class="' + (level === i ? 'on' : '') + '">' + t + '</button>').join('')}</div>
-   <button class="gold start" disabled>入場中…</button>
-   <div class="caption">４人早押し　全５問</div>`;
+    sound.music(false);
+    people = [null, ...lineup()];
+    cup = tourney(people);
+    scene.place(cup.alive, 0, now, true);
+    scene.frame(0.55);
+    ui.innerHTML = `<div class="shade top"></div><div class="shade low"></div><button class="corner back" aria-label="戻る">‹</button><button class="corner help" aria-label="遊び方">?</button>
+     <div class="title"><small>8 PLAYERS ★ 1 CHAMPION</small><b>WORD</b><b class="z">BUZZ!</b><i>ワードバズ</i></div>
+     <div class="lobby"><div class="road"><span>8人</span><u>▶</u><span>4人</span><u>▶</u><span>一騎打ち</span><u>▶</u><span class="crown">👑優勝</span></div>
+     <div class="chips n8">${chips()}</div>
+     <div class="levels">${levels.map((t, i) => `<button data-level="${i}" class="${level === i ? 'on' : ''}">${t}</button>`).join('')}</div>
+     <button class="gold start" disabled></button><div class="caption">${best ? `最高　<b>${best}連覇</b>` : '正解した人から勝ち抜け！'}</div></div>`;
+    names();
     on('.back', exit);
-    on('.help', () => {
-      const panel =
-        modal(`<h2>ワードバズ！</h2><p>英語の説明と品詞から、英単語が浮かんだら <strong>PUSH</strong>！ 先に押した１人だけが答えられます。「日本語訳」で説明を日本語に切り替えられます。点数や残り時間には影響しません。</p>
-   <p>入門は身近な500語。初級は入門を含む1,500語。どちらもやさしい英文と日本語訳を用意しています。中級・上級では英英辞書の定義に挑戦！</p><p>最初は<strong>50点</strong>。文字数、最後の文字、頭文字、途中の文字の順にヒントが出ます。ヒントごとに10点ずつ下がり、最低10点です。</p>
-   <p>答えは15秒以内に英字キーで入力。間違えると３秒間お休み。入門と初級では、間違えた住人はその問題の間お休みです。位置の合った文字は全員に公開！ 文字数が出る前の「…」は続きが未確定です。同じ語義の別解もヒントに合えば正解です。</p>
-   <p>５問の合計点で勝負。同点なら最大３問の延長戦。★は相手の強さです。</p><p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 中級・上級の定義と同義語を抜粋し、語義・説明・別解を一部変更</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
-      panel.querySelector('pre').textContent = translations?.license || '辞書を読み込み中です。';
-    });
-    const change = (d) => {
-      play('tap');
-      choose(index + d);
-    };
-    on('.left', () => change(-1));
-    on('.right', () => change(1));
-    let sx;
-    const slide = $('.pick');
-    slide.onpointerdown = (e) => {
-      sx = e.clientX;
-      slide.setPointerCapture(e.pointerId);
-    };
-    slide.onpointerup = (e) => {
-      const d = e.clientX - sx;
-      if (Math.abs(d) > 25) change(d < 0 ? 1 : -1);
-    };
-    for (const b of ui.querySelectorAll('[data-level]'))
-      b.onclick = () => {
-        level = +b.dataset.level;
-        $('.levels .on').classList.remove('on');
-        b.classList.add('on');
-        choose(index);
-        play('tap');
-      };
-    choose(index);
+    on('.help', help);
+    for (const b of ui.querySelectorAll('[data-level]')) b.onclick = () => { level = +b.dataset.level; $('.levels .on').classList.remove('on'); b.classList.add('on'); play('tap'); load(); };
+    load();
   }
+  function help() {
+    const d = modal(`<h2>ワードバズ！</h2><p><strong>勝ち抜き戦</strong>　正解した人から次へ進めます。席が埋まったら、残った人はそこで脱落！</p>
+     <p>STAGE 1：8人→4人（1問正解で勝ち抜け）<br>STAGE 2：4人→2人（2問正解）<br>FINAL：一騎打ち（3問先取）</p>
+     <p>英語の説明を見て、単語が浮かんだら <strong>PUSH</strong>！ 先に押した1人だけが、15秒以内に答えられます。間違えると3秒お休み。位置の合った文字は全員に見えます。</p>
+     <p>早く答えるほど高得点（50点から、ヒントごとに10点ずつ下がる）。STAGE 2は2倍、FINALは3倍。優勝すると、連覇に挑戦できます。続けるほど相手が強くなります。</p>
+     <p>入門は身近な500語。初級は1,500語。中級・上級は英英辞書の定義に挑戦。</p>
+     <p class="credit"><a href="https://en-word.net/downloads" target="_blank" rel="noopener">Open English Wordnet 2026</a> · Open English Wordnet Community (derived from Princeton WordNet) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 中級・上級の定義と同義語を抜粋し、語義・説明・別解を一部変更</p><details class="credit"><summary>日本語WordNet 1.1 ／ 利用条件</summary><p>日本語の定義文を抜粋・一部編集し、未対応の訳を追加。</p><pre></pre></details><button class="gold resume">わかった！</button>`);
+    d.querySelector('pre').textContent = translations?.license || '辞書を読み込み中です。';
+  }
+  // ---- 大会の流れ ----
   function begin() {
-    if (closed || phase !== 'menu') return;
-    wrap.classList.remove('select');
-    scene.layout(false);
-    scores = [0, 0, 0, 0];
+    if (closed || (phase !== 'menu' && phase !== 'results')) return;
     history = [];
     deck = drawSet(dict, level);
-    round = 0;
     started = now;
-    ui.innerHTML = `${players.map((r, i) => '<div class="score seat' + i + '"><span>' + name(i) + '</span><b>0</b></div>').join('')}
-   <div class="round"></div><button class="pause" aria-label="一時停止">II</button><div class="speech"></div>
-   <div class="board"><div class="meta"></div><div class="meaning"></div><div class="letters"></div><div class="track"><i></i></div></div>
-   <div class="actions"></div>`;
-    for (const el of ui.querySelectorAll('.score span'))
-      if (el.textContent.length > 5) el.style.fontSize = '2.95cqw';
-    on('.pause', pause);
-    nextRound();
+    fx.replaceChildren();
+    queue = [];
+    sound.music(true);
+    sound.say('welcome');
+    stageIntro();
   }
-  function nextRound() {
-    ++round;
+  function stageIntro() {
+    phase = 'stage';
+    count = 0;
+    warned = false;
+    const R = cup.rule, k = cup.stage;
+    scene.place(cup.alive, k, now, k === 0);
+    scene.frame(1);
+    ui.innerHTML = `<div class="shade top"></div><div class="shade low"></div><div class="hud"><div class="stagename">${R.title}</div><div class="seats"></div><button class="pause" aria-label="一時停止">II</button><div class="chips n${R.n}">${cup.alive.map((i) => `<div class="chip2 c${i}" data-c="${i}"><img src="${face(i)}" alt=""><span></span><em></em></div>`).join('')}</div></div>
+     <div class="speech"></div><div class="board"><div class="meta"></div><div class="meaning"></div><div class="letters"></div><div class="track"><i></i></div></div><div class="actions"></div>`;
+    names();
+    on('.pause', pause);
+    hud();
+    $('.board').style.visibility = 'hidden';
+    flash('#fff');
+    play('big');
+    play('cheer', 0.7);
+    after(k ? 0.5 : 1.6, () => sound.say(R.voice));
+    shout(`<b>${R.title}</b><span>${k === 2 ? '一騎打ち！' : `${R.n}人 → ${R.seats}人`}</span><u>${R.need}問正解で${k === 2 ? '優勝' : '勝ち抜け'}！</u>`, 'intro s' + k, 2.9);
+    after(3.1, () => { $('.board').style.visibility = ''; scene.frame(0); nextQuestion(); });
+  }
+  function hud() {
+    const R = cup.rule;
+    $('.seats').innerHTML = cup.stage === 2 ? '3問先取' : `残り<b>${Math.max(0, cup.left())}</b>席` + Array.from({ length: R.seats }, (_, i) => `<i class="${i < cup.through.length ? 'full' : ''}"></i>`).join('');
+    for (const i of cup.alive) {
+      const o = $(`[data-c="${i}"]`);
+      o.classList.toggle('safe', cup.through.includes(i));
+      o.classList.toggle('me', !i);
+      o.querySelector('em').innerHTML = cup.through.includes(i) ? (cup.stage === 2 ? 'WIN!' : 'SAFE') : R.need > 1 ? '★'.repeat(cup.wins[i]) + '<s>' + '★'.repeat(R.need - cup.wins[i]) + '</s>' : i ? '' : 'YOU';
+    }
+  }
+  function nextQuestion() {
+    ++count;
     phase = 'intro';
     question = deck();
     showJapanese = false;
@@ -314,20 +231,22 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     tried = new Set();
     missed = new Set();
     shared = false;
-    cooldown = [0, 0, 0, 0];
+    cooldown = people.map(() => 0);
     spot = null;
-    $('.round').innerHTML =
-      (round > 5 ? '延長戦' : 'ROUND') + '<b>' + round + (round <= 5 ? ' / 5' : '') + '</b>';
+    scene.clearFocus();
     $('.speech').replaceChildren();
-    $('.meta').textContent = '英単語を当てよう！';
+    $('.meta').innerHTML = '<span>第' + count + '問</span>';
     $('.meaning').textContent = '？';
     $('.meaning').style.fontSize = '';
     $('.letters').textContent = '';
     $('.actions').replaceChildren();
-    ui.querySelectorAll('.score').forEach((o) => o.classList.remove('tapped'));
-    bar(1, '#1786d4');
-    play('intro');
-    flash(round === 5 ? '最終問題！' : round > 5 ? '延長戦！' : '第 ' + round + ' 問', 1.05);
+    ui.querySelectorAll('.tapped').forEach((o) => o.classList.remove('tapped'));
+    bar(1, '#19e3ff');
+    play('whoosh', 0.7);
+    const R = cup.rule, point = cup.playing().filter((i) => cup.wins[i] === R.need - 1);
+    if (cup.stage === 2 && point.length) { sound.say('point'); shout('MATCH POINT!', 'red', 1.1); }
+    else if (cup.stage < 2 && cup.left() === 1 && !warned) { warned = true; sound.say('lastseat'); play('gasp'); shout('残り1席！', 'red', 1.2); }
+    else shout('Q' + count, 'q', 0.8);
     until = now + 1.25;
   }
   function renderDefinition() {
@@ -345,33 +264,18 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     while (meaning.scrollHeight > limit && size > 12) meaning.style.fontSize = --size + 'px';
   }
   function drawHint() {
-    const q = question;
-    const prior = mask.slice();
+    const q = question,
+      prior = mask.slice();
     mask = reveal(q, stage, mask);
-    $('.meta').innerHTML =
-      '<span>' +
-      pos[q.p] +
-      (stage ? '　' + q.word.length + '文字' : '') +
-      '</span>' +
-      (translations?.translations[q.word] ? '<button class="lang"></button>' : '') +
-      '<b>' +
-      points(stage) +
-      ' pt</b>';
-    if ($('.lang'))
-      on('.lang', () => {
-        showJapanese = !showJapanese;
-        renderDefinition();
-        play('tap');
-      });
+    $('.meta').innerHTML = '<span>' + pos[q.p] + (stage ? '　' + q.word.length + '文字' : '') + '</span>' + (translations?.translations[q.word] ? '<button class="lang"></button>' : '') + '<b>' + points(stage) * cup.rule.bonus + '<small>点</small></b>';
+    if ($('.lang')) on('.lang', () => { showJapanese = !showJapanese; renderDefinition(); play('tap'); });
     renderDefinition();
-    if (!stage) {
-      $('.letters').style.setProperty('--cell', Math.min(5.3, 74 / q.word.length) + 'cqw');
-    }
+    if (!stage) $('.letters').style.setProperty('--cell', Math.min(7, 78 / q.word.length) + 'cqw');
     paintLetters(prior);
-    const readingTime = stage ? 0 : readTime(level, q.definition);
-    delay = hintTime(level) + readingTime;
+    const reading = stage ? 0 : readTime(level, q.definition);
+    delay = hintTime(level) + reading;
     deadline = now + delay;
-    plan(now + readingTime);
+    plan(now + reading);
     visibleTick = -1;
     if (stage) play('hint');
   }
@@ -383,38 +287,27 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
       : '分かったら、すぐ押そう！';
   }
   function plan(t) {
-    thinkAt = players.map((c) => (c ? t + think(c, Math.random, level) : Infinity));
+    const H = heat(cup.stage, streak);
+    const c = cup.playing().filter((i) => i && !(level < 2 && missed.has(i))).sort(() => Math.random() - 0.5).slice(0, H.crowd);
+    thinkAt = people.map((p, i) => (c.includes(i) ? t + think(p, Math.random, level) * H.quick : Infinity));
   }
-  function lastHint() {
-    return stage >= 3 && mask.filter((v) => !v).length <= 1;
-  }
+  const lastHint = () => stage >= 3 && mask.filter((v) => !v).length <= 1;
   function ask(fresh) {
     phase = 'ask';
     spot = null;
+    scene.clearFocus();
     $('.speech').replaceChildren();
-    ui.querySelectorAll('.score').forEach((o) => o.classList.remove('tapped'));
+    ui.querySelectorAll('.tapped').forEach((o) => o.classList.remove('tapped'));
     if (fresh) drawHint();
     else {
       paintLetters(mask);
       deadline = now + remaining;
-      if (shared) {
-        // Wait for the player to see the revealed letters. Do not reroll passes.
-        deadline = Math.max(deadline, now + 2.6);
-        shared = false;
-      }
+      if (shared) { deadline = Math.max(deadline, now + 2.6); shared = false; }
       thinkAt = thinkAt.map((t) => Math.max(now + (level < 2 ? 2 : 1), t + now - interrupted));
     }
-    $('.actions').innerHTML =
-      '<div class="next">' +
-      (lastHint() ? 'ラストチャンス！' : '次のヒント　' + hintName[Math.min(4, stage + 1)]) +
-      '</div><button class="push">PUSH!</button><div class="caption">早押しで回答権をゲット</div>';
-    $('.push').onpointerdown = (e) => {
-      e.preventDefault();
-      buzz(0);
-    };
-    $('.push').onclick = (e) => {
-      if (!e.detail) buzz(0);
-    };
+    $('.actions').innerHTML = '<div class="next">' + (lastHint() ? 'ラストチャンス！' : '次のヒント　' + hintName[Math.min(4, stage + 1)]) + '</div><button class="push"><b>PUSH!</b></button>';
+    $('.push').onpointerdown = (e) => { e.preventDefault(); buzz(0); };
+    $('.push').onclick = (e) => { if (!e.detail) buzz(0); };
     syncAsk();
   }
   function bar(fraction, color) {
@@ -423,50 +316,34 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     fill.style.background = color;
   }
   function syncAsk() {
-    const push = $('.push'),
-      wait = cooldown[0] - now;
-    const locked = wait > 0;
+    const push = $('.push'), wait = cooldown[0] - now, locked = wait > 0;
     if (push.disabled !== locked) push.disabled = locked;
-    const label = wait > 0 ? 'お休み ' + Math.ceil(wait) + '秒' : 'PUSH!';
-    if (push.textContent !== label) push.textContent = label;
-    bar((deadline - now) / delay, deadline - now < 1.2 ? '#fa394e' : '#1786d4');
-    if (lastHint() && Math.ceil(deadline - now) !== visibleTick) {
-      visibleTick = Math.ceil(deadline - now);
-      play('tick');
-    }
+    const label = locked ? 'お休み ' + Math.ceil(wait) : 'PUSH!', b = push.firstChild;
+    if (b.textContent !== label) b.textContent = label;
+    bar((deadline - now) / delay, deadline - now < 1.2 ? '#ff2d55' : '#19e3ff');
+    if (lastHint() && Math.ceil(deadline - now) !== visibleTick) { visibleTick = Math.ceil(deadline - now); play('tick'); }
   }
   function buzz(i) {
-    if (phase !== 'ask' || paused || cooldown[i] > now) return;
+    if (phase !== 'ask' || paused || cooldown[i] > now || !cup.playing().includes(i)) return;
     spot = i;
     interrupted = now;
     remaining = Math.max(0.1, deadline - now);
     phase = 'hit';
-    until = now + 0.58;
-    $('.actions').innerHTML = '<div class="reveal">' + name(i) + ' が先に押した！</div>';
-    $('.seat' + i).classList.add('tapped');
+    until = now + 0.62;
+    $('.actions').innerHTML = '<div class="reveal">' + esc(name(i)) + ' が押した！</div>';
+    $(`[data-c="${i}"]`).classList.add('tapped');
     if (!mask.length) $('.letters').textContent = name(i) + ' の回答です！';
-    bar(1, i ? '#ef2866' : '#008be7');
+    bar(1, i ? '#ff2d55' : '#19e3ff');
     scene.react(i, 'buzz', now);
-    flash(i ? name(i) + '！' : '回答権ゲット！', 0.53);
-    play('buzz');
+    play('push');
+    shout(i ? esc(name(i)) + '！' : '回答権ゲット！', i ? 'red' : 'cy', 0.6);
   }
   function typing() {
     phase = 'type';
     typed = '';
     until = now + 15;
     showed = 0;
-    $('.actions').innerHTML =
-      '<div class="typing"><div class="entry"><b></b><span>15</span></div>' +
-      ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
-        .map(
-          (line, i) =>
-            '<div class="keys">' +
-            [...line].map((c) => '<button data-key="' + c + '">' + c + '</button>').join('') +
-            (i === 2 ? '<button class="erase" data-key="Backspace">⌫</button>' : '') +
-            '</div>',
-        )
-        .join('') +
-      '<div class="keys"><button class="skip" data-key="Escape">パス</button><button class="send" data-key="Enter">決定！</button></div></div>';
+    $('.actions').innerHTML = '<div class="typing"><div class="entry"><b></b><span>15</span></div>' + ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((line, i) => '<div class="keys">' + [...line].map((c) => '<button data-key="' + c + '">' + c + '</button>').join('') + (i === 2 ? '<button class="erase" data-key="Backspace">⌫</button>' : '') + '</div>').join('') + '<div class="keys"><button class="skip" data-key="Escape">パス</button><button class="send" data-key="Enter">決定！</button></div></div>';
     for (const b of ui.querySelectorAll('[data-key]')) b.onclick = () => key(b.dataset.key);
     write();
   }
@@ -493,8 +370,7 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     play('tap');
   }
   function judge(value) {
-    const correct = valid(question, mask, value, stage);
-    if (correct) return resolve(value.toLowerCase());
+    if (valid(question, mask, value, stage)) return resolve(value.toLowerCase());
     phase = 'miss';
     const before = mask;
     if (spot) missed.add(spot);
@@ -503,189 +379,209 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     shared = mask.some((c, i) => c && c !== before[i]);
     paintLetters(before);
     until = now + 1.22;
-    bar(1, '#fa394e');
+    bar(1, '#ff2d55');
     play('no');
     scene.react(spot, 'miss', now);
-    $('.actions').innerHTML =
-      '<div class="reveal">' +
-      (value ? '不正解' : spot ? '思い出せない！' : '時間切れ・パス') +
-      '<b>' +
-      value.toUpperCase() +
-      '</b>' +
-      name(spot) +
-      (spot && level < 2 ? ' はこの問題お休み</div>' : ' は３秒お休み</div>');
-    if (value) $('.reveal b').style.fontSize = Math.min(7, 98 / value.length) + 'cqw';
-    if (spot) $('.speech').innerHTML = '<b>' + players[spot].no + '</b>';
-    flash('×', 0.76);
+    $('.actions').innerHTML = '<div class="reveal">' + (value ? '不正解' : spot ? '思い出せない！' : '時間切れ・パス') + '<b>' + value.toUpperCase() + '</b>' + esc(name(spot)) + (spot && level < 2 ? ' はこの問題お休み</div>' : ' は３秒お休み</div>');
+    if (value) $('.reveal b').style.fontSize = Math.min(9, 98 / value.length) + 'cqw';
+    if (spot) $('.speech').innerHTML = '<b>' + people[spot].no + '</b>';
+    shout('×', 'bad', 0.76);
+  }
+  function learn(en) {
+    if (ctx.wordBuzzBank) return;
+    const part = question.p;
+    loadDict(ctx.dictUrl || ctx.params?.dictUrl || undefined).then(({ byW }) => { const ja = byW.get(en)?.ps.find(([p]) => p === part)?.[1]; if (ja) ctx.emit('learn', { kind: 'word', en, ja, src: 'wordbuzz' }); }).catch(() => {});
   }
   function resolve(word) {
-    const correct = !!word,
-      pt = points(stage);
+    const ok = !!word, en = word || question.word;
     phase = 'answer';
-    until = now + 2.9;
-    if (correct) {
-      scores[spot] += pt;
-      $('.seat' + spot + ' b').textContent = scores[spot];
-      scene.react(spot, 'win', now);
+    until = now + 2.4;
+    let r = null;
+    if (ok) {
+      r = cup.correct(spot, points(stage));
       play('yes');
-      flash('○ 正解！', 0.8);
-      confetti();
+      play('clap', 0.6);
+      scene.react(spot, r.through ? 'through' : 'win', now);
+      scene.pulse();
+      hud();
+      if (r.through && cup.stage < 2) {
+        until = now + 3;
+        after(0.75, () => { sound.say(spot ? 'correct' : 'through'); play('crash', 0.6); play('cheer', spot ? 0.4 : 0.9); shout(`<b>${spot ? esc(name(spot)) : 'SAFE!'}</b><span>${spot ? '勝ち抜け！' : '勝ち抜け決定！'}</span>`, spot ? 'safe up' : 'safe mine', 1.5); if (!spot) { confetti(70); flash('#ffd400'); } });
+      } else sound.say('correct');
+      shout('○', 'ok', 0.7);
+      if (!spot) confetti();
     } else {
-      play('no');
-      flash('時間切れ', 0.83);
+      play('no', 0.7);
+      shout('時間切れ', 'bad', 0.83);
     }
-    bar(1, correct ? '#17bc89' : '#9085a2');
-    const en = word || question.word;
-    history.push({
-      en,
-      translation: translations?.translations[question.word],
-      definition: question.definition,
-      side: correct ? spot : -1,
-    });
-    if (!ctx.wordBuzzBank) {
-      const part = question.p;
-      loadDict(ctx.dictUrl || ctx.params?.dictUrl || undefined)
-        .then(({ byW }) => {
-          const ja = byW.get(en)?.ps.find(([p]) => p === part)?.[1];
-          if (ja) ctx.emit('learn', { kind: 'word', en, ja, src: 'wordbuzz' });
-        })
-        .catch(() => {});
-    }
-    $('.speech').innerHTML = correct && spot ? '<b>' + players[spot].yes + '</b>' : '';
+    bar(1, ok ? '#2fe08a' : '#8a93b8');
+    history.push({ en, translation: translations?.translations[question.word], definition: question.definition, side: ok ? spot : -1 });
+    learn(en);
+    $('.speech').innerHTML = ok && spot && !r.through ? '<b>' + people[spot].yes + '</b>' : '';
     $('.letters').textContent = '';
-    $('.actions').innerHTML =
-      '<div class="reveal">' +
-      (correct ? name(spot) + '　＋' + pt + '点' : '正解は…') +
-      '<b>' +
-      en.toUpperCase() +
-      '</b><button class="listen gold">▶ 発音</button></div>';
-    $('.reveal b').style.fontSize = Math.min(7.5, 98 / en.length) + 'cqw';
+    $('.actions').innerHTML = '<div class="reveal">' + (ok ? esc(name(spot)) + '　＋' + r.gain + '点' : '正解は…') + '<b>' + en.toUpperCase() + '</b><button class="listen">▶ 発音</button></div>';
+    $('.reveal b').style.fontSize = Math.min(11, 98 / en.length) + 'cqw';
     on('.listen', () => speak(en));
   }
-  function result() {
-    phase = 'results';
+  function afterAnswer() {
     fx.replaceChildren();
-    const top = leaders(scores),
-      winner = top.includes(0) ? (top.length === 1 ? 1 : 0) : -1;
-    if (winner >= 0) {
-      play('win');
-      confetti();
-    } else play('no');
-    for (const i of top) scene.react(i, 'win', now);
-    finish({
-      min: Math.round((now - started) / 6) / 10,
-      score: scores[0],
-      opp: cpu.id,
-      won: winner > 0,
-      correct: history.filter((q) => q.side === 0).length,
-    });
+    if (count >= cup.rule.max && cup.left() > 0) cup.cutoff();
+    if (cup.left() <= 0) return closeStage();
+    if (cup.through.includes(0)) return fillRest();
+    nextQuestion();
+  }
+  // あなたが先に抜けたら、残りの席は早送り
+  function fillRest() {
+    phase = 'fill';
+    scene.frame(1);
+    scene.clearFocus();
+    $('.board').style.visibility = 'hidden';
+    $('.actions').innerHTML = '<div class="battle">残りの席をめぐって激戦中…</div>';
+    play('roll', 0.6);
+    const step = () => {
+      if (cup.left() <= 0) return after(0.7, closeStage);
+      const i = cup.pickRest();
+      cup.fill(i);
+      hud();
+      play('slam');
+      scene.react(i, 'through', now);
+      shout(`<b>${esc(name(i))}</b><span>勝ち抜け！</span>`, 'safe', 0.75);
+      after(0.85, step);
+    };
+    after(1, step);
+  }
+  function closeStage() {
+    phase = 'close';
+    scene.frame(1);
+    const final = cup.stage === 2, out = cup.close();
+    $('.board').style.visibility = 'hidden';
+    $('.actions').replaceChildren();
     $('.speech').replaceChildren();
-    $('.pause').remove();
-    $('.board').remove();
-    $('.actions').remove();
-    ui.querySelectorAll('.score').forEach((o) => o.classList.remove('tapped'));
-    ui.insertAdjacentHTML(
-      'beforeend',
-      `<div class="results"><h2>${top.length > 1 ? (top.includes(0) ? '同点１位！' : '同点決着！') : name(top[0]) + 'の勝ち！'}</h2>
-   <div>★ あなたの正解　タップで発音 ${translations ? '<button class="lang reviewLang">日本語訳</button>' : ''}</div><div class="review">${history.map((h, i) => '<button data-i="' + i + '"><b>' + h.en + '</b><span>' + h.definition + '</span>' + (h.side === 0 ? '★' : '▶') + '</button>').join('')}</div>
-   <button class="gold again">対戦相手を選ぶ</button><button class="bye">チャンクボックスへ</button></div>`,
-    );
-    for (const b of ui.querySelectorAll('[data-i]')) b.onclick = () => speak(history[+b.dataset.i].en);
-    if ($('.reviewLang')) {
-      let ja = false;
-      on('.reviewLang', () => {
-        ja = !ja;
-        $('.reviewLang').textContent = ja ? '英語に戻す' : '日本語訳';
-        ui.querySelectorAll('[data-i] span').forEach((span, i) => {
-          span.textContent = ja ? history[i].translation || history[i].definition : history[i].definition;
-          span.lang = ja ? 'ja' : 'en';
-        });
-      });
-    }
-    on('.again', menu);
-    on('.bye', exit);
+    scene.clearFocus();
+    play('gasp');
+    shout(final ? '決着！' : 'ここまで！', 'red', 0.9);
+    after(0.9, () => {
+      play('trap');
+      sound.say('out');
+      out.forEach((i, k) => { scene.react(i, 'drop', now + k * 0.12); $(`[data-c="${i}"]`).classList.add('dead'); });
+      shout(out.includes(0) ? '<b>OUT…</b><span>脱落</span>' : `<b>OUT!</b><span>${out.map((i) => '<i>' + esc(name(i)) + '</i>').join('')}</span>`, 'out', 1.7);
+      if (out.includes(0)) { flash('#ff2d55'); after(0.3, () => play('aww')); }
+    });
+    after(2.9, () => {
+      if (out.includes(0)) { cup.finishAll(); return results(); }
+      if (final) return champion();
+      cup.next();
+      stageIntro();
+    });
+  }
+  function champion() {
+    phase = 'champ';
+    streak++;
+    ui.replaceChildren();
+    scene.place([0], 3, now);
+    scene.frame(1);
+    flash('#fff');
+    play('fan');
+    play('cheer');
+    sound.say(streak > 1 ? 'defend' : 'champ');
+    confetti(110);
+    shout(`<b>CHAMPION!</b><span>${streak > 1 ? streak + '連覇達成！' : esc(myName) + ' 優勝！'}</span>`, 'champ', 4.4);
+    for (let k = 1; k < 9; k++) after(k * 0.5, () => { scene.burst(((k * 37) % 7) - 3, 2.6 + (k % 3) * 0.8, -0.6, [0xffd400, 0xff2d55, 0x19e3ff][k % 3]); play('slam', 0.4, 1.3); if (k % 4 === 0) confetti(60); });
+    after(4.6, results);
+  }
+  // ---- 結果: 名前・点数・順位 ----
+  function results() {
+    phase = 'results';
+    queue = [];
+    fx.replaceChildren();
+    sound.music(false);
+    const table = cup.table(), r = cup.rank[0], won = r === 1, mine = cup.pts[0], bestPts = saved.pts || 0;
+    if (streak > best) best = streak;
+    if (mine > bestPts) saved.pts = mine;
+    store?.set('opt:wordbuzz', { lv: level, best, pts: Math.max(mine, bestPts) });
+    lastPts = mine;
+    finish({ min: Math.round((now - started) / 6) / 10, score: mine, opp: people[table[won ? 1 : 0]].id, won, correct: history.filter((q) => q.side === 0).length });
+    if (!won) scene.place([table[0]], 3, now);
+    scene.frame(0.12, -0.8);
+    ui.innerHTML = `<div class="shade top"></div><div class="shade low"></div><div class="rankbig"><b>${r}<sup>${TH[r - 1] || 'th'}</sup></b><span>${won ? (streak > 1 ? streak + '連覇！' : '優勝！') : 'あなたは ' + r + '位'}</span><i>${mine > bestPts && mine ? '★ 自己ベスト更新！' : bestPts ? '自己ベスト ' + num(bestPts) + '点' : ''}</i></div>
+     <div class="table">${table.map((i, k) => `<div class="line r${k + 1} ${i ? '' : 'mine'}" data-r="${k}"><em>${k + 1}</em><img src="${face(i)}" alt=""><b></b><strong>0</strong></div>`).join('')}
+     <div class="foot">${won ? '<button class="gold again">連覇に挑戦！</button>' : '<button class="gold again">もう一度！</button>'}<button class="words">出た単語</button><button class="bye">終了</button></div></div>`;
+    table.forEach((i, k) => { $(`[data-r="${k}"] b`).textContent = name(i); });
+    play('roll', 0.5);
+    for (let k = 7; k >= 0; k--) after(0.5 + (7 - k) * 0.27 + (k ? 0 : 0.6), () => { const o = $(`[data-r="${k}"]`); if (!o) return; o.classList.add('shown'); play(k ? 'slam' : 'crash', k ? 0.6 : 0.8, 1 + (7 - k) * 0.05); countUp(o.querySelector('strong'), cup.pts[table[k]]); });
+    after(3.6, () => { $('.table')?.classList.add('over'); play(won ? 'spark' : 'clap'); if (won) confetti(70); });
+    on('.again', () => { if (won) { people = [null, ...lineup()]; } else { streak = 0; people = [null, ...lineup()]; } cup = tourney(people); again(); });
+    on('.words', review);
+    on('.bye', () => { menu(); });
+  }
+  async function again() {
+    const b = $('.again');
+    const label = b.textContent;
+    b.disabled = true;
+    b.textContent = '入場中…';
+    try { await Promise.all(people.map((p, i) => (i ? scene.assign(i, p.id) : null))); } catch { return menu(); }
+    if (!closed && phase === 'results') { b.disabled = false; b.textContent = label; if (enter) enter(begin); else begin(); }   // きょうの回数が終わっていたら、結果の画面のまま
+  }
+  function countUp(o, to) { let k = 0; const f = () => { k = Math.min(1, k + 0.06); o.textContent = num(to * (1 - (1 - k) ** 3)); if (k < 1 && !closed) requestAnimationFrame(f); }; f(); }
+  function review() {
+    let ja = false;
+    const d = document.createElement('div');
+    d.className = 'veil';
+    const draw = () => { d.innerHTML = `<div class="paper"><h2>出た単語</h2><p>★ あなたの正解　押すと発音</p>${translations ? `<button class="lang rl">${ja ? '英語の説明' : '日本語訳'}</button>` : ''}<div class="review">${history.map((h, i) => `<button data-i="${i}"><b>${h.en}</b><span>${esc(ja ? h.translation || h.definition : h.definition)}</span>${h.side === 0 ? '★' : '▶'}</button>`).join('')}</div><button class="gold shut">閉じる</button></div>`; };
+    draw();
+    wrap.append(d);
+    d.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) speak(history[+b.dataset.i].en); if (e.target.closest('.rl')) { ja = !ja; draw(); } if (e.target.closest('.shut')) d.remove(); };
   }
   function tick() {
-    if (now >= flashUntil && fx.querySelector('.shout')) fx.querySelector('.shout').remove();
+    while (queue.length && queue[0][0] <= now) queue.shift()[1]();
     if (phase === 'intro' && now >= until) return ask(true);
     if (phase === 'ask') {
-      if (now >= deadline) {
-        if (lastHint()) return resolve(null);
-        stage++;
-        return ask(true);
-      }
+      if (now >= deadline) { if (lastHint()) return resolve(null); stage++; return ask(true); }
       syncAsk();
-      for (const i of [1, 2, 3].sort(
-        (a, b) => Math.max(thinkAt[a], cooldown[a]) - Math.max(thinkAt[b], cooldown[b]),
-      )) {
+      for (const i of cup.playing().filter((i) => i).sort((a, b) => Math.max(thinkAt[a], cooldown[a]) - Math.max(thinkAt[b], cooldown[b]))) {
         if (now < thinkAt[i] || now < cooldown[i]) continue;
         thinkAt[i] = Infinity;
         if (level < 2 && missed.has(i)) continue;
-        botChoice = decide(players[i], stage, level, question.p, mask);
-        if (botChoice === 'guess') {
-          botAnswer = guess(dict, question.p, mask, stage, tried);
-          if (!botAnswer) continue;
-        }
-        if (botChoice !== 'pass') {
-          buzz(i);
-          break;
-        }
+        botChoice = decide(people[i], stage, level, question.p, mask, Math.random, heat(cup.stage, streak).boost);
+        if (botChoice === 'guess') { botAnswer = guess(dict, question.p, mask, stage, tried); if (!botAnswer) continue; }
+        if (botChoice !== 'pass') { buzz(i); break; }
       }
     } else if (phase === 'hit' && now >= until) {
       if (!spot) return typing();
       phase = 'cpu';
-      if (botChoice === 'know') botAnswer = spell(players[spot], question.word, mask, level, tried);
+      if (botChoice === 'know') botAnswer = spell(people[spot], question.word, mask, level, tried);
       until = now + 0.95 + botAnswer.length * 0.085;
-      $('.actions').innerHTML = '<div class="reveal">' + name(spot) + ' が回答中<b>•••</b></div>';
+      $('.actions').innerHTML = '<div class="reveal">' + esc(name(spot)) + ' が回答中<b>•••</b></div>';
     } else if (phase === 'cpu' && now >= until) judge(botAnswer);
     else if (phase === 'type') {
-      bar((until - now) / 15, until - now <= 3 ? '#fa394e' : '#008be7');
+      bar((until - now) / 15, until - now <= 3 ? '#ff2d55' : '#19e3ff');
       const left = Math.ceil(until - now);
       if (left <= 0) return judge('');
-      if (left !== showed) {
-        showed = left;
-        $('.entry span').textContent = left;
-        if (left <= 3) play('tick');
-      }
-    } else if (phase === 'miss' && now >= until) {
-      cooldown[spot] = now + 3;
-      ask(false);
-    } else if (phase === 'answer' && now >= until) {
-      fx.replaceChildren();
-      if (round >= 5 && (leaders(scores).length === 1 || round >= 8)) result();
-      else nextRound();
-    }
+      if (left !== showed) { showed = left; $('.entry span').textContent = left; if (left <= 5) play('tick'); }
+    } else if (phase === 'miss' && now >= until) { cooldown[spot] = now + 3; ask(false); }
+    else if (phase === 'answer' && now >= until) afterAnswer();
   }
   function keyboard(e) {
     if (paused || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (phase === 'ask' && e.code === 'Space') {
-      e.preventDefault();
-      if (!e.repeat) buzz(0);
-    } else if (phase === 'type') {
-      e.preventDefault();
-      if (!e.repeat || e.key === 'Backspace') key(e.key);
-    }
+    if (phase === 'ask' && e.code === 'Space') { e.preventDefault(); if (!e.repeat) buzz(0); }
+    else if (phase === 'type') { e.preventDefault(); if (!e.repeat || e.key === 'Backspace') key(e.key); }
   }
-  function hidden() {
-    if (document.hidden) pause();
-  }
+  const hidden = () => { if (document.hidden) pause(); };
   let drawn = -1;
   function loop(ms) {
     if (closed) return;
-    const dt = Math.max(0, (ms - last) / 1000);
+    const dt = Math.min(0.3, Math.max(0, (ms - last) / 1000));
     last = ms;
     if (!paused && !document.hidden) {
       now += dt;
       tick();
-      if (now - drawn > 1 / 40) {
-        scene.draw(now, Math.min(0.1, now - drawn));
-        drawn = now;
-      }
+      if (now - drawn > 1 / 40) { scene.draw(now, Math.min(0.1, now - drawn)); drawn = now; }
     }
     frame = requestAnimationFrame(loop);
   }
   document.addEventListener('visibilitychange', hidden);
   window.addEventListener('keydown', keyboard);
+  host.buzz = { scene, get now() { return now; }, get cup() { return cup; }, get phase() { return phase; }, get question() { return question; }, win: () => resolve(question.word), set spot(v) { spot = v; } };   // 確認用
   menu();
   frame = requestAnimationFrame(loop);
   return {
