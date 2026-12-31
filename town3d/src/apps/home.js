@@ -1,4 +1,5 @@
 import { restOn, floorRest, standPoint, followGuest, linkHands } from '../game/roomLife.js';
+import { isBathFixture, bathCast, canStartBath } from '../game/bathAccess.js';
 import { resolveWalk, stepRoom, followRoom } from '../game/roomWalk.js';
 // ショップ(家具を買う)と、あなたの家(家具を置く)。データは src/game/furniture.js
 import * as THREE from 'three';
@@ -713,6 +714,84 @@ export const homeApp = {
     const holdP = new THREE.Vector3();
     let wPose = null, wy = 0, wLast = '', wInput = null, wme = null, wyaw = 0.8, wpitch = 0.3, wdist = 4.2, wx = 0, wz = 0, wry = 0, wspeed = 0, blockers = [], wUI = null;
     const editEls = [planEl, tip, ctl, inv, zm, hz, car];
+    // 入浴はこの部屋に置いた家具と、その人が所持する水着に限定する。
+    let bathSession = null, bathPicker = null;
+    const ownedBathCast = () => !MODEL && !SOLO ? bathCast(ctx.member) : [];
+    function closeBathPicker() { bathPicker?.remove(); bathPicker = null; }
+    function endBath() {
+      const s = bathSession; bathSession = null;
+      if (!s) return;
+      s.view?.dispose();
+      if (wme) wme.root.visible = true;
+      if (gch) gch.root.visible = true;
+      [wyaw, wpitch, wdist] = s.camera;
+      for (const b of wUI?.querySelectorAll('[data-w="talk"],[data-w="bye"],[data-w="goro"]') || []) b.style.display = '';
+      wLast = '';
+    }
+    function bathMessage(msg) {
+      if (!wUI) return;
+      const d = document.createElement('div'); d.textContent = msg;
+      d.style.cssText = 'position:absolute;left:50%;top:62px;transform:translateX(-50%);background:#fffaf2;border-radius:12px;padding:8px 12px;z-index:6;font-size:13px;text-align:center;color:#5a4a6b;pointer-events:none';
+      wUI.appendChild(d); setTimeout(() => d.remove(), 3500);
+    }
+    async function startBath(p, ids) {
+      closeBathPicker();
+      if (bathSession || !walk || MODEL || SOLO || !canStartBath(ctx.member, list(), p, ids)) return;
+      const fixture = meshes.get(p.uid); if (!fixture) return;
+      const s = { p, ids, fixture, camera:[wyaw,wpitch,wdist], view:null };
+      bathSession = s; wspeed = 0; wLast = '';
+      wme.root.visible = false; if (gch) gch.root.visible = false;
+      for (const b of wUI.querySelectorAll('[data-w="talk"],[data-w="bye"],[data-w="goro"]')) b.style.display = 'none';
+      wyaw = fixture.rotation.y + (p.id === 'bathtub' ? -.55 : .35); wpitch = p.id === 'bathtub' ? .38 : .17;
+      // 縦長スマホでも浴槽の左右が切れない距離から始める。
+      wdist = p.id === 'bathtub' ? clamp(2.32 / (2 * Math.tan(cam.fov*Math.PI/360) * Math.min(1,cam.aspect)),3.25,9) : 2.8;
+      bathMessage('準備中…');
+      try {
+        const { createBathView } = await import('../game/bathView.js');
+        // 動きを読み始める直前にも再確認。購入状態や部屋が変わったら何も表示しない。
+        if (bathSession !== s) return;
+        if (!canStartBath(ctx.member, list(), p, ids) || meshes.get(p.uid) !== fixture) { endBath(); return; }
+        const view = await createBathView({ scene, fixture, ids, bath:p.id === 'bathtub' });
+        if (bathSession !== s || !canStartBath(ctx.member, list(), p, ids) || meshes.get(p.uid) !== fixture) {
+          view.dispose(); if (bathSession === s) endBath(); return;
+        }
+        s.view = view; wLast = '';
+      } catch (e) {
+        if (bathSession === s) { endBath(); bathMessage('読みこめなかったよ。もう一度ためしてね。'); }
+        console.warn('home bath', e);
+      }
+    }
+    function chooseBath(p) {
+      const cast = ownedBathCast();
+      if (!cast.length || !isBathFixture(p.id) || !list().includes(p)) return;
+      closeBathPicker();
+      if (cast.length === 1) { startBath(p, [cast[0].id]); return; }
+      const pick = bathPicker = document.createElement('div');
+      pick.style.cssText = 'position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:#fffaf2;border-radius:18px;padding:12px;box-shadow:0 4px 16px #0003;z-index:6;display:flex;flex-direction:column;gap:8px;min-width:200px;max-width:90%;color:#5a4a6b';
+      const opt = cast.map(c => '<option value="'+c.id+'">'+c.name+'</option>').join('');
+      pick.innerHTML = '<label>キャラクター<select data-first style="display:block;width:100%;font:inherit;padding:8px">'+opt+'</select></label>'
+        + (p.id === 'bathtub' ? '<label>いっしょに入る<select data-second style="display:block;width:100%;font:inherit;padding:8px"><option value="">ひとり</option>'+opt+'</select></label>' : '')
+        + '<button data-start style="border:0;border-radius:999px;font:inherit;font-weight:800;padding:10px;background:#ffe08a;color:#5a4a6b">はじめる</button><button data-cancel style="border:0;border-radius:999px;padding:8px;font:inherit;background:#ece7f3;color:#5a4a6b">やめる</button>';
+      const first=pick.querySelector('[data-first]'), second=pick.querySelector('[data-second]');
+      const sync=()=>{if(!second)return;for(const o of second.options)o.disabled=o.value===first.value;if(second.value===first.value)second.value='';};
+      first.onchange=sync;sync();
+      pick.querySelector('[data-start]').onclick=()=>startBath(p,[first.value,...(second?.value?[second.value]:[])]);
+      pick.querySelector('[data-cancel]').onclick=closeBathPicker;
+      wUI.appendChild(pick);
+    }
+    function updateBath(dt, inp) {
+      const s = bathSession;
+      if (!s) return false;
+      if (!canStartBath(ctx.member, list(), s.p, s.ids) || meshes.get(s.p.uid) !== s.fixture) { endBath(); return false; }
+      wyaw -= inp.camDX*.006; wpitch=clamp(wpitch+inp.camDY*.004,.05,1.2); wdist=clamp(wdist+inp.zoom*.6,1.8,9);
+      const pos=s.fixture.position, y=pos.y+(s.p.id==='bathtub'?.68:1.03);
+      cam.position.set(pos.x+Math.sin(wyaw)*Math.cos(wpitch)*wdist,y+Math.sin(wpitch)*wdist,pos.z+Math.cos(wyaw)*Math.cos(wpitch)*wdist);
+      cam.lookAt(pos.x,y,pos.z);
+      s.view?.update(dt);
+      const label=s.view?'🚪 おわる':'✕ やめる';
+      if (wLast!==label && wUI) {wLast=label;const b=wUI.querySelector('[data-w="act"]');b.style.display='';b.textContent=label;}
+      return true;
+    }
     function calcBlockers() {   // ゆかにじかに置いてある背の高い家具は、とおれない
       blockers = []; Y = stackY(list());
       for (const p of list()) {
@@ -726,6 +805,7 @@ export const homeApp = {
     const standForWalk = () => { standUp(); return [wx,wz]; };
     function updateWalk(dt) {
       const inp = wInput.read();
+      if (updateBath(dt, inp)) return;
       [wx, wz, wry, wspeed, wyaw, wpitch, wdist] =
         stepRoom(dt, inp, walkTo, wx, wz, wry, wspeed, wyaw, wpitch, wdist, wPose, standForWalk);
       if (gch) guestUpdate(dt);
@@ -736,7 +816,7 @@ export const homeApp = {
       cv.dataset.wp = wx.toFixed(2) + ',' + wz.toFixed(2);
       // 近くに座れる・寝られる家具があれば、ボタンを出す
       const near = wPose ? wPose.p : seatNear(), door = !wPose && !near ? doorNear() : null;
-      const label = wPose ? '🧍 立つ' : near ? (ITEM[near.id].lie ? '🛏 寝る' : near.id === 'bathtub' ? '🛁 入る' : '🪑 座る') : door ? '🚪 となりの部屋へ' : '';
+      const label = wPose ? '🧍 立つ' : near ? (ITEM[near.id].lie ? '🛏 寝る' : near.id === 'bathtub' ? '🛁 入る' : near.id === 'shower' ? '🚿 シャワー' : '🪑 座る') : door ? '🚪 となりの部屋へ' : '';
       if (label !== wLast && wUI) { wLast = label; const b = wUI.querySelector('[data-w="act"]'); b.style.display = label ? '' : 'none'; b.textContent = label; }
     }
     function guestSay(t, sec = 3) {
@@ -797,8 +877,9 @@ export const homeApp = {
     }
     function seatNear() {
       let best = null, bd = 0.8;
+      const bathOK = ownedBathCast().length > 0;
       for (const p of list()) {
-        const it = ITEM[p.id]; if (!(it.sit || it.lie)) continue;
+        const it = ITEM[p.id]; if (isBathFixture(p.id) ? !bathOK : !(it.sit || it.lie)) continue;
         const [w, d] = size(p), dx = Math.max(p.gx / U - wx, 0, wx - (p.gx + w) / U), dz = Math.max(p.gz / U - wz, 0, wz - (p.gz + d) / U), dd = Math.hypot(dx, dz);
         if (dd < bd) { bd = dd; best = p; }
       }
@@ -806,6 +887,7 @@ export const homeApp = {
     }
     // 家具に座る/寝る(家具のむきに合わせる)。立つときは、家具の前(ベッドは横)へ
     function takePose(p) {
+      if (isBathFixture(p.id)) { chooseBath(p); return; }
       const it = ITEM[p.id], [w, d] = size(p), cx = (p.gx + w / 2) / U, cz = (p.gz + d / 2) / U, yaw = -p.r * Math.PI / 2;
       let pair; [wx, wz, wry, wy, wPose, pair] = restOn(p, it, cx, cz, yaw, Y[p.uid] || 0, wx, wz, wme, gch); wspeed = 0; if (it.lie) { wyaw = wry; wpitch = 0.95; wdist = 3.0; }
       if (pair) { guestPose(it.sit ? 'sit' : 'lie', wy, it.sit, 'sleep'); guestSay(GL(it.sit ? 'sit' : 'lie')); }
@@ -844,10 +926,10 @@ export const homeApp = {
         const w = e.target.closest('[data-w]')?.dataset.w;
         if (w === 'back') exitWalk();
         else if (w === 'album') ctx.open('album', { from: 'home', walk: true });
-        else if (w === 'act') { if (wPose) standUp(); else { const n = seatNear(); if (n) takePose(n); else if (doorNear()) goThroughDoor(); } }
+        else if (w === 'act') { if (bathSession) endBath(); else if (wPose) standUp(); else { const n = seatNear(); if (n) takePose(n); else if (doorNear()) goThroughDoor(); } }
         else if (w === 'talk') guestTalk();
         else if (w === 'bye') guestBye();
-        else if (w === 'goro') { if (wPose) standUp(); floorLie(); }
+        else if (w === 'goro' && !bathSession) { if (wPose) standUp(); floorLie(); }
         else if (w === 'shot') {   // 見えたまま撮る(ボタンなどは写らない)
           const was = wme.root.visible; renderer.render(scene, cam);
           const src = snapCanvas(renderer.domElement); flash(root);
@@ -858,6 +940,7 @@ export const homeApp = {
     }
     function exitWalk() {
       if (!walk) return;
+      closeBathPicker(); endBath();
       walk = false; wInput && wInput.dispose(); wInput = null; wUI && wUI.remove(); wUI = null;
       if (wme) { scene.remove(wme.root); if (!wme.glb) dispose(wme.root); wme = null; }   // 3Dの姿は町と共有しているので、すてない
       if (gch) { scene.remove(gch.root); if (!gch.glb) dispose(gch.root); gch = null; gPose = null; } gBub = null;
