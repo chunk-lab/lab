@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { loadBathModel, urlModels } from '../world/glbchar.js';
 import { BATH_CAST } from './bathAccess.js';
 
+const EYE_W=580, EYE_H=480, EYE_PIXELS=EYE_W*EYE_H;
 const STRIDE = 65 * 12, N = 180, UP = 37, FRAMES = N * 2 + UP;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const rand = n => { const x = Math.sin(n*127.1+17.8)*43758.5453; return x-Math.floor(x); };
@@ -11,7 +12,7 @@ const casts = new Map(BATH_CAST.map(c => [c.id,c]));
 export function decodeBathPack(ab) {
   const h = new DataView(ab);
   const nv=h.getUint32(0,true), ni=h.getUint32(4,true), count=h.getUint32(8,true), eyeBytes=h.getUint32(12,true);
-  if(count!==FRAMES || !nv || !ni || eyeBytes%8 || ab.byteLength!==16+count*STRIDE*2+eyeBytes) throw Error('bath data version');
+  if(count!==FRAMES || !nv || !ni || eyeBytes!==EYE_PIXELS*5 || ab.byteLength!==16+count*STRIDE*2+eyeBytes) throw Error('bath data version');
   const bytes=new Uint8Array(ab,16,count*STRIDE*2), frames=new Float32Array(count*STRIDE), plane=count*STRIDE;
   for(let k=0;k<STRIDE;k++){
     let z=0;
@@ -20,10 +21,10 @@ export function decodeBathPack(ab) {
       z+=(q<<16)>>16; frames[t*STRIDE+k]=z/4096;
     }
   }
-  return {nv,ni,frames,eyes:new DataView(ab,16+plane*2,eyeBytes)};
+  return {nv,ni,frames,eyeRGBA:new Uint8Array(ab,16+plane*2,EYE_PIXELS*4),eyeDepth:new Uint8Array(ab,16+plane*2+EYE_PIXELS*4,EYE_PIXELS)};
 }
 async function readPack(c) {
-  const r=await fetch(urlModels('bath/'+c.asset+'.gz?v=1'));
+  const r=await fetch(urlModels('bath/'+c.asset+'.gz?v=2'));
   if(!r.ok) throw Error('bath '+r.status);
   let ab=await r.arrayBuffer();
   if(new Uint8Array(ab)[0]===31 && new Uint8Array(ab)[1]===139) {
@@ -32,21 +33,11 @@ async function readPack(c) {
   }
   return decodeBathPack(ab);
 }
-function eyeTexture(source, eyes) {
-  if(!source?.image) return null;
-  const canvas=document.createElement('canvas'); canvas.width=canvas.height=1024;
-  const cx=canvas.getContext('2d'); cx.drawImage(source.image,0,0,1024,1024);
-  const im=cx.getImageData(0,0,1024,1024), p=im.data;
-  for(let i=0;i<eyes.byteLength;i+=8){
-    const at=eyes.getUint32(i,true)*4, a=eyes.getUint8(i+7)/255;
-    if(at+3>=p.length) continue;
-    for(let k=0;k<3;k++) p[at+k]=Math.round(p[at+k]*(1-a)+eyes.getUint8(i+4+k)*a);
-  }
-  cx.putImageData(im,0,0);
-  const tex=new THREE.CanvasTexture(canvas);
-  for(const k of ['flipY','colorSpace','wrapS','wrapT','magFilter','minFilter','anisotropy']) tex[k]=source[k];
-  tex.offset.copy(source.offset); tex.repeat.copy(source.repeat); tex.center.copy(source.center); tex.rotation=source.rotation;
-  tex.needsUpdate=true; return tex;
+// 顔の元座標に投影するため、UV境界の塗り残しや継ぎ目が発生しない。
+function faceTexture(data,format,colorSpace){
+  const tex=new THREE.DataTexture(data,EYE_W,EYE_H,format);
+  tex.colorSpace=colorSpace;tex.minFilter=tex.magFilter=THREE.LinearFilter;
+  tex.generateMipmaps=false;tex.flipY=false;tex.needsUpdate=true;return tex;
 }
 function showerClock(t) {
   const phase=t%24;
@@ -94,13 +85,43 @@ async function makeActor(id,bath,pair,second) {
   // 試作と同じく、陰影が描かれた元のテクスチャをそのまま表示する。
   // 家の強い照明を二重に掛けると肌や水着の色が白く飛ぶため。
   const original=src.material.map, mat=new THREE.MeshBasicMaterial({map:original,color:0xffffff,side:src.material.side,alphaTest:src.material.alphaTest,transparent:src.material.transparent});
-  let closed;
-  try{closed=eyeTexture(original,pack.eyes);}catch(e){mat.dispose();throw e;}
-  // 浴槽の縁の補正も確認用試作と同じ。元の体やGLBは書き換えない。
-  if(bath){
-    mat.customProgramCacheKey=()=>pair?'home-bath-pair-v1':'home-bath-single-v1';
-    mat.onBeforeCompile=shader=>{
+  const lid=faceTexture(pack.eyeRGBA,THREE.RGBAFormat,THREE.SRGBColorSpace);
+  const lidDepth=faceTexture(pack.eyeDepth,THREE.RedFormat,THREE.NoColorSpace);
+  const eyeOn={value:0};
+  mat.customProgramCacheKey=()=> 'home-bath-eye-v2-'+id+'-'+(bath?(pair?'pair':'single'):'shower');
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.bathEyeOn=eyeOn;
+    shader.uniforms.bathEyeColor={value:lid};
+    shader.uniforms.bathEyeDepth={value:lidDepth};
+    shader.vertexShader='varying vec3 vBathLocal;\nuniform float bathEyeOn;\nuniform sampler2D bathEyeColor;\nuniform sampler2D bathEyeDepth;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBathLocal=position;');
+    shader.fragmentShader='varying vec3 vBathLocal;\nuniform float bathEyeOn;\nuniform sampler2D bathEyeColor;\nuniform sampler2D bathEyeDepth;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      if(bathEyeOn>.5){
+        vec2 eyeUv=vec2((vBathLocal.y*1000.+145.)/290.,(360.-vBathLocal.z*1000.)/240.);
+        if(eyeUv.x>=0.&&eyeUv.x<=1.&&eyeUv.y>=0.&&eyeUv.y<=1.){
+          vec4 ink=texture2D(bathEyeColor,eyeUv);
+          float d=vBathLocal.x*1000.-texture2D(bathEyeDepth,eyeUv).r*255.;
+          float cover=smoothstep(-48.,-32.,d)*(1.-smoothstep(18.,36.,d));
+          diffuseColor.rgb=mix(diffuseColor.rgb,ink.rgb,ink.a*cover);
+        }
+      }`);
+    // 2体は眼の周辺の首・頭の骨ウェイトが混在する。閉じたときだけ頭に揃え、線の段差を防ぐ。
+    if(id==='yuzu'||id==='koharu'){
       shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+      if(bathEyeOn>.5){
+        vec2 uv=vec2((position.y*1000.+145.)/290.,(360.-position.z*1000.)/240.);
+        if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){
+          float a=texture2D(bathEyeColor,uv).a;
+          float d=position.x*1000.-texture2D(bathEyeDepth,uv).r*255.;
+          float w=a*smoothstep(-48.,-32.,d)*(1.-smoothstep(18.,36.,d));
+          vec3 head=(bindMatrixInverse*getBoneMatrix(39.)*bindMatrix*vec4(position,1.)).xyz;
+          transformed=mix(transformed,head,w);
+        }
+      }`);
+    }
+    // 浴槽の縁補正は元のまま。
+    if(bath) shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
         float xx=transformed.x+${pair?'.36':'0.'};
         float zz=transformed.z-${pair?'.048':'0.'};
         if(position.z>-.15 || skinIndex.x==39. || skinIndex.x==40.){
@@ -110,8 +131,7 @@ async function makeActor(id,bath,pair,second) {
           float side=${pair?'.36':'.29'}+max(0.,transformed.y-.6)*1.5;
           transformed.z=clamp(zz,-side,side)+${pair?'.048':'0.'};
         }`);
-    };
-  }
+  };
   const mesh=new THREE.SkinnedMesh(src.geometry,mat), bones=Array.from({length:65},()=>new THREE.Bone());
   const skeleton=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4()));
   mesh.bindMode='detached'; mesh.bind(skeleton,new THREE.Matrix4()); mesh.frustumCulled=false;
@@ -120,7 +140,6 @@ async function makeActor(id,bath,pair,second) {
   const root=new THREE.Group(); root.add(mesh);
   if(pair){root.scale.setScalar(.72);root.position.set(second?-.26:.26,.14,second?.035:-.035);if(second)root.rotation.y=Math.PI;}
   const time=actorClock(bath,second?4.6:0);
-  let lastClosed=null;
   function update(dt){
     const t=time(dt),[a,b,k]=framePair(bath,t), F=pack.frames, M=skeleton.boneMatrices;
     for(let j=0;j<65;j++){
@@ -131,13 +150,10 @@ async function makeActor(id,bath,pair,second) {
       M[z+8]=v(2);M[z+9]=v(6);M[z+10]=v(10);M[z+11]=0;
       M[z+12]=v(3);M[z+13]=v(7);M[z+14]=v(11);M[z+15]=1;
     }
-    const shut=isClosed(bath,t);
-    if(closed&&shut!==lastClosed){
-      mat.map=shut?closed:original;lastClosed=shut;
-    }
+    eyeOn.value=isClosed(bath,t)?1:0;
   }
   update(0);
-  return {root,update,dispose(){root.removeFromParent();skeleton.dispose();mat.dispose();closed?.dispose();}};
+  return {root,update,dispose(){root.removeFromParent();skeleton.dispose();mat.dispose();lid.dispose();lidDepth.dispose();}};
 }
 // 元の浴槽の水面三角形だけ外す。終了時に元の共有geometryへ戻す。
 function openWaterSurface(fixture) {
@@ -209,3 +225,4 @@ export async function createBathView({scene,fixture,ids,bath}) {
   let dead=false;
   return {group,update(dt){if(dead)return;actors.forEach(a=>a.update(dt));water.update(dt);},dispose(){if(dead)return;dead=true;water.dispose();actors.forEach(a=>a.dispose());restore();group.removeFromParent();}};
 }
+
