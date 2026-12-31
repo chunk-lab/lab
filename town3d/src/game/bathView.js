@@ -94,6 +94,22 @@ async function makeActor(id,bath,pair,second) {
   const mat=src.material.clone(), original=mat.map, origEmissive=mat.emissiveMap;
   let closed;
   try{closed=eyeTexture(original,pack.eyes);}catch(e){mat.dispose();throw e;}
+  // 浴槽の縁の補正も確認用試作と同じ。元の体やGLBは書き換えない。
+  if(bath){
+    mat.customProgramCacheKey=()=>pair?'home-bath-pair-v1':'home-bath-single-v1';
+    mat.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+        float xx=transformed.x+${pair?'.36':'0.'};
+        float zz=transformed.z-${pair?'.048':'0.'};
+        if(position.z>-.15 || skinIndex.x==39. || skinIndex.x==40.){
+          float edge=abs(xx)-${pair?'1.25':'.9'};
+          transformed.y=max(transformed.y,.63+edge*.18-3.5*max(0.,abs(edge)-.081));
+          if(skinIndex.x==39. || skinIndex.x==40.)transformed.y=max(transformed.y,.49);
+          float side=${pair?'.36':'.29'}+max(0.,transformed.y-.6)*1.5;
+          transformed.z=clamp(zz,-side,side)+${pair?'.048':'0.'};
+        }`);
+    };
+  }
   const mesh=new THREE.SkinnedMesh(src.geometry,mat), bones=Array.from({length:65},()=>new THREE.Bone());
   const skeleton=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4()));
   mesh.bindMode='detached'; mesh.bind(skeleton,new THREE.Matrix4()); mesh.frustumCulled=false;
