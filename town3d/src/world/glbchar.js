@@ -105,6 +105,22 @@ const load = (url, first) => {
   }));
   return cache.get(url);
 };
+// 自宅の入浴では既存のGLBの形・絵だけを共有する。立ち姿や通常の動作は読み込まない。
+export function loadBathModel(id, nv, ni) {
+  const spec=GLB_MODELS[id];
+  if(!spec || !/^paid\/[^/]+_mz\.glb$/.test(spec.url)) return Promise.reject(Error('bath model'));
+  const valid=g=>{let m;g.scene.traverse(o=>{if(!m&&o.isSkinnedMesh)m=o;});return m?.geometry.attributes.position.count===nv&&m.geometry.index?.count===ni;};
+  return load(spec.url,false).then(async g=>{
+    if(valid(g))return g;
+    // 軽量版で頂点数が違う場合だけ原版を読み込む。
+    const name=spec.url.split('/').pop(), vs=await versions('paid'), url=urlOf(spec.url)+(vs[name]?'?v='+vs[name]:'');
+    const data=await fetchGlb(url);
+    const original=await new Promise((res,rej)=>loader.parse(data,'',res,rej));
+    toonify(original.scene);
+    if(!valid(original))throw Error('bath model shape changed');
+    return original;
+  });
+}
 // 町の明るさに合わせる: Tripo のモデルは絵に陰影が入っているので、町のキャラと同じアニメ調の陰影にして、絵の色を少し自分で光らせる(暗く沈まない)
 const ramp = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 205, 205, 205, 255, 245, 245, 245, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;

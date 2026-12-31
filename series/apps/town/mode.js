@@ -212,7 +212,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
       wallet: core.wallet,   // コインは2Dと共通
       gems: { get: () => core.member.gems(), spend: n => core.member.spendGems(n, 'house'), add: n => core.member.addGems(n, 'shop'), onChange: f => core.member.onChange(f) },   // ダイヤも2Dと共通(自宅を広げる・部屋を増やす)
       house: ECON.house,
-      member: { paid: () => core.member.isPaid() },   // チャンクボックス(有料会員はゲーム機が無料)
+      member: { paid: () => core.member.isPaid(), owns: id => core.member.owns(id) },   // チャンクボックス(有料会員はゲーム機が無料)
       dictUrl: core.base + 'core/dict/data.js',   // 英語対戦ゲームの辞書
       tooEasy: en => { try { if (!lvLoaded) { lvLoaded = true; core.level.load().catch(() => { }); } return core.level.tooEasy(en); } catch (e) { return false; } },
       variety: () => { try { return core.record.variety(); } catch (e) { return 0; } },   // 今日クリアしたメインゲームの種類(住人のハートの倍率)
