@@ -155,7 +155,13 @@ function openWaterSurface(fixture) {
       }
       if(inside)cut++;else kept.push(ix.getX(j),ix.getX(j+1),ix.getX(j+2));
     }
-    if(cut){const clone=g.clone();clone.setIndex(kept);m.geometry=clone;restore.push(()=>{m.geometry=g;clone.dispose();});}
+    if(cut){
+      // 量子化された家具の色/UV属性は共有したまま、インデックスだけ差し替える。
+      const clone=new THREE.BufferGeometry();
+      for(const [name,attr] of Object.entries(g.attributes))clone.setAttribute(name,attr);
+      clone.setIndex(kept); m.geometry=clone;
+      restore.push(()=>{m.geometry=g;clone.dispose();});
+    }
   });
   return ()=>restore.forEach(f=>f());
 }
