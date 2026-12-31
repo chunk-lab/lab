@@ -1,3 +1,4 @@
+import { practiceMenu } from './menu.js';
 // 英会話の画面(練習・会話・場面ごとの一覧)。場面の中身は kits.js、3Dは world.js から受け取る。口パクは町と同じ faceSpeech.js
 import { modelOf } from './practice.js';
 import { createReader } from '../../../game/faceSpeech.js';
@@ -30,19 +31,69 @@ export const CSS = `
 .ct .goal.in{line-height:2.2}.ct .cv .goal span{background:#fff}.ct .cv .goal span.on{background:#c9f2d8}
 .ct .cv h2{margin:8px 0;font-size:22px}.ct .cv p{font-size:14px;line-height:1.7;margin:8px 0}.ct .cv .btn{margin:6px}
 .ct .log{background:#fff;border-radius:14px;padding:9px 12px;margin:8px 0;text-align:left;font-size:15px;line-height:1.5;overflow-wrap:anywhere}.ct .log small{color:#8a6a55;display:block;font-size:12px}.ct .log u{text-decoration:none;color:#d2457a;display:block}
-.ct .cat{margin:16px 2px 6px;text-align:left;font-size:15px}.ct .tls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ct .tl{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;border:2px solid #ead7c2;border-radius:16px;background:#fff;color:#4b3550;font:inherit;font-size:14px;line-height:1.35;min-height:104px;padding:10px 8px 9px}
-.ct .tl i{font-style:normal;font-size:28px;line-height:1.1}.ct .tl u{display:block;width:80%;height:6px;border-radius:9px;background:#f1e3d2;text-decoration:none;overflow:hidden}.ct .tl u b{display:block;height:100%;background:#6fdc9f;border-radius:9px}.ct .tl.ok{background:#eefaf2;border-color:#a9dfbd}.ct .tl:disabled{opacity:.55}.ct .tl.go{border-color:#f58aa8;opacity:1}`;
+
+/* 上下の情報欄と3Dの領域は重ねない。訳・ヒント・入力欄が開くと中央だけリサイズする。 */
+.ct .st{display:flex;flex-direction:column;isolation:isolate}
+.ct .st>.bgi{z-index:-1}
+.ct .top,.ct .low,.ct .bub{position:relative;inset:auto;flex:none;margin:0 10px;min-width:0}
+.ct .top{margin:6px 10px;line-height:1.25}
+.ct .top button{flex:none}
+.ct .bub,.ct .low,.ct .pn{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;overflow-wrap:anywhere}
+.ct .bub{max-height:41%;padding:7px 10px;font-size:16px;line-height:1.32}
+.ct .bub .r{flex-wrap:wrap;gap:4px}
+.ct .st .portrait{min-height:min(110px,36%)}
+.ct .st .low,.ct .st .bub{flex-shrink:1}
+.ct .low{max-height:25%;margin-bottom:4px}
+.ct .portrait{position:relative;flex:1;min-height:0;overflow:hidden;pointer-events:none}
+.ct .pn{max-height:40%}.ct .pn:has(.cdx:not([hidden])){max-height:46%}
+.ct .cdx{display:flex;flex-direction:column;max-height:min(40vh,calc(46cqh - 24px - env(safe-area-inset-bottom,0px)));overflow:hidden}
+.ct .instructions{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.ct .cdx [data-ok]{align-self:center;flex:none}
+.ct{container-type:size}
+.ct .st .bub{display:flex;flex-direction:column;overflow:hidden}
+.ct .st .speech{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+.ct .st .bub .r{flex:none}
+.ct .st .bub .mini{padding:6px min(2.25cqw,10px)}
+.ct .st .bub .r{justify-content:center}
+.ct .st .bub [data-en]{overflow-wrap:anywhere}
+.ct .st .bub [data-ja]{line-height:1.35}
+.ct .low .goal span{display:inline-block;max-width:100%;white-space:normal;padding:1px 7px;line-height:1.45;margin:1px 2px}
+.ct .low .goal{margin:1px 0 3px;line-height:1.5}
+
+.ct .pn [data-you]:empty{display:none}
+@container (max-height:620px){
+ .ct .pn .hint{padding:4px 6px;margin:2px 0;font-size:13px}
+ .ct .pn .hint b{font-size:15px}
+ .ct .pn .ctl{margin-top:3px}
+ .ct .pn .you{min-height:18px;font-size:14px}
+ .ct .pn .mic{width:52px;height:52px;font-size:26px}
+ .ct .menu{line-height:1.3}
+ .ct .st .bub{max-height:43%;padding:5px 7px}
+ .ct .st .bub .r{gap:3px}.ct .st .bub .mini{padding:5px 6px}
+ .ct .pn .rep button{padding:5px 7px}
+}
+.ct .hint{max-height:none;overflow:visible}
+.ct .goal span{white-space:nowrap;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.ct .goal{line-height:1.8;margin:4px 0}
+.ct .menu{padding:4px 6px}
+@container (max-height:680px){
+ .ct .bub{font-size:15px}.ct .bub .r{margin-top:4px}
+ .ct .mini{padding:6px 8px}.ct .mic{width:58px;height:58px}
+ .ct .pn{padding:6px 9px calc(8px + env(safe-area-inset-bottom,0px))}
+ .ct .top{margin:4px 9px}
+}
+`;
 
 // K=場面の中身(kits.js)、W=3Dの部屋(world.js)、o=町とのつなぎ
 export function play(box, W, K, o) {
   const { ch, gl, scene, cam } = W, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const el = document.createElement('div'); el.className = 'ct';
-  el.innerHTML = `<style>${CSS}</style><div class="st"><div class="top"><button class="mini" data-hm>← もどる</button><span data-tag></span></div>
-    <div class="bub" data-bub><div data-en></div><small data-ja hidden></small><div class="r"><button class="mini" data-re>🔊 もう一回</button><button class="mini" data-slow>🐢 ゆっくり</button><button class="mini" data-tr>訳</button><button class="mini" data-nt>❓ 解説</button></div></div>
-    <div class="low"><div class="goal" data-goal></div><div class="menu" data-menu>${K.board || ''}</div></div></div>
+  el.innerHTML = `<style>${o.style || CSS}</style><div class="st"><div class="top"><button class="mini" data-hm>← もどる</button><span data-tag></span></div>
+    <div class="bub" data-bub><div class="speech" data-speech><div data-en></div><small data-ja hidden></small></div><div class="r"><button class="mini" data-re>🔊 もう一回</button><button class="mini" data-slow>🐢 ゆっくり</button><button class="mini" data-tr>訳</button><button class="mini" data-nt>❓ 解説</button></div></div>
+    <div class="portrait"></div><div class="low"><div class="goal" data-goal></div><div class="menu" data-menu>${K.board || ''}</div></div></div>
     <div class="pn"><div class="cdx" data-card hidden></div><div data-play><div class="pr" data-pr hidden></div><div class="you" data-you></div><div class="hint" data-hint hidden></div><div class="ctl"><button class="side" data-hb>💡<br>ヒント</button><button class="mic" data-mic aria-label="英語で話す">🎤</button><button class="side" data-kb>⌨️<br>文字で</button></div>
     <form data-f hidden><input data-in lang="en" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="英語で返事を書く" aria-label="英語で返事を書く"><button class="btn">送る</button></form></div></div><div class="cv" data-cv></div>`;
-  box.appendChild(el); const $ = k => el.querySelector(`[data-${k}]`), st = el.querySelector('.st'); st.prepend(...(W.back ? [W.back] : []), gl.domElement);
+  box.appendChild(el); const $ = k => el.querySelector(`[data-${k}]`), st = el.querySelector('.st'); const main = st.querySelector('.portrait');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const memo = Object.assign({ done: {}, talk: 0 }, o.memo?.get()), keep = () => { try { o.memo?.set(memo); } catch (e) { } };
   // onHear=声(文字)を受け取る相手。会話(talkHear)か、練習(drillHear)
@@ -73,11 +124,11 @@ export function play(box, W, K, o) {
   const you = s => { $('you').innerHTML = s ? `<em>${esc(s)}</em>` : ''; };
   const form = on => { $('f').hidden = !on; };
   function paint() { const m = $('mic'); m.classList.toggle('on', !!rec); m.textContent = rec ? '👂' : '🎤'; m.disabled = !SR; }
-  function show(l, secret) { line = l; $('bub').hidden = !l; if (!l) return; $('en').textContent = secret ? '🔊 ……' : l.en; $('ja').textContent = l.ja; $('ja').hidden = true; }
+  function show(l, secret) { $('goal').parentElement.scrollTop = 0; $('speech').scrollTop = 0; $('card').parentElement.scrollTop = 0; line = l; $('bub').hidden = !l; if (!l) return; $('en').textContent = secret ? '🔊 ……' : l.en; $('ja').textContent = l.ja; $('ja').hidden = true; }
   const quiet = () => { clearTimeout(wait); stopMic(); hush(); paint(); };
   const menu = on => { $('menu').hidden = !on || !K.board; };
   // 説明の札(押すまで待つ)。札が出ている間は、マイクを出さない
-  function card(html, btn, go) { onHear = null; const c = $('card'); c.innerHTML = html + `<button class="btn" data-ok>${btn}</button>`; c.hidden = false; $('play').hidden = true; c.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => { quiet(); say(b.dataset.say, 0.85, null, false); }; }); c.querySelector('[data-ok]').onclick = go; }
+  function card(html, btn, go) { onHear = null; const c = $('card'); c.innerHTML = `<div class="instructions">${html}</div><button class="btn" data-ok>${btn}</button>`; c.hidden = false; $('play').hidden = true; c.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => { quiet(); say(b.dataset.say, 0.85, null, false); }; }); c.querySelector('[data-ok]').onclick = go; }
   const uncard = () => { $('card').hidden = true; $('play').hidden = false; };
   const rep = L => `<div class="rep">${L.map(([en, ja]) => `<button data-say="${esc(en)}">🔊 <b>${esc(en)}</b><small>${esc(ja)}</small></button>`).join('')}</div>`;
   const box2 = html => { const h = $('hint'); h.hidden = !html; h.innerHTML = html || ''; h.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => { quiet(); say(b.dataset.say, 0.8, null, false); }; }); return h; };
@@ -153,18 +204,13 @@ export function play(box, W, K, o) {
   }
 
   // ===== 一覧 =====
-  const nextUp = () => K.plan.find(x => !memo.done[x.a]) || K.plan[K.plan.length - 1];
   const RUN = { talk: begin, home, exit: () => (o.back || o.exit)?.() };
   for (const x of K.plan) if (x.list) RUN[x.a] = () => drill(x.list(), x.title, x.a);
-  function closeCover() { $('cv').hidden = true; $('cv').style.display = 'none'; }
-  function cover(html, more = {}) { onHear = null; const c = $('cv'); c.innerHTML = html; c.hidden = false; c.style.display = ''; c.scrollTop = 0; c.querySelectorAll('[data-a]').forEach(b => { b.onclick = more[b.dataset.a] || RUN[b.dataset.a]; }); }
+  function closeCover() { mount(main); $('cv').hidden = true; $('cv').style.display = 'none'; }
+  function cover(html, more = {}) { onHear = null; const c = $('cv'); c.innerHTML = html; c.hidden = false; c.style.display = ''; c.scrollTop = 0; mount(c.querySelector('.portrait')); c.querySelectorAll('[data-a]').forEach(b => { b.onclick = more[b.dataset.a] || RUN[b.dataset.a]; }); }
   function home() {
-    quiet(); D = null; talk = null; const n = nextUp().a, b = (a, ja) => `<button class="ch${memo.done[a] ? ' ok' : ''}${n === a ? ' nx' : ''}" data-a="${a}">${memo.done[a] ? '✅ ' : ''}${esc(ja)}</button>`;
-    cover(`<div class="em">${K.icon}</div><h2>${esc(K.title)}</h2><p>${esc(K.lead || '練習してから、お店に入ろう。すぐにお店へ行ってもOK。')}</p>
-      <div class="sec"><h3>1. ${K.head1}</h3><p>${K.text1}</p>${b('p', 'おぼえる')}${b('r', '声だけで返す')}</div>
-      <div class="sec"><h3>2. 自分の言い回し</h3><p>まねする → 入れかえる → 場面だけ見て言う。</p>${K.plan.filter(x => x.frame).map(x => b(x.a, x.ja)).join('')}</div>
-      <div class="sec"><h3>3. ${K.place}</h3><p>🎯 ${esc(mission().ja)}</p>${b('talk', K.enter)}</div>
-      <button class="btn sub" data-a="exit">← ほかの場面</button><p style="font-size:12px;color:#8a6a55">声の聞き取りは、スマホやブラウザの機能を使います。声が Apple や Google などに送られることがあります。</p>`);
+    quiet(); D = null; talk = null;
+    practiceMenu(K, cover, memo, mission(), esc);
   }
   const moving = () => !onHear && $('card').hidden;   // 通じたあと、つぎへ進む途中。ここでボタンを押されても、進む合図を消さない
   $('mic').onclick = () => { if (moving()) return; if (rec) { try { rec.stop(); } catch (e) { } } else { clearTimeout(wait); listen(); } };
@@ -174,12 +220,32 @@ export function play(box, W, K, o) {
   $('hb').onclick = () => { if (D) { if (onHear) answerCard(); } else if (talk && onHear) hint(Math.min(2, Math.max(0, hintN) + 1)); };
   $('kb').onclick = () => { stopMic(); paint(); form($('f').hidden); if (!$('f').hidden) $('in').focus(); };
   $('f').onsubmit = e => { e.preventDefault(); const v = $('in').value.trim(); if (!v || !onHear) return; quiet(); $('in').value = ''; onHear([v]); };
+  // 同じ住人とカメラを、練習メニューと会話で引き継ぐ。
+  let port;
+  const size = () => {
+    if (!port) return;
+    const w = port.clientWidth, h = port.clientHeight;
+    if (!w || !h) return;
+    gl.setSize(w, h, false);
+    const cafe = K.id === 'cafe';
+    cam.aspect = w / h;
+    cam.zoom = Math.min(cafe ? 1.65 : 1.52, cam.aspect * 2.35);
+    cam.setViewOffset(w, h, 0, -h * (cafe ? .015 : .085), w, h);
+    cam.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(size);
+  function mount(target) {
+    ro.disconnect(); port = target;
+    if (!port) return;
+    if (W.back) port.parentElement.prepend(W.back);
+    port.prepend(gl.domElement);
+    ro.observe(port); size();
+  }
   home();
-  // --- 画面 ---
-  const size = () => { const w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }, ro = new ResizeObserver(size); ro.observe(st); size();
+  if (['meet','again','gift','invite'].includes(K.id)) ch.wave?.();
   const hide = () => { if (document.hidden) return quiet(); if (!$('cv').hidden || !moving()) return; if (D) step(); else if (talk?.S.done) end(); };   // 進む途中で画面を閉じても、もどったら続きから
   document.addEventListener('visibilitychange', hide);
-  const f = ts => { if (!live) return; raf = requestAnimationFrame(f); const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; ch.update(dt, 0); gl.render(scene, cam); }; raf = requestAnimationFrame(f);
+  const f = ts => { if (!live) return; raf = requestAnimationFrame(f); if (!port || document.hidden) return; const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; ch.update(dt, 0); gl.render(scene, cam); }; raf = requestAnimationFrame(f);
   window.__cafe = () => ({ S: talk?.S, model: D ? D.list[D.i] && modelOf(D.list[D.i]) : talk?.model(), drill: D && { i: D.i, n: D.list.length, t: D.list[D.i]?.t }, listening: !!rec, speaking: reader.playing, mouth: reader.sample() });   // 点検用
   return { stop() { live = false; clearTimeout(wait); cancelAnimationFrame(raf); stopMic(); hush(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); el.remove(); W.drop(); } };
 }

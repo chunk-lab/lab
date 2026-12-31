@@ -50,6 +50,10 @@ const CSS = `
 .gb .card{position:relative;background:#fff;border-radius:18px;padding:12px 10px 10px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25);border:0;font:inherit;color:${INK};cursor:pointer}
 .gb .card .ic{font-size:34px;line-height:1.1}.gb .card b{display:block;font-size:14px;margin-top:4px}.gb .card small{display:block;font-size:11px;color:#8d7f9e;font-weight:700;margin-top:2px;min-height:2.6em}
 .gb .card .tag{position:absolute;top:8px;right:8px;font-size:10px;font-weight:900;border-radius:999px;padding:2px 7px;color:#fff;background:#b9b0cc}
+.gb .card.talkTile{isolation:isolate;overflow:hidden;border:3px solid #ffc949;padding:0;min-height:133px;background:#aa5927}
+.gb .talkTile svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.gb .talkTile i{position:absolute;left:3%;top:12%;transform:rotate(-12deg);background:white;font:italic 900 15px system-ui;padding:3px 8px;border-radius:12px}
+.gb .card.talkTile b{position:absolute;bottom:5%;left:0;right:0;transform:rotate(-4deg);color:white;paint-order:stroke fill;-webkit-text-stroke:4px #301934;font-size:14px;font-weight:900;line-height:1.24;letter-spacing:-.035em}
 .gb .card .tag.ok{background:#55c08a}.gb .card .tag.try{background:#f0a24a}
 .gb .star{position:relative;display:block;width:100%;aspect-ratio:2/1;margin:0 0 10px;padding:0;border:0;border-radius:20px;overflow:hidden;background:#4b4580 center/cover;box-shadow:0 5px 0 rgba(0,0,0,.3);font:inherit;color:#fff;text-align:left;cursor:pointer}
 .gb .star span{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(20,10,40,.82))}.gb .star b{display:block;font-size:19px;font-weight:900}.gb .star small{display:block;font-size:12px;font-weight:700;opacity:.95}
@@ -167,6 +171,7 @@ export const gameboxApp = {
       else if (titleOk(g.id)) tag = '<span class="tag ok">レンタル中</span>';
       else if (!R().trial.used) tag = '<span class="tag try">お試しOK</span>';
       else tag = '<span class="tag">借りる</span>';
+      if (g === cafetalk) return `<button class="card talkTile" data-g="${g.id}" aria-label="${g.title}"><svg aria-hidden="true" viewBox="2 2 508 507" preserveAspectRatio="xMidYMid slice"><image href="${artUrl('../cafetalk/groups')}" width="1024" height="1536"/></svg><i>Hi!</i><b>シチュエーション<br>練習</b>${tag}</button>`;
       return `<button class="card" data-g="${g.id}">${tag}<div class="ic">${g.icon}</div><b>${g.title}</b><small>${g.desc}</small></button>`;
     }
 
