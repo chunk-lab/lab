@@ -76,7 +76,7 @@ export const EX5 = {
   e_stay_on: E('STAY|ON', '残って続ける', 'Hikari [stayed on] for one more song!', 'ヒカリは 残って、もう1曲 歌った！', 'ライブのあとの STAY で、続いて'),
 };
 export const TALK5 = {
-  l_show: ['hana', 'Hikari has a show tonight!'], l_dark: ['sora', "It's so dark!"], l_scared: ['hana', "It's too dark. I'm scared."], l_going: ['sora', "The show is at the beach. Let's go!"], l_melt: ['mii', "The ice cream is melting! I can't leave."],
+  l_show: ['hana', 'Hikari has a show tonight!'], l_dress: ['hana', "Let's wear our hats and look nice!"], l_hats: ['sora', 'I have our hats right here.'], l_notyet: ['hana', "Oh no! I'm not ready yet!"], l_getready: ['sora', "We'll be late. Let's get ready in the dark."], l_dark: ['sora', "It's so dark!"], l_scared: ['hana', "It's too dark. I'm scared."], l_going: ['sora', "The show is at the beach. Let's go!"], l_melt: ['mii', "The ice cream is melting! I can't leave."],
   l_fire: ['choco', 'We have lanterns, but no fire.'], l_come: ['sora', 'Will you come with us?'], l_hurry: ['sora', 'Come on! Hurry up!'], l_locked: ['baron', "The door won't open! Help!"], l_signal: ['sora', "The traffic lights are out. We can't cross."],
   l_ghost: ['hana', 'A ghost! A white ghost!'], l_helpme: ['hana', 'Help! Somebody help!'], l_coming: ['maru', "I'm coming!"], l_here: ['sora', 'Hey! Come over here!'], l_there: ['sora', 'Chunk! There you are!'],
   l_dontgo: ['hana', 'Wait! Are you going home?'], l_lights: ['mio', 'We have lights! We can light the stage!'], l_box: ['maru', 'I have a box of lanterns!'], l_candle: ['mii', 'Look! My candle is still burning.'],

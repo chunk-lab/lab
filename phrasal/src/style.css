@@ -175,3 +175,4 @@ body:has(.menu) #hud{visibility:hidden}
 .lg{bottom:23px}.lg p{position:absolute;left:0;right:0;bottom:-19px;margin:0;text-align:center;font-size:10.5px;color:#fff;-webkit-text-stroke:3px #2a1240;paint-order:stroke}.dsh .pop{top:calc(var(--h) - 178px)}.tell{top:calc(var(--h) - 136px)}
 .lg{bottom:27px}.lg p{font-size:13px;bottom:-23px;-webkit-text-stroke:4px #2a1240}
 .gz{position:absolute;left:12px;right:12px;bottom:-9px;height:11px;border-radius:9px;background:#2a1240;box-shadow:0 0 0 3px #fff;overflow:hidden}.gz u{display:block;height:100%;width:0;background:linear-gradient(#b8ecff,#2fb4ff);transition:width .12s}.gz.on{box-shadow:0 0 0 3px #59c8ff,0 0 14px 3px #59c8ff}
+.cimg.mini{left:50%;translate:-50% 0;padding:4px 8px;border-radius:18px}.cimg.mini[hidden]{display:none}.gest .toy{filter:none}

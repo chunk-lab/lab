@@ -20,9 +20,10 @@ const SC5 = {
   // ---------- 1. 家: ライブの日 → かみなりで停電 → 真っ暗な中で支度 ----------
   async home5() {
     pt('sora', 'hana'); loadFar().catch(() => { }); F.dress = 0; F.lit = 0; lampHud(); mood(1); audio.song('day'); base(() => home(), 'uWide'); $('#wipe').style.background = '#fff'; $('#wipe').style.opacity = 1; wipe(0, '#fff', 450); chap(1, 'ライブの日の 夕方'); await wait(1.5); ha().wave(); await says('はな', '今夜は ヒカリのライブだよ！', 'l_show', 1.9); await act('e_look_forward_to', { g: false });
-    if (!ff.on) { cut('_chunkout'); await wait(2.0); await say('チャンクくんは、待ちきれずに 先に出ていった', 1.8); } await act('e_go_out', { g: false }); if (!ff.on) { base(() => { const o = home([]); T.dim(1); return o; }, 'uWide'); } await says('そら', '停電だ！ 真っ暗で、何も見えない', 'l_dark', 1.7);
+    if (!ff.on) { cut('_chunkout'); await wait(2.0); await say('チャンクくんは、待ちきれずに 先に出ていった', 1.8); } if (!ff.on) { cut('_prep'); await wait(.5); await says('はな', 'ぼうしを かぶって、<br>おしゃれして 行こう！', 'l_dress', 2.2); await says('そら', 'じゃあ、出しておいた ぼうしを…', 'l_hats', 1.7); } await act('e_go_out', { g: false }); if (!ff.on) { base(() => { const o = home([]); T.dim(1); return o; }, 'uWide'); } await says('そら', '停電だ！ 真っ暗で、何も見えない', 'l_dark', 1.7);
+    if (!ff.on) { cut('_late'); await wait(.4); await says('はな', 'まだ、ぼうしも かぶってないのに！', 'l_notyet', 2.0); await says('そら', 'ライブに おくれちゃう。<br>手さぐりで 支度しよう', 'l_getready', 2.6); }
     await act('e_dress_up', { g: false }); F.dress = 1; await grope(); await act('e_feel_around', { g: false }); light(1); if (!ff.on) { cut('_scared'); await wait(.3); await says('はな', 'く、暗いよ…。こわい', 'l_scared', 1.8); }
-    await ask('CHEER', { up: 'e_cheer_up', right: 'e_cheer_on' }, 'はなが、暗くて 動けない', st5('_scared'), 'uWide'); mood(.62, 2200, .8); song(); if (!ff.on) { await wipe(1, '#05040c', 260); cut('e_make_for'); G.tick = null; dk(); await wait(.35); } await says('そら', '会場は ビーチだ。歩いて 行こう！', 'l_going', 1.9); await act('e_make_for', { g: false }); await go('cafe5');
+    await ask('CHEER', { up: 'e_cheer_up', right: 'e_cheer_on' }, 'はなが、暗くて 動けない', st5('_scared'), 'uWide'); mood(.62, 2200, .8); song(); if (!ff.on) { await wipe(1, '#05040c', 260); cut('e_make_for'); G.tick = null; dk(); await wait(.35); } await says('そら', '会場は ビーチだ。歩いて 行こう！', 'l_going', 1.9); await act('e_make_for', { say: 'ビーチの方へ、矢印を 向ける' }); await go('cafe5');
   },
   // ---------- 2. カフェ: 冷凍庫が止まって、アイスがとけていく ----------
   async cafe5() {
@@ -43,7 +44,7 @@ const SC5 = {
   // ---------- 5. 交差点: 信号が消えている ----------
   async cross5() {
     pt(...P3); mood(.55, 7000, 1); song(true); if (!ff.on) { cut('_cross'); dk(); chap(5, '交差点'); await wait(1.7); } await says('そら', '信号も 消えてる。これじゃ 渡れない', 'l_signal', 2.2);
-    const id = await ask('WAVE', { down: 'e_wave_down', right: 'e_wave_through', left: 'e_wave_over' }, '車が 止まらない', st5('_cross'), 'wCross'); await say({ e_wave_down: '車が 止まってくれた', e_wave_through: '1台も 止まらない。10分 待った', e_wave_over: 'ライトで、道を 照らしてくれた' }[id], 1.7); await act('e_line_up', { g: false }); await act('e_get_across', { g: false }); await go('park5');
+    const id = await ask('WAVE', { down: 'e_wave_down', right: 'e_wave_through', left: 'e_wave_over' }, '車が 止まらない', st5('_cross'), 'wCross'); await say({ e_wave_down: '車が 止まってくれた', e_wave_through: '1台も 止まらない。10分 待った', e_wave_over: 'ライトで、道を 照らしてくれた' }[id], 1.7); await act('e_line_up', { g: false }); await act('e_get_across'); await go('park5');
   },
   // ---------- 6. 分かれ道: 道しるべ → 3本の道 → はぐれそう ----------
   async park5() {
@@ -65,7 +66,7 @@ const SC5 = {
   // ---------- 9. 海ぞいの道: 風で消える → ろうそくから、つけなおす ----------
   async wind5() {
     await loadFar(); await T.loadRoad(); pt(...P3, 'luna'); F.box5 = 1; mood(.45, 0); song(true); if (F.lit !== 15) light(15); if (!ff.on) { cut('_wind'); dk(); chap(9, '海ぞいの道'); await wait(2.0); } const id = await ask('KEEP', { left: 'e_keep_out', right: 'e_keep_on', up: 'e_keep_together' }, 'すごい風！ ランタンが 消えそうだ', st5('_wind'), 'wWind'); void id;
-    if (!ff.on) { cut('_out'); await wait(.4); for (let n = 14; n > 0; n--) { F.lit = n; lampHud(n); await wait(.1); } await wait(1.1); await says('ミイ', '見て！ ろうそくは、まだ 消えてない', 'l_candle', 2.2); } await act('e_die_down', { g: false }); mood(.45, 1400, .6); song(); await act('e_pass_along', { g: false }); audio.mellow(); audio.grow(); light(15);
+    if (!ff.on) { cut('_out'); await wait(.4); for (let n = 14; n > 0; n--) { F.lit = n; lampHud(n); await wait(.1); } await wait(1.1); await says('ミイ', '見て！ ろうそくは、まだ 消えてない', 'l_candle', 2.2); } await act('e_die_down', { g: false }); mood(.45, 1400, .6); song(); await act('e_pass_along', { say: 'となりへ、火を 順に わたす' }); audio.mellow(); audio.grow(); light(15);
     if (!ff.on) { await wipe(1, '#05040c', 260); cut('_trail'); dk(500); await wait(3.4); await say('15の明かりが、ビーチへ 下りていく', 2); } await go('live5');
   },
   // ---------- 10. ビーチ: 舞台を照らす → 歌を届ける → 電気がもどる ----------

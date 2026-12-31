@@ -21,7 +21,7 @@ export const SUS = { b_boil_over: 8, b_show_off: 5, b_set_off: 12, b_knock_over:
 
 // ===== 1つの出来事: 指で動かす → 本当に起きる → ことば =====
 export const log = id => F.log.push({ id, f: SNAP[F.ep] ? SNAP[F.ep]() : { cake: F.cake, gift: F.gift, pile: F.pile, boom: F.boom } }), done = id => F.log.some(x => x.id === id);
-export async function act(id, { g = true, y = 170, say, rest = .25, after = null } = {}) { if (ff.on) { if (ff.t.act !== id) return; ffEnd(); } if (g) await gest(part(id), { y, say }); log(id); const c = cut(id); await wait(c.hit); await show(id); if (after) after(); sus(SUS[id]); if (EX[id].k) F.trouble++; await wait(rest); await tell(); }
+export async function act(id, { g = true, y = 170, say, toy, rest = .25, after = null } = {}) { if (ff.on) { if (ff.t.act !== id) return; ffEnd(); } if (g) await gest(part(id), { y, say, toy }); log(id); const c = cut(id); await wait(c.hit); await show(id); if (after) after(); sus(SUS[id]); if (EX[id].k) F.trouble++; await wait(rest); await tell(); }
 export async function tell() { if (F.catch === 1 && (F.ep === 2 || F.ep === 3 && F.open)) { F.catch = 2; await act(F.ep === 3 ? 'c_break_out' : 'b_catch_on', { g: false }); } }   // 気づかれ度が半分をこえた
 export async function pick(verb, map, { title = '', y = 164, limit = 0, ok = Object.values(map)[0], why = '', goal = true, free = false } = {}) { if (ff.on) { if (ff.t.pick === verb) ffEnd(); else { const c = ff.t.choose || {}; return verb in c ? c[verb] : ok; } } free ? (G.aim = null) : aim(ok, why); const o = {}; for (const [d, id] of Object.entries(map)) o[d] = [part(id), done(id)]; const k = await wheel(verb, o, { title, y, limit, goal: free ? 'ask' : goal }); return map[k] || null; }
 export const base = (set, sh, loop, tick) => { const o = set(); shot(sh, loop); let t = 0; if (tick) { tick(o, 0, 0); G.tick = w => { t += w; tick(o, t, w); }; } return o; };
@@ -40,7 +40,7 @@ export const SC2 = {
       if (!pot && (mixed || performance.now() - t0 > 24000)) { pot = 2; await act('b_boil_over', { g: false }); toast('なべから 目をはなしていた…', 1500, cy(200)); await wait(1.2); }
     }
     base(() => { const o = kit(); o.tin = add('tin', 0, .62, -.35, 0, 1.2); return o; }, 'kCake'); const id = await pick('PUT', { right: 'b_put_in', up: 'b_put_on', left: 'b_put_away' }, { title: 'オーブンの中に 入れよう', why: '中に入れるなら' }); await act(id);
-    if (id === 'b_put_in') { await act('b_take_out', { g: false }); F.cake = 'ok'; } if (id === 'b_put_on') { F.cake = 'head'; toast('チャンクくんの あたたかさで、ふくらんだ…！', 1900, cy(190)); await wait(1.6); } if (id === 'b_put_away') { F.cake = 'none'; F.none = 'away'; await wait(.2); toast('「あとで かざろうっと」', 1700, cy(190)); await wait(1.5); }
+    if (id === 'b_put_in') { await act('b_take_out', { say: 'オーブンから、引っぱり出す' }); F.cake = 'ok'; } if (id === 'b_put_on') { F.cake = 'head'; toast('チャンクくんの あたたかさで、ふくらんだ…！', 1900, cy(190)); await wait(1.6); } if (id === 'b_put_away') { F.cake = 'none'; F.none = 'away'; await wait(.2); toast('「あとで かざろうっと」', 1700, cy(190)); await wait(1.5); }
     if (F.cake !== 'none') await tower(); await go('shop');
   },
   // ---------- 2. 店 ----------
@@ -88,7 +88,7 @@ export const SC2 = {
     // プレゼント → ろうそく
     cut('_gift'); await wait(CUT._gift.hit); toast({ hat: 'ぼうし、よく似合ってる！', statue: '床が ぬけなくて よかった', cat: 'プレゼントは、ネコの頭の上にあった' }[F.gift], 1700, cy(190)); await wait(1.5); audio.song('title', true); base(() => { const o = party(1); cakeOn(o); place(ha(), 0, 0, -1.25, 0); dark(.4); return o; }, 'hBlow', false, (o, t) => o.fl.forEach((f, i) => { f.scale.y = 1.15 + Math.sin(t * 19 + i * 2) * .22; })); await wait(.6);
     F.boom = 'cake'; const b = await pick('BLOW', { up: 'b_blow_up2', left: 'b_blow_away', right: 'b_blow_out' }, { title: 'ろうそくの火を 吹き消そう', ok: 'b_blow_out', why: '吹き消すなら' }); if (b === 'b_blow_away') F.windy = 1; if (b === 'b_blow_up2') F.cream = 1; await act(b); if (b === 'b_blow_away') { F.cake = F.cake === 'chunk' ? 'chunk' : 'pieces'; } if (b === 'b_blow_up2' && F.cake !== 'chunk') F.cake = 'mess';
-    if (F.salt) { await act('b_run_for', { g: false }); }
+    if (F.salt) { await act('b_run_for', { say: '水の方へ、矢印を 向ける' }); }
     await finale();
   },
 };
@@ -96,7 +96,7 @@ export const SC2 = {
 async function tower() { if (ffAt('tower')) return;
   const limit = 4 + (Math.random() * 3 | 0); F.pile = 0; base(() => { const o = kit(); if (o.top) o.top.visible = false; cakeAt('ok', 0, .62, -.35); return o; }, 'kCake'); toast('いちごを のせよう。たくさんのせると 豪華になる', 2000, cy(196)); await wait(.9);
   for (; ;) { const k = F.pile ? await wheel('PILE', { up: ['UP', false], down: ['ここまで', false] }, { title: ['', 'もっと のせる？', 'いい感じ。もっと？', 'ぐらぐらしてきた…', 'あぶない！ まだやる？', 'もう むりかも…', 'えっ、まだ？'][F.pile] || 'まだ…？', y: 176, word: F.pile ? 'UP' : null }) : 'up'; if (k === 'down') { sfx.ding(); toast(F.pile >= 4 ? 'すごい塔になった！' : 'かわいくできた！', 1200, cy(190)); await wait(1); if (G.solo) await soloPanel(G.solo.id); return; }
-    F.pile++; if (F.pile > limit) { F.pile = 0; await act('b_fall_apart', { g: false }); await act('b_put_together', { g: false }); F.cake = 'mess'; F.pile = 0; return; }
+    F.pile++; if (F.pile > limit) { F.pile = 0; await act('b_fall_apart', { g: false }); await act('b_put_together', { say: 'くずれたケーキを、まん中へ よせる' }); F.cake = 'mess'; F.pile = 0; return; }
     const first = !done('b_pile_up'); if (first) await act('b_pile_up', { g: false }); else { cut('b_pile_up'); await wait(.85); } }
 }
 // ---- 風船: おしている間ふくらむ ----
