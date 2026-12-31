@@ -2,8 +2,8 @@
 import { EX, PT } from './expr.js'; import { icon, did } from './coreimg.js'; import { SHAKE } from './shots.js'; import { sfx, audio } from './sound.js'; import { view } from './stage.js'; import { alive, ff } from './ui.js';
 export const $ = q => document.querySelector(q);
 export const el = (cls, html = '', parent = $('#ui')) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; };
-let g, W = 360, Hh = 720; const bits = [], TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
-export function fxSize() { const c = $('#fx'), r = Math.min(1.25, window.devicePixelRatio || 1) * view.k; W = 360; Hh = view.h; c.width = W * r; c.height = Hh * r; g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); }
+let g, W = 360, Hh = 720, rr = 1; const bits = [], TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
+export function fxSize() { const c = $('#fx'), r = Math.min(1.25, window.devicePixelRatio || 1) * view.k; W = 360; Hh = view.h; c.width = W * r; c.height = Hh * r; g = c.getContext('2d'); rr = r; }
 // ---- つぶ ----
 export function burst(x, y, n = 26, o = {}) { const cs = o.c || ['#ffd23d', '#ff5f91', '#ffffff', '#3fc7ff']; for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(.3, 1) * (o.v || 460); bits.push({ k: o.k || (i % 3 ? 'spark' : 'star'), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 60), g: o.g ?? 700, r: rnd(3, o.r || 9), c: cs[i % cs.length], t: 0, l: rnd(.4, o.l || .95), a, w: rnd(-9, 9) }); } }
 export function confetti(n = 120) { const cs = ['#ff4f6d', '#ffc83d', '#35c4b5', '#5b8cff', '#ff8a4c', '#ffffff']; for (let i = 0; i < n; i++) bits.push({ k: 'paper', x: rnd(-20, W + 20), y: rnd(-Hh * .6, -10), vx: rnd(-40, 40), vy: rnd(120, 260), g: 60, r: rnd(5, 10), c: cs[i % 6], t: 0, l: rnd(2.6, 4.6), a: rnd(0, 6), w: rnd(-7, 7) }); }
@@ -13,7 +13,8 @@ const LN = Array.from({ length: 74 }, () => [Math.random() * TAU, rnd(.42, .8), 
 let warp = 0;
 let dirty = 1;
 export function fxTick(dt) {
-  const live = bits.length || lines.on > .02; if (live || dirty) g.clearRect(0, 0, W, Hh); dirty = live; lines.on += (lines.to - lines.on) * Math.min(1, dt * 9);
+  const live = bits.length || lines.on > .02; if (live || dirty) { g.setTransform(rr, 0, 0, rr, 0, 0); g.clearRect(0, 0, W, Hh); }   // 倍率は毎回置く(スマホが絵の設定を初期化すると、消す範囲が縮んで跡が残るため)
+  dirty = live; lines.on += (lines.to - lines.on) * Math.min(1, dt * 9);
   if (lines.on > .02) { warp = (warp + dt * 24) % 74; const cx = lines.x, cy = Hh * lines.y, R = Math.hypot(W, Hh); for (let i = 0; i < LN.length; i++) { const [a, r0, w, o] = LN[(i + (warp | 0)) % 74], A = a + i, k = r0 * (1.15 - lines.on * .35); g.fillStyle = `rgba(${lines.c},${(.25 + o * .6) * lines.on})`; g.beginPath(); g.moveTo(cx + Math.cos(A) * R * k * .72, cy + Math.sin(A) * R * k * .72); g.lineTo(cx + Math.cos(A - w) * R, cy + Math.sin(A - w) * R); g.lineTo(cx + Math.cos(A + w) * R, cy + Math.sin(A + w) * R); g.fill(); } }
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t += dt; if (b.t > b.l || b.y > Hh + 40) { bits.splice(i, 1); continue; } b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.k !== 'paper') { b.vx *= 1 - dt * 2.6; b.vy *= 1 - dt * 2.6; } b.a += b.w * dt; const f = 1 - b.t / b.l; g.globalAlpha = Math.min(1, f * 2.4); g.fillStyle = b.c;
     if (b.k === 'spark') { g.strokeStyle = b.c; g.lineWidth = b.r * .45 * f + .6; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * .045, b.y - b.vy * .045); g.stroke(); }
