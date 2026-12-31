@@ -10,7 +10,11 @@ const quiet = { vowel:-1, opening:0 };
 async function loadFace(url, geometry, mask) {
   const r = await fetch(url);
   if (!r.ok) throw Error('face ' + r.status);
-  const b = new Uint8Array(await r.arrayBuffer()), end = b.indexOf(10);
+  return decodeFace(await r.arrayBuffer(),geometry,mask);
+}
+// 入浴も同じ表情バイナリと頂点属性を使用する。
+export async function decodeFace(buffer,geometry,mask=false){
+  const b=new Uint8Array(buffer),end=b.indexOf(10);
   const h = JSON.parse(new TextDecoder().decode(b.subarray(0,end)));
   if (h.n !== geometry.attributes.position.count) throw Error('face vertex mismatch');
   const split = end+1+h.length;
@@ -35,7 +39,7 @@ async function loadFace(url, geometry, mask) {
 }
 
 // スキニング前の頂点を使い、髪や眼鏡にまぶたの絵が乗らないよう面を限定する。
-export function shaderParts(mask) {
+export function shaderParts(mask,guard=false) {
   const names = mask ? Array.from({length:5},(_,i)=>'faceMask'+i) : [];
   return {
     vertex: `
@@ -57,7 +61,8 @@ export function shaderParts(mask) {
       uniform vec4 faceFrame, faceLayout;
       uniform float faceSide;
       uniform sampler2D faceSheet;
-      vec3 drawFace(vec3 c) {
+      ${guard?'uniform sampler2D faceGuard;':''}
+      vec3 drawFace(vec3 c${guard?', vec2 guardUv':''}) {
         float x=vFace.x-150., y=vFace.y;
         float ax=abs(x);
         bool hood=faceFrame.w==2. && ax>71. && ax<119. && vFace.w<.45 && c.g<.21 && c.r>.114 && abs(y-64.)<24.;
@@ -73,7 +78,7 @@ export function shaderParts(mask) {
           float row=faceSide*x<0. ? 0. : faceFrame.x;
           vec2 uv = vec2(vFace.x/300.,((y-faceLayout.x)/140.+row)*180./SHEET_HEIGHT);
           vec4 eyeInk = texture2D(faceSheet,uv);
-          c=mix(c,eyeInk.rgb,eyeInk.a);
+          c=mix(c,eyeInk.rgb,eyeInk.a${guard?'*texture2D(faceGuard,guardUv).r':''});
         }
         MOUTH
         return c;
@@ -89,18 +94,19 @@ export function shaderParts(mask) {
   };
 }
 
-function decorate(original, pack, frame, mask, side) {
+export function decorate(original, pack, frame, mask, side, guard=null) {
   const mat = original.clone(), {texture,h} = pack;
-  mat.customProgramCacheKey = () => mask?'town-face-mask-1':'town-face-1';
+  mat.customProgramCacheKey = () => (mask?'town-face-mask-1':'town-face-1')+(guard?'-surface':'');
   mat.onBeforeCompile = shader => {
-    const src = shaderParts(mask);
+    const src = shaderParts(mask,!!guard);
+    if(guard)shader.uniforms.faceGuard={value:guard};
     shader.uniforms.faceSheet = {value:texture};
     shader.uniforms.faceSide = side;
     shader.uniforms.faceFrame = {value:frame};
     shader.uniforms.faceLayout = {value:new THREE.Vector4(h.top,h.ox,h.oy,h.u)};
     shader.vertexShader = src.vertex + shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+src.begin);
     shader.fragmentShader = src.fragment + shader.fragmentShader
-      .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=drawFace(diffuseColor.rgb);')
+      .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=drawFace(diffuseColor.rgb'+(guard?',vMapUv':'')+');')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance *= diffuseColor.rgb;');
   };
   return mat;
@@ -171,3 +177,4 @@ export function bindFace(ch, model, key, urlOf, studio) {
     material?.dispose();releaseSheet(sheet);voice=null;ch.faceVoice=ch.facePose=null;
   };
 }
+
