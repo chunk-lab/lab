@@ -34,6 +34,18 @@ async function loadFace(url, geometry, mask) {
   return {texture,h};
 }
 
+// 通常モデルと水着モデルで同じ顔座標・5段階のまぶたを使う。
+export function eyeSheetGLSL(scale='/5.',row='faceFrame.x') {
+  return `
+        if(vFace.x>0. && vFace.x<300. && y>faceLayout.x && y<faceLayout.x+140.) {
+          float row=${row};
+          vec2 uv = vec2(vFace.x/300.,((y-faceLayout.x)/140.+row)${scale});
+          vec4 eyeInk = texture2D(faceSheet,uv);
+          c=mix(c,eyeInk.rgb,eyeInk.a);
+        }
+  `;
+}
+
 // スキニング前の頂点を使い、髪や眼鏡にまぶたの絵が乗らないよう面を限定する。
 export function shaderParts(mask) {
   const names = mask ? Array.from({length:5},(_,i)=>'faceMask'+i) : [];
@@ -69,16 +81,11 @@ export function shaderParts(mask) {
         }
         if((vFace.z<=.5 && !hood && !temple) || vFace.w<=-2.8 || vFace.w>=(temple?3.8:1.)) return c;
         if(faceFrame.w==1. && c.b>c.r+.015 && c.b>c.g+.042 && c.b>.222 && (ax>86.||ax<32.||(y-faceLayout.x<34.&&ax<48.)) && !(ax>92.&&ax<105.&&abs(y-79.)<16.))return c;
-        if(vFace.x>0. && vFace.x<300. && y>faceLayout.x && y<faceLayout.x+140.) {
-          float row=faceSide*x<0. ? 0. : faceFrame.x;
-          vec2 uv = vec2(vFace.x/300.,((y-faceLayout.x)/140.+row)*180./SHEET_HEIGHT);
-          vec4 eyeInk = texture2D(faceSheet,uv);
-          c=mix(c,eyeInk.rgb,eyeInk.a);
-        }
+        ${eyeSheetGLSL(mask?'*180./900.':'*180./1340.','faceSide*x<0. ? 0. : faceFrame.x')}
         MOUTH
         return c;
       }
-    `.replace('SHEET_HEIGHT',mask?'900.':'1340.')
+    `
       .replace('MOUTH',mask?'':`
         vec2 lip = (vFace.xy-faceLayout.yz) / vec2(120.,80.);
         if(faceFrame.y>=0. && lip.x>0. && lip.y>0. && lip.x<1. && lip.y<1.) {

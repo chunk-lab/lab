@@ -108,7 +108,7 @@ export function mount(container, opt = {}) {
   // ---- DOM ----
   if (styleRefs++ === 0) { const s = document.createElement('style'); s.dataset.town = ''; s.textContent = CSS; document.head.appendChild(s); }
   const root = document.createElement('div'); root.className = 'tw-root'; container.appendChild(root);
-  const renderer = new THREE.WebGLRenderer({ antialias: settings.quality === 'high', powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ stencil: true, antialias: settings.quality === 'high', powerPreference: 'high-performance' });
   renderer.domElement.className = 'tw-canvas';
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
@@ -134,7 +134,7 @@ export function mount(container, opt = {}) {
   const setFx = on => {
     if (on && !fx) {
       try {
-        const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+        const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true });
         const composer = new EffectComposer(renderer, rt);
         composer.addPass(new RenderPass(scene, camera));
         const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.3, 0.6, 1.5);

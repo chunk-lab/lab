@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { loadBathModel, urlModels } from '../world/glbchar.js';
 import { BATH_CAST } from './bathAccess.js';
+import { bathEyes, decodeEyes } from './bathEyes.js';
 
-const EYE_W=580, EYE_H=480, EYE_PIXELS=EYE_W*EYE_H;
 const STRIDE = 65 * 12, N = 180, UP = 37, FRAMES = N * 2 + UP;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const rand = n => { const x = Math.sin(n*127.1+17.8)*43758.5453; return x-Math.floor(x); };
@@ -12,7 +12,7 @@ const casts = new Map(BATH_CAST.map(c => [c.id,c]));
 export function decodeBathPack(ab) {
   const h = new DataView(ab);
   const nv=h.getUint32(0,true), ni=h.getUint32(4,true), count=h.getUint32(8,true), eyeBytes=h.getUint32(12,true);
-  if(count!==FRAMES || !nv || !ni || eyeBytes!==EYE_PIXELS*5 || ab.byteLength!==16+count*STRIDE*2+eyeBytes) throw Error('bath data version');
+  if(count!==FRAMES || !nv || !ni || ab.byteLength!==16+count*STRIDE*2+eyeBytes) throw Error('bath data version');
   const bytes=new Uint8Array(ab,16,count*STRIDE*2), frames=new Float32Array(count*STRIDE), plane=count*STRIDE;
   for(let k=0;k<STRIDE;k++){
     let z=0;
@@ -21,10 +21,10 @@ export function decodeBathPack(ab) {
       z+=(q<<16)>>16; frames[t*STRIDE+k]=z/4096;
     }
   }
-  return {nv,ni,frames,eyeRGBA:new Uint8Array(ab,16+plane*2,EYE_PIXELS*4),eyeDepth:new Uint8Array(ab,16+plane*2+EYE_PIXELS*4,EYE_PIXELS)};
+  return {nv,ni,frames,eyes:decodeEyes(ab,16+plane*2,nv,ni)};
 }
 async function readPack(c) {
-  const r=await fetch(urlModels('bath/'+c.asset+'.gz?v=2'));
+  const r=await fetch(urlModels('bath/'+c.asset+'.gz?v=3'));
   if(!r.ok) throw Error('bath '+r.status);
   let ab=await r.arrayBuffer();
   if(new Uint8Array(ab)[0]===31 && new Uint8Array(ab)[1]===139) {
@@ -32,12 +32,6 @@ async function readPack(c) {
     ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }
   return decodeBathPack(ab);
-}
-// 顔の元座標に投影するため、UV境界の塗り残しや継ぎ目が発生しない。
-function faceTexture(data,format,colorSpace){
-  const tex=new THREE.DataTexture(data,EYE_W,EYE_H,format);
-  tex.colorSpace=colorSpace;tex.minFilter=tex.magFilter=THREE.LinearFilter;
-  tex.generateMipmaps=false;tex.flipY=false;tex.needsUpdate=true;return tex;
 }
 function showerClock(t) {
   const phase=t%24;
@@ -61,10 +55,6 @@ function actorClock(bath,offset) {
     return base<insert?base:base<insert+4?20+base-insert:base-4;
   };
 }
-function isClosed(bath,t) {
-  return bath ? (t>=1.15&&t<5.17)||(t>=7.12&&t<9.64)
-    : (t>=.79&&t<5.72)||(t>=7.12&&t<9.64)||(t>=13.97&&t<18.16)||(t>=20.15&&t<23.92);
-}
 function framePair(bath,t){
   let start=0,count=N,at;
   if(bath){start=N;at=(t%12)*N/12;}
@@ -76,52 +66,16 @@ function framePair(bath,t){
 async function makeActor(id,bath,pair,second) {
   const c=casts.get(id);
   if(!c) throw Error('bath cast');
-  const pack=await readPack(c), gltf=await loadBathModel(c.sku,pack.nv,pack.ni);
+  const {nv,ni,frames,eyes:eyeData}=await readPack(c), gltf=await loadBathModel(c.sku,nv,ni);
   let src;
   gltf.scene.traverse(o=>{if(!src&&o.isSkinnedMesh)src=o;});
-  if(!src || src.geometry.attributes.position.count!==pack.nv || src.geometry.index?.count!==pack.ni || src.skeleton.bones.length!==65)
+  if(!src || src.geometry.attributes.position.count!==nv || src.geometry.index?.count!==ni || src.skeleton.bones.length!==65)
     throw Error('bath model changed: '+id);
   // 焼き込み行列は元GLBの頂点座標から家具ローカルへの変換。既存の骨を変更しない。
   // 試作と同じく、陰影が描かれた元のテクスチャをそのまま表示する。
   // 家の強い照明を二重に掛けると肌や水着の色が白く飛ぶため。
-  const original=src.material.map, mat=new THREE.MeshBasicMaterial({map:original,color:0xffffff,side:src.material.side,alphaTest:src.material.alphaTest,transparent:src.material.transparent});
-  const lid=faceTexture(pack.eyeRGBA,THREE.RGBAFormat,THREE.SRGBColorSpace);
-  const lidDepth=faceTexture(pack.eyeDepth,THREE.RedFormat,THREE.NoColorSpace);
-  const eyeOn={value:0};
-  mat.customProgramCacheKey=()=> 'home-bath-eye-v2-'+id+'-'+(bath?(pair?'pair':'single'):'shower');
-  mat.onBeforeCompile=shader=>{
-    shader.uniforms.bathEyeOn=eyeOn;
-    shader.uniforms.bathEyeColor={value:lid};
-    shader.uniforms.bathEyeDepth={value:lidDepth};
-    shader.vertexShader='varying vec3 vBathLocal;\nuniform float bathEyeOn;\nuniform sampler2D bathEyeColor;\nuniform sampler2D bathEyeDepth;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBathLocal=position;');
-    shader.fragmentShader='varying vec3 vBathLocal;\nuniform float bathEyeOn;\nuniform sampler2D bathEyeColor;\nuniform sampler2D bathEyeDepth;\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      if(bathEyeOn>.5){
-        vec2 eyeUv=vec2((vBathLocal.y*1000.+145.)/290.,(360.-vBathLocal.z*1000.)/240.);
-        if(eyeUv.x>=0.&&eyeUv.x<=1.&&eyeUv.y>=0.&&eyeUv.y<=1.){
-          vec4 ink=texture2D(bathEyeColor,eyeUv);
-          float d=vBathLocal.x*1000.-texture2D(bathEyeDepth,eyeUv).r*255.;
-          float cover=smoothstep(-48.,-32.,d)*(1.-smoothstep(18.,36.,d));
-          diffuseColor.rgb=mix(diffuseColor.rgb,ink.rgb,ink.a*cover);
-        }
-      }`);
-    // 2体は眼の周辺の首・頭の骨ウェイトが混在する。閉じたときだけ頭に揃え、線の段差を防ぐ。
-    if(id==='yuzu'||id==='koharu'){
-      shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
-      if(bathEyeOn>.5){
-        vec2 uv=vec2((position.y*1000.+145.)/290.,(360.-position.z*1000.)/240.);
-        if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){
-          float a=texture2D(bathEyeColor,uv).a;
-          float d=position.x*1000.-texture2D(bathEyeDepth,uv).r*255.;
-          float w=a*smoothstep(-48.,-32.,d)*(1.-smoothstep(18.,36.,d));
-          vec3 head=(bindMatrixInverse*getBoneMatrix(39.)*bindMatrix*vec4(position,1.)).xyz;
-          transformed=mix(transformed,head,w);
-        }
-      }`);
-    }
-    // 浴槽の縁補正は元のまま。
-    if(bath) shader.vertexShader=shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+  // 浴槽の縁補正は髪の奥行き判定にも同じものを使う。
+  const edge=bath?`
         float xx=transformed.x+${pair?'.36':'0.'};
         float zz=transformed.z-${pair?'.048':'0.'};
         if(position.z>-.15 || skinIndex.x==39. || skinIndex.x==40.){
@@ -130,9 +84,9 @@ async function makeActor(id,bath,pair,second) {
           if(skinIndex.x==39. || skinIndex.x==40.)transformed.y=max(transformed.y,.49);
           float side=${pair?'.36':'.29'}+max(0.,transformed.y-.6)*1.5;
           transformed.z=clamp(zz,-side,side)+${pair?'.048':'0.'};
-        }`);
-  };
-  const mesh=new THREE.SkinnedMesh(src.geometry,mat), bones=Array.from({length:65},()=>new THREE.Bone());
+        }`:'';
+  const eyes=await bathEyes(src,eyeData,id,second,edge);
+  const mesh=new THREE.SkinnedMesh(eyes.geometry,eyes.materials), bones=Array.from({length:65},()=>new THREE.Bone());
   const skeleton=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4()));
   mesh.bindMode='detached'; mesh.bind(skeleton,new THREE.Matrix4()); mesh.frustumCulled=false;
   // Threeが描画前に呼ぶupdateは、事前計算行列を上書きしない。
@@ -141,7 +95,7 @@ async function makeActor(id,bath,pair,second) {
   if(pair){root.scale.setScalar(.72);root.position.set(second?-.26:.26,.14,second?.035:-.035);if(second)root.rotation.y=Math.PI;}
   const time=actorClock(bath,second?4.6:0);
   function update(dt){
-    const t=time(dt),[a,b,k]=framePair(bath,t), F=pack.frames, M=skeleton.boneMatrices;
+    const t=time(dt),[a,b,k]=framePair(bath,t), F=frames, M=skeleton.boneMatrices;
     for(let j=0;j<65;j++){
       const x=a+j*12,y=b+j*12,z=j*16;
       const v=i=>F[x+i]+(F[y+i]-F[x+i])*k;
@@ -150,10 +104,10 @@ async function makeActor(id,bath,pair,second) {
       M[z+8]=v(2);M[z+9]=v(6);M[z+10]=v(10);M[z+11]=0;
       M[z+12]=v(3);M[z+13]=v(7);M[z+14]=v(11);M[z+15]=1;
     }
-    eyeOn.value=isClosed(bath,t)?1:0;
+    eyes.update(bath,t);
   }
   update(0);
-  return {root,update,dispose(){root.removeFromParent();skeleton.dispose();mat.dispose();lid.dispose();lidDepth.dispose();}};
+  return {root,update,dispose(){root.removeFromParent();skeleton.dispose();eyes.dispose();}};
 }
 // 元の浴槽の水面三角形だけ外す。終了時に元の共有geometryへ戻す。
 function openWaterSurface(fixture) {
