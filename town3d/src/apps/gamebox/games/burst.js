@@ -1,7 +1,7 @@
 // A separate lazy game. The classic 8/9-ball implementation owns its own controls and rules.
 const src = document.currentScript?.src || document.baseURI;
 const base = new URL('./', src).href;
-const rev = window.__APP__?.build || new URL(src).searchParams.get('v') || 'bb1';
+const rev = window.__APP__?.build || new URL(src).searchParams.get('v') || 'crown1';
 let pending;
 function load() {
   if (window.BreakBurst) return Promise.resolve(window.BreakBurst);
@@ -15,7 +15,7 @@ function load() {
   return pending;
 }
 export default {
-  id: 'breakburst', title: 'ビリヤードバトル', icon: '⚡', desc: '必殺ショットでHPを削れ！ 1人・2人対戦',
+  id: 'breakburst', title: 'クラウンボール', icon: '👑', desc: 'ポケット争奪ビリヤード！ 17人の必殺技・1人／2人対戦',
   start({ host, ...hooks }) {
     let alive = true, game;
     const status = document.createElement('div'), back = document.createElement('button'), retry = document.createElement('button');
@@ -24,7 +24,7 @@ export default {
     retry.textContent = 'もう一度'; retry.className = 'btn'; retry.onclick = open;
     host.append(status);
     function open() {
-      status.replaceChildren('ビリヤードバトル 準備中…', back);
+      status.replaceChildren('クラウンボール 準備中…', back);
       load().then(lib => {
         if (!alive || !host.isConnected) return;
         game = lib.mount(host, { base, ...hooks }); status.remove();

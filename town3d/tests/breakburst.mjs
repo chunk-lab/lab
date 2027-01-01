@@ -1,38 +1,84 @@
-// node tests/breakburst.mjs
+// Run with node tests/breakburst.mjs
 import assert from 'node:assert/strict';
+import {cast, CROWN, empty, rack, respot, shoot, options, planCPU, stepTime, angle, bankAngle} from '../src/apps/gamebox/burst/match.js';
 import {startAim, moveAim, readAim, stepAngle, perPixel, degree} from '../src/apps/gamebox/burst/aim.js';
-import { cast, damage, rack, options, respot, shoot, bankAngle, stepTime } from '../src/apps/gamebox/burst/match.js';
-import { mkBall, clone, R, POCKETS } from '../src/apps/gamebox/games/billiards/phys.js';
-const game = rack(), initial = clone(game);
-const {a} = options(game).find(o => o.n === 10 && !o.bank);
-const normal = shoot(game, {a});
-assert.equal(normal.hit,10);
-assert.equal(normal.scratch,false);
-assert.equal(damage([{rails:1}]),15);
-assert.equal(damage([{rails:2,chain:true}]),40);
-assert.equal(damage([{rails:3,chain:true},{rails:0}]),100);
-for(const [id, role] of cast.entries()){
-  const cfg={a,skill:id}, r=shoot(game,cfg), pre=shoot(game,cfg,true);
-  assert.deepEqual(r.frames.slice(0,pre.frames.length),pre.frames,role.name);
-  assert.ok(r.hit>normal.hit && !r.scratch,role.name);
-  assert.ok(r.pots.length>=1);
-  assert.equal(r.frames.length,Math.round(r.last / stepTime)+1);
-  if(id===0)assert.ok(r.events.filter(e=>e.kind==='bolt').length>=2);
-  if(id===1)assert.equal(r.events.find(e=>e.kind==='flower').targets.length,2);
-  if(id===2)assert.notDeepEqual(r.frames[18],normal.frames[18]);
-  if(id===3)assert.equal(r.events.filter(e=>e.kind==='beat').length,3);
+import {mkBall, strike, clone, R} from '../src/apps/gamebox/games/billiards/phys.js';
+const fixed=()=>.5;
+const setup=(...rows)=>{
+ const b=rack(fixed); for(const q of b)q.on=false;
+ for(const [n,x,z] of rows)b[n]=mkBall(n,x,z);
+ return b;
+};
+const a=Math.PI/2,red=empty(),blue=empty();red[5]=1;blue[5]=0;
+const lane=setup([0,-.3,0],[1,.18,0],[8,-.2,.77]);
+const clear=setup([0,-.3,0],[8,.25,0]);
+const aligned=setup([0,-.3,0],[1,0,0],[8,.25,0]);
+const run=(skill,input=lane,extra={})=>shoot(input,{a,owners:red,skill,...extra});
+assert.equal(cast.length,17);
+for(const prop of ['id','skill','move'])assert.equal(new Set(cast.map(c=>c[prop])).size,cast.length);
+assert.equal(run(-1).owners[5],0);
+assert.equal(run(-1,clear).winner,1); // own goal
+assert.equal(run(-1,clear,{owners:blue}).winner,0);
+const neutral=run(-1,clear,{owners:empty()});
+assert.equal(neutral.winner,-1);
+assert(!neutral.balls[CROWN].on);
+respot(neutral.balls);
+assert(neutral.balls[CROWN].on&&Math.abs(neutral.balls[CROWN].z)<.1);
+// Reproduce a rolling finish. Each ball arrives at the same side pocket in turn.
+for(const early of [1,8]){
+ const b=setup([0,-.42,-.87],[early,.48,0],[9-early,.22,0]);
+ for(const i of [1,8])strike(b[i],a,1.8,0,0);
+ const r=run(-1,b,{p:.13});
+ assert.equal(r.winner,early===1?0:1);
+ assert.deepEqual(r.pots.map(p=>p.n),early===1?[1,8]:[8]);
 }
-assert.deepEqual(game,initial);
-const o=options(game).find(o=>o.bank&&o.n===2&&o.k===4);
-assert.ok(shoot(game,{a:bankAngle(game,o,{p:.57,x:0,y:0},-1)}).pots.some(p=>p.rails));
-const foul=shoot([mkBall(0,0,0),mkBall(1,0,.9)],{a:Math.PI/2});
-assert.ok(foul.scratch && !foul.hit);
-const empty=rack();empty.forEach(x=>x.on=false);respot(empty);
-assert.ok(empty.every(b=>b.on && empty.every(q=>b===q||Math.hypot(b.x-q.x,b.z-q.z)>=2*R)));
-for(let i=0;i<20;i++){
-  const r=shoot(game,{a:i*1.17,p:(i%8)/7,skill:(i%5)-1,x:.5,y:-.7});
-  assert.ok(r.balls.every(b=>Number.isFinite(b.x+b.z)));
-  assert.ok(r.pots.every(b=>POCKETS[b.p]));
+const game=rack(fixed),original=clone(game),base=options(game)[0];
+for(const [i,c] of cast.entries()){
+ const cfg={a:base.a,skill:i,owners:blue};
+ const r=shoot(game,cfg),pre=shoot(game,cfg,true);
+ assert.deepEqual(r.frames.slice(0,pre.frames.length),pre.frames,c.name);
+ assert.equal(r.frames.length,Math.round(r.last/stepTime)+1);
+ assert(r.frames.every(row=>row.every(b=>b.every(x=>typeof x==='boolean'||Number.isFinite(x)))),c.name);
+ assert.equal(r.balls.length,12);assert.deepEqual(game,original);
+}
+assert.equal(red[5],1);
+assert(run(0).events.some(e=>e.tag==='貫通'));
+const through=run(0,setup([0,-.47,.32],[1,-.21,.32],[2,.14,.32],[8,.5,.32]),{p:.82});
+assert.equal(through.events.filter(e=>e.tag==="貫通").length,2);
+assert(through.frames[15][0][0]>through.frames[15][2][0]);
+assert(run(1,game,{a:base.a}).events.some(e=>e.tag==='桜花'&&e.targets.length===3));
+assert.notDeepEqual(run(2).frames[24],run(-1).frames[24]);
+assert(run(3).encore);
+assert(!run(3,lane,{owners:empty()}).extra);
+assert(!run(3,lane,{shield:1}).extra);
+assert(run(4).events.some(e=>e.tag==='花丸'));
+const rewind=run(5,clear);
+assert(rewind.undo&&rewind.extra&&rewind.winner===-1);
+assert.deepEqual(rewind.balls,clear);
+assert(!run(5).extra);
+assert(run(6).frames[10][0][1]*run(6,lane,{x:-.5}).frames[10][0][1]<0);
+assert.equal(run(7).owners[4],0);
+assert(run(8,game,{a:base.a}).pots.length>1);
+assert.equal(run(9).shield,0);
+assert.equal(run(-1,lane,{shield:1}).owners[5],1);
+assert.equal(run(10,clear).owners[5],-1);
+assert.equal(run(10,clear,{shield:1}).winner,1);
+assert.equal(run(11).frames[0].length,14);
+assert(run(12).events.some(e=>e.tag==='二段オチ！'));
+assert.equal(run(13,lane,{owners:blue}).winner,0);
+assert.notEqual(run(14).frames[38][8][0],lane[8].x);
+assert.equal(run(15,aligned).first,8);
+assert(run(16,clear,{a:1}).events.some(e=>e.tag==='急旋回'));
+const bank=options(game).find(o=>o.bank);
+assert(Number.isFinite(bankAngle(game,bank,{p:.57,x:0,y:0},-1)));
+const ai=planCPU(clear,red,0,-1,true,fixed);
+let next;do next=ai.next();while(!next.done);
+assert.equal(shoot(clear,{...next.value,owners:red,player:1}).winner,1);
+for(let i=0;i<40;i++){
+ const b=rack();
+ for(const x of b)if(x.n%3!==1||x.n>6)x.on=false;
+ respot(b);
+ assert(b.every(x=>x.on&&b.every(y=>x===y||Math.hypot(x.x-y.x,x.z-y.z)>=2*R)));
 }
 // A finger lift drops the unrendered samples, preserving the angle on screen.
 assert.equal(stepAngle,degree*.05);
@@ -57,4 +103,4 @@ moveAim(wheel,120,219,5);
 assert.equal(readAim(wheel,50),null);
 moveAim(wheel,121,205,60);
 assert.equal(readAim(wheel,100).x,121);
-console.log('Break Burst OK');
+console.log('Crown Ball OK, 17 skills and precise controls');

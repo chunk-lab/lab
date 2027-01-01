@@ -3,11 +3,16 @@ import {POCKETS,R,W2,L2} from '../games/billiards/phys.js';
 import {disk,grad,halo,line,star} from './art.js';
 import {cloth,hues} from './stage.js';
 export function lite(g,base,ready){
- const imgs=[],surface=document.createElement('canvas');
+ const imgs=[],recent=[],surface=document.createElement('canvas');
  surface.width=512;surface.height=1024;cloth(surface.getContext('2d'),512,1024);
  let cx=210,cy=400,s=221;
  const project=(x,z)=>[cx-s*x,cy-s*z];
  const load=i=>{
+  if(recent.includes(i))recent.splice(recent.indexOf(i),1);
+  recent.unshift(i);
+  if(recent.length>3){
+   const old=recent.pop();imgs[old].onload=null;delete imgs[old];
+  }
   if(imgs[i])return;
   const img=imgs[i]=new Image();
   img.onload=ready;img.src=new URL('burst/pose'+i+'.webp',base).href;
@@ -29,7 +34,7 @@ export function lite(g,base,ready){
   rect(-.686,-1.324,1.372,2.648,.06,'#153961');
   g.drawImage(surface,-W2,-L2,2*W2,2*L2);
   for(const dir of [-1,1]){
-   const c=dir<0?'#ff4073':'#19e9ff';
+   const c=dir<0?'#609cff':'#a486e5';
    for(const x of [-1,1]){
     line(g,x*.736,dir*.07,x*.736,dir*1.26,c,.006);
     line(g,x*.675,dir*.058,x*.675,dir*1.26,c,.009);
@@ -40,7 +45,7 @@ export function lite(g,base,ready){
    for(let n=-1;n<=1;n++)star(g,n*.317,1.34*dir,.014,'white');
   }
   for(const p of POCKETS){
-   const x=-p.x,y=-p.z,r=p.corner?.093:.083,c=y===0?'#995aff':y<0?'#ff3878':'#1cfaff';
+   const x=-p.x,y=-p.z,r=p.corner?.093:.083,c='#afc8ff';
    halo(g,x,y,.155,c,.6);
    disk(g,x,y,r+.013,'#070a28');
    disk(g,x,y,r,'#01021b',c,.007);
@@ -62,7 +67,7 @@ export function lite(g,base,ready){
    const l=g.createRadialGradient(x-.009,y-.014,.002,x-.004,y-.004,r*1.3);
    l.addColorStop(0,'#fff');l.addColorStop(.29,hues[b.n]);l.addColorStop(.68,hues[b.n]);l.addColorStop(1,b.n?'#01051e':'#8093bc');
    disk(g,x,y,r,l,'#cdedff88',.0023);
-   if(b.n){
+   if(b.n&&b.n<12&&b.n!==8){
     disk(g,x+.003,y+.002,r*.54,'white');
     g.fillStyle='#000930';g.textAlign='center';g.textBaseline='middle';g.font='900 .026px Arial';g.fillText(String(b.n),x+.003,y+.002,.025);
    }

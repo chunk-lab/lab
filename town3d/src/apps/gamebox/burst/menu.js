@@ -1,5 +1,5 @@
 import {cast,clamp} from './match.js';
-import {titleLine,txt,halo,poly,star,grad,disk,line,pill,action,face,panel,orb,black,gold,cyan,red,arrow,logo,backdrop,motif} from './art.js';
+import {titleLine,txt,halo,poly,star,grad,disk,line,pill,action,face,panel,orb,black,gold,cyan,red,arrow,trophy,crown,logo,backdrop,motif} from './art.js';
 export function icon(g,x,y,k){
  disk(g,x,y,17,'#040c27d9','#a4cbff99',1.3);
  if(k==='pause'){for(const u of [-5,1]){g.fillStyle='white';g.fillRect(x+u,y-6,4,12)}}
@@ -11,90 +11,95 @@ export function icon(g,x,y,k){
   }else for(const a of [-1,1])line(g,x+3,y+a*4,x+10,y-a*4,'white',2)
  }else txt(g,k,x,y-1,21,'#fff','center',30,0,true);
 }
+const side=(S,k)=>k?(S.mode===2?'2P':'CPU'):'1P';
 export function menu(S){
- const {g,bg,h,t,images,spot,v,audio,local}=S,i=S.select[S.slot],c=cast[i],y0=h-304;
+ const {g,bg,h,t,images,spot,v,audio,local}=S,i=S.select[S.slot],c=cast[i],y0=h-383;
  backdrop(bg,h,t,c,false);
- const mid=(y0+133)/2-7,zoom=clamp((y0-61)/424,.77,1.28);
- if(!v?.show(i,t,mid,zoom)){
-  face(bg,images[i],210-152*zoom,mid-138*zoom,304*zoom,315*zoom);
- }
- for(let j=0;j<13;j++){
+ const mid=(y0+92)/2,zoom=clamp((y0-54)/399,.645,1.24);
+ if(!v?.show(i,t,mid,zoom))face(bg,images[i],210-143*zoom,mid-123*zoom,286*zoom,284*zoom);
+ for(let j=0;j<12;j++){
   const x=210+Math.sin(j*41)*(147+j%4*18),y=(t*62+j*351)%(y0+10);
-  motif(g,i,x,y,3.5+j%5,t);
+  if(Math.abs(x-210)>95)motif(g,i,x,y,4+j%5,t);
  }
- logo(g,87+2*Math.sin(t*2.5),t,.91);
- if(!local){icon(g,25,27,'back');spot('exit',0,0,50,54)}
- icon(g,394,27,audio.on?'on':'off');spot('sound',368,0,52,55);
- icon(g,local?25:394,local?27:75,'?');spot('rules',local?0:368,local?0:53,52,48);
- for(let side of [-1,1]){
-  const x=210+side*179;
-  disk(g,x,mid+6,20,'#050d2e88','#ffffff70',1);
-  arrow(g,x,mid+6,side,'white');spot(side<0?'prev':'next',x-29,mid-32,58,84);
+ logo(g,65+2*Math.sin(t*2.5),t,.95);
+ if(!local){icon(g,25,26,'back');spot('exit',0,0,50,51)}
+ icon(g,394,26,audio.on?'on':'off');spot('sound',368,0,52,51);
+ icon(g,local?25:394,local?26:103,'?');spot('rules',local?0:370,local?0:81,50,47);
+ for(const s of [-1,1]){
+  const x=210+s*178;
+  disk(g,x,mid-7,20,'#060b2d99','#ffffff70',1.2);
+  arrow(g,x,mid-7,s,'white');spot(s<0?'prev':'next',x-29,mid-46,58,76);
  }
- // The foreground balls frame the fighter without obscuring the eyes.
- orb(g,0,y0-49+6*Math.sin(t*2),50,8,'#565879',.41);
- orb(g,406,y0-68+4*Math.cos(t*3),34,3,'#ff204a',-.34);
- orb(g,363,y0-31+2*Math.sin(t*4),23,1,'#ffba00',.36);
- g.fillStyle=grad(g,y0-70,74,'#04091f00','#0a0a2ae8','#080c29');g.fillRect(0,y0-70,420,75);
- g.fillStyle=grad(g,y0,h-y0,'#080c29','#101333','#060821');g.fillRect(0,y0,420,h-y0);
- g.save();g.translate(210,y0-40);g.rotate(-.055);
- pill(g,-162,-12,326,31,c.shade,black,3);
- for(let a of [-1,1])for(let j=0;j<3;j++)pill(g,a*(161+j*7)-6,-10,14,26,c.color,null,0,10);
- txt(g,c.name,0,-1,39,'#fff','center',182,8);g.restore();
- txt(g,c.skill,210,y0+3,21,c.color,'center',380,4);
- txt(g,c.desc,210,y0+30,13,'#eef6ff','center',390);
- const py=y0+55;
- for(let j=0;j<4;j++){
-  const x=12+j*99,chosen=i===j,cc=cast[j],y=py+(chosen?-4:2);
-  if(chosen)halo(g,x+49,y+38,82,cc.color,.55);
-  panel(g,x,y,99,78,grad(g,y,75,cc.color,cc.shade),chosen?'white':'#46587e');
-  g.save();pill(g,x,y,99,78,null);g.clip();
-  face(g,images[j],x+5,y+1,90,89);
-  g.fillStyle=grad(g,y+44,34,'#04113100','#040824');g.fillRect(x,y+43,99,35);g.restore();
-  if(chosen)pill(g,x,y,99,78,null,gold,3,13);
-  txt(g,cc.name,x+45,y+66,14,'#fff','center',90,3);
-  for(let side=0;side<2;side++)if(S.select[side]===j){
-   const l=side?red:cyan;
-   pill(g,x+1,y-7,39,19,l,black,1.4,5);
-   txt(g,side?S.mode===2?'2P':'CPU':'1P',x+21,y+2,11,black,'center',32,0,true)
+ orb(g,14,y0-21+3*Math.sin(t*2),36,3,'#fe2871',.51);
+ orb(g,46,y0+6,26,2,'#2459ff',-.39);
+ trophy(g,378,y0-17+3*Math.cos(t*3),40,t);
+ g.fillStyle=grad(g,y0-39,48,'#04091f00','#080c29');g.fillRect(0,y0-39,420,49);
+ g.fillStyle=grad(g,y0+9,h-y0,'#080c29','#101333','#060821');g.fillRect(0,y0+9,420,h-y0);
+ g.save();g.translate(210,y0-12);g.rotate(-.052);
+ pill(g,-150,-16,300,33,grad(g,-17,34,c.shade,black),c.color,1.8);
+ for(const a of [-1,1])for(let j=0;j<2;j++)pill(g,a*(154+j*8)-6,-11,12,23,c.color,null,0,8);
+ txt(g,c.name,0,-3,32,'#fff','center',232,7);g.restore();
+ txt(g,c.skill,210,y0+23,20,c.color,'center',357,4);
+ txt(g,c.desc,210,y0+46,13,'#eef6ff','center',388);
+ const py=y0+67;
+ for(let j=0;j<18;j++){
+  const x=11+j%6*66.55,y=py+Math.floor(j/6)*53,chosen=i===j,cc=cast[j];
+  const slot=S.select.indexOf(j),accent=slot>0?red:slot===0?cyan:'#3c5482';
+  if(chosen)halo(g,x+31,y+24,55,cc.color,.63);
+  g.save();
+  g.beginPath();g.roundRect(x,y,62,48,7);
+  g.fillStyle=cc?grad(g,y,50,cc.color,cc.shade):'#172c4e';g.fill();
+  g.strokeStyle=chosen?gold:accent;g.lineWidth=chosen?3.1:slot>=0?2.8:1;g.stroke();g.clip();
+  if(cc){
+   face(g,images[j],x+4,y-(j===0||j===1||j===3||j===7?8:4),54,54);
+   if(!chosen&&slot===-1){g.fillStyle='#0b083520';g.fillRect(x,y,62,48)}
+   if(slot>=0){
+    pill(g,x-5,y-1,34,15,accent,black,1,4);
+    txt(g,side(S,slot),x+13,y+7,10,'#060921','center',29,0,true);
+   }
+  }else{
+   txt(g,'?',x+30,y+17,29,gold,'center',35,3,true);txt(g,'おまかせ',x+31,y+39,10);
   }
-  spot('pick'+j,x+1,y-3,97,88)
+  g.restore();
+  spot(cc?'pick'+j:'random',x-2,y-2,66,52);
  }
- const m=y0+153;
- for(let side=0;side<2;side++){
-  const a=side?218:14,col=side?red:cyan,sel=S.slot===side;
-  panel(g,a,m,188,38,sel?col:'#17254e',sel?'#fff':'#3c537b');
-  txt(g,(side?S.mode===2?'2P':'CPU':'1P')+'   '+cast[S.select[side]].name,a+88,m+18,15,sel?black:'#fff','center',140);
-  txt(g,'▼',a+162,m+20,11,sel?black:'#99c9ee');spot('slot'+side,a,m-6,188,49)
+ const m=h-151;
+ for(let k=0;k<2;k++){
+  const a=k?218:13,col=k?red:cyan,sel=S.slot===k;
+  panel(g,a,m,189,43,sel?col:'#15244c',sel?'#fff':'#526997');
+  txt(g,side(S,k)+'  '+cast[S.select[k]].name,a+86,m+21,15,sel?black:'#fff','center',144);
+  txt(g,'▼',a+166,m+21,11,sel?black:'#aae3ff');spot('slot'+k,a,m-5,189,51)
  }
  txt(g,'VS',210,m+20,22,gold,'center',52,5,true);
- action(g,'対戦スタート',h-67,t,376);spot('start',16,h-99,388,66);
- txt(g,'◀   '+['CPU戦  ・  ふつう','CPU戦  ・  強い','ふたり対戦  ・  交代で操作'][S.mode]+'   ▶',210,h-15,14,'#d3edf9');
- spot('mode',56,h-34,308,34)
+ action(g,'対戦スタート',h-70,t,376);spot('start',16,h-101,388,63);
+ txt(g,'◀     '+['CPU戦  ・  ふつう','CPU戦  ・  強い','ふたり対戦  ・  交代で操作'][S.mode]+'     ▶',210,h-17,15,'#d3edf9');
+ spot('mode',30,h-37,360,37);
 }
 export function sheet(S){
  const {g,h,t,spot}=S;
- g.fillStyle='#01051ceb';g.fillRect(0,0,420,h);
- const y=h/2-285,how=S.modal==='help';
- txt(g,how?'HOW TO PLAY':'TIME OUT',210,y+30,42,cyan,'center',330,5,true);
- txt(g,how?'交互に１打。相手のHPを０に！':'タイム中',210,y+81,20);
+ g.fillStyle='#01051cf6';g.fillRect(0,0,420,h);
+ const y=h/2-311,how=S.modal==='help';
  if(how){
+  trophy(g,72,y+36,31,t);titleLine(g,'CROWN BALL',241,y+33,34,232,['#fff','#ffe35e','#ff9927']);
+  txt(g,'自分の色の穴に王冠が入れば勝ち！',210,y+91,20,gold);
   const notes=[
-   ['01   色球をタップ','落としやすい方向に照準。同じ球を再タップで別ルート。'],
-   ['02   台をドラッグして狙う','目盛りを横にスライド。両端の矢印は１回 0.05°。'],
-   ['03   ショットを押す','タップで標準。押したまま上下に動かすと強さが変わる。'],
-   ['必殺技','ゲージ満タンで使える。技をタップしてから打とう。'],
-   ['ダメージ  10 × 倍率','反射１回で1.5倍、２回以上で２倍。別の的球経由で２倍。'],
-   ['２球以上で全得点２倍','手球を落とすと自分に10ダメージ。最終回は残りHPで勝負。']
+   ['①  色球を落として穴を取る','１人１打ずつ交代。相手の穴にも入れて奪える。'],
+   ['②  勝つのは王冠が落ちた穴の持ち主','色球 → 王冠の順なら一発逆転。逆なら相手の勝ち！'],
+   ['③  白い穴はまだ誰のものでもない','白い穴に王冠が入ると台の中央に復帰。手球も落ちたら復帰。'],
+   ['狙い方','色球か王冠をタップ。続けて穴をタップで狙いを指定。'],
+   ['微調整と強さ','台をドラッグ、目盛りで微調整。ショットを上に引くと強く。'],
+   ['必殺技は１人１試合に１回','必殺技を押してからショット！ 打つ前なら再タップで解除。']
   ];
   notes.forEach(([a,b],i)=>{
-   txt(g,a,28,y+130+i*61,17,i<3?cyan:gold,'left');
-   txt(g,b,28,y+154+i*61,13,'#fff','left',364);
+   txt(g,a,22,y+139+i*69,17,i<3?cyan:gold,'left');
+   txt(g,b,22,y+165+i*69,13,'#fff','left',376);
   });
-  action(g,'もどる',y+539,t);spot('close',15,y+495,390,80)
+  action(g,'もどる',y+585,t);spot('close',15,y+550,390,72);
  }else{
+  txt(g,'TIME OUT',210,y+46,42,cyan,'center',330,5,true);
+  txt(g,'王冠を自分の穴へ！',210,y+98,18);
   for(const [j,[label,key]]of [['つづける','close'],['遊び方','rules'],[S.audio.on?'サウンド   ON':'サウンド   OFF','sound'],['キャラ選択に戻る','menu'],...(!S.local?[['街に戻る','exit']]:[])].entries()){
-   const cy=y+158+j*79;
+   const cy=y+176+j*85;
    panel(g,46,cy-26,328,54,j?'#152957':gold,j?cyan:'#fff');
    txt(g,label,210,cy,20,j?'white':black);
    spot(key,40,cy-33,340,64);
@@ -103,24 +108,26 @@ export function sheet(S){
 }
 export function result(S){
  const {v,g,bg,h,t,images,spot,winner,select}=S;
- const i=select[Math.max(0,winner)],c=cast[i];
+ const i=select[Math.max(0,winner)],c=cast[i],won=S.mode===2||winner===0;
  backdrop(bg,h,t,c,false);
  if(!v?.show(i,t,h*.385,1.03,0,0,true))face(bg,images[i],75,h*.385-124,270,280);
- for(let j=0;j<45;j++){
+ for(let j=0;j<50;j++){
   const x=(j*117.5+t*61)%440-10,y=(j*271+t*125)%h;
-  if(Math.abs(x-210)>110||Math.abs(y-h*.38)>110)motif(g,i,x,y,6+Math.sin(j*3)*4,t)
+  if(Math.abs(x-210)>110||Math.abs(y-h*.38)>110)motif(g,i,x,y,6+Math.sin(j*3)*4,t);
  }
- const won=S.mode===2||winner===0;
- const say=winner<0?'DRAW':won?'VICTORY':'DEFEAT';
- g.save();g.translate(210,h*.14);g.rotate(-.08);titleLine(g,say,0,0,72,334,won?[ '#fffad4','#ffdf15','#ff711f']:['#fff','#4bd1ff','#a483ff']);g.restore();
- txt(g,winner<0?'引き分け':c.name+' の勝利！',210,h*.14+61,24,'white','center',350,6);
- const y=h-263;
- panel(g,24,y,372,132,'#070e32ef',c.color);
- txt(g,'1P    '+cast[select[0]].name,118,y+21,15,cyan);
- txt(g,(S.mode===2?'2P':'CPU')+'    '+cast[select[1]].name,299,y+21,15,red);
- txt(g,'残り HP',210,y+62,13);
- for(let j=0;j<2;j++)txt(g,S.hp[j],118+181*j,y+63,46,'white','center',110,2,true);
- txt(g,'最大ダメージ    '+S.best[0]+'    /    '+S.best[1],210,y+108,15,gold);
- action(g,S.trial?'センターに戻る':'もう一度',h-84,t);spot(S.trial?'exit':'start',15,h-119,390,70);
- if(!S.trial){txt(g,'キャラ選択に戻る',210,h-25,16);spot('menu',20,h-48,380,48)}
+ g.save();g.translate(210,h*.13);g.rotate(-.08);
+ titleLine(g,winner<0?'TRIAL END':won?'VICTORY':'DEFEAT',0,0,63,325,won?['#fffad4','#ffdf15','#ff711f']:['#fff','#4bd1ff','#a483ff']);g.restore();
+ txt(g,winner<0?'お試し終了':side(S,winner)+'  '+c.name+' の勝利！',210,h*.13+60,23,'white','center',350,6);
+ const y=h-260;
+ panel(g,20,y,380,132,'#070e32f3',c.color);
+ txt(g,S.reason,210,y+23,18,gold,'center',345);
+ txt(g,'ポケット',210,y+71,13);txt(g,'奪取回数',210,y+105,13);
+ for(let j=0;j<2;j++){
+  const x=103+214*j;
+  txt(g,side(S,j)+'   '+cast[select[j]].name,x,y+47,13,j?red:cyan,'center',128);
+  txt(g,S.owners.filter(o=>o===j).length,x,y+78,30,'white','center',100,2,true);
+  txt(g,S.stolen[j]+' 回',x,y+108,15,'white');
+ }
+ action(g,S.trial?'センターに戻る':'もう一度',h-83,t);spot(S.trial?'exit':'start',15,h-117,390,68);
+ if(!S.trial){txt(g,'キャラ選択に戻る',210,h-24,16);spot('menu',20,h-47,380,47)}
 }

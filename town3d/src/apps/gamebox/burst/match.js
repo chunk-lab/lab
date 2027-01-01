@@ -1,35 +1,33 @@
 import * as P from '../games/billiards/phys.js';
+export {cast} from './cast.js';
 const {R,W2,L2,POCKETS}=P;
-export const cast=[
- {id:'sora',name:'そら',en:'SORA',color:'#39ecff',shade:'#1765ff',skill:'雷光ブレイク',kanji:'雷',move:'THUNDER BOLT',desc:'手球が３球まで貫通。１球につき追加６ダメージ！'},
- {id:'hana',name:'はな',en:'HANA',color:'#ff91cb',shade:'#ff1666',skill:'桜花連弾',kanji:'花',move:'PETAL STORM',desc:'花が３球に連鎖！ 近くの球も弾き、１球につき５ダメージ。'},
- {id:'luna',name:'ルナ',en:'LUNA',color:'#c99aff',shade:'#813bff',skill:'月蝕グラビティ',kanji:'月',move:'ECLIPSE',desc:'動いた的球を穴に引き寄せ、落ちた球ごとに追加８ダメージ。'},
- {id:'hikari_idol',name:'ヒカリ',en:'HIKARI',color:'#ffe956',shade:'#ff6740',skill:'スターアンコール',kanji:'星',move:'ENCORE!',desc:'３拍のライブ攻撃で１５ダメージ。的球がビートで再加速！'}
-];
-export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
-export const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+export const CROWN=8;
+export const empty=()=>Array(6).fill(-1);
+export const count=(owners,i)=>owners.filter(x=>x===i).length;
+export const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 export const gap=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const stepTime=1/90;
-export function rack(){
- // The first two long diagonals give a new player a choice of opening shot.
- return [[0,-.78],[-.316,-.39],[.37,-.33],[.14,.13],[-.42,.78],[.47,.84],[-.29,.38],[.28,.48],[.015,.78],[-.46,-.91],[.39,-.98],[.03,1.06]].map(([x,z],i)=>P.mkBall(i,x,z));
+const layout=[[0,-.78],[-.316,-.39],[.37,-.33],[.23,.20],[-.42,.78],[.47,.84],[-.29,.38],[.21,.57],[0,.035],[-.46,-.91],[.39,-.98],[.03,1.06]];
+export function rack(rng=Math.random){
+ const flip=rng()>.5?1:-1;
+ return layout.map(([x,z],i)=>P.mkBall(i,i?flip*x+(rng()-.5)*.116:0,z+(i?(rng()-.5)*.14:0)));
+}
+function putBack(balls,b,x,z){
+ const set=(x,z)=>{if(P.freeAt(balls,x,z,b)){Object.assign(b,P.mkBall(b.n,x,z));return true}};
+ if(set(x,z))return;
+ for(let i=1;i<280;i++){
+  const r=.06*Math.sqrt(i);
+  if(set(x+r*Math.sin(i*2.4),z+r*Math.cos(i*2.4)))return;
+ }
 }
 export function respot(balls){
- const c=balls[0];
- if(!c.on || Math.abs(c.x)>W2-R || Math.abs(c.z)>L2-R){
-  for(let i=0;i<50;i++){
-   const z=-.78+.04*i;
-   if(P.freeAt(balls,0,z,c)){Object.assign(c,P.mkBall(0,0,z));break}
-  }
+ for(const b of [balls[CROWN],balls[0]]){
+  if(!b.on||Math.abs(b.x)>W2-R||Math.abs(b.z)>L2-R)putBack(balls,b,0,b.n?0:-.78);
  }
- if(balls.filter(b=>b.on).length<4){
-  const layout=rack();
-  for(const b of balls.slice(1))if(!b.on){
-   const spot=layout.slice(1).find(p=>P.freeAt(balls,p.x,p.z,b));
-   if(spot)Object.assign(b,P.mkBall(b.n,spot.x,spot.z));
-  }
- }
+ const left=balls.filter(b=>b.on&&b.n&&b.n!==CROWN).length;
+ if(left<3)for(const b of balls.slice(1))if(!b.on)putBack(balls,b,...layout[b.n]);
 }
 function clear(balls,from,to,skip){
  const dx=to.x-from.x,dz=to.z-from.z,d=dx*dx+dz*dz;
@@ -70,103 +68,188 @@ export function options(balls,only=0){
 }
 export const power=p=>.46+4.25*p;
 const speed=b=>Math.hypot(b.vx,b.vz);
-export function damage(pots){
- const multi=pots.length>=2?2:1;
- return pots.reduce((t,p)=>t+(10+5*Math.min(2,p.rails))*(p.chain?2:1)*multi,0);
+export const opposing=[3,2,1,0,5,4];
+export const towards=(b,p)=>angle(b,{x:p.aimx,z:p.aimz});
+export function nearby(b,filter=()=>true){
+ return POCKETS.map((p,k)=>({k,d:dist(b,p)})).filter(q=>filter(q.k)).sort((a,b)=>a.d-b.d)[0];
 }
-// Run once on release. The cinematic, CPU and aim preview use exactly the same event stream.
-export function shoot(input,{a,p=.57,x=0,y=0,skill=-1},preview=false){
- const balls=P.clone(input),c=balls[0],events=[],pots=[],frames=[],paths=balls.map(()=>({rails:0,chain:false,from:-1})),pierced=new Set();
- let first=-1,bonus=0,scratch=false,last=0,pulse=0,nextBeat=0,acc=0;
- const pack=()=>balls.map(b=>[b.x,b.z,b.on,b.wx,b.wy,b.wz]);
- const emit=(kind,b,extra={})=>events.push({kind,t:acc,n:b.n,x:b.x,z:b.z,...extra});
- const push=(b,dx,dz)=>{b.vx+=dx;b.vz+=dz;const k=Math.min(1,5.7/(speed(b)||1));b.vx*=k;b.vz*=k};
- P.strike(c,a,power(p)*(skill===0?1.32:1),x,y);
- const max=preview?235:860;
- frames.push(pack());
+// Intentional pocket shots are resolved in physical event order. Ownership
+// freezes at the instant the Crown falls, even if another ball is rolling.
+export function pocket(state,n,p){
+ const {owners,player,skill,shield}=state,old=owners[p];
+ if(n===0||n>=12)return {type:n?'echo':'cue'};
+ if(n===CROWN){
+  if(old!==-1)state.winner=old;
+  return {type:old===-1?'neutral':'crown',old};
+ }
+ const flips=[];
+ function claim(k){
+  const prev=owners[k];
+  if(prev===player||prev!==-1&&prev===shield)return;
+  owners[k]=player;
+  if(prev!==-1)state.stolen++;
+  flips.push({k,prev});
+ }
+ claim(p);
+ if(skill===7&&!state.mirrored){claim(opposing[p]);state.mirrored=true}
+ return {type:flips.length?'claim':old===player?'keep':'blocked',flips,old};
+}
+const kick=(b,a,v)=>P.strike(b,a,v,0,0);
+function boost(b,dx,dz){
+ b.vx+=dx;b.vz+=dz;
+ const k=Math.min(1,5.3/Math.max(speed(b),.01));b.vx*=k;b.vz*=k;
+}
+function ghosts(balls,a,p){
+ const c=balls[0];
+ for(const dir of [-1,1]){
+  const b=P.mkBall(balls.length,c.x,c.z);
+  let r=.068;
+  for(let i=0;i<74;i++){
+   const theta=a+dir*(Math.PI/2+i*.59);r=.068+.006*Math.floor(i/3);
+   const x=c.x+Math.sin(theta)*r,z=c.z+Math.cos(theta)*r;
+   if(P.freeAt(balls,x,z,b)){b.x=x;b.z=z;break}
+  }
+  kick(b,a+dir*.32,power(p)*.94);balls.push(b);
+ }
+}
+// While passing through a ball the cue still hits the rail, but it must not
+// collide again with the same ball on every substep. Use the shared table
+// solver for each group and transfer the normal impulse once per target.
+function lightning(balls,hits,ev){
+ const [cue,...others]=balls,solo=[cue];
+ const n=Math.max(2,Math.ceil(Math.max(...balls.map(speed))*stepTime/(R*.2)));
+ for(let i=0;i<n;i++){
+  const passing=others.some(b=>b.on&&hits.has(b.n)&&dist(b,cue)<2*R);
+  if(!cue.on||hits.size>=2&&!passing){P.step(balls,stepTime/n,ev);continue}
+  P.step(solo,stepTime/n,ev);P.step(others,stepTime/n,ev);
+  if(!cue.on||hits.size>=2)continue;
+  for(const b of others){
+   if(!b.on||hits.has(b.n))continue;
+   const d=dist(b,cue);if(d>=2*R||d<.00001)continue;
+   const nx=(b.x-cue.x)/d,nz=(b.z-cue.z)/d;
+   const v=(cue.vx-b.vx)*nx+(cue.vz-b.vz)*nz;
+   if(v<.01)continue;
+   hits.add(b.n);ev.push({t:'hit',a:0,b:b.n,v,bolt:true});
+   boost(b,nx*v*.69,nz*v*.69);cue.vx*=.97;cue.vz*=.97;
+   if(hits.size===2)break;
+  }
+ }
+}
+// A short aim forecast, full shot and CPU search use the same fixed-step rules.
+// A CPU probe skips allocating film frames.
+export function shoot(input,{a,p=.57,x=0,y=0,skill=-1,owners=empty(),player=0,shield=-1},preview=false){
+ const balls=P.clone(input),c=balls[0],crown=balls[CROWN],events=[],pots=[],frames=[];
+ const rule={owners:owners.slice(),player,shield,skill,winner:-1,stolen:0};
+ const probing=preview==='cpu';
+ let first=-1,scratch=false,now=0,second=0,purified=false,curved=false;
+ const pierced=new Set(),railTimes=[];
+ const pack=()=>{if(!probing)frames.push(balls.map(b=>[b.x,b.z,b.on,b.wx,b.wy,b.wz]))};
+ const emit=(kind,b,extra={})=>events.push({kind,t:now,n:b.n,x:b.x,z:b.z,...extra});
+ const magic=(b,tag,targets=[])=>emit('magic',b,{tag,targets:targets.map(q=>({x:q.x,z:q.z}))});
+ P.strike(c,a,power(p)*(skill===0?1.24:1),x,y);
+ if(skill===11){ghosts(balls,a,p);magic(c,'分身',balls.slice(12))}
+ if(skill===9)magic(c,'鉄壁');
+ if(skill===5)magic(c,'記録');
+ if(skill===15)magic(c,'透過');
+ const transparent=skill===15?balls.filter(b=>b.n&&b.n!==CROWN&&b.on):[];
+ function contact(b){
+  first=b.n;
+  if(skill===1){
+   const close=balls.filter(q=>q.n&&q.on&&q!==b).sort((u,v)=>dist(u,b)-dist(v,b)).slice(0,3);
+   magic(b,'桜花',close);
+   for(const q of close){
+    const d=dist(q,b);boost(q,1.83*(q.x-b.x)/d,1.83*(q.z-b.z)/d);
+   }
+  }else if(skill===2)magic(b,'月蝕');
+  else if(skill===4){
+   const h=Math.atan2(b.vx,b.vz);
+   const best=POCKETS.slice().sort((u,v)=>Math.abs(gap(towards(b,u),h))-Math.abs(gap(towards(b,v),h)))[0];
+   magic(b,'花丸',[best]);kick(b,towards(b,best),Math.max(1.69,speed(b)));
+  }else if(skill===8){
+   const haul=balls.filter(q=>q.n&&q.on&&q.n!==CROWN)
+    .map(q=>({q,...nearby(q)})).filter(v=>v.d<.46).sort((u,v)=>u.d-v.d).slice(0,2);
+   magic(b,haul.length?'回収 ×'+haul.length:'範囲外',haul.map(v=>v.q));
+   for(const {q,k} of haul)kick(q,towards(q,POCKETS[k]),1.72);
+  }else if(skill===12)second=now+.62;
+  else if(skill===13&&b.n!==CROWN){
+   magic(b,'転移',[crown]);
+   for(const key of ['x','z','vx','vz','wx','wy','wz','pk','on']){
+    const tmp=b[key];b[key]=crown[key];crown[key]=tmp;
+   }
+  }else if(skill===14){
+   magic(b,'大潮');
+   for(const q of balls)if(q.n&&q.on)boost(q,Math.sin(a)*1.24,Math.cos(a)*1.24);
+  }
+ }
+ pack();
+ const max=probing?590:preview?223:850;
  for(let i=1;i<=max;i++){
-  acc=i*stepTime;
-  if(skill===2&&first>=0&&acc<4){
-   for(const b of balls.slice(1)){
-    if(!b.on||speed(b)<.035)continue;
-    let near=.54,pk=null;
-    for(const pt of POCKETS){const d=dist(b,pt);if(d<near){near=d;pk=pt}}
-    if(pk){
-     const amp=(1-near/.54)*7.5*stepTime/near;
-     push(b,(pk.aimx-b.x)*amp,(pk.aimz-b.z)*amp);
-    }
+  now=i*stepTime;
+  if(skill===6&&first===-1&&c.on&&now<.8){
+   const rad=stepTime*1.44*(x<0?1:-1),u=Math.sin(rad),v=Math.cos(rad);
+   const rot=(m,n)=>[m*v+n*u,n*v-m*u];
+   [c.vx,c.vz]=rot(c.vx,c.vz);[c.wx,c.wz]=rot(c.wx,c.wz);
+  }
+  if(skill===2&&first>=0&&now<3.7){
+   for(const b of balls)if(b.on&&b.n&&speed(b)>.025){
+    const {k,d}=nearby(b);if(d>.52)continue;
+    const u=POCKETS[k],s=(1-d/.52)*11.5*stepTime/Math.max(d,.025);
+    boost(b,(u.aimx-b.x)*s,(u.aimz-b.z)*s);
    }
   }
-  if(skill===3&&pulse>0&&acc>=nextBeat){
-   const b=balls[first];
-   for(const q of balls)if(q.on&&q.n&&speed(q)>.02)push(q,.58*q.vx/speed(q),.58*q.vz/speed(q));
-   emit('beat',b,{count:4-pulse});bonus+=5;pulse--;nextBeat=acc+.34;
+  if(second&&now>=second){
+   if(c.on){kick(c,a,power(p)*.94);magic(c,'二段オチ！')}
+   second=0;
   }
-  const ev=[],vx=c.vx,vz=c.vz;
-  P.advance(balls,stepTime,ev);
+  const ev=[];
+  if(first===-1)for(const q of transparent)q.on=false;
+  if(skill===0)lightning(balls,pierced,ev);else P.advance(balls,stepTime,ev);
+  if(first===-1)for(const q of transparent)q.on=true;
   for(const e of ev){
    if(e.t==='hit'){
-    const b=balls[e.b],h=balls[e.a];
     if(e.v<.035)continue;
-    if(!e.a&&first===-1){
-     first=b.n;
-     if(skill===1){
-      const near=balls.filter(q=>q.on&&q.n&&q!==b).sort((r,s)=>dist(r,b)-dist(s,b)).slice(0,2);
-      emit('flower',b,{targets:near.map(q=>({n:q.n,x:q.x,z:q.z}))});
-      bonus+=5*(near.length+1);
-      for(const q of near){
-       const d=dist(q,b);
-       push(q,1.75*(q.x-b.x)/d,1.75*(q.z-b.z)/d);
-       paths[q.n].from=b.n;
-      }
+    const b=balls[e.b];
+    emit('hit',b,{other:e.a,v:e.v});
+    if(e.a===0&&first===-1)contact(b);
+    if(e.bolt)magic(b,'貫通');
+    if(skill===10&&!purified&&e.a===0&&e.b===CROWN){
+     const nearest=nearby(crown,k=>rule.owners[k]===1-player);
+     if(nearest){
+      purified=true;
+      if(shield!==1-player)rule.owners[nearest.k]=-1;
+      magic(b,shield===1-player?'鉄壁':'浄化',[POCKETS[nearest.k]]);
+      emit('clear',b,{p:nearest.k,owners:rule.owners.slice()});
      }
-     if(skill===3){pulse=3;nextBeat=acc}
     }
-    if(!e.a&&skill===0&&pierced.size<3&&!pierced.has(e.b)){
-     pierced.add(e.b);bonus+=6;
-     c.vx=vx*.94;c.vz=vz*.94;
-     emit('bolt',b,{count:pierced.size});
-    }
-    // Transfer credit only along the actual contact route, never between unrelated balls.
-    const [src,dst]=!e.a||speed(b)>=speed(h)?[h,b]:[b,h];
-    if(paths[dst.n].from<0||speed(dst)>speed(src)){
-     const old=paths[src.n];
-     paths[dst.n]={rails:old.rails,chain:old.chain||src.n!==0,from:src.n};
-    }
-    emit('hit',b,{other:h.n,v:e.v});
    }else if(e.t==='rail'){
-    const b=balls[e.n],route=paths[e.n];
-    if(e.v>.06&&acc-(route.prev??-1)>.045){
-     route.prev=acc;route.rails=Math.min(2,route.rails+1);
-     emit('rail',b,{level:route.rails,v:e.v});
+    const b=balls[e.n];
+    if(e.v>.08&&now-(railTimes[e.n]??-1)>.044){
+     railTimes[e.n]=now;emit('rail',b,{v:e.v});
+     if(skill===16&&e.n===0&&!curved&&crown.on){
+      curved=true;magic(b,'急旋回',[crown]);kick(c,angle(c,crown),Math.max(speed(c)*1.14,2.84));
+     }
     }
-   }else{
-    const b=balls[e.n],info={...paths[e.n],n:e.n,p:e.p};
-    if(!e.n)scratch=true;else{pots.push(info);if(skill===2)bonus+=8}
-    emit('pot',b,info);
+   }else if(e.t==='pot'){
+    const b=balls[e.n],info=pocket(rule,e.n,e.p);
+    if(!e.n)scratch=true;
+    const note={p:e.p,...info,owners:rule.owners.slice()};
+    if(e.n&&e.n<12)pots.push({n:e.n,...note});
+    emit('pot',b,note);
+    if(rule.winner!==-1)break;
    }
   }
-  frames.push(pack());
-  if(!pulse&&!balls.some(b=>b.on&&speed(b)>.028)&&i>3)break;
+  pack();
+  if(rule.winner!==-1||(!second&&i>3&&!balls.some(b=>b.on&&speed(b)>.028)))break;
  }
+ balls.length=input.length;
  for(const b of balls)b.vx=b.vz=b.wx=b.wy=b.wz=0;
- last=acc;
- return {balls,frames,events,pots,first,scratch,bonus,hit:damage(pots)+bonus,last,skill};
+ const gained=count(rule.owners,player)-count(owners,player);
+ const undo=skill===5&&rule.winner!==player&&(rule.winner!==-1||!gained);
+ const encore=skill===3&&rule.stolen>0&&rule.winner===-1;
+ return {balls:undo?P.clone(input):balls,frames,events,pots,first,scratch,last:now,skill,
+  owners:undo?owners.slice():rule.owners,winner:undo?-1:rule.winner,stolen:rule.stolen,
+  undo,encore,extra:undo||encore,gained,shield:skill===9?player:-1};
 }
-// Evaluate a bounded number of real shots. Easy AI sometimes leaves a cut too thick.
-export function cpu(balls,skill,hard=false){
- const choices=options(balls);
- let best=-Infinity,shot=null;
- for(let i=0;i<(hard?12:4);i++){
-  const o=choices[i%Math.max(choices.length,1)];
-  const a=o?o.a:angle(balls[0],balls.slice(1).find(b=>b.on));
-  const plan={a:a+(Math.random()-.5)*(hard?.004:.017),p:.39+Math.random()*.38,skill};
-  const r=shoot(balls,plan,true),val=r.hit-(r.scratch?14:0)+(r.first>0?2:0)+Math.random()*(hard?1:12);
-  if(val>best){best=val;shot=plan}
- }
- return shot;
-}
-
 // Solve the rebound with the actual spin and cushion friction. Walking the cue ball
 // alone is cheaper than running a full rack for every adjustment to a bank.
 export function bankAngle(balls,route,aim,skill){
@@ -194,4 +277,61 @@ export function bankAngle(balls,route,aim,skill){
   a-=clamp(d/slope,-.044,.044);
  }
  return a;
+}
+
+// Evaluate a few real shots per animation frame while the opponent lines up.
+// "Hard" sees additional banks. Both levels play for the Crown, including
+// denying a direct win that the other player would inherit on the next turn.
+export function* planCPU(balls,owners,skill=-1,shield=-1,hard=false,rng=Math.random){
+ const all=options(balls);
+ const value=o=>o.score+(o.n===CROWN?(owners[o.k]===1?28:-6):owners[o.k]===0?3.6:owners[o.k]===1?-2:1.9);
+ const cmp=(a,b)=>value(b)-value(a);
+ const list=all.slice().sort(cmp);
+ const candidates=[],seen=new Set();
+ function add(o,id=-1,p=.52){
+  if(!o)return;
+  const key=[o.n,o.k,o.bank,id].join();
+  if(seen.has(key))return;
+  seen.add(key);
+  const err=(rng()-.5)*(hard?.003:.026);
+  const a=(o.bank?bankAngle(balls,o,{p,x:0,y:0},id):o.a)+err;
+  candidates.push({a,p,skill:id,x:0,y:0});
+ }
+ for(const o of list.slice(0,hard?10:5))add(o,-1,.4+.19*rng());
+ if(skill!==-1){
+  let special=list.slice();
+  if(skill===13)special.sort((a,b)=>((owners[b.k]===1)-(owners[a.k]===1))*15+b.score-a.score);
+  if(skill===15)special=options(balls.map(b=>({...b,on:b.on&&(b.n===0||b.n===CROWN)})),CROWN).sort(cmp);
+  for(const o of special.slice(0,hard?6:3))add(o,skill,.53);
+  if([10,15].includes(skill))add({n:CROWN,k:-1,a:angle(balls[0],balls[CROWN])},skill);
+  if(skill===16)add({n:CROWN,k:-2,a:Math.PI*.51},skill);
+ }
+ // No clear pot: attack the crown from an angle, rather than repeatedly missing.
+ const center=angle(balls[0],balls[CROWN]);
+ candidates.push({a:center+(rng()-.5)*.064,p:.44+rng()*.24,skill:-1,x:0,y:0});
+ if(!list.length)for(const b of balls.filter(b=>b.on&&b.n).slice(0,5))add({n:b.n,k:-1,a:angle(balls[0],b)});
+ let best=-Infinity,shot=candidates[0];
+ for(const s of candidates){
+  const f=shoot(balls,{...s,player:1,owners,shield},'cpu');
+  if(f.winner===1)return s;
+  let score=f.gained*6+f.stolen*3+(f.encore?16:0)+(f.first>0?1.6:-1);
+  if(f.winner===0)score=-999;
+  else{
+   respot(f.balls);
+   const lanes=options(f.balls,CROWN);
+   if(!f.extra&&lanes.some(o=>f.owners[o.k]===0&&!o.bank))score-=hard?14:7;
+   if(f.extra&&lanes.some(o=>f.owners[o.k]===1))score+=20;
+   if(s.skill===9&&count(f.owners,1)>1)score+=5;
+   if(s.skill===6&&f.first===CROWN&&count(f.owners,1)>1)score+=2;
+   if(s.skill===10&&count(f.owners,0)<count(owners,0))score+=6;
+   if(s.skill===5&&f.undo)score-=4;
+   if(f.first===CROWN&&count(owners,1)>=2)score+=2;
+   score-=s.skill>=0?3:0;
+   score-=f.scratch?2:0;
+   score+=rng()*(hard?1:5);
+  }
+  if(score>best){shot=s;best=score}
+  yield;
+ }
+ return shot;
 }
