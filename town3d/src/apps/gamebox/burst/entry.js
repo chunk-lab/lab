@@ -88,7 +88,7 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   if(S.phase!=='aim'&&S.phase!=='cpu')return;
   const startOwners=S.owners.slice();
   const r=shoot(S.balls,config());
-  const important=r.events.filter(e=>e.kind==='pot'&&e.n&&e.n<12);
+  const important=r.events.filter(e=>e.kind==='pot'&&e.n&&e.type!=='echo');
   const highlight=important.find(e=>e.type==='crown')||important.at(-1);
   S.flight={...r,highlight,startOwners,potted:0,note:''};
   S.time=0;S.index=0;S.pull=0;S.fx=[];S.fast=false;S.preview=null;S.endTime=null;

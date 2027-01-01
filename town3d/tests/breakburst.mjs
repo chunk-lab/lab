@@ -1,6 +1,6 @@
 // Run with node tests/breakburst.mjs
 import assert from 'node:assert/strict';
-import {cast, CROWN, canPlace, skillFor, empty, rack, respot, shoot, options, planCPU, stepTime, angle, bankAngle} from '../src/apps/gamebox/burst/match.js';
+import {cast, CROWN, pocket, canPlace, skillFor, empty, rack, respot, shoot, options, planCPU, stepTime, angle, bankAngle} from '../src/apps/gamebox/burst/match.js';
 import {startAim, moveAim, readAim, stepAngle, perPixel, degree} from '../src/apps/gamebox/burst/aim.js';
 import {mkBall, strike, clone, R} from '../src/apps/gamebox/games/billiards/phys.js';
 const fixed=()=>.5;
@@ -67,6 +67,16 @@ assert.equal(run(-1,lane,{shield:1}).owners[5],1);
 assert.equal(run(10,clear).owners[5],-1);
 assert.equal(run(10,clear,{shield:1}).winner,1);
 assert.equal(run(11).frames[0].length,14);
+const cloud={owners:red.slice(),skill:11,player:0,shield:-1};
+assert.equal(pocket(cloud,12,5).type,'echo'); // cannot steal
+assert.equal(cloud.owners[5],1);
+assert.equal(pocket(cloud,12,2).type,'claim');
+assert.equal(pocket(cloud,13,3).type,'echo'); // only one neutral pocket
+assert.equal(cloud.owners[2],0);
+assert.equal(cloud.owners[3],-1);
+const triple=run(11,game,{a:0,owners:empty()});
+const capture=triple.events.find(e=>e.kind==="pot"&&e.type==="claim"&&e.n>=12);
+assert(capture&&triple.owners[capture.p]===0);
 assert(run(12).events.some(e=>e.tag==='二段オチ！'));
 assert.equal(run(13,lane,{owners:blue}).winner,-1); // too far
 const near=setup([0,-.3,0],[1,.18,0],[8,.2,.23]);

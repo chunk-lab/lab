@@ -102,7 +102,12 @@ export function nearby(b,filter=()=>true){
 // freezes at the instant the Crown falls, even if another ball is rolling.
 export function pocket(state,n,p){
  const {owners,player,skill,shield}=state,old=owners[p];
- if(n===0||n>=12)return {type:n?'echo':'cue'};
+ if(n===0)return {type:'cue'};
+ // One clone can claim a neutral pocket, but never steal a coloured one.
+ if(n>=12){
+  if(skill!==11||old!==-1||state.cloud)return {type:'echo'};
+  state.cloud=true;
+ }
  if(n===CROWN){
   if(state.opening)return {type:'neutral',old};
   if(old!==-1)state.winner=old;
@@ -198,7 +203,8 @@ export function shoot(input,{a,p=.57,x=0,y=0,skill=-1,owners=empty(),player=0,sh
    const h=Math.atan2(b.vx,b.vz);
    const best=POCKETS.slice().sort((u,v)=>Math.abs(gap(towards(b,u),h))-Math.abs(gap(towards(b,v),h)))[0];
    const target=towards(b,best),delta=gap(target,h);
-   magic(b,'花丸',[best]);kick(b,h+clamp(delta,-.105,.105),Math.max(1.46,speed(b)));
+   const limit=b.n===CROWN?Math.PI/180:.105;
+   magic(b,'花丸',[best]);kick(b,h+clamp(delta,-limit,limit),Math.max(1.46,speed(b)));
   }else if(skill===8){
    const haul=balls.filter(q=>q.n&&q.on&&q.n!==CROWN)
     .map(q=>({q,...nearby(q)})).filter(v=>v.d<.49).sort((u,v)=>u.d-v.d).slice(0,2);

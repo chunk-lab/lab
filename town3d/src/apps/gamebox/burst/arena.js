@@ -301,7 +301,7 @@ export function addEffect(S,e){
    const steal=e.flips.some(f=>f.prev!==-1);
    const extra=e.flips.filter(f=>f.k!==e.p);
    targets=extra.map(f=>POCKETS[f.k]);
-   label=extra.length?'ダブル奪取':steal?'奪取！':'獲得！';
+   label=e.n>=12?'分身で獲得！':extra.length?'ダブル奪取':steal?'奪取！':'獲得！';
    r.potted+=e.flips.length;S.audio.play(steal?'steal':'claim');
    col=ink(S.active);S.shakeAt=S.t;
    if(r.encore&&steal)label='ENCORE!';
