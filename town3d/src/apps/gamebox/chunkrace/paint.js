@@ -41,7 +41,11 @@ export function painter(g){
   const on=A.pressed?.has(id),r=Math.min(h*.38,17);
   if(!on)fill(x,y+4,w,h,bg===gold?'#df8a16':bg===aqua?'#0093ae':'#06193bb0',r);
   fill(x,y+(on?3:0),w,h,bg,r,white+'38',1.35);
-  if(label)text(label,x+w*.5,y+h*.51+(on?3:0),n,fg,'center',w-14,900);
+  if(label){
+   g.font='800 '+n+'px system-ui,"Hiragino Kaku Gothic ProN",sans-serif';
+   g.textAlign='center';g.textBaseline='middle';g.fillStyle=fg;
+   g.fillText(label,x+w*.5,y+h*.51+(on?3:0),w-14);
+  }
   hit(id,x,y,w,h+4);
  }
  function icon(id,x,y,kind,n=23){

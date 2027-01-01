@@ -28,6 +28,16 @@ import billiards from './games/billiards.js';
 export const EN_GAMES = [buzz, chase, shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race, phrasal, cafetalk];   // チャンクボックスは英語のゲームだけ
 import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
 const STARS = [race, phrasal, chase, buzz];   // チャンクボックスの目玉。いちばん上に大きく出す
+// Keep the two existing illustrated logos. Draw the other two above their photos.
+function coverLogo(id) {
+  const race = id === 'race';
+  if (!race && id !== 'phrasal') return '';
+  const line = (word, width, y, fill, x = 12) => `<text x="${x}" y="${y}" textLength="${width}" lengthAdjust="spacingAndGlyphs" fill="${fill}">${word}</text>`;
+  return `<svg class="gb-cover-logo" aria-hidden="true" viewBox="0 0 ${race ? '198 106' : '352 72'}">
+    <g transform="translate(10 ${race ? 16 : 26}) rotate(${race ? -6 : -3}) skewX(-12)" stroke="#07132f" stroke-width="9" stroke-linejoin="round" paint-order="stroke fill">
+      ${line('CHUNK', 136, 36, '#fff')}${line(race ? 'RACE' : 'STORIES', race ? 131 : 178, race ? 76 : 36, race ? '#ffdb00' : '#ffce34', race ? 12 : 154)}
+    </g></svg>`;
+}
 const artUrl = (() => { try { const u = new URL('gamebox/', document.currentScript?.src || document.baseURI).href, v = window.__APP__?.build || ''; return n => `${u}${n}.webp?v=${encodeURIComponent(v)}`; } catch (e) { return n => `gamebox/${n}.webp`; } })();   // 目玉の絵は、チャンクボックスを開いたときだけ読む
 const CARDS = { id: 'cards', title: 'カード対戦', icon: '🃏', desc: 'ハッタリ男爵・ミイ・ゴンと勝負' };   // カフェから引っ越し(中身は chunkcards)
 export const PLAY_GAMES = [billiards, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)
@@ -56,6 +66,8 @@ const CSS = `
 .gb .card.talkTile b{position:absolute;bottom:5%;left:0;right:0;transform:rotate(-4deg);color:white;paint-order:stroke fill;-webkit-text-stroke:4px #301934;font-size:14px;font-weight:900;line-height:1.24;letter-spacing:-.035em}
 .gb .card .tag.ok{background:#55c08a}.gb .card .tag.try{background:#f0a24a}
 .gb .star{position:relative;display:block;width:100%;aspect-ratio:2/1;margin:0 0 10px;padding:0;border:0;border-radius:20px;overflow:hidden;background:#4b4580 center/cover;box-shadow:0 5px 0 rgba(0,0,0,.3);font:inherit;color:#fff;text-align:left;cursor:pointer}
+.gb .gb-cover-logo{position:absolute;top:3%;left:2%;width:49%;font:1000 48px/1 "Arial Black",Arial,system-ui,sans-serif;pointer-events:none;filter:drop-shadow(0 2px 0 #cb2148)}
+.gb .star[data-g="phrasal"] .gb-cover-logo{width:76%;left:12%;top:0}
 .gb .star span{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(20,10,40,.82))}.gb .star b{display:block;font-size:19px;font-weight:900}.gb .star small{display:block;font-size:12px;font-weight:700;opacity:.95}
 .gb .btn{border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:900;color:#fff;background:linear-gradient(160deg,#ffb3c6,#f58aa8);box-shadow:0 3px 0 #d0688a;cursor:pointer}
 .gb .btn.sub{background:#efe8f7;color:${INK};box-shadow:0 3px 0 #d6cbe6}.gb .btn.gold{background:linear-gradient(160deg,#ffe58a,#f5b83d);color:#5a3a10;box-shadow:0 3px 0 #c98f22}
@@ -131,7 +143,7 @@ export const gameboxApp = {
       sc.innerHTML = `<div class="logo">CHUNK BOX</div><div class="sub">チャンクボックス ・ 英語であそぼう</div>
         <div class="stat"><span class="pill ${consoleOk() ? 'ok' : ''}">🎮 ${consoleTxt}</span><span class="pill">🪙 <span data-bind="coins">${ctx.wallet.get().toLocaleString("ja-JP")}</span></span>${!consoleOk() ? `<span class="pill warn">英語ゲーム無料 あと${enLeft()}試合</span>` : ''}</div>
         <div class="row" style="margin:0 0 4px">${!consoleOk() ? `<button class="btn gold" data-rent="console">🎮 本体を1日借りる 🪙${PRICE.console}</button>` : ''}</div>
-        ${STARS.map(g => `<button class="star" data-g="${g.id}" style="background-image:url('${artUrl(g.id)}')"><span><b>${g.title}</b><small>${g.desc}</small></span></button>`).join('')}
+        ${STARS.map(g => `<button class="star" data-g="${g.id}" style="background-image:url('${artUrl(g.id)}')">${coverLogo(g.id)}<span><b>${g.title}</b><small>${g.desc}</small></span></button>`).join('')}
         <h3>📚 英語のゲーム <span class="pill ok">無料</span></h3><div class="grid">${EN_GAMES.filter(g => !STARS.includes(g)).map(card).join('')}</div>
         <p class="note" style="color:#d8d0f0;margin-top:14px">英語ゲーム:無料会員は1日1試合(本体を借りた日は何回でも)。有料会員はいつでも。<br>あそびのゲームは、町の「アミューズメントセンター」にあります。</p>`;
       sc.onclick = e => {
@@ -262,7 +274,7 @@ export const gameboxApp = {
       cur = cafetalk.start({ host, sfx, start: () => act(cafetalk), learn: d => ctx.emit('learn', d), exit: () => home(), store: { get: k => st.get(k), set: (k, v) => st.set(k, v) },
         finish(sec) { act(null); ctx.emit('done', { play: 'gamebox.en', game: cafetalk.id, min: Math.round(sec / 6) / 10 }); } });
     }
-    // 句動詞アドベンチャー: 話を進めるゲームなので、相手選びも回数の制限もなし(シチュエーション練習と同じ)。題名の「もどる」でここへ帰る
+    // チャンクストーリーズ: 話を進めるゲームなので、相手選びも回数の制限もなし(シチュエーション練習と同じ)。題名の「もどる」でここへ帰る
     function phrasalOpen() {
       clear(); ctx.setTitle(phrasal.title);
       const host = document.createElement('div'); host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; root.appendChild(host);
