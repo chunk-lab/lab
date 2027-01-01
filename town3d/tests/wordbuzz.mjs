@@ -20,6 +20,8 @@ import {
   lineup,
   tourney,
 } from '../src/apps/gamebox/buzz/rules.js';
+import { choiceBank } from '../tools/buzz_choices.mjs';
+
 const words = new Set();
 for (const level of [1, 2, 3]) {
   const data = JSON.parse(
@@ -78,6 +80,30 @@ for (const level of [1, 2, 3]) {
     const bike = { word: 'bike', aliases: intro.find((r) => r[0] === 'bike')[3] };
     assert(valid(bike, [], 'bicycle', 0));
     assert(!valid(bike, Array(4).fill(''), 'bicycle', 1));
+  }
+  for (const lv of level === 1 ? [0, 1] : [level]) {
+    const bank = poolFor(data, lv);
+    const byWord = new Map(bank.map(row => [row[0], row]));
+    const choices = choiceBank(bank);
+    assert.equal(choices.length, bank.length);
+    for (const [word, part, definition, aliases, wrong] of choices) {
+      const q = { word, aliases };
+      assert.equal(new Set([word, ...wrong]).size, 4);
+      assert.equal(wrong.length, 3);
+      for (const w of wrong) {
+        const other = byWord.get(w);
+        assert.equal(other[1], part);
+        assert.notEqual(other[2], definition);
+        assert(!other[3].includes(word) && !valid(q, [], w, 0), word + '/' + w);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const q = drawSet(choices, lv, () => i / 4)();
+      assert.equal(q.choices[i], q.word);
+      assert.equal(q.choices.filter(w => valid(q, [], w, 0)).length, 1);
+    }
+    assert(choices.every(row => row[4].length === 3));
+    assert.equal(drawSet(bank, lv)().choices, undefined);
   }
   const draw = drawSet(data, level, () => 0),
     deck = Array.from({ length: 8 }, draw);

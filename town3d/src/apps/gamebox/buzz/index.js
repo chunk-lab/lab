@@ -56,13 +56,22 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     scene = studio($('.stage3'), town);
   const sound = show({ sfx: ctx.audio?.sfx ?? 0.7, bgm: ctx.audio?.bgm ?? 0.5 }),
     store = ctx.storage;
-  const saved = store?.get('opt:wordbuzz') || {},
-    myLook = ctx.player?.look === 'ren' ? 'ren' : 'mio',
+  const myLook = ctx.player?.look === 'ren' ? 'ren' : 'mio',
     myName = ctx.player?.name || 'あなた';
-  let level = levels[saved.lv] && Number.isInteger(saved.lv) ? saved.lv : 0,
-    best = saved.best || 0,
-    streak = 0;
-  let cup, people, translations, dict, deck, question, history = [], lastPts = 0;
+  let choice = false, level, best, bestPts, streak = 0;
+  const recordKey = () => choice ? 'opt:wordbuzz:choice' : 'opt:wordbuzz';
+  function readRecord() {
+    const saved = store?.get(recordKey()) || {};
+    level = levels[saved.lv] && Number.isInteger(saved.lv) ? saved.lv : 0;
+    best = saved.best || 0;
+    bestPts = saved.pts || 0;
+  }
+  // set は全体を置き換える。出場時も結果時も同じ3項目を保存する。
+  function saveRecord() {
+    store?.set(recordKey(), { lv: level, best, pts: bestPts });
+  }
+  readRecord();
+  let cup, people, translations, dict, deck, question, history = [];
   let phase = 'menu', closed = false, paused = false, frame, last = performance.now(), now = 0, token = 0, until = 0, queue = [];
   let showJapanese = false, delay, tried, shared, count, stage, mask, typed, deadline, thinkAt, missed, botChoice, botAnswer, cooldown, remaining, interrupted, started, spot, showed, visibleTick, warned;
   const on = (sel, fn) => ($(sel).onclick = fn);
@@ -123,39 +132,61 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     on('.leaveMatch', () => { d.remove(); unpause(); cancel?.(); menu(); });
   }
   // ---- 入口 ----
+  let entrants;
   async function load() {
     const cur = ++token, b = $('.start');
     b.disabled = true;
     b.textContent = '出場者が入場中…';
     try {
-      const bankId = level || 1;
+      const bankId = level || 1, quizId = choice ? 'choice-' + level : bankId;
       const [loaded, ja] = await Promise.all([
-        (ctx.wordBuzzBank || loadBank)(bankId),
+        (ctx.wordBuzzBank || loadBank)(quizId),
         ctx.wordBuzzBank ? ctx.wordBuzzJa?.(bankId) : loadBank('ja-' + bankId),
-        ...people.map((r, i) => scene.assign(i, i ? r.id : 'self:' + myLook)),
+        entrants ||= Promise.all(people.map((r, i) => scene.assign(i, i ? r.id : 'self:' + myLook))),
       ]);
       if (!loaded?.length) throw Error('辞書が空です');
       if (closed || cur !== token) return;
-      dict = poolFor(loaded, level);
+      if (choice && loaded[0][4]?.length !== 3) throw Error('4択辞書がありません');
+      dict = choice ? loaded : poolFor(loaded, level);
       translations = ja;
       b.disabled = false;
       b.textContent = '出場する！';
-      b.onclick = () => { b.disabled = true; store?.set('opt:wordbuzz', { lv: level, best }); streak = 0; enter(begin); };
+      b.onclick = () => {
+        if (closed || paused || phase !== 'menu' || cur !== token) return;
+        saveRecord();
+        streak = 0;
+        enter(begin);
+      };
     } catch (e) {
       if (closed || cur !== token) return;
       b.disabled = false;
+      entrants = null;
       b.textContent = '再読み込み';
       b.onclick = load;
     }
   }
   const chips = () => people.map((_, i) => `<div class="chip2 c${i}" data-c="${i}"><img src="${face(i)}" alt=""><span></span><em></em></div>`).join('');
   function names() { for (const o of ui.querySelectorAll('[data-c]')) o.querySelector('span').textContent = name(+o.dataset.c).slice(0, cup.alive.length > 4 ? 4 : 9); }
+  function selectMode(useChoice) {
+    if (choice !== useChoice) {
+      choice = useChoice;
+      readRecord();
+    }
+    for (const b of ui.querySelectorAll('[data-mode]'))
+      b.setAttribute('aria-pressed', String((b.dataset.mode === 'choice') === choice));
+    for (const b of ui.querySelectorAll('[data-level]')) b.classList.toggle('on', +b.dataset.level === level);
+    $('.caption').textContent = [
+      best && '最高 ' + best + '連覇', bestPts && '自己ベスト ' + num(bestPts) + '点',
+    ].filter(Boolean).join('　') || '正解した人から勝ち抜け！';
+    load();
+  }
   function menu() {
     phase = 'menu';
     queue = [];
     fx.replaceChildren();
     sound.music('buzz_title');
     people = [null, ...lineup()];
+    entrants = null;
     cup = tourney(people);
     scene.place(cup.alive, 0, now, true);
     scene.frame(0.55);
@@ -163,17 +194,23 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
      <div class="title"><small>8 PLAYERS ★ 1 CHAMPION</small><b>WORD</b><b class="z">BUZZ!</b><i>ワードバズ</i></div>
      <div class="lobby"><div class="road"><span>8人</span><u>▶</u><span>4人</span><u>▶</u><span>一騎打ち</span><u>▶</u><span class="crown">👑優勝</span></div>
      <div class="chips n8">${chips()}</div>
-     <div class="levels">${levels.map((t, i) => `<button data-level="${i}" class="${level === i ? 'on' : ''}">${t}</button>`).join('')}</div>
-     <button class="gold start" disabled></button><div class="caption">${best ? `最高　<b>${best}連覇</b>` : '正解した人から勝ち抜け！'}</div></div>`;
+     <div class="modes" role="group" aria-label="回答方法"><button data-mode="choice">4択で答える<small>初心者向け</small></button><button data-mode="type">英単語を入力</button></div>
+     <div class="levels">${levels.map((t, i) => `<button data-level="${i}">${t}</button>`).join('')}</div>
+     <button class="gold start" disabled></button><div class="caption"></div></div>`;
     names();
     on('.back', exit);
     on('.help', help);
     for (const b of ui.querySelectorAll('[data-level]')) b.onclick = () => { level = +b.dataset.level; $('.levels .on').classList.remove('on'); b.classList.add('on'); play('tap'); load(); };
-    load();
+    for (const b of ui.querySelectorAll('[data-mode]')) b.onclick = () => {
+      const next = b.dataset.mode === 'choice';
+      if (choice !== next) { play('tap'); selectMode(next); }
+    };
+    selectMode(choice);
   }
   function help() {
     const d = modal(`<h2>ワードバズ！</h2><p><strong>勝ち抜き戦</strong>　正解した人から次へ進めます。席が埋まったら、残った人はそこで脱落！</p>
      <p>STAGE 1：8人→4人（1問正解で勝ち抜け）<br>STAGE 2：4人→2人（2問正解）<br>FINAL：一騎打ち（3問先取）</p>
+     <p><strong>4択で答える</strong> は、早押しに勝ったら英単語を1つ選びます（数字の1〜4でも選択）。<strong>英単語を入力</strong> はスペルを打ちます。自己ベストと連覇は回答方法ごとに記録します。</p>
      <p>英語の説明を見て、単語が浮かんだら <strong>PUSH</strong>！ 先に押した1人だけが、15秒以内に答えられます。間違えると3秒お休み。位置の合った文字は全員に見えます。</p>
      <p>早く答えるほど高得点（50点から、ヒントごとに10点ずつ下がる）。STAGE 2は2倍、FINALは3倍。優勝すると、連覇に挑戦できます。続けるほど相手が強くなります。</p>
      <p>入門は身近な500語。初級は1,500語。中級・上級は英英辞書の定義に挑戦。</p>
@@ -343,6 +380,15 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     typed = '';
     until = now + 15;
     showed = 0;
+    if (choice) {
+      $('.actions').innerHTML = '<div class="typing"><div class="entry"><b>正しい単語を選ぼう</b><span>15</span></div>' +
+        '<div class="choices">' + question.choices.map((word, i) =>
+          `<button data-choice="${i + 1}"><small>${i + 1}</small><b class="${word.length > 11 ? 'wide' : word.length > 7 ? 'long' : ''}">${esc(word)}</b></button>`).join('') +
+        '</div><div class="keys"><button class="skip">パス</button></div></div>';
+      for (const b of ui.querySelectorAll('[data-choice]')) b.onclick = () => key(b.dataset.choice);
+      on('.skip', () => key('Escape'));
+      return;
+    }
     $('.actions').innerHTML = '<div class="typing"><div class="entry"><b></b><span>15</span></div>' + ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((line, i) => '<div class="keys">' + [...line].map((c) => '<button data-key="' + c + '">' + c + '</button>').join('') + (i === 2 ? '<button class="erase" data-key="Backspace">⌫</button>' : '') + '</div>').join('') + '<div class="keys"><button class="skip" data-key="Escape">パス</button><button class="send" data-key="Enter">決定！</button></div></div>';
     for (const b of ui.querySelectorAll('[data-key]')) b.onclick = () => key(b.dataset.key);
     write();
@@ -355,6 +401,11 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   }
   function key(k) {
     if (paused || phase !== 'type') return;
+    if (choice) {
+      if (k === 'Escape') judge('');
+      else if (/^[1-4]$/.test(k)) judge(question.choices[+k - 1]);
+      return;
+    }
     if (k === 'Enter') {
       if (typed) judge(typed);
       return;
@@ -495,15 +546,14 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
     queue = [];
     fx.replaceChildren();
     sound.music(null);
-    const table = cup.table(), r = cup.rank[0], won = r === 1, mine = cup.pts[0], bestPts = saved.pts || 0;
+    const table = cup.table(), r = cup.rank[0], won = r === 1, mine = cup.pts[0], improved = mine > bestPts;
     if (streak > best) best = streak;
-    if (mine > bestPts) saved.pts = mine;
-    store?.set('opt:wordbuzz', { lv: level, best, pts: Math.max(mine, bestPts) });
-    lastPts = mine;
+    if (improved) bestPts = mine;
+    saveRecord();
     finish({ min: Math.round((now - started) / 6) / 10, score: mine, opp: people[table[won ? 1 : 0]].id, won, correct: history.filter((q) => q.side === 0).length });
     if (!won) scene.place([table[0]], 3, now);
     scene.frame(0.12, -0.8);
-    ui.innerHTML = `<div class="shade top"></div><div class="shade low"></div><div class="rankbig"><b>${r}<sup>${TH[r - 1] || 'th'}</sup></b><span>${won ? (streak > 1 ? streak + '連覇！' : '優勝！') : 'あなたは ' + r + '位'}</span><i>${mine > bestPts && mine ? '★ 自己ベスト更新！' : bestPts ? '自己ベスト ' + num(bestPts) + '点' : ''}</i></div>
+    ui.innerHTML = `<div class="shade top"></div><div class="shade low"></div><div class="rankbig"><b>${r}<sup>${TH[r - 1] || 'th'}</sup></b><span>${won ? (streak > 1 ? streak + '連覇！' : '優勝！') : 'あなたは ' + r + '位'}</span><i>${improved ? '★ 自己ベスト更新！' : bestPts ? '自己ベスト ' + num(bestPts) + '点' : ''}</i></div>
      <div class="table">${table.map((i, k) => `<div class="line r${k + 1} ${i ? '' : 'mine'}" data-r="${k}"><em>${k + 1}</em><img src="${face(i)}" alt=""><b></b><strong>0</strong></div>`).join('')}
      <div class="foot">${won ? '<button class="gold again">連覇に挑戦！</button>' : '<button class="gold again">もう一度！</button>'}<button class="words">出た単語</button><button class="bye">終了</button></div></div>`;
     table.forEach((i, k) => { $(`[data-r="${k}"] b`).textContent = name(i); });
@@ -564,7 +614,10 @@ function start({ host, town, ctx, enter, exit, finish, cancel }) {
   function keyboard(e) {
     if (paused || e.ctrlKey || e.metaKey || e.altKey) return;
     if (phase === 'ask' && e.code === 'Space') { e.preventDefault(); if (!e.repeat) buzz(0); }
-    else if (phase === 'type') { e.preventDefault(); if (!e.repeat || e.key === 'Backspace') key(e.key); }
+    else if (phase === 'type') {
+      if (choice && !/^[1-4]$/.test(e.key) && e.key !== 'Escape') return;
+      e.preventDefault(); if (!e.repeat || e.key === 'Backspace') key(e.key);
+    }
   }
   const hidden = () => { if (document.hidden) pause(); };
   let drawn = -1;

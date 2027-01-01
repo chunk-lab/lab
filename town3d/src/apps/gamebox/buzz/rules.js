@@ -83,12 +83,17 @@ export function drawSet(bank, level, rand = Math.random) {
   return () => {
     while (pool.length) {
       const i = Math.floor(rand() * pool.length),
-        [word, p, definition, aliases] = pool[i];
+        [word, p, definition, aliases, wrong] = pool[i];
       pool[i] = pool[pool.length - 1];
       pool.pop();
       if (seen.has(definition)) continue;
       seen.add(definition);
-      return { word, p, definition, aliases, lv: level };
+      const q = { word, p, definition, aliases, lv: level };
+      if (wrong) {
+        q.choices = wrong.slice();
+        q.choices.splice(Math.floor(rand() * 4), 0, word);
+      }
+      return q;
     }
     throw Error('Empty quiz deck');
   };

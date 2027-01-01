@@ -40,6 +40,10 @@ export const skin = `
 .wbz .n4{grid-template-columns:repeat(4,1fr);padding:0 6cqw}.wbz .n2{grid-template-columns:repeat(2,1fr);gap:26cqw;padding:0 9cqw}
 .wbz .n4 img{width:9.4cqw;height:9.4cqw}.wbz .n2 img{width:10cqw;height:10cqw}.wbz .n4 span,.wbz .n2 span{font-size:3.3cqw}.wbz .n4 em,.wbz .n2 em{font-size:4cqw}
 .wbz .c0{--c:#19c8ff}.wbz .c1{--c:#ff3d6e}.wbz .c2{--c:#2fe08a}.wbz .c3{--c:#ffa21f}.wbz .c4{--c:#b36bff}.wbz .c5{--c:#ffe03d}.wbz .c6{--c:#ff7ad9}.wbz .c7{--c:#6fa8ff}
+.wbz .modes{display:grid;grid-template-columns:1.1fr 1fr;gap:1.6cqw}
+.wbz .modes button{display:flex;align-items:center;justify-content:center;gap:1.2cqw;height:5.8cqh;border-radius:2cqw;background:#101a5c;border:2px solid #4c62d8;font-size:4.1cqw}
+.wbz .modes small{font-size:2.8cqw;background:#2fe0ae;color:#031e36;border-radius:1cqw;padding:.4cqw 1cqw}
+.wbz .modes [aria-pressed=true]{color:#0b1450;background:#fff;border-color:#19e3ff;box-shadow:0 0 3cqw #19e3ff}
 .wbz .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6cqw;font-size:4cqw}
 .wbz .levels button{height:5.6cqh;border-radius:2cqw;background:#101a5c;border:2px solid #4c62d8}
 .wbz .levels .on{background:#fff;color:#0b1450;border-color:#19e3ff;box-shadow:0 0 3cqw #19e3ff}
@@ -47,7 +51,7 @@ export const skin = `
 .wbz .gold:not(:disabled):after{content:"";position:absolute;inset:0 auto 0 -40%;width:26%;background:#fff9;transform:skewX(-20deg);animation:wbShine 2.2s infinite}
 @keyframes wbShine{55%,to{left:130%}}
 .wbz .gold:disabled{filter:grayscale(.7);font-size:4.6cqw}
-.wbz .caption{text-align:center;font-size:3.9cqw;color:#cfe6ff;padding-top:.4cqh}.wbz .caption b{color:#ffd400;font-size:5cqw}
+.wbz .caption{text-align:center;font-size:3.9cqw;color:#cfe6ff;padding-top:.4cqh}
 .wbz .hud{position:absolute;top:.8%;left:2%;right:2%}
 .wbz .hud .chips{margin-top:.9cqh}
 .wbz .stagename{font:italic 1000 6.4cqw/5cqh "Arial Black",Arial;color:#ffd400;-webkit-text-stroke:1cqw #a80030;paint-order:stroke fill}
@@ -82,6 +86,13 @@ export const skin = `
 .wbz .typing{display:flex;flex-direction:column;gap:.7cqh;padding:0 1.4cqw;height:100%}
 .wbz .entry{height:6cqh;display:flex;align-items:center;justify-content:center;position:relative;background:#03041a;border:2px solid #ffd400;border-radius:2cqw;font:900 6cqw monospace;letter-spacing:.3cqw;color:#ffd400}
 .wbz .entry span{position:absolute;right:3cqw;color:#fff;font:1000 5.4cqw Arial}
+.wbz .typing:has(.choices){padding-bottom:1cqh}
+.wbz .choices{flex:1;display:grid;grid-template:repeat(2,1fr)/repeat(2,minmax(0,1fr));gap:1.3cqh 2cqw;padding:.4cqh .8cqw .8cqh}
+.wbz .choices button{position:relative;color:#0b1450;background:linear-gradient(#fff,#e3edff);border:2px solid #19e3ff;border-radius:2.5cqw;box-shadow:0 .5cqh #1977bb;padding-top:1.4cqh}
+.wbz .choices small{position:absolute;top:0;left:0;background:#233993;color:white;border-radius:1.9cqw 0 1.9cqw 0;font:900 3.2cqw/1.35 Arial;width:5.6cqw}
+.wbz .choices b{display:block;font:900 5.6cqw Arial,sans-serif}
+.wbz .choices b.long{font-size:5cqw}
+.wbz .choices b.wide{font-size:4.25cqw}
 .wbz .keys{display:flex;justify-content:center;gap:.8cqw;height:6.1cqh}
 .wbz .keys button{width:9cqw;background:#fff;border-radius:1.6cqw;color:#0b1450;font:900 5cqw Arial;box-shadow:0 .4cqh #8fa0e0}
 .wbz .keys .erase{width:13cqw;background:#9fe8ff}
