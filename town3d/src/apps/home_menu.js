@@ -1,3 +1,4 @@
+import { chunkBoxIcon } from '../ui/chunkBoxIcon.js';
 // あなたの家の下のメニュー：アイコンが横一列にならんだ、ループするスライダー。
 // 真ん中の1つが「いまえらんでいるもの」。スライドすると上の部屋でその家具が光る。
 // 真ん中のアイコン・部屋の家具をタップすると、その画面が開く(横のアイコンをタップすると、真ん中に寄るだけ)。
@@ -41,7 +42,7 @@ export function createHomeMenu(el, { items, onPick, onOpen, startKey }) {
     const base = Math.round(pos), half = (SLOTS - 1) / 2;
     slots.forEach((b, j) => {
       const k = j - half, it = list[mod(base + k, n)], off = base + k - pos, d = Math.abs(off);
-      if (b.dataset.k !== it.k) { b.dataset.k = it.k; b.textContent = it.ic; b.setAttribute('aria-label', it.n); }
+      if (b.dataset.k !== it.k) { b.dataset.k = it.k; b.replaceChildren(it.k === 'gbox' ? chunkBoxIcon(46) : it.ic); b.setAttribute('aria-label', it.n); }
       b.dataset.off = k;
       const s = Math.max(0.62, 1.22 - d * 0.3);
       b.style.transform = `translateX(${off * GAP}px) scale(${s})`;
