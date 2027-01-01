@@ -24,6 +24,7 @@ import race from './games/race.js';
 import party from './games/party.js';
 import boxes from './games/boxes.js';
 import billiards from './games/billiards.js';
+import burst from './games/burst.js';
 
 export const EN_GAMES = [buzz, chase, shopkeep, chunksort, wordrace, listen, tug, shiritori, sniper, race, phrasal, cafetalk];   // チャンクボックスは英語のゲームだけ
 import { social, GAME_UNLOCK, NPC_NAME, LV_NAME, STAGE_LV } from '../../game/social.js';
@@ -40,7 +41,7 @@ function coverLogo(id) {
 }
 const artUrl = (() => { try { const u = new URL('gamebox/', document.currentScript?.src || document.baseURI).href, v = window.__APP__?.build || ''; return n => `${u}${n}.webp?v=${encodeURIComponent(v)}`; } catch (e) { return n => `gamebox/${n}.webp`; } })();   // 目玉の絵は、チャンクボックスを開いたときだけ読む
 const CARDS = { id: 'cards', title: 'カード対戦', icon: '🃏', desc: 'ハッタリ男爵・ミイ・ゴンと勝負' };   // カフェから引っ越し(中身は chunkcards)
-export const PLAY_GAMES = [billiards, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)
+export const PLAY_GAMES = [billiards, burst, hockey, party, bowling, darts, boxes, snow3d, fishvs, golf, frisbee];   // アミューズメントセンター(センター全体が有料。コインでも遊べる。旬の外遊びだけ無料)
 const SEASON_OF = { snow3d: 'winter', golf: 'spring', frisbee: 'autumn', fishvs: 'summer' };
 const ALL = [...EN_GAMES, ...PLAY_GAMES];
 // 値段(あとで変えられるようにここにまとめる)
@@ -295,7 +296,23 @@ export const gameboxApp = {
       });
       cur = { stop() { if (header) header.style.display = previous; game.stop(); } };
     }
+    function burstOpen() {
+      clear(); ctx.setTitle(burst.title);
+      const host = document.createElement('div');
+      host.style.cssText = 'position:absolute;inset:0;overflow:hidden'; root.append(host);
+      const header = el.closest('.tw-app')?.querySelector('.tw-app-head'), previous = header?.style.display;
+      if (header) header.style.display = 'none';
+      const game = burst.start({
+        host, volume: ctx.audio?.sfx ?? 1,
+        exit: () => P.closeOnEnd ? ctx.close() : home(),
+        gate: begin => gate(burst, trial => { if (host.isConnected) begin(trial); }),
+        start: () => act(burst), finish: () => act(null),
+        blocked: () => !host.isConnected || !!root.querySelector('.sheet'),
+      });
+      cur = { stop() { if (header) header.style.display = previous; game.stop(); } };
+    }
     function setup(G) {
+      if (G === burst) return burstOpen();
       if (G === buzz || G === chase) return studioOpen(G);
       if (G === phrasal) return phrasalOpen();
       if (G === race) return raceMenu();
@@ -366,6 +383,7 @@ export const gameboxApp = {
 
     // ================= 試合 =================
     function play(G, opp, opts) {
+      if (G === burst) return burstOpen();
       if (G === buzz || G === chase) return studioOpen(G);
       if (G === race) return raceMenu(!!P.npc);
       clear(); ctx.setTitle(G.title); G._t0 = Date.now(); act(G);

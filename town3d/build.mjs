@@ -19,6 +19,8 @@ fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/town.js', js);
 // The race is fetched only after opening its tile. Shared with the solo shell.
 await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/chunkrace/race.js' });
+// Shared physics, separate battle renderer and rules. No new Three.js or portraits in the town's initial bundle.
+await build({ entryPoints:['src/apps/gamebox/burst/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', globalName:'BreakBurst', loader:{'.webp':'dataurl'}, outfile:'dist/burst/game.js' });
 // 店番も、開いたときだけ読む
 await build({ entryPoints:['src/apps/gamebox/shopkeep/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/shopkeep/game.js' });
 // 英会話(シチュエーション練習)も、開いたときだけ読む。場面の台本は1場面ずつ別のファイルにして、選んだ場面だけ読む
