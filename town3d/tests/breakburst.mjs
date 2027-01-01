@@ -1,6 +1,6 @@
 // Run with node tests/breakburst.mjs
 import assert from 'node:assert/strict';
-import {cast, CROWN, empty, rack, respot, shoot, options, planCPU, stepTime, angle, bankAngle} from '../src/apps/gamebox/burst/match.js';
+import {cast, CROWN, canPlace, skillFor, empty, rack, respot, shoot, options, planCPU, stepTime, angle, bankAngle} from '../src/apps/gamebox/burst/match.js';
 import {startAim, moveAim, readAim, stepAngle, perPixel, degree} from '../src/apps/gamebox/burst/aim.js';
 import {mkBall, strike, clone, R} from '../src/apps/gamebox/games/billiards/phys.js';
 const fixed=()=>.5;
@@ -45,10 +45,13 @@ assert.equal(red[5],1);
 assert(run(0).events.some(e=>e.tag==='貫通'));
 const through=run(0,setup([0,-.47,.32],[1,-.21,.32],[2,.14,.32],[8,.5,.32]),{p:.82});
 assert.equal(through.events.filter(e=>e.tag==="貫通").length,2);
-assert(through.frames[15][0][0]>through.frames[15][2][0]);
+assert(through.frames.some(f=>f[0][0]>f[2][0]&&f[0][0]<.47));
 assert(run(1,game,{a:base.a}).events.some(e=>e.tag==='桜花'&&e.targets.length===3));
 assert.notDeepEqual(run(2).frames[24],run(-1).frames[24]);
-assert(run(3).encore);
+assert(!run(3).encore);
+const lead=[1,-1,-1,-1,-1,1];
+assert(run(3,lane,{owners:lead}).encore);
+assert(!run(3,lane,{owners:lead,shield:1}).encore);
 assert(!run(3,lane,{owners:empty()}).extra);
 assert(!run(3,lane,{shield:1}).extra);
 assert(run(4).events.some(e=>e.tag==='花丸'));
@@ -65,7 +68,32 @@ assert.equal(run(10,clear).owners[5],-1);
 assert.equal(run(10,clear,{shield:1}).winner,1);
 assert.equal(run(11).frames[0].length,14);
 assert(run(12).events.some(e=>e.tag==='二段オチ！'));
-assert.equal(run(13,lane,{owners:blue}).winner,0);
+assert.equal(run(13,lane,{owners:blue}).winner,-1); // too far
+const near=setup([0,-.3,0],[1,.18,0],[8,.2,.23]);
+assert.equal(run(13,near,{owners:blue}).winner,0);
+assert.equal(run(13,near,{owners:blue,opening:true}).skill,-1);
+assert.equal(run(-1,clear,{owners:blue,opening:true}).winner,-1);
+assert.equal(skillFor(1,false,13),-1);
+assert.equal(skillFor(2,false,13),-1);
+assert.equal(skillFor(3,false,13),13);
+assert.equal(skillFor(4,true,13),-1);
+assert(!canPlace(game,game[1]));
+assert(!canPlace(game,{x:2,z:0}));
+assert(!canPlace(game,null));
+assert(canPlace(game,{x:.18,z:-.78}));
+assert(!canPlace(game,{x:.53,z:-.78}));
+const moved=[{...game[0],x:.31},...game.slice(1)];
+assert(!canPlace(moved,{x:.53,z:-.78},game[0])); // repeat drags cannot chain
+for(const first of [true,false]){
+ const cpu=planCPU(game,red,7,-1,true,fixed,first,!first);
+ let q;do q=cpu.next();while(!q.done);
+ assert.equal(q.value.skill,-1);
+ if(first)assert.equal(q.value.place,undefined);
+ else if(q.value.place)assert(canPlace(game,q.value.place));
+}
+assert(run(5,lane,{owners:empty()}).bookmark);
+assert(!run(3,lane,{owners:[0,-1,-1,-1,-1,1]}).extra);
+assert(run(10,lane,{owners:[1,-1,-1,-1,-1,-1]}).owners[0]===-1);
 assert.notEqual(run(14).frames[38][8][0],lane[8].x);
 assert.equal(run(15,aligned).first,8);
 assert(run(16,clear,{a:1}).events.some(e=>e.tag==='急旋回'));

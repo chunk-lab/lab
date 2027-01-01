@@ -1,6 +1,6 @@
 import {degree} from './aim.js';
-import {cast,CROWN,clamp,stepTime,count} from './match.js';
-import {POCKETS,R} from '../games/billiards/phys.js';
+import {cast,CROWN,clamp,stepTime,count,canSwap,swapRadius,placeRadius} from './match.js';
+import {POCKETS,R,W2,L2} from '../games/billiards/phys.js';
 import {arrow,txt,disk,star,pill,grad,stroke,halo,motif,bolt,poly,panel,black,cyan,gold,red,line,backdrop,face,crown} from './art.js';
 import {icon} from './menu.js';
 import {coronation} from './special.js';
@@ -24,14 +24,14 @@ function heads(S){
    disk(g,70+18*j,34,6.5,own?col:'#080d25',own?'#fff':'#52719c',1);
    if(own)disk(g,68+18*j,32,1.9,'#fff');
   }
-  txt(g,used[i]?'必殺技  使用済み':'必殺技  ◆  １回',66,51,12,used[i]?'#a2adc3':gold,'left',105,2);
+  txt(g,used[i]?'必殺技  使用済み':S.step<=2?'必殺技  次の番から':'必殺技  ◆  １回',66,51,12,used[i]?'#a2adc3':gold,'left',105,2);
   g.restore();
  }
  icon(g,210,32,'pause');spot('pause',188,7,44,52);
 }
 function controls(S){
  const {g,h,spot,select,t,active,used,skill,aim,pull,drag,spinPanel,phase}=S;
- const c=cast[select[active]],ready=!used[active],armed=skill>=0;
+ const c=cast[select[active]],ready=S.step>2&&!used[active],armed=skill>=0;
  const y=h-59,ty=h-103;
  g.fillStyle=grad(g,h-131,131,'#040c1d00','#07122fea','#040922');g.fillRect(0,h-131,420,131);
  if(phase==='cpu'){
@@ -71,7 +71,7 @@ function controls(S){
  txt(g,'スピン',spinX,h-12,12);spot('spin',2,h-77,74,77);
  if(ready)halo(g,145,spinY,72,c.color,.4+.18*Math.sin(t*6));
  panel(g,76,y-9,135,65,armed?gold:ready?grad(g,y-9,65,c.shade,'#0c1940'):'#182846',ready?armed?'#fff':c.color:'#405273');
- txt(g,armed?'発動準備':ready?'必殺技':'使用済み',143,y+10,19,armed?black:ready?gold:'#839eb6','center',100,armed?0:3);
+ txt(g,armed?'発動準備':ready?'必殺技':S.step<=2?'次の番から':'使用済み',143,y+10,19,armed?black:ready?gold:'#839eb6','center',100,armed?0:3);
  txt(g,c.skill,142,y+37,12,armed?black:ready?'#fff':'#a4b2c2','center',111);
  spot('skill',76,h-77,135,77);
  pill(g,219,y-4,192,63,'#d64a14');
@@ -113,7 +113,7 @@ function pockets(S,project,zoom){
   }else{
    disk(g,x,y,size,'#03051d',c,1.7);disk(g,x,y,size-3,null,'#727b9966',1.25);
   }
-  if(phase==='aim'&&S.picked>0&&S.routes.some(o=>o.n===S.picked&&o.k===k)){
+  if(phase==='aim'&&S.picked>0&&(S.targets||S.routes).some(o=>o.n===S.picked&&o.k===k)){
    const a=Math.atan2(S.cy-y,210-x),d=size+10;
    g.save();g.translate(x+Math.cos(a)*d,y+Math.sin(a)*d);g.rotate(a);
    poly(g,[-5,0,4,5,4,-5],gold,black,1.5);g.restore();
@@ -136,7 +136,18 @@ function guide(S,project){
  const c=balls[0],p=project(c.x,c.z);
  const path=[],secondary=[];
  const time=preview.events.find(e=>(e.kind==='hit'&&e.other===0)||(e.kind==='pot'&&!e.n))?.t??1.65;
- const n=skill===13&&chosen?CROWN:first;
+ const n=skill===13&&canSwap(chosen,balls[CROWN])?CROWN:first;
+ if(skill===13||S.placeOrigin&&S.phase==='aim'){
+  const swap=skill===13,q=swap?balls[CROWN]:S.placeOrigin,r=swap?swapRadius:placeRadius;
+  g.save();g.beginPath();
+  for(let j=0;j<64;j++){
+   const a=j*TAU/64;
+   g.lineTo(...project(clamp(q.x+r*Math.cos(a),R-W2,W2-R),clamp(q.z+r*Math.sin(a),R-L2,L2-R)));
+  }
+  g.closePath();g.fillStyle=swap?'#a884ff24':'#44edff1f';g.fill();
+  g.setLineDash([5,6]);g.strokeStyle=swap?'#e3c9ff':cyan;g.lineWidth=1.4;g.stroke();g.restore();
+  if(swap)for(const b of balls)if(canSwap(b,q))disk(g,...project(b.x,b.z),13,null,'#e8d8ff',2.2);
+ }
  for(let j=0;j<preview.frames.length;j++){
   const b=preview.frames[j],sec=j*stepTime;
   if(sec<=time&&b[0][2])path.push(project(b[0][0],b[0][1]));
@@ -161,6 +172,11 @@ function guide(S,project){
   }
  }
  if(chosen&&path.length)disk(g,...path.at(-1),R*S.span,'#ffffff55','#fff',1.4);
+ if(S.step===2&&S.phase==='aim'){
+  g.save();g.translate(...p);
+  for(let i=0;i<4;i++){g.rotate(TAU/4);const y=16+Math.sin(t*5)*1.5;poly(g,[-3,y,0,y+4,3,y],cyan,black,.8)}
+  g.restore();
+ }
  disk(g,...p,R*S.span+3,null,'#fff',1.25);
  if(skill>=0){
   halo(g,...p,34,col,.49);
@@ -250,7 +266,10 @@ export function board(S){
  const col=ink(active),ttl=team(S,active),held=count(S.owners,active);
  const own=held?'王冠を'+(active?'赤':'青')+'い穴へ！':'色球を入れて穴を取ろう';
  const risk=aiming&&S.preview.winner===1-active;
- const msg=risk?'相手の穴に王冠！':phase==='cpu'?'狙いを定めています':own;
+ const msg=risk?'相手の穴に王冠！':phase==='cpu'?'狙いを定めています':
+  aiming&&S.step===2&&S.skill<0?'手球を動かせるのはこの一打だけ':
+  aiming&&S.skill===13?(canSwap(balls[S.preview.first],balls[CROWN])?'王冠と入れ替え！':'紫の円内の色球を狙おう'):
+  aiming&&S.skill===3?'手球を残して相手の穴を奪おう':own;
  panel(g,68,73,284,27,black,risk?red:col);
  txt(g,ttl+'  ▶  '+msg,210,87,14,risk?'#ff889f':col,'center',255);
  if(aiming)controls(S);
@@ -261,7 +280,7 @@ export function board(S){
  }else if(phase==='rewind'){
   banner(S,'◀◀   時のしおり','ショット前に戻って、もう一度！',cast[5].color);
  }else if(phase==='change'){
-  banner(S,S.notice,r.encore?ttl+' が続けてショット！':'次は '+team(S,1-active)+'   '+cast[S.select[1-active]].name+' の番',r.encore?gold:col);
+  banner(S,S.notice,r.extra?ttl+' が続けてショット！':'次は '+team(S,1-active)+'   '+cast[S.select[1-active]].name+' の番',r.extra?gold:col);
  }else if(phase==='crown')coronation(S);
  heads(S);
 }
@@ -277,7 +296,7 @@ export function addEffect(S,e){
  }else if(e.kind==='pot'){
   if(e.type==='echo')return;
   S.audio.play('pot');
-  const names={neutral:'白い穴！ 王冠は中央へ',crown:'CROWN IN!',cue:'手球は台に復帰',keep:'キープ',blocked:'鉄壁ガード！'};
+  const names={neutral:S.step===1?'初打は王冠復帰':'白い穴！ 王冠は中央へ',crown:'CROWN IN!',cue:'手球は台に復帰',keep:'キープ',blocked:'鉄壁ガード！'};
   if(e.type==='claim'){
    const steal=e.flips.some(f=>f.prev!==-1);
    const extra=e.flips.filter(f=>f.k!==e.p);
@@ -285,7 +304,7 @@ export function addEffect(S,e){
    label=extra.length?'ダブル奪取':steal?'奪取！':'獲得！';
    r.potted+=e.flips.length;S.audio.play(steal?'steal':'claim');
    col=ink(S.active);S.shakeAt=S.t;
-   if(S.skill===3&&steal)label='ENCORE!';
+   if(r.encore&&steal)label='ENCORE!';
    r.note=team(S,S.active)+'  '+label;
   }else{
    label=names[e.type];r.note=label;col=e.type==='crown'?gold:'#fff3b2';

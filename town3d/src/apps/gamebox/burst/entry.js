@@ -1,6 +1,6 @@
 import {startAim,moveAim,readAim,stepAngle,perPixel} from './aim.js';
 import {lite} from './lite.js';
-import {cast,rack,shoot,clamp,stepTime,respot,options,empty,planCPU,CROWN,angle,gap,bankAngle} from './match.js';
+import {cast,rack,shoot,clamp,stepTime,respot,options,empty,planCPU,CROWN,angle,gap,bankAngle,canEncore,canSwap,bendAngle,skillFor,canPlace} from './match.js';
 import {stage} from './stage.js';
 import {menu,sheet,result} from './menu.js';
 import {board,cinema,addEffect} from './arena.js';
@@ -60,7 +60,7 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   for(const id of S.select)load(id);
   turn();
  }
- const config=()=>({...S.aim,skill:S.skill,owners:S.owners,player:S.active,shield:S.shield});
+ const config=()=>({...S.aim,opening:S.step===1,skill:S.skill,owners:S.owners,player:S.active,shield:S.shield});
  function updateGuide(){
   S.preview=shoot(S.balls,config(),true);dirty=false;
  }
@@ -68,15 +68,17 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   const auto=S.active===1&&S.mode!==2;
   S.skill=-1;S.pull=0;S.fast=false;S.spinPanel=false;S.hint='';S.hintTime=0;S.time=0;
   S.picked=-1;S.route=-1;S.trim=0;S.fx=[];S.flight=null;S.preview=null;
-  S.routes=options(S.balls);
+  S.routes=options(S.balls);S.targets=null;
   const white=S.balls[0];
+  S.placeOrigin=S.step===2?{x:white.x,z:white.z}:null;
   S.aim={a:angle(white,{x:0,z:white.z>0?-.25:.25}),p:.57,x:0,y:0};
   if(auto){
-   S.think=planCPU(S.balls,S.owners,S.used[1]?-1:S.select[1],S.shield,S.mode===1);
+   S.think=planCPU(S.balls,S.owners,skillFor(S.step,S.used[1],S.select[1]),S.shield,S.mode===1,Math.random,S.step===1,S.step===2);
    S.plan=null;S.a0=S.aim.a;phase('cpu');
   }else{
    phase('aim');
-   if(S.shots[S.active]===0)hint('色球をタップして狙う穴を選ぼう',3);
+   if(S.step===1)hint('初打は通常ショット。王冠は中央に復帰',4);
+   else if(S.step===2)hint('手球を水色の円内でドラッグできます',5);
    else if(S.shield>=0)hint('相手の穴はこの一打だけ鉄壁！',3);
   }
   updateGuide();
@@ -128,9 +130,9 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
    S.reason=r.winner!==S.active?'相手の穴にクラウンボール！':r.stolen?'ポケットを奪ってフィニッシュ！':'自分の穴にクラウンボール！';
    phase('crown',1.37);audio.play('crown');return;
   }
-  if(r.encore)audio.play('encore');
-  S.notice=r.encore?'アンコール！ もう一打':r.skill===9?'鉄壁！ 次の一打を守る':r.gained>0?(r.stolen?'相手の穴を奪取！':'ポケット獲得！'):r.note||'チェンジ';
-  phase('change',r.encore?1.18:S.fast?.15:.62);
+  if(r.encore||r.bookmark)audio.play('encore');
+  S.notice=r.bookmark?'時のしおり！ もう一打':r.encore?'アンコール！ もう一打':r.skill===9?'鉄壁！ 次の一打を守る':r.gained>0?(r.stolen?'相手の穴を奪取！':'ポケット獲得！'):r.note||'チェンジ';
+  phase('change',r.extra?1.18:S.fast?.15:.62);
  }
  function resultScreen(){
   audio.play('end');phase('result');
@@ -146,7 +148,7 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
    S.active=1-S.active;if(!S.active)S.round++;
   }
   S.step++;turn();
-  if(r.extra&&S.phase==='aim')hint(r.undo?'巻き戻し成功！ もう一度打とう':'アンコール！ もう一度打とう');
+  if(r.extra&&S.phase==='aim')hint(r.bookmark?'手球を元に戻してもう一打！':r.undo?'巻き戻し成功！ もう一度打とう':'アンコール！ もう一度打とう');
  }
  function tick(dt){
   S.t+=dt;S.elapsed+=dt;
@@ -155,7 +157,10 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
    case 'cpu':{
     if(!S.plan){
      const step=S.think.next();
-     if(step.done){S.plan=step.value;S.skill=S.plan.skill;S.think=null;S.elapsed=0;dirty=true}
+     if(step.done){
+      S.plan=step.value;
+      if(S.plan.place)moveWhite(S.plan.place);
+      S.skill=S.plan.skill;S.think=null;S.elapsed=0;dirty=true}
      break;
     }
     const k=clamp(S.elapsed/.68);
@@ -227,8 +232,18 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   if(key==='spin')S.spinPanel=true;
   if(key==='skill'){
    const id=S.select[S.active];
+   if(S.step<=2){hint('必殺技は自分の２打目から使えます');return}
    if(S.used[S.active]){hint('必殺技は１試合に１回まで');return}
+   if(id===3&&S.skill<0&&!canEncore(S.owners,S.active)){
+    hint('相手が２穴以上持ち、こちらが負けている時に使えます');return
+   }
+   if(id===13&&S.skill<0&&!S.balls.some(b=>canSwap(b,S.balls[CROWN]))){
+    hint('王冠の近くに入れ替えられる色球がありません');return
+   }
    S.skill=S.skill<0?id:-1;
+   if(S.picked>0&&[6,13,15].includes(id)){
+    const b=S.balls[S.picked];S.route=0;aimAt(b,routesFor(b.n)[0],true);
+   }
    if(S.skill>=0){audio.play('arm');hint(cast[id].desc,4)}else S.hint='';
    dirty=true
   }
@@ -239,9 +254,18 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   S.hint='';
   dirty=true;
  }
+ function moveWhite(p){
+  if(S.step!==2||!canPlace(S.balls,p,S.placeOrigin))return false;
+  S.balls=[{...S.balls[0],x:p.x,z:p.z},...S.balls.slice(1)];
+  S.routes=options(S.balls);S.targets=null;S.picked=-1;S.route=-1;S.trim=0;
+  dirty=true;force=true;return true;
+ }
  function movePointer(x,y){
   down.moved=true;
-  if(down.key==='target')target(x,y,false);
+  if(down.key==='place'){
+   const ok=moveWhite(v.pick(x,y));
+   hint(ok?'手球を移動中':'水色の円内で球に重ならない場所へ',.65);
+  }else if(down.key==='target')target(x,y,false);
   else{
    const change=Math.round(x-down.x)*perPixel;
    adjust(down.a-change,down.trim+change);
@@ -251,15 +275,17 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
  function routesFor(b){
   let all=S.routes.filter(o=>o.n===b);
   if(S.skill===15&&b===CROWN)all=options(S.balls.map(q=>({...q,on:q.n===0||q.n===CROWN})),CROWN);
-  const goal=b===CROWN||S.skill===13;
+  if(S.skill===6)all=options(S.balls,b,true);
+  const goal=b===CROWN||S.skill===13&&canSwap(S.balls[b],S.balls[CROWN]);
   const val=o=>o.score+(S.owners[o.k]===S.active?(goal?6:-1):S.owners[o.k]!==-1?(goal?-6:1):0);
-  return all.sort((a,b)=>val(b)-val(a));
+  S.targets=all;return all.sort((a,b)=>val(b)-val(a));
  }
- function aimAt(b,route){
+ function aimAt(b,route,quiet=false){
   const c=S.balls[0];
   S.trim=0;S.picked=b.n;
-  S.aim.a=route?.bank?bankAngle(S.balls,route,S.aim,S.skill):route?route.a:angle(c,b);
-  hint(route?(route.bank?'クッション狙い':'直線狙い')+'   同じ球か穴をタップで切替':'球の中心を狙っています');
+  S.aim.a=route&&S.skill===6?bendAngle(c,route,S.aim.p,S.aim.x,S.aim.y):route?.bank?bankAngle(S.balls,route,S.aim,S.skill):route?route.a:angle(c,b);
+  if(quiet)return;
+  hint(route?(S.skill===6?'カーブ':route.bank?'クッション狙い':'直線狙い')+'   同じ球か穴をタップで切替':'球の中心を狙っています');
   audio.play('tap');dirty=true;
  }
  function target(x,y,snap){
@@ -295,7 +321,9 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
  const check=(x,y)=>[...S.spots].reverse().find(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)?.key;
  function spin(x,y){
   const dx=x-210,dy=S.h*.45-y,d=Math.max(88,Math.hypot(dx,dy));
-  S.aim.x=dx/d;S.aim.y=dy/d;dirty=true
+  S.aim.x=dx/d;S.aim.y=dy/d;
+  if(S.skill===6&&S.picked>0)aimAt(S.balls[S.picked],routesFor(S.picked)[S.route],true);
+  dirty=true
  }
  surface.onpointerdown=e=>{
   if(down||blocked()||e.button>0||dead)return;
@@ -304,13 +332,16 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   let key=check(x,y);
   if(S.spinPanel&&!S.modal)key=Math.hypot(x-210,y-S.h*.45)<126?'ball':'ok';
   if(!key&&!S.modal){
-   if(S.phase==='aim')key='target';
+   if(S.phase==='aim'){
+    const c=S.balls[0],[u,w]=v.project(c.x,c.z);
+    key=S.step===2&&Math.hypot(x-u,y-w)<18?'place':'target';
+   }
    else if(S.phase==='menu')key='swipe';
    else if(S.phase==='move'){S.fast=true;return}
   }
   if(!key)return;
   down=S.drag={id:e.pointerId,key,x,y,a:S.aim?.a,moved:false};
-  if(key==='fine'||key==='target'){
+  if(key==='fine'||key==='target'||key==='place'){
    down.track=startAim(x,y,performance.now(),key==='fine');
    down.trim=S.trim;
   }
@@ -337,6 +368,7 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   if(d.key==='fire'){if(x<140){S.pull=0;S.aim.p=.57;dirty=true;hint('ショットをキャンセル')}else fire()}
   else if(d.track){
    if(d.key==='target'&&!d.moved)target(d.x,d.y,true);
+   if(d.key==='place')hint('色球をタップして狙おう',1.6);
   }
   else if((d.key==='stepL'||d.key==='stepR')&&Math.hypot(dx,y-d.y)<22){
    const change=d.key==='stepR'?stepAngle:-stepAngle;
