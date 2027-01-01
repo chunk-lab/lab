@@ -1,5 +1,6 @@
 // node tests/breakburst.mjs
 import assert from 'node:assert/strict';
+import {startAim, moveAim, readAim, stepAngle, perPixel, degree} from '../src/apps/gamebox/burst/aim.js';
 import { cast, damage, rack, options, respot, shoot, bankAngle, stepTime } from '../src/apps/gamebox/burst/match.js';
 import { mkBall, clone, R, POCKETS } from '../src/apps/gamebox/games/billiards/phys.js';
 const game = rack(), initial = clone(game);
@@ -33,4 +34,27 @@ for(let i=0;i<20;i++){
   assert.ok(r.balls.every(b=>Number.isFinite(b.x+b.z)));
   assert.ok(r.pots.every(b=>POCKETS[b.p]));
 }
+// A finger lift drops the unrendered samples, preserving the angle on screen.
+assert.equal(stepAngle,degree*.05);
+assert.equal(perPixel,degree*.01);
+for (const fine of [false,true]) {
+  const track=startAim(100,180,0,fine);
+  moveAim(track,120,180,15);
+  assert.equal(readAim(track,20).x,120);
+  moveAim(track,125,179,28);
+  assert.equal(readAim(track,46),null); // quick lift
+  assert.equal(readAim(track,65).x,125);
+  moveAim(track,131,182,200);
+  assert.equal(readAim(track,255),null); // lift after resting
+  moveAim(track,125,180,256);
+  assert.equal(readAim(track,370),null); // movement back inside the dead zone
+  moveAim(track,131,180,400);
+  moveAim(track,133,180,439);
+  assert.equal(readAim(track,485).x,133); // resume at the latest position
+}
+const wheel=startAim(120,200,0,true);
+moveAim(wheel,120,219,5);
+assert.equal(readAim(wheel,50),null);
+moveAim(wheel,121,205,60);
+assert.equal(readAim(wheel,100).x,121);
 console.log('Break Burst OK');

@@ -1,7 +1,8 @@
+import {degree} from './aim.js';
 import {cast,clamp,stepTime} from './match.js';
 import {POCKETS,R} from '../games/billiards/phys.js';
 
-import {txt,disk,star,pill,grad,stroke,halo,motif,bolt,poly,panel,black,cyan,gold,red,line,backdrop,face} from './art.js';
+import {arrow,txt,disk,star,pill,grad,stroke,halo,motif,bolt,poly,panel,black,cyan,gold,red,line,backdrop,face} from './art.js';
 import {icon} from './menu.js';
 
 const TAU=Math.PI*2,levels=[cyan,gold,'#ff5740','#df59ff'];
@@ -35,44 +36,53 @@ export function heads(S){
 function controls(S){
  const {g,h,spot,select,t,active,energy,skill,aim,pull,drag,spinPanel,phase}=S;
  const c=cast[select[active]],ready=energy[active]>=100,armed=skill>=0;
- const y=h-79;
- g.fillStyle=grad(g,y-54,135,'#040c1d00','#07122fea','#040922');g.fillRect(0,y-54,420,134);
+ const y=h-59,ty=h-103;
+ g.fillStyle=grad(g,h-131,131,'#040c1d00','#07122fea','#040922');g.fillRect(0,h-131,420,131);
  if(phase==='cpu'){
-  txt(g,c.name+' が狙っている…',210,y+21,19,'white','center',370,5);return
+  txt(g,c.name+' が狙っている…',210,y+11,19,'white','center',370,5);return
  }
  if(drag?.key==='fire'){
-  panel(g,55,y-49,310,32,black,cyan);
-  pill(g,64,y-42,Math.max(8,pull*292),18,pull>.86?red:gold);
-  txt(g,Math.round(pull*100)+'%',210,y-33,17,'white','center',90,4,true)
+  panel(g,48,ty-17,324,34,black,cyan);
+  pill(g,56,ty-10,Math.max(8,pull*308),20,pull>.86?red:gold);
+  txt(g,Math.round(pull*100)+'%',210,ty,17,'white','center',90,4,true)
  }else{
-  const msg=S.hint||'色球をタップで狙う   /   台をドラッグで調整';
-  txt(g,msg,210,y-34,13,armed?gold:'#dcfaff','center',398,4);
+  // Separate the dial from the shot control. It stays outside the OS gesture area.
+  const trim=Math.round(S.trim/degree*100)/100;
+  const tint=drag?.key==='fine'||trim?gold:cyan;
+  panel(g,12,ty-21,396,42,'#061633fa','#356b97');
+  for(const side of [-1,1]){
+   const x=210+side*170;
+   line(g,x-side*24,ty-14,x-side*24,ty+14,'#356b97',1.2);
+   arrow(g,x,ty,side,tint);
+  }
+  g.save();g.beginPath();g.rect(68,ty-18,284,36);g.clip();
+  const shift=(S.trim/degree*100)%50;
+  for(let j=-20;j<=20;j++){
+   const x=210+shift+10*j;
+   line(g,x,ty+7,x,ty+(j%5===0?17:12),j%5?'#5392ba':'#e2f7ff',1.4);
+  }
+  poly(g,[204,ty+5,216,ty+5,210,ty+16],tint);g.restore();
+  const label=trim||drag?.key==='fine'?'微調整   '+(trim>0?'+':'')+trim.toFixed(2)+'°':'スライドで微調整    矢印は 0.05°ずつ';
+  txt(g,drag?.key==='fine'?label:S.hint||label,210,ty-7,S.hint?12:14,S.hint&&armed?gold:tint,'center',278);
+  spot('stepL',0,ty-25,65,49);spot('fine',65,ty-25,290,49);spot('stepR',355,ty-25,65,49);
  }
- const spinX=42,spinY=h-56;
+ const spinX=42,spinY=h-49;
  halo(g,spinX,spinY,42,'#718fff',.5);
  disk(g,spinX,spinY,26,grad(g,spinY-26,52,'white','#f5fbff','#7a91d5'),cyan,1);
  line(g,spinX-19,spinY,spinX+19,spinY,'#546888');
  line(g,spinX,spinY-19,spinX,spinY+19,'#546888');
  disk(g,spinX+aim.x*19,spinY-aim.y*19,6,red,black,1.1);
- txt(g,'スピン',spinX,h-14,12);spot('spin',2,h-101,74,99);
+ txt(g,'スピン',spinX,h-12,12);spot('spin',2,h-77,74,77);
  if(ready)halo(g,145,spinY,72,c.color,.4+.18*Math.sin(t*6));
  panel(g,76,y-9,135,65,armed?gold:ready?grad(g,y-9,65,c.shade,'#0c1940'):'#182846',ready?armed?'#fff':c.color:'#405273');
  txt(g,armed?'発動中':ready?'必殺技':energy[active]+' %',143,y+10,19,armed?black:ready?gold:'#839eb6','center',100,armed?0:3);
  txt(g,c.skill,142,y+37,12,armed?black:ready?'#fff':'#a4b2c2','center',111);
- spot('skill',76,y-15,135,94);
+ spot('skill',76,h-77,135,77);
  pill(g,219,y-4,192,63,'#d64a14');
  pill(g,219,y-10,192,63,grad(g,y-9,58,'#ffffa8',gold,'#ff9f07'),'#fff8c2',2,14);
  txt(g,'ショット',314,y+10,22,black);
  txt(g,'上に引くほど強く',314,y+36,12,black);
- spot('fire',213,y-19,205,93);
- // The whole strip is a sub-degree adjustment wheel.
- const ty=h-12;
- for(let j=0;j<54;j++){
-  const x=89+((j*6+aim.a*820)%324+324)%324;
-  line(g,x,ty-4,x,ty+(j%5===0?6:1),j%5?'#435c86':'#8ea1c2',1)
- }
- poly(g,[245,ty-6,257,ty-6,251,ty+4],cyan);
- spot('fine',77,h-22,343,22);
+ spot('fire',213,h-77,205,77);
  if(spinPanel){
   g.fillStyle='#010826ca';g.fillRect(0,0,420,h);
   const x=210,z=h*.45;
@@ -187,7 +197,7 @@ function trails(S,project){
 }
 export function board(S){
  const {g,bg,v,h,t,balls,phase,aim,pull,time,flight:r,active}=S;
- const rolling=phase==='move',cy=S.cy=(h-20)/2,span=S.span=Math.min(248,(h-232)/2.84);
+ const rolling=phase==='move',cy=S.cy=(h-25)/2,span=S.span=Math.min(248,(h-239)/2.84);
  backdrop(bg,h,t,cast[0],true);
  let zoom=1,focus={x:0,z:0};
  if(rolling&&r.highlight){

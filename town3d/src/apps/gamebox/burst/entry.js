@@ -1,3 +1,4 @@
+import {startAim,moveAim,readAim,stepAngle,perPixel} from './aim.js';
 import {lite} from './lite.js';
 import {cast,rack,shoot,clamp,stepTime,respot,options,cpu,angle,gap,bankAngle} from './match.js';
 import {stage} from './stage.js';
@@ -26,7 +27,7 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
  for(const node of frame.children)node.style.cssText='position:absolute;inset:0;height:100%;width:100%;touch-action:none';
  surface.style.cursor='pointer';
  // Keep the compatibility click from landing on a pass dialog opened by pointerup.
- surface.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+ surface.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  const images=[sora,hana,luna,hikari].map(src=>{const img=new Image();img.onload=()=>force=true;img.src=src;return img});
  const S={bg,g,v,t:0,h:820,images,audio,local:!exit,phase:'menu',select:[0,1],slot:0,mode:0,modal:'',spots:[],spot:(key,x,y,w,h)=>S.spots.push({key,x,y,w,h})};
  function resize(){
@@ -67,14 +68,17 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
  function turn(){
   const auto=S.active===1&&S.mode!==2;
   S.skill=-1;S.pull=0;S.fast=false;S.spinPanel=false;S.hint='';S.hintTime=0;
-  S.routes=options(S.balls);S.picked=-1;S.route=-1;S.fx=[];
+  S.routes=options(S.balls);S.picked=-1;S.route=-1;S.trim=0;S.fx=[];
   const opening=S.active===0&&S.round===1;
   const best=(opening&&S.routes.find(o=>o.n===10&&!o.bank))||S.routes[0];
   S.aim={a:best?.a??angle(S.balls[0],S.balls.slice(1).find(b=>b.on)),p:.57,x:0,y:0};
   if(auto){
    S.skill=S.energy[1]>=100?S.select[1]:-1;
    S.plan=cpu(S.balls,S.skill,S.mode===1);S.a0=S.aim.a;phase('cpu',1.38)
-  }else phase('aim');
+  }else{
+   phase('aim');
+   if(opening)hint('色球をタップ  /  台をドラッグで狙う');
+  }
   updateGuide()
  }
  function hint(s,d=2.5){S.hint=s;S.hintTime=S.t+d}
@@ -168,6 +172,10 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   raf=requestAnimationFrame(frameLoop);
   if(document.hidden||blocked()){last=0;return}
   const idle=S.modal||S.phase==='menu'||S.phase==='result'||S.phase==='aim';
+  if(down?.track){
+   const point=readAim(down.track,performance.now());
+   if(point)movePointer(point.x,point.y);
+  }
   if(!force&&((S.modal&&lastRendered)||(idle&&now-lastRendered<31)))return;
   const dt=last?clamp((now-last)/1000,0,.095):0;
   last=now;lastRendered=now;force=false;
@@ -201,6 +209,21 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
    dirty=true
   }
  }
+ function adjust(a,trim){
+  S.aim.a=a;
+  S.trim=trim;
+  S.hint='';
+  dirty=true;
+ }
+ function movePointer(x,y){
+  down.moved=true;
+  if(down.key==='target')target(x,y,false);
+  else{
+   const change=Math.round(x-down.x)*perPixel;
+   adjust(down.a-change,down.trim+change);
+  }
+  force=true;
+ }
  function target(x,y,snap){
   const c=S.balls[0],p=v?v.pick(x,y):{x:(210-x)/S.span,z:(S.cy-y)/S.span};
   if(!p)return;
@@ -216,11 +239,11 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
    const arr=[direct.shift(),bank.shift(),...direct,...bank].filter(Boolean);
    if(S.picked===b.n)S.route=(S.route+1)%(arr.length+1);else S.route=0;
    S.picked=b.n;const o=arr[S.route];
-   S.aim.a=o?.bank ? bankAngle(S.balls,o,S.aim,S.skill) : o ? o.a : angle(c,b);
+   S.trim=0;S.aim.a=o?.bank ? bankAngle(S.balls,o,S.aim,S.skill) : o ? o.a : angle(c,b);
    hint(o?(o.bank?'クッション狙い':'ポケット狙い')+'  ・  もう一度タップで切替':'的球の中心を狙う');
    audio.play('tap')
   }else if(Math.hypot(p.x-c.x,p.z-c.z)>.034){
-   S.aim.a=angle(c,p);S.picked=-1;S.hint='';
+   S.trim=0;S.aim.a=angle(c,p);S.picked=-1;S.hint='';
   }
   dirty=true
  }
@@ -243,6 +266,10 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   }
   if(!key)return;
   down=S.drag={id:e.pointerId,key,x,y,a:S.aim?.a,moved:false};
+  if(key==='fine'||key==='target'){
+   down.track=startAim(x,y,performance.now(),key==='fine');
+   down.trim=S.trim;
+  }
   surface.setPointerCapture(e.pointerId);
   if(key==='ball')spin(x,y);
   if(key==='fire')S.pull=S.aim.p;
@@ -250,12 +277,11 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
  surface.onpointermove=e=>{
   if(!down||e.pointerId!==down.id)return;
   const [x,y]=coords(e),dx=x-down.x,dy=y-down.y;
+  if(down.track){moveAim(down.track,x,y,performance.now());return}
   if(Math.hypot(dx,dy)>5)down.moved=true;
   if(!down.moved)return;
   switch(down.key){
-   case 'target':target(x,y,false);break;
    case 'ball':spin(x,y);break;
-   case 'fine':S.aim.a=down.a-dx*.00075;dirty=true;break;
    case 'fire':S.aim.p=S.pull=clamp(.57-dy/118,.06,1);dirty=true;break;
   }
   force=true;
@@ -265,7 +291,14 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   const d=down,[x,y]=coords(e),dx=x-d.x;
   down=S.drag=null;force=true;
   if(d.key==='fire'){if(x<140){S.pull=0;S.aim.p=.57;dirty=true;hint('ショットをキャンセル')}else fire()}
-  else if(d.key==='target'&&!d.moved)target(x,y,true);
+  else if(d.track){
+   if(d.key==='target'&&!d.moved)target(d.x,d.y,true);
+  }
+  else if((d.key==='stepL'||d.key==='stepR')&&Math.hypot(dx,y-d.y)<22){
+   const change=d.key==='stepR'?stepAngle:-stepAngle;
+   adjust(d.a-change,S.trim+change);
+   audio.play('tap');
+  }
   else if(d.key==='ok')S.spinPanel=false;
   else if(S.phase==='menu'&&!S.modal&&Math.abs(dx)>42&&d.y<S.h-157)select(S.select[S.slot]+(dx<0?1:-1));
   else if(check(x,y)===d.key)choose(d.key)
