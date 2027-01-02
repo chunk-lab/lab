@@ -16,7 +16,7 @@ export function menu(S){
  const {g,bg,h,t,images,spot,v,audio,local}=S,i=S.select[S.slot],c=cast[i],y0=h-383;
  backdrop(bg,h,t,c,false);
  const mid=(y0+92)/2,zoom=clamp((y0-54)/399,.645,1.24);
- if(!v?.show(i,t,mid,zoom))face(bg,images[i],210-143*zoom,mid-123*zoom,286*zoom,284*zoom);
+ if(!v?.show(i,t,mid,zoom))S.still(i,mid,zoom);
  for(let j=0;j<12;j++){
   const x=210+Math.sin(j*41)*(147+j%4*18),y=(t*62+j*351)%(y0+10);
   if(Math.abs(x-210)>95)motif(g,i,x,y,4+j%5,t);
@@ -110,7 +110,7 @@ export function result(S){
  const {v,g,bg,h,t,images,spot,winner,select}=S;
  const i=select[Math.max(0,winner)],c=cast[i],won=S.mode===2||winner===0;
  backdrop(bg,h,t,c,false);
- if(!v?.show(i,t,h*.385,1.03,0,0,true))face(bg,images[i],75,h*.385-124,270,280);
+ if(!v?.show(i,t,h*.385,1.03,0,true))S.still(i,h*.385,1.03);
  for(let j=0;j<50;j++){
   const x=(j*117.5+t*61)%440-10,y=(j*271+t*125)%h;
   if(Math.abs(x-210)>110||Math.abs(y-h*.38)>110)motif(g,i,x,y,6+Math.sin(j*3)*4,t);

@@ -1,77 +1,37 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-const hunterURL = new URL('gamebox/hunter_cuff.glb', document.currentScript?.src || document.baseURI).href;
+const at = f => new URL('gamebox/' + f, document.currentScript?.src || document.baseURI).href, hunterURL = at('hunter_cuff.glb'), poseURL = at('hunter_pose.json');
+const unpack = s => Float32Array.from(new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), v => v / 32767);
 import { distance } from './match.js';
 import { LOOKS, JAIL } from './places.js';
 let model;
 export function loadHunter() {
   if (!model)
-    model = new GLTFLoader().loadAsync(hunterURL).catch((e) => {
+    model = Promise.all([new GLTFLoader().loadAsync(hunterURL), fetch(poseURL).then(r => r.json())]).then(([g, d]) => { g.pose = { ...d, run: unpack(d.run), head: unpack(d.head) }; return g; }).catch((e) => {
       model = null;
       throw e;
     });
   return model;
 }
+// ハンター: 走り方・手錠を持つ手は、前もって作った表(assets/gamebox/hunter_pose.json。tools/gen_posetables.mjs)の数字を当てるだけ
 function agent(g) {
-  const root = new T.Group(),
-    body = clone(g.scene);
-  root.add(body);
-  body.scale.setScalar(1.85);
-  const bones = {};
-  body.traverse((o) => {
-    if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o;
-    if (o.isSkinnedMesh) o.frustumCulled = false;
-  });
-  // Blend in the approved model's grip, keeping its wrists at rest.
-  const mixer = new T.AnimationMixer(body);
-  mixer.clipAction(g.animations[0]).play();
-  mixer.setTime(0.93);
-  const tmp = new T.Vector3(),
-    q = new T.Quaternion(),
-    X = new T.Vector3(1, 0, 0),
-    Y = new T.Vector3(0, 1, 0);
-  const rest = new Map();
-  body.updateMatrixWorld(true);
-  for (const b of Object.values(bones))
-    rest.set(b, {
-      local: b.quaternion.clone(),
-      inv: b.parent.getWorldQuaternion(new T.Quaternion()).invert(),
-    });
-  function turn(key, angle, axis = X) {
-    const b = bones[key];
-    if (!b) return;
-    const { local, inv } = rest.get(b);
-    b.quaternion.copy(local).premultiply(q.setFromAxisAngle(tmp.copy(axis).applyQuaternion(inv), angle));
-  }
-  let cycle = 0,
-    t = 0;
+  const root = new T.Group(), body = clone(g.scene), bones = {}, tb = g.pose, { UN, CN, HN } = tb, N = tb.bones.length;
+  root.add(body); body.scale.setScalar(1.85);
+  body.traverse(o => { if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o; if (o.isSkinnedMesh) o.frustumCulled = false; });
+  for (const n in tb.set) bones[n]?.quaternion.fromArray(tb.set[n]);
+  bones.Hips.position.fromArray(tb.hips);
+  const moves = tb.bones.map(n => bones[n]); let cycle = 0, rest = 0, was = -1;
   return {
     root,
     update(dt, speed) {
-      t += dt;
-      cycle += dt * (speed > 0.1 ? 4.3 + 1.6 * speed : 0);
-      const u = Math.min(1, speed / 3.9),
-        a = Math.sin(cycle),
-        b = Math.cos(cycle);
-      for (const [side, k] of [
-        ['Left', 1],
-        ['Right', -1],
-      ]) {
-        turn(side + 'UpLeg', -k * a * u * 0.76 - 0.14 * u);
-        turn(side + 'Leg', u * (0.15 + Math.max(0, k * b) * 0.95));
-        turn(side + 'Foot', -0.11 * u);
-        turn(side + 'Arm', k * a * u * 0.59 + 0.12 * u);
-        turn(side + 'ForeArm', -0.08 - u * 0.84);
-      }
-      turn('Spine', u * 0.19);
-      turn('Head', 0.08 * Math.sin(t * 1.8) * (1 - u), Y);
-      body.position.y = 0.045 * Math.abs(a) * u + 0.004 * Math.sin(2 * t);
+      cycle = (cycle + dt * (speed > .1 ? .684 + .2546 * speed : 0)) % 1;   // 1歩ぶん=1。速いほど足が速い
+      const u = Math.round(Math.min(1, speed / 3.9) * (UN - 1)), i = u * CN + Math.floor(cycle * CN);
+      if (i !== was) { was = i; moves.forEach((b, n) => b.quaternion.fromArray(tb.run, (i * N + n) * 4)); body.position.y = tb.up[i]; }
+      rest = u ? 0 : (rest + dt * .2865) % 1;   // 止まっている時だけ、首をゆっくり左右へ
+      bones.Head.quaternion.fromArray(tb.head, Math.floor(rest * HN) * 4);
     },
-    dispose() {
-      mixer.stopAllAction();
-      body.traverse((o) => o.skeleton?.dispose());
-    },
+    dispose() { body.traverse(o => o.skeleton?.dispose()); },
   };
 }
 

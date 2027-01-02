@@ -122,3 +122,10 @@
   - 時間まで残ると30秒の逆転(match.js の reverse / stepRev)。コインは出さない。自己ベストは storage の chase:runner / chase:hunter
   - 建物の新旧(設定 bldg)で壁の位置がちがう。表は chase_map.json(いまの)と chase_map_new.json(新しい)の2つ。`node tools/gen_chase.mjs old` と `new` の両方を作る。扉・「裏」「前」の点は壁から自動で決まる。画面の確認も BLDG=old / new の両方で
   - 長居の通報は「50秒間、今いる所から25m以内にしかいなかった」(エリアで区切らない)
+
+## 2027-01-02 姿勢の表(クラウンボール・タウンチェイスのハンター)とキャラの足し方
+- クラウンボールの構え・突き・体の大きさ・目線の高さは、前もって計算した表 `assets/burst/pose.json` を当てるだけ。タウンチェイスのハンターは `assets/gamebox/hunter_pose.json`。画面側(burst/stage.js・chase/view.js)に姿勢の計算を書き足さない。
+- キャラを足す手順: ① 骨をそろえる(tools/unify_bones.py)→ モデルを置く ② `src/apps/gamebox/burst/cast.js` に1行足す ③ `node tools/gen_posetables.mjs` を1回(約10秒。表と写真を全員ぶん作り直す)。
+- ③を忘れると `build.mjs` が止まり、だれが表にいないかを言う。モデルだけ差しかえた時は知らせが出る(調べる中身は tests/posetables.mjs)。
+- `assets/burst/still<番号>.webp` は、キャラ選びで3Dを読む間に出す写真(表の1コマ目と同じ姿勢)。2Dの顔絵にもどさない。
+- 句動詞のゲームの名前は「チャンクアドベンチャー」(前は 句動詞アドベンチャー → チャンクストーリーズ)。ファイル名・保存の鍵は phrasal のまま。

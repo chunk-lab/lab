@@ -17,9 +17,9 @@ export function lite(g,base,ready){
   const img=imgs[i]=new Image();
   img.onload=ready;img.src=new URL('burst/pose'+i+'.webp',base).href;
  };
- function show(i,t,y,z=1,strike=0,hit=0){
+ function show(i,t,y,z=1,strike=0){
   const img=imgs[i];if(!img?.naturalWidth)return false;
-  const k=hit?Math.min(14,9+Math.ceil(hit/.19)):strike>.13?5+Math.round(strike*4):Math.round(2.5+2.5*Math.sin(1.24*t));
+  const k=strike>.13?5+Math.round(strike*4):Math.round(2.5+2.5*Math.sin(1.24*t));
   const w=420*z,h=w*640/440;
   g.drawImage(img,k%5*440,Math.floor(k/5)*640,440,640,210-w/2,y-h*248/640,w,h);
   return true;

@@ -113,96 +113,37 @@ function table(scene){
  const cue=makeCue(group,'#35edff');
  return {group,balls,cue};
 }
-function fighter(scene,id){
+function fighter(scene,id,tb){
  const root=new T.Group();root.add(scene);let mesh;
- const bones={};
+ const bones={},B=tb.body[cast[id].id],soft=!tb.rig(id);
  scene.traverse(o=>{
-  if(o.isSkinnedMesh){mesh=o;o.frustumCulled=false;const src=o.material;
-   o.material=new T.MeshToonMaterial({map:src.map,emissiveMap:src.map,emissive:0xffffff,emissiveIntensity:.31,side:T.DoubleSide});
+  if(o.isMesh){o.frustumCulled=!o.isSkinnedMesh&&o.frustumCulled;const src=o.material;mesh=o;
+   o.material=new T.MeshToonMaterial({map:src.map,emissiveMap:src.map,emissive:0xffffff,emissiveIntensity:soft?.4:.31,side:T.DoubleSide});
    src.dispose();
   }
   if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o;
  });
- if(cast[id].id==='chunkkun'){
-  // The mascot is a collection of rigid meshes. Bounce as one soft cloud.
-  scene.traverse(o=>{
-   if(!o.isMesh)return;
-   const src=o.material;
-   o.material=new T.MeshToonMaterial({map:src.map,emissiveMap:src.map,emissive:0xffffff,emissiveIntensity:.4,side:T.DoubleSide});
-   src.dispose();
-  });
-  const anchor=new T.Group(),bounds=new T.Box3().setFromObject(scene);
-  const size=.77/bounds.getSize(V()).x;
-  root.scale.setScalar(size);root.position.copy(bounds.getCenter(V())).multiplyScalar(-size);
-  anchor.add(root);const cue=makeCue(anchor,cast[id].color);
-  return {anchor,cue,pose(t,impact,hit,winner){
-   const beat=Math.sin(t*3.6);
-   anchor.position.set(0,.35+.042*beat,0);
-   anchor.rotation.set(.04*Math.cos(3*t),.08+beat*.18,beat*.08-impact*.26);
-   anchor.scale.set(1-.035*beat,1+.05*beat-.1*impact,1);
-   cue.position.set(.015,-.17,.31+.16*impact);cue.rotation.set(.36,-1.06+.3*impact,0);
-  }};
- }
- if(!mesh||!bones.Head)throw Error('rig');
- root.updateMatrixWorld(true);
- const pos=b=>bones[b].getWorldPosition(V());
- const size=(pos('Head').y-pos('LeftFoot').y)/.65;
- if(!size)throw Error('height');
- const center=pos('Hips');
- // Keep the body centred at the hip even for characters with a rotated armature.
- const anchor=new T.Group();anchor.add(root);root.scale.setScalar(1/size);root.position.copy(center).multiplyScalar(-1/size);
- const cue=makeCue(anchor,cast[id].color);
- anchor.updateMatrixWorld(true);
- const rest=Object.values(bones).map(b=>[b,b.quaternion.clone()]);
- const orient=(b,q)=>{
-  const parent=b.parent.getWorldQuaternion(new T.Quaternion());
-  b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));b.updateWorldMatrix(false,true);
- };
- const turn=(b,x,y,z)=>orient(bones[b],new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ')));
- const aim=(a,b,dir)=>orient(bones[a],new T.Quaternion().setFromUnitVectors(pos(b).sub(pos(a)).normalize(),dir.normalize()));
- function arm(side,dir,bend){
-  const a=side+'Arm',b=side+'ForeArm',h=side+'Hand';
-  aim(a,b,dir);aim(b,h,bend);
-  const grip=side==='Right';
-  aim(h,h+'Middle1',grip?V(.08,-.87,.6):bend);
-  const across=pos(h+'Index1').sub(pos(h+'Pinky1')).normalize();
-  const palm=pos(h+'Middle1').sub(pos(h)).normalize();
-  if(grip){
-   const axis=V(.72,-.2,.60);
-   axis.addScaledVector(palm,-axis.dot(palm)).normalize();
-   orient(bones[h],new T.Quaternion().setFromUnitVectors(across,axis));across.copy(axis);
-  }
-  for(const finger of ['Index','Middle','Ring','Pinky']){
-   for(let j=1;j<=3;j++){
-    const bone=bones[h+finger+j];
-    if(bone)orient(bone,new T.Quaternion().setFromAxisAngle(across,grip?[0,.86,1.14,.74][j]:-.12));
-   }
-  }
-  const point=pos(h).lerp(pos(h+'Middle1'),grip?.87:.8);
-  if(grip)point.addScaledVector(across.clone().cross(palm),.026);
-  else point.y+=.016;
-  return point;
- }
- function pose(t,impact,hit,winner){
-  for(const [o,q]of rest)o.quaternion.copy(q);
-  anchor.rotation.set(0,0,0);anchor.position.set(0,0,0);
-  anchor.updateMatrixWorld(true);
-  const breath=.016*Math.sin(t*3);
-  turn('Spine',hit?-.25:.24+impact*.12,hit?-.12:-.18-impact*(id%3)*.08,-.08);
-  turn('Head',hit?.06:-.15+breath-impact*.08,.30+Math.cos(t*2)*.045,.045);
-  cue.visible=!hit;
-  if(hit){
-   arm('Right',V(-.85,.1,-.43),V(-.44,.78,.28));arm('Left',V(.85,.1,-.48),V(.44,.8,.28));
-   anchor.rotation.set(-hit*.75,hit*1.2,hit*.38);anchor.position.set(-hit*.14,Math.sin(PI*hit)*.25,-hit*.75);return;
-  }
-  const right=arm('Right',V(-.81,.39,-.19+impact*.58),V(.21,-.55,.84));
-  const left=arm('Left',V(.13,-.38,.82),V(-.32,-.024,.9));
-  const dir=left.clone().sub(right).normalize();
-  cue.position.copy(right).lerp(left,.68);cue.quaternion.setFromUnitVectors(V(0,0,1),dir);
-  if(winner)anchor.rotation.z=.12+breath*3;
- }
- return {anchor,pose,cue};
+ if(!mesh||!B)throw Error('rig');
+ // 大きさ・置く所・構え・キューの位置は、前もって作った表(assets/burst/pose.json)の数字をそのまま当てる
+ const anchor=new T.Group();anchor.add(root);root.scale.setScalar(B.size);root.position.fromArray(B.at);
+ const cue=makeCue(anchor,cast[id].color),{IM,HT,BT,loop}=tb;
+ const hold=i=>{cue.position.fromArray(B.cue,i*7);cue.quaternion.fromArray(B.cue,i*7+3)};
+ if(soft)return {anchor,cue,pose(t,impact){   // チャンクくん: 骨がないので、体ごとはずむ
+  const i=Math.round(impact*(IM-1)),k=(i*BT+Math.floor(t*BT*3.6/loop)%BT)*6,S=tb.soft;
+  anchor.position.y=S[k];anchor.rotation.set(S[k+1],S[k+2],S[k+3]);anchor.scale.set(S[k+4],S[k+5],1);hold(i);
+ }};
+ for(const n in tb.set)bones[n]?.quaternion.fromArray(tb.set[n]);
+ const moves=tb.bones.map(n=>bones[n]),N=moves.length;let was=-1;
+ return {anchor,cue,pose(t,impact,winner){
+  const i=Math.round(impact*(IM-1)),k=Math.floor(t*HT/loop)%HT;
+  if(i!==was){was=i;moves.forEach((b,n)=>b.quaternion.fromArray(tb.arm,(i*N+n)*4));hold(i)}
+  bones.Head.quaternion.fromArray(tb.head,(i*HT+k)*4);anchor.rotation.z=winner?tb.win[k]:0;
+ }};
 }
+const unpack=s=>Float32Array.from(new Int16Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),v=>v/32767);
+const readTable=url=>fetch(url).then(r=>{if(!r.ok)throw Error('pose');return r.json()}).then(d=>({...d,arm:unpack(d.arm),head:unpack(d.head),loop:Math.PI*2,rig:i=>cast[i].id!=='chunkkun'}));
+// キャラ選びの写真(assets/burst/still*.webp)を撮った時の大きさ。menu.js も同じ数字で置く
+export const STILL={w:420,h:600,y:290,zoom:1.05};
 export function stage(el,base,onload){
  const render=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
  render.setClearColor(0,0);
@@ -211,7 +152,7 @@ export function stage(el,base,onload){
  const key=new T.DirectionalLight(0xfff5ef,2);key.position.set(-.5,2,1.5);
  const back=new T.DirectionalLight(0x88caff,1.25);back.position.set(.8,1.2,-1.5);
  const ambient=new T.HemisphereLight(0xffffff,0x9aa9e8,.92);scene.add(key,back,ambient);
- const stage=table(scene),actors=[],loading=new Map(),loader=new GLTFLoader();
+ const stage=table(scene),actors=[],loading=new Map(),loader=new GLTFLoader();let poses=null;
  let gone=false,w,h,prev=null;
  const recent=[];
  function releaseUnused(){
@@ -225,12 +166,13 @@ export function stage(el,base,onload){
   releaseUnused();
   if(!loading.has(i))loading.set(i,(async()=>{
    const name=cast[i].id+'.glb',url=i===3?'paid/'+name:'models_lite/'+name;
-   const data=await loader.loadAsync(new URL(url,base).href).catch(e=>{
+   poses??=readTable(new URL('burst/pose.json',base).href).catch(e=>{poses=null;throw e});
+   const [tb,data]=await Promise.all([poses,loader.loadAsync(new URL(url,base).href).catch(e=>{
     if(i===3)throw e;
     return loader.loadAsync(new URL('models/'+name,base).href);
-   });
+   })]);
    if(gone||!recent.includes(i)){discard(data.scene);loading.delete(i);return}
-   const o=fighter(data.scene,i);o.anchor.visible=false;scene.add(o.anchor);actors[i]=o;onload();
+   const o=fighter(data.scene,i,tb);o.anchor.visible=false;scene.add(o.anchor);actors[i]=o;onload();
   })().catch(err=>{console.warn('3D cast',err);loading.delete(i)}));
   return loading.get(i);
  };
@@ -241,11 +183,11 @@ export function stage(el,base,onload){
   cam.position.copy(from);cam.up.set(0,1,0);cam.lookAt(to);cam.fov=fov;
   cam.setViewOffset(w,h,0,h/2-y,w,h);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  }
- function show(i,t,y,zoom=1,impact=0,hit=0,winner=false){
+ function show(i,t,y,zoom=1,impact=0,winner=false){
   prev=null;stage.group.visible=false;actors.forEach(o=>o.anchor.visible=false);
   const actor=actors[i];if(!actor){render.clear();return false}
-  actor.anchor.visible=true;actor.pose(t,impact,hit,winner);
-  
+  t-=actor.t0??=t;   // 写真と同じ、1こま目の姿勢から動き始める
+  actor.anchor.visible=true;actor.pose(t,impact,winner);
   const cy=[.38,.4,.36,.35,.38,.375,.38,.405,.38,.40,.37,.35,.385,.38,.40,.38,.38][i],theta=.15+Math.sin(t*1.2)*.085+impact*.19;
   const d=(i===3?.80:i===11?1.39:1.02)/zoom;
   camera(V(Math.sin(theta)*d,cy+.03+impact*.08,Math.cos(theta)*d),V(0,cy,.01),2*Math.atan(1.02*h/w/1.9)*180/PI,y);

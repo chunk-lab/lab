@@ -1,7 +1,7 @@
 import {startAim,moveAim,readAim,stepAngle,perPixel} from './aim.js';
 import {lite} from './lite.js';
 import {cast,rack,shoot,clamp,stepTime,respot,options,empty,planCPU,CROWN,angle,gap,bankAngle,canEncore,canSwap,bendAngle,skillFor,canPlace} from './match.js';
-import {stage} from './stage.js';
+import {stage,STILL} from './stage.js';
 import {menu,sheet,result} from './menu.js';
 import {board,cinema,addEffect} from './arena.js';
 import {sound} from './audio.js';
@@ -27,7 +27,10 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
  // Keep the compatibility click from landing on a pass dialog opened by pointerup.
  surface.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  const images=portraits.map(src=>{const img=new Image();img.onload=()=>force=true;img.src=src;return img});
- const S={bg,g,v,t:0,h:820,images,audio,local:!exit,phase:'menu',select:[0,1],slot:0,mode:0,modal:'',spots:[],spot:(key,x,y,w,h)=>S.spots.push({key,x,y,w,h})};
+ // 3Dを読む間は、同じキャラの3Dを前もって撮った写真を出す(2Dの絵に一瞬変わらないように)。読むのは選んでいる人と両どなりだけ
+ const stills=[],photo=i=>{const n=(i+cast.length)%cast.length;if(!stills[n]){const img=stills[n]=new Image();img.onload=()=>force=true;img.src=new URL('burst/still'+n+'.webp',assets).href}return stills[n]};
+ function still(i,y,zoom){const img=photo(i),k=zoom/STILL.zoom;if(img.naturalWidth)bg.drawImage(img,210-STILL.w*k/2,y-STILL.y*k,STILL.w*k,STILL.h*k)}
+ const S={still,bg,g,v,t:0,h:820,images,audio,local:!exit,phase:'menu',select:[0,1],slot:0,mode:0,modal:'',spots:[],spot:(key,x,y,w,h)=>S.spots.push({key,x,y,w,h})};
  function resize(){
   const st=getComputedStyle(root),H=root.clientHeight-parseFloat(st.paddingTop)-parseFloat(st.paddingBottom),width=Math.min(root.clientWidth,H*W/700);
   if(width<2||H<2)return;
@@ -46,7 +49,7 @@ export function mount(el,{base=document.baseURI,exit=null,gate=f=>f(false),start
   S.phase=key;S.elapsed=0;S.duration=duration;force=true;down=S.drag=null;
   surface.dataset.phase=key;
  }
- const load=i=>v?.load(i);
+ const load=i=>{for(const d of S.phase==='menu'?[0,1,-1]:[0])photo(i+d);return v?.load(i)};
  load(0);
  function toMenu(){
   S.modal='';S.slot=0;S.spinPanel=false;S.flight=S.preview=null;

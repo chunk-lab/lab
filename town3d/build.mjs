@@ -20,6 +20,7 @@ fs.writeFileSync('dist/town.js', js);
 // The race is fetched only after opening its tile. Shared with the solo shell.
 await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/chunkrace/race.js' });
 // Shared physics, separate battle renderer and rules. No new Three.js or portraits in the town's initial bundle.
+await import('./tests/posetables.mjs');   // 姿勢の表にいないキャラがいたら、ここで止まる
 await build({ entryPoints:['src/apps/gamebox/burst/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', globalName:'BreakBurst', loader:{'.webp':'dataurl'}, outfile:'dist/burst/game.js' });
 // 店番も、開いたときだけ読む
 await build({ entryPoints:['src/apps/gamebox/shopkeep/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/shopkeep/game.js' });

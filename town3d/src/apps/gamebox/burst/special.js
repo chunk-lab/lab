@@ -100,7 +100,7 @@ export function cinema(S){
  }
  bg.restore();
  const z=1.13+.34*(1-k)-kick*.19;
- if(!v?.show(id,t,cut,z,kick))face(bg,images[id],210-139*z,cut-123*z,278*z,275*z);
+ if(!v?.show(id,t,cut,z,kick))S.still(id,cut,z);
  const col=c.color;
  for(let i=0;i<34;i++){
   const a=i*2.4+t*.77,rad=126+(dt*152+i*41)%164;
