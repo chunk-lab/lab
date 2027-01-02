@@ -92,7 +92,14 @@ export function openCharView(host, ctx = {}, onClose) {
     if (m === 'wave' && ch.wave) { ch.wave(); waveT = 3.2; }
     if (m === 'bow' && ch.bow) { ch.bow(); waveT = 2.4; }
     if (ch.free && (m === 'bowl' || mPrev === 'bowl')) ch.free(0.2);
-    rep = REP[m] || 0; repT = 0.01;   // よける・投げる・ボウリングは、くり返して見せる
+    rep = REP[m] || 0; repT = 0.01;
+    if (rep && ch.prepareMotion) {
+      const target = ch;
+      repT = Infinity;
+      target.prepareMotion(m === 'throw' ? 'throwin' : m).then(() => {
+        if (ch === target && motion === m) repT = 0;
+      });
+    }   // よける・投げる・ボウリングは、くり返して見せる
     mPrev = m;
     [...mo.children].forEach(b => { b.style.cssText = chip(b.dataset.m === m) + (b.dataset.m === 'dance' && !(ch && ch.canDance) ? ';display:none' : ''); });
     mo.querySelector(`[data-m="${m}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // 選んだ動きが端に隠れないように

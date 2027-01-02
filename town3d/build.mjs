@@ -12,15 +12,36 @@ const branch = (process.env.BUILD_BRANCH || (() => { try { return execSync('git 
 const BUILD = `${jst} ${sha}${branch && branch !== 'polish' ? ' ' + branch : ''}`;
 const SPLIT = process.env.SPLIT_THREE === '1';   // シリーズ用：three.js を別ファイルにして、町の本体だけ更新されたら本体だけ読み直せるようにする
 const shim = { name: 'three-shim', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', namespace: 'three-shim' })); b.onLoad({ filter: /.*/, namespace: 'three-shim' }, () => ({ contents: 'module.exports = window.__THREE;', loader: 'js' })); } };
+// Keep the original source for the motion editor and offline HTML.
+// The phone build uses one file per action. Normal models already have corrected hip tracks.
+const motionFiles = new Map(), motionURLs = {};
+if (SPLIT) {
+  const clips = JSON.parse(fs.readFileSync('src/world/motion_clips.json', 'utf8'));
+  function asset(key, value) {
+    const json = JSON.stringify(value);
+    const hash = createHash('sha1').update(json).digest('hex').slice(0, 12);
+    const path = 'motions/' + key + '-' + hash + '.json';
+    motionFiles.set(path, json);
+    motionURLs[key] = path;
+  }
+  for (const [key, rot] of Object.entries(clips.rot)) {
+    asset(key, { rot, dur: clips.dur[key] });
+    asset(key + '-hips', Object.fromEntries(Object.entries(clips.hips).map(([file, data]) => [file, data[key]])));
+  }
+}
 const r = await build({ plugins: SPLIT ? [shim] : [], entryPoints: ['src/entry.js'], bundle: true, minify: true, ...(SPLIT ? {
   format: 'esm', splitting: true, outdir: 'dist', entryNames: 'town', chunkNames: 'part-[name]-[hash]',
   // Each part resolves assets relative to the same directory as town.js.
   banner: { js: 'const __townScript={src:import.meta.url};' }
-} : { format: 'iife', globalName: 'Hoshimiya' }), write: false, target: 'es2020', legalComments: 'none', loader: { '.webp': 'dataurl' }, define: { ...(SPLIT ? { 'document.currentScript': '__townScript' } : {}), __BUILD__: process.env.TOWN_RUNTIME_BUILD === '1' ? 'window.__APP__.townBuild' : JSON.stringify(BUILD) } });
+} : { format: 'iife', globalName: 'Hoshimiya' }), write: false, target: 'es2020', legalComments: 'none', loader: { '.webp': 'dataurl' }, define: { __MOTION_SPLIT__: JSON.stringify(SPLIT), ...(SPLIT ? { 'document.currentScript': '__townScript', __MOTION_URLS__: JSON.stringify(motionURLs) } : {}), __BUILD__: process.env.TOWN_RUNTIME_BUILD === '1' ? 'window.__APP__.townBuild' : JSON.stringify(BUILD) } });
 const js = r.outputFiles[0].text;
 fs.rmSync('dist', { recursive: true, force: true });
 fs.mkdirSync('dist', { recursive: true });
-if (SPLIT) { for (const f of r.outputFiles) fs.writeFileSync(f.path, f.contents); }
+if (SPLIT) {
+  for (const f of r.outputFiles) fs.writeFileSync(f.path, f.contents);
+  fs.mkdirSync('dist/motions', { recursive: true });
+  for (const [path, json] of motionFiles) fs.writeFileSync('dist/' + path, json);
+}
 else fs.writeFileSync('dist/town.js', js);
 // The race is fetched only after opening its tile. Shared with the solo shell.
 await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/chunkrace/race.js' });

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { loop, txt, rr, COL, INK, clamp } from '../kit.js';
 import { makeCharacter, LOOKS } from '../../../world/character.js';
-import { useGlb, GLB_MODELS } from '../../../world/glbchar.js';
+import { prepareMotion, useGlb, GLB_MODELS } from '../../../world/glbchar.js';
 import { BOWL_T0, BOWL_REL } from '../../../world/bowl_clip.js';
 
 const LW = 1.066, HEAD = 18.29, BR = 0.108, MB = 7, PR = 0.06, MP = 1.5, KICK = LW / 2 + 0.24, PIT = 19.4;
@@ -16,6 +16,7 @@ export default {
   rule: 'ボールを左右にドラッグして立つ位置、◀▶でねらう向き。🎳を下へ引くと助走が始まり、引くほど強い。はなした時の針の位置で回転が決まる(まん中ならまっすぐ、左右によるほど大きく曲がる)。ファウルラインの近くで はなすほど力が伝わる。',
   options: [{ key: 'fr', label: '何フレーム', choices: [[3, '3'], [5, '5'], [10, '10(本番)']], def: 5 }],
   start(host) {
+    prepareMotion('bowl');
     const box = host.box, two = host.two, cpu = host.players[1].cpu, sfx = host.sfx, lv = cpu ? cpu.lv : 2;
     const FR = host.opts.trial ? 2 : host.opts.fr || 5;
     const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true;
@@ -58,7 +59,7 @@ export default {
     const cs = new THREE.Scene(); cs.add(new THREE.HemisphereLight(0xffffff, 0x9988bb, 2.1)); { const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(1.5, 3, 4); cs.add(d); }
     const CH_H = 1.35, CX = [0, 6], CROT = [Math.PI, Math.PI], TROT = [Math.PI, Math.PI], tmpV = new THREE.Vector3();   // CROT=待っている向き / TROT=投げる向き(ピンのほう。うしろ斜めから見える)
     const yaw = [CROT[0], CROT[1]];
-    const chs = [0, 1].map(s => { const pl = host.players[s], id = pl.glb || (pl.cpu && GLB_MODELS[pl.cpu.id] ? pl.cpu.id : null); if (!id || !GLB_MODELS[id]) return null; try { const c = useGlb(makeCharacter(LOOKS.ren), id, { height: CH_H }); c.root.position.set(CX[s], 0, 0); c.root.rotation.y = CROT[s]; cs.add(c.root); return c; } catch (e) { return null; } });
+    const chs = [0, 1].map(s => { const pl = host.players[s], id = pl.glb || (pl.cpu && GLB_MODELS[pl.cpu.id] ? pl.cpu.id : null); if (!id || !GLB_MODELS[id]) return null; try { const c = useGlb(makeCharacter(LOOKS.ren), id, { height: CH_H }); c.glbReady?.then(() => c.prepareMotion?.('bowl')); c.root.position.set(CX[s], 0, 0); c.root.rotation.y = CROT[s]; cs.add(c.root); return c; } catch (e) { return null; } });
     const cams = [0, 1].map(s => { const c = new THREE.PerspectiveCamera(30, 0.75, 0.1, 40); c.position.set(CX[s], 0.8, 4.6); c.lookAt(CX[s], 0.7, 0); return c; });
     const handBall = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), new THREE.MeshStandardMaterial({ color: 0xff7aa2, roughness: 0.2, metalness: 0.15 })); handBall.visible = false; cs.add(handBall);
     const VPW = 150, VPH = 200, vpRect = s => ({ x: Math.round(VW * (s ? 0.83 : 0.17) - VPW / 2), y: 100, w: VPW, h: VPH });

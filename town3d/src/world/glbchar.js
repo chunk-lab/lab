@@ -4,7 +4,6 @@ import { bindFace } from './face.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import OCA from './oca_pose.json';
-import MC from './motion_clips.json';
 import SLEEP_W from './sleep_pose.json';   // ねる(女)の骨ごとの最終の数値と、面にしずませる量(身長比)。作り方: 寝る姿勢ちょうせい
 import STAND from './stand_pose.json';   // 立ち姿(男・女)の骨ごとの最終の数値。作り方 tools/gen_stand/
 // 骨の向き(関節→次の関節)だけを写す動き。骨のねじれ方は体ごとに違うので、向きを体の向き(腰→背骨・左右の脚)基準で合わせる
@@ -161,8 +160,35 @@ let ocaC = null;
 const ocaClip = () => ocaC || (ocaC = new THREE.AnimationClip('oca', 1, Object.entries(OCA).map(([b, q]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', [0, 1], [...q, ...q]))));
 // 座る・寝る・乗る・投球: 前もって作った決まったデータ(motion_clips.json。作り方 tools/gen_clips/)をそのまま入れるだけ。
 // 骨の初期の数値は全員同じなので、回転は全員共通。腰の位置(体の大きさで変わる)だけ体ごとの表を使う
-const mcRot = {};
-const mcTracks = key => mcRot[key] || (mcRot[key] = Object.entries(MC.rot[key] || {}).map(([b, e]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', e.t, e.v)));
+const motionData = new Map(), motionRequests = new Map(), retryAt = new Map();
+async function readMotion(key) {
+  if (typeof __MOTION_SPLIT__ !== 'undefined' && __MOTION_SPLIT__) {
+    const res = await fetch(urlOf(__MOTION_URLS__[key]));
+    if (!res.ok) throw new Error('motion ' + key + ' HTTP ' + res.status);
+    return res.json();
+  } else {
+    const { default: all } = await import('./motion_clips.json');
+    if (key.endsWith('-hips')) return Object.fromEntries(Object.entries(all.hips).map(([f,d])=>[f,d[key.slice(0,-5)]]));
+    return { rot: all.rot[key], dur: all.dur[key] };
+  }
+}
+export function prepareMotion(key) {
+  if (motionData.has(key)) return Promise.resolve(true);
+  if (motionRequests.has(key)) return motionRequests.get(key);
+  if (Date.now() < retryAt.get(key)) return Promise.resolve(false);
+  const request = readMotion(key).then(data => {
+    if (data.rot) data.tracks = Object.entries(data.rot).map(([b,e]) =>
+      new THREE.QuaternionKeyframeTrack(b + '.quaternion', e.t, e.v));
+    motionData.set(key, data.tracks ? { tracks:data.tracks, dur:data.dur } : data);
+    return true;
+  }).catch(e => {
+    console.warn('motion', key, e);
+    retryAt.set(key, Date.now() + 3000);
+    return false;
+  }).finally(() => motionRequests.delete(key));
+  motionRequests.set(key, request);
+  return request;
+}
 // 主人公の「ぜんぶの動き」(assets/models/motions_all.json・キャラを見るで使う)。データをそのまま入れるだけ
 let allMotP = null;
 export const loadAllMotions = () => allMotP || (allMotP = fetch(urlOf('models/motions_all.json')).then(r => (r.ok ? r.json() : null)).catch(() => { allMotP = null; return null; }));   // キャラを見るを開いたときだけ読む
@@ -171,11 +197,6 @@ function dataClip(D, key, file, bones) {
   const tr = Object.entries(R0).filter(([b]) => bones.has(b)).map(([b, e]) => new THREE.QuaternionKeyframeTrack(b + '.quaternion', e.t, e.v));
   if (h) tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
   return new THREE.AnimationClip(key, D.dur[key], tr);
-}
-function mcClip(name, key, file, bones) {
-  if (!MC.rot[key]) return null; const h = MC.hips[file] && MC.hips[file][key];
-  const tr = mcTracks(key).filter(t => bones.has(t.name.slice(0, -11))); if (h) tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
-  return new THREE.AnimationClip(name, MC.dur[key], tr);
 }
 // 顔をこちらへ向けるときの、姿勢ごとの決まり(1つの姿勢の数字を変えても、ほかの姿勢には効かない)。角度はラジアン。w=[胸,首,頭]それぞれの[左右,上下]の配分
 const LOOK = {
@@ -387,7 +408,7 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
   ch.glbReady = (waitFor ? waitFor.then(() => tryLoad(0)) : tryLoad(0)).then(r => Promise.resolve(window.__glbNoPre && !player ? null : hipsFile(r[2])).then(hb => {
     if (player) petSource = hb;
     return [...r, window.__glbNoPre ? null : hb];
-  })).then(([gltf0, src, T, dsrc, HB]) => {
+  })).then(async ([gltf0, src, T, dsrc, HB]) => {
     stat.now = nm(spec.url) + ' の体と動きを準備';
     const gltf = src && !(gltf0.animations && gltf0.animations.length) ? { scene: gltf0.scene, animations: src.animations } : gltf0;
     // 同じモデルを複数体出してもいいように、骨ごと複製する
@@ -402,14 +423,6 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     const act = {}; for (const [k2, n] of [['idle', 'Breathing Idle'], ['walk', 'Standard Walk'], ['bow', 'Quick Formal Bow'], ['wave', 'Waving'], ['run', 'Standard Run']]) { const c = clip(n); if (c) act[k2] = mixer.clipAction(c); }
     if (dsrc) act.dance = mixer.clipAction(danceClip(dsrc)); else if (clip('dance')) act.dance = mixer.clipAction(clip('dance'));   // おどる: ch.dancing=true の間だけ(立っている時)
     if (!act.idle && act.dance) act.idle = act.dance;   // 標準の動きがない体(チョコの浴衣=骨の名前がちがう)は、これまでどおり立ち=ダンス   // ダンス: 前もって作った骨の数値の表(tools/gen_dance.py)をそのまま入れるだけ。この体は、ずっとこの動き
-    // 座る・寝転ぶ: ミクサモの本物の動き(体に合わせて補正)
-    // オカリナ・かかえて投げる動きは、使うときに初めて作る(読みこみを重くしない)
-    const lazy = {
-      // スローイン(頭の上にかかえて投げる): 前もって作った動きのデータ(motion_clips.json の throwin)をそのまま使う。読み込みで計算しない
-      throwin: () => { if (!SC.ok) return; const tc = mcClip('throwin', 'throwin', mf, bset); if (!tc) return; act.throwin = mixer.clipAction(tc); act.throwin.setLoop(THREE.LoopOnce, 1); act.throwin.clampWhenFinished = true; fixInit('throwin'); actL = Object.values(act);
-        act.carryUp = mixer.clipAction(new THREE.AnimationClip('carryUp', tc.duration, tc.tracks.filter(t => !/(Hips|Leg|Foot|Toe)/.test(t.name)))); },   // かかえている間: 上半身だけ(足は歩き・立ちのまま)
-    };
-    ch._lazy = k => { const f = lazy[k]; if (!f) return; lazy[k] = null; try { f(); } catch (e) { console.warn(k, e); } };
     const mf = spec.url.split('/').pop(), bset = new Set(), male = spec.sex === 'm'; model.traverse(o => { if (o.isBone) bset.add(o.name); });
     // 立ち姿: 前もって決めた骨ごとの最終の数値(stand_pose.json)を、そのまま入れるだけ(男・女で別)。全員の骨の初期の数値が同じなので、1つのデータを全員で使う。足元の高さは腰の表(HB.t.idle)に前もって入れる
     if (act.idle && act.idle !== act.dance && bset.has('mixamorigHips')) {
@@ -417,10 +430,35 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
       const ht = act.idle.getClip().tracks.find(t => /Hips\.position$/.test(t.name)); if (ht) { const hp = Array.from(ht.values.slice(0, 3)); tr.push(new THREE.VectorKeyframeTrack(ht.name, [0, 1], [...hp, ...hp])); }   // 腰の位置は、その体がもっていた元の立ち動作の最初のコマのまま(借りた歩き・走りと同じ基準。ないと体が横にずれる)
       mixer.uncacheAction(act.idle.getClip()); act.idle = mixer.clipAction(new THREE.AnimationClip('idle', 1, tr));
     }
-    const SC = { ok: bset.has('mixamorigHips'), sit: mcClip('Sit', male ? 'sitM' : 'sitW', mf, bset), lay: mcClip('Lay', male ? 'lay' : 'flutter', mf, bset), sleep: mcClip('Sleep', 'sleep', mf, bset), rideF: mcClip('RideF', 'rideF', mf, bset), rideB: mcClip('RideB', 'rideB', mf, bset), layLoop: !male }; if (SC.ok) { if (SC.sit) act.sit = mixer.clipAction(SC.sit); if (SC.lay) { act.lay = mixer.clipAction(SC.lay); if (SC.layLoop) act.lay.setLoop(THREE.LoopRepeat, Infinity); else { act.lay.setLoop(THREE.LoopOnce, 1); act.lay.clampWhenFinished = true; } } for (const k2 of ['rideF', 'rideB']) if (SC[k2]) act[k2] = mixer.clipAction(SC[k2]).setLoop(THREE.LoopRepeat, Infinity);   // チャンクくんに乗る(前むき・後ろむき)
-    if (SC.sleep) { act.sleep = mixer.clipAction(SC.sleep); act.sleep.setLoop(THREE.LoopOnce, 1); act.sleep.clampWhenFinished = true; } }
-    try { if (!SC.ok) throw 0; const c = mcClip('Roll', 'roll', mf, bset); if (c) { act.roll = mixer.clipAction(c); act.roll.setLoop(THREE.LoopOnce, 1); act.roll.clampWhenFinished = true; } } catch (e) { }   // よける(Mixamo「Falling To Roll」をその場で)
-    try { if (!SC.ok) throw 0; const c = mcClip('bowl', 'bowl', mf, bset); act.bowl = mixer.clipAction(c); act.bowl.setLoop(THREE.LoopOnce, 1); act.bowl.clampWhenFinished = true; } catch (e) { }   // 投球の動き(ボウリング)
+    const rigged = bset.has('mixamorigHips');
+    const keys = { sit:male?'sitM':'sitW', lay:male?'lay':'flutter', rideF:'rideF', rideB:'rideB',
+      roll:'roll', bowl:'bowl', throwin:'throwin', sleep:'sleep' };
+    const labels = { sit:'Sit', lay:'Lay', rideF:'RideF', rideB:'RideB', roll:'Roll', sleep:'Sleep' };
+    function files(n) {
+      const key = keys[n];
+      return HB?.t?.[n] ? [key] : [key, key + '-hips'];
+    }
+    function install(n) {
+      const key = keys[n], data = motionData.get(key);
+      const tracks = data.tracks.filter(t => bset.has(t.name.slice(0, -11)));
+      const h = motionData.get(key + '-hips')?.[mf];
+      if (!HB?.t?.[n] && h) tracks.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', h.t, h.v));
+      const clip = new THREE.AnimationClip(labels[n] || n, data.dur, tracks);
+      const a = act[n] = mixer.clipAction(clip);
+      if (n === 'sit' || n === 'rideF' || n === 'rideB' || (n === 'lay' && !male)) a.setLoop(THREE.LoopRepeat, Infinity);
+      else { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      if (n === 'throwin') {
+        const upper = tracks.filter(t => !/(Hips|Leg|Foot|Toe)/.test(t.name));
+        act.carryUp = mixer.clipAction(new THREE.AnimationClip('carryUp', clip.duration, upper));
+      }
+    }
+    // Calibration tools require all poses before their synchronous measurements.
+    if (window.__glbNoPre && rigged) {
+      const names = Object.keys(keys).filter(n => n !== 'throwin');
+      const ok = await Promise.all(names.flatMap(files).map(prepareMotion));
+      if (!ok.every(Boolean)) throw new Error('Missing calibration clips');
+      names.forEach(install);
+    }
     for (const k2 of ['bow', 'wave']) if (act[k2]) { act[k2].setLoop(THREE.LoopOnce, 1); act[k2].clampWhenFinished = true; }
     // 大きさと足元は「待機の姿勢で骨を動かした形」で測る(骨を動かす前の形で測ると、足が地面に埋まる)
     // 待機の動きを何コマか見て、いちばん低い足元・いちばん高い頭で測る(動きの途中で沈まないように)
@@ -523,7 +561,8 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     // 座ったときの、お尻の下の高さ(sitContN)と、腰の前後左右のずれ(sitDX,sitDZ)を、体ごとに測る(体つきがちがっても、座面にぴったり乗せるため)
     let sitContN = 0, sitDX = 0, sitDZ = 0, sitRad = 0.05;
     if (pre && pre.sit) { ({ hip: sitHipN, cont: sitContN, dx: sitDX, dz: sitDZ, rad: sitRad } = pre.sit); }
-    else if (act.sit) {
+    else if (act.sit) measureSeat();
+    function measureSeat() {
       sitHipN = sitHipOf();
       try {
         mixer.stopAllAction(); act.sit.reset().play(); act.sit.time = act.sit.getClip().duration * 0.5; mixer.update(0); const px = holder.position.x, pz = holder.position.z; holder.position.y = 0; wrap.updateMatrixWorld(true);
@@ -552,14 +591,43 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     }
     // チャンクくんに乗る姿勢: お尻の下の高さと、腰の前後左右のずれを測る(乗る面に、お尻をぴったり合わせるため)
     const rideM = pre && pre.ride ? { ...pre.ride } : {};
-    if (!(pre && pre.ride)) for (const k2 of ['rideF', 'rideB']) if (act[k2]) try {
+    if (!pre?.ride) for (const n of ['rideF','rideB']) if (act[n]) measureRide(n);
+    function measureRide(k2) { try {
       const a = act[k2], y0 = holder.position.y, px = holder.position.x, pz = holder.position.z;
       mixer.stopAllAction(); a.reset().play(); a.time = 0; mixer.update(0); holder.position.y = 0; wrap.updateMatrixWorld(true);
       const hb = model.getObjectByName('mixamorigHips') || model.getObjectByName('mixamorig:Hips'), hp = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld).divideScalar(height);
       rideM[k2] = { cont: hp.y - sitRad * 1.25, dx: hp.x - px, dz: hp.z - pz };
       a.stop(); mixer.stopAllAction(); holder.position.y = y0; if (act.idle) { act.idle.reset().play(); mixer.update(0); holder.position.y = fixY(act.idle) ?? 0; }
     } catch (e) { }
-    { const fix = {}; for (const [n, a] of Object.entries(act)) if (fixOf.get(a)) fix[n] = fixOf.get(a); glbMeasured[id] = { live, cv: MEASURE_VER, k, px: baseX, pz: baseZ, fix, eye: eyeN, eu: eyeUp, sit: act.sit ? { hip: sitHipN, cont: sitContN, dx: sitDX, dz: sitDZ, rad: sitRad } : null, ride: rideM, pre: !!pre }; }   // 表を作るとき用・点検用
+    }
+    // Install only when the caller still wants the pose. A late response never starts an action.
+    function ready(n) {
+      if (act[n]) return true;
+      if (!rigged || !keys[n]) return false;
+      let loaded = true;
+      for (const key of files(n)) {
+        if (!motionData.has(key)) {
+          loaded = false;
+          if (!motionRequests.has(key) && !(Date.now() < retryAt.get(key))) prepareMotion(key);
+        }
+      }
+      if (!loaded) return false;
+      install(n);
+      fixInit(n);
+      if (n === 'sit' && !pre?.sit) measureSeat();
+      if ((n === 'rideF' || n === 'rideB') && !rideM[n]) measureRide(n);
+      if (!HB || (n === 'sit' && !pre?.sit) || (n.startsWith('ride') && !pre?.ride)) {
+        if (cur) { cur.play(); mixer.update(0); }
+      }
+      actL = Object.values(act);
+      return true;
+    }
+    ch.prepareMotion = async n => {
+      if (act[n]) return true;
+      if (!rigged || !keys[n]) return false;
+      return (await Promise.all(files(n).map(prepareMotion))).every(Boolean);
+    };
+    { const fix = {}; for (const [n, a] of Object.entries(act)) if (fixOf.get(a)) fix[n] = fixOf.get(a); glbMeasured[id] = { live, cv: MEASURE_VER, k, px: baseX, pz: baseZ, fix, eye: eyeN, eu: eyeUp, sit: (pre?.sit || act.sit) ? { hip: sitHipN, cont: sitContN, dx: sitDX, dz: sitDZ, rad: sitRad } : null, ride: rideM, pre: !!pre }; }   // 表を作るとき用・点検用
     // すわる・ひざをつく・ピアノ: 骨を直接まげる(3Dの体には、この動きのデータがないので)。まげた分だけ腰を下げて、いすの高さに合わせる
     const hipsV = new THREE.Vector3();
     const Bn = n => (model.getObjectByName('mixamorig' + n) || model.getObjectByName('mixamorig:' + n)), bn = { lu: Bn('LeftUpLeg'), ll: Bn('LeftLeg'), ru: Bn('RightUpLeg'), rl: Bn('RightLeg'), la: Bn('LeftArm'), ra: Bn('RightArm'), lf: Bn('LeftForeArm'), rf: Bn('RightForeArm') };
@@ -656,9 +724,12 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
         const i = --poseCount;
         poseBones[i].quaternion.copy(poseRotations[i]);
       }
+      if (ch.pose === 'sit' || ch.pose === 'piano') ready('sit');
+      if (ch.pose === 'lie') ready(ch.lieKind === 'goro' ? 'lay' : 'sleep');
+      if (ch.pose === 'ride') ready(ch.rideKind === 'back' ? 'rideB' : 'rideF');
+      if (ch.pose === 'carry') ready('throwin');
       const sitK = !!act.sit && (ch.pose === 'sit' || ch.pose === 'piano'), layK = !!(act.lay || act.sleep) && ch.pose === 'lie', goro = layK && ch.lieKind === 'goro' && !!act.lay, lieClip = goro ? 'lay' : act.sleep ? 'sleep' : 'lay';   // ゴロゴロ=lay(男:横向き寝 女:足パタパタ) ねる=sleep(あおむけ)
       const rideN = ch.pose === 'ride' ? (ch.rideKind === 'back' ? 'rideB' : 'rideF') : null, rideK = !!(rideN && act[rideN] && rideM[rideN]);
-      if (ch.pose === 'carry' && !act.carryUp) ch._lazy('throwin');
       if (rideK) play(rideN, 0.35); else if (sitK) play('sit', 0.4); else if (act.oca && ch.pose === 'harp') play('oca', 0.4);
       else if (layK) play(lieClip, 0.4);
       else if (lock > 0) lock -= dt;
@@ -791,12 +862,21 @@ export function useGlb(ch, id, { height, first, waitFor } = {}) {
     ch.addMotions = D => { if (!D || !D.hips || !D.hips[mf]) return 0; let n = 0; for (const key of Object.keys(D.rot)) { const k = 'm:' + key; if (act[k]) { n++; continue; } const c = dataClip(D, key, mf, bset); if (!c) continue; act[k] = mixer.clipAction(c); fixInit(k); actL = Object.values(act); n++; } return n; };
     ch.playMotion = (key, loop = true) => { const k = 'm:' + key, a = act[k]; if (!a) return false; a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; if (cur === a) cur = null; play(k, 0.2); lock = 1e9; return true; };
     ch.stopMotion = () => { lock = 0; };
-    ch.roll = (dur = 0.9) => { const a = act.roll; if (!a) return false; if (cur === a) cur = null; play('roll', 0.06); a.timeScale = (MC.dur.roll || 1.8) / dur; lock = dur; return true; };   // よける: 前転を dur 秒で
+    ch.roll = (dur = 0.9, elapsed = 0) => {
+      if (elapsed >= dur || !ready('roll')) return false;
+      const a = act.roll;
+      if (cur === a) cur = null;
+      play('roll', 0.06);
+      a.timeScale = (a.getClip().duration || 1.8) / dur;
+      a.time = elapsed * a.timeScale;
+      lock = dur - elapsed;
+      return true;
+    };   // よける: 前転を dur 秒で
     ch.bow = () => { if (act.bow) { play('bow', 0.2); lock = 2.2; } };
     // ボウリング: hold=投球の動きを from 秒めから流して、さいごの姿勢で止める / free=止めた姿勢から、ゆっくり元にもどる
     ch.hand = () => model.getObjectByName('mixamorigRightHand');
-    ch.throwGo = (from = 0.2) => { if (!act.throwin) ch._lazy('throwin'); const a = act.throwin; if (!a) return false; if (ch.pose === 'carry') ch.pose = null; if (cur === a) cur = null; play('throwin', 0.05); a.time = from; a.paused = false; lock = from > 0.1 ? 0.8 : a.getClip().duration; return true; };   // かかえた物を投げる(from=0 で最初からまるごと)   // かかえた物を投げる
-    ch.hold = (name, from = 0, fade = 0.15) => { const a = act[name]; if (!a) return false; if (cur === a) { cur = null; } play(name, fade); a.time = from; a.paused = false; lock = 1e9; return true; };
+    ch.throwGo = (from = 0.2) => { if (!ready('throwin')) return false; const a = act.throwin; if (!a) return false; if (ch.pose === 'carry') ch.pose = null; if (cur === a) cur = null; play('throwin', 0.05); a.time = from; a.paused = false; lock = from > 0.1 ? 0.8 : a.getClip().duration; return true; };   // かかえた物を投げる(from=0 で最初からまるごと)   // かかえた物を投げる
+    ch.hold = (name, from = 0, fade = 0.15) => { if (name === 'bowl' && !ready(name)) return false; const a = act[name]; if (!a) return false; if (cur === a) { cur = null; } play(name, fade); a.time = from; a.paused = false; lock = 1e9; return true; };
     ch.free = (fade = 0.5) => { lock = 0; if (act.idle) { cur === act.idle ? 0 : play('idle', fade); } };
     void base;
   }).catch(e => { ch.glbFailed = true; old.forEach(o => { o.visible = true; }); console.warn('GLB読み込み失敗(コード製キャラのまま):', spec.url, e); });

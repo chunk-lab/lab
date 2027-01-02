@@ -33,7 +33,7 @@ import { createPlacer } from './ui/placer.js';
 import { buildAmbient } from './world/ambient.js';
 import { rollPose, rollReset, makeCharacter, LOOKS, LOOK_IDS, setCharOutline } from './world/character.js';
 import { pm } from './world/premeas.js';
-import { useGlb, glbStat, glbPreload, glbWarm, setGlbConc, setGlbSize, SIZE_NOW , urlModels } from './world/glbchar.js';
+import { prepareMotion, useGlb, glbStat, glbPreload, glbWarm, setGlbConc, setGlbSize, SIZE_NOW , urlModels } from './world/glbchar.js';
 // プレイヤーの背(3Dモデル)。確認用: URL に ?playersize=1.8 で変えられる
 const PLAYER_H = (() => { try { return parseFloat(new URLSearchParams(location.search).get('playersize')) || 1.6; } catch (e) { return 1.6; } })();
 import { setBuildingOutline, eachFoliage, eachTex } from './world/kit.js';
@@ -227,7 +227,10 @@ export function mount(container, opt = {}) {
       if (!disposed) hud.toast('読み込めなかったよ。もう一度試してね');
     } finally { preparingGame = false; bar?.close(); }
   }
-  let battle = { active:false, update(){}, start:(...args)=>startGame(()=>import('./world/snowbattle.js'), setupBattle, args) };
+  let battle = { active:false, update(){}, start:(...args)=>startGame(async () => {
+    const [mod] = await Promise.all([import('./world/snowbattle.js'), prepareMotion('roll'), prepareMotion('throwin')]);
+    return mod;
+  }, setupBattle, args) };
   function setupBattle({createSnowBattle}, {openLobby}) {
     battle = createSnowBattle({
       faceCam: (x, z, ry) => { cam.yaw = ry + Math.PI; cam.x = x; cam.z = z; cam.pitch = 0.3; cam.dist = 7; },   // ほぼ真うしろから(雪合戦中は高さ固定)
@@ -1799,7 +1802,7 @@ export function mount(container, opt = {}) {
     if (ride) { if (!ride.dive && !ride.bn && !hud.busy) { ride.altT = Math.min(40, (ride.altT || 0) + 3); audio.play('wave'); } return; }   // 乗っている間は「うく」
     if (!started || hud.busy || appHost.current || battle.active || SPA() || seat || seasons.carrying() || snow.making || dodgeT > 0 || dodgeCd > 0) return;
     const m = lastMoveDir || { x: Math.sin(me.ry), z: Math.cos(me.ry) }; ddx = m.x; ddz = m.z; dodgeT = 0.55; dodgeSp = 8.5; dodgeCd = 1.4; audio.play('wave');
-    dodgeClip = !!(me.ch.roll && me.ch.roll(0.9)); if (dodgeClip) { dodgeT = 0.9; dodgeSp = 8.5 * 0.55 / 0.9; }   // 3Dの体は、Mixamoの前転で(進む長さは同じ)
+    dodgeClip = !!(me.ch.roll && me.ch.roll(0.9)); if (dodgeClip || (me.ch.glb && me.ch.roll)) { dodgeT = 0.9; dodgeSp = 8.5 * 0.55 / 0.9; }   // 3Dの体は、Mixamoの前転で(進む長さは同じ)
   }));
   { let d0 = null; const cv = renderer.domElement;   // 雪玉を持っているとき:画面をタップした所へ投げる
     cv.addEventListener('pointerdown', e => { d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -2493,6 +2496,8 @@ export function mount(container, opt = {}) {
     }
     lastMoveDir = lastMove;
     if (dodgeCd > 0) dodgeCd -= dt;
+    // While the first clip is in flight, keep the same dodge duration and movement.
+    if (!dodgeClip && dodgeT > 0.55 && me.ch.roll) dodgeClip = me.ch.roll(0.9, 0.9 - dodgeT);
     if (dodgeT > 0) { dodgeT -= dt; me.ry = Math.atan2(ddx, ddz); me.speed = 8; [me.x, me.z] = collide(me.x + ddx * dodgeSp * dt, me.z + ddz * dodgeSp * dt); }
     busCar.update(dt); if (busState.tick) busState.tick(dt);
     if (volley.active) volley.update(dt);   // ビーチバレー: 自分の位置・向きも試合が決める
@@ -2503,7 +2508,7 @@ export function mount(container, opt = {}) {
     if (!seat && !battle.active) { if (snow.making || bld) me.ch.pose = 'kneel'; else if (seasons.carrying()) me.ch.pose = 'carry'; else if (me.ch.pose === 'kneel' || me.ch.pose === 'carry') me.ch.pose = null; }
     me.ch.update(dt, me.speed);
     { const rg = me.ch.rig;   // よけている間はくるっと回る / 雪だるまを持っている間は両手を上げる
-      if (rg) { if (dodgeT > 0 && !dodgeClip) { rollPose(rg, 1 - dodgeT / 0.55); dodgeRot = true; } else if (dodgeRot) { rollReset(rg); dodgeRot = false; }
+      if (rg) { if (dodgeT > 0 && !dodgeClip) { rollPose(rg, 1 - dodgeT / (me.ch.glb && me.ch.roll ? 0.9 : 0.55)); dodgeRot = true; } else if (dodgeRot) { rollReset(rg); dodgeRot = false; }
         if ((snow.making || bld) && !battle.active) { rg.body.rotation.x = 0.35; rg.arms[0].rotation.x = rg.arms[1].rotation.x = -1.25; rg.arms[0].rotation.z = -0.1; rg.arms[1].rotation.z = 0.1; } else if (!seasons.carrying() && !dodgeRot && rg.body.rotation.x === 0.35) rg.body.rotation.x = 0;
         if (seasons.carrying()) { rg.arms[0].rotation.x = rg.arms[1].rotation.x = -2.95; rg.arms[0].rotation.z = 0.35; rg.arms[1].rotation.z = -0.35; } } }
 
