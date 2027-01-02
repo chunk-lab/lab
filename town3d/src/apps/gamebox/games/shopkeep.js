@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { mount } from './arcade/stage.js';
 import { makeCharacter, LOOKS } from '../../../world/character.js';
 import { useGlb } from '../../../world/glbchar.js';
-import { ITEM } from '../../../game/furniture.js';
+import { ITEM, prepareFurniture } from '../../../game/furniture.js';
 import { sceneryUrl, bldVersions, bldFile } from '../../../world/bldglb.js';
 const T = { Scene, PerspectiveCamera, WebGLRenderer, HemisphereLight, DirectionalLight, Color, Group, Mesh, CircleGeometry, RingGeometry, MeshBasicMaterial, MeshToonMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace };
 const src = document.currentScript?.src || document.baseURI;
@@ -32,7 +32,7 @@ export default {
     host.box.appendChild(info);
     const open = () => {
       info.textContent = '🧁 開店の準備中…';
-      load().then(lib => lib.prepare({ T, GLTFLoader, MeshoptDecoder, makeCharacter, LOOKS, useGlb, mount, base, rev, ITEM, wild: () => bldVersions().then(v => sceneryUrl(bldFile('wildlife.glb', v))) }, host)).then(ready => { if (!live) { ready.drop(); return; } info.remove(); game = ready.play(); })
+      Promise.all([load(), prepareFurniture()]).then(([lib]) => lib.prepare({ T, GLTFLoader, MeshoptDecoder, makeCharacter, LOOKS, useGlb, mount, base, rev, ITEM, wild: () => bldVersions().then(v => sceneryUrl(bldFile('wildlife.glb', v))) }, host)).then(ready => { if (!live) { ready.drop(); return; } info.remove(); game = ready.play(); })
         .catch(e => { if (!live) return; console.warn(e); info.textContent = 'お店を読み込めませんでした。通信を確認してください。'; const b = document.createElement('button'); b.className = 'btn'; b.textContent = '再読み込み'; b.onclick = open; info.appendChild(b); });
     };
     open();

@@ -1,3 +1,4 @@
+import { makeSolids } from './golfsolids.js';
 // 季節のスポーツ(町がコース):春=ミニゴルフ、秋=フリスビー(ディスクゴルフ)。
 //   毎日かわるコース(日付でスタートとゴールを決める・5ホール)。ゲーム機からは季節に関係なく遊べる。
 //   向き=カメラの向き(ドラッグか ◀▶)。大きいボタンを押している間ゲージが動く → はなすと打つ/投げる
@@ -129,6 +130,7 @@ export function createSport({ scene, camera, root, me, city, collide, audio, wal
   // ---- はじめる ----
   let camOffset = { x: 0, z: 0 };   // カメラのずらし分(左下スティックで動かす)
   function start(kind, opt = {}) {
+    if (kind === 'golf' && !opt.course) city.prepareGolf?.(makeSolids);
     if (S) return;
     const C = opt.course ? { ...opt.course, custom: true } : course(kind);   // ゴルフ場(町とは別の場所)は、決まったコースを外からもらう
     S = { round: 'sport-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8), kind, C, i: 0, strokes: null, n: 0, recKey: recKeyOf(kind, opt), club: 0, traj: 0, curve: 0, hgt: 1, phase: 'aim', obj: null, power: 0, charging: false, cT: 0, last: null, objs: [], home: !!opt.home, hud: hudEl(kind, !!opt.home), flag: null, aimLine: null, msgT: 0 };

@@ -5,11 +5,8 @@
 // 描画は Points 1つ(加算合成)。粒は使いまわし(リング)なので、重くならない。
 import * as THREE from 'three';
 
-export const FW_TYPES = {
-  kiku: '菊', botan: '牡丹', yanagi: 'しだれ柳', kamuro: '冠菊', saturn: '土星', heart: 'ハート', star: '星', kobana: '小花', irokawari: '色変化', niagara: 'ナイアガラ', dai: '特大の一発',
-};
-export const FW_SHOWS = { starmine: 'スターマイン', finale: 'フィナーレ', digest: 'ダイジェスト(約1分)', full: 'フル(約3分)' };
-export const FW_CENTER = { x: 0, z: -105, y: 72 };   // 町の北の空(ここを見る)
+import { FW_TYPES, FW_SHOWS, FW_CENTER } from './fw-info.js';
+export { FW_TYPES, FW_SHOWS, FW_CENTER };
 
 const N = 16000;
 const PAL = [[1, 0.25, 0.22], [1, 0.55, 0.15], [1, 0.82, 0.3], [0.35, 1, 0.45], [0.3, 0.9, 1], [0.35, 0.55, 1], [0.72, 0.4, 1], [1, 0.45, 0.78], [1, 1, 0.95]];

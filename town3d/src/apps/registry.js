@@ -1,4 +1,14 @@
-import { shopApp, homeApp } from './home.js';
+import { prepareFurniture } from '../game/furniture.js';
+const homeModule = key => ({
+  async mount(el, ctx) {
+    el.textContent = '家具を読み込み中…';
+    const [m] = await Promise.all([import('./home.js'), prepareFurniture()]);
+    if (!el.isConnected) return;
+    el.textContent = '';
+    return m[key].mount(el, ctx);
+  }
+});
+const shopApp = homeModule('shopApp'), homeApp = homeModule('homeApp');
 import { albumApp } from './album.js';
 import { fishingApp } from './fishing/app.js';
 import { gameboxApp, amuseApp } from './gamebox/app.js';

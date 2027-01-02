@@ -81,6 +81,7 @@ export function createAppHost({ root, bus, storage, wallet, getPlayer, getAudio,
       if (current && current.frame === frame) current.inst = inst; else inst?.unmount?.();
     } catch (e) {
       console.warn('[town] app failed', id, e);
+      if (def.bare) frame.querySelector('.tw-app-head').style.display = '';
       body.innerHTML = `<div class="tw-app-missing"><p>このアプリはまだ置かれていないみたい。</p><small>${def.hint || ''}</small></div>`;
     }
     return true;

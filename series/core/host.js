@@ -11,6 +11,11 @@ export function versioned(src) {
 }
 export function loadScript(src) {
   src = versioned(src);
+  if (/\/town3d\/town\.js(?:[?#]|$)/.test(src)) {
+    return loaded[src] || (loaded[src] = import(new URL(src, document.baseURI).href)
+      .then(m => { window.Hoshimiya = m; })
+      .catch(e => { delete loaded[src]; throw e; }));
+  }
   return loaded[src] || (loaded[src] = new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete loaded[src]; ng(new Error(src)); }; document.head.appendChild(s); }));
 }
 export function createHost(core, layer, backBtn) {

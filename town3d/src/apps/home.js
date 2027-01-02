@@ -6,7 +6,12 @@ import * as THREE from 'three';
 import { confirmPay } from '../ui/pay.js';
 import { makeCharacter, LOOKS } from '../world/character.js';
 import { useGlb } from '../world/glbchar.js';
-import { openCharView } from './charview.js';
+async function openCharView(host, ctx) {
+  try {
+    const mod = await import('./charview.js');
+    if (host.isConnected) mod.openCharView(host, ctx);
+  } catch(e) { console.warn(e); ctx.toast?.('読み込めなかったよ'); }
+}
 import { createInput } from '../game/input.js';
 import { snapCanvas, shotCard, flash } from '../game/photos.js';
 import { fmtN, clamp } from '../core/core.js';

@@ -5,7 +5,7 @@
    戦闘中は町(3D)を止める(enc.active を main の frame が見る)。曲は戦闘が始まってから、終わったら街の曲にもどす。 */
 import { questionVoice } from './faceSpeech.js';
 import { social } from './social.js';
-import { LINES } from '../apps/merge/data.js';
+import { LINES } from './gift-lines.js';
 const MG_TOOLS = [['cut', '✂️', 'ハサミ'], ['up', '⬆️', 'アップグレード'], ['swap', '🔄', 'しゅるい変換'], ['sup', '🌟', '特別な星']];   // マージのお助けアイテム
 import { portrait } from '../ui/portraits.js';
 import { listenQs, listenRecord, listenText, loadListen } from './listen.js';

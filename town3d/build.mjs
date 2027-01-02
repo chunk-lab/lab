@@ -12,11 +12,16 @@ const branch = (process.env.BUILD_BRANCH || (() => { try { return execSync('git 
 const BUILD = `${jst} ${sha}${branch && branch !== 'polish' ? ' ' + branch : ''}`;
 const SPLIT = process.env.SPLIT_THREE === '1';   // シリーズ用：three.js を別ファイルにして、町の本体だけ更新されたら本体だけ読み直せるようにする
 const shim = { name: 'three-shim', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', namespace: 'three-shim' })); b.onLoad({ filter: /.*/, namespace: 'three-shim' }, () => ({ contents: 'module.exports = window.__THREE;', loader: 'js' })); } };
-const r = await build({ plugins: SPLIT ? [shim] : [], entryPoints: ['src/entry.js'], bundle: true, minify: true, format: 'iife', globalName: 'Hoshimiya', write: false, target: 'es2020', legalComments: 'none', loader: { '.webp': 'dataurl' }, define: { __BUILD__: process.env.TOWN_RUNTIME_BUILD === '1' ? 'window.__APP__.townBuild' : JSON.stringify(BUILD) } });
+const r = await build({ plugins: SPLIT ? [shim] : [], entryPoints: ['src/entry.js'], bundle: true, minify: true, ...(SPLIT ? {
+  format: 'esm', splitting: true, outdir: 'dist', entryNames: 'town', chunkNames: 'part-[name]-[hash]',
+  // Each part resolves assets relative to the same directory as town.js.
+  banner: { js: 'const __townScript={src:import.meta.url};' }
+} : { format: 'iife', globalName: 'Hoshimiya' }), write: false, target: 'es2020', legalComments: 'none', loader: { '.webp': 'dataurl' }, define: { ...(SPLIT ? { 'document.currentScript': '__townScript' } : {}), __BUILD__: process.env.TOWN_RUNTIME_BUILD === '1' ? 'window.__APP__.townBuild' : JSON.stringify(BUILD) } });
 const js = r.outputFiles[0].text;
 fs.rmSync('dist', { recursive: true, force: true });
 fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync('dist/town.js', js);
+if (SPLIT) { for (const f of r.outputFiles) fs.writeFileSync(f.path, f.contents); }
+else fs.writeFileSync('dist/town.js', js);
 // The race is fetched only after opening its tile. Shared with the solo shell.
 await build({ entryPoints:['src/apps/gamebox/chunkrace/entry.js'], bundle:true, minify:true, target:'es2020', format:'iife', outfile:'dist/chunkrace/race.js' });
 // Shared physics, separate battle renderer and rules. No new Three.js or portraits in the town's initial bundle.
@@ -32,7 +37,8 @@ if (SPLIT) {
   const v = await build({ stdin: { contents: "import * as T from 'three'; window.__THREE = T;", resolveDir: process.cwd(), loader: 'js' }, bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
   fs.writeFileSync('dist/three.js', v.outputFiles[0].text);
 }
-const html = fs.readFileSync('src/shell.html', 'utf8').replace('/*APP*/', () => js.replace(/<\/script/g, '<\\/script'));
+const shell = fs.readFileSync('src/shell.html', 'utf8');
+const html = SPLIT ? shell.replace(/<script>\/\*APP\*\/<\/script>\s*<script>/, '<script src="./three.js"></script><script type="module">import * as Hoshimiya from "./town.js"; window.Hoshimiya=Hoshimiya;') : shell.replace('/*APP*/', () => js.replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync('dist/index.html', html);
 fs.cpSync('apps', 'dist/apps', { recursive: true });
 // 建物の見本(運営の確認用): dist/showroom.html

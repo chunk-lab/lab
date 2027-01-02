@@ -17,7 +17,7 @@ import { openSoraNote } from './ui/sora.js';
 const pianoLiveURL = new URL('piano/index.html?town=1', document.currentScript?.src || document.baseURI).href;
 import { openPianoMenu, playSong, runTapGame } from './ui/piano.js';
 import { SONGS } from './world/songs.js';
-import { furn } from './game/furniture.js';
+import { furn, prepareFurniture } from './game/furniture.js';
 import { openOgiri } from './ui/ogiri.js';
 import { createEnv } from './world/env.js';
 import { buildCity } from './world/city.js';
@@ -39,15 +39,9 @@ const PLAYER_H = (() => { try { return parseFloat(new URLSearchParams(location.s
 import { setBuildingOutline, eachFoliage, eachTex } from './world/kit.js';
 import { createSeasons, SEASONS, seasonOf } from './world/seasons.js';
 import { createSnowballs } from './world/snowballs.js';
-import { createSnowBattle } from './world/snowbattle.js';
-import { createSport } from './world/sport.js';
 import { createRecords } from './game/records.js';
-import { openLobby } from './ui/lobby.js';
 import { createBusCar } from './world/bus.js';
-import { createVolley } from './world/volley.js';
 import { createPlaces, GOLF_LIST, studioStage } from './world/places.js';
-import { hikariStory } from './game/stories/hikari.js';
-import { hikariDressing } from './game/stories/hikari_dressing.js';
 import { setPortraitAlias } from './ui/portraits.js';
 import { createResidents, period, findPath, nearestNode, outingOf } from './game/npc.js';
 import { createInput } from './game/input.js';
@@ -55,7 +49,6 @@ import { createHud, CSS } from './ui/hud.js';
 import { APPS } from './apps/registry.js';
 import { openFinder } from './ui/finder.js';
 import { openNotes } from './ui/notes.js';
-import { createMergeApp } from './apps/merge/app.js';
 import { setEasy } from './apps/gamebox/en_data.js';
 import { createEncounter, ENC } from './game/encounter.js';
 import { VOICE } from './game/voice.js';
@@ -64,28 +57,34 @@ import { createDialogueVoice } from './game/faceSpeech.js';
 import { createCutscene } from './game/cutscene.js';
 import { models } from './game/model_rooms.js';
 import { spec as fishSpec, growNeed as fishGrowNeed } from './game/specimen.js';
-import { chunkkunStory } from './game/stories/chunkkun.js';
-import { yuzuStory } from './game/stories/yuzu.js';
-import { shioriStory } from './game/stories/shiori.js';
-import { gonStory } from './game/stories/gon.js';
-import { chocoStory } from './game/stories/choco.js';
-import { miiStory } from './game/stories/mii.js';
-import { sunaStory } from './game/stories/suna.js';
-import { koharuStory } from './game/stories/koharu.js';
-import { maruStory } from './game/stories/maru.js';
-import { hanaStory } from './game/stories/hana.js';
-import { lunaStory } from './game/stories/luna.js';
-import { tetsuStory } from './game/stories/tetsu.js';
-import { baronStory } from './game/stories/baron.js';
-import { introStory1, introStory2, introStory3, INTRO_AT } from './game/stories/intro.js';
+import { INTRO_AT } from './game/intro-at.js';
 const STORY_USES = { hana: [['stream', { passage: 'umb1' }]] };   // 物語の中で開くゲーム(はじめに先に読むもの)。町の中のアプリはもう読みこみ済み
 const STORY_ROOMS = { mii: ['cafe'], maru: ['library'], hikari_dressing: ['dressing'] };   // 物語で使う部屋(はじめに作っておく)
-const STORIES = { intro1: introStory1, intro2: introStory2, intro3: introStory3, chunkkun: chunkkunStory, yuzu: yuzuStory, shiori: shioriStory, gon: gonStory, choco: chocoStory, mii: miiStory, suna: sunaStory, koharu: koharuStory, baron: baronStory, tetsu: tetsuStory, luna: lunaStory, hana: hanaStory, maru: maruStory, hikari: hikariStory, hikari_dressing: hikariDressing };   // 物語の芝居(3D)。id → 台本
+const STORIES = {
+  intro1: () => import('./game/stories/intro.js').then(m => m.introStory1),
+  intro2: () => import('./game/stories/intro.js').then(m => m.introStory2),
+  intro3: () => import('./game/stories/intro.js').then(m => m.introStory3),
+  chunkkun: () => import('./game/stories/chunkkun.js').then(m => m.chunkkunStory),
+  yuzu: () => import('./game/stories/yuzu.js').then(m => m.yuzuStory),
+  shiori: () => import('./game/stories/shiori.js').then(m => m.shioriStory),
+  gon: () => import('./game/stories/gon.js').then(m => m.gonStory),
+  choco: () => import('./game/stories/choco.js').then(m => m.chocoStory),
+  mii: () => import('./game/stories/mii.js').then(m => m.miiStory),
+  suna: () => import('./game/stories/suna.js').then(m => m.sunaStory),
+  koharu: () => import('./game/stories/koharu.js').then(m => m.koharuStory),
+  baron: () => import('./game/stories/baron.js').then(m => m.baronStory),
+  tetsu: () => import('./game/stories/tetsu.js').then(m => m.tetsuStory),
+  luna: () => import('./game/stories/luna.js').then(m => m.lunaStory),
+  hana: () => import('./game/stories/hana.js').then(m => m.hanaStory),
+  maru: () => import('./game/stories/maru.js').then(m => m.maruStory),
+  hikari: () => import('./game/stories/hikari.js').then(m => m.hikariStory),
+  hikari_dressing: () => import('./game/stories/hikari_dressing.js').then(m => m.hikariDressing)
+};   // 物語の芝居(3D)。id → 台本
 import { createStage } from './game/encounter3d.js';
 import { createInteriors } from './world/interiors.js';
 import { createSparkles } from './world/sparkle.js';
 import { snapCanvas, shotCard, flash, photos } from './game/photos.js';
-import { createFireworks, FW_TYPES, FW_SHOWS, FW_CENTER } from './world/fireworks.js';
+import { FW_TYPES, FW_SHOWS, FW_CENTER } from './world/fw-info.js';
 import { createSchedule, EVENT_KINDS } from './world/events.js';
 
 let styleRefs = 0;
@@ -145,7 +144,11 @@ export function mount(container, opt = {}) {
   };
   const env = createEnv(scene, { shadows: settings.quality !== 'low' });
   let fwBoomT = 0;
-  const fw = createFireworks(scene, { onBoom: (t, sc) => { if (t === 'dai') { audio.play('bigboom'); return; } if (t === 'mini') { if (Math.random() < 0.3) audio.play('boom', sc); return; } audio.play('boom', sc); } });
+  let fw, eventVersion = 0;
+  async function fireworks() {
+    const {createFireworks} = await import('./world/fireworks.js');
+    if (!disposed) return fw ??= createFireworks(scene, { onBoom: (t, sc) => { if (t === 'dai') { audio.play('bigboom'); return; } if (t === 'mini') { if (Math.random() < 0.3) audio.play('boom', sc); return; } audio.play('boom', sc); } });
+  }
   env.hour = opt.hour ?? storage.get('hour') ?? 10;
   env.speed = settings.timeSpeed / 60;
   let curWx = weather.now(); env.setAmbient(curWx, true);   // ふだんの天気(3時間ごと。町と釣りで共通)
@@ -211,28 +214,71 @@ export function mount(container, opt = {}) {
   const me = { id: storage.get('pid') || 'p' + Math.random().toString(36).slice(2, 10), x: 0, z: 13, ry: Math.PI, speed: 0, ch: null };
   let sport = null;   // 季節のスポーツ(ゴルフ・フリスビー)
   // 3Dの雪合戦(町のその場で 2×2)
-  const battle = createSnowBattle({
-    faceCam: (x, z, ry) => { cam.yaw = ry + Math.PI; cam.x = x; cam.z = z; cam.pitch = 0.3; cam.dist = 7; },   // ほぼ真うしろから(雪合戦中は高さ固定)
-    scene, camera, root, me, residents, meshes: city.meshes, collide: (x, z) => collide(x, z), audio, snowFx: (p, n, s) => snow.fx(p, n, s),
-    onEnd({ win, quit, opp }) {
-      actSport(null);
-      if (quit) { if (!goHome()) hud.toast('雪合戦をやめた'); return; }
-      setTimeout(() => hud.dialog({ name: opp?.def.name || '雪合戦', text: win ? 'まいった〜! 強いね。' : 'へへっ、こっちの勝ち! また勝負しよう', choices: [{ label: 'もう一回!', fn: () => opp && battle.start(opp, 2) }, { label: backHome ? '🏠 家にもどる' : 'おわる', fn: () => goHome() }] }), 300);
-    },
-  });  sport = createSport({
-    scene, camera, root, me, city, collide: (x, z, r) => collide(x, z, r), audio, wallet, toast: t => hud.toast(t), records, residents,
-    getYaw: () => cam.yaw, setYaw: y => { cam.yaw = y; },
-    resetView: () => { cam.pitch = CAM_DEF.pitch; cam.dist = CAM_DEF.dist; panOff.x = panOff.z = 0; cam.x = me.x; cam.z = me.z; if (camMode === 'free') camMode = 'follow'; },   // ゴルフ・フリスビーを打つ前に、視点をもとにもどす
-    exprPool: () => opt.exprPool?.() || null,
-    onGive(x, kind, round) {   // 1ホールごとにもらった表現:その場で勉強ノートと今日のふりかえりに入れる
-      opt.onEvent?.('app:event', { name: 'learn', data: { kind: 'expr', en: x.en, ja: x.ja, src: '今日の表現', ex: x.ex, exja: x.exja } });
-      opt.onEvent?.('app:event', { name: 'prepareExpr', data: { item: x, round, kind } });
-    },
-    onExpr(list, practice, kind, round) {   // ホールでもらった表現:勉強ノート・今日のふりかえり・英ラボ(自動登録)へ。開くのは「英ラボで使ってみる」を押したときだけ
-      if (list.length) opt.onEvent?.('app:event', { name: 'eigo', data: { round, open: !!practice, label: ({ golf: 'ゴルフ', frisbee: 'フリスビー' })[kind] || 'スポーツ', items: list.map((x, i) => ({ en: x.en, ja: x.ja, ex: x.ex, exja: x.exja, ai: x.ai, play: !!practice && i === 0 })) } });
-    },
-    onEnd({ kind, quit, total, par, custom }) { actSport(null); if (custom) { const [x, z, ry] = places.clubhouse(); warp(x, z, ry); if (quit) hud.toast('ラウンドをやめた'); return; } if (goHome()) return; if (quit) hud.toast(kind === 'golf' ? 'ゴルフをやめた' : 'フリスビーをやめた'); },
-  });
+  let preparingGame = false;
+  async function startGame(load, setup, args) {
+    if (preparingGame || disposed) return;
+    preparingGame = true;
+    const bar = opt.loadingScreen?.('ゲームを準備中…');
+    try {
+      const [mod, lobby] = await Promise.all([load(), import('./ui/lobby.js')]);
+      if (!disposed) return setup(mod, lobby).start(...args);
+    } catch (e) {
+      console.warn(e);
+      if (!disposed) hud.toast('読み込めなかったよ。もう一度試してね');
+    } finally { preparingGame = false; bar?.close(); }
+  }
+  let battle = { active:false, update(){}, start:(...args)=>startGame(()=>import('./world/snowbattle.js'), setupBattle, args) };
+  function setupBattle({createSnowBattle}, {openLobby}) {
+    battle = createSnowBattle({
+      faceCam: (x, z, ry) => { cam.yaw = ry + Math.PI; cam.x = x; cam.z = z; cam.pitch = 0.3; cam.dist = 7; },   // ほぼ真うしろから(雪合戦中は高さ固定)
+      scene, camera, root, me, residents, meshes: city.meshes, collide: (x, z) => collide(x, z), audio, snowFx: (p, n, s) => snow.fx(p, n, s),
+      onEnd({ win, quit, opp }) {
+        actSport(null);
+        if (quit) { if (!goHome()) hud.toast('雪合戦をやめた'); return; }
+        setTimeout(() => hud.dialog({ name: opp?.def.name || '雪合戦', text: win ? 'まいった〜! 強いね。' : 'へへっ、こっちの勝ち! また勝負しよう', choices: [{ label: 'もう一回!', fn: () => opp && battle.start(opp, 2) }, { label: backHome ? '🏠 家にもどる' : 'おわる', fn: () => goHome() }] }), 300);
+      },
+    });
+    { const b0 = battle.start; battle.start = (...a) => { actSport('雪合戦'); return b0(...a); }; }
+    { const b1 = battle.start; battle.start = (opp, lv = 2, home = false, slots = null, preset = null) => {   // 雪合戦の準備画面(4人まで。1対1・2対2・ばらばら戦・CPUと組む…を自由に)
+        if (slots) return b1(opp, lv, home, slots);
+        const near = residents.list.filter(r => r !== opp && r.ch && r.ch.rig && !r.hidden && !r.battle).sort((a, b) => Math.hypot(a.ch.root.position.x - me.x, a.ch.root.position.z - me.z) - Math.hypot(b.ch.root.position.x - me.x, b.ch.root.position.z - me.z));
+        const LVN = ['easy', 'easy', 'normal', 'hard'][lv] || 'normal', cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle).map(r => ({ id: r.def.id, name: r.def.name }));
+        const init = [{ kind: 'me', team: 1 }, near[0] ? { kind: 'cpu', who: near[0].def.id, team: 1 } : { kind: 'none' }, { kind: 'cpu', who: opp.def.id, team: 0, level: LVN }, near[1] ? { kind: 'cpu', who: near[1].def.id, team: 0, level: lv > 1 ? 'normal' : 'easy' } : { kind: 'none' }];
+        openLobby({ root, title: '⛄ 雪合戦', sub: `${opp.def.name}と雪合戦! 組み合わせは自由に変えられるよ(4人まで)`, cpus, ffa: true, slots: preset || init,
+          validate: out => (new Set(out.map((q, k) => q.team == null ? 'x' + k : q.team)).size < 2 ? 'チームが2つ以上になるようにしてね' : null),
+          onStart: sl => b1(opp, lv, home, sl) });
+      }; }
+    return battle;
+  }
+  sport = { active:false, dbg:()=>null, focus:()=>null, update(){}, start:(...args)=>startGame(()=>import('./world/sport.js'), setupSport, args) };
+  function setupSport({createSport}, {openLobby}) {
+    sport = createSport({
+      scene, camera, root, me, city, collide: (x, z, r) => collide(x, z, r), audio, wallet, toast: t => hud.toast(t), records, residents,
+      getYaw: () => cam.yaw, setYaw: y => { cam.yaw = y; },
+      resetView: () => { cam.pitch = CAM_DEF.pitch; cam.dist = CAM_DEF.dist; panOff.x = panOff.z = 0; cam.x = me.x; cam.z = me.z; if (camMode === 'free') camMode = 'follow'; },   // ゴルフ・フリスビーを打つ前に、視点をもとにもどす
+      exprPool: () => opt.exprPool?.() || null,
+      onGive(x, kind, round) {   // 1ホールごとにもらった表現:その場で勉強ノートと今日のふりかえりに入れる
+        opt.onEvent?.('app:event', { name: 'learn', data: { kind: 'expr', en: x.en, ja: x.ja, src: '今日の表現', ex: x.ex, exja: x.exja } });
+        opt.onEvent?.('app:event', { name: 'prepareExpr', data: { item: x, round, kind } });
+      },
+      onExpr(list, practice, kind, round) {   // ホールでもらった表現:勉強ノート・今日のふりかえり・英ラボ(自動登録)へ。開くのは「英ラボで使ってみる」を押したときだけ
+        if (list.length) opt.onEvent?.('app:event', { name: 'eigo', data: { round, open: !!practice, label: ({ golf: 'ゴルフ', frisbee: 'フリスビー' })[kind] || 'スポーツ', items: list.map((x, i) => ({ en: x.en, ja: x.ja, ex: x.ex, exja: x.exja, ai: x.ai, play: !!practice && i === 0 })) } });
+      },
+      onEnd({ kind, quit, total, par, custom }) { actSport(null); if (custom) { const [x, z, ry] = places.clubhouse(); warp(x, z, ry); if (quit) hud.toast('ラウンドをやめた'); return; } if (goHome()) return; if (quit) hud.toast(kind === 'golf' ? 'ゴルフをやめた' : 'フリスビーをやめた'); },
+    });
+    { const s0 = sport.start; sport.start = (k, o) => { opt.exprPool?.(); markPlay(k); actSport(o && o.course ? 'ゴルフ場' : k === 'golf' ? 'ミニゴルフ' : 'フリスビー'); return s0(k, o); }; }   // 最後に遊んだ日を記録(しばらく遊んでいないものに、さそう)
+    { const s1 = sport.start; sport.start = (k, o = {}) => {   // 始める前に準備画面(だれと回るか。CPU=住人・ゴースト=記録)
+        if (o.players) return s1(k, o);
+        const key = sport.recKeyOf(k, o), sc = n => `${n}`;
+        const cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle && !r.hidden).map(r => ({ id: r.def.id, name: r.def.name }));
+        const ghosts = records.ghosts(key).map(g => ({ id: g.who, name: `${g.name}(${g.score})` }));
+        openLobby({ root, title: k === 'golf' ? (o.course ? `⛳ ${o.course.name || 'ゴルフ場'}` : '⛳ きょうのミニゴルフ') : '🥏 きょうのフリスビー', sub: 'いっしょに回る人をえらんでね(4人まで・順番に打つ)', cpus, ghosts, min: 1, ffa: true, slots: o.preset,
+          ranking: () => records.list(key).map(r => ({ name: r.name, label: `${r.score}${r.sub != null ? ` (${r.sub >= 0 ? '+' : ''}${r.sub})` : ''}` })),
+          options: [{ key: 'skip', label: 'CPU・ゴーストの番を見ない(結果だけ出す)' }],
+          onStart: (players, O) => s1(k, { ...o, players, skipOthers: !!(O && O.skip) }) });
+      }; }
+    return sport;
+  }
   // 英語でのおしゃべりだけ「勉強」。日本語のときは何もしない(街でまったりのまま)。最後に話してから2分で終わり
   let chatT = 0;
   bus.on('chat:say', ({ text }) => {
@@ -242,27 +288,6 @@ export function mount(container, opt = {}) {
     clearTimeout(chatT); chatT = setTimeout(() => opt.onEvent?.('app:event', { name: 'act', data: { layer: 'chat', cat: null } }), 120000);
   });
   const actSport = (label) => opt.onEvent?.('app:event', { name: 'act', data: { layer: 'sub', cat: label ? 'sport' : null, label } });   // 季節のスポーツの時間を記録(1日の記録)
-  { const b0 = battle.start; battle.start = (...a) => { actSport('雪合戦'); return b0(...a); }; }
-  { const b1 = battle.start; battle.start = (opp, lv = 2, home = false, slots = null, preset = null) => {   // 雪合戦の準備画面(4人まで。1対1・2対2・ばらばら戦・CPUと組む…を自由に)
-      if (slots) return b1(opp, lv, home, slots);
-      const near = residents.list.filter(r => r !== opp && r.ch && r.ch.rig && !r.hidden && !r.battle).sort((a, b) => Math.hypot(a.ch.root.position.x - me.x, a.ch.root.position.z - me.z) - Math.hypot(b.ch.root.position.x - me.x, b.ch.root.position.z - me.z));
-      const LVN = ['easy', 'easy', 'normal', 'hard'][lv] || 'normal', cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle).map(r => ({ id: r.def.id, name: r.def.name }));
-      const init = [{ kind: 'me', team: 1 }, near[0] ? { kind: 'cpu', who: near[0].def.id, team: 1 } : { kind: 'none' }, { kind: 'cpu', who: opp.def.id, team: 0, level: LVN }, near[1] ? { kind: 'cpu', who: near[1].def.id, team: 0, level: lv > 1 ? 'normal' : 'easy' } : { kind: 'none' }];
-      openLobby({ root, title: '⛄ 雪合戦', sub: `${opp.def.name}と雪合戦! 組み合わせは自由に変えられるよ(4人まで)`, cpus, ffa: true, slots: preset || init,
-        validate: out => (new Set(out.map((q, k) => q.team == null ? 'x' + k : q.team)).size < 2 ? 'チームが2つ以上になるようにしてね' : null),
-        onStart: sl => b1(opp, lv, home, sl) });
-    }; }
-  { const s0 = sport.start; sport.start = (k, o) => { opt.exprPool?.(); markPlay(k); actSport(o && o.course ? 'ゴルフ場' : k === 'golf' ? 'ミニゴルフ' : 'フリスビー'); return s0(k, o); }; }   // 最後に遊んだ日を記録(しばらく遊んでいないものに、さそう)
-  { const s1 = sport.start; sport.start = (k, o = {}) => {   // 始める前に準備画面(だれと回るか。CPU=住人・ゴースト=記録)
-      if (o.players) return s1(k, o);
-      const key = sport.recKeyOf(k, o), sc = n => `${n}`;
-      const cpus = residents.list.filter(r => r.ch && r.ch.rig && !r.battle && !r.hidden).map(r => ({ id: r.def.id, name: r.def.name }));
-      const ghosts = records.ghosts(key).map(g => ({ id: g.who, name: `${g.name}(${g.score})` }));
-      openLobby({ root, title: k === 'golf' ? (o.course ? `⛳ ${o.course.name || 'ゴルフ場'}` : '⛳ きょうのミニゴルフ') : '🥏 きょうのフリスビー', sub: 'いっしょに回る人をえらんでね(4人まで・順番に打つ)', cpus, ghosts, min: 1, ffa: true, slots: o.preset,
-        ranking: () => records.list(key).map(r => ({ name: r.name, label: `${r.score}${r.sub != null ? ` (${r.sub >= 0 ? '+' : ''}${r.sub})` : ''}` })),
-        options: [{ key: 'skip', label: 'CPU・ゴーストの番を見ない(結果だけ出す)' }],
-        onStart: (players, O) => s1(k, { ...o, players, skipOthers: !!(O && O.skip) }) });
-    }; }
 
   storage.set('pid', me.id);
   if (last) { me.x = last[0]; me.z = last[1]; }
@@ -285,26 +310,33 @@ export function mount(container, opt = {}) {
   // ビーチバレー(ビーチのコートで。仲間と相手はビーチの住人)
   const busCar = createBusCar(scene), busState = { on: false, tick: null, cam: null, skip: false, hideMe: false };
   { const prevAll = window.__glbLoadAll; window.__glbLoadAll = () => { try { prevAll && prevAll(); } catch (e) { } busCar.load().catch(() => { }); }; }   // 公開前の点検(全モデルを読む)に、バスも入れる
-  const volley = createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
-  function volleyMenu(preset = null) {
-    const all = places.swimmers().filter(p => p.ch.glb !== false);
-    const go = (mode, level, to = 5) => { const pool = all.slice().sort(() => Math.random() - 0.5); const mates = mode === 2 ? pool.splice(0, 1) : [], opps = pool.splice(0, mode);
-      if (opps.length < mode) { hud.toast('相手がたりないみたい…'); return; }
-      places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode, level, mates, opps, court: places.court(), to }); };
-    const pts = (mode, level) => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => go(mode, level, n) })) });
-    const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => setTimeout(() => pts(mode, 'easy'), 0) }, { label: 'ふつう', fn: () => setTimeout(() => pts(mode, 'normal'), 0) }, { label: 'つよい', fn: () => setTimeout(() => pts(mode, 'hard'), 0) }] });
-    hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ(早めに跳ぶと、トスを押しこむダイレクト!)', choices: [{ label: '▶ 組み合わせをえらぶ', fn: () => setTimeout(lobby, 0) }] });
-    if (preset) { try { hud.closeDialog?.(); } catch (e) { } setTimeout(lobby, 0); }
-    // 準備画面: 自分のチーム(青)と相手(赤)。1対1か2対2。CPUは浜にいる水着の住人
-    function lobby() {
-      const cpus = all.map(p => ({ id: p.def.id, name: p.def.name })), pick = all.slice().sort(() => Math.random() - 0.5);
-      const init = [{ kind: 'me', team: 1 }, pick[0] ? { kind: 'cpu', who: pick[0].def.id, team: 1 } : { kind: 'none' }, pick[1] ? { kind: 'cpu', who: pick[1].def.id, team: 0 } : { kind: 'none' }, pick[2] ? { kind: 'cpu', who: pick[2].def.id, team: 0 } : { kind: 'none' }];
-      const side = (out, mine) => { const myT = out.find(q => q.kind === 'me').team; return out.filter(q => (q.team === myT) === mine); };
-      openLobby({ root, title: '🏐 ビーチバレー', sub: '1対1か2対2で遊べるよ', cpus, sideMax: 2, slots: preset || init,
-        validate: out => { const myT = out.find(q => q.kind === 'me').team; if (myT == null || out.some(q => q.team == null)) return 'みんなのチームを赤か青にしてね'; const a = side(out, true).length, b = side(out, false).length; return a === b && (a === 1 || a === 2) ? null : '1対1か2対2になるようにしてね'; },
-        onStart: out => { const byId = id => all.find(p => p.def.id === id), mates = side(out, true).filter(q => q.kind === 'cpu').map(q => byId(q.who)), oq = side(out, false), opps = oq.map(q => byId(q.who));
-          const level = oq.some(q => q.level === 'hard') ? 'hard' : oq.every(q => q.level === 'easy') ? 'easy' : 'normal';
-          setTimeout(() => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => { places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode: opps.length, level, mates, opps, court: places.court(), to: n }); } })) }), 0); } });
+  let volley = { active:false, debug:()=>null, start:(...args)=>startGame(()=>import('./world/volley.js'), setupVolley, [null, ...args]) };
+  let volleyMenu = (...args)=>startGame(()=>import('./world/volley.js'), setupVolley, args);
+  function setupVolley({createVolley}, {openLobby}) {
+    if (places.cur !== 'beach') return {start(){}};
+    volley = createVolley({ scene, root, me, camera, places, audio, wallet, hud, onEnd: r => { actSport(null); places.courtBall(true); if (r.quit) hud.toast('ビーチバレーをやめた'); const [x, z] = places.court(); warp(x + 10.5, z - 1, -Math.PI / 2); } });
+    volleyMenu = showMenu;
+    return { start:(preset, direct)=>direct ? volley.start(direct) : showMenu(preset) };
+    function showMenu(preset = null) {
+      const all = places.swimmers().filter(p => p.ch.glb !== false);
+      const go = (mode, level, to = 5) => { const pool = all.slice().sort(() => Math.random() - 0.5); const mates = mode === 2 ? pool.splice(0, 1) : [], opps = pool.splice(0, mode);
+        if (opps.length < mode) { hud.toast('相手がたりないみたい…'); return; }
+        places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode, level, mates, opps, court: places.court(), to }); };
+      const pts = (mode, level) => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => go(mode, level, n) })) });
+      const lv = mode => hud.dialog({ name: '🏐 ビーチバレー', text: '相手の強さは?', choices: [{ label: 'やさしい', fn: () => setTimeout(() => pts(mode, 'easy'), 0) }, { label: 'ふつう', fn: () => setTimeout(() => pts(mode, 'normal'), 0) }, { label: 'つよい', fn: () => setTimeout(() => pts(mode, 'hard'), 0) }] });
+      hud.dialog({ name: '🏐 ビーチバレー', text: '位置どりはじどう。打つタイミングだけ!\nアタック: 相手コートをタップでねらう → 輪が重なったら、ほかを長押しでジャンプ → 離して打つ(上フリック=フェイント・下フリック=クイック)\nブロック: 打つのに合わせてタップでジャンプ(早めに跳ぶと、トスを押しこむダイレクト!)', choices: [{ label: '▶ 組み合わせをえらぶ', fn: () => setTimeout(lobby, 0) }] });
+      if (preset) { try { hud.closeDialog?.(); } catch (e) { } setTimeout(lobby, 0); }
+      // 準備画面: 自分のチーム(青)と相手(赤)。1対1か2対2。CPUは浜にいる水着の住人
+      function lobby() {
+        const cpus = all.map(p => ({ id: p.def.id, name: p.def.name })), pick = all.slice().sort(() => Math.random() - 0.5);
+        const init = [{ kind: 'me', team: 1 }, pick[0] ? { kind: 'cpu', who: pick[0].def.id, team: 1 } : { kind: 'none' }, pick[1] ? { kind: 'cpu', who: pick[1].def.id, team: 0 } : { kind: 'none' }, pick[2] ? { kind: 'cpu', who: pick[2].def.id, team: 0 } : { kind: 'none' }];
+        const side = (out, mine) => { const myT = out.find(q => q.kind === 'me').team; return out.filter(q => (q.team === myT) === mine); };
+        openLobby({ root, title: '🏐 ビーチバレー', sub: '1対1か2対2で遊べるよ', cpus, sideMax: 2, slots: preset || init,
+          validate: out => { const myT = out.find(q => q.kind === 'me').team; if (myT == null || out.some(q => q.team == null)) return 'みんなのチームを赤か青にしてね'; const a = side(out, true).length, b = side(out, false).length; return a === b && (a === 1 || a === 2) ? null : '1対1か2対2になるようにしてね'; },
+          onStart: out => { const byId = id => all.find(p => p.def.id === id), mates = side(out, true).filter(q => q.kind === 'cpu').map(q => byId(q.who)), oq = side(out, false), opps = oq.map(q => byId(q.who));
+            const level = oq.some(q => q.level === 'hard') ? 'hard' : oq.every(q => q.level === 'easy') ? 'easy' : 'normal';
+            setTimeout(() => hud.dialog({ name: '🏐 ビーチバレー', text: '何点で勝ち?', choices: [5, 3, 7, 11].map(n => ({ label: `${n}点先取`, fn: () => { places.courtBall(false); actSport('ビーチバレー'); volley.start({ mode: opps.length, level, mates, opps, court: places.court(), to: n }); } })) }), 0); } });
+      }
     }
   }
   let placeBack = null;   // 町にもどる所
@@ -571,13 +603,21 @@ export function mount(container, opt = {}) {
   APPS.forEach(a => appHost.register(a));
   appHost.register({id: 'pianoLive', title: 'ストリートピアノ', type: 'iframe', bare: true, url: pianoLiveURL});
   setEasy(en => (opt.tooEasy ? opt.tooEasy(en) : false));   // ゲーム機の単語ゲーム: やさしすぎる単語は出しにくくする
-  appHost.register({ id: 'merge', title: 'チャンクマージ', bare: true, type: 'module', module: createMergeApp({ sfx: (k, a) => audio.play('mg', [k, a]), quiz: (n, ex) => (opt.battleQs ? opt.battleQs(n, ex) : null), studyPlays: id => (opt.studyPlays ? opt.studyPlays(id) : 0), studySec: () => (opt.studySec ? opt.studySec() : 0), studyList: () => { try { return opt.studyInfo ? opt.studyInfo() : []; } catch (e) { return []; } }, studyGo: id => { try { opt.onEvent && opt.onEvent('app:event', { name: 'play', data: { id } }); } catch (e) { } }, record: (q, ok) => opt.battleRecord && opt.battleRecord(q, ok), lvStep: d => (opt.lvStep ? opt.lvStep(d) : ''),
+  appHost.register({ id: 'merge', title: 'チャンクマージ', bare: true, type: 'module', module: { async mount(el, ctx) {
+    el.textContent = 'マージを読み込み中…';
+    const header = el.parentElement.querySelector('.tw-app-head');
+    header.style.display = '';
+    const { createMergeApp } = await import('./apps/merge/app.js');
+    header.style.display = 'none';
+    el.textContent = '';
+    if (!el.isConnected) return;
+    return createMergeApp({ sfx: (k, a) => audio.play('mg', [k, a]), quiz: (n, ex) => (opt.battleQs ? opt.battleQs(n, ex) : null), studyPlays: id => (opt.studyPlays ? opt.studyPlays(id) : 0), studySec: () => (opt.studySec ? opt.studySec() : 0), studyList: () => { try { return opt.studyInfo ? opt.studyInfo() : []; } catch (e) { return []; } }, studyGo: id => { try { opt.onEvent && opt.onEvent('app:event', { name: 'play', data: { id } }); } catch (e) { } }, record: (q, ok) => opt.battleRecord && opt.battleRecord(q, ok), lvStep: d => (opt.lvStep ? opt.lvStep(d) : ''),
     // 回復ミッションを出す係(町版)。単体アプリでは、これを渡さなければ マージの中のミッション(英語クイズ)になる
     mission: opt.studyFin ? {
       pick(last) { const C = ['stream.word', 'cc.game', 'stream.read'], dd = x => (x.days == null || x.days > 900 ? 999 : x.days); let L = []; try { L = (opt.studyInfo ? opt.studyInfo() : []).filter(x => C.includes(x.id) && x.id !== last); } catch (e) { } if (!L.length) return null; L.sort((a, b) => dd(b) - dd(a) || Math.random() - 0.5); const x = L[0], f = opt.studyFin(x.id); return { id: x.id, n: x.n, b: { n: f.n, min: f.min, p: opt.studyPlays ? opt.studyPlays(x.id) : 0 } }; },
       stat(m) { const f = opt.studyFin(m.id), pn = opt.studyPlays ? opt.studyPlays(m.id) : 0; return { n: Math.max(f.n - m.b.n, pn - (m.b.p || 0)), min: Math.round((f.min - m.b.min) * 10) / 10 }; },
       go(m) { try { opt.onEvent && opt.onEvent('app:event', { name: 'play', data: { id: m.id, back: 'merge' } }); } catch (e) { } },
-    } : null, openTest: () => (opt.openTest ? opt.openTest() : null), speak: t => opt.speak && opt.speak(t, {}), speakStop: () => opt.speakStop && opt.speakStop() }) });   // マージゲーム(2Dで完結)
+    } : null, openTest: () => (opt.openTest ? opt.openTest() : null), speak: t => opt.speak && opt.speak(t, {}), speakStop: () => opt.speakStop && opt.speakStop() }).mount(el, ctx); } } });   // マージゲーム(2Dで完結)
   (opt.apps || []).forEach(a => appHost.register(a)); // 組み込み先から足すアプリ
   { // 運営の印(?admin=1 で付く・?admin=0 で外す)。町の画面の運営用ボタン(単体マージ・英語の釣り堀)は外した
     try { const q = new URLSearchParams(location.search).get('admin'); if (q === '1') localStorage.setItem('cs:core:admin', 'true'); else if (q === '0') localStorage.removeItem('cs:core:admin'); } catch (e) { }
@@ -1581,7 +1621,7 @@ export function mount(container, opt = {}) {
   function birthdayUpdate(dt) {
     if (bdayShot) {
       const b = bdayShot; b.t += dt;
-      if (!b.go && b.t > 8) { b.go = true; ['heart', 'kamuro', 'star', 'botan'].forEach(t => fw.launch(t)); }   // 大きな花火を4つ
+      if (!b.go && b.t > 8) { b.go = true; fireworks().then(f => ['heart', 'kamuro', 'star', 'botan'].forEach(t => f?.launch(t))).catch(console.warn); }   // 大きな花火を4つ
       else if (b.go && (b.t2 += dt) > 2.8) { bdayShot = null; birthdayPhoto(b.S); bdayRelease = 45; }
     }
     if (bdayRelease > 0 && (bdayRelease -= dt) <= 0) { residents.avoid = null; for (const r of residents.list) if (isComp(r) && r.pin && !r.pin.bench) r.pin = null; }
@@ -2208,7 +2248,7 @@ export function mount(container, opt = {}) {
   };
   camBar.oninput = e => { if (e.target.classList.contains('hs')) fcam.y = vToHeight(+e.target.value); };
   // ---- イベント(花火・日食・月食) ----
-  let evt = null, banEl = null;
+  let evt = null, banEl = null, eventPending = false;
   const clearBanner = () => { banEl?.remove(); banEl = null; };
   function banner(text, label, fn, ms = 16000) {
     clearBanner(); banEl = document.createElement('div'); banEl.className = 'tw-evt';
@@ -2228,19 +2268,26 @@ export function mount(container, opt = {}) {
   const aimSky = kind => { const p = env.skyPos(kind); if (p) aimAt(p.x, p.y, p.z); };
   // 運営が決めた長さ(分)。town:evdur = {fw,solar,lunar,rain} 秒。なければ標準
   const evSec = (k, def) => { const v = +(storage.get('evdur') || {})[k]; return v > 5 ? v : def; };
-  function stopEvent() { fw.stop(); env.stopEclipse(); env.stopWeather(); audio.rain(0); if (evt && evt.fw) env.release(); evt = null; clearBanner(); }
+  function stopEvent() { eventVersion++; eventPending = false; fw?.stop(); env.stopEclipse(); env.stopWeather(); audio.rain(0); if (evt && evt.fw) env.release(); evt = null; clearBanner(); }
   // 通り雨と虹: 3日に1回くらい、昼(9〜17時)のどこかで1回だけ。日にちから決まるので、だれの町でも同じ時間
   // 借りているモデルルーム: 期限がきたら返す/3日前からお知らせ(1日1回)
   function autoShower() {
-    if (!started || appHost.current || hud.busy || evt || cut.on) return;
+    if (!started || appHost.current || hud.busy || evt || eventPending || cut.on) return;
     const now = new Date(), day = Math.floor((now.getTime() + 9 * 36e5) / 864e5), hh = (n => { let x = (n * 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; })(day * 31 + 7);
     if (hh > 0.34) return;   // 約3日に1回
     const startMin = 9 * 60 + Math.floor((hh / 0.34) * 8 * 60), m = now.getHours() * 60 + now.getMinutes();
     if (m < startMin || m > startMin + 20 || storage.get('autoShower') === day) return;   // 始まりから20分以内に町にいれば降る
     storage.set('autoShower', day); runEvent('rain');
   }
-  function runEvent(kind, meta = {}) {
+  async function runEvent(kind, meta = {}) {
     stopEvent(); audio.unlock();
+    const version = eventVersion; eventPending = true;
+    try {
+      if (['solar','lunar','rain'].includes(kind)) await env.prepareSky();
+      else await fireworks();
+    } catch(e) { console.warn(e); return; }
+    finally { if (version === eventVersion) eventPending = false; }
+    if (disposed || version !== eventVersion) return;
     if (kind === 'rain') {
       env.startWeather(evSec('rain', 120)); evt = { kind, wx: true };
       banner('☔ 雨がふってきたよ。あがったら虹が出るかも', '空を見る', () => aimSky('rain'), 12000);
@@ -2256,7 +2303,7 @@ export function mount(container, opt = {}) {
     }
   }
   function endEvent() { if (evt && evt.fw) env.release(); evt = null; clearBanner(); hud.toast('おしまい。また見られるといいね'); }
-  const sched = createSchedule({ storage, getBirth: () => settings.birth, canFire: () => started && !appHost.current && !hud.busy && !evt, fire: (ev, meta) => runEvent(ev.kind, meta) });
+  const sched = createSchedule({ storage, getBirth: () => settings.birth, canFire: () => started && !appHost.current && !hud.busy && !evt && !eventPending, fire: (ev, meta) => runEvent(ev.kind, meta) });
   let schedT = 2;
   // 誕生日:はじめに1回だけ登録。あとから変えられない(誕生月の無料などのため)
   function openBirthSetup(first) {
@@ -2563,10 +2610,10 @@ export function mount(container, opt = {}) {
     if (!cut.on && !editing) { tipUpdate(dt); hanaUpdate(dt); birthdayUpdate(dt); visitUpdate(dt); }
     env.camera = camera; env.update(dt, me.ch.root.position); places.fog(scene.fog); places.update(dt, env.hour);
     seasons.update(dt, camera.position, env.night || 0, me, !!places.cur); seasons.holdAt(me.x, me.z, me.ry);
-    if (fw.busy) fw.update(dt, camera, renderer.domElement.clientHeight || 600);
+    if (fw?.busy) fw?.update(dt, camera, renderer.domElement.clientHeight || 600);
     if (env.weather || evt?.wx || (env.rainLevel || 0) > 0.01) audio.rain(evt?.wx && !appHost.current ? env.rainLevel || 0 : 0);   // 雨の音は、にわか雨(虹の出るイベント)のときだけ
     if (evt?.wx && !evt.bowSaid && env.weather && env.weather.bow > 0.25) { evt.bowSaid = true; banner('🌈 虹が出たよ！', '虹を見る', () => aimSky('rain'), 15000); }
-    if (evt) { if (evt.wx ? !env.weather : evt.fw ? !fw.busy : !env.eclipse) endEvent(); }
+    if (evt) { if (evt.wx ? !env.weather : evt.fw ? !fw?.busy : !env.eclipse) endEvent(); }
     // 物語の芝居の間は、町の裏の動き(きらきら・噴水・人通り・鳩・雪合戦・スポーツ・ほかの人)を止める。終わったら元どおり動く
     if (!cut.on) sparkles.update(dt, me);
     if ((schedT -= dt) <= 0) { schedT = 3; sched.check(); curWx = weather.now(); env.setAmbient(placer.isOpen ? 'clear' : cut.on && cut.wx ? cut.wx : curWx); if (!placer.isOpen) autoShower(); }   // 配置モードの間は晴れのまま(とじると元の天気にもどる)
@@ -2795,8 +2842,16 @@ export function mount(container, opt = {}) {
     return fx;
   })();
   // 物語の芝居(3D)を演じる。終わったら、時刻と自分の位置をもとにもどす(keep: もどさない=導入の続きで使う)。最後まで見たら true
+  let storyLoading = false;
   async function playStory(id, keep = false) {
-    const fn = STORIES[id]; if (!fn || cut.on) return false;
+    if (!STORIES[id] || cut.on || storyLoading || disposed) return false;
+    let fn;
+    storyLoading = true;
+    try {
+      [fn] = await Promise.all([STORIES[id](), id === 'yuzu' && env.prepareSky(), STORY_ROOMS[id] && prepareFurniture()]);
+      if (disposed || cut.on) return false;
+    } catch(e) { console.warn(e); if(!disposed) hud.toast('物語を読み込めなかったよ'); return false; }
+    finally { storyLoading = false; }
     try { hud.closeDialog && hud.closeDialog(); } catch (e) { }
     if (seat) try { standFromSeat(); } catch (e) { }
     const h0 = env.hour, x0 = me.x, z0 = me.z, r0 = me.ry, cm = camMode; camMode = 'follow';
@@ -2938,7 +2993,7 @@ export function mount(container, opt = {}) {
     moveNpc: (id, x, z) => { const r = residents.list.find(q => q.def.id === id); if (r) r.ch.root.position.set(x, 0, z); },
     // 最初の画面を飛ばして町へ(前に選んだキャラ。はじめてなら最初のキャラ)
     // イベント(運営画面から。テスト用)
-    event: { birthday: k => birthdayTestRun(k), lengths: () => { const o = {}; for (const n of Object.keys(FW_SHOWS)) { fw.show(n); o[n] = Math.round(fw.showLength); } fw.stop(); o.solar = 100; o.lunar = 130; o.rain = 120; return o; }, seek: f => { if (env.eclipse) env.eclipse.t = f * env.eclipse.dur; if (env.weather) env.weather.t = f * env.weather.dur; }, sec: evSec, run: runEvent, stop: stopEvent, kinds: EVENT_KINDS, fwTypes: FW_TYPES, fwShows: FW_SHOWS, check: () => sched.check(), list: () => sched.list(), get now() { return evt ? evt.kind : null; } },
+    event: { birthday: k => birthdayTestRun(k), lengths: () => ({starmine:12, finale:28, digest:77, full:246, solar:100, lunar:130, rain:120}), seek: f => { if (env.eclipse) env.eclipse.t = f * env.eclipse.dur; if (env.weather) env.weather.t = f * env.weather.dur; }, sec: evSec, run: runEvent, stop: stopEvent, kinds: EVENT_KINDS, fwTypes: FW_TYPES, fwShows: FW_SHOWS, check: () => sched.check(), list: () => sched.list(), get now() { return evt ? evt.kind : null; } },
     cameraMode: () => camMode,
     season: s => { if (s) { settings.season = s; save(); applySeason(); } return curSeason(); },
     showArrival: () => showTitle(true),
@@ -2986,7 +3041,7 @@ export function mount(container, opt = {}) {
       // どれかの後始末でエラーが出ても、ほかの後始末(特に音を止める)が必ず動くように、1つずつ守る
       const t = f => { try { f(); } catch (e) { console.error(e); } };
       t(() => audio.dispose());   // 音は、まっさきに止める
-      t(() => fw.dispose()); t(() => seasons.dispose()); t(() => clearBanner());
+      t(() => fw?.dispose()); t(() => seasons.dispose()); t(() => clearBanner());
       t(() => cancelAnimationFrame(raf)); t(() => ro.disconnect()); t(() => offs.forEach(f => f())); t(() => appHost.close()); t(() => input.dispose()); t(() => hud.dispose()); t(() => net?.disconnect()); t(() => bus.clear());
       chaseCast.forEach(ch => { ch.glbReady?.then(() => ch.glbOff?.()); });
       chaseCast.clear();

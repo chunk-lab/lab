@@ -103,7 +103,7 @@ export function createMode(core, { GAMES, enter, start2D, openStudy }) {
         // 実行順は three → town のまま、転送だけを重ねる。
         const src = core.base + 'g/town3d/town.js';
         const link = document.createElement('link');
-        link.rel = 'preload'; link.as = 'script'; link.href = versioned(src);
+        link.rel = 'modulepreload'; link.href = versioned(src);
         document.head.appendChild(link);
         try {
           say('3Dのプログラムを読む'); set(0.01);

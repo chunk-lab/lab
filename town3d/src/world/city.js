@@ -6,7 +6,6 @@ import CLOCKFACE from './clockface.json';
 import { pm, pmGet, pmPut } from './premeas.js';   // 前もって測った値(池・岸の高さ)。読み込みでは当てるだけ
 import * as THREE from 'three';
 import { C, WALLS, ROOFS, mat, glowMat, wallMat, roofMat, paveMat, gardenMap, texPane, texShop, box, rbox, cyl, sph, geo, geoKeys, Batcher, textTexture, signMat } from './kit.js';
-import { makeSolids } from './golfsolids.js';
 import { STREETS, ROAD_HALF, WALK, PLAZA_R, LANDMARKS, AREAS, SPOTS, GRAPH } from './town_data.js';
 import { rng } from '../core/core.js';
 import { regObj, keyOf, EDITS } from './edits.js';
@@ -235,13 +234,13 @@ export function buildCity(scene, { quality = 'high', blossom = false, newBldg = 
     const P4 = M4(t.x, t.z, t.ry), cs = [[-t.w / 2, t.d / 2 - depth], [t.w / 2, t.d / 2 - depth], [-t.w / 2, t.d / 2], [t.w / 2, t.d / 2]].map(([lx, lz]) => new THREE.Vector3(lx, 0, lz).applyMatrix4(P4));
     colliders.push({ x0: Math.min(...cs.map(v => v.x)), x1: Math.max(...cs.map(v => v.x)), z0: Math.min(...cs.map(v => v.z)), z1: Math.max(...cs.map(v => v.z)), h: t.h, g: true });
   });
-  const solids = makeSolids(B.parts, geoKeys); B.parts = [];
+  let parts = B.parts; B.parts = [];
   const meshes = B.build(scene, { shadow: quality !== 'low' });
   for (const m of meshes) { const sn = m.material.userData.season; if (sn === 'blossom') m.visible = blossom; else if (sn === 'nonblossom') m.visible = !blossom; }
 
   return {
     groundH,   // 池の岸の上での地面の高さ(それ以外は0)。キャラの足を岸に乗せる
-    colliders, solids, interact, buildings, animated, ducks, graph: GRAPH, piano, groundMats, trees,
+    colliders, solids:null, prepareGolf(makeSolids) { if(parts) { this.solids = makeSolids(parts, geoKeys); parts = null; } }, interact, buildings, animated, ducks, graph: GRAPH, piano, groundMats, trees,
     setLite(on) { animated.fountainLite?.(on); },
     areaName(x, z) {
       if (Math.hypot(x, z) < PLAZA_R + 1) return 'ほし広場';

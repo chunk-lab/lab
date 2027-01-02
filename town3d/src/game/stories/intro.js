@@ -1,7 +1,8 @@
 // はじめての導入(タイトルの前)。はな・そらが町を紹介 → 操作の練習(main が行う) → こはる先生 → なかよしの説明 → ナレーション。
 // 3つの場面に分けてある。場面の間で、main が「実際にやってみる」練習をはさむ(芝居の間は操作できないため)。
 const P = Math.PI;
-export const INTRO_AT = { me: [7.4, 10.4], hana: [3.8, 7.6], sora: [6.2, 7.6], koharu: [9.5, 4.5] };   // 広場の噴水の南
+import { INTRO_AT } from '../intro-at.js';
+export { INTRO_AT };
 const two = d => d.shot('hana', 'sora', { yaw: 0, dist: 7.5, h: 1.9, look: 1.25 });   // 目の高さで、2人を正面から
 const front = d => { d.face('hana', 0.15); d.face('sora', -0.15); };   // 2人とも、カメラ(画面のこちら側)を向く=目が合う
 const kCam = d => d.cam(8.6, 1.5, 8.6, 10.0, 1.35, 4.5);   // こはる先生の顔が見える位置(先生の前・やや左から)
