@@ -68,8 +68,9 @@ const CSS = `
 .gb .card .tag.ok{background:#55c08a}.gb .card .tag.try{background:#f0a24a}
 .gb .star{position:relative;display:block;width:100%;aspect-ratio:2/1;margin:0 0 10px;padding:0;border:0;border-radius:20px;overflow:hidden;background:#4b4580 center/cover;box-shadow:0 5px 0 rgba(0,0,0,.3);font:inherit;color:#fff;text-align:left;cursor:pointer}
 .gb .gb-cover-logo{position:absolute;top:3%;left:2%;width:49%;font:1000 48px/1 "Arial Black",Arial,system-ui,sans-serif;pointer-events:none;filter:drop-shadow(0 2px 0 #cb2148)}
+.gb .star[data-g="phrasal"] small{font-size:min(11px,3.05vw)}
 .gb .star[data-g="phrasal"] .gb-cover-logo{width:76%;left:12%;top:0}
-.gb .star span{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(20,10,40,.82))}.gb .star b{display:block;font-size:19px;font-weight:900}.gb .star small{display:block;font-size:12px;font-weight:700;opacity:.95}
+.gb .star span{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(20,10,40,.82))}.gb .star b{display:block;font-size:19px;font-weight:900}.gb .star small{display:block;white-space:pre-line;font-size:12px;font-weight:700;opacity:.95}
 .gb .btn{border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:900;color:#fff;background:linear-gradient(160deg,#ffb3c6,#f58aa8);box-shadow:0 3px 0 #d0688a;cursor:pointer}
 .gb .btn.sub{background:#efe8f7;color:${INK};box-shadow:0 3px 0 #d6cbe6}.gb .btn.gold{background:linear-gradient(160deg,#ffe58a,#f5b83d);color:#5a3a10;box-shadow:0 3px 0 #c98f22}
 .gb .btn.blue{background:linear-gradient(160deg,#9fd0ff,#5aa8f0);box-shadow:0 3px 0 #3b7fc4}

@@ -5,7 +5,7 @@ let base = 'phrasal/', rev = window.__APP__?.build;
 try { base = new URL(base, src).href; rev = rev || new URL(src).searchParams.get('v'); } catch (e) { }
 rev = rev || 'phrasal1';
 export default {
-  id: 'phrasal', en: 1, title: 'チャンクストーリーズ', desc: '動詞と前置詞で本当に動く！ 全5話の3D冒険＋ラン', icon: '🏃',
+  id: 'phrasal', en: 1, title: 'チャンクストーリーズ', desc: '選んだ言葉が実現する！\n句動詞(動詞+前置詞)の組み合わせで、キャラを動かそう！', icon: '🏃',
   start({ host, who, start, exit }) {
     const info = document.createElement('div'); info.style.cssText = 'position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2';
     const back = document.createElement('button'); back.type = 'button'; back.className = 'btn sub'; back.textContent = 'もどる'; back.onclick = exit; info.appendChild(back);
